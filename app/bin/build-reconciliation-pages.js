@@ -92,6 +92,7 @@ const PRODUCTS = {
       { file: "Financialaccounts.xlsx", sheet: "SE Short", caption: "Self assessment short pages" },
       { file: "Vat.xlsx", sheet: "VATQtr1", caption: "VAT return, quarter 1" },
       { file: "Fixedassets.xlsx", sheet: "Schedule", caption: "Fixed asset schedule", lightbox: true },
+      { file: "Payslips.xlsx", sheet: "Payslips", caption: "Payslip" },
       { file: "Bank.xlsx", sheet: "Apr", caption: "Bank account, April", ledger: true },
       { file: "Cash.xlsx", sheet: "Apr", caption: "Cash account, April", ledger: true },
     ],

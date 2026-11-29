@@ -392,6 +392,7 @@ main {
 
 .product-screenshot {
   margin-top: 0.75rem;
+  min-width: 0;
 }
 
 .product-screenshot img {
@@ -512,7 +513,7 @@ main {
   overflow-x: auto;
 }
 
-.gallery-grid .gallery-scroll img {
+.gallery-scroll img {
   min-width: 560px;
 }
 
