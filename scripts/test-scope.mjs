@@ -1220,6 +1220,10 @@ async function main() {
     const steps = [
       ["sitemaps", "node", ["app/bin/build-sitemaps.js"]],
       ["donate page", "node", ["scripts/build-donate-page.mjs"]],
+      // The unit tests read the schema copies this step writes under
+      // web/diya-gl.co.uk/public/schema, which are gitignored and go stale
+      // on a machine that has not rebuilt them since the schemas changed.
+      ["diya-gl bundle", "node", ["scripts/build-diya-gl-bundle.mjs"]],
     ];
     if (unitFiles.length) {
       steps.push(["unit", "npx", ["vitest", "run", "--project", "unit-tests", ...VITEST_REPORTERS, ...unitFiles]]);
