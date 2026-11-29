@@ -480,6 +480,7 @@
       context.taxData,
       engine.calculateExpectedTax,
       yearEndOf(book),
+      { book: book, lines: lines },
     );
     var links = context.linkLayer
       ? { layer: context.linkLayer, cells: context.linkCells, hubFile: context.hubFile, classify: engine.classifyLinkCell }

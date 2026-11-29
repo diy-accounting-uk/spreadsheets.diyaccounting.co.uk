@@ -148,7 +148,7 @@ export function buildFileReportDocument(book, lines, packageName, productMod, { 
   const yearEnd = periodEnd ? new Date(periodEnd).toISOString().slice(0, 10) : null;
   const checks =
     typeof productMod.checkCompliance === "function"
-      ? productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd)
+      ? productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd, { book, lines })
       : [];
   return buildReportDocument({
     packageName,

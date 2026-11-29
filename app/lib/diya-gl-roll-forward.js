@@ -597,6 +597,22 @@ function ltdPairs(prior, rolled, priorLines) {
   ].map(([key, expected]) => [key, expected, at(rolled, key)]);
 }
 
+const PPL = "section/published-p-l/";
+
+// The retained earnings the opening journal brings forward on 3100, the
+// account the roll balances the journal on, against the year's closing
+// profit and loss reserve: the reserve it opened on, the profit after tax
+// and the dividends the board declared, none of them read off the closing
+// balance sheet.
+function retainedEarningsPair(prior, priorBook, priorLines, rolledLines) {
+  const opening = buildOpeningBalance(priorLines.filter(isOpeningBalanceLine)).retained_earnings || 0;
+  const declared = (priorBook.dividends || []).reduce((total, dividend) => total + (dividend.amount || 0), 0);
+  const broughtForward = rolledLines
+    .filter((line) => isOpeningBalanceLine(line) && line.accountMainID === "3100")
+    .reduce((total, line) => total + (line.debitCreditCode === "D" ? -line.amount : line.amount), 0);
+  return ["openingJournal.3100", opening + (prior.get(`${PPL}profit-after-tax`) ?? 0) - declared, broughtForward];
+}
+
 // The Self Employed sheets have no balance sheet of their own; what carries
 // is each bank sheet's balance, the stock, and the fixed asset schedule's
 // cost, depreciation and net book value. A freshly rolled book has no
@@ -669,15 +685,18 @@ function poolPair(product, prior, priorBook, priorLines, rolledBook) {
  * @param {Object} params.priorReport - the year's R
  * @param {Object} params.rolledBook - the next year's book
  * @param {Object} params.rolledReport - the next year's R
+ * @param {Array} [params.rolledLines] - the next year's lines; a Company roll given them also checks the retained earnings its opening journal brings forward
  * @returns {Array<{key: string, expected: number, actual: number, result: "pass"|"fail"}>}
  */
-export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBook, rolledReport }) {
+export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBook, rolledReport, rolledLines }) {
   const product = productOfBook(priorBook);
   const prior = valuesOf(priorReport);
   const rolled = valuesOf(rolledReport);
   let pairs = [];
-  if (product === "ltd") pairs = ltdPairs(prior, rolled, priorLines);
-  else if (product === "se") pairs = sePairs(prior, rolled);
+  if (product === "ltd") {
+    pairs = ltdPairs(prior, rolled, priorLines);
+    if (rolledLines) pairs.push(retainedEarningsPair(prior, priorBook, priorLines, rolledLines));
+  } else if (product === "se") pairs = sePairs(prior, rolled);
   else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];
   return pairs.map(([key, expected, actual]) => ({

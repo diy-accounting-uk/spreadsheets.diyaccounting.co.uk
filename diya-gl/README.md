@@ -209,6 +209,25 @@ The year's adjustments (`balancingCharge`, `privateUseAdjustment`,
 income allowance, `nonResidentLandlord` and `rentARoom.jointlyLet` are choices and facts about the
 landlord, not ledger figures; the answer lists them under `leftToPage`.
 
+### `accountsFacts(results)`
+
+Exported from `@diy-accounting-uk/diya-gl/dist/app/lib/diya-gl-engine.js`, beside
+`calculateFromDiyaGl`, whose output for a Company book it takes. It returns the lines of the
+filed accounts for the year: `frs105`, the micro-entity balance sheet with turnover and profit,
+and `frs102`, the Section 1A balance sheet sub-lines and the Format 1 profit and loss account.
+Each line is `{ value, concept }`, with `dimension` and `member` where the FRC taxonomy concept
+takes one. The values are the published sheets' own, unrounded. An overdrawn directors' loan
+account is a current asset (`amountsOwedByDirectors`), not a negative creditor. Rounding to whole
+pounds is the filing's to do.
+
+A Company book's `report.json` carries the statement ties among its checks: that the trial
+balance builds from the lines (it fails naming the first line the posting rules cannot post, and
+the ties do not run), each balance sheet line against the trial balance of the accounts that feed
+it, the profit for the year against income less expense, and the closing profit and loss reserve
+against the opening reserve, the profit and the dividends declared. `rollchecks.json` from **roll-forward** adds
+`openingJournal.3100`, the retained earnings the new year's opening journal brings forward
+against that closing reserve.
+
 ## The format
 
 A diya-gl book's fields are drawn from the XBRL Global Ledger Taxonomy Framework 2015 and

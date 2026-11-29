@@ -191,6 +191,9 @@ export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceRepor
 // Company account the filed concept it feeds.
 export { accountClasses, accountClassesOfBook } from "./account-classes.js";
 
+// The filed accounts' lines by concept, from the published statements.
+export { accountsFacts } from "./accounts-facts.js";
+
 // Saving it back out as a workbook or the package zip.
 export {
   saveWorkbook,

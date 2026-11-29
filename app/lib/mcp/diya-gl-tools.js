@@ -257,7 +257,14 @@ async function rollForwardBook(session, params = {}) {
     linesJsonl: canonicalLinesJsonl(lines),
     report: rolledReport,
     bookChecks: await bookChecksFor(book, lines),
-    rollChecks: rollForwardChecks({ priorBook, priorLines, priorReport: reportFor(priorBook, priorLines), rolledBook: book, rolledReport }),
+    rollChecks: rollForwardChecks({
+      priorBook,
+      priorLines,
+      priorReport: reportFor(priorBook, priorLines),
+      rolledBook: book,
+      rolledReport,
+      rolledLines: lines,
+    }),
   };
 }
 
