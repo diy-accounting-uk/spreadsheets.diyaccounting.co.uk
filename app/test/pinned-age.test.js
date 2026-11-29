@@ -23,7 +23,11 @@ describe("pinned example packages", () => {
   });
 
   it("flags a pin built before the six-month limit and no other", () => {
-    const stale = stalePins(new Date("2027-05-14T00:00:00Z")).map((s) => s.product);
+    const pinned = {
+      ltd: { yearEnd: "2028-01-31", built: "2026-11-14" },
+      taxi: { yearEnd: "2027-04-05", built: "2026-11-13" },
+    };
+    const stale = stalePins(new Date("2027-05-14T00:00:00Z"), pinned).map((s) => s.product);
     expect(stale).toEqual(["taxi"]);
   });
 

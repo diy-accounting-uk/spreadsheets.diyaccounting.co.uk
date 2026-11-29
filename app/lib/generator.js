@@ -767,6 +767,20 @@ export function seFinancialaccountsDependentCaches(numericEdits) {
 
 // Write a { SheetName: { cellRef: value } } map of cached formula results
 // into their sheets within an already-loaded workbook zip.
+// ── Taxi workbook cross-sheet cached values ─────────────────────────────────
+//
+// SE Short!G1 is "...by 31st January "&TEXT(Admin!B21,"yyyy"), the online
+// filing deadline, with B21 31 January of the second calendar year after the
+// tax year's start.
+
+export function taxiDependentCaches(numericEdits) {
+  return {
+    "SE Short": {
+      G1: `COPY DETAILS TO HMRC FORM          Submit HMRC ONLINE by               31st January ${fromExcelSerial(numericEdits.B21).getUTCFullYear()}`,
+    },
+  };
+}
+
 async function rollDependentSheetCaches(zip, sheetMap, editsBySheet) {
   for (const [sheetName, cellEdits] of Object.entries(editsBySheet)) {
     const sheetPath = sheetMap.get(sheetName);
@@ -1223,14 +1237,12 @@ export async function generateSpreadsheet(templateBuffer, taxData, sheetsConfig)
 
     // Other report sheets in this same workbook cache a formula result that
     // reads the local Admin sheet directly; roll those to match.
-    if (sheetsConfig.cellEditFn === "ltd" || sheetsConfig.cellEditFn === "se") {
-      const sheetMap = await buildSheetMap(zip);
-      const editsBySheet =
-        sheetsConfig.cellEditFn === "ltd"
-          ? ltdFinancialaccountsDependentCaches(toExcelSerial(endDate))
-          : seFinancialaccountsDependentCaches(numericEdits);
-      await rollDependentSheetCaches(zip, sheetMap, editsBySheet);
-    }
+    const dependentCaches = {
+      ltd: () => ltdFinancialaccountsDependentCaches(toExcelSerial(endDate)),
+      se: () => seFinancialaccountsDependentCaches(numericEdits),
+      taxi: () => taxiDependentCaches(numericEdits),
+    }[sheetsConfig.cellEditFn];
+    if (dependentCaches) await rollDependentSheetCaches(zip, await buildSheetMap(zip), dependentCaches());
   }
 
   // Fixedassets reads the Admin sheet's allowance rates and the accounting

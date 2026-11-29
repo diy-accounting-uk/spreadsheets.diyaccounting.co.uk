@@ -719,7 +719,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 3789 | 3789 | 0 | PASS |
 | VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 18945 | 18945 | 0 | PASS |
 | VAT Q1: box 6 (G21) = Vatinterface quarter sales net of VAT | 28050 | 28050 | 0 | PASS |
-| VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 46234 | 46234 | 0 | PASS |
+| VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 46241 | 46241 | 0 | PASS |
 | VAT Q2: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E11: quarter sales net = its three period rows | 27900 | 27900 | 0 | PASS |
 | Vatinterface G11: quarter output VAT = its three period rows | 5580 | 5580 | 0 | PASS |
@@ -729,7 +729,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q2: box 4 (G15) = Vatinterface quarter VAT reclaimed (K11) | 5364 | 5364 | 0 | PASS |
 | VAT Q2: box 7 (G23) = Vatinterface quarter purchases net (I11) | 26820 | 26820 | 0 | PASS |
 | VAT Q2: box 6 (G21) = Vatinterface quarter sales net of VAT | 27900 | 27900 | 0 | PASS |
-| VAT Q2: payment due date (G7) = Vatinterface final date for payment (C11) | 46326 | 46326 | 0 | PASS |
+| VAT Q2: payment due date (G7) = Vatinterface final date for payment (C11) | 46333 | 46333 | 0 | PASS |
 | VAT Q3: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E14: quarter sales net = its three period rows | 27750 | 27750 | 0 | PASS |
 | Vatinterface G14: quarter output VAT = its three period rows | 5550 | 5550 | 0 | PASS |
@@ -739,7 +739,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 2859 | 2859 | 0 | PASS |
 | VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 14295 | 14295 | 0 | PASS |
 | VAT Q3: box 6 (G21) = Vatinterface quarter sales net of VAT | 27750 | 27750 | 0 | PASS |
-| VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 46418 | 46418 | 0 | PASS |
+| VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 46425 | 46425 | 0 | PASS |
 | VAT Q4: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E17: quarter sales net = its three period rows | 28800 | 28800 | 0 | PASS |
 | Vatinterface G17: quarter output VAT = its three period rows | 5760 | 5760 | 0 | PASS |
@@ -749,7 +749,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q4: box 4 (G15) = Vatinterface quarter VAT reclaimed (K17) | 2679 | 2679 | 0 | PASS |
 | VAT Q4: box 7 (G23) = Vatinterface quarter purchases net (I17) | 13395 | 13395 | 0 | PASS |
 | VAT Q4: box 6 (G21) = Vatinterface quarter sales net of VAT | 28800 | 28800 | 0 | PASS |
-| VAT Q4: payment due date (G7) = Vatinterface final date for payment (C17) | 46507 | 46507 | 0 | PASS |
+| VAT Q4: payment due date (G7) = Vatinterface final date for payment (C17) | 46514 | 46514 | 0 | PASS |
 | VAT Q5: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E20: quarter sales net = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface G20: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
@@ -759,7 +759,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q5: box 4 (G15) = Vatinterface quarter VAT reclaimed (K20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 7 (G23) = Vatinterface quarter purchases net (I20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 6 (G21) = Vatinterface quarter sales net of VAT | 0 | 0 | 0 | PASS |
-| VAT Q5: payment due date (G7) = Vatinterface final date for payment (C20) | 46599 | 46599 | 0 | PASS |
+| VAT Q5: payment due date (G7) = Vatinterface final date for payment (C20) | 46606 | 46606 | 0 | PASS |
 | VAT: the five returns end on five different periods | 5 | 5 | 0 | PASS |
 | VAT: Q2 ends a quarter after Q1 | 3 | 3 | 0 | PASS |
 | VAT: Q3 ends a quarter after Q2 | 3 | 3 | 0 | PASS |
@@ -2129,7 +2129,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46203 |  |
-| G7 |  | 46234 |  |
+| G7 |  | 46241 |  |
 | G9 |  | 5610 |  |
 | G11 |  | 0 |  |
 | G13 |  | 5610 |  |
@@ -2143,7 +2143,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46295 |  |
-| G7 |  | 46326 |  |
+| G7 |  | 46333 |  |
 | G9 |  | 5580 |  |
 | G11 |  | 0 |  |
 | G13 |  | 5580 |  |
@@ -2157,7 +2157,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46387 |  |
-| G7 |  | 46418 |  |
+| G7 |  | 46425 |  |
 | G9 |  | 5550 |  |
 | G11 |  | 0 |  |
 | G13 |  | 5550 |  |
@@ -2171,7 +2171,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46477 |  |
-| G7 |  | 46507 |  |
+| G7 |  | 46514 |  |
 | G9 |  | 5760 |  |
 | G11 |  | 0 |  |
 | G13 |  | 5760 |  |
@@ -2185,7 +2185,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46568 |  |
-| G7 |  | 46599 |  |
+| G7 |  | 46606 |  |
 | G9 |  | 0 |  |
 | G11 |  | 0 |  |
 | G13 |  | 0 |  |
@@ -2199,21 +2199,21 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B4 |  | 46081 |  |
-| C4 |  | 46112 |  |
+| C4 |  | 46119 |  |
 | D4 |  | 0 |  |
 | F4 |  | 0 |  |
 | H4 |  | 0 |  |
 | J4 |  | 0 |  |
 | M4 |  | 0 |  |
 | B5 |  | 46112 |  |
-| C5 |  | 46142 |  |
+| C5 |  | 46149 |  |
 | D5 |  | 0 |  |
 | F5 |  | 0 |  |
 | H5 |  | 0 |  |
 | J5 |  | 0 |  |
 | M5 |  | 0 |  |
 | B6 |  | 46142 |  |
-| C6 |  | 46173 |  |
+| C6 |  | 46180 |  |
 | D6 |  | 9750 |  |
 | E6 |  | 9750 |  |
 | F6 |  | 1950 |  |
@@ -2224,7 +2224,7 @@ Journal amounts include VAT at 20%.
 | K6 |  | 993 |  |
 | M6 |  | 0 |  |
 | B7 |  | 46173 |  |
-| C7 |  | 46203 |  |
+| C7 |  | 46210 |  |
 | D7 |  | 9000 |  |
 | E7 |  | 18750 |  |
 | F7 |  | 1800 |  |
@@ -2235,7 +2235,7 @@ Journal amounts include VAT at 20%.
 | K7 |  | 3246 |  |
 | M7 |  | 0 |  |
 | B8 |  | 46203 |  |
-| C8 |  | 46234 |  |
+| C8 |  | 46241 |  |
 | D8 |  | 9300 |  |
 | E8 |  | 28050 |  |
 | F8 |  | 1860 |  |
@@ -2246,7 +2246,7 @@ Journal amounts include VAT at 20%.
 | K8 |  | 3789 |  |
 | M8 |  | 0 |  |
 | B9 |  | 46234 |  |
-| C9 |  | 46265 |  |
+| C9 |  | 46272 |  |
 | D9 |  | 8700 |  |
 | E9 |  | 27000 |  |
 | F9 |  | 1740 |  |
@@ -2257,7 +2257,7 @@ Journal amounts include VAT at 20%.
 | K9 |  | 3354 |  |
 | M9 |  | 0 |  |
 | B10 |  | 46265 |  |
-| C10 |  | 46295 |  |
+| C10 |  | 46302 |  |
 | D10 |  | 9750 |  |
 | E10 |  | 27750 |  |
 | F10 |  | 1950 |  |
@@ -2268,7 +2268,7 @@ Journal amounts include VAT at 20%.
 | K10 |  | 3054 |  |
 | M10 |  | 0 |  |
 | B11 |  | 46295 |  |
-| C11 |  | 46326 |  |
+| C11 |  | 46333 |  |
 | D11 |  | 9450 |  |
 | E11 |  | 27900 |  |
 | F11 |  | 1890 |  |
@@ -2279,7 +2279,7 @@ Journal amounts include VAT at 20%.
 | K11 |  | 5364 |  |
 | M11 |  | 0 |  |
 | B12 |  | 46326 |  |
-| C12 |  | 46356 |  |
+| C12 |  | 46363 |  |
 | D12 |  | 10200 |  |
 | E12 |  | 29400 |  |
 | F12 |  | 2040 |  |
@@ -2290,7 +2290,7 @@ Journal amounts include VAT at 20%.
 | K12 |  | 5259 |  |
 | M12 |  | 0 |  |
 | B13 |  | 46356 |  |
-| C13 |  | 46387 |  |
+| C13 |  | 46394 |  |
 | D13 |  | 9300 |  |
 | E13 |  | 28950 |  |
 | F13 |  | 1860 |  |
@@ -2301,7 +2301,7 @@ Journal amounts include VAT at 20%.
 | K13 |  | 5259 |  |
 | M13 |  | 0 |  |
 | B14 |  | 46387 |  |
-| C14 |  | 46418 |  |
+| C14 |  | 46425 |  |
 | D14 |  | 8250 |  |
 | E14 |  | 27750 |  |
 | F14 |  | 1650 |  |
@@ -2312,7 +2312,7 @@ Journal amounts include VAT at 20%.
 | K14 |  | 2859 |  |
 | M14 |  | 0 |  |
 | B15 |  | 46418 |  |
-| C15 |  | 46446 |  |
+| C15 |  | 46453 |  |
 | D15 |  | 9000 |  |
 | E15 |  | 26550 |  |
 | F15 |  | 1800 |  |
@@ -2323,7 +2323,7 @@ Journal amounts include VAT at 20%.
 | K15 |  | 2979 |  |
 | M15 |  | 0 |  |
 | B16 |  | 46446 |  |
-| C16 |  | 46477 |  |
+| C16 |  | 46484 |  |
 | D16 |  | 9750 |  |
 | E16 |  | 27000 |  |
 | F16 |  | 1950 |  |
@@ -2334,7 +2334,7 @@ Journal amounts include VAT at 20%.
 | K16 |  | 2679 |  |
 | M16 |  | 0 |  |
 | B17 |  | 46477 |  |
-| C17 |  | 46507 |  |
+| C17 |  | 46514 |  |
 | D17 |  | 10050 |  |
 | E17 |  | 28800 |  |
 | F17 |  | 2010 |  |
@@ -2345,7 +2345,7 @@ Journal amounts include VAT at 20%.
 | K17 |  | 2679 |  |
 | M17 |  | 0 |  |
 | B18 |  | 46507 |  |
-| C18 |  | 46538 |  |
+| C18 |  | 46545 |  |
 | D18 |  | 0 |  |
 | E18 |  | 19800 |  |
 | F18 |  | 0 |  |
@@ -2356,7 +2356,7 @@ Journal amounts include VAT at 20%.
 | K18 |  | 2106 |  |
 | M18 |  | 0 |  |
 | B19 |  | 46538 |  |
-| C19 |  | 46568 |  |
+| C19 |  | 46575 |  |
 | D19 |  | 0 |  |
 | E19 |  | 10050 |  |
 | F19 |  | 0 |  |
@@ -2367,7 +2367,7 @@ Journal amounts include VAT at 20%.
 | K19 |  | 453 |  |
 | M19 |  | 0 |  |
 | B20 |  | 46568 |  |
-| C20 |  | 46599 |  |
+| C20 |  | 46606 |  |
 | D20 |  | 0 |  |
 | E20 |  | 0 |  |
 | F20 |  | 0 |  |

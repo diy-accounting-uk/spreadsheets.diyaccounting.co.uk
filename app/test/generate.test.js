@@ -716,6 +716,18 @@ describe("generateSpreadsheet (taxi)", () => {
     expect(salesMarXml).toContain(`<v>${apr5Serial}</v>`); // April 5 date
   });
 
+  it.each([
+    ["se-2024-2025", 2026],
+    ["se-2026-2027", 2028],
+  ])("names the %s filing deadline year in the SE Short banner", async (year, deadlineYear) => {
+    const taxData = parseTOML(readFileSync(resolve(DATA_DIR, `${year}.toml`), "utf8"));
+    const zip = await JSZip.loadAsync(await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets));
+    const seShort = await zip.file((await buildSheetMap(zip)).get("SE Short")).async("string");
+    const banner = seShort.match(/<c r="G1"[^>]*>(<f>[^<]*<\/f>)<v>([^<]*)<\/v><\/c>/);
+    expect(banner[1]).toContain('TEXT(Admin!B21,"yyyy")');
+    expect(banner[2]).toBe(`COPY DETAILS TO HMRC FORM          Submit HMRC ONLINE by               31st January ${deadlineYear}`);
+  });
+
   it("generates different row layouts for different years", async () => {
     const JSZip = (await import("jszip")).default;
 
