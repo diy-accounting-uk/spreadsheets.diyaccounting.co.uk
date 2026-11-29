@@ -49,6 +49,7 @@ import {
 } from "./scenario-extractor.js";
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
+import { isPosted } from "./posting-status.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -275,6 +276,7 @@ function openingPostings(line) {
  * @returns {string|undefined}
  */
 export function reasonApart(book, line) {
+  if (!isPosted(line)) return `A ${line.postingStatus} line: only posted lines are totalled`;
   if (isStraddlingLine(line)) return "A VAT-straddling line: its return sits outside the year";
   if (line.sourceJournalID === "journal" && !isOpeningBalanceLine(line)) return "An in-year journal line: no calculator row reads it";
   if (isLtdBookOpeningBankLine(book, line)) return "The bank account's opening balance: the opening journal carries it";

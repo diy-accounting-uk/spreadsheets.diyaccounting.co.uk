@@ -39,6 +39,7 @@ import { compareLines } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
 import { migrateToV3 } from "./diya-gl-v3.js";
+import { postedLines } from "./posting-status.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -319,7 +320,9 @@ export const PURCHASE_CODE_MAPS = {
  * @param {string} product - 'bst' | 'taxi' | 'se' | 'ltd'
  * @returns {Object} scenario object
  */
-export function diyaGlToScenario(book, lines, product) {
+export function diyaGlToScenario(book, allLines, product) {
+  // A proposed or cancelled line stays in the book and reaches no figure.
+  const lines = postedLines(allLines);
   const filter = PRODUCT_FILTERS[product];
   if (!filter) throw new Error(`Unknown product: ${product}`);
 

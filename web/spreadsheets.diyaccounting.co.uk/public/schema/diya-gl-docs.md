@@ -1184,3 +1184,19 @@ A book saved as v2 is checked against the v2 schema alone, so it opens as it did
 engine wrote meets both rules; a v3 book edited by hand can fail them. A reversal of a journal line
 reverses every line of its entry, so the entry stays balanced.
 
+## 16. Lines That Are Not Posted
+
+A line whose `postingStatus` is `proposed` or `cancelled` stays in the book and reaches no
+figure: the report, the VAT return and the trial balance all read the book as if the line were
+not there. The trial balance lists it under `apart` as "A proposed line" or "A cancelled line".
+A line with no `postingStatus`, or marked `posted`, is totalled. The book check
+`book-posting-status-counted` names each line left out.
+
+## 17. Bank Statement Balances
+
+`diya-gl:statementBalances` records, for each bank account the chart declares under
+`accounts.bank`, the balances the bank's own statements show: one `{ date, balance }` per
+statement day. The edit `setStatementBalance` records one, replacing any balance already recorded
+for that account and day. In a Company book the warning `book-bank-statement-differs` compares
+each with the account's balance at the end of that day in the trial balance the lines build, and
+names the account, the day and both balances when they differ by a penny or more.

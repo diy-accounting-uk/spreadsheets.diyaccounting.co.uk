@@ -18,7 +18,15 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { buildReportDocument } from "../lib/report-serializer.js";
-import { changePayrollLine, setDividend, setMembers, setCharges, LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../lib/diya-gl-edits-ltd.js";
+import {
+  changePayrollLine,
+  setDividend,
+  setMembers,
+  setCharges,
+  setStatementBalance,
+  LTD_LINE_EDITS,
+  LTD_BOOK_EDITS,
+} from "../lib/diya-gl-edits-ltd.js";
 import * as ltd from "../products/ltd.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -109,9 +117,9 @@ describe("baseline", () => {
     expect(failingCheckNames(base.checks)).toEqual([]);
   });
 
-  it("names the four Company edits", () => {
+  it("names the five Company edits", () => {
     expect(Object.keys(LTD_LINE_EDITS)).toEqual(["changePayrollLine"]);
-    expect(Object.keys(LTD_BOOK_EDITS)).toEqual(["setDividend", "setMembers", "setCharges"]);
+    expect(Object.keys(LTD_BOOK_EDITS)).toEqual(["setDividend", "setMembers", "setCharges", "setStatementBalance"]);
   });
 });
 
@@ -381,5 +389,29 @@ describe("setCharges", () => {
 
   it("refuses a charge with no valuation", () => {
     expect(() => setCharges(book, lines, { charges: [{ description: "Goodwill" }] })).toThrow("setCharges would leave the book invalid");
+  });
+});
+
+describe("setStatementBalance", () => {
+  it("records a balance under the bank account, replacing one already recorded for that day, in date order", () => {
+    const once = setStatementBalance(book, lines, { account: "1200", date: "2025-09-30", balance: 100 });
+    const twice = setStatementBalance(once, lines, { account: "1200", date: "2025-06-30", balance: 50 });
+    const replaced = setStatementBalance(twice, lines, { account: "1200", date: "2025-09-30", balance: 120 });
+    expect(replaced["diya-gl:statementBalances"]).toEqual({
+      1200: [
+        { date: "2025-06-30", balance: 50 },
+        { date: "2025-09-30", balance: 120 },
+      ],
+    });
+  });
+
+  it("refuses an account the chart does not declare as a bank account, a balance that is not a number and a day that is not a date", () => {
+    expect(() => setStatementBalance(book, lines, { account: "4000", date: "2025-09-30", balance: 1 })).toThrow(
+      /declared in the book's own chart/,
+    );
+    expect(() => setStatementBalance(book, lines, { account: "1200", date: "2025-09-30", balance: "1" })).toThrow(/a number/);
+    expect(() => setStatementBalance(book, lines, { account: "1200", date: "30/09/2025", balance: 1 })).toThrow(
+      /would leave the book invalid/,
+    );
   });
 });

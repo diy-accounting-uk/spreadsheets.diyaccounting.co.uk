@@ -266,7 +266,7 @@ const CHECK_DESCRIPTIONS = {
   "book-journal-balances": "Every journal entry has debits equal to credits.",
   "book-journal-has-reason": "Every journal line gives a reason.",
   "book-journal-reaches-no-report": "Every journal line after the opening balances reaches a report.",
-  "book-posting-status-counted": "Every entry is posted; a draft or voided entry is still added into the totals.",
+  "book-posting-status-counted": "Every entry is posted; a proposed or cancelled entry is left out of every total.",
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-long-term-debtors-unpublished": "Long-term debtors close at nil; the published balance sheet has no line for them.",
@@ -277,6 +277,7 @@ const CHECK_DESCRIPTIONS = {
   "book-vat-filed-return-changed": "Each VAT return filed from the book still has the boxes the book derives for its period.",
   "book-vat-control-differs-from-filed":
     "The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.",
+  "book-bank-statement-differs": "Every bank statement balance agrees with the account's balance in the books at the end of that day.",
 };
 
 // One example book per product, taken in path order so the same book is read

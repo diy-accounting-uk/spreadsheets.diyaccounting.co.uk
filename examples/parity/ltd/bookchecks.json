@@ -18,6 +18,15 @@
     "offenders": []
   },
   {
+    "id": "book-bank-statement-differs",
+    "tier": "warning",
+    "label": "Every bank statement balance agrees with the books",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-currency-not-gbp",
     "tier": "warning",
     "label": "Every entry is in pounds sterling",

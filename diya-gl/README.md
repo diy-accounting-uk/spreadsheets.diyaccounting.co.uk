@@ -330,3 +330,14 @@ the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each er
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
 reverses every line of its entry, and `postingDate` dates the mirror lines.
 
+## Lines that are not posted, and bank statement balances
+
+A line whose `postingStatus` is `proposed` or `cancelled` stays in the book and leaves every total:
+the report, the VAT return and the trial balance read the book without it, and the book check
+`book-posting-status-counted` names it.
+
+### `setStatementBalance(book, lines, { account, date, balance })`
+
+Records the balance a bank statement shows for a bank account at the end of a day, in the book's
+`diya-gl:statementBalances`. In a Company book the warning `book-bank-statement-differs` names each
+statement balance that differs from the books by a penny or more. The MCP `edit_lines` tool offers it.
