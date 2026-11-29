@@ -316,6 +316,104 @@ function build(product, purchaseCodeMap) {
 
 const BUILT = new Map(Object.keys(PURCHASE_CODE_MAP).map((product) => [product, build(product, PURCHASE_CODE_MAP[product])]));
 
+// The Welsh name of each account of the starting charts a new book is built
+// from (NEW_BOOK_CHARTS in diya-gl-new-book.js), by product and account id.
+// The English name stays the chart's accountMainDescription. Where an FRC
+// taxonomy concept carries the same English caption, its Welsh label is used.
+export const STANDARD_CHART_WELSH_NAMES = {
+  bst: {
+    4000: "Gwerthiannau",
+    5000: "Cost gwerthiannau",
+    5001: "Costau uniongyrchol",
+    5101: "Costau gweithwyr",
+    5200: "Costau safle",
+    5400: "Atgyweirio a chynnal a chadw",
+    5501: "Gweinyddu cyffredinol",
+    5601: "Treuliau cerbydau modur",
+    5600: "Teithio a chynhaliaeth",
+    5500: "Hysbysebu",
+    5800: "Ffioedd cyfreithiol a phroffesiynol",
+    5803: "Llog a chostau cyllid",
+    5801: "Dyledion drwg a ddilëwyd",
+    5002: "Treuliau eraill",
+    5900: "Prynu asedau sefydlog",
+  },
+  taxi: {
+    4000: "Incwm o docynnau teithio",
+    4001: "Incwm busnes arall",
+    5100: "Tanwydd",
+    5200: "Llogi car",
+    5300: "Atgyweirio a chynnal a chadw",
+    5400: "Treth ffordd ac yswiriant",
+    5500: "Costau gweithwyr",
+    5600: "Costau safle",
+    5700: "Gweinyddu cyffredinol",
+    5800: "Hysbysebu",
+    5900: "Cyfreithiol a phroffesiynol",
+    6000: "Llog",
+    6100: "Costau banc",
+    6200: "Treuliau eraill",
+    7000: "Asedau sefydlog",
+  },
+  se: {
+    4000: "Gwerthiannau Cynnyrch A",
+    4001: "Gwerthiannau Cynnyrch B",
+    4002: "Gwerthiannau Cynnyrch C",
+    4003: "Incwm arall",
+    4004: "Grantiau buddsoddi a dderbyniwyd",
+    4005: "Dyledion drwg a ddilëwyd",
+    5000: "Pryniannau ar ôl addasu stoc",
+    5001: "Isgontractwyr",
+    5002: "Costau gwerthiannau uniongyrchol eraill",
+    5101: "Cyflogau a thâl",
+    5201: "Rhent, ardrethi a phŵer y safle",
+    5400: "Atgyweirio a chynnal a chadw",
+    5501: "Treuliau gweinyddu cyffredinol",
+    5601: "Treuliau cerbydau modur",
+    5600: "Teithio, gwestai a chynhaliaeth",
+    5500: "Hysbysebu a hyrwyddo",
+    5800: "Ffioedd cyfreithiol a phroffesiynol",
+    5801: "Treuliau eraill",
+    5900: "Prynu asedau sefydlog",
+    1200: "Cyfrif cyfredol",
+    1220: "Cyfrif arian parod",
+  },
+  ltd: {
+    4000: "Gwerthiannau Cynnyrch A",
+    4001: "Gwerthiannau Cynnyrch B",
+    4002: "Gwerthiannau Cynnyrch C",
+    4003: "Incwm uniongyrchol arall",
+    4004: "Grantiau a dderbyniwyd",
+    5000: "Deunyddiau / Stoc",
+    5100: "Cyflogau cyfarwyddwyr",
+    5200: "Safle",
+    5400: "Atgyweirio a chynnal a chadw",
+    5500: "Hysbysebu",
+    5502: "Adloniant busnes",
+    5600: "Teithio a gwestai",
+    5700: "Yswiriant",
+    5800: "Cyfreithiol a phroffesiynol",
+    5900: "Prynu asedau sefydlog",
+    1200: "Cyfrif cyfredol",
+    1210: "Cyfrif cynilo",
+    1220: "Cyfrif arian parod",
+    1230: "Cyfrif cerdyn credyd",
+  },
+};
+
+/**
+ * The Welsh name of an account of a product's starting chart.
+ * @param {string} product - bst, taxi, se or ltd
+ * @param {string} account
+ * @returns {string|undefined} undefined for an account the starting chart does not carry
+ */
+export function standardChartWelshName(product, account) {
+  if (!STANDARD_CHART_WELSH_NAMES[product]) {
+    throw new Error(`Unknown product "${product}"; Welsh chart names cover ${Object.keys(STANDARD_CHART_WELSH_NAMES).join(", ")}`);
+  }
+  return STANDARD_CHART_WELSH_NAMES[product][account];
+}
+
 /**
  * Every account a product's chart can declare, by account id: its class, its
  * normal side, the chart table a book declares it in (null for the accounts

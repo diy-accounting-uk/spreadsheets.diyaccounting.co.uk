@@ -238,6 +238,12 @@ and
 The full field mapping, the check catalogue and the reconciliation evidence behind them are
 on the [format spec page](https://diya-gl.co.uk/spec.html).
 
+Every XBRL GL name a schema description gives is an element of the 2015 Recommendation; a field
+the framework has no element for says `diya-gl:` instead. The English and Welsh standard labels
+of every concept in the FRC 2026 taxonomy suite ship in `app/data/frc-concept-labels.json`, keyed
+by concept local name. The starting charts' Welsh account names are `STANDARD_CHART_WELSH_NAMES`
+in `app/lib/account-classes.js`; a book's own account name stays `accountMainDescription`.
+
 ## Provenance
 
 Every book this package writes carries five stamps: the format version, this package's own

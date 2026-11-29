@@ -73,6 +73,17 @@ const ELEMENT_MARKER =
 const ELEMENT_TOKEN = /gl-[a-z]{3}:[A-Za-z]+/;
 const EXTENSION = "diya-gl: extension";
 
+// The XBRL GL modules a schema description can name, in the order the page lists them.
+const GL_MODULE_NAMES = {
+  "gl-cor": "core",
+  "gl-bus": "business",
+  "gl-muc": "multicurrency",
+  "gl-taf": "tax audit file",
+  "gl-srcd": "summary reporting",
+  "gl-usk": "UK/Saxonic",
+};
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six"];
+
 function resolveRef(schema, node) {
   if (!node || !node.$ref) return node;
   const name = node.$ref.replace("#/$defs/", "");
@@ -406,6 +417,13 @@ function buildPage() {
       if (trimmed && trimmed !== EXTENSION) glElements.add(trimmed);
     }
   }
+  const glModules = [...new Set([...glElements].map((element) => element.split(":")[0]))];
+  const unknownModules = glModules.filter((module) => !GL_MODULE_NAMES[module]);
+  if (unknownModules.length > 0) throw new Error(`The schemas name GL modules this page has no name for: ${unknownModules.join(", ")}`);
+  const glModuleList = Object.keys(GL_MODULE_NAMES)
+    .filter((module) => glModules.includes(module))
+    .map((module) => `<code>${module}</code> (${GL_MODULE_NAMES[module]})`);
+  const glModuleText = `${glModuleList.slice(0, -1).join(", ")} and ${glModuleList.at(-1)}`;
   const extensionCount = allFields.filter((row) => row.element === EXTENSION).length;
   const checkCount = checks.filter((row) => row.tier === "check").length;
   const warningCount = checks.filter((row) => row.tier === "warning").length;
@@ -438,8 +456,7 @@ function buildPage() {
         and no XBRL processor reads it.
       </p>
       <p>
-        The format names ${glElements.size} elements, from four of the framework's modules: <code>gl-cor</code> (core),
-        <code>gl-bus</code> (business), <code>gl-muc</code> (multicurrency) and <code>gl-taf</code> (tax audit file). No other element of
+        The format names ${glElements.size} elements, from ${NUMBER_WORDS[glModules.length]} of the framework's modules: ${glModuleText}. No other element of
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a

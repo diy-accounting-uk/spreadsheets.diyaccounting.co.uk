@@ -172,7 +172,7 @@ this schema. The schema is expressed as JSON Schema (draft 2020-12) for machine 
     "taxCode": {
       "type": "string",
       "enum": ["S", "R", "Z", "E", "OS", "RC", "NA"],
-      "description": "UK VAT code. Derived from gl-taf tax concepts. S=Standard 20%, R=Reduced 5%, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable (non-VAT-registered)."
+      "description": "UK VAT code. gl-cor:taxCode. S=Standard 20%, R=Reduced 5%, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable (non-VAT-registered)."
     },
 
     "taxAmount": {
@@ -185,13 +185,13 @@ this schema. The schema is expressed as JSON Schema (draft 2020-12) for machine 
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "VAT rate as decimal (0.20 = 20%). gl-taf:taxRate. Used to verify taxAmount = amount * taxRate / (1 + taxRate) for VAT-inclusive, or amount * taxRate for VAT-exclusive."
+      "description": "VAT rate as decimal (0.20 = 20%). gl-cor:taxPercentageRate. Used to verify taxAmount = amount * taxRate / (1 + taxRate) for VAT-inclusive, or amount * taxRate for VAT-exclusive."
     },
 
     "taxPointDate": {
       "type": "string",
       "format": "date",
-      "description": "VAT tax point date if different from postingDate. gl-taf:taxPointDate. ISO 8601."
+      "description": "VAT tax point date if different from postingDate. diya-gl: extension. ISO 8601."
     },
 
     "taxDescription": {
@@ -330,11 +330,11 @@ creationDate = 2026-04-01
 periodCoveredStart = 2025-04-06
 periodCoveredEnd   = 2026-04-05
 
-# gl-cor:defaultCurrency — ISO 4217
+# gl-muc:defaultCurrency — ISO 4217
 defaultCurrency = "GBP"
 
 
-# --- gl-cor:entityInformation / gl-bus:organizationInformation -------------
+# --- gl-cor:entityInformation / gl-bus:organizationIdentifiers -------------
 [entityInformation]
 # gl-bus:organizationIdentifier — entity name
 organizationIdentifier = "Jane Smith Trading"
@@ -342,10 +342,10 @@ organizationIdentifier = "Jane Smith Trading"
 # gl-bus:organizationDescription — business description
 organizationDescription = "Freelance web design"
 
-# gl-taf:taxRegistrationNumber — HMRC UTR (optional)
+# diya-gl: extension — HMRC UTR (optional)
 taxRegistrationNumber = ""
 
-# gl-taf:taxAuthorityIdentifier
+# gl-cor:taxAuthority
 taxAuthorityIdentifier = "HMRC"
 
 # DIY Accounting extensions (prefixed diya-gl:)
@@ -425,9 +425,9 @@ accountType = "account"
 "diya-gl:column" = "O"
 
 
-# --- Tax configuration (from gl-taf + HMRC published rates) ----------------
+# --- Tax configuration (from HMRC published rates) -------------------------
 # These are reference values, not GL elements per se, but they use
-# gl-taf:taxRate and gl-taf:taxDescription semantics
+# gl-cor:taxPercentageRate and gl-cor:taxDescription semantics
 
 [tax.incomeTax]
 personalAllowance = 12570
@@ -491,7 +491,6 @@ Complete mapping from GL taxonomy elements to our JSON/TOML property names.
 | `cor:creationDate`            | date             | `creationDate`           | date      | book.toml |
 | `cor:periodCoveredStart`      | date             | `periodCoveredStart`     | date      | book.toml |
 | `cor:periodCoveredEnd`        | date             | `periodCoveredEnd`       | date      | book.toml |
-| `cor:defaultCurrency`         | string           | `defaultCurrency`        | string    | book.toml |
 | `cor:entityInformation`       | tuple            | `[entityInformation]`    | table     | book.toml |
 | `cor:entryHeader`             | tuple            | one JSONL line (flat) or object (nested) | object | .jsonl |
 | `cor:entryNumber`             | string           | `entryNumber`            | string    | .jsonl    |
@@ -518,6 +517,9 @@ Complete mapping from GL taxonomy elements to our JSON/TOML property names.
 | `cor:taxes`                   | tuple            | flattened to `taxCode` + `taxAmount` + `taxRate` | — | .jsonl |
 | `cor:taxAmount`               | monetary         | `taxAmount`              | number    | .jsonl    |
 | `cor:taxDescription`          | string           | `taxDescription`         | string    | .jsonl    |
+| `cor:taxPercentageRate`       | decimal          | `taxRate`                | number    | .jsonl    |
+| `cor:taxAuthority`            | string           | `taxAuthorityIdentifier` | string    | book.toml |
+| `cor:accountType`             | enumeration      | `accountType`            | string    | book.toml |
 
 ### 5.2 Business Module (gl-bus)
 
@@ -525,28 +527,30 @@ Complete mapping from GL taxonomy elements to our JSON/TOML property names.
 |-----------------------------------|-----------------------------|----------|
 | `bus:organizationIdentifier`      | `organizationIdentifier`    | book.toml |
 | `bus:organizationDescription`     | `organizationDescription`   | book.toml |
+| `bus:organizationAddressStreet`   | `organizationAddressLine`   | book.toml |
+| `bus:organizationAddressCity`     | `organizationTown`          | book.toml |
+| `bus:organizationAddressZipOrPostalCode` | `organizationPostcode` | book.toml |
+| `bus:entityPhoneNumber`           | `organizationTelephone`     | book.toml |
 | `bus:paymentMethod`               | `paymentMethod`             | .jsonl   |
 | `bus:measurableQuantity`          | `measurableQuantity`        | .jsonl   |
 | `bus:measurableUnitOfMeasure`     | `measurableUnitOfMeasure`   | .jsonl   |
 | `bus:measurableQualifier`         | `measurableDescription`     | .jsonl   |
-| `bus:accountType`                 | `accountType`               | book.toml |
 
 ### 5.3 Multicurrency Module (gl-muc)
 
 | GL Element                        | Our Property                | Location |
 |-----------------------------------|-----------------------------|----------|
+| `muc:defaultCurrency`             | `defaultCurrency`           | book.toml |
 | `muc:amountCurrency`              | `amountCurrency`            | .jsonl   |
 
 *(Further gl-muc elements for exchange rates are not used in v1 — all transactions are GBP.)*
 
 ### 5.4 Tax Audit File Module (gl-taf)
 
-| GL Element                        | Our Property                | Location |
-|-----------------------------------|-----------------------------|----------|
-| `taf:taxRegistrationNumber`       | `taxRegistrationNumber`     | book.toml |
-| `taf:taxAuthorityIdentifier`      | `taxAuthorityIdentifier`    | book.toml |
-| `taf:taxRate`                     | `taxRate`                   | .jsonl   |
-| `taf:taxPointDate`                | `taxPointDate`              | .jsonl   |
+The schemas name no gl-taf element. The tax rate and the tax authority are core elements
+(`cor:taxPercentageRate`, `cor:taxAuthority`, section 5.1). The framework has no element for a
+tax registration number or a tax point date, so `taxRegistrationNumber` and `taxPointDate` are
+diya-gl extensions (section 5.6).
 
 ### 5.5 UK/Saxonic Module (gl-usk)
 
@@ -584,6 +588,8 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
+| `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
+| `taxPointDate`               | VAT tax point if different from postingDate  | .jsonl    |
 
 ### 5.7 Directors and Employees (book.toml top-level sections)
 

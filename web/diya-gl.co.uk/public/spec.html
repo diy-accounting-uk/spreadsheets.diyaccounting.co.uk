@@ -91,12 +91,11 @@
         and no XBRL processor reads it.
       </p>
       <p>
-        The format names 48 elements, from four of the framework's modules: <code>gl-cor</code> (core),
-        <code>gl-bus</code> (business), <code>gl-muc</code> (multicurrency) and <code>gl-taf</code> (tax audit file). No other element of
+        The format names 46 elements, from three of the framework's modules: <code>gl-cor</code> (core), <code>gl-bus</code> (business) and <code>gl-muc</code> (multicurrency). No other element of
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 141 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 143 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -118,7 +117,7 @@
             <tr><td><code>documentInfo.creationDate</code></td><td>string</td><td><code>gl-cor:creationDate</code></td><td>When this book file was created (ISO 8601)</td><td>optional</td></tr>
             <tr><td><code>documentInfo.periodCoveredStart</code></td><td>string</td><td><code>gl-cor:periodCoveredStart</code></td><td>First day of the accounting period (ISO 8601)</td><td>required</td></tr>
             <tr><td><code>documentInfo.periodCoveredEnd</code></td><td>string</td><td><code>gl-cor:periodCoveredEnd</code></td><td>Last day of the accounting period (ISO 8601)</td><td>required</td></tr>
-            <tr><td><code>documentInfo.defaultCurrency</code></td><td>string</td><td><code>gl-cor:defaultCurrency</code></td><td>ISO 4217 currency code</td><td>required</td></tr>
+            <tr><td><code>documentInfo.defaultCurrency</code></td><td>string</td><td><code>gl-muc:defaultCurrency</code></td><td>ISO 4217 currency code</td><td>required</td></tr>
             <tr><td><code>documentInfo.entriesComment</code></td><td>string</td><td><code>gl-cor:entriesComment</code></td><td>Free text note about this book</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:vatStaggerGroup</code></td><td>integer, one of 3</td><td><em>diya-gl extension</em></td><td>Which of HMRC's three VAT stagger groups this business's quarters fall on. Group 1 ends Mar/Jun/Sep/Dec, group 2 Apr/Jul/Oct/Jan, group 3 May/Aug/Nov/Feb.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:payrollYearStart</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The first day of the payroll calendar the Payslips workbook builds, when it differs from periodCoveredStart.</td><td>optional</td></tr>
@@ -128,15 +127,15 @@
             <tr><td><code>documentInfo.diya-gl:templateHash</code></td><td>string</td><td><em>diya-gl extension</em></td><td>A hash over this product's own Excel template files, naming which workbook this file reproduces.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:templateScorecard</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The published reconciliation check counts for this product's template, e.g. &quot;132 passed, 0 warnings, 0 failed&quot;.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:reconciledCommit</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The commit whose CI reconciliation run last passed for this product, the proof this file's figures rest on.</td><td>optional</td></tr>
-            <tr><td><code>entityInformation</code></td><td>table</td><td><code>gl-cor:entityInformation + gl-bus:organizationInformation</code></td><td>Who this book belongs to</td><td>required</td></tr>
+            <tr><td><code>entityInformation</code></td><td>table</td><td><code>gl-cor:entityInformation + gl-bus:organizationIdentifiers</code></td><td>Who this book belongs to</td><td>required</td></tr>
             <tr><td><code>entityInformation.organizationIdentifier</code></td><td>string</td><td><code>gl-bus:organizationIdentifier</code></td><td>Trading name or legal entity name</td><td>required</td></tr>
             <tr><td><code>entityInformation.organizationDescription</code></td><td>string</td><td><code>gl-bus:organizationDescription</code></td><td>Nature of the business</td><td>optional</td></tr>
-            <tr><td><code>entityInformation.organizationAddressLine</code></td><td>string</td><td><code>gl-bus:organizationAddressLine</code></td><td>Registered or trading address, first line</td><td>optional</td></tr>
-            <tr><td><code>entityInformation.organizationTown</code></td><td>string</td><td><code>gl-bus:organizationTown</code></td><td>Registered or trading address town/city</td><td>optional</td></tr>
-            <tr><td><code>entityInformation.organizationPostcode</code></td><td>string</td><td><code>gl-bus:organizationPostcode</code></td><td>Registered or trading address postcode</td><td>optional</td></tr>
-            <tr><td><code>entityInformation.organizationTelephone</code></td><td>string</td><td><code>gl-bus:organizationTelephone</code></td><td>Contact telephone number</td><td>optional</td></tr>
-            <tr><td><code>entityInformation.taxRegistrationNumber</code></td><td>string</td><td><code>gl-taf:taxRegistrationNumber</code></td><td>HMRC Unique Taxpayer Reference (UTR)</td><td>optional</td></tr>
-            <tr><td><code>entityInformation.taxAuthorityIdentifier</code></td><td>string</td><td><code>gl-taf:taxAuthorityIdentifier</code></td><td>Tax authority identifier</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.organizationAddressLine</code></td><td>string</td><td><code>gl-bus:organizationAddressStreet</code></td><td>Registered or trading address, first line</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.organizationTown</code></td><td>string</td><td><code>gl-bus:organizationAddressCity</code></td><td>Registered or trading address town/city</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.organizationPostcode</code></td><td>string</td><td><code>gl-bus:organizationAddressZipOrPostalCode</code></td><td>Registered or trading address postcode</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.organizationTelephone</code></td><td>string</td><td><code>gl-bus:entityPhoneNumber</code></td><td>Contact telephone number</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.taxRegistrationNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>HMRC Unique Taxpayer Reference (UTR)</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.taxAuthorityIdentifier</code></td><td>string</td><td><code>gl-cor:taxAuthority</code></td><td>Tax authority identifier</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:product</code></td><td>string, one of 7</td><td><em>diya-gl extension</em></td><td>DIY Accounting product identifier. Determines which schema subset is active.</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:vatRegistered</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Whether the business is VAT registered</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:basisOfAccounting</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>Accounting basis. Cash for sole traders, accrual for companies.</td><td>optional</td></tr>
@@ -377,7 +376,7 @@
             <thead><tr><th>Field</th><th>Type</th><th>XBRL GL 2015 element</th><th>Meaning</th><th>Required</th></tr></thead>
             <tbody>
             <tr><td><code>accountMainDescription</code></td><td>string</td><td><code>gl-cor:accountMainDescription</code></td><td>Human-readable account name</td><td>required</td></tr>
-            <tr><td><code>accountType</code></td><td>string, one of 9</td><td><code>gl-bus:accountType</code></td><td>GL account type enumeration</td><td>optional</td></tr>
+            <tr><td><code>accountType</code></td><td>string, one of 9</td><td><code>gl-cor:accountType</code></td><td>GL account type enumeration</td><td>optional</td></tr>
             <tr><td><code>diya-gl:column</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Excel column letter(s) for this account in the workbook</td><td>optional</td></tr>
             <tr><td><code>diya-gl:sa103sBox</code></td><td>string</td><td><em>diya-gl extension</em></td><td>SA103S box reference this account maps to (e.g. 'box10')</td><td>optional</td></tr>
             <tr><td><code>diya-gl:ct600Box</code></td><td>string</td><td><em>diya-gl extension</em></td><td>CT600 box reference (Company Accounts only)</td><td>optional</td></tr>
@@ -413,10 +412,10 @@
             <tr><td><code>detailComment</code></td><td>string</td><td><code>gl-cor:detailComment</code></td><td>Customer/supplier name or narrative</td><td>optional</td></tr>
             <tr><td><code>lineItemComment</code></td><td>string</td><td><code>gl-cor:detailComment</code></td><td>Description of goods/services</td><td>optional</td></tr>
             <tr><td><code>postingStatus</code></td><td>string, one of 3</td><td><code>gl-cor:postingStatus</code></td><td>Entry status</td><td>optional</td></tr>
-            <tr><td><code>taxCode</code></td><td>string, one of 7</td><td><code>gl-taf</code></td><td>UK VAT code: S=Standard, R=Reduced, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable</td><td>optional</td></tr>
+            <tr><td><code>taxCode</code></td><td>string, one of 7</td><td><code>gl-cor:taxCode</code></td><td>UK VAT code: S=Standard, R=Reduced, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable</td><td>optional</td></tr>
             <tr><td><code>taxAmount</code></td><td>number</td><td><code>gl-cor:taxAmount</code></td><td>VAT amount, always positive</td><td>optional</td></tr>
-            <tr><td><code>taxRate</code></td><td>number</td><td><code>gl-taf:taxRate</code></td><td>VAT rate as decimal (0.20 = 20%)</td><td>optional</td></tr>
-            <tr><td><code>taxPointDate</code></td><td>string</td><td><code>gl-taf:taxPointDate</code></td><td>VAT tax point if different from postingDate</td><td>optional</td></tr>
+            <tr><td><code>taxRate</code></td><td>number</td><td><code>gl-cor:taxPercentageRate</code></td><td>VAT rate as decimal (0.20 = 20%)</td><td>optional</td></tr>
+            <tr><td><code>taxPointDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>VAT tax point if different from postingDate</td><td>optional</td></tr>
             <tr><td><code>taxDescription</code></td><td>string</td><td><code>gl-cor:taxDescription</code></td><td>Human-readable tax description</td><td>optional</td></tr>
             <tr><td><code>paymentMethod</code></td><td>string, one of 9</td><td><code>gl-bus:paymentMethod</code></td><td>How payment was made/received</td><td>optional</td></tr>
             <tr><td><code>measurableQuantity</code></td><td>number</td><td><code>gl-bus:measurableQuantity</code></td><td>Non-monetary quantity (miles, hours, units)</td><td>optional</td></tr>

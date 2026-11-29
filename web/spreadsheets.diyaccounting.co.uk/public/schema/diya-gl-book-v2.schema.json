@@ -57,7 +57,7 @@
           "type": "string",
           "pattern": "^[A-Z]{3}$",
           "default": "GBP",
-          "description": "gl-cor:defaultCurrency \u2014 ISO 4217 currency code"
+          "description": "gl-muc:defaultCurrency \u2014 ISO 4217 currency code"
         },
         "entriesComment": {
           "type": "string",
@@ -101,7 +101,7 @@
     },
     "entityInformation": {
       "type": "object",
-      "description": "gl-cor:entityInformation + gl-bus:organizationInformation \u2014 Who this book belongs to",
+      "description": "gl-cor:entityInformation + gl-bus:organizationIdentifiers \u2014 Who this book belongs to",
       "required": ["organizationIdentifier"],
       "additionalProperties": false,
       "properties": {
@@ -115,28 +115,28 @@
         },
         "organizationAddressLine": {
           "type": "string",
-          "description": "gl-bus:organizationAddressLine \u2014 Registered or trading address, first line"
+          "description": "gl-bus:organizationAddressStreet \u2014 Registered or trading address, first line"
         },
         "organizationTown": {
           "type": "string",
-          "description": "gl-bus:organizationTown \u2014 Registered or trading address town/city"
+          "description": "gl-bus:organizationAddressCity \u2014 Registered or trading address town/city"
         },
         "organizationPostcode": {
           "type": "string",
-          "description": "gl-bus:organizationPostcode \u2014 Registered or trading address postcode"
+          "description": "gl-bus:organizationAddressZipOrPostalCode \u2014 Registered or trading address postcode"
         },
         "organizationTelephone": {
           "type": "string",
-          "description": "gl-bus:organizationTelephone \u2014 Contact telephone number"
+          "description": "gl-bus:entityPhoneNumber \u2014 Contact telephone number"
         },
         "taxRegistrationNumber": {
           "type": "string",
-          "description": "gl-taf:taxRegistrationNumber \u2014 HMRC Unique Taxpayer Reference (UTR)"
+          "description": "diya-gl: extension \u2014 HMRC Unique Taxpayer Reference (UTR)"
         },
         "taxAuthorityIdentifier": {
           "type": "string",
           "default": "HMRC",
-          "description": "gl-taf:taxAuthorityIdentifier \u2014 Tax authority identifier"
+          "description": "gl-cor:taxAuthority \u2014 Tax authority identifier"
         },
         "diya-gl:product": {
           "type": "string",
@@ -1098,7 +1098,7 @@
           "type": "string",
           "enum": ["account", "bank", "customer", "vendor", "employee", "job", "statistical", "measurable", "other"],
           "default": "account",
-          "description": "gl-bus:accountType \u2014 GL account type enumeration"
+          "description": "gl-cor:accountType \u2014 GL account type enumeration"
         },
         "diya-gl:column": {
           "type": "string",
