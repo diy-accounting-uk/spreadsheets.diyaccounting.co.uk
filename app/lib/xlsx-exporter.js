@@ -17,6 +17,7 @@ import {
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
+import { bookAsV3 } from "./diya-gl-v3.js";
 import { ltdBankEntryOfRow } from "./ltd-layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
@@ -2735,7 +2736,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     product === "taxi"
       ? await taxiAccountingPeriodFromSheet(set)
       : (product === "se" && (await seAccountingPeriodFromSheet(set))) || periodCovered(await extractPeriodStartMonth(set, product), lines);
-  const book = {
+  const book = bookAsV3({
     documentInfo: {
       entriesType: "journal",
       language: "en",
@@ -2746,7 +2747,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     },
     entityInformation,
     accounts: chartOfAccounts(lines, salesHeadings, purchaseHeadings, product),
-  };
+  });
 
   const payslipsZip = multiFile ? await openWorkbook(set, "Payslips.xlsx") : null;
   if (payslipsZip) {

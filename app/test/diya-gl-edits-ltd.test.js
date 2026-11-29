@@ -274,9 +274,9 @@ describe("setMembers", () => {
   // 110 where it issued 100.
   const issued = setMembers(book, lines, {
     members: [
-      { memberID: "MEM-1", name: "Carol Smith", shares: 70, acquiredDate: "2020-01-01" },
-      { memberID: "MEM-2", name: "David Brown", shares: 25, acquiredDate: "2021-06-15" },
-      { memberID: "MEM-3", name: "Emma Wilson", shares: 15, acquiredDate: "2022-03-01" },
+      { memberID: "MEM-1", name: "Carol Smith", shares: 70, nominalValue: 1, acquiredDate: "2020-01-01" },
+      { memberID: "MEM-2", name: "David Brown", shares: 25, nominalValue: 1, acquiredDate: "2021-06-15" },
+      { memberID: "MEM-3", name: "Emma Wilson", shares: 15, nominalValue: 1, acquiredDate: "2022-03-01" },
     ],
   });
   const after = runReport(issued, lines);
@@ -295,9 +295,9 @@ describe("setMembers", () => {
   it("keeps the register and the balance sheet together when the holdings are only redistributed", () => {
     const redistributed = setMembers(book, lines, {
       members: [
-        { memberID: "MEM-1", name: "Carol Smith", shares: 50, acquiredDate: "2020-01-01" },
-        { memberID: "MEM-2", name: "David Brown", shares: 35, acquiredDate: "2021-06-15" },
-        { memberID: "MEM-3", name: "Emma Wilson", shares: 15, acquiredDate: "2022-03-01" },
+        { memberID: "MEM-1", name: "Carol Smith", shares: 50, nominalValue: 1, acquiredDate: "2020-01-01" },
+        { memberID: "MEM-2", name: "David Brown", shares: 35, nominalValue: 1, acquiredDate: "2021-06-15" },
+        { memberID: "MEM-3", name: "Emma Wilson", shares: 15, nominalValue: 1, acquiredDate: "2022-03-01" },
       ],
     });
     const redistributedReport = runReport(redistributed, lines);
@@ -313,8 +313,14 @@ describe("setMembers", () => {
   });
 
   it("refuses a member the schema will not take", () => {
-    expect(() => setMembers(book, lines, { members: [{ name: "Frank Green", shares: 10 }] })).toThrow(
+    expect(() => setMembers(book, lines, { members: [{ name: "Frank Green", shares: 10, nominalValue: 1 }] })).toThrow(
       "setMembers would leave the book invalid",
+    );
+  });
+
+  it("refuses a member with no nominal value, which a v3 book states on every member", () => {
+    expect(() => setMembers(book, lines, { members: [{ memberID: "MEM-1", name: "Frank Green", shares: 10 }] })).toThrow(
+      /Frank Green.*no nominalValue/,
     );
   });
 
@@ -331,9 +337,9 @@ describe("setMembers", () => {
         "diya-gl:memberID": "MEM-1",
       },
     ];
-    expect(() => setMembers(book, withDividendPayment, { members: [{ memberID: "MEM-2", name: "David Brown", shares: 100 }] })).toThrow(
-      "setMembers would leave the lines invalid",
-    );
+    expect(() =>
+      setMembers(book, withDividendPayment, { members: [{ memberID: "MEM-2", name: "David Brown", shares: 100, nominalValue: 1 }] }),
+    ).toThrow("setMembers would leave the lines invalid");
   });
 });
 

@@ -15,6 +15,7 @@
 
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
+import { memberNominalValue } from "./share-nominal.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -110,7 +111,7 @@ export function setDividend(book, lines, params) {
  * against the new book as well as the book itself.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
- * @param {{members: Array<{memberID: string, name: string, shares: number, acquiredDate?: string}>}} params
+ * @param {{members: Array<{memberID: string, name: string, shares: number, nominalValue: number, acquiredDate?: string}>}} params
  * @returns {Object} a new book carrying the register
  */
 export function setMembers(book, lines, params) {
@@ -118,6 +119,7 @@ export function setMembers(book, lines, params) {
   if (!Array.isArray(members)) throw new Error(`setMembers expects members as an array, got "${members}"`);
 
   const changed = { ...book, members };
+  for (const member of members) memberNominalValue(member, changed);
   refuseInvalidBook("setMembers", changed);
   const { valid, errors } = validateLines(lines, changed);
   if (!valid) throw new Error(`setMembers would leave the lines invalid: ${errors.join("; ")}`);

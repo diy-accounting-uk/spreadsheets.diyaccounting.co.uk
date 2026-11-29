@@ -100,7 +100,6 @@ async function withSheetRenamed(bytes, from, to) {
 // Read once, shared by every test below: the reference D and its canonical
 // text, and the JSON/diya-gl-zip forms built from it.
 const workbookSource = await readBookSource(BST_XLSX_BYTES, "GB_Accounts_Basic_Sole_Trader.xlsx");
-const referenceBookToml = canonicalBookToml(workbookSource.book);
 const referenceLinesJsonl = canonicalLinesJsonl(workbookSource.lines);
 const referenceReport = buildFileReportDocument(workbookSource.book, workbookSource.lines, "bst", bst);
 const referenceJson = writeBookJson(workbookSource.book, workbookSource.lines);
@@ -133,6 +132,11 @@ function stripProvenance(bookToml) {
   return bookToml.replace(PROVENANCE_LINE, "");
 }
 
+// The workbook's book carries the format it is read as, which a write stamps
+// again, so the reference is compared without it too.
+const writtenBookToml = canonicalBookToml(workbookSource.book);
+const referenceBookToml = stripProvenance(writtenBookToml);
+
 function expectSameBook(source) {
   expect(stripProvenance(canonicalBookToml(source.book))).toBe(referenceBookToml);
   expect(canonicalLinesJsonl(source.lines)).toBe(referenceLinesJsonl);
@@ -154,7 +158,7 @@ describe("detectBookSource: content, never the name a file arrived under", () =>
   });
 
   it("detects a diya-gl zip by lines.jsonl", async () => {
-    const bytes = await zipOf({ "book.toml": referenceBookToml, "lines.jsonl": referenceLinesJsonl });
+    const bytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": referenceLinesJsonl });
     expect(await detectBookSource(bytes, "book.zip")).toBe("diya-gl-zip");
   });
 
@@ -213,7 +217,7 @@ describe("readBookSource: every kind reaches the same D", () => {
 
   it("reads a diya-gl zip to the same D, ignoring report.json/overtyped.json alongside it", async () => {
     const bytes = await zipOf({
-      "book.toml": referenceBookToml,
+      "book.toml": writtenBookToml,
       "lines.jsonl": referenceLinesJsonl,
       "report.json": JSON.stringify(referenceReport),
       "overtyped.json": "{}",
@@ -515,7 +519,7 @@ describe("breakability: a corrupted diya-gl book fails validation by name", () =
   it("fails a diya-gl zip whose lines.jsonl carries an account no chart declares, naming the violation", async () => {
     const brokenLines = referenceLinesJsonl.replace(/"accountMainID":"?\d+"?/, '"accountMainID":"9999"');
     expect(brokenLines).not.toBe(referenceLinesJsonl);
-    const bytes = await zipOf({ "book.toml": referenceBookToml, "lines.jsonl": brokenLines });
+    const bytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": brokenLines });
 
     let caught;
     try {
@@ -528,7 +532,7 @@ describe("breakability: a corrupted diya-gl book fails validation by name", () =
 
     // Every other book the same lines.jsonl still parses to reads clean --
     // the one corrupted account is the only thing that fails.
-    const cleanBytes = await zipOf({ "book.toml": referenceBookToml, "lines.jsonl": referenceLinesJsonl });
+    const cleanBytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": referenceLinesJsonl });
     await expect(readBookSource(cleanBytes, "clean.zip")).resolves.toBeDefined();
   });
 
@@ -652,8 +656,8 @@ describe("the JSON interchange's product, at all four ids", () => {
   });
 
   it("refuses a diya-gl zip whose book declares no product, naming the field", async () => {
-    const withoutProduct = referenceBookToml.replace(/^"diya-gl:product" = .*\n/m, "");
-    expect(withoutProduct).not.toBe(referenceBookToml);
+    const withoutProduct = writtenBookToml.replace(/^"diya-gl:product" = .*\n/m, "");
+    expect(withoutProduct).not.toBe(writtenBookToml);
     const bytes = await zipOf({ "book.toml": withoutProduct, "lines.jsonl": referenceLinesJsonl });
     await expect(readBookSource(bytes, "no-product.zip")).rejects.toThrow(InvalidDiyaGlBookError);
     await expect(readBookSource(bytes, "no-product.zip")).rejects.toThrow(/diya-gl:product/);

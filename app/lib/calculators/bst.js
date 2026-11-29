@@ -7,7 +7,7 @@
 // checkCompliance() work unchanged on either source.
 
 import { BST_SALES_ACCOUNTS, CIS_DEDUCTION_FIELD, MONTH_ORDER, getMonthKey, signedAmount } from "../scenario-extractor.js";
-import { resolveBstPurchaseCodeMap } from "../diya-gl-loader.js";
+import { resolveBstPurchaseCodeMap } from "../scenario-extractor.js";
 import { fixedAssetAdditions } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";

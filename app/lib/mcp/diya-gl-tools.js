@@ -31,7 +31,7 @@
 import { resolve as resolvePath } from "path";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
-import { stampBook } from "../provenance.js";
+import { stampV3 } from "../diya-gl-v3.js";
 import { writeDiyaGlZip, writeBookJson } from "../diya-gl-interchange.js";
 import { saveWorkbook, savePackageZip, loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { productModule } from "../products.js";
@@ -174,7 +174,7 @@ async function extractBook(session, { path, product }) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     linesJsonl: canonicalLinesJsonl(lines),
     report: document,
     overtyped,
@@ -208,7 +208,7 @@ async function newBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -228,7 +228,7 @@ async function newBookFromRegister(session, params = {}) {
     book,
     lines,
     differences,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -253,7 +253,7 @@ async function rollForwardBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     linesJsonl: canonicalLinesJsonl(lines),
     report: rolledReport,
     bookChecks: await bookChecksFor(book, lines),

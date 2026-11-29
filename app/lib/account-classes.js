@@ -37,11 +37,11 @@ import {
   SE_BANK_ACCOUNTS,
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
+  resolveBstPurchaseCodeMap,
 } from "./scenario-extractor.js";
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
 import { MAPPING_TABLE } from "./ixbrl-accounts.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
-import { resolveBstPurchaseCodeMap } from "./diya-gl-loader.js";
 
 /** XBRL GL mainAccountType words, the five a trial balance sorts into. */
 export const ACCOUNT_CLASSES = ["asset", "liability", "equity", "income", "expense"];
@@ -234,21 +234,23 @@ const BAD_DEBTS_WRITTEN_OFF = "4005";
 // which the asset schedule capitalises rather than charges.
 const FIXED_ASSET_PURCHASE_CODE = { ltd: "fa", se: "fa", bst: "f", taxi: "f" };
 
-const SALES_ACCOUNTS = {
-  ltd: Object.keys(LTD_SALES_CODE_MAP),
-  se: Object.keys(LTD_SALES_CODE_MAP),
-  bst: [...BST_SALES_ACCOUNTS],
-  taxi: [TAXI_SALES_ACCOUNT, TAXI_OTHER_INCOME_ACCOUNT],
-};
-
-const PURCHASE_CODE_MAP = {
-  ltd: LTD_PURCHASE_CODE_MAP,
-  se: SE_PURCHASE_CODE_MAP,
-  bst: BST_PURCHASE_CODE_MAP,
-  taxi: TAXI_PURCHASE_CODE_MAP,
-};
-
-const BANK_ACCOUNTS = { ltd: Object.keys(BANK_ACCOUNT_FILES), se: [...SE_BANK_ACCOUNTS], bst: [], taxi: [] };
+// Each product's sales accounts, purchase code map and bank accounts. Built
+// on first use, because the loader reaches this module while the code maps
+// it reads are still being defined.
+let productTables;
+function tablesOf() {
+  productTables ??= {
+    sales: {
+      ltd: Object.keys(LTD_SALES_CODE_MAP),
+      se: Object.keys(LTD_SALES_CODE_MAP),
+      bst: [...BST_SALES_ACCOUNTS],
+      taxi: [TAXI_SALES_ACCOUNT, TAXI_OTHER_INCOME_ACCOUNT],
+    },
+    purchaseCodeMap: { ltd: LTD_PURCHASE_CODE_MAP, se: SE_PURCHASE_CODE_MAP, bst: BST_PURCHASE_CODE_MAP, taxi: TAXI_PURCHASE_CODE_MAP },
+    bank: { ltd: Object.keys(BANK_ACCOUNT_FILES), se: [...SE_BANK_ACCOUNTS], bst: [], taxi: [] },
+  };
+  return productTables;
+}
 
 // The products whose charts declare fixed asset accounts: the Company's
 // opening journal and the Self Employed asset schedule both read them.
@@ -292,10 +294,10 @@ function build(product, purchaseCodeMap) {
       add(balanceSheetEntry(account, normalSide, placement.chartTable, placement.frs102));
     }
   }
-  for (const account of BANK_ACCOUNTS[product]) {
+  for (const account of tablesOf().bank[product]) {
     add(balanceSheetEntry(account, OPENING_BALANCE_LINES[account].normalSide, "bank"));
   }
-  for (const account of SALES_ACCOUNTS[product]) add(salesEntry(account));
+  for (const account of tablesOf().sales[product]) add(salesEntry(account));
   for (const account of Object.keys(purchaseCodeMap)) add(purchaseEntry(product, purchaseCodeMap, account));
   if (product !== "ltd") return entries;
 
@@ -314,7 +316,12 @@ function build(product, purchaseCodeMap) {
   return entries;
 }
 
-const BUILT = new Map(Object.keys(PURCHASE_CODE_MAP).map((product) => [product, build(product, PURCHASE_CODE_MAP[product])]));
+let built;
+function builtTables() {
+  const { purchaseCodeMap } = tablesOf();
+  built ??= new Map(Object.keys(purchaseCodeMap).map((product) => [product, build(product, purchaseCodeMap[product])]));
+  return built;
+}
 
 // The Welsh name of each account of the starting charts a new book is built
 // from (NEW_BOOK_CHARTS in diya-gl-new-book.js), by product and account id.
@@ -426,8 +433,9 @@ export function standardChartWelshName(product, account) {
  * @returns {Map<string, Object>}
  */
 export function accountClasses(product, { purchaseCodeMap } = {}) {
-  if (!BUILT.has(product)) throw new Error(`Unknown product "${product}"; account classes cover ${[...BUILT.keys()].join(", ")}`);
-  if (purchaseCodeMap === undefined || purchaseCodeMap === PURCHASE_CODE_MAP[product]) return BUILT.get(product);
+  const tables = builtTables();
+  if (!tables.has(product)) throw new Error(`Unknown product "${product}"; account classes cover ${[...tables.keys()].join(", ")}`);
+  if (purchaseCodeMap === undefined || purchaseCodeMap === tablesOf().purchaseCodeMap[product]) return tables.get(product);
   return build(product, purchaseCodeMap);
 }
 

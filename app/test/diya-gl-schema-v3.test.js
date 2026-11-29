@@ -18,7 +18,9 @@ import { fileURLToPath } from "url";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, resourcePathWithinRoot, schemaVersionOf } from "../lib/app-resources.js";
-import { parseDiyaGlData } from "../lib/diya-gl-loader.js";
+import { parseDiyaGlData, readDiyaGlFiles } from "../lib/diya-gl-loader.js";
+import { buildFileReportDocument } from "../bin/export.js";
+import { productModule } from "../lib/products.js";
 import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { PROVENANCE_DATA } from "../lib/provenance-data.js";
 import { accountClasses } from "../lib/account-classes.js";
@@ -134,32 +136,32 @@ describe("the schema version a book reads against", () => {
 
 const bookDirs = findBookDirs(EXAMPLES_DIR);
 
-describe("each v2 example loads and saves as v2", () => {
+describe("each v2 example loads as v3 with the same figures", () => {
   it.each(bookDirs.map((dir) => [relative(ROOT, dir), dir]))("%s", async (_name, dir) => {
     const bookText = readFileSync(join(dir, "book.toml"), "utf8");
     const linesText = readFileSync(join(dir, "lines.jsonl"), "utf8");
-    const parsed = parseDiyaGlData(bookText, linesText);
-    expect(schemaVersionOf(parsed.book)).toBe("v2");
+    const saved = readDiyaGlFiles(bookText, linesText);
+    expect(schemaVersionOf(saved.book)).toBe("v2");
 
     const zip = new JSZip();
     zip.file("book.toml", bookText);
     zip.file("lines.jsonl", linesText);
     const loaded = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "example.zip");
-    expect(loaded.book, "the reader leaves the book as parsed").toEqual(parsed.book);
-    expect(loaded.lines, "the reader leaves the lines as parsed").toEqual(parsed.lines);
+    expect(schemaVersionOf(loaded.book)).toBe("v3");
+    expect(loaded.book, "the reader migrates the book as the loader does").toEqual(parseDiyaGlData(bookText, linesText).book);
+    const declared = Object.values(loaded.book.accounts).flatMap((accounts) => Object.values(accounts));
+    expect(declared.filter((account) => account["diya-gl:accountClass"] === undefined)).toEqual([]);
+
+    const product = loaded.product;
+    const figures = (book, lines) => buildFileReportDocument(book, lines, product, productModule(product)).values;
+    expect(figures(loaded.book, loaded.lines), "the report figures do not move").toEqual(figures(saved.book, saved.lines));
 
     const savedBook = canonicalBookToml(loaded.book);
     const savedLines = canonicalLinesJsonl(loaded.lines, loaded.book);
-    // The master books at each example's root are kept by hand; the subsets
-    // under them are written by the canonical writer, so they save back as
-    // the very text they were read from.
-    if (relative(EXAMPLES_DIR, dir).includes("/")) {
-      expect(savedBook, "book.toml saves as the canonical text it was read from").toBe(withoutCommentHeader(bookText));
-      expect(savedLines, "lines.jsonl saves as the canonical text it was read from").toBe(linesText);
-    }
     const resaved = parseTOML(savedBook);
     expect(validateBook(resaved).errors).toEqual([]);
     expect(validateLines(readLines(savedLines), resaved).errors).toEqual([]);
+    expect(canonicalBookToml(resaved), "a v3 book written and read back writes the same text").toBe(savedBook);
   });
 });
 

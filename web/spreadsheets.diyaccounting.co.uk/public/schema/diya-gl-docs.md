@@ -958,7 +958,11 @@ Reading a book changes nothing in it, so a v2 book saves as the same valid v2 bo
 Both versions are closed: every object sets `additionalProperties: false`. A reader that
 holds only v2 refuses a v3 book, because v2 declares none of the fields v3 adds.
 
-The engine reads v2 and v3. It writes v2.
+The engine reads v2 and v3, and writes v3. A v2 book becomes v3 when it is read: each
+account takes its class, and a Company account its concept, from the engine's account
+classes table, and the posting status words `draft` and `voided` read as `proposed` and
+`cancelled`. No figure changes. A book saved again is written as v3, which an engine that
+holds only v2 refuses.
 
 ### 9.2 What v3 adds
 

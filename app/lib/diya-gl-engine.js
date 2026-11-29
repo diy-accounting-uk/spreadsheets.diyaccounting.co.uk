@@ -39,8 +39,8 @@ export { validateTaxiAnchors, TAXI_ANCHORS } from "./anchors/taxi.js";
 export { SE_ANCHORS } from "./anchors/se.js";
 
 // Loading a book that is already diya-gl, and turning it into a scenario.
-export { parseDiyaGlData, diyaGlToScenario, applyOffset, resolveBstPurchaseCodeMap } from "./diya-gl-loader.js";
-export { BST_SALES_ACCOUNTS, TAXI_PURCHASE_CODE_MAP } from "./scenario-extractor.js";
+export { parseDiyaGlData, diyaGlToScenario, applyOffset } from "./diya-gl-loader.js";
+export { BST_SALES_ACCOUNTS, TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap } from "./scenario-extractor.js";
 
 // Validating it.
 export { validateBook, validateLines, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";

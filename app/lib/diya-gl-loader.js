@@ -15,7 +15,7 @@ import {
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
   TAXI_PURCHASE_CODE_MAP,
-  TAXI_BST_PURCHASE_CODE_MAP,
+  resolveBstPurchaseCodeMap,
   TAXI_SALES_ACCOUNT,
   TAXI_OTHER_INCOME_ACCOUNT,
   BST_SALES_ACCOUNTS,
@@ -38,6 +38,7 @@ import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATE
 import { compareLines } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
+import { migrateToV3 } from "./diya-gl-v3.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -51,41 +52,6 @@ function filterTaxi(lines) {
     if (line.sourceJournalID === "purchases") return TAXI_PURCHASE_CODE_MAP[line.accountMainID] !== undefined;
     return false;
   });
-}
-
-// A book declares its own chart of accounts under book.toml's
-// [accounts.purchases] tables, but BST_PURCHASE_CODE_MAP assumes the Basic
-// Sole Trader master's own numbering. sp-sixty (and any book kept on the
-// Taxi Driver masters' chart) numbers the same categories differently: 5900
-// is "Legal and professional" there, not BST's fixed assets, and 7000 is a
-// fixed asset account BST_PURCHASE_CODE_MAP has no entry for at all, so its
-// line drops out of every total silently.
-//
-// Rather than guess a code from an account's free-text description, prefer
-// whichever known chart's keys are a superset of the book's own declared
-// purchase accounts -- exactly the coverage bstAccountFilter() already
-// builds into every generator-shaped BST fixture (precision-code-ltd,
-// brickwork-pro), so this changes nothing for them: BST_PURCHASE_CODE_MAP
-// covers their declared chart and is chosen first. A book that declares no
-// chart at all has nothing to compare against, so it takes the plain map.
-const BST_PURCHASE_CODE_MAP_CANDIDATES = [BST_PURCHASE_CODE_MAP, TAXI_BST_PURCHASE_CODE_MAP];
-
-function purchaseCodeMapCoversChart(declaredAccounts, purchaseCodeMap) {
-  return declaredAccounts.every((account) => purchaseCodeMap[account] !== undefined);
-}
-
-/**
- * Pick the purchase code map whose keys cover every purchase account a BST
- * book's own chart declares, falling back to BST_PURCHASE_CODE_MAP when no
- * candidate covers the chart (or the book declares none).
- * @param {Object} book - parsed book.toml
- * @returns {Object} accountMainID -> BST code letter
- */
-export function resolveBstPurchaseCodeMap(book) {
-  const declaredAccounts = Object.keys(book.accounts?.purchases || {});
-  if (declaredAccounts.length === 0) return BST_PURCHASE_CODE_MAP;
-  const match = BST_PURCHASE_CODE_MAP_CANDIDATES.find((map) => purchaseCodeMapCoversChart(declaredAccounts, map));
-  return match || BST_PURCHASE_CODE_MAP;
 }
 
 // filterBst (scenario-extractor.js) is hardcoded to BST_PURCHASE_CODE_MAP --
@@ -297,6 +263,20 @@ export function loadDiyaGlData(dataDir, offset) {
  * @returns {{ book: Object, lines: Array }}
  */
 export function parseDiyaGlData(bookToml, linesRaw, offset) {
+  const { book, lines } = readDiyaGlFiles(bookToml, linesRaw, offset);
+  return migrateToV3(book, lines);
+}
+
+/**
+ * The two files as they were saved, in the format they were written as, for
+ * a caller that validates a book against its own schema version before it
+ * becomes v3.
+ * @param {string} bookToml - the contents of book.toml
+ * @param {string} linesRaw - the contents of lines.jsonl
+ * @param {string} [offset] - ISO 8601 duration offset like "+P3M", "-P1Y"
+ * @returns {{ book: Object, lines: Array }}
+ */
+export function readDiyaGlFiles(bookToml, linesRaw, offset) {
   const book = parseTOML(bookToml);
 
   let lines = linesRaw

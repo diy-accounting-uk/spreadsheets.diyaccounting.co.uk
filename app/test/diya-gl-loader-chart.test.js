@@ -19,7 +19,8 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
-import { loadDiyaGlData, diyaGlToScenario, resolveBstPurchaseCodeMap } from "../lib/diya-gl-loader.js";
+import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
+import { resolveBstPurchaseCodeMap } from "../lib/scenario-extractor.js";
 import { calculateBstResults } from "../lib/calculators/bst.js";
 import { BST_PURCHASE_CODE_MAP, TAXI_BST_PURCHASE_CODE_MAP } from "../lib/scenario-extractor.js";
 
