@@ -135,36 +135,49 @@
 
   // ============================== hand edits ==============================
 
+  // Who a hand edit is entered by: the signed-in account where the page has
+  // one, else the books page itself. Each line an edit adds or changes is
+  // stamped with it and today's date.
+  function author() {
+    var cloud = global.DiyaGlCloud;
+    var signedIn = cloud && typeof cloud.signedInName === "function" ? cloud.signedInName() : null;
+    return signedIn || "books page";
+  }
+
+  function entered(api, edit, book, lines, params) {
+    return api.enteredEdit(edit, book, lines, params, { author: author() });
+  }
+
   async function changeAmount(book, lines, entryNumber, newAmount) {
     var api = await engine();
-    return api.changeLineAmount(book, lines, { entryNumber: entryNumber, newAmount: newAmount });
+    return entered(api, api.changeLineAmount, book, lines, { entryNumber: entryNumber, newAmount: newAmount });
   }
 
   async function changeDate(book, lines, entryNumber, newPostingDate) {
     var api = await engine();
-    return api.changeLinePostingDate(book, lines, { entryNumber: entryNumber, newPostingDate: newPostingDate });
+    return entered(api, api.changeLinePostingDate, book, lines, { entryNumber: entryNumber, newPostingDate: newPostingDate });
   }
 
   async function changeAccount(book, lines, entryNumber, newAccountMainID) {
     var api = await engine();
-    return api.changeLineAccount(book, lines, { entryNumber: entryNumber, newAccountMainID: newAccountMainID });
+    return entered(api, api.changeLineAccount, book, lines, { entryNumber: entryNumber, newAccountMainID: newAccountMainID });
   }
 
   async function deleteEntry(book, lines, entryNumber) {
     var api = await engine();
-    return api.removeLine(book, lines, { entryNumber: entryNumber });
+    return entered(api, api.removeLine, book, lines, { entryNumber: entryNumber });
   }
 
   async function changeDetail(book, lines, entryNumber, detail) {
     var api = await engine();
-    return api.changeLineDetail(book, lines, { entryNumber: entryNumber, detailComment: detail });
+    return entered(api, api.changeLineDetail, book, lines, { entryNumber: entryNumber, detailComment: detail });
   }
 
   // null clears the line's miles along with the unit and description they
   // came with.
   async function changeMiles(book, lines, entryNumber, miles) {
     var api = await engine();
-    return api.changeLineQuantity(book, lines, { entryNumber: entryNumber, quantity: miles, unit: "miles" });
+    return entered(api, api.changeLineQuantity, book, lines, { entryNumber: entryNumber, quantity: miles, unit: "miles" });
   }
 
   function nextEntryNumber(lines) {
@@ -198,7 +211,7 @@
       "diya-gl:bankCode": entry.code,
       "diya-gl:bankAccountID": String(entry.account),
     };
-    return api.addBankLine(book, lines, { line: line });
+    return entered(api, api.addBankLine, book, lines, { line: line });
   }
 
   function addPayrollEntry(api, book, lines, entry) {
@@ -215,7 +228,7 @@
       "diya-gl:employeeNI": Number(entry.employeeNI) || 0,
       "diya-gl:employerNI": Number(entry.employerNI) || 0,
     };
-    return api.addPayrollLine(book, lines, { line: line });
+    return entered(api, api.addPayrollLine, book, lines, { line: line });
   }
 
   /**
@@ -243,9 +256,12 @@
       detailComment: entry.detail || "",
     };
     if (entry.documentReference && entry.documentReference.trim()) line.documentReference = entry.documentReference.trim();
-    var added = entry.journal === "sales" ? api.addSaleLine(book, lines, { line: line }) : api.addPurchaseLine(book, lines, { line: line });
+    var added =
+      entry.journal === "sales"
+        ? entered(api, api.addSaleLine, book, lines, { line: line })
+        : entered(api, api.addPurchaseLine, book, lines, { line: line });
     if (!(entry.miles > 0)) return added;
-    return api.changeLineQuantity(book, added, { entryNumber: line.entryNumber, quantity: entry.miles, unit: "miles" });
+    return entered(api, api.changeLineQuantity, book, added, { entryNumber: line.entryNumber, quantity: entry.miles, unit: "miles" });
   }
 
   // ============================== undo ==============================

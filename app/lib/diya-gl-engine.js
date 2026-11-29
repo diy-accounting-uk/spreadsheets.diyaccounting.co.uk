@@ -160,6 +160,9 @@ export {
   changeLineBankAccount,
   changeLineDetail,
   changeLineQuantity,
+  addJournalEntry,
+  reverseEntry,
+  enteredEdit,
 } from "./diya-gl-edits.js";
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's

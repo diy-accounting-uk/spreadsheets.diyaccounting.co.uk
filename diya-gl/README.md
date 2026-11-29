@@ -272,3 +272,33 @@ redistribute them.
 This repository does not accept contributions.
 
 Copyright (C) 2006-2026 DIY Accounting Limited.
+
+## Format version 3, journal entries and reversal
+
+This package writes every book as `diya-gl/3`. A book saved by an earlier version reads as it
+always did, is checked against the schema of the version it was saved as, and then becomes v3:
+each account states its class (`diya-gl:accountClass`) and, for a company, the filed accounts
+concept it feeds (`diya-gl:summaryConcept`), and the posting status words `draft` and `voided`
+read as `proposed` and `cancelled`. No figure changes. An earlier version of this package refuses
+a book saved as v3.
+
+### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType })`
+
+Adds one journal entry: two or more journal lines under one document reference whose debits equal
+their credits to the penny. The reason is required and is written to each line's `detailComment`.
+`entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`.
+
+### `reverseEntry(book, lines, { entryNumber, reason })`
+
+Corrects an entry by reversing it rather than editing it. Each line of the entry gets a mirror line
+in the same journal with the opposite sign: a sale or purchase becomes a credit note, a journal or
+bank line takes the other debit or credit code. Each mirror names the entry it reverses in
+`diya-gl:reversesEntry` and carries the reason. The reports and the trial balance go back to their
+values before the entry. It refuses an opening balance line, a bad debt written off (4005), a bank
+line under any code but DR or CR, a purchase of a fixed asset, and a payroll line.
+
+### `enteredEdit(edit, book, lines, params, { author, today? })`
+
+Runs any line edit and stamps each line it adds or changes with `enteredDate` (today) and
+`enteredBy` (the author). The books page passes the signed-in account, or "books page"; the MCP
+`edit_lines` tool takes an optional `author`.
