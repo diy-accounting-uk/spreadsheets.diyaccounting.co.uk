@@ -285,6 +285,7 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
       "Download the book as JSON (.json)",
       "Download as a spreadsheet package (.zip)",
       "File with DIY Accounting Submit",
+      "Record a filing made elsewhere",
       "Save to my account",
       "Save to my Google Drive",
     ]);

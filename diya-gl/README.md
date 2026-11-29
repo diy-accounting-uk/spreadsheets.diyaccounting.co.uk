@@ -330,6 +330,18 @@ the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each er
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
 reverses every line of its entry, and `postingDate` dates the mirror lines.
 
+### Recording a filing on the books page
+
+A company's books page records a filing two ways, each through `recordFiling` once the customer
+confirms. A link whose fragment is `#filing=<base64url of UTF-8 JSON>` carries
+`{ kind, period: { periodStart, periodEnd }, filedDate, reference, figures }`, a VAT filing's
+figures being `box1` to `box9`; the page shows the filing, and for a VAT return each box that
+differs from the return the book derives for that period, before the customer records or declines
+it. The fragment never reaches a server, and the page reads it by the rules of the Submit handoff:
+32 KB at most, text cut at 200 characters, numbers only in the figures. The Save menu's "Record a
+filing made elsewhere" form takes the kind, period, filed date, reference and, for a VAT return,
+the nine boxes.
+
 ## Lines that are not posted, and bank statement balances
 
 A line whose `postingStatus` is `proposed` or `cancelled` stays in the book and leaves every total:

@@ -1578,6 +1578,8 @@
     setPickerBusy(false);
     render();
     scrollViewToTop();
+    // After the caller's own "Loaded" toast, so a refusal of the link is the message left showing.
+    window.setTimeout(offerFilingFromLink, 0);
   }
 
   // Called at the one place state.book/state.lines change: applySnapshot,
@@ -3299,6 +3301,9 @@
     if (current && window.DiyaGlSubmitHandoff && window.DiyaGlSubmitHandoff.activitiesFor(active, current.book).length > 0) {
       items.push({ label: "File with DIY Accounting Submit", format: "submit" });
     }
+    if (current && canRecordFilings()) {
+      items.push({ label: "Record a filing made elsewhere", format: "record-filing" });
+    }
     if (window.DiyaGlCloud && window.DiyaGlCloud.isEnabled()) {
       items.push({ label: "Save to my account", format: "cloud" });
     }
@@ -3337,6 +3342,8 @@
           window.DiyaGlCloud.saveToDrive();
         } else if (opt.format === "submit") {
           openSubmitDialog(current);
+        } else if (opt.format === "record-filing") {
+          openRecordFilingDialog(null);
         } else {
           runSave(current, opt.format);
         }
@@ -3537,6 +3544,248 @@
       if (preset.kind === "vat") periodDate.value = preset.periodEnd;
     }
     kindSelect.focus();
+  }
+
+  // ============================== recording a filing ==============================
+  // A filing reaches the book two ways: Submit's receipt page links back with the filing in
+  // "#filing=..." (filing-link.js), and the form records one made elsewhere. Both show the
+  // filing and record it through the engine's recordFiling only when the customer confirms; a
+  // VAT filing first shows each box that differs from the boxes the book derives.
+
+  var filingLinkOffered = false;
+
+  function canRecordFilings() {
+    return !!(active && active.id === "ltd" && window.DiyaGlFilingLink);
+  }
+
+  function clearFilingFragmentFromUrl() {
+    var params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (!params.has(window.DiyaGlFilingLink.FRAGMENT_KEY)) return;
+    params.delete(window.DiyaGlFilingLink.FRAGMENT_KEY);
+    var rest = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
+  }
+
+  // Once a book is open: a filing in the link is shown for the customer to record or decline.
+  function offerFilingFromLink() {
+    if (filingLinkOffered || !canRecordFilings() || !currentBookAndLines()) return;
+    var data = window.DiyaGlFilingLink.fragmentData(window.location.hash);
+    if (data === null) return;
+    filingLinkOffered = true;
+    clearFilingFragmentFromUrl();
+    var filing;
+    try {
+      filing = window.DiyaGlFilingLink.decodeFiling(data);
+    } catch (error) {
+      showToast((error && error.message ? error.message : String(error)) + " Nothing was recorded.");
+      return;
+    }
+    openRecordFilingDialog(filing);
+  }
+
+  function filingEngine() {
+    return Promise.all([import("./engine/diya-gl-engine.js"), import("./bundle-resources.js")]).then(function (modules) {
+      return { engine: modules[0], resources: modules[1].browserResourceLoader() };
+    });
+  }
+
+  // fromLink is the filing a link carried, shown for the customer to accept or decline; without
+  // it the dialog is the form for a filing made elsewhere.
+  function openRecordFilingDialog(fromLink) {
+    var link = window.DiyaGlFilingLink;
+    var overlay = document.createElement("div");
+    overlay.id = "record-filing";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Record a filing in your records");
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);";
+    var box = document.createElement("div");
+    box.style.cssText =
+      "background:var(--paper-raised);color:var(--ink);border:1px solid var(--rule-faint);border-radius:var(--radius);" +
+      "box-shadow:var(--shadow);padding:1rem 1.25rem;width:min(30rem,92vw);max-height:90vh;overflow:auto;" +
+      "display:flex;flex-direction:column;gap:0.6rem;";
+    overlay.appendChild(box);
+
+    function add(parent, tag, text, attrs) {
+      var node = document.createElement(tag);
+      if (text) node.textContent = text;
+      Object.keys(attrs || {}).forEach(function (name) {
+        node.setAttribute(name, attrs[name]);
+      });
+      parent.appendChild(node);
+      return node;
+    }
+    function close() {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(event) {
+      if (event.key === "Escape") close();
+    }
+
+    add(box, "h2", fromLink ? "Record this filing in your records" : "Record a filing made elsewhere").style.cssText =
+      "margin:0;font-size:1.1rem;";
+    add(
+      box,
+      "p",
+      "Recording a filing in your DIYA-GL book locks the entries it covers, so the figures filed stay the figures your records hold. A correction is then a reversal dated in a period still open.",
+    ).style.cssText = "margin:0;font-size:0.9rem;";
+
+    var fields = {};
+    function field(label, id, type) {
+      var row = add(box, "label", "", { for: id });
+      row.style.cssText = "display:flex;justify-content:space-between;gap:0.75rem;align-items:center;font-size:0.9rem;";
+      add(row, "span", label);
+      var input = add(row, type === "select" ? "select" : "input", "", type === "select" ? { id: id } : { id: id, type: type });
+      fields[id] = input;
+      return input;
+    }
+
+    var summary = null;
+    var boxInputs = {};
+    var boxRows = [];
+    if (fromLink) {
+      summary = add(box, "dl", "", { id: "record-filing-summary" });
+      summary.style.cssText = "margin:0;display:grid;grid-template-columns:auto 1fr;gap:0.2rem 0.75rem;font-size:0.9rem;";
+      var shown = [
+        ["Filing", link.KINDS[fromLink.kind]],
+        ["Period", fromLink.periodStart + " to " + fromLink.periodEnd],
+        ["Filed", fromLink.filedDate],
+      ];
+      if (fromLink.reference) shown.push(["Reference", fromLink.reference]);
+      Object.keys(fromLink.figures || {}).forEach(function (name) {
+        shown.push([link.VAT_BOX_LABELS[name] || name, fmtMoney(fromLink.figures[name])]);
+      });
+      shown.forEach(function (pair) {
+        add(summary, "dt", pair[0]);
+        add(summary, "dd", pair[1]).style.margin = "0";
+      });
+    } else {
+      var kind = field("Filing", "record-filing-kind", "select");
+      Object.keys(link.KINDS).forEach(function (value) {
+        add(kind, "option", link.KINDS[value], { value: value });
+      });
+      field("Period start", "record-filing-period-start", "date");
+      field("Period end", "record-filing-period-end", "date");
+      field("Filed on", "record-filing-filed-date", "date");
+      field("Reference", "record-filing-reference", "text");
+      link.VAT_BOXES.forEach(function (name) {
+        var input = field(link.VAT_BOX_LABELS[name], "record-filing-" + name, "number");
+        input.step = "0.01";
+        boxInputs[name] = input;
+        boxRows.push(input.parentNode);
+      });
+      var showBoxes = function () {
+        boxRows.forEach(function (row) {
+          row.style.display = kind.value === "vat" ? "flex" : "none";
+        });
+      };
+      kind.addEventListener("change", showBoxes);
+      showBoxes();
+    }
+
+    var differences = add(box, "div", "", { id: "record-filing-differences", role: "status" });
+    differences.style.cssText = "font-size:0.9rem;";
+    var message = add(box, "p", "", { id: "record-filing-message", role: "alert" });
+    message.style.cssText = "margin:0;font-size:0.9rem;min-height:1.2em;";
+    var row = add(box, "div", "");
+    row.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;";
+    var decline = add(row, "button", fromLink ? "Not now" : "Cancel", { type: "button", id: "record-filing-decline" });
+    var accept = add(row, "button", "Record it", { type: "button", id: "record-filing-accept" });
+    decline.addEventListener("click", function () {
+      close();
+      if (fromLink) showToast("Nothing was recorded. The filing stays out of your records.");
+    });
+
+    function filingFromForm() {
+      var filing = {
+        kind: fields["record-filing-kind"].value,
+        periodStart: fields["record-filing-period-start"].value,
+        periodEnd: fields["record-filing-period-end"].value,
+        filedDate: fields["record-filing-filed-date"].value,
+      };
+      var reference = fields["record-filing-reference"].value.trim();
+      if (reference) filing.reference = reference;
+      if (filing.kind === "vat") {
+        var figures = {};
+        link.VAT_BOXES.forEach(function (name) {
+          var text = boxInputs[name].value.trim();
+          figures[name] = text === "" ? NaN : Number(text);
+        });
+        var missing = link.VAT_BOXES.filter(function (name) {
+          return !isFinite(figures[name]);
+        });
+        if (missing.length > 0) throw new Error("Enter all nine boxes of the VAT return.");
+        filing.figures = figures;
+      }
+      return filing;
+    }
+
+    function showDifferences(filing) {
+      differences.textContent = "";
+      return filingEngine()
+        .then(function (loaded) {
+          return link.differencesFromBook(loaded.engine, state.book, state.lines, filing, loaded.resources);
+        })
+        .then(function (compared) {
+          if (!compared) return;
+          if (compared.error) {
+            add(differences, "p", "Your records give no VAT return for this period: " + compared.error).style.margin = "0";
+            return;
+          }
+          if (compared.differences.length === 0) {
+            add(differences, "p", "Each box matches the VAT return your records give for this period.").style.margin = "0";
+            return;
+          }
+          add(differences, "p", "These boxes differ from the VAT return your records give for this period:").style.margin = "0";
+          var list = add(differences, "ul", "", { id: "record-filing-difference-list" });
+          list.style.cssText = "margin:0.25rem 0 0;padding-left:1.1rem;";
+          compared.differences.forEach(function (difference) {
+            add(
+              list,
+              "li",
+              difference.label + ": filed " + fmtMoney(difference.filed) + ", your records give " + fmtMoney(difference.derived),
+              { "data-box": difference.box },
+            );
+          });
+        });
+    }
+
+    accept.addEventListener("click", function () {
+      message.textContent = "";
+      var filing;
+      try {
+        filing = fromLink || filingFromForm();
+      } catch (error) {
+        message.textContent = error.message;
+        return;
+      }
+      accept.disabled = true;
+      filingEngine()
+        .then(function (loaded) {
+          var recorded = loaded.engine.recordFiling(state.book, state.lines, filing);
+          close();
+          return commitBook(
+            recorded,
+            "record the " + link.KINDS[filing.kind] + " for " + filing.periodStart + " to " + filing.periodEnd,
+            "Recorded the " + link.KINDS[filing.kind] + " for " + filing.periodStart + " to " + filing.periodEnd + " in your records.",
+          );
+        })
+        .catch(function (error) {
+          message.textContent = error && error.message ? error.message : String(error);
+          accept.disabled = false;
+        });
+    });
+
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(overlay);
+    if (fromLink) {
+      showDifferences(fromLink);
+      accept.focus();
+    } else {
+      fields["record-filing-kind"].focus();
+    }
   }
 
   // A "File this VAT return" link in a VAT view: a book that can file VAT opens the filing

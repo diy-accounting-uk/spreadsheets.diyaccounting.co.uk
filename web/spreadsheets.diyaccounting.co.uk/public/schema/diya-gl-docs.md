@@ -1171,6 +1171,14 @@ VAT control account (2200) at the end of the latest filed period to the opening 
 of each filed return, less the payments to HMRC coded RV, within a penny per return; it runs when
 the filed returns cover every quarter from the book's first day.
 
+### 14.1 A filing from a link
+
+The books page reads a filing from its URL fragment, `#filing=<base64url of UTF-8 JSON>`:
+`{ kind, period: { periodStart, periodEnd }, filedDate, reference, figures }`, where a VAT filing's
+`figures` are `box1` to `box9`. The page shows the filing and, for a VAT return, each box that
+differs from the return the book derives for the period, and records it only when the customer
+accepts. A filing made elsewhere is recorded from the page's form.
+
 ## 15. Validation of a diya-gl/3 Book
 
 A book marked `diya-gl/3` meets two rules a v2 book is not held to:
