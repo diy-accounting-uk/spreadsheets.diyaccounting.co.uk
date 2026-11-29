@@ -230,7 +230,7 @@ test.describe("DIYA-GL homepage — the resident tier line", () => {
     await page.click("#account-btn");
     await expect(page.locator(".account-entitlement")).toContainText("Subscribed");
     await expect(page.locator("#tier-resident")).toBeVisible();
-    await expect(page.locator("#tier-resident")).toContainText("£39 a year");
+    await expect(page.locator("#tier-resident")).toContainText("£39.99 a year");
   });
 
   test("stays hidden while the account list reports the tier as disabled", async ({ page }) => {
