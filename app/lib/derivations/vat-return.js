@@ -283,16 +283,35 @@ function reconcile(label, attributed, engine) {
 export async function deriveVatReturn(book, lines, { periodEnd, periodStart, periodKey, resources } = {}) {
   if (!book || !lines) throw new Error("deriveVatReturn requires a book and its lines");
   if (!periodEnd) throw new Error("deriveVatReturn requires periodEnd (the obligation's period end, YYYY-MM-DD)");
-  const entity = book.entityInformation ?? {};
-  if (entity["diya-gl:vatRegistered"] !== true) {
+  refuseUnregistered(book);
+  const product = productOf(book);
+  const taxData = await loadTaxDataForBook(book, { resources });
+  const results = calculateFromDiyaGl(book, lines, product, taxData, diyaGlToScenario(book, lines, product));
+  return vatReturnFromResults(book, lines, taxData, results, { periodEnd, periodStart, periodKey });
+}
+
+function refuseUnregistered(book) {
+  if (book.entityInformation?.["diya-gl:vatRegistered"] !== true) {
     throw new Error(
       "The book does not declare the company VAT registered (entityInformation diya-gl:vatRegistered), so it carries no VAT return",
     );
   }
+}
 
-  const product = productOf(book);
-  const taxData = await loadTaxDataForBook(book, { resources });
-  const results = calculateFromDiyaGl(book, lines, product, taxData, diyaGlToScenario(book, lines, product));
+/**
+ * deriveVatReturn's answer from results the caller already holds: the
+ * book's tax data and its calculated results.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - parsed lines.jsonl entries
+ * @param {Object} taxData - the book's tax year data
+ * @param {Object} results - calculateFromDiyaGl output for the book and lines
+ * @param {{periodEnd: string, periodStart?: string, periodKey?: string}} params - as deriveVatReturn takes them
+ * @returns {Object} what deriveVatReturn resolves to
+ */
+export function vatReturnFromResults(book, lines, taxData, results, { periodEnd, periodStart, periodKey } = {}) {
+  if (!periodEnd) throw new Error("vatReturnFromResults requires periodEnd (the obligation's period end, YYYY-MM-DD)");
+  refuseUnregistered(book);
+  const entity = book.entityInformation ?? {};
   const rows = interfaceRows(results);
   const wantedEnd = isoDate(periodEnd);
   const index = rows.findIndex((r) => r.periodEnd === wantedEnd);

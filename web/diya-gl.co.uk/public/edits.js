@@ -180,6 +180,18 @@
     return entered(api, api.changeLineQuantity, book, lines, { entryNumber: entryNumber, quantity: miles, unit: "miles" });
   }
 
+  // The reversal of a line a filing locks, dated on the first day still open.
+  var LOCKED_REVERSAL_REASON = "Reversed to correct an entry in a filed period";
+
+  async function reverseEntry(book, lines, entryNumber, postingDate) {
+    var api = await engine();
+    return entered(api, api.reverseEntry, book, lines, {
+      entryNumber: entryNumber,
+      reason: LOCKED_REVERSAL_REASON,
+      postingDate: postingDate,
+    });
+  }
+
   function nextEntryNumber(lines) {
     var taken = {};
     for (var i = 0; i < lines.length; i++) taken[lines[i].entryNumber] = 1;
@@ -302,6 +314,7 @@
     changeDetail: changeDetail,
     changeMiles: changeMiles,
     deleteEntry: deleteEntry,
+    reverseEntry: reverseEntry,
     undo: undo,
   };
 })(window);

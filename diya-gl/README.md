@@ -302,3 +302,31 @@ line under any code but DR or CR, a purchase of a fixed asset, and a payroll lin
 Runs any line edit and stamps each line it adds or changes with `enteredDate` (today) and
 `enteredBy` (the author). The books page passes the signed-in account, or "books page"; the MCP
 `edit_lines` tool takes an optional `author`.
+
+### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures? })`
+
+Records a filing in the book's register, `diya-gl:filings`, and returns the new book. `kind` is
+`vat`, `accounts` or `ct600`; a VAT filing's `figures` are `box1` to `box9`. It refuses a second
+filing of the same kind whose period overlaps one already recorded. The MCP `edit_lines` tool takes
+it as a book edit.
+
+A filing locks the lines it was made from. A VAT filing locks the sales and purchases lines its
+return reads; an accounts filing locks every line dated in its period. Every edit refuses to change
+or remove a locked line, or to add a line in a locked period, and names the filing. The correction
+is `reverseEntry` with `postingDate` set to a day in a period still open, then the replacement
+entry in that period. The books page offers the reversal when an edit is refused.
+
+Two warnings read the filed VAT returns: `book-vat-filed-return-changed` re-derives each one and
+names each box the book no longer gives, and `book-vat-control-differs-from-filed` ties the VAT
+control account (2200) at the end of the latest filed period to the opening balance, plus box 5 of
+each filed return, less the payments to HMRC coded RV, within a penny per return. The second runs
+only when the filed returns cover every quarter from the book's first day.
+
+### Validation of a `diya-gl/3` book
+
+`validateBook` and `validateLines` hold a book marked `diya-gl/3` to two more rules: a Company
+book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
+the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
+the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
+reverses every line of its entry, and `postingDate` dates the mirror lines.
+

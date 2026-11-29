@@ -1631,8 +1631,29 @@
       .catch(function (error) {
         state.committing = false;
         render();
-        showToast("That edit did not apply: " + (error && error.message ? error.message : error));
+        var message = "That edit did not apply: " + (error && error.message ? error.message : error);
+        showToast(message, lockedEntryReversal(error));
       });
+  }
+
+  // A line a filing locks is corrected by reversing it in a period still
+  // open, so the toast of a refused edit on one offers that reversal.
+  function lockedEntryReversal(error) {
+    if (!error || error.name !== "LockedPeriodError" || !error.openDay) return null;
+    var entryNumber = error.entryNumber;
+    var openDay = error.openDay;
+    return {
+      label: "Reverse it on " + openDay,
+      onClick: function () {
+        commit(
+          function () {
+            return window.DiyaGlEdits.reverseEntry(state.book, state.lines, entryNumber, openDay);
+          },
+          "reverse " + entryNumber + " on " + openDay,
+          "Reversed " + entryNumber + " on " + openDay + ". Enter the replacement in that period.",
+        );
+      },
+    };
   }
 
   // The seam for lines that arrive from somewhere other than this page's own

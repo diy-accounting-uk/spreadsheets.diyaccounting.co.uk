@@ -274,6 +274,9 @@ const CHECK_DESCRIPTIONS = {
     "The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.",
   "book-ltd-loan-interest-in-administrative-expenses":
     "No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.",
+  "book-vat-filed-return-changed": "Each VAT return filed from the book still has the boxes the book derives for its period.",
+  "book-vat-control-differs-from-filed":
+    "The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.",
 };
 
 // One example book per product, taken in path order so the same book is read

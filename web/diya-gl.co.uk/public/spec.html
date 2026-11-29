@@ -502,11 +502,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 37 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 39 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 24 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 26 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -554,6 +554,8 @@
             <tr><td><code>book-taxi-fare-miles</code></td><td>Every fare day that carries miles elsewhere carries its own.</td><td>warning</td><td>Taxi Driver</td></tr>
             <tr><td><code>book-taxi-miles-band</code></td><td>Business miles stay inside the higher-rate mileage band.</td><td>warning</td><td>Taxi Driver</td></tr>
             <tr><td><code>book-taxi-vehicle-register</code></td><td>Every vehicle bought is on the fixed asset register.</td><td>warning</td><td>Taxi Driver</td></tr>
+            <tr><td><code>book-vat-control-differs-from-filed</code></td><td>The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-vat-filed-return-changed</code></td><td>Each VAT return filed from the book still has the boxes the book derives for its period.</td><td>warning</td><td>Limited Company</td></tr>
             </tbody>
           </table>
         </div>

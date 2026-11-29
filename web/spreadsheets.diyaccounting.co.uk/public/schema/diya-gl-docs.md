@@ -1155,3 +1155,32 @@ staggers that touch the year.
 | `accountLines` | With `account` only: `account`, `name`, `rows` (each line and register posting behind the balance, in date order: `source`, `entryNumber`, `journal`, `postingDate`, `description`, `debit`, `credit`) and their `totals` |
 
 The view takes the same periods from a picker and shows an account's lines on demand.
+
+## 14. Filings and the Period Lock
+
+`diya-gl:filings` records each return or set of accounts filed from the book. A filing locks the
+lines it was made from: a VAT filing locks the sales and purchases lines its return reads (those
+dated in a month of its period, and a line dated outside the year whose `diya-gl:vatPeriodEnd`
+falls in the period); an accounts filing locks every line dated in its period. An edit refuses to
+change or remove a locked line, or to add a line in a locked period. The correction is a
+reversal dated in a period still open, then the replacement entry in that period.
+
+Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
+return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the
+VAT control account (2200) at the end of the latest filed period to the opening balance, plus box 5
+of each filed return, less the payments to HMRC coded RV, within a penny per return; it runs when
+the filed returns cover every quarter from the book's first day.
+
+## 15. Validation of a diya-gl/3 Book
+
+A book marked `diya-gl/3` meets two rules a v2 book is not held to:
+
+1. **Balance** (CompanyAccounts): the journal lines that share a `documentReference` are one entry,
+   and its debits equal its credits to the penny. The message names the entry and its lines.
+2. **Currency**: `documentInfo.defaultCurrency`, and each line's `amountCurrency` where it is set,
+   is `GBP`. The message names the line.
+
+A book saved as v2 is checked against the v2 schema alone, so it opens as it did. A v3 book the
+engine wrote meets both rules; a v3 book edited by hand can fail them. A reversal of a journal line
+reverses every line of its entry, so the entry stays balanced.
+

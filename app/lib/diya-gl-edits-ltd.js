@@ -16,6 +16,7 @@
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
 import { memberNominalValue } from "./share-nominal.js";
+import { refuseLockedLine } from "./diya-gl-filings.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -52,6 +53,7 @@ export function changePayrollLine(book, lines, params) {
   if (line.sourceJournalID !== "payroll") {
     throw new Error(`changePayrollLine expects a line with sourceJournalID "payroll", got "${line.sourceJournalID}"`);
   }
+  refuseLockedLine(book, line, "changePayrollLine");
 
   const changed = { ...line };
   for (const [name, field] of Object.entries(PAYROLL_FIGURE_FIELDS)) {

@@ -199,10 +199,35 @@ function withIsoDates(value) {
  * @returns {{valid: boolean, errors: string[]}}
  */
 export function validateBook(book) {
-  const validateBookSchema = compiled()[schemaVersionOf(book)].book;
+  const version = schemaVersionOf(book);
+  const validateBookSchema = compiled()[version].book;
   const valid = validateBookSchema(withIsoDates(book));
   const errors = valid ? [] : validateBookSchema.errors.map((e) => formatAjvError("book", e));
-  return { valid, errors };
+  const currency = book?.documentInfo?.defaultCurrency;
+  if (version === "v3" && currency !== undefined && currency !== POUNDS_STERLING) {
+    errors.push(`book/documentInfo/defaultCurrency is "${currency}": a diya-gl/3 book is kept in pounds sterling (GBP)`);
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+const POUNDS_STERLING = "GBP";
+const COMPANY_PRODUCT = "Company";
+
+// Each journal entry of a Company book (the journal lines sharing a document
+// reference) whose debits and credits part by a penny or more.
+function unbalancedJournalEntries(lines) {
+  const entries = new Map();
+  for (const line of lines) {
+    if (line.sourceJournalID !== "journal") continue;
+    const key = line.documentReference ?? `no reference, ${line.entryNumber}`;
+    const entry = entries.get(key) ?? { reference: key, debit: 0, credit: 0, entryNumbers: [] };
+    const pence = Math.round((Number(line.amount) || 0) * 100);
+    if (line.debitCreditCode === "D") entry.debit += pence;
+    else if (line.debitCreditCode === "C") entry.credit += pence;
+    entry.entryNumbers.push(line.entryNumber);
+    entries.set(key, entry);
+  }
+  return [...entries.values()].filter((entry) => entry.debit !== entry.credit);
 }
 
 // Every section of the chart of accounts a line's accountMainID can name.
@@ -261,6 +286,23 @@ export function validateLines(lines, book) {
       errors.push(`${label}: diya-gl:memberID "${line["diya-gl:memberID"]}" does not match any members[].memberID in book.toml`);
     }
   });
+
+  if (schemaVersionOf(book) === "v3") {
+    lines.forEach((line, index) => {
+      if (line.amountCurrency !== undefined && line.amountCurrency !== POUNDS_STERLING) {
+        errors.push(
+          `line ${index + 1} (${line.entryNumber || "no entryNumber"}): amountCurrency is "${line.amountCurrency}": a diya-gl/3 book's lines are in pounds sterling (GBP)`,
+        );
+      }
+    });
+    if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
+      for (const entry of unbalancedJournalEntries(lines)) {
+        errors.push(
+          `journal entry ${entry.reference} (${entry.entryNumbers.join(", ")}) does not balance: debits ${entry.debit / 100}, credits ${entry.credit / 100}`,
+        );
+      }
+    }
+  }
 
   return { valid: errors.length === 0, errors };
 }

@@ -148,18 +148,17 @@ describe("reverseEntry", () => {
     });
   });
 
-  it("reverses a journal line and a bank receipt coded DR with the other debit or credit code", () => {
-    const journal = {
-      entryNumber: "TXN-9201",
-      sourceJournalID: "journal",
-      postingDate: "2026-03-31",
-      accountMainID: "5600",
-      debitCreditCode: "D",
-      amount: 50,
-      documentReference: "JNL-9",
-    };
-    const [journalMirror] = reverseEntry(book, [...lines, journal], { entryNumber: "TXN-9201", reason }).slice(lines.length + 1);
-    expect(journalMirror.debitCreditCode).toBe("C");
+  it("reverses every leg of a journal entry and a bank receipt coded DR with the other debit or credit code", () => {
+    const leg = { sourceJournalID: "journal", postingDate: "2026-03-31", amount: 50, documentReference: "JNL-9" };
+    const journal = [
+      { ...leg, entryNumber: "TXN-9201", accountMainID: "5600", debitCreditCode: "D" },
+      { ...leg, entryNumber: "TXN-9202", accountMainID: "2100", debitCreditCode: "C" },
+    ];
+    const journalMirrors = reverseEntry(book, [...lines, ...journal], { entryNumber: "TXN-9201", reason }).slice(lines.length + 2);
+    expect(journalMirrors.map((mirror) => [mirror.entryNumber, mirror.debitCreditCode, mirror["diya-gl:reversesEntry"]])).toEqual([
+      ["TXN-9201-R1", "C", "TXN-9201"],
+      ["TXN-9202-R1", "D", "TXN-9202"],
+    ]);
     const receipt = lineOf((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "DR");
     const [bankMirror] = reverseEntry(book, lines, { entryNumber: receipt.entryNumber, reason }).slice(lines.length);
     expect(bankMirror.debitCreditCode).toBe(receipt.debitCreditCode === "D" ? "C" : "D");

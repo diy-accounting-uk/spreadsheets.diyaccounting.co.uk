@@ -21,6 +21,7 @@ import { validateLines } from "./diya-gl-schema.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClassesOfBook } from "./account-classes.js";
+import { refuseLockedLine, refuseLockedAddition } from "./diya-gl-filings.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -60,6 +61,7 @@ export function addSaleLine(book, lines, params) {
   if (line.sourceJournalID !== "sales") {
     throw new Error(`addSaleLine expects a line with sourceJournalID "sales", got "${line.sourceJournalID}"`);
   }
+  refuseLockedAddition(book, line, "addSaleLine");
   return [...lines, line];
 }
 
@@ -76,6 +78,7 @@ export function addPurchaseLine(book, lines, params) {
   if (line.sourceJournalID !== "purchases") {
     throw new Error(`addPurchaseLine expects a line with sourceJournalID "purchases", got "${line.sourceJournalID}"`);
   }
+  refuseLockedAddition(book, line, "addPurchaseLine");
   return [...lines, line];
 }
 
@@ -108,6 +111,7 @@ export function addBankLine(book, lines, params) {
   if (typeof line.amount !== "number" || !Number.isFinite(line.amount)) {
     throw new Error(`addBankLine expects amount to be a number, got "${line.amount}"`);
   }
+  refuseLockedAddition(book, line, "addBankLine");
   return [...lines, line];
 }
 
@@ -162,6 +166,7 @@ export function addPayrollLine(book, lines, params) {
   const derived = derivePayrollNetAndAmount(line);
   const { valid, errors } = validateLines([derived], book);
   if (!valid) throw new Error(`addPayrollLine would add an invalid line: ${errors.join("; ")}`);
+  refuseLockedAddition(book, derived, "addPayrollLine");
   return [...lines, derived];
 }
 
@@ -185,6 +190,7 @@ export function changeLineAmount(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
+    refuseLockedLine(book, line, "changeLineAmount");
     if (isOpeningBalanceLine(line)) {
       refuseOpeningLine(book, line, "changeLineAmount", "one leg of the opening balances cannot change alone");
     }
@@ -212,6 +218,7 @@ export function removeLine(book, lines, params) {
   const filtered = lines.filter((line) => {
     if (line.entryNumber !== entryNumber) return true;
     found = true;
+    refuseLockedLine(book, line, "removeLine");
     if (isOpeningBalanceLine(line)) refuseOpeningLine(book, line, "removeLine", "one leg of the opening balances cannot go alone");
     return false;
   });
@@ -264,8 +271,11 @@ export function changeLinePostingDate(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
+    refuseLockedLine(book, line, "changeLinePostingDate");
     refuseOpeningLine(book, line, "changeLinePostingDate", "an opening balance stays on the first day of the year");
-    return { ...line, postingDate: newPostingDate };
+    const moved = { ...line, postingDate: newPostingDate };
+    refuseLockedAddition(book, moved, "changeLinePostingDate");
+    return moved;
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
   return changed;
@@ -292,6 +302,7 @@ export function changeLineAccount(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
+    refuseLockedLine(book, line, "changeLineAccount");
     return { ...line, accountMainID: newAccountMainID };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -324,6 +335,7 @@ export function changeLineBankAccount(book, lines, params) {
       throw new Error(`changeLineBankAccount expects a line on the bank journal, got "${line.sourceJournalID}"`);
     }
     found = true;
+    refuseLockedLine(book, line, "changeLineBankAccount");
     return { ...line, "accountMainID": newBankAccountID, "diya-gl:bankAccountID": newBankAccountID };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -349,6 +361,7 @@ export function changeLineDetail(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
+    refuseLockedLine(book, line, "changeLineDetail");
     return { ...line, detailComment };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -375,6 +388,7 @@ export function setLineReference(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
+    refuseLockedLine(book, line, "setLineReference");
     if (isOpeningBalanceLine(line)) {
       refuseOpeningLine(book, line, "setLineReference", "its OB- reference is what makes it part of the opening balances");
     }
@@ -415,6 +429,7 @@ export function changeLineQuantity(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
+    refuseLockedLine(book, line, "changeLineQuantity");
     const next = { ...line };
     if (quantity) {
       next.measurableQuantity = quantity;
@@ -496,6 +511,7 @@ export function addJournalEntry(book, lines, params) {
   }));
   const { valid, errors } = validateLines(entry, book);
   if (!valid) throw new Error(`addJournalEntry would add an invalid line: ${errors.join("; ")}`);
+  for (const line of entry) refuseLockedAddition(book, line, "addJournalEntry");
   return [...lines, ...entry];
 }
 
@@ -542,41 +558,56 @@ function mirrorOf(book, line) {
 }
 
 /**
- * Reverse one entry: for each line carrying the entryNumber, add its mirror
+ * Reverse one entry: for each line carrying the entryNumber (and, for a
+ * journal line, each line of its journal entry), add its mirror
  * in the same journal with the opposite sign the engine reads, linked by
  * diya-gl:reversesEntry and carrying the reason. A sales or purchases line
  * reverses as a credit note (or a credit note as an invoice), a bank or
  * journal line with the other debit/credit code. The original line stays.
+ * A mirror keeps the reversed line's date unless postingDate is given; a
+ * line a filing locks is reversed on a day in a period still open.
  * @param {Object} book - parsed book.toml, for its product
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{entryNumber: string, reason: string}} params
+ * @param {{entryNumber: string, reason: string, postingDate?: string}} params
  * @returns {Array} a new lines array with the mirror lines appended
  */
 export function reverseEntry(book, lines, params) {
-  const { entryNumber, reason } = params;
+  const { entryNumber, reason, postingDate } = params;
   if (typeof reason !== "string" || reason.trim() === "") throw new Error("reverseEntry needs a reason for the reversal");
-  const reversed = lines.filter((line) => line.entryNumber === entryNumber);
-  if (reversed.length === 0) throw new Error(`No line carries entryNumber ${entryNumber}`);
-  if (lines.some((line) => line["diya-gl:reversesEntry"] === entryNumber)) throw new Error(`${entryNumber} is already reversed`);
+  if (postingDate !== undefined && !isValidIsoDate(postingDate)) {
+    throw new Error(`reverseEntry expects postingDate as a valid ISO 8601 date (YYYY-MM-DD), got "${postingDate}"`);
+  }
+  const named = lines.filter((line) => line.entryNumber === entryNumber);
+  if (named.length === 0) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  // A journal line is one leg of its entry, the journal lines sharing its
+  // document reference; reversing one leg alone leaves the entry unbalanced.
+  const entryReferences = new Set(named.filter((line) => line.sourceJournalID === "journal").map((line) => line.documentReference));
+  const reversed = lines.filter(
+    (line) => line.entryNumber === entryNumber || (line.sourceJournalID === "journal" && entryReferences.has(line.documentReference)),
+  );
+  const reversedNumbers = new Set(reversed.map((line) => line.entryNumber));
+  if (lines.some((line) => reversedNumbers.has(line["diya-gl:reversesEntry"]))) throw new Error(`${entryNumber} is already reversed`);
   if (reversed.some((line) => line["diya-gl:reversesEntry"] !== undefined)) {
     throw new Error(`reverseEntry refuses ${entryNumber}: it is itself a reversal`);
   }
   const taken = new Set(lines.map((line) => line.entryNumber));
-  let suffix = 1;
-  const nextNumber = () => {
-    while (taken.has(`${entryNumber}-R${suffix}`)) suffix += 1;
-    const number = `${entryNumber}-R${suffix}`;
+  const nextNumber = (reversedNumber) => {
+    let suffix = 1;
+    while (taken.has(`${reversedNumber}-R${suffix}`)) suffix += 1;
+    const number = `${reversedNumber}-R${suffix}`;
     taken.add(number);
     return number;
   };
   const mirrors = reversed.map((line) => {
     const mirror = {
       ...mirrorOf(book, line),
-      "entryNumber": nextNumber(),
-      "diya-gl:reversesEntry": entryNumber,
+      "entryNumber": nextNumber(line.entryNumber),
+      "diya-gl:reversesEntry": line.entryNumber,
       "detailComment": reason.trim(),
     };
+    if (postingDate !== undefined) mirror.postingDate = postingDate;
     delete mirror.lineNumber;
+    refuseLockedAddition(book, mirror, "reverseEntry");
     return mirror;
   });
   const { valid, errors } = validateLines(mirrors, book);

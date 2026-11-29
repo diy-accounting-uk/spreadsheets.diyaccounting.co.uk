@@ -17,6 +17,7 @@ import { changeLinePostingDate } from "../diya-gl-edits.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine } from "../scenario-extractor.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
+import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -512,6 +513,7 @@ export const LTD_WARNINGS = [
   longTermDebtorsUnpublishedWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
+  ...LTD_FILING_WARNINGS,
 ];
 
 // ============================== the shared checks Ltd reads differently ==============================

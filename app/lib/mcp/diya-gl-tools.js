@@ -53,6 +53,7 @@ import {
   enteredEdit,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
+import { recordFiling } from "../diya-gl-filings.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
 import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalanceReport, LINE_GROUPINGS } from "../book-queries.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
@@ -81,8 +82,9 @@ const EDITS = {
   reverseEntry,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
+  recordFiling,
 };
-const BOOK_EDIT_NAMES = new Set(Object.keys(LTD_BOOK_EDITS));
+const BOOK_EDIT_NAMES = new Set([...Object.keys(LTD_BOOK_EDITS), "recordFiling"]);
 
 /**
  * A fresh, empty session: no book loaded.
@@ -293,7 +295,8 @@ async function report(session, params = {}) {
  * session's book and lines. Returns the edited book and lines, one R for
  * the end state, and the figures that moved between the report before the
  * first edit and the report after the last. A line edit replaces the lines
- * and a book edit (Ltd's setDividend, setMembers, setCharges) replaces the
+ * and a book edit (Ltd's setDividend, setMembers, setCharges, and
+ * recordFiling, which adds a filing to the register) replaces the
  * book; the session takes the result only when every edit succeeded, so a
  * refusal at any index leaves the session as it was before the batch. A
  * second edit_lines call builds on the first.
