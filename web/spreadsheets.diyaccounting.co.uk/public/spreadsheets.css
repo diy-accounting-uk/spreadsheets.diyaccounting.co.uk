@@ -392,6 +392,7 @@ main {
 
 .product-screenshot {
   margin-top: 0.75rem;
+  min-width: 0;
 }
 
 .product-screenshot img {
@@ -497,8 +498,29 @@ main {
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.gallery-item {
+  margin: 0;
+  min-width: 0;
+}
+
+/* A sheet stays readable on a phone: below its minimum width it scrolls
+   sideways inside its frame, and the page itself does not. */
+.gallery-scroll {
+  overflow-x: auto;
+}
+
+.gallery-scroll img {
+  min-width: 560px;
+}
+
+.gallery-item figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
 }
 
 .gallery-grid img {

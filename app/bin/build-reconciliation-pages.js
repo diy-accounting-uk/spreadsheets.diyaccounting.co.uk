@@ -9,6 +9,7 @@
 //   node app/bin/build-reconciliation-pages.js --product all --no-screenshots
 //   node app/bin/build-reconciliation-pages.js --index-only
 //   node app/bin/build-reconciliation-pages.js --record diya-gl-v1.0.0
+//   node app/bin/build-reconciliation-pages.js --site-renders
 //
 // Reads:  reports/*.md
 //         app/test/fixtures/<scenario>.toml
@@ -21,6 +22,9 @@
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/releases.html
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/releases.json
 //         app/data/releases.json (only with --record)
+//         web/spreadsheets.diyaccounting.co.uk/public/images/spreadsheets/rendered/*.png
+//           (only with --site-renders: each screenshot cropped to its statement,
+//           at a width that reads on a phone, named <product>-<view>.png)
 
 import { execFileSync } from "child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
@@ -40,6 +44,7 @@ const FIXTURES_DIR = resolve(ROOT, "app", "test", "fixtures");
 const EXAMPLES_DIR = resolve(ROOT, "examples");
 const OUT_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "reconciliation");
 const RELEASES_FILE = resolve(ROOT, "app", "data", "releases.json");
+const SITE_RENDERS_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "images", "spreadsheets", "rendered");
 
 // ── Product configuration ───────────────────────────────────────────────────
 
@@ -51,7 +56,7 @@ const PRODUCTS = {
     examples: "taxi-latest",
     catalogue: "GB Accounts Taxi Driver",
     screenshots: [
-      { file: "GB_Accounts_Taxi_Driver.xlsx", sheet: "Profit & Loss Acc", caption: "Profit and loss account" },
+      { file: "GB_Accounts_Taxi_Driver.xlsx", sheet: "Profit & Loss Acc", caption: "Profit and loss account", lightbox: true },
       { file: "GB_Accounts_Taxi_Driver.xlsx", sheet: "Draft Tax calculation", caption: "Draft tax calculation" },
       { file: "GB_Accounts_Taxi_Driver.xlsx", sheet: "SE Short", caption: "Self assessment short pages" },
     ],
@@ -63,7 +68,13 @@ const PRODUCTS = {
     examples: "bst-latest",
     catalogue: "GB Accounts Basic Sole Trader",
     screenshots: [
-      { file: "GB_Accounts_Basic_Sole_Trader.xlsx", sheet: "Profit & Loss Acc", caption: "Profit and loss account" },
+      {
+        file: "GB_Accounts_Basic_Sole_Trader.xlsx",
+        sheet: "Profit & Loss Acc",
+        caption: "Profit and loss account",
+        lightbox: true,
+        columns: "A:O",
+      },
       { file: "GB_Accounts_Basic_Sole_Trader.xlsx", sheet: "Income Tax", caption: "Income tax calculation" },
       { file: "GB_Accounts_Basic_Sole_Trader.xlsx", sheet: "SE Short", caption: "Self assessment short pages" },
       { file: "GB_Accounts_Basic_Sole_Trader.xlsx", sheet: "Debtors & Creditors", caption: "Debtors and creditors" },
@@ -76,11 +87,14 @@ const PRODUCTS = {
     examples: "se-latest",
     catalogue: "GB Accounts Self Employed",
     screenshots: [
-      { file: "Financialaccounts.xlsx", sheet: "Profit & Loss Account", caption: "Profit and loss account" },
+      { file: "Financialaccounts.xlsx", sheet: "Profit & Loss Account", caption: "Profit and loss account", lightbox: true },
       { file: "Financialaccounts.xlsx", sheet: "Income Tax", caption: "Income tax calculation" },
       { file: "Financialaccounts.xlsx", sheet: "SE Short", caption: "Self assessment short pages" },
       { file: "Vat.xlsx", sheet: "VATQtr1", caption: "VAT return, quarter 1" },
-      { file: "Fixedassets.xlsx", sheet: "Schedule", caption: "Fixed asset schedule" },
+      { file: "Fixedassets.xlsx", sheet: "Schedule", caption: "Fixed asset schedule", lightbox: true },
+      { file: "Payslips.xlsx", sheet: "Payslips", caption: "Payslip" },
+      { file: "Bank.xlsx", sheet: "Apr", caption: "Bank account, April", ledger: true },
+      { file: "Cash.xlsx", sheet: "Apr", caption: "Cash account, April", ledger: true },
     ],
   },
   ltd: {
@@ -90,12 +104,15 @@ const PRODUCTS = {
     examples: "ltd-latest",
     catalogue: "GB Accounts Company",
     screenshots: [
-      { file: "Financialaccounts.xlsx", sheet: "MnthP&L", caption: "Monthly profit and loss" },
+      { file: "Financialaccounts.xlsx", sheet: "TrialBalance", caption: "Trial balance" },
+      { file: "Financialaccounts.xlsx", sheet: "MnthP&L", caption: "Monthly profit and loss", lightbox: true },
       { file: "Financialaccounts.xlsx", sheet: "PubP&L", caption: "Published profit and loss" },
       { file: "Financialaccounts.xlsx", sheet: "PubBalSht", caption: "Published balance sheet" },
       { file: "Financialaccounts.xlsx", sheet: "CorporationTax", caption: "Corporation tax computation" },
       { file: "Vatreturns.xlsx", sheet: "VATQtr1", caption: "VAT return, quarter 1" },
-      { file: "Fixedassets.xlsx", sheet: "Schedule", caption: "Fixed asset schedule" },
+      { file: "Fixedassets.xlsx", sheet: "Schedule", caption: "Fixed asset schedule", lightbox: true },
+      { file: "Currentaccount.xlsx", sheet: "Feb", caption: "Current account, first month", ledger: true },
+      { file: "Cashaccount.xlsx", sheet: "Feb", caption: "Cash account, first month", ledger: true },
     ],
   },
 };
@@ -440,8 +457,214 @@ function blankHeaderAndFooter(sheetXml) {
   return sheetXml.replace("</worksheet>", `${blank}</worksheet>`);
 }
 
+// A date format written month first (m/d/yyyy) prints in US order whatever the
+// locale, so the render copy writes it day first.
+function ukDateFormats(stylesXml) {
+  return stylesXml.replace(/(<numFmt\b[^>]*formatCode=")(m{1,2})\/(d{1,2})\/(y{2,4})(")/g, (_, open, m, d, y, close) => {
+    return `${open}${d.length === 1 ? "dd" : d}/${m.length === 1 ? "mm" : m}/${y}${close}`;
+  });
+}
+
+// LibreOffice sets the sheets' text a little wider than Excel does, so a line
+// that fills its cell in Excel wraps a word early. The render copy widens every
+// column by this much, which keeps each line where Excel breaks it.
+const COLUMN_WIDTH_SCALE = 1.06;
+
+function widenedColumns(sheetXml) {
+  return sheetXml.replace(/(<col\b[^>]*\bwidth=")([0-9.]+)(")/g, (_, open, width, close) => {
+    return `${open}${(Number(width) * COLUMN_WIDTH_SCALE).toFixed(2)}${close}`;
+  });
+}
+
+// The widened columns can overrun the printed page, so the render copy prints
+// the sheet one page wide, as many pages tall as it needs.
+function fitToPageWidth(sheetXml) {
+  let xml = sheetXml;
+  if (/<pageSetUpPr\b/.test(xml)) {
+    xml = xml.replace(
+      /<pageSetUpPr\b([^>]*?)\/>/,
+      (_, attrs) => `<pageSetUpPr${attrs.replace(/\s*fitToPage="[^"]*"/, "")} fitToPage="1"/>`,
+    );
+  } else if (/<sheetPr\b[^>]*\/>/.test(xml)) {
+    xml = xml.replace(/<sheetPr\b([^>]*)\/>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');
+  } else if (/<sheetPr\b/.test(xml)) {
+    xml = xml.replace(/<\/sheetPr>/, '<pageSetUpPr fitToPage="1"/></sheetPr>');
+  } else {
+    xml = xml.replace(/(<worksheet\b[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+  }
+  if (/<pageSetup\b/.test(xml)) {
+    xml = xml.replace(/<pageSetup\b([^>]*?)(\/?)>/, (_, attrs, close) => {
+      const kept = attrs.replace(/\s*fitTo(?:Width|Height)="[^"]*"/g, "");
+      return `<pageSetup${kept} fitToWidth="1" fitToHeight="0"${close}>`;
+    });
+  } else {
+    xml = xml.replace(/(<pageMargins\b[^>]*\/>)/, '$1<pageSetup fitToWidth="1" fitToHeight="0"/>');
+  }
+  return xml;
+}
+
+function columnNumber(letters) {
+  return [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+}
+
+function columnLetters(number) {
+  let letters = "";
+  for (let n = number; n > 0; n = Math.floor((n - 1) / 26)) letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  return letters;
+}
+
+// A merged heading whose first column is hidden loses its text, so the render
+// copy moves the heading to the first kept column of the merge.
+function keepMergedHeadings(sheetXml, kept) {
+  let xml = sheetXml;
+  for (const [tag, start, startRow, end] of [...sheetXml.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)\d+"\/>/g)]) {
+    const first = columnNumber(start);
+    if (kept.has(first)) continue;
+    const target = [...kept].sort((a, b) => a - b).find((col) => col > first && col <= columnNumber(end));
+    if (!target) continue;
+    const to = columnLetters(target);
+    const rowMatch = new RegExp(`(<row\\b[^>]*\\br="${startRow}"[^>]*>)([\\s\\S]*?)(<\\/row>)`).exec(xml);
+    if (!rowMatch) continue;
+    const body = rowMatch[2]
+      .replace(new RegExp(`<c\\b[^>]*\\br="${to}${startRow}"[^>]*?(?:\\/>|>[\\s\\S]*?<\\/c>)`), "")
+      .replace(`r="${start}${startRow}"`, `r="${to}${startRow}"`);
+    xml = xml
+      .replace(rowMatch[0], `${rowMatch[1]}${body}${rowMatch[3]}`)
+      .replace(tag, tag.replace(`${start}${startRow}:`, `${to}${startRow}:`));
+  }
+  return xml;
+}
+
+// A bank or cash book's month holds a receipts block and a payments block
+// (from the column headed "Payment Date"), each with a dozen analysis columns
+// of which a month uses few. The render copy keeps the block asked for, and in
+// it the columns that hold text or a figure in the month's entries (the rows
+// below the one headed "Date"); it hides the rest and widens each kept text
+// column to its longest entry so no description is cut off.
+function focusedLedger(sheetXml, sharedStrings, block) {
+  const rows = [...sheetXml.matchAll(/<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)];
+  const cellsOf = (body) =>
+    [...body.matchAll(/<c\b[^>]*\br="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map(([, column, attrs, inner = ""]) => {
+      const raw = /<v>([\s\S]*?)<\/v>/.exec(inner)?.[1];
+      const inline = /<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/.exec(inner)?.[1];
+      let text = null;
+      let figure = null;
+      if (/\bt="s"/.test(attrs) && raw !== undefined) text = sharedStrings[Number(raw)] ?? "";
+      else if (/\bt="(?:str|inlineStr)"/.test(attrs)) text = raw ?? inline ?? "";
+      else if (raw !== undefined && raw !== "") figure = Number(raw);
+      return { column, text: text?.trim() ?? null, figure };
+    });
+  const headerRow = rows.find(([, , body]) => cellsOf(body).some((cell) => cell.column === "A" && cell.text === "Date"));
+  if (!headerRow) return sheetXml;
+  const firstDataRow = Number(headerRow[1]) + 1;
+  const paymentsHead = rows
+    .filter(([, number]) => Number(number) < firstDataRow)
+    .flatMap(([, , body]) => cellsOf(body))
+    .find((cell) => /^payment date/i.test(cell.text ?? ""));
+  const split = paymentsHead ? columnNumber(paymentsHead.column) : Infinity;
+  const inBlock = (col) => (block === "payments" ? col >= split : col < split);
+
+  const kept = new Set();
+  const longest = new Map();
+  for (const [, number, body] of rows) {
+    if (Number(number) < firstDataRow) continue;
+    for (const cell of cellsOf(body)) {
+      const col = columnNumber(cell.column);
+      if (!inBlock(col)) continue;
+      if (cell.text) {
+        kept.add(col);
+        longest.set(col, Math.max(longest.get(col) ?? 0, cell.text.length));
+      } else if (cell.figure) {
+        kept.add(col);
+      }
+    }
+  }
+  if (kept.size === 0) return null;
+
+  const widths = new Map();
+  const colsBlock = /<cols>([\s\S]*?)<\/cols>/.exec(sheetXml);
+  for (const [tag] of colsBlock ? colsBlock[1].matchAll(/<col\b[^>]*\/>/g) : []) {
+    const min = Number(/\bmin="(\d+)"/.exec(tag)[1]);
+    const max = Number(/\bmax="(\d+)"/.exec(tag)[1]);
+    const width = Number(/\bwidth="([0-9.]+)"/.exec(tag)?.[1] ?? 9.15);
+    for (let col = min; col <= Math.min(max, 1024); col++) widths.set(col, width);
+  }
+  const last = Math.max(...kept);
+  const finalWidths = new Map();
+  for (let col = 1; col <= last; col++) {
+    finalWidths.set(col, Math.max(widths.get(col) ?? 9.15, longest.has(col) ? longest.get(col) * 1.1 + 2 : 0));
+  }
+  // A merged heading keeps its text whole: the kept columns under it widen
+  // until the heading fits.
+  const headingText = new Map();
+  for (const [number, body] of rows.filter(([, number]) => Number(number) < firstDataRow).map(([, n, b]) => [n, b])) {
+    for (const cell of cellsOf(body)) if (cell.text) headingText.set(`${cell.column}${number}`, cell.text);
+  }
+  for (const [, start, startRow, end] of sheetXml.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)\d+"\/>/g)) {
+    if (start === end) continue;
+    const text = headingText.get(`${start}${startRow}`);
+    const under = [...kept].filter((col) => col >= columnNumber(start) && col <= columnNumber(end)).sort((a, b) => a - b);
+    if (!text || under.length === 0) continue;
+    const short = text.length * 1.1 + 2 - under.reduce((sum, col) => sum + finalWidths.get(col), 0);
+    if (short > 0) finalWidths.set(under.at(-1), finalWidths.get(under.at(-1)) + short);
+  }
+  const cols = [];
+  for (let col = 1; col <= last; col++) {
+    const hidden = kept.has(col) ? "" : ' hidden="true"';
+    cols.push(`<col min="${col}" max="${col}" width="${finalWidths.get(col).toFixed(2)}" customWidth="true"${hidden}/>`);
+  }
+  cols.push(`<col min="${last + 1}" max="1024" width="9.15" hidden="true"/>`);
+  const colsXml = `<cols>${cols.join("")}</cols>`;
+  const withCols = colsBlock ? sheetXml.replace(colsBlock[0], colsXml) : sheetXml.replace(/<sheetData\b/, `${colsXml}<sheetData`);
+  return keepMergedHeadings(withCols, kept);
+}
+
+// A render that names a column range ("A:O") shows those columns alone: a
+// statement that shares its sheet with a separate panel.
+function onlyColumns(sheetXml, range) {
+  const [first, last] = range.split(":").map(columnNumber);
+  const widths = new Map();
+  const colsBlock = /<cols>([\s\S]*?)<\/cols>/.exec(sheetXml);
+  for (const [tag] of colsBlock ? colsBlock[1].matchAll(/<col\b[^>]*\/>/g) : []) {
+    const min = Number(/\bmin="(\d+)"/.exec(tag)[1]);
+    const max = Number(/\bmax="(\d+)"/.exec(tag)[1]);
+    const width = Number(/\bwidth="([0-9.]+)"/.exec(tag)?.[1] ?? 9.15);
+    for (let col = min; col <= Math.min(max, last); col++) widths.set(col, width);
+  }
+  const cols = [];
+  for (let col = 1; col <= last; col++) {
+    const hidden = col < first ? ' hidden="true"' : "";
+    cols.push(`<col min="${col}" max="${col}" width="${(widths.get(col) ?? 9.15).toFixed(2)}" customWidth="true"${hidden}/>`);
+  }
+  cols.push(`<col min="${last + 1}" max="1024" width="9.15" hidden="true"/>`);
+  const colsXml = `<cols>${cols.join("")}</cols>`;
+  return colsBlock ? sheetXml.replace(colsBlock[0], colsXml) : sheetXml.replace(/<sheetData\b/, `${colsXml}<sheetData`);
+}
+
+async function sharedStringsOf(zip) {
+  const file = zip.file("xl/sharedStrings.xml");
+  if (!file) return [];
+  const xml = await file.async("string");
+  return [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(([, si]) =>
+    [...si.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(([, text]) => decodeXmlAttribute(text)).join(""),
+  );
+}
+
+// A focused ledger's two blocks are stacked in one image, so both print at
+// the same fixed scale, 100% on a landscape A3 page, rather than each fitted
+// to its own page width, and with no manual page break to cut a block short.
+function fixedScalePage(sheetXml) {
+  let xml = sheetXml
+    .replace(/<(colBreaks|rowBreaks)\b[^>]*(?:\/>|>[\s\S]*?<\/\1>)/g, "")
+    .replace(/<pageSetUpPr\b([^>]*?)\/>/, (_, attrs) => `<pageSetUpPr${attrs.replace(/\s*fitToPage="[^"]*"/, "")}/>`);
+  const setup = '<pageSetup paperSize="8" orientation="landscape" scale="100"/>';
+  if (/<pageSetup\b/.test(xml)) xml = xml.replace(/<pageSetup\b[^>]*?(?:\/>|>[\s\S]*?<\/pageSetup>)/, setup);
+  else xml = xml.replace(/(<pageMargins\b[^>]*\/>)/, `$1${setup}`);
+  return xml;
+}
+
 // Hide every sheet but one, so LibreOffice's PDF export contains that sheet alone.
-async function isolateSheet(xlsxPath, sheetName) {
+async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null } = {}) {
   const zip = await JSZip.loadAsync(readFileSync(xlsxPath));
   const workbookFile = zip.file("xl/workbook.xml");
   if (!workbookFile) throw new Error(`No xl/workbook.xml in ${xlsxPath}`);
@@ -469,49 +692,164 @@ async function isolateSheet(xlsxPath, sheetName) {
 
   if (targetIndex < 0) throw new Error(`Sheet "${sheetName}" not found in ${basename(xlsxPath)}`);
   xml = xml.replace(/activeTab="\d+"/, `activeTab="${targetIndex}"`);
+  // A focused ledger prints every column it keeps, so the month's print area,
+  // which can stop short of the last analysis columns, gives way to the
+  // columns themselves.
+  if (ledger) {
+    xml = xml.replace(new RegExp(`<definedName\\b[^>]*localSheetId="${targetIndex}"[^>]*Print_Area[^>]*>[^<]*<\\/definedName>`, "g"), "");
+  }
   zip.file("xl/workbook.xml", xml);
 
   if (targetRelationship) {
     const path = await sheetPartPath(zip, targetRelationship);
     const sheetFile = zip.file(path);
-    if (sheetFile) zip.file(path, blankHeaderAndFooter(await sheetFile.async("string")));
+    if (sheetFile) {
+      // A cell comment shown on the sheet would print as a box over the
+      // figures, so the render copy leaves the comments and their drawing out.
+      const relsPath = path.replace(/([^/]+)$/, "_rels/$1.rels");
+      const relsFile = zip.file(relsPath);
+      if (relsFile) {
+        const rels = await relsFile.async("string");
+        zip.file(relsPath, rels.replace(/<Relationship\b[^>]*Type="[^"]*\/(?:comments|vmlDrawing)"[^>]*\/>/g, ""));
+      }
+      let sheetXml = blankHeaderAndFooter(await sheetFile.async("string")).replace(/<legacyDrawing\b[^>]*\/>/g, "");
+      // A sheet laid out across several pages by manual column breaks (the
+      // trial balance, a month to a page) prints its first page as laid out;
+      // only a sheet that prints one page across is widened and fitted.
+      const pagedAcross = /<colBreaks\b/.test(sheetXml);
+      if (!pagedAcross || ledger) sheetXml = widenedColumns(sheetXml);
+      if (columns) sheetXml = onlyColumns(sheetXml, columns);
+      if (ledger) {
+        const focused = focusedLedger(sheetXml, await sharedStringsOf(zip), ledger);
+        if (focused === null) return null;
+        zip.file(path, fixedScalePage(focused));
+      } else {
+        zip.file(path, pagedAcross ? sheetXml : fitToPageWidth(sheetXml));
+      }
+    }
   }
+  const stylesFile = zip.file("xl/styles.xml");
+  if (stylesFile) zip.file("xl/styles.xml", ukDateFormats(await stylesFile.async("string")));
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
-export async function renderSheetScreenshot(xlsxPath, sheetName, outPath) {
+// The sheets print their long dates in the system locale's own long date
+// format ([$-F800]), so the render runs LibreOffice in the en-GB locale:
+// "Monday 6 April 2026" rather than "Monday, April 6, 2026". The profile also
+// replaces the Symbol font with Liberation Sans: a sheet that sets a plain
+// "e)" in Symbol would otherwise print the Greek letter epsilon.
+const EN_GB_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>en-GB</value></prop></item>
+<item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooLocale" oor:op="fuse"><value>en-GB</value></prop></item>
+<item oor:path="/org.openoffice.Office.Common/Font/Substitution"><prop oor:name="Replacement" oor:op="fuse"><value>true</value></prop></item>
+<item oor:path="/org.openoffice.Office.Common/Font/Substitution/FontPairs"><node oor:name="_0" oor:op="replace"><prop oor:name="Always" oor:op="fuse"><value>true</value></prop><prop oor:name="OnScreenOnly" oor:op="fuse"><value>false</value></prop><prop oor:name="ReplaceFont" oor:op="fuse"><value>Symbol</value></prop><prop oor:name="SubstituteFont" oor:op="fuse"><value>Liberation Sans</value></prop></node></item>
+</oor:items>
+`;
+
+// The width a cropped site render is written at: twice a phone's CSS width,
+// so the figures stay sharp on a high-density screen. A sheet uses few
+// colours, so 128 keep it as it reads and a quarter of the bytes.
+const SITE_RENDER_WIDTH = 800;
+// A bank or cash book, and a statement with a column a month, is wide even
+// when focused, so it is also written at a width for the site's lightbox.
+const SITE_LIGHTBOX_WIDTH = 1200;
+
+// One sheet of a workbook, isolated, through LibreOffice to the PNG of its
+// first printed page; null for a ledger block with no entries.
+async function renderFirstPage(xlsxPath, sheetName, workDir, tag, { ledger = null, columns = null, dpi = 100 } = {}) {
+  const runDir = join(workDir, tag);
+  const profileUser = join(runDir, "lo_profile", "user");
+  mkdirSync(profileUser, { recursive: true });
+  writeFileSync(join(profileUser, "registrymodifications.xcu"), EN_GB_PROFILE);
+  const isolated = await isolateSheet(xlsxPath, sheetName, { ledger, columns });
+  if (isolated === null) return null;
+  // The workbook name reaches the PDF page footer, so keep the real one.
+  const workbookName = basename(xlsxPath);
+  const sheetFile = join(runDir, workbookName);
+  writeFileSync(sheetFile, isolated);
+  execFileSync(
+    getLibreOffice(),
+    [
+      "--headless",
+      "--norestore",
+      "--calc",
+      `-env:UserInstallation=file://${join(runDir, "lo_profile")}`,
+      "--convert-to",
+      "pdf",
+      "--outdir",
+      runDir,
+      sheetFile,
+    ],
+    { stdio: "pipe", timeout: 180000 },
+  );
+  const pdfPath = join(runDir, workbookName.replace(/\.xlsx$/, ".pdf"));
+  if (!existsSync(pdfPath)) throw new Error(`LibreOffice produced no PDF for ${basename(xlsxPath)} ${sheetName}`);
+  execFileSync("pdftoppm", ["-png", "-r", String(dpi), "-f", "1", "-l", "1", "-singlefile", pdfPath, join(runDir, "shot")], {
+    stdio: "pipe",
+    timeout: 120000,
+  });
+  const pngPath = join(runDir, "shot.png");
+  if (!existsSync(pngPath)) throw new Error(`pdftoppm produced no PNG for ${basename(xlsxPath)} ${sheetName}`);
+  return pngPath;
+}
+
+/**
+ * Render one sheet of a workbook to a PNG of its first printed page.
+ * @param {string} xlsxPath
+ * @param {string} sheetName
+ * @param {string} outPath
+ * @param {Object} [options]
+ * @param {boolean} [options.crop] - trim the page to the statement (no empty
+ *   margin) and scale it to each of `widths`
+ * @param {boolean} [options.ledger] - a bank or cash book: render the receipts
+ *   block and the payments block, each to the columns the month uses, one
+ *   above the other
+ * @param {string} [options.columns] - a column range ("A:O") to show alone
+ * @param {number[]} [options.widths] - the first is written to outPath, any
+ *   further one beside it as <name>-<width>.png
+ */
+export async function renderSheetScreenshot(
+  xlsxPath,
+  sheetName,
+  outPath,
+  { crop = false, ledger = false, columns = null, widths = [SITE_RENDER_WIDTH] } = {},
+) {
   const workDir = mkdtempSync(join(tmpdir(), "recon-shot-"));
   try {
-    const isolated = await isolateSheet(xlsxPath, sheetName);
-    // The workbook name reaches the PDF page footer, so keep the real one.
-    const workbookName = basename(xlsxPath);
-    const sheetFile = join(workDir, workbookName);
-    writeFileSync(sheetFile, isolated);
-    execFileSync(
-      getLibreOffice(),
-      [
-        "--headless",
-        "--norestore",
-        "--calc",
-        `-env:UserInstallation=file://${join(workDir, "lo_profile")}`,
-        "--convert-to",
-        "pdf",
-        "--outdir",
-        workDir,
-        sheetFile,
-      ],
-      { stdio: "pipe", timeout: 180000 },
-    );
-    const pdfPath = join(workDir, workbookName.replace(/\.xlsx$/, ".pdf"));
-    if (!existsSync(pdfPath)) throw new Error(`LibreOffice produced no PDF for ${basename(xlsxPath)} ${sheetName}`);
-    execFileSync("pdftoppm", ["-png", "-r", "100", "-f", "1", "-l", "1", "-singlefile", pdfPath, join(workDir, "shot")], {
+    mkdirSync(dirname(outPath), { recursive: true });
+    if (!crop) {
+      writeFileSync(outPath, readFileSync(await renderFirstPage(xlsxPath, sheetName, workDir, "page")));
+      return;
+    }
+    const pages = ledger
+      ? [
+          await renderFirstPage(xlsxPath, sheetName, workDir, "receipts", { ledger: "receipts", dpi: 250 }),
+          await renderFirstPage(xlsxPath, sheetName, workDir, "payments", { ledger: "payments", dpi: 250 }),
+        ]
+      : [await renderFirstPage(xlsxPath, sheetName, workDir, "page", { columns, dpi: 250 })];
+    // A block with no entries this month (a cash book with no receipts) is
+    // left out of the image.
+    const trimmed = pages.filter(Boolean).map((page, index) => {
+      const target = join(workDir, `trimmed-${index}.png`);
+      execFileSync("convert", [page, "-trim", "+repage", target], { stdio: "pipe", timeout: 120000 });
+      return target;
+    });
+    const statement = join(workDir, "statement.png");
+    const gap = ["-size", "1x40", "xc:white"];
+    const stack = trimmed.flatMap((page, index) => (index === 0 ? [page] : [...gap, page]));
+    execFileSync("convert", ["-background", "white", ...stack, "-gravity", "northwest", "-append", statement], {
       stdio: "pipe",
       timeout: 120000,
     });
-    const pngPath = join(workDir, "shot.png");
-    if (!existsSync(pngPath)) throw new Error(`pdftoppm produced no PNG for ${basename(xlsxPath)} ${sheetName}`);
-    mkdirSync(dirname(outPath), { recursive: true });
-    writeFileSync(outPath, readFileSync(pngPath));
+    widths.forEach((width, index) => {
+      const target = index === 0 ? outPath : outPath.replace(/\.png$/, `-${width}.png`);
+      execFileSync(
+        "convert",
+        [statement, "-bordercolor", "white", "-border", "8", "-resize", `${width}x`, "-colors", "128", "-strip", target],
+        { stdio: "pipe", timeout: 120000 },
+      );
+    });
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
@@ -538,6 +876,34 @@ async function buildScreenshots(product, outDir) {
     shots.push({ ...shot, image: `screenshots/${name}` });
   }
   return shots;
+}
+
+// Every configured screenshot, cropped to its statement for the site, named
+// for the package and the view (ltd-trial-balance.png).
+async function buildSiteRenders(products, outDir) {
+  const written = [];
+  for (const product of products) {
+    const config = PRODUCTS[product];
+    const sourceDir = join(EXAMPLES_DIR, config.examples);
+    for (const shot of config.screenshots) {
+      const xlsxPath = join(sourceDir, shot.file);
+      if (!existsSync(xlsxPath)) {
+        console.log(`  no ${config.examples}/${shot.file}, skipping ${shot.sheet}`);
+        continue;
+      }
+      const name = `${product}-${slug(shot.caption)}.png`;
+      const widths = shot.ledger || shot.lightbox ? [SITE_RENDER_WIDTH, SITE_LIGHTBOX_WIDTH] : [SITE_RENDER_WIDTH];
+      await renderSheetScreenshot(xlsxPath, shot.sheet, join(outDir, name), {
+        crop: true,
+        ledger: shot.ledger,
+        columns: shot.columns,
+        widths,
+      });
+      console.log(`  site render ${config.examples}/${shot.file} ${shot.sheet} -> ${name}`);
+      written.push(name);
+    }
+  }
+  return written;
 }
 
 // ── HTML rendering ──────────────────────────────────────────────────────────
@@ -1026,7 +1392,16 @@ function buildReleasesPage(outDir) {
 // ── Entry point ─────────────────────────────────────────────────────────────
 
 function parseArgs(argv) {
-  const args = { product: "all", reportsDir: REPORTS_DIR, outDir: OUT_DIR, screenshots: true, indexOnly: false, record: null };
+  const args = {
+    product: "all",
+    reportsDir: REPORTS_DIR,
+    outDir: OUT_DIR,
+    screenshots: true,
+    indexOnly: false,
+    record: null,
+    siteRenders: false,
+    siteRendersDir: SITE_RENDERS_DIR,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--product") args.product = argv[++i];
@@ -1035,6 +1410,8 @@ function parseArgs(argv) {
     else if (arg === "--no-screenshots") args.screenshots = false;
     else if (arg === "--index-only") args.indexOnly = true;
     else if (arg === "--record") args.record = argv[++i];
+    else if (arg === "--site-renders") args.siteRenders = true;
+    else if (arg === "--site-renders-out") args.siteRendersDir = resolve(argv[++i]);
     else throw new Error(`Unknown argument: ${arg}`);
   }
   if (args.product !== "all" && !PRODUCTS[args.product]) {
@@ -1049,6 +1426,13 @@ async function main() {
   if (args.record) {
     recordRelease(RELEASES_FILE, args.record, PROVENANCE_DATA);
     console.log(`Recorded release ${args.record} in ${RELEASES_FILE.replace(ROOT + "/", "")}`);
+    return;
+  }
+
+  if (args.siteRenders) {
+    const products = args.product === "all" ? PRODUCT_ORDER : [args.product];
+    const written = await buildSiteRenders(products, args.siteRendersDir);
+    console.log(`Site renders: ${written.length} image(s) in ${args.siteRendersDir.replace(ROOT + "/", "")}`);
     return;
   }
 
