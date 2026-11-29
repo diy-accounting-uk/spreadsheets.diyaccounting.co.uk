@@ -322,6 +322,7 @@ Trade: Private hire and taxi driving services
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Vehicle under £12,000) | 200 |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Purpose-built taxi) | — |
 | Total Annual Investment Allowance | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 28 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Capital Allowance on Disposal | 0 |

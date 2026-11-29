@@ -713,7 +713,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 0 | 0 | 0 | PASS |
 | VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 12630 | 12630 | 0 | PASS |
 | VAT Q1: box 6 (G21) = Vatinterface quarter sales net of VAT | 18700 | 18700 | 0 | PASS |
-| VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 46234 | 46234 | 0 | PASS |
+| VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 46241 | 46241 | 0 | PASS |
 | VAT Q2: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E11: quarter sales net = its three period rows | 18600 | 18600 | 0 | PASS |
 | Vatinterface G11: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
@@ -723,7 +723,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q2: box 4 (G15) = Vatinterface quarter VAT reclaimed (K11) | 0 | 0 | 0 | PASS |
 | VAT Q2: box 7 (G23) = Vatinterface quarter purchases net (I11) | 21880 | 21880 | 0 | PASS |
 | VAT Q2: box 6 (G21) = Vatinterface quarter sales net of VAT | 18600 | 18600 | 0 | PASS |
-| VAT Q2: payment due date (G7) = Vatinterface final date for payment (C11) | 46326 | 46326 | 0 | PASS |
+| VAT Q2: payment due date (G7) = Vatinterface final date for payment (C11) | 46333 | 46333 | 0 | PASS |
 | VAT Q3: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E14: quarter sales net = its three period rows | 18500 | 18500 | 0 | PASS |
 | Vatinterface G14: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
@@ -733,7 +733,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 0 | 0 | 0 | PASS |
 | VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 9530 | 9530 | 0 | PASS |
 | VAT Q3: box 6 (G21) = Vatinterface quarter sales net of VAT | 18500 | 18500 | 0 | PASS |
-| VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 46418 | 46418 | 0 | PASS |
+| VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 46425 | 46425 | 0 | PASS |
 | VAT Q4: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E17: quarter sales net = its three period rows | 19200 | 19200 | 0 | PASS |
 | Vatinterface G17: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
@@ -743,7 +743,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q4: box 4 (G15) = Vatinterface quarter VAT reclaimed (K17) | 0 | 0 | 0 | PASS |
 | VAT Q4: box 7 (G23) = Vatinterface quarter purchases net (I17) | 8930 | 8930 | 0 | PASS |
 | VAT Q4: box 6 (G21) = Vatinterface quarter sales net of VAT | 19200 | 19200 | 0 | PASS |
-| VAT Q4: payment due date (G7) = Vatinterface final date for payment (C17) | 46507 | 46507 | 0 | PASS |
+| VAT Q4: payment due date (G7) = Vatinterface final date for payment (C17) | 46514 | 46514 | 0 | PASS |
 | VAT Q5: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E20: quarter sales net = its three period rows | 0 | 0 | 0 | PASS |
 | Vatinterface G20: quarter output VAT = its three period rows | 0 | 0 | 0 | PASS |
@@ -753,7 +753,7 @@ Trade: Bricklaying, plastering and general building
 | VAT Q5: box 4 (G15) = Vatinterface quarter VAT reclaimed (K20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 7 (G23) = Vatinterface quarter purchases net (I20) | 0 | 0 | 0 | PASS |
 | VAT Q5: box 6 (G21) = Vatinterface quarter sales net of VAT | 0 | 0 | 0 | PASS |
-| VAT Q5: payment due date (G7) = Vatinterface final date for payment (C20) | 46599 | 46599 | 0 | PASS |
+| VAT Q5: payment due date (G7) = Vatinterface final date for payment (C20) | 46606 | 46606 | 0 | PASS |
 | VAT: the five returns end on five different periods | 5 | 5 | 0 | PASS |
 | VAT: Q2 ends a quarter after Q1 | 3 | 3 | 0 | PASS |
 | VAT: Q3 ends a quarter after Q2 | 3 | 3 | 0 | PASS |
@@ -883,7 +883,7 @@ Trade: Bricklaying, plastering and general building
 
 ## Journal category VAT netting
 
-The books charge VAT at 0%. Gross equals net for all 10 journal categories that cross into another statement, and each reaches it at the figure the journal holds.
+The book charges VAT at 0%. Gross equals net for all 10 journal categories that cross into another statement, and each reaches it at the figure the journal holds.
 
 ## Business Details
 
@@ -2096,7 +2096,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46203 |  |
-| G7 |  | 46234 |  |
+| G7 |  | 46241 |  |
 | G9 |  | 0 |  |
 | G11 |  | 0 |  |
 | G13 |  | 0 |  |
@@ -2110,7 +2110,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46295 |  |
-| G7 |  | 46326 |  |
+| G7 |  | 46333 |  |
 | G9 |  | 0 |  |
 | G11 |  | 0 |  |
 | G13 |  | 0 |  |
@@ -2124,7 +2124,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46387 |  |
-| G7 |  | 46418 |  |
+| G7 |  | 46425 |  |
 | G9 |  | 0 |  |
 | G11 |  | 0 |  |
 | G13 |  | 0 |  |
@@ -2138,7 +2138,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46477 |  |
-| G7 |  | 46507 |  |
+| G7 |  | 46514 |  |
 | G9 |  | 0 |  |
 | G11 |  | 0 |  |
 | G13 |  | 0 |  |
@@ -2152,7 +2152,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46568 |  |
-| G7 |  | 46599 |  |
+| G7 |  | 46606 |  |
 | G9 |  | 0 |  |
 | G11 |  | 0 |  |
 | G13 |  | 0 |  |
@@ -2166,21 +2166,21 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B4 |  | 46081 |  |
-| C4 |  | 46112 |  |
+| C4 |  | 46119 |  |
 | D4 |  | 0 |  |
 | F4 |  | 0 |  |
 | H4 |  | 0 |  |
 | J4 |  | 0 |  |
 | M4 |  | 0 |  |
 | B5 |  | 46112 |  |
-| C5 |  | 46142 |  |
+| C5 |  | 46149 |  |
 | D5 |  | 0 |  |
 | F5 |  | 0 |  |
 | H5 |  | 0 |  |
 | J5 |  | 0 |  |
 | M5 |  | 0 |  |
 | B6 |  | 46142 |  |
-| C6 |  | 46173 |  |
+| C6 |  | 46180 |  |
 | D6 |  | 6500 |  |
 | E6 |  | 6500 |  |
 | F6 |  | 0 |  |
@@ -2191,7 +2191,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K6 |  | 0 |  |
 | M6 |  | 0 |  |
 | B7 |  | 46173 |  |
-| C7 |  | 46203 |  |
+| C7 |  | 46210 |  |
 | D7 |  | 6000 |  |
 | E7 |  | 12500 |  |
 | F7 |  | 0 |  |
@@ -2202,7 +2202,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K7 |  | 0 |  |
 | M7 |  | 0 |  |
 | B8 |  | 46203 |  |
-| C8 |  | 46234 |  |
+| C8 |  | 46241 |  |
 | D8 |  | 6200 |  |
 | E8 |  | 18700 |  |
 | F8 |  | 0 |  |
@@ -2213,7 +2213,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K8 |  | 0 |  |
 | M8 |  | 0 |  |
 | B9 |  | 46234 |  |
-| C9 |  | 46265 |  |
+| C9 |  | 46272 |  |
 | D9 |  | 5800 |  |
 | E9 |  | 18000 |  |
 | F9 |  | 0 |  |
@@ -2224,7 +2224,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K9 |  | 0 |  |
 | M9 |  | 0 |  |
 | B10 |  | 46265 |  |
-| C10 |  | 46295 |  |
+| C10 |  | 46302 |  |
 | D10 |  | 6500 |  |
 | E10 |  | 18500 |  |
 | F10 |  | 0 |  |
@@ -2235,7 +2235,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K10 |  | 0 |  |
 | M10 |  | 0 |  |
 | B11 |  | 46295 |  |
-| C11 |  | 46326 |  |
+| C11 |  | 46333 |  |
 | D11 |  | 6300 |  |
 | E11 |  | 18600 |  |
 | F11 |  | 0 |  |
@@ -2246,7 +2246,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K11 |  | 0 |  |
 | M11 |  | 0 |  |
 | B12 |  | 46326 |  |
-| C12 |  | 46356 |  |
+| C12 |  | 46363 |  |
 | D12 |  | 6800 |  |
 | E12 |  | 19600 |  |
 | F12 |  | 0 |  |
@@ -2257,7 +2257,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K12 |  | 0 |  |
 | M12 |  | 0 |  |
 | B13 |  | 46356 |  |
-| C13 |  | 46387 |  |
+| C13 |  | 46394 |  |
 | D13 |  | 6200 |  |
 | E13 |  | 19300 |  |
 | F13 |  | 0 |  |
@@ -2268,7 +2268,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K13 |  | 0 |  |
 | M13 |  | 0 |  |
 | B14 |  | 46387 |  |
-| C14 |  | 46418 |  |
+| C14 |  | 46425 |  |
 | D14 |  | 5500 |  |
 | E14 |  | 18500 |  |
 | F14 |  | 0 |  |
@@ -2279,7 +2279,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K14 |  | 0 |  |
 | M14 |  | 0 |  |
 | B15 |  | 46418 |  |
-| C15 |  | 46446 |  |
+| C15 |  | 46453 |  |
 | D15 |  | 6000 |  |
 | E15 |  | 17700 |  |
 | F15 |  | 0 |  |
@@ -2290,7 +2290,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K15 |  | 0 |  |
 | M15 |  | 0 |  |
 | B16 |  | 46446 |  |
-| C16 |  | 46477 |  |
+| C16 |  | 46484 |  |
 | D16 |  | 6500 |  |
 | E16 |  | 18000 |  |
 | F16 |  | 0 |  |
@@ -2301,7 +2301,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K16 |  | 0 |  |
 | M16 |  | 0 |  |
 | B17 |  | 46477 |  |
-| C17 |  | 46507 |  |
+| C17 |  | 46514 |  |
 | D17 |  | 6700 |  |
 | E17 |  | 19200 |  |
 | F17 |  | 0 |  |
@@ -2312,7 +2312,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K17 |  | 0 |  |
 | M17 |  | 0 |  |
 | B18 |  | 46507 |  |
-| C18 |  | 46538 |  |
+| C18 |  | 46545 |  |
 | D18 |  | 0 |  |
 | E18 |  | 13200 |  |
 | F18 |  | 0 |  |
@@ -2323,7 +2323,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K18 |  | 0 |  |
 | M18 |  | 0 |  |
 | B19 |  | 46538 |  |
-| C19 |  | 46568 |  |
+| C19 |  | 46575 |  |
 | D19 |  | 0 |  |
 | E19 |  | 6700 |  |
 | F19 |  | 0 |  |
@@ -2334,7 +2334,7 @@ The books charge VAT at 0%. Gross equals net for all 10 journal categories that 
 | K19 |  | 0 |  |
 | M19 |  | 0 |  |
 | B20 |  | 46568 |  |
-| C20 |  | 46599 |  |
+| C20 |  | 46606 |  |
 | D20 |  | 0 |  |
 | E20 |  | 0 |  |
 | F20 |  | 0 |  |

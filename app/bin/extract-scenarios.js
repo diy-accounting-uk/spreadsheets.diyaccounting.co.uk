@@ -178,6 +178,22 @@ function mapLtdBankCodesForSe(lines, book) {
   return lines.map((line) => (line.sourceJournalID === "bank" ? mapLtdBankCodeForSe(line, periodStart) : line));
 }
 
+// The master's year starts on 1 April and a self employed tax year on 6 April.
+// A sale, purchase or payment the master dates 1 to 5 April would sit on the
+// April tab before the tax year begins, so the subset dates it 6 April. The
+// opening balances stay where they are: the sheets read them as the year's
+// opening figures, not as transactions.
+function datedInSeTaxYear(lines, book) {
+  const periodStart = dateOnly(book.documentInfo.periodCoveredStart);
+  const taxYearStart = `${periodStart.slice(0, 4)}-04-06`;
+  return lines.map((line) => {
+    const day = dateOnly(line.postingDate);
+    if (day >= taxYearStart || line.sourceJournalID === "journal") return line;
+    if (line.sourceJournalID === "bank" && isLtdOpeningBankLine(line, periodStart)) return line;
+    return { ...line, postingDate: taxYearStart };
+  });
+}
+
 // ============================================================================
 // Precision Code Ltd — an IT consultancy kept as a company, a self employed
 // trader and a basic sole trader
@@ -603,7 +619,7 @@ const SE_SINGLE_ASSET_POOL_CAR_LINES = [
     taxRate: 0,
   },
 ];
-const advLines = seDrawingsFromDividends(filterAdvanced(mapLtdBankCodesForSe(allLines, book))).flatMap((line) =>
+const advLines = seDrawingsFromDividends(filterAdvanced(datedInSeTaxYear(mapLtdBankCodesForSe(allLines, book), book))).flatMap((line) =>
   line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line],
 );
 const advSalesLines = advLines.filter((l) => l.sourceJournalID === "sales");

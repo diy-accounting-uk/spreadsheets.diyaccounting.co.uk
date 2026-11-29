@@ -1036,7 +1036,7 @@ Trade: Bricklaying, plastering and general building
 
 ## Journal category VAT netting
 
-The books charge VAT at 0%. Gross equals net for all 9 journal categories that cross into another statement, and each reaches it at the figure the journal holds.
+The book charges VAT at 0%. Gross equals net for all 9 journal categories that cross into another statement, and each reaches it at the figure the journal holds.
 
 ## Business Details
 
