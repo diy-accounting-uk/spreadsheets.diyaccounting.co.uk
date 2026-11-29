@@ -881,7 +881,7 @@
     if (entitlement && entitlement.residentTier) {
       if (reason === "no-subscription") {
         return (
-          '<div class="account-entitlement"><span class="account-entitlement-label">35-day sandbox. Keep your records for £39 a year.</span>' +
+          '<div class="account-entitlement"><span class="account-entitlement-label">35-day sandbox. Keep your records for £39.99 a year.</span>' +
           subscribeButton() +
           "</div>"
         );
@@ -1720,7 +1720,7 @@
     apiFetch("/billing/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bundleId: "resident-diya-gl", interval: interval || "annual", returnTo: redirectUri() }),
+      body: JSON.stringify({ bundleId: "resident-pro", interval: interval || "annual", returnTo: redirectUri() }),
     })
       .then(function (response) {
         return parseJsonBody(response).then(function (body) {

@@ -574,7 +574,7 @@ test.describe("DIYA-GL page — signed in", () => {
     );
 
     await openAccountPanel(page);
-    await expect(page.locator(".account-entitlement")).toContainText("35-day sandbox. Keep your records for £39 a year.");
+    await expect(page.locator(".account-entitlement")).toContainText("35-day sandbox. Keep your records for £39.99 a year.");
     await expect(page.locator(".account-entitlement").getByRole("button", { name: "Subscribe" })).toBeVisible();
     await expect(page.locator(".account-entitlement").getByRole("button", { name: "or £3.99 a month" })).toBeVisible();
   });
@@ -1318,7 +1318,7 @@ test.describe("DIYA-GL page — billing", () => {
     await page.locator(".account-entitlement").getByRole("button", { name: "Subscribe" }).click();
 
     await expect.poll(() => checkoutRequest !== null, { timeout: 10_000 }).toBe(true);
-    expect(checkoutRequest.body).toEqual({ bundleId: "resident-diya-gl", interval: "annual", returnTo: bstUrl() });
+    expect(checkoutRequest.body).toEqual({ bundleId: "resident-pro", interval: "annual", returnTo: bstUrl() });
     expect(checkoutRequest.headers["authorization"]).toBe(`Bearer ${idToken}`);
     expect(checkoutRequest.headers["content-type"]).toBe("application/json");
 
@@ -1363,7 +1363,7 @@ test.describe("DIYA-GL page — billing", () => {
     await page.locator(".account-entitlement").getByRole("button", { name: "or £3.99 a month" }).click();
 
     await expect.poll(() => checkoutRequest !== null, { timeout: 10_000 }).toBe(true);
-    expect(checkoutRequest).toEqual({ bundleId: "resident-diya-gl", interval: "monthly", returnTo: bstUrl() });
+    expect(checkoutRequest).toEqual({ bundleId: "resident-pro", interval: "monthly", returnTo: bstUrl() });
   });
 
   test("returning with checkout=success cleans the URL, toasts, and re-lists the account", async ({ page }) => {
