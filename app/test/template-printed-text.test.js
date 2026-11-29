@@ -50,6 +50,28 @@ describe("the Taxi Driver workbook", () => {
   });
 });
 
+describe("the Basic Sole Trader workbook", () => {
+  let book;
+  beforeAll(async () => {
+    book = await openTemplate("bst/bst-excel.xlsx");
+  });
+
+  it("asks whether the business started after the tax year began", async () => {
+    const strings = await loadSharedStrings(book.zip);
+    expect(strings.filter((text) => /sifter/.test(text))).toEqual([]);
+    expect(strings).toContain("If your business started after ");
+  });
+
+  it.each([
+    ["B37", "D37", "over"],
+    ["B43", "D43", "under"],
+  ])("labels the %s car block by its threshold only when there is one", async (label, value, word) => {
+    const fixedAssets = await book.sheet("Fixed Assets");
+    expect(formulaOf(fixedAssets, label)).toBe(`IF(N(${value})&gt;0,"Motor Vehicles - costing ${word} £","Motor Vehicles - Cars")`);
+    expect(formulaOf(fixedAssets, value)).toBe('IF(N(Admin!E8)&gt;0,Admin!E8,"")');
+  });
+});
+
 describe("the Company Financialaccounts workbook", () => {
   let book;
   beforeAll(async () => {

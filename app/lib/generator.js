@@ -718,9 +718,9 @@ export function ltdFinancialaccountsDependentCaches(yearEndSerial) {
 
 // ── SE Financialaccounts cross-sheet cached values ──────────────────────────
 //
-// SE Full!G1 is "...by 31st January "&TEXT(Admin!B21,"yyyy") — B21 is always
-// 31 January of the second calendar year after the tax year's start, so only
-// the year needs rolling. G141, Q2 and V2 echo the local Admin sheet's
+// SE Full!G1 and SE Short!G1 are "...by 31st January "&TEXT(Admin!B21,"yyyy")
+// — B21 is always 31 January of the second calendar year after the tax year's
+// start, so only the year needs rolling. G141, Q2 and V2 echo the local Admin sheet's
 // writing-down allowance rate and tax-year start/end dates; SE Short!Q2
 // echoes the same Admin!B4 date and S17 echoes SE Short!Q2 in turn.
 // Profit Forecast!C40 is
@@ -745,15 +745,20 @@ function seShortClass2Caption(numericEdits) {
   return `If your total profits for ${yearLabel} are less than £${threshold} and you`;
 }
 
+function seFilingDeadlineBanner(numericEdits) {
+  return `COPY DETAILS TO HMRC FORM          Submit HMRC RETURN ONLINE                   by 31st January ${fromExcelSerial(numericEdits.B21).getUTCFullYear()}`;
+}
+
 export function seFinancialaccountsDependentCaches(numericEdits) {
   return {
     "SE Full": {
-      G1: `COPY DETAILS TO HMRC FORM          Submit HMRC RETURN ONLINE                   by 31st January ${fromExcelSerial(numericEdits.B21).getUTCFullYear()}`,
+      G1: seFilingDeadlineBanner(numericEdits),
       G141: numericEdits.G5, // =Admin!G5
       Q2: numericEdits.B4, // =Admin!B4
       V2: numericEdits.B17, // =Admin!B17
     },
     "SE Short": {
+      G1: seFilingDeadlineBanner(numericEdits),
       Q2: numericEdits.B4, // =Admin!B4
       S17: numericEdits.B4, // =Q2 (=Admin!B4)
       A33: `Business income - if your annual turnover was below £${numericEdits.F26} VAT threshold`,
