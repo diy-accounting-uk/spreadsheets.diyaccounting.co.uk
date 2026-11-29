@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-// Lightbox functionality for images
+// Lightbox functionality for images. An image with a data-full address opens
+// that larger copy.
 (function () {
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-image");
@@ -9,7 +10,7 @@
 
   images.forEach(function (img) {
     img.addEventListener("click", function () {
-      lightboxImg.src = this.src;
+      lightboxImg.src = this.dataset.full || this.src;
       lightboxImg.alt = this.alt;
       lightbox.classList.add("active");
       document.body.classList.add("lightbox-open");
