@@ -270,7 +270,7 @@ async function main() {
     }
     excelTaxData = taxData;
     if (typeof productMod.checkCompliance === "function") {
-      excelChecks = productMod.checkCompliance({ ...results }, excelScenario, taxData, calculateExpectedTax, yearEnd);
+      excelChecks = productMod.checkCompliance({ ...results }, excelScenario, taxData, calculateExpectedTax, yearEnd, { book, lines });
     }
   }
 
