@@ -415,6 +415,9 @@ jobs:
           # directly rather than through npm test, so the smoke test that fetches
           # the page 404s without this line.
           node scripts/build-donate-page.mjs
+          # The schema copies under web/diya-gl.co.uk/public/schema are generated and
+          # gitignored, and the schema description test reads them.
+          node scripts/build-diya-gl-bundle.mjs
           # The files whose committed-output reads stay inside this product, worked out from
           # the test files themselves. Anything reading a second product's example, or the
           # committed reports, waits for the push-side test workflow, which runs every file
