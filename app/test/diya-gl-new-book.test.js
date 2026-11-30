@@ -18,6 +18,7 @@ import { createMethods } from "../lib/mcp/server.js";
 import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
 import { taxTablesForProduct } from "../lib/xlsx-exporter.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
+import { accountClasses } from "../lib/account-classes.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -35,6 +36,25 @@ const CASES = [
   { product: "ltd", schemaName: "Company", yearEnd: "2027-03-31", start: "2026-04-01", dataFile: "ltd-2026", vatRegistered: true },
 ];
 
+// The product's new-book chart with each account's class, and for a Company
+// account its concept, as the account classes table states them.
+function chartWithClasses(product) {
+  const classes = accountClasses(product);
+  return Object.fromEntries(
+    Object.entries(NEW_BOOK_CHARTS[product]).map(([table, accounts]) => [
+      table,
+      Object.fromEntries(
+        Object.entries(accounts).map(([id, account]) => {
+          const entry = classes.get(id);
+          const stated = { ...account, "diya-gl:accountClass": entry.accountClass };
+          if (entry.frs102) stated["diya-gl:summaryConcept"] = entry.frs102.concept;
+          return [id, stated];
+        }),
+      ),
+    ]),
+  );
+}
+
 describe("new_book", () => {
   for (const { product, schemaName, yearEnd, start, dataFile, vatRegistered } of CASES) {
     it(`starts an empty ${product} book with the product's chart and that year's tax tables, and no check fails`, async () => {
@@ -45,7 +65,8 @@ describe("new_book", () => {
       expect(result.book.entityInformation.organizationIdentifier).toBe("Lark Lane");
       expect(result.book.entityInformation["diya-gl:product"]).toBe(schemaName);
       expect(result.book.entityInformation["diya-gl:vatRegistered"]).toBe(Boolean(vatRegistered));
-      expect(result.book.accounts).toEqual(NEW_BOOK_CHARTS[product]);
+      expect(result.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+      expect(result.book.accounts).toEqual(chartWithClasses(product));
       const rateData = parseTOML(readFileSync(resolve(DATA_DIR, `${dataFile}.toml`), "utf8"));
       expect(result.book.tax).toEqual(taxTablesForProduct(rateData, product));
       expect(validateBook(result.book).valid).toBe(true);

@@ -21,8 +21,8 @@ const REGISTER_CHECK = "RegisterofMembers: nominal value x shares issued = PubBa
 
 // The fixture's 100 shares of £1, restated as 500 shares of £0.20: the same
 // £100 of share capital.
-function twentyPenceBook(book, { formatVersion = "diya-gl/2", stated = true } = {}) {
-  const restate = (holding) => ({ ...holding, shares: holding.shares * 5, ...(stated ? { nominalValue: 0.2 } : {}) });
+function twentyPenceBook(book, { formatVersion = "diya-gl/3", stated = true } = {}) {
+  const restate = ({ nominalValue, ...holding }) => ({ ...holding, shares: holding.shares * 5, ...(stated ? { nominalValue: 0.2 } : {}) });
   const restated = {
     ...book,
     documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": formatVersion },
@@ -114,7 +114,7 @@ describe("a company with shares of £0.20", () => {
     expect(checks.find((check) => check.name === REGISTER_CHECK).pass).toBe(false);
   });
 
-  it("refuses a diya-gl/2 book whose members state no value", () => {
+  it("refuses a diya-gl/3 book whose members state no value", () => {
     expect(() => diyaGlToScenario(twentyPenceBook(book, { stated: false }), lines, "ltd")).toThrow(/no nominalValue/);
   });
 });

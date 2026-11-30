@@ -18,6 +18,15 @@
     "offenders": []
   },
   {
+    "id": "book-bank-statement-differs",
+    "tier": "warning",
+    "label": "Every bank statement balance agrees with the books",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-currency-not-gbp",
     "tier": "warning",
     "label": "Every entry is in pounds sterling",
@@ -3919,6 +3928,24 @@
     "id": "book-posting-status-counted",
     "tier": "warning",
     "label": "Every entry is posted",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-vat-control-differs-from-filed",
+    "tier": "warning",
+    "label": "The VAT control account is tied to the filed returns once they cover every quarter from the book's first day.",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-vat-filed-return-changed",
+    "tier": "warning",
+    "label": "No VAT return filed from this book records its boxes.",
     "result": "pass",
     "actual": 0,
     "consequence": null,

@@ -304,7 +304,12 @@ function carryOut(plan, writers) {
           break;
         case "members":
           book = writers.setMembers(book, lines, {
-            members: action.shares.map((shares, position) => ({ memberID: `M${position + 1}`, name: `Member ${position + 1}`, shares })),
+            members: action.shares.map((shares, position) => ({
+              memberID: `M${position + 1}`,
+              name: `Member ${position + 1}`,
+              shares,
+              nominalValue: 1,
+            })),
           });
           break;
         case "charges":

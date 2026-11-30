@@ -107,6 +107,7 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
       "section/opening-balance-sheet/called-up-share-capital",
       "section/opening-balance-sheet/retained-profit-and-loss-account",
       "section/opening-balance-sheet/accuracy-check",
+      "openingJournal.3100",
     ]);
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);
@@ -130,6 +131,23 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
       { key: "section/opening-balance-sheet/taxation-and-social-security", expected: 726.7, actual: 126.7, result: "fail" },
       { key: "section/opening-balance-sheet/accuracy-check", expected: 0, actual: 600, result: "fail" },
     ]);
+  });
+
+  it("fails only the retained earnings pair when the opening journal brings forward a different reserve on 3100", async () => {
+    const priorReport = (await callTool("report", prior)).report;
+    const moved = rolled.lines.map((line) =>
+      line.sourceJournalID === "journal" && line.accountMainID === "3100" ? { ...line, amount: line.amount + 100 } : line,
+    );
+    const checks = rollForwardChecks({
+      priorBook: prior.book,
+      priorLines: prior.lines,
+      priorReport,
+      rolledBook: rolled.book,
+      rolledReport: rolled.report,
+      rolledLines: moved,
+    });
+    const pair = checks.find((check) => check.key === "openingJournal.3100");
+    expect(failing(checks)).toEqual([{ ...pair, actual: pair.expected + 100, result: "fail" }]);
   });
 
   it("keeps the director's, employees' and member's dates as days through a JSON round trip", () => {

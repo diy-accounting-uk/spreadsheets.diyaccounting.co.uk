@@ -20,6 +20,7 @@ import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isStraddlingLine, signedAmount, isOpeningBalanceLine } from "./scenario-extractor.js";
+import { isPosted } from "./posting-status.js";
 
 // ============================== shared helpers ==============================
 
@@ -559,13 +560,13 @@ function journalReachesNoReportWarning(ctx) {
 
 function postingStatusCountedWarning(ctx) {
   const offenders = ctx.lines.filter(function (line) {
-    return line.postingStatus !== undefined && line.postingStatus !== null && line.postingStatus !== "posted";
+    return !isPosted(line);
   });
   return warningResult(
     "book-posting-status-counted",
     "Every entry is posted",
     offenders,
-    "An entry that is a draft or voided is still added into every total, so the figures include entries that are not final.",
+    "These entries are proposed or cancelled, so every total leaves them out until they are posted.",
   );
 }
 

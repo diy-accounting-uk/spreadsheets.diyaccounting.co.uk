@@ -4,10 +4,10 @@
   "scenario": "Exported from ltd package",
   "yearEnd": "2028-01-31",
   "provenance": {
-    "formatVersion": "diya-gl/2",
-    "engineVersion": "1.2.104+c78eeedba",
+    "formatVersion": "diya-gl/3",
+    "engineVersion": "1.2.107+4cfac8b47",
     "taxDataHash": "0e5b6dd83eb2",
-    "templateHash": "4c6dd0825caf",
+    "templateHash": "f342683e8a8e",
     "templateScorecard": "102730 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -14259,6 +14259,69 @@
       "expected": "20640",
       "actual": "20640",
       "tolerance": "1"
+    },
+    {
+      "key": "check/Statement ties: called up share capital = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "100",
+      "actual": "100",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: closing profit and loss reserve = opening reserve + profit for the year - dividends declared",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "307766.4744",
+      "actual": "307766.475",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: creditors due after more than one year = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "58000",
+      "actual": "58000",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: creditors due within one year = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "49658.9556",
+      "actual": "49658.955",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: current assets = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "206535.43",
+      "actual": "206535.43",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: fixed assets = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "208990",
+      "actual": "208990",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: profit for the year = income less expense in the trial balance",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "141704.4744",
+      "actual": "141704.475",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: the trial balance builds from the lines",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "every line posts under the posting rules",
+      "actual": "every line posts"
     },
     {
       "key": "check/Stock: calculated stock = opening + materials bought - materials sold",

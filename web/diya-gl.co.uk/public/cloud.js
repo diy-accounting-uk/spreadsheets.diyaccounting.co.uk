@@ -1942,8 +1942,16 @@
     processPendingCheckoutReturn();
   }
 
+  // The signed-in account's email, the name the page has for whoever is
+  // signed in, or null when no one is.
+  function signedInName() {
+    var session = getSession();
+    return (session && session.user && session.user.email) || null;
+  }
+
   window.DiyaGlCloud = {
     isEnabled: isEnabled,
+    signedInName: signedInName,
     mount: mount,
     openPanel: openPanel,
     closePanel: closePanel,

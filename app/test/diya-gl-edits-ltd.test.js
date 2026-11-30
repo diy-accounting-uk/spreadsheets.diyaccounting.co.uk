@@ -18,7 +18,15 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { buildReportDocument } from "../lib/report-serializer.js";
-import { changePayrollLine, setDividend, setMembers, setCharges, LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../lib/diya-gl-edits-ltd.js";
+import {
+  changePayrollLine,
+  setDividend,
+  setMembers,
+  setCharges,
+  setStatementBalance,
+  LTD_LINE_EDITS,
+  LTD_BOOK_EDITS,
+} from "../lib/diya-gl-edits-ltd.js";
 import * as ltd from "../products/ltd.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -109,9 +117,9 @@ describe("baseline", () => {
     expect(failingCheckNames(base.checks)).toEqual([]);
   });
 
-  it("names the four Company edits", () => {
+  it("names the five Company edits", () => {
     expect(Object.keys(LTD_LINE_EDITS)).toEqual(["changePayrollLine"]);
-    expect(Object.keys(LTD_BOOK_EDITS)).toEqual(["setDividend", "setMembers", "setCharges"]);
+    expect(Object.keys(LTD_BOOK_EDITS)).toEqual(["setDividend", "setMembers", "setCharges", "setStatementBalance"]);
   });
 });
 
@@ -274,9 +282,9 @@ describe("setMembers", () => {
   // 110 where it issued 100.
   const issued = setMembers(book, lines, {
     members: [
-      { memberID: "MEM-1", name: "Carol Smith", shares: 70, acquiredDate: "2020-01-01" },
-      { memberID: "MEM-2", name: "David Brown", shares: 25, acquiredDate: "2021-06-15" },
-      { memberID: "MEM-3", name: "Emma Wilson", shares: 15, acquiredDate: "2022-03-01" },
+      { memberID: "MEM-1", name: "Carol Smith", shares: 70, nominalValue: 1, acquiredDate: "2020-01-01" },
+      { memberID: "MEM-2", name: "David Brown", shares: 25, nominalValue: 1, acquiredDate: "2021-06-15" },
+      { memberID: "MEM-3", name: "Emma Wilson", shares: 15, nominalValue: 1, acquiredDate: "2022-03-01" },
     ],
   });
   const after = runReport(issued, lines);
@@ -295,9 +303,9 @@ describe("setMembers", () => {
   it("keeps the register and the balance sheet together when the holdings are only redistributed", () => {
     const redistributed = setMembers(book, lines, {
       members: [
-        { memberID: "MEM-1", name: "Carol Smith", shares: 50, acquiredDate: "2020-01-01" },
-        { memberID: "MEM-2", name: "David Brown", shares: 35, acquiredDate: "2021-06-15" },
-        { memberID: "MEM-3", name: "Emma Wilson", shares: 15, acquiredDate: "2022-03-01" },
+        { memberID: "MEM-1", name: "Carol Smith", shares: 50, nominalValue: 1, acquiredDate: "2020-01-01" },
+        { memberID: "MEM-2", name: "David Brown", shares: 35, nominalValue: 1, acquiredDate: "2021-06-15" },
+        { memberID: "MEM-3", name: "Emma Wilson", shares: 15, nominalValue: 1, acquiredDate: "2022-03-01" },
       ],
     });
     const redistributedReport = runReport(redistributed, lines);
@@ -313,8 +321,14 @@ describe("setMembers", () => {
   });
 
   it("refuses a member the schema will not take", () => {
-    expect(() => setMembers(book, lines, { members: [{ name: "Frank Green", shares: 10 }] })).toThrow(
+    expect(() => setMembers(book, lines, { members: [{ name: "Frank Green", shares: 10, nominalValue: 1 }] })).toThrow(
       "setMembers would leave the book invalid",
+    );
+  });
+
+  it("refuses a member with no nominal value, which a v3 book states on every member", () => {
+    expect(() => setMembers(book, lines, { members: [{ memberID: "MEM-1", name: "Frank Green", shares: 10 }] })).toThrow(
+      /Frank Green.*no nominalValue/,
     );
   });
 
@@ -331,9 +345,9 @@ describe("setMembers", () => {
         "diya-gl:memberID": "MEM-1",
       },
     ];
-    expect(() => setMembers(book, withDividendPayment, { members: [{ memberID: "MEM-2", name: "David Brown", shares: 100 }] })).toThrow(
-      "setMembers would leave the lines invalid",
-    );
+    expect(() =>
+      setMembers(book, withDividendPayment, { members: [{ memberID: "MEM-2", name: "David Brown", shares: 100, nominalValue: 1 }] }),
+    ).toThrow("setMembers would leave the lines invalid");
   });
 });
 
@@ -375,5 +389,29 @@ describe("setCharges", () => {
 
   it("refuses a charge with no valuation", () => {
     expect(() => setCharges(book, lines, { charges: [{ description: "Goodwill" }] })).toThrow("setCharges would leave the book invalid");
+  });
+});
+
+describe("setStatementBalance", () => {
+  it("records a balance under the bank account, replacing one already recorded for that day, in date order", () => {
+    const once = setStatementBalance(book, lines, { account: "1200", date: "2025-09-30", balance: 100 });
+    const twice = setStatementBalance(once, lines, { account: "1200", date: "2025-06-30", balance: 50 });
+    const replaced = setStatementBalance(twice, lines, { account: "1200", date: "2025-09-30", balance: 120 });
+    expect(replaced["diya-gl:statementBalances"]).toEqual({
+      1200: [
+        { date: "2025-06-30", balance: 50 },
+        { date: "2025-09-30", balance: 120 },
+      ],
+    });
+  });
+
+  it("refuses an account the chart does not declare as a bank account, a balance that is not a number and a day that is not a date", () => {
+    expect(() => setStatementBalance(book, lines, { account: "4000", date: "2025-09-30", balance: 1 })).toThrow(
+      /declared in the book's own chart/,
+    );
+    expect(() => setStatementBalance(book, lines, { account: "1200", date: "2025-09-30", balance: "1" })).toThrow(/a number/);
+    expect(() => setStatementBalance(book, lines, { account: "1200", date: "30/09/2025", balance: 1 })).toThrow(
+      /would leave the book invalid/,
+    );
   });
 });

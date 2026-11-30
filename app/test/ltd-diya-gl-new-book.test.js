@@ -27,7 +27,12 @@ describe("a new Company book's standard chart", () => {
 
   it("carries business entertainment on its own column, so a fresh book can post the line the computation adds back", () => {
     const entertainment = book.accounts.purchases["5502"];
-    expect(entertainment).toEqual({ "accountMainDescription": "Business entertainment", "diya-gl:column": "AJ" });
+    expect(entertainment).toEqual({
+      "accountMainDescription": "Business entertainment",
+      "diya-gl:column": "AJ",
+      "diya-gl:accountClass": "expense",
+      "diya-gl:summaryConcept": "AdministrativeExpenses",
+    });
     expect(PURCHASE_ANALYSIS_COLUMNS[LTD_PURCHASE_CODE_MAP[5502]]).toBe(entertainment["diya-gl:column"]);
   });
 

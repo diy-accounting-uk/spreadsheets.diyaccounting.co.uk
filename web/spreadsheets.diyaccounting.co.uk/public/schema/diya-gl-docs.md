@@ -172,7 +172,7 @@ this schema. The schema is expressed as JSON Schema (draft 2020-12) for machine 
     "taxCode": {
       "type": "string",
       "enum": ["S", "R", "Z", "E", "OS", "RC", "NA"],
-      "description": "UK VAT code. Derived from gl-taf tax concepts. S=Standard 20%, R=Reduced 5%, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable (non-VAT-registered)."
+      "description": "UK VAT code. gl-cor:taxCode. S=Standard 20%, R=Reduced 5%, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable (non-VAT-registered)."
     },
 
     "taxAmount": {
@@ -185,13 +185,13 @@ this schema. The schema is expressed as JSON Schema (draft 2020-12) for machine 
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "VAT rate as decimal (0.20 = 20%). gl-taf:taxRate. Used to verify taxAmount = amount * taxRate / (1 + taxRate) for VAT-inclusive, or amount * taxRate for VAT-exclusive."
+      "description": "VAT rate as decimal (0.20 = 20%). gl-cor:taxPercentageRate. Used to verify taxAmount = amount * taxRate / (1 + taxRate) for VAT-inclusive, or amount * taxRate for VAT-exclusive."
     },
 
     "taxPointDate": {
       "type": "string",
       "format": "date",
-      "description": "VAT tax point date if different from postingDate. gl-taf:taxPointDate. ISO 8601."
+      "description": "VAT tax point date if different from postingDate. diya-gl: extension. ISO 8601."
     },
 
     "taxDescription": {
@@ -330,11 +330,11 @@ creationDate = 2026-04-01
 periodCoveredStart = 2025-04-06
 periodCoveredEnd   = 2026-04-05
 
-# gl-cor:defaultCurrency — ISO 4217
+# gl-muc:defaultCurrency — ISO 4217
 defaultCurrency = "GBP"
 
 
-# --- gl-cor:entityInformation / gl-bus:organizationInformation -------------
+# --- gl-cor:entityInformation / gl-bus:organizationIdentifiers -------------
 [entityInformation]
 # gl-bus:organizationIdentifier — entity name
 organizationIdentifier = "Jane Smith Trading"
@@ -342,10 +342,10 @@ organizationIdentifier = "Jane Smith Trading"
 # gl-bus:organizationDescription — business description
 organizationDescription = "Freelance web design"
 
-# gl-taf:taxRegistrationNumber — HMRC UTR (optional)
+# diya-gl: extension — HMRC UTR (optional)
 taxRegistrationNumber = ""
 
-# gl-taf:taxAuthorityIdentifier
+# gl-cor:taxAuthority
 taxAuthorityIdentifier = "HMRC"
 
 # DIY Accounting extensions (prefixed diya-gl:)
@@ -425,9 +425,9 @@ accountType = "account"
 "diya-gl:column" = "O"
 
 
-# --- Tax configuration (from gl-taf + HMRC published rates) ----------------
+# --- Tax configuration (from HMRC published rates) -------------------------
 # These are reference values, not GL elements per se, but they use
-# gl-taf:taxRate and gl-taf:taxDescription semantics
+# gl-cor:taxPercentageRate and gl-cor:taxDescription semantics
 
 [tax.incomeTax]
 personalAllowance = 12570
@@ -491,7 +491,6 @@ Complete mapping from GL taxonomy elements to our JSON/TOML property names.
 | `cor:creationDate`            | date             | `creationDate`           | date      | book.toml |
 | `cor:periodCoveredStart`      | date             | `periodCoveredStart`     | date      | book.toml |
 | `cor:periodCoveredEnd`        | date             | `periodCoveredEnd`       | date      | book.toml |
-| `cor:defaultCurrency`         | string           | `defaultCurrency`        | string    | book.toml |
 | `cor:entityInformation`       | tuple            | `[entityInformation]`    | table     | book.toml |
 | `cor:entryHeader`             | tuple            | one JSONL line (flat) or object (nested) | object | .jsonl |
 | `cor:entryNumber`             | string           | `entryNumber`            | string    | .jsonl    |
@@ -518,6 +517,9 @@ Complete mapping from GL taxonomy elements to our JSON/TOML property names.
 | `cor:taxes`                   | tuple            | flattened to `taxCode` + `taxAmount` + `taxRate` | — | .jsonl |
 | `cor:taxAmount`               | monetary         | `taxAmount`              | number    | .jsonl    |
 | `cor:taxDescription`          | string           | `taxDescription`         | string    | .jsonl    |
+| `cor:taxPercentageRate`       | decimal          | `taxRate`                | number    | .jsonl    |
+| `cor:taxAuthority`            | string           | `taxAuthorityIdentifier` | string    | book.toml |
+| `cor:accountType`             | enumeration      | `accountType`            | string    | book.toml |
 
 ### 5.2 Business Module (gl-bus)
 
@@ -525,28 +527,30 @@ Complete mapping from GL taxonomy elements to our JSON/TOML property names.
 |-----------------------------------|-----------------------------|----------|
 | `bus:organizationIdentifier`      | `organizationIdentifier`    | book.toml |
 | `bus:organizationDescription`     | `organizationDescription`   | book.toml |
+| `bus:organizationAddressStreet`   | `organizationAddressLine`   | book.toml |
+| `bus:organizationAddressCity`     | `organizationTown`          | book.toml |
+| `bus:organizationAddressZipOrPostalCode` | `organizationPostcode` | book.toml |
+| `bus:entityPhoneNumber`           | `organizationTelephone`     | book.toml |
 | `bus:paymentMethod`               | `paymentMethod`             | .jsonl   |
 | `bus:measurableQuantity`          | `measurableQuantity`        | .jsonl   |
 | `bus:measurableUnitOfMeasure`     | `measurableUnitOfMeasure`   | .jsonl   |
 | `bus:measurableQualifier`         | `measurableDescription`     | .jsonl   |
-| `bus:accountType`                 | `accountType`               | book.toml |
 
 ### 5.3 Multicurrency Module (gl-muc)
 
 | GL Element                        | Our Property                | Location |
 |-----------------------------------|-----------------------------|----------|
+| `muc:defaultCurrency`             | `defaultCurrency`           | book.toml |
 | `muc:amountCurrency`              | `amountCurrency`            | .jsonl   |
 
 *(Further gl-muc elements for exchange rates are not used in v1 — all transactions are GBP.)*
 
 ### 5.4 Tax Audit File Module (gl-taf)
 
-| GL Element                        | Our Property                | Location |
-|-----------------------------------|-----------------------------|----------|
-| `taf:taxRegistrationNumber`       | `taxRegistrationNumber`     | book.toml |
-| `taf:taxAuthorityIdentifier`      | `taxAuthorityIdentifier`    | book.toml |
-| `taf:taxRate`                     | `taxRate`                   | .jsonl   |
-| `taf:taxPointDate`                | `taxPointDate`              | .jsonl   |
+The schemas name no gl-taf element. The tax rate and the tax authority are core elements
+(`cor:taxPercentageRate`, `cor:taxAuthority`, section 5.1). The framework has no element for a
+tax registration number or a tax point date, so `taxRegistrationNumber` and `taxPointDate` are
+diya-gl extensions (section 5.6).
 
 ### 5.5 UK/Saxonic Module (gl-usk)
 
@@ -584,6 +588,8 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
+| `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
+| `taxPointDate`               | VAT tax point if different from postingDate  | .jsonl    |
 
 ### 5.7 Directors and Employees (book.toml top-level sections)
 
@@ -952,7 +958,11 @@ Reading a book changes nothing in it, so a v2 book saves as the same valid v2 bo
 Both versions are closed: every object sets `additionalProperties: false`. A reader that
 holds only v2 refuses a v3 book, because v2 declares none of the fields v3 adds.
 
-The engine reads v2 and v3. It writes v2.
+The engine reads v2 and v3, and writes v3. A v2 book becomes v3 when it is read: each
+account takes its class, and a Company account its concept, from the engine's account
+classes table, and the posting status words `draft` and `voided` read as `proposed` and
+`cancelled`. No figure changes. A book saved again is written as v3, which an engine that
+holds only v2 refuses.
 
 ### 9.2 What v3 adds
 
@@ -1145,3 +1155,56 @@ staggers that touch the year.
 | `accountLines` | With `account` only: `account`, `name`, `rows` (each line and register posting behind the balance, in date order: `source`, `entryNumber`, `journal`, `postingDate`, `description`, `debit`, `credit`) and their `totals` |
 
 The view takes the same periods from a picker and shows an account's lines on demand.
+
+## 14. Filings and the Period Lock
+
+`diya-gl:filings` records each return or set of accounts filed from the book. A filing locks the
+lines it was made from: a VAT filing locks the sales and purchases lines its return reads (those
+dated in a month of its period, and a line dated outside the year whose `diya-gl:vatPeriodEnd`
+falls in the period); an accounts filing locks every line dated in its period. An edit refuses to
+change or remove a locked line, or to add a line in a locked period. The correction is a
+reversal dated in a period still open, then the replacement entry in that period.
+
+Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
+return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the
+VAT control account (2200) at the end of the latest filed period to the opening balance, plus box 5
+of each filed return, less the payments to HMRC coded RV, within a penny per return; it runs when
+the filed returns cover every quarter from the book's first day.
+
+### 14.1 A filing from a link
+
+The books page reads a filing from its URL fragment, `#filing=<base64url of UTF-8 JSON>`:
+`{ kind, period: { periodStart, periodEnd }, filedDate, reference, figures }`, where a VAT filing's
+`figures` are `box1` to `box9`. The page shows the filing and, for a VAT return, each box that
+differs from the return the book derives for the period, and records it only when the customer
+accepts. A filing made elsewhere is recorded from the page's form.
+
+## 15. Validation of a diya-gl/3 Book
+
+A book marked `diya-gl/3` meets two rules a v2 book is not held to:
+
+1. **Balance** (CompanyAccounts): the journal lines that share a `documentReference` are one entry,
+   and its debits equal its credits to the penny. The message names the entry and its lines.
+2. **Currency**: `documentInfo.defaultCurrency`, and each line's `amountCurrency` where it is set,
+   is `GBP`. The message names the line.
+
+A book saved as v2 is checked against the v2 schema alone, so it opens as it did. A v3 book the
+engine wrote meets both rules; a v3 book edited by hand can fail them. A reversal of a journal line
+reverses every line of its entry, so the entry stays balanced.
+
+## 16. Lines That Are Not Posted
+
+A line whose `postingStatus` is `proposed` or `cancelled` stays in the book and reaches no
+figure: the report, the VAT return and the trial balance all read the book as if the line were
+not there. The trial balance lists it under `apart` as "A proposed line" or "A cancelled line".
+A line with no `postingStatus`, or marked `posted`, is totalled. The book check
+`book-posting-status-counted` names each line left out.
+
+## 17. Bank Statement Balances
+
+`diya-gl:statementBalances` records, for each bank account the chart declares under
+`accounts.bank`, the balances the bank's own statements show: one `{ date, balance }` per
+statement day. The edit `setStatementBalance` records one, replacing any balance already recorded
+for that account and day. In a Company book the warning `book-bank-statement-differs` compares
+each with the account's balance at the end of that day in the trial balance the lines build, and
+names the account, the day and both balances when they differ by a penny or more.

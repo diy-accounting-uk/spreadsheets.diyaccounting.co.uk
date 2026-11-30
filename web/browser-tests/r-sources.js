@@ -367,7 +367,10 @@ export function applyNamedEdit(bookDir, edit, product = "bst", taxData) {
   const mergedScenario = { ...scenario, ...scenario.expected };
   const periodEnd = book.documentInfo?.periodCoveredEnd;
   const yearEnd = periodEnd ? new Date(periodEnd).toISOString().slice(0, 10) : null;
-  const checks = productMod.checkCompliance({ ...results }, mergedScenario, resolvedTaxData, calculateExpectedTax, yearEnd);
+  const checks = productMod.checkCompliance({ ...results }, mergedScenario, resolvedTaxData, calculateExpectedTax, yearEnd, {
+    book,
+    lines: newLines,
+  });
 
   const document = buildReportDocument({
     packageName: product,

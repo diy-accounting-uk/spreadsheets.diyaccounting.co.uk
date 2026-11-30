@@ -12,6 +12,8 @@ import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { longTermDebtorsClosing } from "../lib/diya-gl-roll-forward.js";
+import { trialBalance } from "../lib/book-queries.js";
+import { setStatementBalance } from "../lib/diya-gl-edits-ltd.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
@@ -26,6 +28,7 @@ const WARNING_IDS = [
   "book-ltd-long-term-debtors-unpublished",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
+  "book-bank-statement-differs",
 ];
 
 function clone(value) {
@@ -145,14 +148,17 @@ describe("book-journal-reaches-no-report", () => {
 });
 
 describe("book-posting-status-counted", () => {
-  it("warns on a draft line, which the figures still total", () => {
+  it.each(["cancelled", "proposed"])("names a %s line, and the figures are those of the book without it", (status) => {
     const fixture = fresh();
     const sale = aSalesLine(fixture);
-    sale.postingStatus = "draft";
-    const before = run(fresh()).figures;
-    const after = assertOnlyThisWarningWarns(fixture, "book-posting-status-counted");
+    sale.postingStatus = status;
+    const without = fresh();
+    without.lines = without.lines.filter((line) => line.entryNumber !== sale.entryNumber);
+    const after = run(fixture);
+    expect(resultFor(after.results, "book-posting-status-counted").result).toBe("warn");
     expect(offendersOf(after, "book-posting-status-counted")).toEqual([sale.entryNumber]);
-    expect(after.figures).toEqual(before);
+    expect(after.figures).toEqual(run(without).figures);
+    expect(after.figures).not.toEqual(run(fresh()).figures);
   });
 
   it("passes a line marked posted", () => {
@@ -249,5 +255,33 @@ describe("book-ltd-loan-interest-in-administrative-expenses", () => {
     expect(result.result).toBe("warn");
     expect(result.actual).toBe(purchase.amount);
     expect(offendersOf(after, "book-ltd-loan-interest-in-administrative-expenses")).toEqual([purchase.entryNumber]);
+  });
+});
+
+describe("book-bank-statement-differs", () => {
+  // The current account's balance at the end of 30 September, from the lines.
+  function booksBalance(fixture, date) {
+    const row = trialBalance(fixture.book, fixture.lines, { to: date }).accounts.find((entry) => entry.account === "1200");
+    return Math.round((row.debit - row.credit) * 100) / 100;
+  }
+
+  it("passes a statement balance that agrees with the books", () => {
+    const fixture = fresh();
+    fixture.book = setStatementBalance(fixture.book, fixture.lines, {
+      account: "1200",
+      date: "2025-09-30",
+      balance: booksBalance(fixture, "2025-09-30"),
+    });
+    expect(resultFor(run(fixture).results, "book-bank-statement-differs").result).toBe("pass");
+  });
+
+  it("warns, alone, when the statement differs from the books by a penny, naming the account, day and both balances", () => {
+    const fixture = fresh();
+    const books = booksBalance(fixture, "2025-09-30");
+    fixture.book = setStatementBalance(fixture.book, fixture.lines, { account: "1200", date: "2025-09-30", balance: books + 0.01 });
+    const after = assertOnlyThisWarningWarns(fixture, "book-bank-statement-differs");
+    const result = resultFor(after.results, "book-bank-statement-differs");
+    expect(result.offenders).toEqual([{ account: "1200", date: "2025-09-30", statement: books + 0.01, books, difference: 0.01 }]);
+    expect(result.consequence).toMatch(/On 2025-09-30 account 1200's statement shows/);
   });
 });

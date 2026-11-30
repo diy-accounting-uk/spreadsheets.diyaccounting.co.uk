@@ -12,8 +12,11 @@ import { checkCompanyRegisters } from "./company-registers.js";
 import { checkLedgers } from "./ledgers.js";
 import { checkPayroll } from "./payroll.js";
 import { checkAdminFiling } from "./admin-filing.js";
+import { checkStatementTies } from "./statement-ties.js";
 
-export function checkCompliance(results, expected, taxData, calculateExpectedTax, packageYearEnd) {
+// A caller that holds the diya-gl book and its lines passes them, so the
+// statement ties can build the trial balance from the lines.
+export function checkCompliance(results, expected, taxData, calculateExpectedTax, packageYearEnd, { book, lines } = {}) {
   const checks = [];
 
   function check(name, actual, expectedVal, tolerance = 1) {
@@ -255,6 +258,8 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   for (const row of netting?.rows || []) check(categoryNettingCheckName(row), row.residue, 0, 0.01);
 
   checkSalesinvoice({ check, num }, results, expected, taxData, rate);
+
+  if (book && lines) checkStatementTies({ check, checkText, results, book, lines, taxData });
 
   return checks;
 }

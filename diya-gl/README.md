@@ -209,6 +209,25 @@ The year's adjustments (`balancingCharge`, `privateUseAdjustment`,
 income allowance, `nonResidentLandlord` and `rentARoom.jointlyLet` are choices and facts about the
 landlord, not ledger figures; the answer lists them under `leftToPage`.
 
+### `accountsFacts(results)`
+
+Exported from `@diy-accounting-uk/diya-gl/dist/app/lib/diya-gl-engine.js`, beside
+`calculateFromDiyaGl`, whose output for a Company book it takes. It returns the lines of the
+filed accounts for the year: `frs105`, the micro-entity balance sheet with turnover and profit,
+and `frs102`, the Section 1A balance sheet sub-lines and the Format 1 profit and loss account.
+Each line is `{ value, concept }`, with `dimension` and `member` where the FRC taxonomy concept
+takes one. The values are the published sheets' own, unrounded. An overdrawn directors' loan
+account is a current asset (`amountsOwedByDirectors`), not a negative creditor. Rounding to whole
+pounds is the filing's to do.
+
+A Company book's `report.json` carries the statement ties among its checks: that the trial
+balance builds from the lines (it fails naming the first line the posting rules cannot post, and
+the ties do not run), each balance sheet line against the trial balance of the accounts that feed
+it, the profit for the year against income less expense, and the closing profit and loss reserve
+against the opening reserve, the profit and the dividends declared. `rollchecks.json` from **roll-forward** adds
+`openingJournal.3100`, the retained earnings the new year's opening journal brings forward
+against that closing reserve.
+
 ## The format
 
 A diya-gl book's fields are drawn from the XBRL Global Ledger Taxonomy Framework 2015 and
@@ -218,6 +237,12 @@ and
 [`/schema/diya-gl-lines-v2.schema.json`](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-v2.schema.json).
 The full field mapping, the check catalogue and the reconciliation evidence behind them are
 on the [format spec page](https://diya-gl.co.uk/spec.html).
+
+Every XBRL GL name a schema description gives is an element of the 2015 Recommendation; a field
+the framework has no element for says `diya-gl:` instead. The English and Welsh standard labels
+of every concept in the FRC 2026 taxonomy suite ship in `app/data/frc-concept-labels.json`, keyed
+by concept local name. The starting charts' Welsh account names are `STANDARD_CHART_WELSH_NAMES`
+in `app/lib/account-classes.js`; a book's own account name stays `accountMainDescription`.
 
 ## Provenance
 
@@ -247,3 +272,84 @@ redistribute them.
 This repository does not accept contributions.
 
 Copyright (C) 2006-2026 DIY Accounting Limited.
+
+## Format version 3, journal entries and reversal
+
+This package writes every book as `diya-gl/3`. A book saved by an earlier version reads as it
+always did, is checked against the schema of the version it was saved as, and then becomes v3:
+each account states its class (`diya-gl:accountClass`) and, for a company, the filed accounts
+concept it feeds (`diya-gl:summaryConcept`), and the posting status words `draft` and `voided`
+read as `proposed` and `cancelled`. No figure changes. An earlier version of this package refuses
+a book saved as v3.
+
+### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType })`
+
+Adds one journal entry: two or more journal lines under one document reference whose debits equal
+their credits to the penny. The reason is required and is written to each line's `detailComment`.
+`entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`.
+
+### `reverseEntry(book, lines, { entryNumber, reason })`
+
+Corrects an entry by reversing it rather than editing it. Each line of the entry gets a mirror line
+in the same journal with the opposite sign: a sale or purchase becomes a credit note, a journal or
+bank line takes the other debit or credit code. Each mirror names the entry it reverses in
+`diya-gl:reversesEntry` and carries the reason. The reports and the trial balance go back to their
+values before the entry. It refuses an opening balance line, a bad debt written off (4005), a bank
+line under any code but DR or CR, a purchase of a fixed asset, and a payroll line.
+
+### `enteredEdit(edit, book, lines, params, { author, today? })`
+
+Runs any line edit and stamps each line it adds or changes with `enteredDate` (today) and
+`enteredBy` (the author). The books page passes the signed-in account, or "books page"; the MCP
+`edit_lines` tool takes an optional `author`.
+
+### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures? })`
+
+Records a filing in the book's register, `diya-gl:filings`, and returns the new book. `kind` is
+`vat`, `accounts` or `ct600`; a VAT filing's `figures` are `box1` to `box9`. It refuses a second
+filing of the same kind whose period overlaps one already recorded. The MCP `edit_lines` tool takes
+it as a book edit.
+
+A filing locks the lines it was made from. A VAT filing locks the sales and purchases lines its
+return reads; an accounts filing locks every line dated in its period. Every edit refuses to change
+or remove a locked line, or to add a line in a locked period, and names the filing. The correction
+is `reverseEntry` with `postingDate` set to a day in a period still open, then the replacement
+entry in that period. The books page offers the reversal when an edit is refused.
+
+Two warnings read the filed VAT returns: `book-vat-filed-return-changed` re-derives each one and
+names each box the book no longer gives, and `book-vat-control-differs-from-filed` ties the VAT
+control account (2200) at the end of the latest filed period to the opening balance, plus box 5 of
+each filed return, less the payments to HMRC coded RV, within a penny per return. The second runs
+only when the filed returns cover every quarter from the book's first day.
+
+### Validation of a `diya-gl/3` book
+
+`validateBook` and `validateLines` hold a book marked `diya-gl/3` to two more rules: a Company
+book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
+the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
+the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
+reverses every line of its entry, and `postingDate` dates the mirror lines.
+
+### Recording a filing on the books page
+
+A company's books page records a filing two ways, each through `recordFiling` once the customer
+confirms. A link whose fragment is `#filing=<base64url of UTF-8 JSON>` carries
+`{ kind, period: { periodStart, periodEnd }, filedDate, reference, figures }`, a VAT filing's
+figures being `box1` to `box9`; the page shows the filing, and for a VAT return each box that
+differs from the return the book derives for that period, before the customer records or declines
+it. The fragment never reaches a server, and the page reads it by the rules of the Submit handoff:
+32 KB at most, text cut at 200 characters, numbers only in the figures. The Save menu's "Record a
+filing made elsewhere" form takes the kind, period, filed date, reference and, for a VAT return,
+the nine boxes.
+
+## Lines that are not posted, and bank statement balances
+
+A line whose `postingStatus` is `proposed` or `cancelled` stays in the book and leaves every total:
+the report, the VAT return and the trial balance read the book without it, and the book check
+`book-posting-status-counted` names it.
+
+### `setStatementBalance(book, lines, { account, date, balance })`
+
+Records the balance a bank statement shows for a bank account at the end of a day, in the book's
+`diya-gl:statementBalances`. In a Company book the warning `book-bank-statement-differs` names each
+statement balance that differs from the books by a penny or more. The MCP `edit_lines` tool offers it.

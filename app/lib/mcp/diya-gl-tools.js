@@ -31,7 +31,7 @@
 import { resolve as resolvePath } from "path";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
-import { stampBook } from "../provenance.js";
+import { stampV3 } from "../diya-gl-v3.js";
 import { writeDiyaGlZip, writeBookJson } from "../diya-gl-interchange.js";
 import { saveWorkbook, savePackageZip, loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { productModule } from "../products.js";
@@ -48,8 +48,12 @@ import {
   changeLineDetail,
   changeLineQuantity,
   setLineReference,
+  addJournalEntry,
+  reverseEntry,
+  enteredEdit,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
+import { recordFiling } from "../diya-gl-filings.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
 import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalanceReport, LINE_GROUPINGS } from "../book-queries.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
@@ -74,10 +78,13 @@ const EDITS = {
   changeLineDetail,
   changeLineQuantity,
   setLineReference,
+  addJournalEntry,
+  reverseEntry,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
+  recordFiling,
 };
-const BOOK_EDIT_NAMES = new Set(Object.keys(LTD_BOOK_EDITS));
+const BOOK_EDIT_NAMES = new Set([...Object.keys(LTD_BOOK_EDITS), "recordFiling"]);
 
 /**
  * A fresh, empty session: no book loaded.
@@ -174,7 +181,7 @@ async function extractBook(session, { path, product }) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     linesJsonl: canonicalLinesJsonl(lines),
     report: document,
     overtyped,
@@ -208,7 +215,7 @@ async function newBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -228,7 +235,7 @@ async function newBookFromRegister(session, params = {}) {
     book,
     lines,
     differences,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -253,11 +260,18 @@ async function rollForwardBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampBook(book)),
+    bookToml: canonicalBookToml(stampV3(book)),
     linesJsonl: canonicalLinesJsonl(lines),
     report: rolledReport,
     bookChecks: await bookChecksFor(book, lines),
-    rollChecks: rollForwardChecks({ priorBook, priorLines, priorReport: reportFor(priorBook, priorLines), rolledBook: book, rolledReport }),
+    rollChecks: rollForwardChecks({
+      priorBook,
+      priorLines,
+      priorReport: reportFor(priorBook, priorLines),
+      rolledBook: book,
+      rolledReport,
+      rolledLines: lines,
+    }),
   };
 }
 
@@ -281,12 +295,17 @@ async function report(session, params = {}) {
  * session's book and lines. Returns the edited book and lines, one R for
  * the end state, and the figures that moved between the report before the
  * first edit and the report after the last. A line edit replaces the lines
- * and a book edit (Ltd's setDividend, setMembers, setCharges) replaces the
+ * and a book edit (Ltd's setDividend, setMembers, setCharges, and
+ * recordFiling, which adds a filing to the register) replaces the
  * book; the session takes the result only when every edit succeeded, so a
  * refusal at any index leaves the session as it was before the batch. A
  * second edit_lines call builds on the first.
  */
-function editLines(session, { edits, book: explicitBook, lines: explicitLines } = {}) {
+// Who a line added or changed through this server is stamped as entered by,
+// when the caller names no one.
+const MCP_AUTHOR = "diya-gl MCP server";
+
+function editLines(session, { edits, book: explicitBook, lines: explicitLines, author = MCP_AUTHOR } = {}) {
   if (!Array.isArray(edits) || edits.length === 0) throw new Error("edit_lines requires a non-empty edits array");
 
   const startBook = explicitBook ?? session.book;
@@ -305,7 +324,7 @@ function editLines(session, { edits, book: explicitBook, lines: explicitLines } 
   edits.forEach(({ edit, params }, index) => {
     try {
       if (BOOK_EDIT_NAMES.has(edit)) book = EDITS[edit](book, lines, params ?? {});
-      else lines = EDITS[edit](book, lines, params ?? {});
+      else lines = enteredEdit(EDITS[edit], book, lines, params ?? {}, { author });
     } catch (error) {
       throw new Error(`edits[${index}] "${edit}": ${error.message}`);
     }
@@ -528,6 +547,10 @@ export const TOOLS = {
         },
         book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
         lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },
+        author: {
+          type: "string",
+          description: `Optional: who makes the edits, stamped as enteredBy on each line added or changed, with today's date as enteredDate. Default "${MCP_AUTHOR}".`,
+        },
       },
       required: ["edits"],
     },

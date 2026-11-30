@@ -17,6 +17,8 @@ import { changeLinePostingDate } from "../diya-gl-edits.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine } from "../scenario-extractor.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
+import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
+import { trialBalance } from "../book-queries.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -504,6 +506,51 @@ function loanInterestInAdministrativeExpensesWarning(ctx) {
   };
 }
 
+// The bank account's balance at the end of a statement's day, from the
+// trial balance the lines build, against the balance the statement shows.
+function bankStatementDiffersWarning(ctx) {
+  const statements = (ctx.book && ctx.book["diya-gl:statementBalances"]) || {};
+  const offenders = [];
+  for (const account of Object.keys(statements).sort()) {
+    for (const statement of statements[account]) {
+      const row = trialBalance(ctx.book, ctx.lines, { to: statement.date }).accounts.find(function (entry) {
+        return entry.account === account;
+      });
+      const books = row ? Math.round((row.debit - row.credit) * 100) / 100 : 0;
+      const difference = Math.round((statement.balance - books) * 100) / 100;
+      if (Math.abs(difference) >= PENNY) {
+        offenders.push({ account: account, date: statement.date, statement: statement.balance, books: books, difference: difference });
+      }
+    }
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-bank-statement-differs",
+    tier: "warning",
+    label: "Every bank statement balance agrees with the books",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              "On " +
+              o.date +
+              " account " +
+              o.account +
+              "'s statement shows " +
+              formatMoney(o.statement) +
+              " and the books " +
+              formatMoney(o.books) +
+              "."
+            );
+          })
+          .join(" ") + " A payment or receipt is missing, entered twice or dated on the wrong side of the statement."
+      : null,
+    offenders: offenders,
+  };
+}
+
 export const LTD_WARNINGS = [
   transferCounterLegWarning,
   dividendsWarning,
@@ -512,6 +559,8 @@ export const LTD_WARNINGS = [
   longTermDebtorsUnpublishedWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
+  ...LTD_FILING_WARNINGS,
+  bankStatementDiffersWarning,
 ];
 
 // ============================== the shared checks Ltd reads differently ==============================

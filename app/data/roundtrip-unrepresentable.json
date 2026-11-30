@@ -148,14 +148,44 @@
       "reason": "The chart of accounts is what the package itself declares: the accounts its rows post to, plus the categories a transaction sheet heads an analysis column for. A fixed asset class the opening balance sheet leaves at nil reaches neither -- the opening journal skips a nil cell, and no sheet heads a column per balance sheet account -- so the account leaves nothing behind to name."
     },
     {
+      "path": "accounts.assets.*.diya-gl:accountClass",
+      "products": ["se", "ltd"],
+      "reason": "The class and the concept are stated on each account the package declares. This account leaves nothing on the sheets to name, so the export declares no account here to state them on (the accountMainDescription entry for the same table gives why)."
+    },
+    {
+      "path": "accounts.assets.*.diya-gl:summaryConcept",
+      "products": ["ltd"],
+      "reason": "The class and the concept are stated on each account the package declares. This account leaves nothing on the sheets to name, so the export declares no account here to state them on (the accountMainDescription entry for the same table gives why)."
+    },
+    {
       "path": "accounts.capital.*.accountMainDescription",
       "products": ["ltd"],
       "reason": "The dividends account carries no opening balance and no analysis column of its own: the year's dividend reaches the trial balance from the board minute, not from a coded row, so nothing on the sheets names the account it posts to."
     },
     {
+      "path": "accounts.capital.*.diya-gl:accountClass",
+      "products": ["ltd"],
+      "reason": "The class and the concept are stated on each account the package declares. This account leaves nothing on the sheets to name, so the export declares no account here to state them on (the accountMainDescription entry for the same table gives why)."
+    },
+    {
+      "path": "accounts.capital.*.diya-gl:summaryConcept",
+      "products": ["ltd"],
+      "reason": "The class and the concept are stated on each account the package declares. This account leaves nothing on the sheets to name, so the export declares no account here to state them on (the accountMainDescription entry for the same table gives why)."
+    },
+    {
       "path": "accounts.liabilities.*.accountMainDescription",
       "products": ["ltd"],
       "reason": "A liability the opening balance sheet leaves at nil is skipped by the opening journal, and the balance sheet heads no column per account, so an account with no opening figure and no coded row leaves nothing behind to name."
+    },
+    {
+      "path": "accounts.liabilities.*.diya-gl:accountClass",
+      "products": ["ltd"],
+      "reason": "The class and the concept are stated on each account the package declares. This account leaves nothing on the sheets to name, so the export declares no account here to state them on (the accountMainDescription entry for the same table gives why)."
+    },
+    {
+      "path": "accounts.liabilities.*.diya-gl:summaryConcept",
+      "products": ["ltd"],
+      "reason": "The class and the concept are stated on each account the package declares. This account leaves nothing on the sheets to name, so the export declares no account here to state them on (the accountMainDescription entry for the same table gives why)."
     },
     {
       "path": "accounts.sales.*.diya-gl:column",

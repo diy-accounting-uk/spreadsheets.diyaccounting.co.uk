@@ -260,7 +260,10 @@ function applyNamedLtdBookEdit(bookDir, bookEdit, taxData) {
   const mergedScenario = { ...scenario, ...scenario.expected };
   const periodEnd = newBook.documentInfo?.periodCoveredEnd;
   const yearEnd = periodEnd ? new Date(periodEnd).toISOString().slice(0, 10) : null;
-  const checks = productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd);
+  const checks = productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd, {
+    book: newBook,
+    lines,
+  });
 
   const document = buildReportDocument({
     packageName: "ltd",
@@ -470,11 +473,15 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     // £300, but the aggregate "W"-coded bank line that pays the month's
     // payroll out never moves with it, so the whole-book audit total
     // (Trial Balance EJ91) is left exactly £300 short of zero, and the
-    // published balance sheet is out by the same £300 -- the two checks a
-    // single-line payroll edit is expected to leave behind.
+    // published balance sheet is out by the same £300. The trial balance
+    // built from the lines posts the £300 to the net wages creditor, so the
+    // published creditors due within one year part from it by that much:
+    // the three checks a single-line payroll edit is expected to leave
+    // behind.
     await allChecksPassExcept(page, [
       "Trial Balance: audit accuracy (EJ91)",
       "Published balance sheet: net assets (F33) = shareholders' funds (F39)",
+      "Statement ties: creditors due within one year = the trial balance of the accounts that feed it",
     ]);
 
     const browserReport = await downloadDiyaGlReport(page);

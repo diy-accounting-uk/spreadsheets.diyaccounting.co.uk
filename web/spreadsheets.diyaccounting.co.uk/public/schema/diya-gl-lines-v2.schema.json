@@ -111,7 +111,7 @@
     "taxCode": {
       "type": "string",
       "enum": ["S", "R", "Z", "E", "OS", "RC", "NA"],
-      "description": "gl-taf — UK VAT code: S=Standard, R=Reduced, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable"
+      "description": "gl-cor:taxCode — UK VAT code: S=Standard, R=Reduced, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable"
     },
     "taxAmount": {
       "type": "number",
@@ -122,12 +122,12 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "gl-taf:taxRate — VAT rate as decimal (0.20 = 20%)"
+      "description": "gl-cor:taxPercentageRate — VAT rate as decimal (0.20 = 20%)"
     },
     "taxPointDate": {
       "type": "string",
       "format": "date",
-      "description": "gl-taf:taxPointDate — VAT tax point if different from postingDate"
+      "description": "diya-gl: extension — VAT tax point if different from postingDate"
     },
     "taxDescription": {
       "type": "string",

@@ -37,11 +37,11 @@ import {
   SE_BANK_ACCOUNTS,
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
+  resolveBstPurchaseCodeMap,
 } from "./scenario-extractor.js";
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
 import { MAPPING_TABLE } from "./ixbrl-accounts.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
-import { resolveBstPurchaseCodeMap } from "./diya-gl-loader.js";
 
 /** XBRL GL mainAccountType words, the five a trial balance sorts into. */
 export const ACCOUNT_CLASSES = ["asset", "liability", "equity", "income", "expense"];
@@ -234,21 +234,23 @@ const BAD_DEBTS_WRITTEN_OFF = "4005";
 // which the asset schedule capitalises rather than charges.
 const FIXED_ASSET_PURCHASE_CODE = { ltd: "fa", se: "fa", bst: "f", taxi: "f" };
 
-const SALES_ACCOUNTS = {
-  ltd: Object.keys(LTD_SALES_CODE_MAP),
-  se: Object.keys(LTD_SALES_CODE_MAP),
-  bst: [...BST_SALES_ACCOUNTS],
-  taxi: [TAXI_SALES_ACCOUNT, TAXI_OTHER_INCOME_ACCOUNT],
-};
-
-const PURCHASE_CODE_MAP = {
-  ltd: LTD_PURCHASE_CODE_MAP,
-  se: SE_PURCHASE_CODE_MAP,
-  bst: BST_PURCHASE_CODE_MAP,
-  taxi: TAXI_PURCHASE_CODE_MAP,
-};
-
-const BANK_ACCOUNTS = { ltd: Object.keys(BANK_ACCOUNT_FILES), se: [...SE_BANK_ACCOUNTS], bst: [], taxi: [] };
+// Each product's sales accounts, purchase code map and bank accounts. Built
+// on first use, because the loader reaches this module while the code maps
+// it reads are still being defined.
+let productTables;
+function tablesOf() {
+  productTables ??= {
+    sales: {
+      ltd: Object.keys(LTD_SALES_CODE_MAP),
+      se: Object.keys(LTD_SALES_CODE_MAP),
+      bst: [...BST_SALES_ACCOUNTS],
+      taxi: [TAXI_SALES_ACCOUNT, TAXI_OTHER_INCOME_ACCOUNT],
+    },
+    purchaseCodeMap: { ltd: LTD_PURCHASE_CODE_MAP, se: SE_PURCHASE_CODE_MAP, bst: BST_PURCHASE_CODE_MAP, taxi: TAXI_PURCHASE_CODE_MAP },
+    bank: { ltd: Object.keys(BANK_ACCOUNT_FILES), se: [...SE_BANK_ACCOUNTS], bst: [], taxi: [] },
+  };
+  return productTables;
+}
 
 // The products whose charts declare fixed asset accounts: the Company's
 // opening journal and the Self Employed asset schedule both read them.
@@ -292,10 +294,10 @@ function build(product, purchaseCodeMap) {
       add(balanceSheetEntry(account, normalSide, placement.chartTable, placement.frs102));
     }
   }
-  for (const account of BANK_ACCOUNTS[product]) {
+  for (const account of tablesOf().bank[product]) {
     add(balanceSheetEntry(account, OPENING_BALANCE_LINES[account].normalSide, "bank"));
   }
-  for (const account of SALES_ACCOUNTS[product]) add(salesEntry(account));
+  for (const account of tablesOf().sales[product]) add(salesEntry(account));
   for (const account of Object.keys(purchaseCodeMap)) add(purchaseEntry(product, purchaseCodeMap, account));
   if (product !== "ltd") return entries;
 
@@ -314,7 +316,110 @@ function build(product, purchaseCodeMap) {
   return entries;
 }
 
-const BUILT = new Map(Object.keys(PURCHASE_CODE_MAP).map((product) => [product, build(product, PURCHASE_CODE_MAP[product])]));
+let built;
+function builtTables() {
+  const { purchaseCodeMap } = tablesOf();
+  built ??= new Map(Object.keys(purchaseCodeMap).map((product) => [product, build(product, purchaseCodeMap[product])]));
+  return built;
+}
+
+// The Welsh name of each account of the starting charts a new book is built
+// from (NEW_BOOK_CHARTS in diya-gl-new-book.js), by product and account id.
+// The English name stays the chart's accountMainDescription. Where an FRC
+// taxonomy concept carries the same English caption, its Welsh label is used.
+export const STANDARD_CHART_WELSH_NAMES = {
+  bst: {
+    4000: "Gwerthiannau",
+    5000: "Cost gwerthiannau",
+    5001: "Costau uniongyrchol",
+    5101: "Costau gweithwyr",
+    5200: "Costau safle",
+    5400: "Atgyweirio a chynnal a chadw",
+    5501: "Gweinyddu cyffredinol",
+    5601: "Treuliau cerbydau modur",
+    5600: "Teithio a chynhaliaeth",
+    5500: "Hysbysebu",
+    5800: "Ffioedd cyfreithiol a phroffesiynol",
+    5803: "Llog a chostau cyllid",
+    5801: "Dyledion drwg a ddilëwyd",
+    5002: "Treuliau eraill",
+    5900: "Prynu asedau sefydlog",
+  },
+  taxi: {
+    4000: "Incwm o docynnau teithio",
+    4001: "Incwm busnes arall",
+    5100: "Tanwydd",
+    5200: "Llogi car",
+    5300: "Atgyweirio a chynnal a chadw",
+    5400: "Treth ffordd ac yswiriant",
+    5500: "Costau gweithwyr",
+    5600: "Costau safle",
+    5700: "Gweinyddu cyffredinol",
+    5800: "Hysbysebu",
+    5900: "Cyfreithiol a phroffesiynol",
+    6000: "Llog",
+    6100: "Costau banc",
+    6200: "Treuliau eraill",
+    7000: "Asedau sefydlog",
+  },
+  se: {
+    4000: "Gwerthiannau Cynnyrch A",
+    4001: "Gwerthiannau Cynnyrch B",
+    4002: "Gwerthiannau Cynnyrch C",
+    4003: "Incwm arall",
+    4004: "Grantiau buddsoddi a dderbyniwyd",
+    4005: "Dyledion drwg a ddilëwyd",
+    5000: "Pryniannau ar ôl addasu stoc",
+    5001: "Isgontractwyr",
+    5002: "Costau gwerthiannau uniongyrchol eraill",
+    5101: "Cyflogau a thâl",
+    5201: "Rhent, ardrethi a phŵer y safle",
+    5400: "Atgyweirio a chynnal a chadw",
+    5501: "Treuliau gweinyddu cyffredinol",
+    5601: "Treuliau cerbydau modur",
+    5600: "Teithio, gwestai a chynhaliaeth",
+    5500: "Hysbysebu a hyrwyddo",
+    5800: "Ffioedd cyfreithiol a phroffesiynol",
+    5801: "Treuliau eraill",
+    5900: "Prynu asedau sefydlog",
+    1200: "Cyfrif cyfredol",
+    1220: "Cyfrif arian parod",
+  },
+  ltd: {
+    4000: "Gwerthiannau Cynnyrch A",
+    4001: "Gwerthiannau Cynnyrch B",
+    4002: "Gwerthiannau Cynnyrch C",
+    4003: "Incwm uniongyrchol arall",
+    4004: "Grantiau a dderbyniwyd",
+    5000: "Deunyddiau / Stoc",
+    5100: "Cyflogau cyfarwyddwyr",
+    5200: "Safle",
+    5400: "Atgyweirio a chynnal a chadw",
+    5500: "Hysbysebu",
+    5502: "Adloniant busnes",
+    5600: "Teithio a gwestai",
+    5700: "Yswiriant",
+    5800: "Cyfreithiol a phroffesiynol",
+    5900: "Prynu asedau sefydlog",
+    1200: "Cyfrif cyfredol",
+    1210: "Cyfrif cynilo",
+    1220: "Cyfrif arian parod",
+    1230: "Cyfrif cerdyn credyd",
+  },
+};
+
+/**
+ * The Welsh name of an account of a product's starting chart.
+ * @param {string} product - bst, taxi, se or ltd
+ * @param {string} account
+ * @returns {string|undefined} undefined for an account the starting chart does not carry
+ */
+export function standardChartWelshName(product, account) {
+  if (!STANDARD_CHART_WELSH_NAMES[product]) {
+    throw new Error(`Unknown product "${product}"; Welsh chart names cover ${Object.keys(STANDARD_CHART_WELSH_NAMES).join(", ")}`);
+  }
+  return STANDARD_CHART_WELSH_NAMES[product][account];
+}
 
 /**
  * Every account a product's chart can declare, by account id: its class, its
@@ -328,8 +433,9 @@ const BUILT = new Map(Object.keys(PURCHASE_CODE_MAP).map((product) => [product, 
  * @returns {Map<string, Object>}
  */
 export function accountClasses(product, { purchaseCodeMap } = {}) {
-  if (!BUILT.has(product)) throw new Error(`Unknown product "${product}"; account classes cover ${[...BUILT.keys()].join(", ")}`);
-  if (purchaseCodeMap === undefined || purchaseCodeMap === PURCHASE_CODE_MAP[product]) return BUILT.get(product);
+  const tables = builtTables();
+  if (!tables.has(product)) throw new Error(`Unknown product "${product}"; account classes cover ${[...tables.keys()].join(", ")}`);
+  if (purchaseCodeMap === undefined || purchaseCodeMap === tablesOf().purchaseCodeMap[product]) return tables.get(product);
   return build(product, purchaseCodeMap);
 }
 

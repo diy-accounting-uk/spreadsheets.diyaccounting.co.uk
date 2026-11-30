@@ -39,8 +39,8 @@ export { validateTaxiAnchors, TAXI_ANCHORS } from "./anchors/taxi.js";
 export { SE_ANCHORS } from "./anchors/se.js";
 
 // Loading a book that is already diya-gl, and turning it into a scenario.
-export { parseDiyaGlData, diyaGlToScenario, applyOffset, resolveBstPurchaseCodeMap } from "./diya-gl-loader.js";
-export { BST_SALES_ACCOUNTS, TAXI_PURCHASE_CODE_MAP } from "./scenario-extractor.js";
+export { parseDiyaGlData, diyaGlToScenario, applyOffset } from "./diya-gl-loader.js";
+export { BST_SALES_ACCOUNTS, TAXI_PURCHASE_CODE_MAP, resolveBstPurchaseCodeMap } from "./scenario-extractor.js";
 
 // Validating it.
 export { validateBook, validateLines, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";
@@ -160,7 +160,13 @@ export {
   changeLineBankAccount,
   changeLineDetail,
   changeLineQuantity,
+  addJournalEntry,
+  reverseEntry,
+  enteredEdit,
 } from "./diya-gl-edits.js";
+
+// The filings register and the lock a filing puts on the lines it was made from.
+export { recordFiling, filingsOf, lockingFiling, firstOpenDayFor, LockedPeriodError } from "./diya-gl-filings.js";
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.
@@ -190,6 +196,9 @@ export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceRepor
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.
 export { accountClasses, accountClassesOfBook } from "./account-classes.js";
+
+// The filed accounts' lines by concept, from the published statements.
+export { accountsFacts } from "./accounts-facts.js";
 
 // Saving it back out as a workbook or the package zip.
 export {

@@ -73,6 +73,17 @@ const ELEMENT_MARKER =
 const ELEMENT_TOKEN = /gl-[a-z]{3}:[A-Za-z]+/;
 const EXTENSION = "diya-gl: extension";
 
+// The XBRL GL modules a schema description can name, in the order the page lists them.
+const GL_MODULE_NAMES = {
+  "gl-cor": "core",
+  "gl-bus": "business",
+  "gl-muc": "multicurrency",
+  "gl-taf": "tax audit file",
+  "gl-srcd": "summary reporting",
+  "gl-usk": "UK/Saxonic",
+};
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six"];
+
 function resolveRef(schema, node) {
   if (!node || !node.$ref) return node;
   const name = node.$ref.replace("#/$defs/", "");
@@ -255,7 +266,7 @@ const CHECK_DESCRIPTIONS = {
   "book-journal-balances": "Every journal entry has debits equal to credits.",
   "book-journal-has-reason": "Every journal line gives a reason.",
   "book-journal-reaches-no-report": "Every journal line after the opening balances reaches a report.",
-  "book-posting-status-counted": "Every entry is posted; a draft or voided entry is still added into the totals.",
+  "book-posting-status-counted": "Every entry is posted; a proposed or cancelled entry is left out of every total.",
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-long-term-debtors-unpublished": "Long-term debtors close at nil; the published balance sheet has no line for them.",
@@ -263,6 +274,10 @@ const CHECK_DESCRIPTIONS = {
     "The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.",
   "book-ltd-loan-interest-in-administrative-expenses":
     "No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.",
+  "book-vat-filed-return-changed": "Each VAT return filed from the book still has the boxes the book derives for its period.",
+  "book-vat-control-differs-from-filed":
+    "The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.",
+  "book-bank-statement-differs": "Every bank statement balance agrees with the account's balance in the books at the end of that day.",
 };
 
 // One example book per product, taken in path order so the same book is read
@@ -406,6 +421,13 @@ function buildPage() {
       if (trimmed && trimmed !== EXTENSION) glElements.add(trimmed);
     }
   }
+  const glModules = [...new Set([...glElements].map((element) => element.split(":")[0]))];
+  const unknownModules = glModules.filter((module) => !GL_MODULE_NAMES[module]);
+  if (unknownModules.length > 0) throw new Error(`The schemas name GL modules this page has no name for: ${unknownModules.join(", ")}`);
+  const glModuleList = Object.keys(GL_MODULE_NAMES)
+    .filter((module) => glModules.includes(module))
+    .map((module) => `<code>${module}</code> (${GL_MODULE_NAMES[module]})`);
+  const glModuleText = `${glModuleList.slice(0, -1).join(", ")} and ${glModuleList.at(-1)}`;
   const extensionCount = allFields.filter((row) => row.element === EXTENSION).length;
   const checkCount = checks.filter((row) => row.tier === "check").length;
   const warningCount = checks.filter((row) => row.tier === "warning").length;
@@ -438,8 +460,7 @@ function buildPage() {
         and no XBRL processor reads it.
       </p>
       <p>
-        The format names ${glElements.size} elements, from four of the framework's modules: <code>gl-cor</code> (core),
-        <code>gl-bus</code> (business), <code>gl-muc</code> (multicurrency) and <code>gl-taf</code> (tax audit file). No other element of
+        The format names ${glElements.size} elements, from ${NUMBER_WORDS[glModules.length]} of the framework's modules: ${glModuleText}. No other element of
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a

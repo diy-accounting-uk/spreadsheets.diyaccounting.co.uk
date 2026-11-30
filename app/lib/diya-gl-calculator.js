@@ -14,6 +14,7 @@ import { calculateBstResults } from "./calculators/bst.js";
 import { calculateTaxiResults } from "./calculators/taxi.js";
 import { calculateSeCells, calculateSeResults } from "./calculators/se.js";
 import { calculateLtdCells, calculateLtdResults } from "./calculators/ltd.js";
+import { postedLines } from "./posting-status.js";
 
 export { aggregateByAccountAndMonth, annualTotal, sumValues, aggregateByCode } from "./calculators/shared.js";
 export { buildSelfEmploymentQuarterlyUpdates, buildSelfEmploymentAnnualSubmission } from "./calculators/se-derivations.js";
@@ -30,7 +31,8 @@ export { buildSelfEmploymentQuarterlyUpdates, buildSelfEmploymentAnnualSubmissio
  *   the ledger entries behind each cell the product's calculator attributes (entry-attribution.js)
  * @returns {Object} { "SheetName": { "CellRef": value, ... }, ... }
  */
-export function calculateFromDiyaGl(book, lines, product, taxData, scenario = {}, { attribution } = {}) {
+export function calculateFromDiyaGl(book, allLines, product, taxData, scenario = {}, { attribution } = {}) {
+  const lines = postedLines(allLines);
   if (product === "bst") return calculateBstResults(book, lines, taxData, scenario, attribution);
   if (product === "taxi") return calculateTaxiResults(book, lines, taxData, scenario, attribution);
   if (product === "se") return calculateSeResults(book, lines, taxData, scenario, attribution);
@@ -49,7 +51,8 @@ export function calculateFromDiyaGl(book, lines, product, taxData, scenario = {}
  * @param {Object} [scenario] - optional scenario with stock/debtors/creditors
  * @returns {Object} { "SheetName": { "CellRef": value, ... }, ... }
  */
-export function calculateLinkCells(book, lines, product, taxData, scenario = {}) {
+export function calculateLinkCells(book, allLines, product, taxData, scenario = {}) {
+  const lines = postedLines(allLines);
   if (product === "se") return calculateSeCells(book, lines, taxData, scenario);
   if (product === "ltd") return calculateLtdCells(book, lines, taxData, scenario);
   throw new Error(`Product "${product}" has no external link cells`);

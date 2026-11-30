@@ -144,7 +144,7 @@ async function main() {
     const yearEnd = yearEndArg || (periodEnd ? new Date(periodEnd).toISOString().slice(0, 10) : null);
     const checks =
       typeof productMod.checkCompliance === "function"
-        ? productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd)
+        ? productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd, { book, lines })
         : [];
 
     const resolvedOutputDir = resolve(outputDir);
@@ -270,7 +270,7 @@ async function main() {
     }
     excelTaxData = taxData;
     if (typeof productMod.checkCompliance === "function") {
-      excelChecks = productMod.checkCompliance({ ...results }, excelScenario, taxData, calculateExpectedTax, yearEnd);
+      excelChecks = productMod.checkCompliance({ ...results }, excelScenario, taxData, calculateExpectedTax, yearEnd, { book, lines });
     }
   }
 

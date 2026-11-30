@@ -311,7 +311,11 @@ describe("extractBook", () => {
 
   it("names each account from the sheet's own analysis column heading", async () => {
     const { book } = await exportedBook();
-    expect(book.accounts.purchases["5301"]).toEqual({ "accountMainDescription": "Other Expenses", "diya-gl:column": "V" });
+    expect(book.accounts.purchases["5301"]).toEqual({
+      "accountMainDescription": "Other Expenses",
+      "diya-gl:column": "V",
+      "diya-gl:accountClass": "expense",
+    });
   });
 
   it("carries the company's own details off the sheet it keeps them on", async () => {
@@ -930,7 +934,11 @@ describe("extractTaxiTransactions — the exported book", () => {
     // The taxi chart codes fixed assets to 7000, which is outside the range
     // the other three products' purchase accounts sit in.
     const { book } = await exportedTaxiBook(taxiSheets({ purchaseRows: { A6: TAXI_FIRST_DAY + 2, B6: "Amazon", D6: "f", F6: 200 } }));
-    expect(book.accounts.purchases["7000"]).toEqual({ "accountMainDescription": "Fixed Assets Motor Vehicles", "diya-gl:column": "S" });
+    expect(book.accounts.purchases["7000"]).toEqual({
+      "accountMainDescription": "Fixed Assets Motor Vehicles",
+      "diya-gl:column": "S",
+      "diya-gl:accountClass": "asset",
+    });
     expect(book.accounts.assets).toBeUndefined();
   });
 

@@ -15,6 +15,8 @@
 
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
+import { memberNominalValue } from "./share-nominal.js";
+import { refuseLockedLine } from "./diya-gl-filings.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -51,6 +53,7 @@ export function changePayrollLine(book, lines, params) {
   if (line.sourceJournalID !== "payroll") {
     throw new Error(`changePayrollLine expects a line with sourceJournalID "payroll", got "${line.sourceJournalID}"`);
   }
+  refuseLockedLine(book, line, "changePayrollLine");
 
   const changed = { ...line };
   for (const [name, field] of Object.entries(PAYROLL_FIGURE_FIELDS)) {
@@ -110,7 +113,7 @@ export function setDividend(book, lines, params) {
  * against the new book as well as the book itself.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
- * @param {{members: Array<{memberID: string, name: string, shares: number, acquiredDate?: string}>}} params
+ * @param {{members: Array<{memberID: string, name: string, shares: number, nominalValue: number, acquiredDate?: string}>}} params
  * @returns {Object} a new book carrying the register
  */
 export function setMembers(book, lines, params) {
@@ -118,6 +121,7 @@ export function setMembers(book, lines, params) {
   if (!Array.isArray(members)) throw new Error(`setMembers expects members as an array, got "${members}"`);
 
   const changed = { ...book, members };
+  for (const member of members) memberNominalValue(member, changed);
   refuseInvalidBook("setMembers", changed);
   const { valid, errors } = validateLines(lines, changed);
   if (!valid) throw new Error(`setMembers would leave the lines invalid: ${errors.join("; ")}`);
@@ -140,5 +144,30 @@ export function setCharges(book, lines, params) {
   return changed;
 }
 
+/**
+ * Record the balance one bank statement shows for a bank account at the end
+ * of a day, replacing any balance already recorded for that account and day.
+ * The account has to be one the book's chart declares under accounts.bank.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{account: string, date: string, balance: number}} params
+ * @returns {Object} a new book carrying the balance in diya-gl:statementBalances
+ */
+export function setStatementBalance(book, lines, params) {
+  const { account, date, balance } = params;
+  if (!Object.keys(book.accounts?.bank ?? {}).includes(account)) {
+    throw new Error(`setStatementBalance expects a bank account declared in the book's own chart, got "${account}"`);
+  }
+  if (typeof balance !== "number" || !Number.isFinite(balance))
+    throw new Error(`setStatementBalance expects balance to be a number, got "${balance}"`);
+  const recorded = book["diya-gl:statementBalances"] ?? {};
+  const entries = [...(recorded[account] ?? []).filter((entry) => entry.date !== date), { date, balance }].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  );
+  const changed = { ...book, "diya-gl:statementBalances": { ...recorded, [account]: entries } };
+  refuseInvalidBook("setStatementBalance", changed);
+  return changed;
+}
+
 export const LTD_LINE_EDITS = { changePayrollLine };
-export const LTD_BOOK_EDITS = { setDividend, setMembers, setCharges };
+export const LTD_BOOK_EDITS = { setDividend, setMembers, setCharges, setStatementBalance };
