@@ -432,6 +432,29 @@ describe("generatePayslipsCalendar", () => {
 });
 
 describe("SE generateSpreadsheet", () => {
+  it.each([
+    ["se-2024-2025", 2026],
+    ["se-2026-2027", 2028],
+  ])("names the %s filing deadline year in the SE Short and SE Full banners", async (year, deadlineYear) => {
+    const taxData = parseTOML(readFileSync(resolve(DATA_DIR, `${year}.toml`), "utf8"));
+    const seMeta = parseTOML(readFileSync(resolve(SE_DIR, "meta.toml"), "utf8"));
+    const buffer = await generateSpreadsheet(
+      readFileSync(resolve(SE_DIR, "Financialaccounts.xlsx")),
+      taxData,
+      seMeta.sheets.financialaccounts,
+    );
+    const zip = await JSZip.loadAsync(buffer);
+    const sheetMap = await buildSheetMap(zip);
+    for (const sheet of ["SE Short", "SE Full"]) {
+      const xml = await zip.file(sheetMap.get(sheet)).async("string");
+      const banner = xml.match(/<c r="G1"[^>]*>(<f>[^<]*<\/f>)<v>([^<]*)<\/v><\/c>/);
+      expect(banner[1], sheet).toContain('TEXT(Admin!B21,"yyyy")');
+      expect(banner[2], sheet).toBe(
+        `COPY DETAILS TO HMRC FORM          Submit HMRC RETURN ONLINE                   by 31st January ${deadlineYear}`,
+      );
+    }
+  });
+
   it("generates valid SE Financialaccounts.xlsx", async () => {
     if (!existsSync(resolve(SE_DIR, "Financialaccounts.xlsx"))) return;
 
@@ -714,6 +737,18 @@ describe("generateSpreadsheet (taxi)", () => {
     const salesMarXml = await zip.file("xl/worksheets/sheet31.xml").async("string");
     const apr5Serial = toExcelSerial(utcDate(2026, 4, 5));
     expect(salesMarXml).toContain(`<v>${apr5Serial}</v>`); // April 5 date
+  });
+
+  it.each([
+    ["se-2024-2025", 2026],
+    ["se-2026-2027", 2028],
+  ])("names the %s filing deadline year in the SE Short banner", async (year, deadlineYear) => {
+    const taxData = parseTOML(readFileSync(resolve(DATA_DIR, `${year}.toml`), "utf8"));
+    const zip = await JSZip.loadAsync(await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets));
+    const seShort = await zip.file((await buildSheetMap(zip)).get("SE Short")).async("string");
+    const banner = seShort.match(/<c r="G1"[^>]*>(<f>[^<]*<\/f>)<v>([^<]*)<\/v><\/c>/);
+    expect(banner[1]).toContain('TEXT(Admin!B21,"yyyy")');
+    expect(banner[2]).toBe(`COPY DETAILS TO HMRC FORM          Submit HMRC ONLINE by               31st January ${deadlineYear}`);
   });
 
   it("generates different row layouts for different years", async () => {

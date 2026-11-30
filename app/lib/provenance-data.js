@@ -12,24 +12,24 @@
 
 export const PROVENANCE_DATA = {
   formatVersion: "diya-gl/3",
-  engineVersion: "1.2.105+466bf6c09",
+  engineVersion: "1.2.107+4cfac8b47",
   taxDataHash: "0e5b6dd83eb2",
   reconciledCommit: "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
   templates: {
     bst: {
-      hash: "0d003e10e00c",
+      hash: "908dcdb3675e",
       scorecard: "818 passed, 0 warnings, 0 failed",
     },
     taxi: {
-      hash: "484828f78ae5",
+      hash: "6b9ab550fe85",
       scorecard: "706 passed, 0 warnings, 0 failed",
     },
     se: {
-      hash: "f3e3e403acec",
+      hash: "90de85247c9c",
       scorecard: "8189 passed, 0 warnings, 0 failed",
     },
     ltd: {
-      hash: "4c6dd0825caf",
+      hash: "f342683e8a8e",
       scorecard: "102730 passed, 0 warnings, 0 failed",
     },
   },

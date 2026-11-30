@@ -76,9 +76,9 @@ export function sixMonthsBefore(today) {
 }
 
 // Products whose pinned package was built more than six months before today.
-export function stalePins(today = new Date()) {
+export function stalePins(today = new Date(), pinned = readPinned()) {
   const limit = sixMonthsBefore(today);
-  return Object.entries(readPinned())
+  return Object.entries(pinned)
     .filter(([, pin]) => pin.built < limit)
     .map(([product, pin]) => ({ product, built: pin.built, yearEnd: pin.yearEnd }));
 }

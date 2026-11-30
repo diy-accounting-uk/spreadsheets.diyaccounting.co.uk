@@ -119,8 +119,9 @@ describe("the Self Employed package's two calendars", () => {
     const dates = entryDates(cellWrites(master.scenario, OWN_START_YEAR));
     expect(Object.keys(dates).length).toBeGreaterThan(500);
     // Sales.xlsx!Apr!A5 is the first entry of the master book's own first
-    // month, anchored on the fixture's own earliest sale (TXN-0016).
-    expect(dateFromExcelSerial(dates["Sales.xlsx!Apr!A5"]).toISOString().slice(0, 10)).toBe("2025-04-01");
+    // month, anchored on the fixture's own earliest sale, which the
+    // extractor dates on the tax year's 6 April start.
+    expect(dateFromExcelSerial(dates["Sales.xlsx!Apr!A5"]).toISOString().slice(0, 10)).toBe("2025-04-06");
   });
 
   it("shifts every entry onto the year the package is generated for", () => {
@@ -186,15 +187,13 @@ describe("the Self Employed package's two calendars", () => {
     expect(periodStart.toISOString().slice(0, 10)).toBe(`${targetStartYear}-04-06`);
     expect(periodEnd.toISOString().slice(0, 10)).toBe(`${targetStartYear + 1}-04-05`);
 
-    // The master book's own period runs calendar-month to calendar-month
-    // (1 April to 31 March), five days either side of the Admin sheet's
-    // strict 6 April to 5 April tax year -- so agreement here means the
-    // shifted date names the same April the Admin period opens in, not
-    // that it falls inside the tax year's own five-day-narrower window.
+    // The master book's own period runs 1 April to 31 March, and the
+    // self employed subset dates its first sale on the tax year's 6 April
+    // start, so the shifted sale opens the Admin period's own first day.
     const firstSale = (await readXlsxCellValues(files["Sales.xlsx"], { Apr: ["A5"] })).Apr.A5;
     const saleDate = dateFromExcelSerial(firstSale);
     expect(saleDate.getUTCFullYear(), `first sale ${saleDate.toISOString()}`).toBe(periodStart.getUTCFullYear());
-    expect(saleDate.toISOString().slice(0, 10)).toBe(`${targetStartYear}-04-01`);
+    expect(saleDate.toISOString().slice(0, 10)).toBe(`${targetStartYear}-04-06`);
 
     const wagesPaidCell = payslipsWagesPaidCell(0); // April, the first payroll month
     const wagesPaid = (await readXlsxCellValues(files["Payslips.xlsx"], { Apr: [wagesPaidCell] })).Apr[wagesPaidCell];
@@ -206,7 +205,7 @@ describe("the Self Employed package's two calendars", () => {
   it("writes the master's own year exactly as it did before the shift existed", async () => {
     const files = await filesFor(master.book, master.lines, OWN_START_YEAR);
     const firstSale = (await readXlsxCellValues(files["Sales.xlsx"], { Apr: ["A5"] })).Apr.A5;
-    expect(dateFromExcelSerial(firstSale).toISOString().slice(0, 10)).toBe("2025-04-01");
+    expect(dateFromExcelSerial(firstSale).toISOString().slice(0, 10)).toBe("2025-04-06");
 
     const wagesPaidCell = payslipsWagesPaidCell(0);
     const wagesPaid = (await readXlsxCellValues(files["Payslips.xlsx"], { Apr: [wagesPaidCell] })).Apr[wagesPaidCell];
