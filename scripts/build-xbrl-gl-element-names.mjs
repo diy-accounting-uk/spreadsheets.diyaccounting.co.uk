@@ -46,12 +46,16 @@ async function readGlZip(zipPath) {
   return Buffer.from(await response.arrayBuffer());
 }
 
+function escapeRegExp(path) {
+  return path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 async function main() {
   const zip = await JSZip.loadAsync(await readGlZip(process.argv[2]));
   const schemaXmlByModule = {};
   for (const module of GL.modules) {
     const path = `gl/${module}/gl-${module}-${GL.date}.xsd`;
-    const entry = zip.file(new RegExp(`(^|/)${path.replace(/[.]/g, "\\.")}$`))[0];
+    const entry = zip.file(new RegExp(`(^|/)${escapeRegExp(path)}$`))[0];
     if (!entry) throw new Error(`The Recommendation zip has no ${path}`);
     schemaXmlByModule[module] = await entry.async("string");
   }

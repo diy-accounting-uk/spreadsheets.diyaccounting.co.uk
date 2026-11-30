@@ -134,11 +134,15 @@ async function readSuiteZip(zipPath) {
   return Buffer.from(await response.arrayBuffer());
 }
 
+function escapeRegExp(path) {
+  return path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 async function main() {
   const zip = await JSZip.loadAsync(await readSuiteZip(process.argv[2]));
   const linkbaseXmls = [];
   for (const path of Object.values(SUITE.linkbases)) {
-    const entry = zip.file(new RegExp(`(^|/)${path.replace(/[.]/g, "\\.")}$`))[0];
+    const entry = zip.file(new RegExp(`(^|/)${escapeRegExp(path)}$`))[0];
     if (!entry) throw new Error(`The suite zip has no ${path}`);
     linkbaseXmls.push(await entry.async("string"));
   }
