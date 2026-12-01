@@ -35,9 +35,8 @@ export function checkPayroll(ctx) {
           incomeTax: s.incomeTax + (e.incomeTax || 0),
           employeeNI: s.employeeNI + (e.employeeNI || 0),
           employerNI: s.employerNI + (e.employerNI || 0),
-          studentLoan: s.studentLoan + (e.studentLoan || 0),
         }),
-        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
+        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
       );
       totalGross += sums.grossPay;
       totalEmployerNI += sums.employerNI;

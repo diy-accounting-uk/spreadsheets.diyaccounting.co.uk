@@ -7,7 +7,10 @@
 // pages take a payslip's student loan, pension, tax period and statutory pay
 // through the form, the saved line carries each one, and net pay comes out
 // as gross less every employee deduction. The Company example with a pay run
-// opens with no book check and no engine check failing.
+// opens with no book check and no engine check failing. An existing payslip
+// changes in place under its row: each figure and pay-run field changes, a
+// cleared field comes off the line, net pay derives again, and a bad value
+// leaves the line as it was.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
@@ -182,5 +185,106 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
 
     await expect(page.locator("#toast")).toContainText("Tax month is a whole number from 1 to 12");
     expect(await lineCount(page)).toBe(before);
+  });
+});
+
+async function openPayslipChange(page, entryNumber) {
+  const form = page.locator(`.entry-payslip-row[data-payslip-entry="${entryNumber}"] .entry-payslip`);
+  await expect(form).not.toHaveAttribute("open", "");
+  await form.locator("summary").click();
+  return form;
+}
+
+async function fillPayslip(form, values) {
+  for (const [field, value] of Object.entries(values)) {
+    const control = form.locator(`[data-payslip-field="${field}"]`);
+    if ((await control.evaluate((el) => el.tagName)) === "SELECT") await control.selectOption(String(value));
+    else await control.fill(String(value));
+  }
+}
+
+test.describe("DIYA-GL payslip change form", () => {
+  test("a Company payslip's student loan and income tax change, a cleared field comes off, and net pay derives again", async ({ page }) => {
+    await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
+    await openPayrollEntries(page, "2025-04");
+    const before = await lineNumbered(page, "TXN-0021");
+    expect(before).toMatchObject({
+      "diya-gl:studentLoan": 20,
+      "diya-gl:pensionEmployee": 83.2,
+      "diya-gl:pensionEmployer": 62.4,
+      "diya-gl:niCategory": "A",
+      "diya-gl:netPay": 2062.14,
+    });
+
+    const form = await openPayslipChange(page, "TXN-0021");
+    await expect(form.locator('[data-payslip-field="studentLoan"]')).toHaveValue("20.00");
+    await expect(form.locator('[data-payslip-field="taxCode"]')).toHaveValue("1257L");
+    await fillPayslip(form, { studentLoan: 35, incomeTax: 300.5, niCategory: "" });
+    await form.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+
+    const line = await lineNumbered(page, "TXN-0021");
+    expect(line).toMatchObject({
+      "sourceJournalID": "payroll",
+      "diya-gl:employeeID": "EMP002",
+      "diya-gl:grossPay": 2600,
+      "amount": 2600,
+      "diya-gl:incomeTax": 300.5,
+      "diya-gl:employeeNI": 124.16,
+      "diya-gl:studentLoan": 35,
+      "diya-gl:pensionEmployee": 83.2,
+      "diya-gl:pensionEmployer": 62.4,
+      "diya-gl:taxMonth": 1,
+      "diya-gl:taxCode": "1257L",
+      "diya-gl:taxCodeBasis": "cumulative",
+    });
+    expect(line).not.toHaveProperty("diya-gl:niCategory");
+    expect(line["diya-gl:netPay"]).toBeCloseTo(2600 - 300.5 - 124.16 - 35 - 83.2, 2);
+    await expect(page.locator('.entry-payslip-row[data-payslip-entry="TXN-0021"] [data-payslip-field="studentLoan"]')).toHaveValue("35.00");
+  });
+
+  test("a Company payslip's gross pay changes and net pay follows it", async ({ page }) => {
+    await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
+    await openPayrollEntries(page, "2025-04");
+
+    const form = await openPayslipChange(page, "TXN-0021");
+    await fillPayslip(form, { grossPay: 2700 });
+    await form.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+
+    const line = await lineNumbered(page, "TXN-0021");
+    expect(line["diya-gl:grossPay"]).toBe(2700);
+    expect(line.amount).toBe(2700);
+    expect(line["diya-gl:netPay"]).toBeCloseTo(2700 - 310.5 - 124.16 - 20 - 83.2, 2);
+  });
+
+  test("a bad pay-run value is refused and leaves the payslip as it was", async ({ page }) => {
+    await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
+    await openPayrollEntries(page, "2025-04");
+    const before = await lineNumbered(page, "TXN-0021");
+
+    const form = await openPayslipChange(page, "TXN-0021");
+    await fillPayslip(form, { studentLoan: 50, taxMonth: 13 });
+    await form.locator("[data-payslip-save]").click();
+
+    await expect(page.locator("#toast")).toContainText("Tax month is a whole number from 1 to 12. The line is unchanged.");
+    expect(await lineNumbered(page, "TXN-0021")).toEqual(before);
+  });
+
+  test("a Self Employed payslip takes a new student loan and net pay derives again", async ({ page }) => {
+    await openExample(page, "se", "se-scenario-advanced");
+    await openPayrollEntries(page, "2025-04");
+    const before = await lineNumbered(page, "TXN-0074");
+    expect(before).not.toHaveProperty("diya-gl:studentLoan");
+
+    const form = await openPayslipChange(page, "TXN-0074");
+    await fillPayslip(form, { studentLoan: 15 });
+    await form.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0074.", { timeout: 30_000 });
+
+    const line = await lineNumbered(page, "TXN-0074");
+    expect(line["diya-gl:studentLoan"]).toBe(15);
+    expect(line["diya-gl:netPay"]).toBeCloseTo(before["diya-gl:netPay"] - 15, 2);
+    expect(line["diya-gl:grossPay"]).toBe(before["diya-gl:grossPay"]);
   });
 });

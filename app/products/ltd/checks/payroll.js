@@ -182,11 +182,10 @@ export function checkPayroll(ctx) {
           incomeTax: s.incomeTax + (e.incomeTax || 0),
           employeeNI: s.employeeNI + (e.employeeNI || 0),
           employerNI: s.employerNI + (e.employerNI || 0),
-          studentLoan: s.studentLoan + (e.studentLoan || 0),
           pensionEmployer: s.pensionEmployer + (e.pensionEmployer || 0),
           class1ANI: s.class1ANI + (e.class1ANI || 0),
         }),
-        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0, pensionEmployer: 0, class1ANI: 0 },
+        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, pensionEmployer: 0, class1ANI: 0 },
       );
     const employeeList = expected.employees || [];
     const isDirectorsLine = (index) => Boolean(employeeList[index]?.isDirector);

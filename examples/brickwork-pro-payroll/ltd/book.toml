@@ -7,7 +7,7 @@ creationDate = 2026-04-01
 periodCoveredStart = 2025-04-01
 periodCoveredEnd = 2026-03-31
 defaultCurrency = "GBP"
-entriesComment = "BrickWork Pro Ltd's year with a pay run carrying a plan 2 student loan and statutory sick pay"
+entriesComment = "BrickWork Pro Ltd's year with a pay run carrying a plan 2 student loan, a workplace pension and statutory sick pay"
 "diya-gl:formatVersion" = "diya-gl/4"
 
 [entityInformation]
@@ -71,6 +71,11 @@ hoursBand = "E"
 [employees.address]
 lines = ["4 Abbeydale Road", "Sheffield"]
 postcode = "S7 1FB"
+
+[employees.pension]
+scheme = "NEST"
+basis = "relief-at-source"
+joined = 2023-06-15
 
 [accounts.sales."4000"]
 accountMainDescription = "Building work"

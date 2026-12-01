@@ -1185,6 +1185,13 @@ td.entry-actions {
   flex: 0 0 6.5rem;
   width: 6.5rem;
 }
+.entry-payslip-net {
+  margin: 0.3rem 0 0;
+  font-weight: 600;
+}
+.entry-payslip .entry-add-btn {
+  margin-top: 0.4rem;
+}
 
 .sr-only {
   position: absolute;

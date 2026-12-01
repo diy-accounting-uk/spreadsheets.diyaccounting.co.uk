@@ -164,6 +164,7 @@ export {
   reverseEntry,
   enteredEdit,
 } from "./diya-gl-edits.js";
+export { changePayrollLine } from "./diya-gl-edits-ltd.js";
 
 // The filings register and the lock a filing puts on the lines it was made from.
 export {

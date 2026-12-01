@@ -47,6 +47,7 @@ const ROW_OF_ACCOUNT = {
   "2100": 28,
   "2150": 29,
   "2160": 30,
+  "2170": 30,
   "3200": 31,
   "2410": 32,
   "2200": 33,
@@ -71,9 +72,11 @@ const ROW_OF_ACCOUNT = {
   "5002": 62,
   "4900": 63,
   "paye-wages": 64,
+  "employers-pension": 64,
   "5101": 65,
   "5100": 66,
   "directors-paye-wages": 66,
+  "directors-employers-pension": 66,
   "employers-ni": 67,
   "5200": 68,
   "5201": 69,
@@ -143,7 +146,7 @@ function tie({ book, lines, taxData, rows }) {
 }
 
 describe("the trial balance from the posting rules ties to the calculator's trial balance", () => {
-  for (const name of ["precision-code-ltd", "brickwork-pro", "brickwork-pro-accruals/ltd"]) {
+  for (const name of ["precision-code-ltd", "brickwork-pro", "brickwork-pro-accruals/ltd", "brickwork-pro-payroll/ltd"]) {
     it(`ties every row of ${name} to the penny, rows 43 and 49 together to retained earnings`, () => {
       const outcome = tie(example(name));
       expect(outcome.unmapped).toEqual([]);

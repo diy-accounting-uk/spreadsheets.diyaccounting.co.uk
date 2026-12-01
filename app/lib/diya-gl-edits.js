@@ -191,6 +191,8 @@ export function addPayrollLine(book, lines, params) {
  * exporter writes carries amount === diya-gl:grossPay (xlsx-exporter.js),
  * and diya-gl-loader.js reads grossPay ahead of amount, so leaving the old
  * grossPay in place would make this edit invisible to the payroll view.
+ * A payroll line that carries a net pay has it derived again from the new
+ * gross (derivePayrollNetAndAmount).
  * Refuses an opening journal line: one leg of the opening balances cannot
  * change alone.
  * @param {Object} book - parsed book.toml, for its product and period
@@ -211,6 +213,7 @@ export function changeLineAmount(book, lines, params) {
     const updated = { ...line, amount: newAmount };
     if (line.sourceJournalID === "payroll" && line["diya-gl:grossPay"] !== undefined) {
       updated["diya-gl:grossPay"] = newAmount;
+      if (line["diya-gl:netPay"] !== undefined) return derivePayrollNetAndAmount(updated);
     }
     return updated;
   });
