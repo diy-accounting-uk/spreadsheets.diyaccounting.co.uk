@@ -91,17 +91,17 @@
         and no XBRL processor reads it.
       </p>
       <p>
-        The format names 46 elements, from three of the framework's modules: <code>gl-cor</code> (core), <code>gl-bus</code> (business) and <code>gl-muc</code> (multicurrency). No other element of
+        The format names 52 elements, from three of the framework's modules: <code>gl-cor</code> (core), <code>gl-bus</code> (business) and <code>gl-muc</code> (multicurrency). No other element of
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 143 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 257 extension fields, and the tables
         below mark every one.
       </p>
       <p>
         The schemas themselves are published beside this page:
-        <a href="schema/diya-gl-book-v2.schema.json">diya-gl-book-v2.schema.json</a> and
-        <a href="schema/diya-gl-lines-v2.schema.json">diya-gl-lines-v2.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
+        <a href="schema/diya-gl-book-v4.schema.json">diya-gl-book-v4.schema.json</a> and
+        <a href="schema/diya-gl-lines-v4.schema.json">diya-gl-lines-v4.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>
 
@@ -121,7 +121,7 @@
             <tr><td><code>documentInfo.entriesComment</code></td><td>string</td><td><code>gl-cor:entriesComment</code></td><td>Free text note about this book</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:vatStaggerGroup</code></td><td>integer, one of 3</td><td><em>diya-gl extension</em></td><td>Which of HMRC's three VAT stagger groups this business's quarters fall on. Group 1 ends Mar/Jun/Sep/Dec, group 2 Apr/Jul/Oct/Jan, group 3 May/Aug/Nov/Feb.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:payrollYearStart</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The first day of the payroll calendar the Payslips workbook builds, when it differs from periodCoveredStart.</td><td>optional</td></tr>
-            <tr><td><code>documentInfo.diya-gl:formatVersion</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The diya-gl format name and version this file is written as, e.g. &quot;diya-gl/1&quot;.</td><td>optional</td></tr>
+            <tr><td><code>documentInfo.diya-gl:formatVersion</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The diya-gl format name and version this file is written as. A book this schema validates says &quot;diya-gl/4&quot;.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:engineVersion</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The npm package version and commit of the engine that wrote this file, e.g. &quot;1.0.0+3f2a1b9c4d7e&quot;.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:taxDataHash</code></td><td>string</td><td><em>diya-gl extension</em></td><td>A hash over every app/data/*.toml tax-year file, naming which rates this file's figures were calculated from.</td><td>optional</td></tr>
             <tr><td><code>documentInfo.diya-gl:templateHash</code></td><td>string</td><td><em>diya-gl extension</em></td><td>A hash over this product's own Excel template files, naming which workbook this file reproduces.</td><td>optional</td></tr>
@@ -171,6 +171,65 @@
             <tr><td><code>employees[].niCategory</code></td><td>string</td><td><em>diya-gl extension</em></td><td>NI category letter (A=standard, C=over state pension age, H=apprentice under 25, M=under 21)</td><td>optional</td></tr>
             <tr><td><code>employees[].startDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Employment start date (ISO 8601)</td><td>optional</td></tr>
             <tr><td><code>employees[].isDirector</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Whether this employee is also a company director</td><td>optional</td></tr>
+            <tr><td><code>employees[].leavingDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The last day of employment (ISO 8601). The FPS carries it with the final payment, or in the first FPS of the next tax year when the employee leaves on or after 6 April</td><td>optional</td></tr>
+            <tr><td><code>employees[].studentLoanPlan</code></td><td>string, one of 4</td><td><em>diya-gl extension</em></td><td>The student loan plan on HMRC's SL1 start notice; absent when no student loan is repaid</td><td>optional</td></tr>
+            <tr><td><code>employees[].postgraduateLoan</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Whether a PGL1 postgraduate loan start notice was received</td><td>optional</td></tr>
+            <tr><td><code>employees[].pension</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The workplace pension scheme the employee is a member of</td><td>optional</td></tr>
+            <tr><td><code>employees[].pension.scheme</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The scheme's name</td><td>required</td></tr>
+            <tr><td><code>employees[].pension.reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The employer's reference with the scheme</td><td>optional</td></tr>
+            <tr><td><code>employees[].pension.basis</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>Whether the employee's contribution comes off before tax (net pay) or after (relief at source)</td><td>required</td></tr>
+            <tr><td><code>employees[].pension.joined</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the employee joined the scheme</td><td>optional</td></tr>
+            <tr><td><code>employees[].pension.left</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the employee left the scheme</td><td>optional</td></tr>
+            <tr><td><code>employees[].directorNIMethod</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>A director's National Insurance method: AN the annual earnings period, AL the alternative arrangement</td><td>optional</td></tr>
+            <tr><td><code>employees[].directorAppointed</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day a director was appointed, from which a director's pro rata earnings period counts</td><td>optional</td></tr>
+            <tr><td><code>employees[].hoursBand</code></td><td>string, one of 5</td><td><em>diya-gl extension</em></td><td>HMRC's band for the hours the employee normally works</td><td>optional</td></tr>
+            <tr><td><code>employees[].irregularPayment</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>The FPS irregular payment pattern indicator</td><td>optional</td></tr>
+            <tr><td><code>employees[].starterDeclaration</code></td><td>string, one of 3</td><td><em>diya-gl extension</em></td><td>The starter checklist statement, for the employee's first FPS</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The employee's figures for the tax year the book opens in, up to the day before the book's period starts</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.taxYear</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The tax year, such as 2027-28</td><td>required</td></tr>
+            <tr><td><code>employees[].taxYearToDate.taxablePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: taxable pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.incomeTax</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: income tax</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.employeeNI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: employee NI</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.employerNI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: employer NI</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.studentLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: student loan repayments</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.postgraduateLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: postgraduate loan repayments</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.pensionNetPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: pension contributions under net pay arrangements</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.pensionNotNetPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: pension contributions not under net pay arrangements</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.payrolledBenefits</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: benefits taxed through payroll</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.statutoryMaternityPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory maternity pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.statutoryPaternityPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory paternity pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.statutorySharedParentalPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory shared parental pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.statutoryAdoptionPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory adoption pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.statutoryParentalBereavementPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory parental bereavement pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].taxYearToDate.statutoryNeonatalCarePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory neonatal care pay</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Each Employer Payment Summary sent to HMRC, in tax month order. Amounts are year to date, as HMRC's fields are; a posting takes the increase over the previous summary of the same tax year.</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].taxYear</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The tax year, such as 2026-27</td><td>required</td></tr>
+            <tr><td><code>employerPaymentSummaries[].taxMonth</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The tax month the summary is for</td><td>required</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The statutory pay reclaimed so far in the tax year, by kind</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.smp</code></td><td>table</td><td><em>diya-gl extension</em></td><td>One kind of statutory pay reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.smp.reclaimed</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.smp.compensation</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The National Insurance compensation under Small Employers' Relief so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.spp</code></td><td>table</td><td><em>diya-gl extension</em></td><td>One kind of statutory pay reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.spp.reclaimed</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.spp.compensation</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The National Insurance compensation under Small Employers' Relief so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.shpp</code></td><td>table</td><td><em>diya-gl extension</em></td><td>One kind of statutory pay reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.shpp.reclaimed</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.shpp.compensation</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The National Insurance compensation under Small Employers' Relief so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.sap</code></td><td>table</td><td><em>diya-gl extension</em></td><td>One kind of statutory pay reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.sap.reclaimed</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.sap.compensation</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The National Insurance compensation under Small Employers' Relief so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.spbp</code></td><td>table</td><td><em>diya-gl extension</em></td><td>One kind of statutory pay reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.spbp.reclaimed</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.spbp.compensation</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The National Insurance compensation under Small Employers' Relief so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.sncp</code></td><td>table</td><td><em>diya-gl extension</em></td><td>One kind of statutory pay reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.sncp.reclaimed</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount reclaimed so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].statutoryPayRecovered.sncp.compensation</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The National Insurance compensation under Small Employers' Relief so far in the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].smallEmployersRelief</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 109%; otherwise 92%</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].employmentAllowance</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>This summary claims the Employment Allowance for the tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].employmentAllowanceUsedBroughtForward</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The allowance already set against employer NI in the tax year before the book opens; it sits on the book's first summary of a tax year</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].cisDeductionsSuffered</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The year-to-date CIS deductions suffered, for a company</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].noPaymentFrom</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The first day of a period in which no employee was paid</td><td>optional</td></tr>
+            <tr><td><code>employerPaymentSummaries[].noPaymentTo</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The last day of a period in which no employee was paid</td><td>optional</td></tr>
             <tr><td><code>accounts</code></td><td>table</td><td><code>gl-cor:account</code></td><td>Chart of accounts. Maps to gl-cor:account tuples. Organised by journal for spreadsheet column mapping.</td><td>required</td></tr>
             <tr><td><code>accounts.sales</code></td><td>table</td><td><code>gl-cor:accountMainID</code></td><td>Sales/income account codes. Keys are gl-cor:accountMainID values.</td><td>required</td></tr>
             <tr><td><code>accounts.purchases</code></td><td>table</td><td><code>gl-cor:accountMainID</code></td><td>Purchase/expense account codes. Keys are gl-cor:accountMainID values.</td><td>required</td></tr>
@@ -201,6 +260,7 @@
             <tr><td><code>openingBalances.cisDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.netWagesDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.wageDeductionsDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.pensionContributionsDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.corporationTaxDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.dividendsDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.directorsLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
@@ -267,6 +327,17 @@
             <tr><td><code>charges[].holder</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>charges[].terms</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>charges[].boardMeetingDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:filings</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The register of returns and accounts filed from this book: what was filed, for which period, when, the reference it was given, and the figures filed.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:filings[].kind</code></td><td>string, one of 3</td><td><em>diya-gl extension</em></td><td>What was filed: a VAT return, the annual accounts, or a CT600 company tax return.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:filings[].periodStart</code></td><td>string</td><td><em>diya-gl extension</em></td><td>First day of the period the filing covers (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:filings[].periodEnd</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Last day of the period the filing covers (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:filings[].filedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the filing was made (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:filings[].reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The reference the receiving body gave the filing, e.g. HMRC's form bundle number.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:filings[].figures</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The figures filed, keyed by their name on the filing: box1 to box9 of a VAT return; for accounts, the lines of the regime filed (accountsFacts' frs105 or frs102), e.g. turnover, fixedAssets.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:filings[].revises</code></td><td>table</td><td><em>diya-gl extension</em></td><td>Set on revised accounts or an amended Company Tax Return: the filing of the same kind and period that this one revises, named by its filed date and, when it had one, its reference.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:filings[].revises.filedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The filed date of the filing revised (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:filings[].revises.reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The reference of the filing revised.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statementBalances</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The balances the bank's own statements show, keyed by the account code declared in accounts.bank.</td><td>optional</td></tr>
             <tr><td><code>tax</code></td><td>table</td><td>&mdash;</td><td>Tax rates and thresholds. Values from HMRC published rates for the period. Used by validate and generate commands. Derived from gl-taf tax concepts.</td><td>optional</td></tr>
             <tr><td><code>tax.incomeTax</code></td><td>table</td><td>&mdash;</td><td>HMRC income tax rates and thresholds (England/Wales/NI)</td><td>optional</td></tr>
             <tr><td><code>tax.incomeTax.personalAllowance</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
@@ -336,6 +407,7 @@
             <tr><td><code>tax.selfEmployment.basisPeriod.transitionProfitBroughtForward</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>tax.selfEmployment.basisPeriod.transitionProfitAccelerationAmount</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>tax.selfEmployment.basisPeriod.followingPeriodProfit</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>tax.selfEmployment.lossesBroughtForward</code></td><td>number</td><td>&mdash;</td><td>Trading losses from earlier years not yet used (Business Details!D50, SA103F box 74 and SA103S box 31 read it). The year sets it off against this year's profit; what is left, with this year's loss, is the loss carried forward (box 80), which the roll forward writes as the next year's lossesBroughtForward.</td><td>optional</td></tr>
             <tr><td><code>tax.selfEmployment.costOfGoods</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>tax.selfEmployment.paymentsToSubcontractors</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>tax.selfEmployment.wagesAndStaffCosts</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
@@ -382,6 +454,10 @@
             <tr><td><code>diya-gl:ct600Box</code></td><td>string</td><td><em>diya-gl extension</em></td><td>CT600 box reference (Company Accounts only)</td><td>optional</td></tr>
             <tr><td><code>diya-gl:vatBox</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>VAT return box number (1-9) this account contributes to</td><td>optional</td></tr>
             <tr><td><code>diya-gl:ukPropertyField</code></td><td>string, one of 22</td><td><em>diya-gl extension</em></td><td>the HMRC UK property field (Property Business API names) this sales or purchases account feeds, so deriveUkPropertyPeriod and deriveUkPropertyAnnual can sum its postings</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:accountClass</code></td><td>string, one of 5</td><td><em>diya-gl extension</em></td><td>The class of the account, in the words of XBRL GL's gl-cor:mainAccountType.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:summaryConcept</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The local name of the FRC taxonomy concept of the filed accounts this account feeds, e.g. &quot;TurnoverRevenue&quot;.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:labels</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The account's name in other languages, keyed by ISO 639-1 code. accountMainDescription is the English name.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:labels.cy</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The account's name in Welsh.</td><td>optional</td></tr>
             </tbody>
           </table>
         </div>
@@ -395,6 +471,7 @@
             <tr><td><code>entryNumber</code></td><td>string</td><td><code>gl-cor:entryNumber</code></td><td>Unique transaction identifier within this book</td><td>optional</td></tr>
             <tr><td><code>lineNumber</code></td><td>integer</td><td><code>gl-cor:lineNumber</code></td><td>Line within a multi-line journal entry (Company Accounts only)</td><td>optional</td></tr>
             <tr><td><code>sourceJournalID</code></td><td>string, one of 6</td><td><code>gl-cor:sourceJournalID</code></td><td>Which journal/daybook this belongs to</td><td>required</td></tr>
+            <tr><td><code>entryType</code></td><td>string, one of 5</td><td><code>gl-cor:entryType</code></td><td>The kind of entry this line belongs to, in the GL words this format uses.</td><td>optional</td></tr>
             <tr><td><code>enteredDate</code></td><td>string</td><td><code>gl-cor:enteredDate</code></td><td>Date keyed (ISO 8601)</td><td>optional</td></tr>
             <tr><td><code>enteredBy</code></td><td>string</td><td><code>gl-cor:enteredBy</code></td><td>User or system that entered the transaction</td><td>optional</td></tr>
             <tr><td><code>postingDate</code></td><td>string</td><td><code>gl-cor:postingDate</code></td><td>Tax-relevant date (ISO 8601)</td><td>required</td></tr>
@@ -405,13 +482,18 @@
             <tr><td><code>debitCreditCode</code></td><td>string, one of 2</td><td><code>gl-cor:debitCreditCode</code></td><td>D=Debit, C=Credit. Required on journal lines, because a journal line's sign is otherwise ambiguous.</td><td>optional</td></tr>
             <tr><td><code>amount</code></td><td>number</td><td><code>gl-cor:amount</code></td><td>Always positive, penny precision</td><td>required</td></tr>
             <tr><td><code>amountCurrency</code></td><td>string</td><td><code>gl-muc:amountCurrency</code></td><td>ISO 4217 currency code</td><td>optional</td></tr>
+            <tr><td><code>amountOriginalAmount</code></td><td>number</td><td><code>gl-muc:amountOriginalAmount</code></td><td>The line's amount in the currency of the transaction, before it is translated into pounds. amount is this times amountOriginalExchangeRate, to the penny.</td><td>optional</td></tr>
+            <tr><td><code>amountOriginalCurrency</code></td><td>string</td><td><code>gl-muc:amountOriginalCurrency</code></td><td>ISO 4217 code of the transaction's currency</td><td>optional</td></tr>
+            <tr><td><code>amountOriginalExchangeRate</code></td><td>number</td><td><code>gl-muc:amountOriginalExchangeRate</code></td><td>Pounds per one unit of amountOriginalCurrency, as used to translate the line</td><td>optional</td></tr>
+            <tr><td><code>amountOriginalExchangeRateDate</code></td><td>string</td><td><code>gl-muc:amountOriginalExchangeRateDate</code></td><td>The day the rate is taken at (ISO 8601)</td><td>optional</td></tr>
+            <tr><td><code>amountOriginalExchangeRateSource</code></td><td>string</td><td><code>gl-muc:amountOriginalExchangeRateSource</code></td><td>Where the rate comes from, e.g. HMRC's monthly exchange rates</td><td>optional</td></tr>
             <tr><td><code>documentType</code></td><td>string, one of 8</td><td><code>gl-cor:documentType</code></td><td>Type of source document</td><td>optional</td></tr>
             <tr><td><code>documentReference</code></td><td>string</td><td><code>gl-cor:documentReference</code></td><td>Invoice/receipt number</td><td>optional</td></tr>
             <tr><td><code>documentNumber</code></td><td>string</td><td><code>gl-cor:documentNumber</code></td><td>Internal document number</td><td>optional</td></tr>
             <tr><td><code>documentDate</code></td><td>string</td><td><code>gl-cor:documentDate</code></td><td>Date on source document (ISO 8601)</td><td>optional</td></tr>
             <tr><td><code>detailComment</code></td><td>string</td><td><code>gl-cor:detailComment</code></td><td>Customer/supplier name or narrative</td><td>optional</td></tr>
             <tr><td><code>lineItemComment</code></td><td>string</td><td><code>gl-cor:detailComment</code></td><td>Description of goods/services</td><td>optional</td></tr>
-            <tr><td><code>postingStatus</code></td><td>string, one of 3</td><td><code>gl-cor:postingStatus</code></td><td>Entry status</td><td>optional</td></tr>
+            <tr><td><code>postingStatus</code></td><td>string, one of 3</td><td><code>gl-cor:postingStatus</code></td><td>Entry status, in the GL words. v2's draft is proposed here, and v2's voided is cancelled.</td><td>optional</td></tr>
             <tr><td><code>taxCode</code></td><td>string, one of 7</td><td><code>gl-cor:taxCode</code></td><td>UK VAT code: S=Standard, R=Reduced, Z=Zero, E=Exempt, OS=Outside Scope, RC=Reverse Charge, NA=Not Applicable</td><td>optional</td></tr>
             <tr><td><code>taxAmount</code></td><td>number</td><td><code>gl-cor:taxAmount</code></td><td>VAT amount, always positive</td><td>optional</td></tr>
             <tr><td><code>taxRate</code></td><td>number</td><td><code>gl-cor:taxPercentageRate</code></td><td>VAT rate as decimal (0.20 = 20%)</td><td>optional</td></tr>
@@ -428,13 +510,52 @@
             <tr><td><code>diya-gl:incomeTax</code></td><td>number</td><td><em>diya-gl extension</em></td><td>PAYE income tax deducted. Payroll lines only.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:employeeNI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Employee National Insurance deducted. Payroll lines only.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:employerNI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Employer National Insurance contribution. Payroll lines only.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:netPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Net pay (gross - tax - employee NI). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:netPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Net pay: gross pay less income tax, employee NI, studentLoan, postgraduateLoan, pensionEmployee and otherDeductions, each counted as nil when the line does not carry it. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:taxMonth</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The tax month the payment date falls in, for an employee paid monthly, quarterly, twice a year or yearly (the FPS tax month number). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:taxWeek</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The tax week the payment date falls in, for an employee paid weekly, fortnightly or four-weekly (the FPS tax week number; weeks 53, 54 and 56 are HMRC's). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:earningsPeriods</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The earnings periods the payment covers, for example 3 for a week's pay with two weeks' holiday pay in advance (the FPS number of earnings periods covered). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:taxCode</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The tax code operated on this payment. The employees register's taxCode is the employee's current code. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:taxCodeBasis</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>How the tax code was operated: cumulatively, or on a week 1 or month 1 basis (the FPS Week 1/Month 1 indicator). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:niCategory</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The National Insurance category letter operated on this payment. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:studentLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Student loan repayment deducted, any plan. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:postgraduateLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Postgraduate loan repayment deducted. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:pensionEmployee</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The employee's pension contribution deducted from pay. The employees register's pension basis says whether it came off before tax (net pay) or after (relief at source). It posts to pension contributions due (2170). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:pensionEmployer</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The employer's pension contribution, including any pay sacrificed into the pension. It posts to the employer's pension expense and to pension contributions due (2170). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:salarySacrifice</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Cash pay given up under a salary sacrifice arrangement this period. grossPay is already after it, and it posts nothing. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutorySickPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory sick pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutoryMaternityPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory maternity pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutoryPaternityPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory paternity pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutorySharedParentalPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory shared parental pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutoryAdoptionPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory adoption pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutoryParentalBereavementPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory parental bereavement pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statutoryNeonatalCarePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Statutory neonatal care pay inside grossPay. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:payrolledBenefits</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Cash equivalent of the benefits in kind taxed through payroll this period. It is taxable pay, not cash, and posts nothing. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:class1ANI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Employer's Class 1A National Insurance on payrolled benefits this period. It posts to employer's NI and to PAYE (2400). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:otherDeductions</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Deductions from net pay paid to a third party, such as an attachment of earnings. They post to deductions from wages due (2160). Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The year-to-date figures as filed on this payment's Full Payment Submission, written only once the submission is filed. Payroll lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.taxablePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: taxable pay</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.incomeTax</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: income tax</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.employeeNI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: employee NI</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.employerNI</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: employer NI</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.studentLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: student loan repayments</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.postgraduateLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: postgraduate loan repayments</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.pensionNetPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: pension contributions under net pay arrangements</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.pensionNotNetPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: pension contributions not under net pay arrangements</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.payrolledBenefits</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: benefits taxed through payroll</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.statutoryMaternityPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory maternity pay</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.statutoryPaternityPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory paternity pay</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.statutorySharedParentalPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory shared parental pay</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.statutoryAdoptionPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory adoption pay</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.statutoryParentalBereavementPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory parental bereavement pay</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:yearToDate.statutoryNeonatalCarePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory neonatal care pay</td><td>optional</td></tr>
             <tr><td><code>diya-gl:cisDeduction</code></td><td>number</td><td><em>diya-gl extension</em></td><td>CIS deduction amount withheld from sub-contractor payment. Purchases lines with CIS sub-contractors only.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:hpAgreement</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Reference of the hire purchase agreement that finances this purchase, matching an id on book.toml hpAgreements[]. A purchase carrying one reaches the book as an ordinary trade creditor; the year-end journal then moves the amount financed onto creditors falling due after more than one year.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:cisRate</code></td><td>number</td><td><em>diya-gl extension</em></td><td>CIS deduction rate (0.20=20% standard, 0.30=30% higher, 0=gross payment). CIS lines only.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:vatPeriodEnd</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The VAT return period this line is declared on, when that period falls outside the accounting year the book covers. This is what makes a straddling entry representable: the line's postingDate sits in one accounting year, but its VAT is due on the return ending vatPeriodEnd.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:assetID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml fixedAssets[] id this line moves: a capital purchase that registers the asset, or a disposal (an 'fs'-coded sale) that removes it.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:memberID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml members[] id a dividend payment line settles.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:reversesEntry</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The entryNumber of the entry this line reverses.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:reverseOn</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's postingDate.</td><td>optional</td></tr>
             </tbody>
           </table>
         </div>

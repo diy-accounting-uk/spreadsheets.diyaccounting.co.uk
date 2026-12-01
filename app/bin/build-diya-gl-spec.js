@@ -7,8 +7,8 @@
 // Usage:
 //   node app/bin/build-diya-gl-spec.js
 //
-// Reads:  web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-book-v2.schema.json
-//         web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-lines-v2.schema.json
+// Reads:  web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-book-v4.schema.json
+//         web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-lines-v4.schema.json
 //         app/data/hmrc/form-layouts/{bst,taxi,se}.json
 //         app/data/hmrc/sa103-mtd-mapping.json
 //         app/lib/diya-gl-interchange.js (the zip entries and the format version)
@@ -136,8 +136,8 @@ function fieldsOf(schema, node, path, inherited, rows) {
 }
 
 function loadSchemas() {
-  const book = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-book-v2.schema.json"), "utf8"));
-  const lines = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-lines-v2.schema.json"), "utf8"));
+  const book = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-book-v4.schema.json"), "utf8"));
+  const lines = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-lines-v4.schema.json"), "utf8"));
   return { book, lines };
 }
 
@@ -474,8 +474,8 @@ function buildPage() {
       </p>
       <p>
         The schemas themselves are published beside this page:
-        <a href="schema/diya-gl-book-v2.schema.json">diya-gl-book-v2.schema.json</a> and
-        <a href="schema/diya-gl-lines-v2.schema.json">diya-gl-lines-v2.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
+        <a href="schema/diya-gl-book-v4.schema.json">diya-gl-book-v4.schema.json</a> and
+        <a href="schema/diya-gl-lines-v4.schema.json">diya-gl-lines-v4.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>`);
 

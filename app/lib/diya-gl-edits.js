@@ -116,23 +116,36 @@ export function addBankLine(book, lines, params) {
   return [...lines, line];
 }
 
+// The deductions a payroll line may carry beyond income tax and employee NI,
+// each taken off gross pay on the way to net pay.
+const PAYROLL_FURTHER_DEDUCTIONS = [
+  "diya-gl:studentLoan",
+  "diya-gl:postgraduateLoan",
+  "diya-gl:pensionEmployee",
+  "diya-gl:otherDeductions",
+];
+
 /**
  * Recompute a payroll line's net pay and amount from its own gross pay and
- * employee deductions. Net is gross less income tax less employee NI, and
+ * employee deductions. Net is gross less income tax, employee NI, the student
+ * and postgraduate loans, the employee's pension contribution and the other
+ * deductions (each of the last four nil when the line does not carry it), and
  * amount is the gross -- every payroll line the exporter writes carries
  * amount === diya-gl:grossPay (xlsx-exporter.js), and diya-gl-loader.js reads
- * grossPay ahead of amount. Employer NI plays no part in an employee's own
- * net pay. Shared by addPayrollLine here and changePayrollLine
- * (diya-gl-edits-ltd.js), so the two edits derive these figures the same way.
+ * grossPay ahead of amount. Employer NI and the employer's pension play no
+ * part in an employee's own net pay. Shared by addPayrollLine here and
+ * changePayrollLine (diya-gl-edits-ltd.js), so the two edits derive these
+ * figures the same way.
  * @param {Object} line - a payroll line carrying diya-gl:grossPay,
  *   diya-gl:incomeTax and diya-gl:employeeNI
  * @returns {Object} a new line with diya-gl:netPay and amount recomputed
  */
 export function derivePayrollNetAndAmount(line) {
   const grossPay = line["diya-gl:grossPay"];
+  const further = PAYROLL_FURTHER_DEDUCTIONS.reduce((total, field) => total + (line[field] || 0), 0);
   return {
     ...line,
-    "diya-gl:netPay": grossPay - line["diya-gl:incomeTax"] - line["diya-gl:employeeNI"],
+    "diya-gl:netPay": grossPay - line["diya-gl:incomeTax"] - line["diya-gl:employeeNI"] - further,
     "amount": grossPay,
   };
 }

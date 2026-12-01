@@ -3,7 +3,7 @@
   "$id": "https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-v4.schema.json",
   "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright (C) 2006-2026 DIY Accounting Limited. Field names adapted from the XBRL International Global Ledger Taxonomy Framework 2015; see http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk",
   "title": "DIY Accounting GL-aligned Transaction Lines (v4)",
-  "description": "A single financial transaction record. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-muc, gl-taf modules). Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 makes debitCreditCode required on journal lines and adds the fields that link a line to the book's asset, hire purchase and member registers. v3 adds the entry type, the GL posting status words, and the entry a reversing line reverses. v4 adds the day an accrual or prepayment reverses.",
+  "description": "A single financial transaction record. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-muc, gl-taf modules). Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 makes debitCreditCode required on journal lines and adds the fields that link a line to the book's asset, hire purchase and member registers. v3 adds the entry type, the GL posting status words, and the entry a reversing line reverses. v4 adds the day an accrual or prepayment reverses, and the pay-run fields of a payroll line: the tax period, the tax code operated, student and postgraduate loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year-to-date figures as filed.",
   "type": "object",
   "required": ["postingDate", "amount", "accountMainID", "sourceJournalID"],
   "additionalProperties": false,
@@ -14,6 +14,38 @@
         "properties": { "sourceJournalID": { "const": "journal" } }
       },
       "then": { "required": ["debitCreditCode"] }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": { "sourceJournalID": { "not": { "const": "payroll" } } }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:taxMonth": false,
+          "diya-gl:taxWeek": false,
+          "diya-gl:earningsPeriods": false,
+          "diya-gl:taxCode": false,
+          "diya-gl:taxCodeBasis": false,
+          "diya-gl:niCategory": false,
+          "diya-gl:studentLoan": false,
+          "diya-gl:postgraduateLoan": false,
+          "diya-gl:pensionEmployee": false,
+          "diya-gl:pensionEmployer": false,
+          "diya-gl:salarySacrifice": false,
+          "diya-gl:statutorySickPay": false,
+          "diya-gl:statutoryMaternityPay": false,
+          "diya-gl:statutoryPaternityPay": false,
+          "diya-gl:statutorySharedParentalPay": false,
+          "diya-gl:statutoryAdoptionPay": false,
+          "diya-gl:statutoryParentalBereavementPay": false,
+          "diya-gl:statutoryNeonatalCarePay": false,
+          "diya-gl:payrolledBenefits": false,
+          "diya-gl:class1ANI": false,
+          "diya-gl:otherDeductions": false,
+          "diya-gl:yearToDate": false
+        }
+      }
     }
   ],
   "properties": {
@@ -216,7 +248,149 @@
     "diya-gl:netPay": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — Net pay (gross - tax - employee NI). Payroll lines only."
+      "description": "diya-gl: extension — Net pay: gross pay less income tax, employee NI, studentLoan, postgraduateLoan, pensionEmployee and otherDeductions, each counted as nil when the line does not carry it. Payroll lines only."
+    },
+    "diya-gl:taxMonth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "description": "diya-gl: extension — The tax month the payment date falls in, for an employee paid monthly, quarterly, twice a year or yearly (the FPS tax month number). Payroll lines only."
+    },
+    "diya-gl:taxWeek": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 56,
+      "description": "diya-gl: extension — The tax week the payment date falls in, for an employee paid weekly, fortnightly or four-weekly (the FPS tax week number; weeks 53, 54 and 56 are HMRC's). Payroll lines only."
+    },
+    "diya-gl:earningsPeriods": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "diya-gl: extension — The earnings periods the payment covers, for example 3 for a week's pay with two weeks' holiday pay in advance (the FPS number of earnings periods covered). Payroll lines only."
+    },
+    "diya-gl:taxCode": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The tax code operated on this payment. The employees register's taxCode is the employee's current code. Payroll lines only."
+    },
+    "diya-gl:taxCodeBasis": {
+      "type": "string",
+      "enum": ["cumulative", "week1-month1"],
+      "description": "diya-gl: extension — How the tax code was operated: cumulatively, or on a week 1 or month 1 basis (the FPS Week 1/Month 1 indicator). Payroll lines only."
+    },
+    "diya-gl:niCategory": {
+      "type": "string",
+      "pattern": "^[A-Z]$",
+      "description": "diya-gl: extension — The National Insurance category letter operated on this payment. Payroll lines only."
+    },
+    "diya-gl:studentLoan": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Student loan repayment deducted, any plan. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only."
+    },
+    "diya-gl:postgraduateLoan": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Postgraduate loan repayment deducted. It is collected with PAYE, so it posts to PAYE (2400). Payroll lines only."
+    },
+    "diya-gl:pensionEmployee": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — The employee's pension contribution deducted from pay. The employees register's pension basis says whether it came off before tax (net pay) or after (relief at source). It posts to pension contributions due (2170). Payroll lines only."
+    },
+    "diya-gl:pensionEmployer": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — The employer's pension contribution, including any pay sacrificed into the pension. It posts to the employer's pension expense and to pension contributions due (2170). Payroll lines only."
+    },
+    "diya-gl:salarySacrifice": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Cash pay given up under a salary sacrifice arrangement this period. grossPay is already after it, and it posts nothing. Payroll lines only."
+    },
+    "diya-gl:statutorySickPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory sick pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryMaternityPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory maternity pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryPaternityPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory paternity pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutorySharedParentalPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory shared parental pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryAdoptionPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory adoption pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryParentalBereavementPay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory parental bereavement pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:statutoryNeonatalCarePay": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Statutory neonatal care pay inside grossPay. Payroll lines only."
+    },
+    "diya-gl:payrolledBenefits": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Cash equivalent of the benefits in kind taxed through payroll this period. It is taxable pay, not cash, and posts nothing. Payroll lines only."
+    },
+    "diya-gl:class1ANI": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Employer's Class 1A National Insurance on payrolled benefits this period. It posts to employer's NI and to PAYE (2400). Payroll lines only."
+    },
+    "diya-gl:otherDeductions": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — Deductions from net pay paid to a third party, such as an attachment of earnings. They post to deductions from wages due (2160). Payroll lines only."
+    },
+    "diya-gl:yearToDate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "diya-gl: extension — The year-to-date figures as filed on this payment's Full Payment Submission, written only once the submission is filed. Payroll lines only.",
+      "properties": {
+        "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
+        "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+        "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
+        "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
+        "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },
+        "postgraduateLoan": { "type": "number", "minimum": 0, "description": "Year to date: postgraduate loan repayments" },
+        "pensionNetPay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Year to date: pension contributions under net pay arrangements"
+        },
+        "pensionNotNetPay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Year to date: pension contributions not under net pay arrangements"
+        },
+        "payrolledBenefits": { "type": "number", "minimum": 0, "description": "Year to date: benefits taxed through payroll" },
+        "statutoryMaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory maternity pay" },
+        "statutoryPaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory paternity pay" },
+        "statutorySharedParentalPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory shared parental pay" },
+        "statutoryAdoptionPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory adoption pay" },
+        "statutoryParentalBereavementPay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Year to date: statutory parental bereavement pay"
+        },
+        "statutoryNeonatalCarePay": { "type": "number", "minimum": 0, "description": "Year to date: statutory neonatal care pay" }
+      }
     },
     "diya-gl:cisDeduction": {
       "type": "number",
