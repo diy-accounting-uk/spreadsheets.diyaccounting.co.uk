@@ -104,7 +104,9 @@ function bankLayoutHeaders(file, tab) {
   const layout = BANK_LAYOUTS[file];
   const headers = [];
   for (const [code, col] of [...layout.receiptColumns, ...layout.paymentColumns]) {
-    headers.push({ sheet: tab, cell: `${col}5`, label: code });
+    // The pension column (PN) came after the rest; a package made before it
+    // has no header there and no pension payments.
+    headers.push({ sheet: tab, cell: `${col}5`, label: code, ...(code === "PN" ? { addedLater: true } : {}) });
   }
   return headers;
 }
