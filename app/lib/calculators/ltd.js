@@ -129,11 +129,12 @@ const PURCHASE_COLUMN_ROWS = {
   AJ: 90,
 };
 
-// The trial balance row of each balance sheet account an in-year journal can
-// post to: the row that already takes the account, and rows 21 and 27 for
-// prepayments and accrued income (1350) and accruals and deferred income
-// (2350), which no workbook feeds. Pension contributions due (2170) shares
-// row 30 with deductions from wages due (2160).
+// The trial balance row of each account an in-year journal can post to that
+// no sales or purchases column takes: the row that already takes the account,
+// rows 21 and 27 for prepayments and accrued income (1350) and accruals and
+// deferred income (2350), and row 63 for exchange gains and losses (4900),
+// which no workbook feeds. Pension contributions due (2170) shares row 30 with
+// deductions from wages due (2160).
 const BALANCE_SHEET_JOURNAL_ROWS = {
   1300: 20,
   1350: 21,
@@ -151,6 +152,7 @@ const BALANCE_SHEET_JOURNAL_ROWS = {
   2600: 40,
   3100: 43,
   3300: 44,
+  4900: 63,
 };
 
 /**
@@ -380,8 +382,8 @@ const TRIAL_BALANCE_READS = [
 // distribution, then the income and expense rows.
 const AUDIT_ROWS = [
   6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40, 42, 43, 44,
-  47, 48, 49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85,
-  86, 87, 88, 89, 90,
+  47, 48, 49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84,
+  85, 86, 87, 88, 89, 90,
 ];
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -1782,6 +1784,8 @@ function buildTrialBalance(input) {
   monthly[60] = added(purchasesMonthly("O"), negated(stock.movements));
   monthly[61] = purchasesMonthly("P");
   monthly[62] = purchasesMonthly("Q");
+  // Exchange gains and losses reach the trial balance by journal alone.
+  monthly[63] = zeroMonths();
   monthly[64] = tabs.map((tab) => employeePayroll[tab].grossPay);
   monthly[65] = purchasesMonthly("S");
   monthly[66] = added(
@@ -1958,7 +1962,7 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
   }
   setRow(SALES_BAD_DEBT_ROW, tb.monthly[81]);
   pl.B35 = tb.EJ82;
-  pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89;
+  pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89 + tb.EJ63;
   setRow(37, tb.monthly[84]);
   setRow(38, tb.monthly[85]);
   setRow(39, tb.monthly[86]);
@@ -2556,6 +2560,7 @@ function attributeLtdResults(attribution, context) {
   tbMonthly[60] = purchasesMonthly("O").map((entries, index) => unionOf(entries, stockMovements[index]));
   tbMonthly[61] = purchasesMonthly("P");
   tbMonthly[62] = purchasesMonthly("Q");
+  tbMonthly[63] = tabs.map(() => none());
   tbMonthly[64] = tabs.map((tab) => employeePayroll[tab]);
   tbMonthly[65] = purchasesMonthly("S");
   tbMonthly[66] = purchasesMonthly("R").map((entries, index) => unionOf(entries, directorPayroll[tabs[index]]));
@@ -2655,7 +2660,7 @@ function attributeLtdResults(attribution, context) {
   }
   setRow(SALES_BAD_DEBT_ROW, tbMonthly[81]);
   a.set(PL, "B35", EJ(82));
-  a.set(PL, "B36", EJ(83), EJ(88), EJ(89));
+  a.set(PL, "B36", EJ(83), EJ(88), EJ(89), EJ(63));
   setRow(37, tbMonthly[84]);
   setRow(38, tbMonthly[85]);
   setRow(39, tbMonthly[86]);
