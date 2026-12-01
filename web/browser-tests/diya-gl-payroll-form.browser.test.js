@@ -287,4 +287,43 @@ test.describe("DIYA-GL payslip change form", () => {
     expect(line["diya-gl:netPay"]).toBeCloseTo(before["diya-gl:netPay"] - 15, 2);
     expect(line["diya-gl:grossPay"]).toBe(before["diya-gl:grossPay"]);
   });
+
+  test("the payslip form lists the register's employees and moves the payslip to another one", async ({ page }) => {
+    await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
+    await openPayrollEntries(page, "2025-04");
+    const register = await page.evaluate(() =>
+      window.DIYA_GL_SNAPSHOT.book.employees.map((e) => ({ employeeID: e.employeeID, name: e.name })),
+    );
+    expect(register.length).toBeGreaterThan(1);
+    const before = await lineNumbered(page, "TXN-0021");
+    const target = register.find((e) => e.employeeID !== before["diya-gl:employeeID"]);
+
+    const form = await openPayslipChange(page, "TXN-0021");
+    const select = form.locator('[data-payslip-field="employeeID"]');
+    await expect(select).toHaveValue(before["diya-gl:employeeID"]);
+    const listed = await select.locator("option").evaluateAll((opts) => opts.map((o) => ({ employeeID: o.value, name: o.textContent })));
+    expect(listed).toEqual(register);
+
+    await select.selectOption(target.employeeID);
+    await form.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+
+    const line = await lineNumbered(page, "TXN-0021");
+    expect(line["diya-gl:employeeID"]).toBe(target.employeeID);
+    expect(line.detailComment).toBe(target.name);
+    expect(line["diya-gl:grossPay"]).toBe(before["diya-gl:grossPay"]);
+    await expect(page.locator('.entry-payslip-row[data-payslip-entry="TXN-0021"] [data-payslip-field="employeeID"]')).toHaveValue(
+      target.employeeID,
+    );
+  });
+
+  test("a payslip form left on its own employee changes nothing", async ({ page }) => {
+    await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
+    await openPayrollEntries(page, "2025-04");
+    const before = await lineNumbered(page, "TXN-0021");
+    const form = await openPayslipChange(page, "TXN-0021");
+    await form.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Nothing on payslip TXN-0021 has changed.");
+    expect(await lineNumbered(page, "TXN-0021")).toEqual(before);
+  });
 });
