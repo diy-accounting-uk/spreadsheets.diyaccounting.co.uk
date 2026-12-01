@@ -89,7 +89,7 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP",
       -num(finalBalances.EJ34),
-      payrollDue - netBankPayments("RP") - journalDebit("2400"),
+      (expected.opening_balance?.paye_due || 0) + payrollDue - netBankPayments("RP") - journalDebit("2400"),
     );
   }
 
