@@ -21,6 +21,7 @@ import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isStraddlingLine, signedAmount, isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
+import { payeByTaxMonth } from "./paye-report.js";
 
 // ============================== shared helpers ==============================
 
@@ -611,6 +612,50 @@ function exchangeRateHasSourceWarning(ctx) {
   );
 }
 
+// Each tax month whose PAYE the payments coded to HMRC PAYE do not cover by
+// its due day, or overpay.
+function payePaidAsDueWarning(ctx) {
+  const offenders = payeByTaxMonth(ctx.book, ctx.lines)
+    .months.filter(function (month) {
+      return month.judged && Math.abs(month.differenceAtDueDay) >= 0.005;
+    })
+    .map(function (month) {
+      return {
+        taxMonth: month.taxMonth,
+        dueDay: month.dueDay,
+        due: month.due,
+        paidByDueDay: month.paidByDueDay,
+        difference: month.differenceAtDueDay,
+      };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-paye-paid-as-due",
+    tier: "warning",
+    label: "Each tax month's PAYE is paid to HMRC by its due day",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              "Tax month " +
+              o.taxMonth +
+              " owed " +
+              o.due.toFixed(2) +
+              " by " +
+              o.dueDay +
+              " and " +
+              o.paidByDueDay.toFixed(2) +
+              " was paid by then."
+            );
+          })
+          .join(" ") + " HMRC can charge interest and penalties on PAYE paid late."
+      : null,
+    offenders: offenders,
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -622,6 +667,7 @@ function runWarnings(ctx, taxData, results) {
     postingStatusCountedWarning(ctx),
     originalAmountTranslatesWarning(ctx),
     exchangeRateHasSourceWarning(ctx),
+    payePaidAsDueWarning(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(isCompanyBook(ctx) ? [journalBalancesWarning(ctx), journalHasReasonWarning(ctx), journalReachesNoReportWarning(ctx)] : [])

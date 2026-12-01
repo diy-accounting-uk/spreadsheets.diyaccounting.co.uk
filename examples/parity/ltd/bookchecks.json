@@ -3943,6 +3943,15 @@
     "offenders": []
   },
   {
+    "id": "book-paye-paid-as-due",
+    "tier": "warning",
+    "label": "Each tax month's PAYE is paid to HMRC by its due day",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-posting-status-counted",
     "tier": "warning",
     "label": "Every entry is posted",
