@@ -38,6 +38,8 @@ const WARNING_IDS = [
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
+  "book-ltd-lease-terms",
+  "book-ltd-lease-payments-named",
 ];
 
 function clone(value) {

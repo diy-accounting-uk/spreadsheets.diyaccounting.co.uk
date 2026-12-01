@@ -153,12 +153,12 @@ describe("every pinned cell is a calculator output, a writer input or a declared
   });
 
   it("emits every addressed formula cell", () => {
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2119);
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2119);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2129);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2129);
   });
 
   it("emits an addressed input cell exactly when the writer fills it", () => {
-    expect(blank.size).toBe(109);
+    expect(blank.size).toBe(110);
     const disagreements = [];
     let filled = 0;
     for (const [key, entry] of blank) {
@@ -177,7 +177,7 @@ describe("every pinned cell is a calculator output, a writer input or a declared
       }
     }
     expect(disagreements).toEqual([]);
-    expect(filled).toBe(25);
+    expect(filled).toBe(26);
   });
 
   it("holds one value for a cell the report and the link cells both carry", () => {
@@ -212,8 +212,8 @@ describe("the report's cells do not move", () => {
   const run = precisionCode();
   const reported = addressKeys(run.report);
 
-  it("holds 265 of the addressed cells", () => {
-    expect(FIXTURE.addressed.filter((key) => reported.has(key)).length).toBe(265);
+  it("holds 275 of the addressed cells", () => {
+    expect(FIXTURE.addressed.filter((key) => reported.has(key)).length).toBe(275);
   });
 
   it.each([
@@ -240,7 +240,7 @@ describe("LINK_ORDER.ltd names exactly the Ltd templates that carry external lin
 });
 
 describe("every link-addressed cell in the thirteen templates is pinned", () => {
-  it("lists 2,228 cells, no more and no fewer", async () => {
+  it("lists 2,239 cells, no more and no fewer", async () => {
     const addressed = await addressedKeys(await workbookZips(TEMPLATES));
     const pinned = new Set(FIXTURE.addressed);
     expect(
@@ -251,7 +251,7 @@ describe("every link-addressed cell in the thirteen templates is pinned", () => 
       FIXTURE.addressed.filter((key) => !addressed.has(key)),
       "pinned but no template addresses it",
     ).toEqual([]);
-    expect(FIXTURE.addressed.length).toBe(2228);
+    expect(FIXTURE.addressed.length).toBe(2239);
   }, 120000);
 });
 
@@ -356,7 +356,7 @@ describe("the saved package's caches equal the calculator", () => {
     });
     expect(disagreements).toEqual([]);
     expect(uncached, "an addressed formula cell no workbook caches").toEqual([]);
-    expect([keys, readings]).toEqual([2119, 2238]);
+    expect([keys, readings]).toEqual([2129, 2248]);
   }, 300000);
 
   it("caches an addressed input cell exactly where the writer filled it", async () => {
@@ -374,7 +374,7 @@ describe("the saved package's caches equal the calculator", () => {
       }
     }
     expect(stray).toEqual([]);
-    expect(cached.length).toBe(25);
+    expect(cached.length).toBe(26);
   }, 300000);
 });
 

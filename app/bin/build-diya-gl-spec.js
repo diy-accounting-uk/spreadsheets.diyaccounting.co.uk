@@ -277,6 +277,9 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":
     "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",
+  "book-ltd-lease-terms": "Every lease states its term, its payment and its discount rate.",
+  "book-ltd-lease-payments-named":
+    "Every lease on the balance sheet with payments due in the year has purchase lines naming it in diya-gl:leaseID.",
   "book-ltd-holiday-accrual-reverses":
     "Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.",
   "book-ltd-provision-debit-balance": "Provisions for liabilities (2700) close in credit or at nil.",

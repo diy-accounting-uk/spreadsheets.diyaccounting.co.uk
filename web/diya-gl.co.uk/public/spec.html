@@ -502,11 +502,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 49 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 51 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 36 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 38 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -554,6 +554,8 @@
             <tr><td><code>book-ltd-directors-loan-always-long-term</code></td><td>The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-dividend-within-distributable-profits</code></td><td>Dividends declared against the retained profits available to pay them.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-holiday-accrual-reverses</code></td><td>Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-lease-payments-named</code></td><td>Every lease on the balance sheet with payments due in the year has purchase lines naming it in diya-gl:leaseID.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-lease-terms</code></td><td>Every lease states its term, its payment and its discount rate.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-loan-interest-in-administrative-expenses</code></td><td>No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-long-term-debtor-credit</code></td><td>Long-term debtors close in debit or at nil; the published balance sheet carries them on its debtors due after more than one year line.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-provision-debit-balance</code></td><td>Provisions for liabilities (2700) close in credit or at nil.</td><td>warning</td><td>Limited Company</td></tr>

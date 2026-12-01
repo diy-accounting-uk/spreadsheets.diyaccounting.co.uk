@@ -1033,6 +1033,7 @@
     "Financialaccounts.xlsx!Admin!B6",
     "Financialaccounts.xlsx!Admin!B8",
     "Financialaccounts.xlsx!Admin!B9",
+    "Financialaccounts.xlsx!Admin!F23",
     "Financialaccounts.xlsx!Admin!G5",
     "Financialaccounts.xlsx!Admin!G6",
     "Financialaccounts.xlsx!Admin!G7",
@@ -1061,6 +1062,14 @@
     "Financialaccounts.xlsx!TrialBalance!EJ30",
     "Financialaccounts.xlsx!TrialBalance!EJ31",
     "Fixedassets.xlsx!HPfinance!E2",
+    "Fixedassets.xlsx!HPfinance!M2",
+    "Fixedassets.xlsx!Leases!AA19",
+    "Fixedassets.xlsx!Leases!AB19",
+    "Fixedassets.xlsx!Leases!AC19",
+    "Fixedassets.xlsx!Leases!AD19",
+    "Fixedassets.xlsx!Leases!AE19",
+    "Fixedassets.xlsx!Leases!AG19",
+    "Fixedassets.xlsx!Leases!AH19",
     "Fixedassets.xlsx!Schedule!B100",
     "Fixedassets.xlsx!Schedule!B101",
     "Fixedassets.xlsx!Schedule!B103",
@@ -1187,6 +1196,7 @@
     "Fixedassets.xlsx!Schedule!I83",
     "Fixedassets.xlsx!Schedule!I94",
     "Fixedassets.xlsx!Schedule!K1",
+    "Fixedassets.xlsx!Schedule!N1",
     "Fixedassets.xlsx!Schedule!Q103",
     "Fixedassets.xlsx!Schedule!Q104",
     "Fixedassets.xlsx!Schedule!Q105",
@@ -1223,6 +1233,7 @@
     "Fixedassets.xlsx!Schedule!R98",
     "Fixedassets.xlsx!Schedule!R99",
     "Fixedassets.xlsx!Schedule!S1",
+    "Fixedassets.xlsx!Schedule!T1",
     "Fixedassets.xlsx!Schedule!V1",
     "Fixedassets.xlsx!Schedule!W1",
     "Fixedassets.xlsx!Schedule!W108",
@@ -2772,6 +2783,11 @@
     {
       "key": "Sales.xlsx!Apr!G4",
       "why": "flat-rate marker, an empty input cell nothing fills; Purchases G2 tests it > 0 and the eleven later tabs chain =<previous tab>!G4 off it and compute 0"
+    },
+    {
+      "key": "Financialaccounts.xlsx!Admin!F23",
+      "why": "the accounts framework, an input cell; cellWrites fills it from entityInformation diya-gl:accountsFramework; the Leases sheet reads it to decide which leases are on the balance sheet",
+      "writer": true
     }
   ]
 }
