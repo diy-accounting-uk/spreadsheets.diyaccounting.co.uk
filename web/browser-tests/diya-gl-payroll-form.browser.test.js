@@ -208,7 +208,13 @@ test.describe("DIYA-GL payslip change form", () => {
     await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
     await openPayrollEntries(page, "2025-04");
     const before = await lineNumbered(page, "TXN-0021");
-    expect(before).toMatchObject({ "diya-gl:studentLoan": 20, "diya-gl:niCategory": "A", "diya-gl:netPay": 2145.34 });
+    expect(before).toMatchObject({
+      "diya-gl:studentLoan": 20,
+      "diya-gl:pensionEmployee": 83.2,
+      "diya-gl:pensionEmployer": 62.4,
+      "diya-gl:niCategory": "A",
+      "diya-gl:netPay": 2062.14,
+    });
 
     const form = await openPayslipChange(page, "TXN-0021");
     await expect(form.locator('[data-payslip-field="studentLoan"]')).toHaveValue("20.00");
@@ -226,12 +232,14 @@ test.describe("DIYA-GL payslip change form", () => {
       "diya-gl:incomeTax": 300.5,
       "diya-gl:employeeNI": 124.16,
       "diya-gl:studentLoan": 35,
+      "diya-gl:pensionEmployee": 83.2,
+      "diya-gl:pensionEmployer": 62.4,
       "diya-gl:taxMonth": 1,
       "diya-gl:taxCode": "1257L",
       "diya-gl:taxCodeBasis": "cumulative",
     });
     expect(line).not.toHaveProperty("diya-gl:niCategory");
-    expect(line["diya-gl:netPay"]).toBeCloseTo(2600 - 300.5 - 124.16 - 35, 2);
+    expect(line["diya-gl:netPay"]).toBeCloseTo(2600 - 300.5 - 124.16 - 35 - 83.2, 2);
     await expect(page.locator('.entry-payslip-row[data-payslip-entry="TXN-0021"] [data-payslip-field="studentLoan"]')).toHaveValue("35.00");
   });
 
@@ -247,7 +255,7 @@ test.describe("DIYA-GL payslip change form", () => {
     const line = await lineNumbered(page, "TXN-0021");
     expect(line["diya-gl:grossPay"]).toBe(2700);
     expect(line.amount).toBe(2700);
-    expect(line["diya-gl:netPay"]).toBeCloseTo(2700 - 310.5 - 124.16 - 20, 2);
+    expect(line["diya-gl:netPay"]).toBeCloseTo(2700 - 310.5 - 124.16 - 20 - 83.2, 2);
   });
 
   test("a bad pay-run value is refused and leaves the payslip as it was", async ({ page }) => {

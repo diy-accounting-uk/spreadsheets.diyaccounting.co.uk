@@ -1697,6 +1697,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.trade_creditors || 0) +
     (openingBalance.net_wages_due || 0) +
     (openingBalance.wage_deductions_due || 0) +
+    (openingBalance.pension_contributions_due || 0) +
     (openingBalance.dividends_due || 0) +
     (openingBalance.corporation_tax || 0) +
     taxAndSocial +

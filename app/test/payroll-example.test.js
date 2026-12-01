@@ -2,11 +2,12 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // payroll-example.test.js — the Company example whose pay run carries a plan 2
-// student loan, the tax period of each payslip and a week of statutory sick
-// pay. The book is BrickWork Pro Ltd's non-VAT year with those figures added,
-// so the same year without them is the baseline: every book check and engine
-// check that passes there passes here, and the PAYE schedule's total payable
-// takes the student loan in.
+// student loan, an employee's and an employer's pension contribution, the tax
+// period of each payslip and a week of statutory sick pay. The book is
+// BrickWork Pro Ltd's non-VAT year with those figures added, so the same year
+// without them is the baseline: every book check and engine check that passes
+// there passes here, the PAYE schedule's total payable takes the student loan
+// in, and the pension scheme is paid each month what the month before owed.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -18,6 +19,7 @@ import { runBookChecks } from "../lib/book-checks.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "../lib/diya-gl-edits.js";
 import { productModule } from "../lib/products.js";
+import { trialBalance } from "../lib/book-queries.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXAMPLE_DIR = resolve(ROOT, "examples", "brickwork-pro-payroll", "ltd");
@@ -64,7 +66,44 @@ describe("the Company example with a pay run", () => {
     expect(borrower.studentLoanPlan).toBe("2");
   });
 
-  it("states every payslip's net pay as gross less tax, NI and the student loan", () => {
+  it("numbers every line once", () => {
+    const numbers = example.lines.map((line) => line.entryNumber);
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  it("carries the employee's and the employer's pension on every payslip of the scheme member the register names", () => {
+    const pensioned = payslips.filter((line) => line["diya-gl:pensionEmployee"] > 0);
+    expect(pensioned.length).toBe(12);
+    for (const line of pensioned) expect(line["diya-gl:pensionEmployer"]).toBeGreaterThan(0);
+    expect(payslips.filter((line) => line["diya-gl:pensionEmployer"] > 0).length).toBe(12);
+    const member = example.book.employees.find((employee) => employee.employeeID === pensioned[0]["diya-gl:employeeID"]);
+    expect(member.pension).toMatchObject({ scheme: "NEST", basis: "relief-at-source" });
+    expect(new Set(pensioned.map((line) => line["diya-gl:employeeID"]))).toEqual(new Set([member.employeeID]));
+  });
+
+  it("pays the scheme under PN each month what the month before took, leaving March's contributions owed at the year end", () => {
+    const owedIn = (month) =>
+      payslips
+        .filter((line) => line["diya-gl:taxMonth"] === month)
+        .reduce((sum, line) => sum + (line["diya-gl:pensionEmployee"] || 0) + (line["diya-gl:pensionEmployer"] || 0), 0);
+    const paid = example.lines.filter((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "PN");
+    expect(paid.length).toBe(11);
+    paid.forEach((line, index) => {
+      expect(line.debitCreditCode).toBe("C");
+      expect(line.amount).toBeCloseTo(owedIn(index + 1), 2);
+    });
+    const due = trialBalance(example.book, example.lines).accounts.find((row) => row.account === "2170");
+    expect(due.credit - due.debit).toBeCloseTo(owedIn(12), 2);
+    expect(example.results.TrialBalance.EJ30).toBeCloseTo(-owedIn(12), 2);
+    for (let month = 1; month <= 12; month++) {
+      const employer = payslips
+        .filter((line) => line["diya-gl:taxMonth"] === month)
+        .reduce((sum, line) => sum + (line["diya-gl:pensionEmployer"] || 0), 0);
+      expect(example.results.WagesInterface[`N${month + 3}`]).toBeCloseTo(employer, 2);
+    }
+  });
+
+  it("states every payslip's net pay as gross less tax, NI, the student loan and the employee's pension", () => {
     for (const line of payslips) expect(line["diya-gl:netPay"]).toBeCloseTo(derivePayrollNetAndAmount(line)["diya-gl:netPay"], 2);
   });
 
@@ -74,6 +113,7 @@ describe("the Company example with a pay run", () => {
     expect(notPassing.map((check) => check.id)).toEqual([]);
     expect(example.bookChecks.find((check) => check.id === "book-employee-identity-for-rti").result).toBe("pass");
     expect(example.bookChecks.find((check) => check.id === "book-paye-paid-as-due").result).toBe("pass");
+    expect(example.bookChecks.filter((check) => check.result === "fail").map((check) => check.id)).toEqual([]);
   });
 
   it("passes every engine check, with the PAYE schedule's total payable taking the student loan in", () => {

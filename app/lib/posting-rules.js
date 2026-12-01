@@ -78,7 +78,8 @@ export const POSTING_ACCOUNTS = {
   "paye-wages": "Employees' wages through PAYE",
   "directors-paye-wages": "Directors' wages through PAYE",
   "employers-ni": "Employer's National Insurance",
-  "employers-pension": "Employer's pension contributions",
+  "employers-pension": "Employer's pension contributions for employees",
+  "directors-employers-pension": "Employer's pension contributions for directors",
   "statutory-pay-recovered": "Statutory pay recovered",
   "stock-movement": "Stock movement",
   "depreciation": "Depreciation",
@@ -163,7 +164,7 @@ export const POSTING_RULES = [
     debit: [
       "paye-wages or directors-paye-wages: gross pay",
       "employers-ni: employer's NI and Class 1A",
-      "employers-pension: employer's pension contribution",
+      "employers-pension or directors-employers-pension: employer's pension contribution",
     ],
     credit: [
       "2400 PAYE: income tax, both NI figures, Class 1A, student and postgraduate loans",
@@ -289,10 +290,11 @@ function payrollPostings(book, line) {
   const employersNI = figure("employerNI") + figure("class1ANI");
   const payeDeductions = figure("incomeTax") + figure("employeeNI") + figure("studentLoan") + figure("postgraduateLoan");
   const pension = figure("pensionEmployee") + figure("pensionEmployer");
+  const director = isDirector(book, line);
   const postings = [];
-  post(postings, isDirector(book, line) ? "directors-paye-wages" : "paye-wages", gross);
+  post(postings, director ? "directors-paye-wages" : "paye-wages", gross);
   post(postings, "employers-ni", employersNI);
-  post(postings, "employers-pension", figure("pensionEmployer"));
+  post(postings, director ? "directors-employers-pension" : "employers-pension", figure("pensionEmployer"));
   post(postings, PAYE, -(payeDeductions + employersNI));
   post(postings, PENSION_CONTRIBUTIONS, -pension);
   post(postings, WAGE_DEDUCTIONS, -figure("otherDeductions"));
