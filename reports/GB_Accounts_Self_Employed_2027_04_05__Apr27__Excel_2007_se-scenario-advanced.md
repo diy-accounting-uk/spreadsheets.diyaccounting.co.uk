@@ -1006,6 +1006,9 @@ Journal amounts include VAT at 20%.
 |---|------:|
 | Business Name | Precision Code Trading |
 | &nbsp;&nbsp;&nbsp;&nbsp;Value of goods and services for own use (box 24) | 640 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Losses brought forward from earlier years (feeds box 74) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss used this year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss carried forward to future years (box 80) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period start date (box 8) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period end date (box 9) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Overlap profit brought forward (feeds box 69) | 2,400 |
@@ -1310,6 +1313,9 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | C5 | Business Name | Precision Code Trading | entityInformation.organizationIdentifier |
 | O50 | Value of goods and services for own use (box 24) | 640 | tax.selfEmployment.adjustments.goodsAndServicesOwnUse |
+| D50 | Losses brought forward from earlier years (feeds box 74) | 0 | tax.selfEmployment.lossesBroughtForward |
+| D55 | Loss used this year | 0 | gl-cor:amount (lossUsed) |
+| O55 | Loss carried forward to future years (box 80) | 0 | gl-cor:amount (lossCarriedForward) |
 | D59 | Overlap profit brought forward (feeds box 69) | 2400 | tax.selfEmployment.basisPeriod.overlapProfitBroughtForward |
 | D64 | Overlap relief used this year (box 69) | 0 | gl-cor:amount (basisPeriod.overlapReliefUsed) |
 | D69 | Overlap profit carried forward | 2400 | gl-cor:amount (basisPeriod.overlapCarriedForward) |
