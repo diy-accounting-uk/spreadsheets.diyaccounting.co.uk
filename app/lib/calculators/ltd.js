@@ -54,6 +54,7 @@ import {
   payslipsPeriodStartCell,
   payslipsWagesPaidCell,
   payrollYearStart,
+  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
 import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
@@ -780,8 +781,23 @@ function payrollByTab(entriesByTab, keep = () => true) {
         employeeNI: sums.employeeNI + (entry.employeeNI || 0),
         employerNI: sums.employerNI + (entry.employerNI || 0),
         studentLoan: sums.studentLoan + (entry.studentLoan || 0),
+        otherDeductions: sums.otherDeductions + (entry.otherDeductions || 0),
+        pensionEmployer: sums.pensionEmployer + (entry.pensionEmployer || 0),
+        class1ANI: sums.class1ANI + (entry.class1ANI || 0),
+        recoverableStatutoryPay:
+          sums.recoverableStatutoryPay + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
+      {
+        grossPay: 0,
+        incomeTax: 0,
+        employeeNI: 0,
+        employerNI: 0,
+        studentLoan: 0,
+        otherDeductions: 0,
+        pensionEmployer: 0,
+        class1ANI: 0,
+        recoverableStatutoryPay: 0,
+      },
     );
   }
   return buckets;
@@ -934,7 +950,18 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const payroll = payrollByTab(payrollEntries);
   const employeePayroll = payrollByTab(payrollEntries, (index) => !isDirectorsLine(index));
   const directorPayroll = payrollByTab(payrollEntries, isDirectorsLine);
-  results.WagesInterface = buildWagesInterface(employeePayroll, directorPayroll, tabs);
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at
+  // 109% under Small Employers' Relief and 92% without; the Employer Payment
+  // Summaries set the Employment Allowance used and the CIS deductions
+  // suffered off against PAYE.
+  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  for (const tab of tabs) {
+    const setOffs = (scenario.payroll_set_offs || {})[tab.toLowerCase()] || {};
+    payroll[tab].recovered = payroll[tab].recoverableStatutoryPay * recoveryRate;
+    payroll[tab].employmentAllowance = setOffs.employmentAllowance || 0;
+    payroll[tab].cisSetOff = setOffs.cisSetOff || 0;
+  }
+  results.WagesInterface = buildWagesInterface(payroll, employeePayroll, directorPayroll, tabs);
   const yearStart = payrollYearStart(payrollYearOf(taxData, period));
   results["Payslips.xlsx!Payment"] = buildPayslipsPayment(payroll, yearStart);
   results["Payslips.xlsx!Admin"] = buildPayslipsCalendar(taxData, period, tabs);
@@ -959,14 +986,14 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     // Row 1 also totals the month's gross pay, its statutory pay and its
     // other deductions, and row 2 is the directors' block below it.
     link(key, {
-      G1: 0,
+      G1: payroll[tab].recovered,
       M1: payroll[tab].grossPay,
-      Q1: 0,
+      Q1: payroll[tab].otherDeductions,
       M2: directorPayroll[tab].grossPay,
       N2: directorPayroll[tab].incomeTax,
       O2: directorPayroll[tab].employeeNI,
       P2: directorPayroll[tab].studentLoan,
-      Q2: 0,
+      Q2: directorPayroll[tab].otherDeductions,
       T2: directorPayroll[tab].employerNI,
     });
   }
@@ -1309,27 +1336,44 @@ function buildHirePurchase(scenario) {
 // from row 17. The sheet works the employees' side out as the month's whole
 // payroll less the month tab's own directors sub-total, so what reaches the
 // P&L's two wages lines depends on which lines belong to a director.
-function buildWagesInterface(employeePayroll, directorPayroll, tabs) {
+// WagesInterface: C gross, D income tax, E employee NI, F other deductions,
+// G net pay, H employer NI and M the loans, from the month tabs; I the
+// statutory pay recovered (the employees' row carries the whole tab's); N
+// the employer's pension; and in the employees' row O the Class 1A NI, P
+// the Employment Allowance used and Q the CIS deductions set off.
+function buildWagesInterface(payroll, employeePayroll, directorPayroll, tabs) {
   const sheet = {};
-  const block = (firstRow, payroll) =>
+  const block = (firstRow, blockPayroll) =>
     tabs.forEach((tab, index) => {
       const row = firstRow + index;
-      sheet[`C${row}`] = payroll[tab].grossPay;
-      sheet[`D${row}`] = payroll[tab].incomeTax;
-      sheet[`E${row}`] = payroll[tab].employeeNI;
-      sheet[`H${row}`] = payroll[tab].employerNI;
+      const month = blockPayroll[tab];
+      sheet[`C${row}`] = month.grossPay;
+      sheet[`D${row}`] = month.incomeTax;
+      sheet[`E${row}`] = month.employeeNI;
+      sheet[`F${row}`] = month.otherDeductions;
+      sheet[`M${row}`] = month.studentLoan;
+      sheet[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.otherDeductions - month.studentLoan;
+      sheet[`H${row}`] = month.employerNI;
+      sheet[`N${row}`] = month.pensionEmployer;
     });
   block(WAGES_INTERFACE_EMPLOYEE_FIRST_ROW, employeePayroll);
   block(WAGES_INTERFACE_DIRECTOR_FIRST_ROW, directorPayroll);
+  tabs.forEach((tab, index) => {
+    const row = WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index;
+    sheet[`I${row}`] = payroll[tab].recovered;
+    sheet[`O${row}`] = payroll[tab].class1ANI;
+    sheet[`P${row}`] = payroll[tab].employmentAllowance;
+    sheet[`Q${row}`] = payroll[tab].cisSetOff;
+  });
   return sheet;
 }
 
 // The PAYE remittance schedule, one row per tax month from row 4. B is the
 // month end and C the day the payment falls due, both counted off the payroll
 // year's first day. D is the National Insurance due, employer and employee, E
-// the income tax and I the whole amount payable, which adds the student loan
-// column (H, the tab's P1); the statutory pay columns it also carries stay
-// nil. A row takes the month tab
+// the income tax and I the whole amount payable: less the statutory pay
+// recovered (F and G, the tab's recovery and compensation) and plus the
+// student loan column (H, the tab's P1). A row takes the month tab
 // named for the calendar month its tax month ends in, so row 4 is April
 // whatever the package's year end.
 function buildPayslipsPayment(payroll, payrollYearOpens) {
@@ -1342,7 +1386,7 @@ function buildPayslipsPayment(payroll, payrollYearOpens) {
     const nationalInsurance = payroll[tab].employerNI + payroll[tab].employeeNI;
     sheet[`D${row}`] = nationalInsurance;
     sheet[`E${row}`] = payroll[tab].incomeTax;
-    sheet[`I${row}`] = nationalInsurance + payroll[tab].incomeTax + payroll[tab].studentLoan;
+    sheet[`I${row}`] = nationalInsurance + payroll[tab].incomeTax - payroll[tab].recovered + payroll[tab].studentLoan;
   });
   return sheet;
 }
@@ -1782,13 +1826,16 @@ function buildTrialBalance(input) {
   monthly[60] = added(purchasesMonthly("O"), negated(stock.movements));
   monthly[61] = purchasesMonthly("P");
   monthly[62] = purchasesMonthly("Q");
-  monthly[64] = tabs.map((tab) => employeePayroll[tab].grossPay);
+  // The wages rows take the employer's pension, the employees' row less the
+  // statutory pay recovered; the employer NI row takes Class 1A less the
+  // Employment Allowance used.
+  monthly[64] = tabs.map((tab) => employeePayroll[tab].grossPay - payroll[tab].recovered + employeePayroll[tab].pensionEmployer);
   monthly[65] = purchasesMonthly("S");
   monthly[66] = added(
     purchasesMonthly("R"),
-    tabs.map((tab) => directorPayroll[tab].grossPay),
+    tabs.map((tab) => directorPayroll[tab].grossPay + directorPayroll[tab].pensionEmployer),
   );
-  monthly[67] = tabs.map((tab) => payroll[tab].employerNI);
+  monthly[67] = tabs.map((tab) => payroll[tab].employerNI + payroll[tab].class1ANI - payroll[tab].employmentAllowance);
   for (const [row, column] of Object.entries({
     68: "T",
     69: "U",
@@ -1862,25 +1909,50 @@ function buildTrialBalance(input) {
     sum(payments("CR")) +
     hp.longTermCreditor +
     journal(28);
-  tb.EJ29 = tb.D29 + journal(29);
-  // WagesInterface F, which row 30 credits, reads the month tabs' student
-  // loan column.
-  tb.EJ30 = tb.D30 - sum(tabs.map((tab) => payroll[tab].studentLoan)) + journal(30);
+  // Net wages: credited with each month's net pay (WagesInterface G) and
+  // paid by the bank lines coded W.
+  tb.EJ29 =
+    tb.D29 -
+    sum(
+      tabs.map(
+        (tab) =>
+          payroll[tab].grossPay -
+          payroll[tab].incomeTax -
+          payroll[tab].employeeNI -
+          payroll[tab].otherDeductions -
+          payroll[tab].studentLoan,
+      ),
+    ) +
+    sum(payments("W")) +
+    journal(29);
+  // Row 30 takes the other deductions (WagesInterface F) and the employer's
+  // pension (N) and is paid by the bank lines coded PN.
+  tb.EJ30 =
+    tb.D30 - sum(tabs.map((tab) => payroll[tab].otherDeductions + payroll[tab].pensionEmployer)) + sum(payments("PN")) + journal(30);
   tb.EJ31 = tb.D31 + sum(payments("DV")) - dividendDeclared + journal(31);
   tb.EJ32 =
     tb.D32 +
     sum(salesMonthly(SALES_CIS_COLUMN)) -
     sum(purchasesMonthly(PURCHASES_CIS_COLUMN)) -
     sum(receipts("RC")) +
-    sum(payments("RC")) +
+    sum(payments("RC")) -
+    sum(tabs.map((tab) => payroll[tab].cisSetOff)) +
     journal(32);
   tb.EJ33 = tb.D33 - sum(salesMonthly("G")) + sum(purchasesMonthly("G")) - sum(receipts("RV")) + sum(payments("RV")) + journal(33);
-  tb.L34 = -sum(tabs.slice(0, 1).map((tab) => payroll[tab].incomeTax + payroll[tab].employeeNI + payroll[tab].employerNI));
-  tb.EJ34 =
-    tb.D34 +
-    sum(payments("RP")) -
-    sum(tabs.map((tab) => payroll[tab].incomeTax + payroll[tab].employeeNI + payroll[tab].employerNI)) +
-    journal(34);
+  // What a month owes HMRC under PAYE: income tax, both NIs, the loans and
+  // Class 1A, less the statutory pay recovered, the Employment Allowance and
+  // the CIS deductions set off.
+  const payeDue = (tab) =>
+    payroll[tab].incomeTax +
+    payroll[tab].employeeNI +
+    payroll[tab].employerNI +
+    payroll[tab].studentLoan +
+    payroll[tab].class1ANI -
+    payroll[tab].recovered -
+    payroll[tab].employmentAllowance -
+    payroll[tab].cisSetOff;
+  tb.L34 = -payeDue(tabs[0]);
+  tb.EJ34 = tb.D34 + sum(payments("RP")) - sum(tabs.map(payeDue)) + journal(34);
   tb.EJ37 = tb.D37 - sum(receipts("LDR")) + sum(payments("LDR")) + journal(37);
   tb.EJ39 = tb.D39 - sum(receipts("DL")) + sum(payments("DL")) + journal(39);
   tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) - hp.longTermCreditor + journal(40);
@@ -2435,8 +2507,10 @@ function attributeLtdResults(attribution, context) {
       [WAGES_INTERFACE_EMPLOYEE_FIRST_ROW, employeePayroll],
       [WAGES_INTERFACE_DIRECTOR_FIRST_ROW, directorPayroll],
     ]) {
-      for (const column of ["C", "D", "E", "H"]) a.set("WagesInterface", `${column}${firstRow + index}`, sets[tab]);
+      for (const column of ["C", "D", "E", "F", "G", "H", "M", "N"]) a.set("WagesInterface", `${column}${firstRow + index}`, sets[tab]);
     }
+    for (const column of ["I", "O", "P", "Q"])
+      a.set("WagesInterface", `${column}${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, payroll[tab]);
   });
   PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
     const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
@@ -2610,8 +2684,11 @@ function attributeLtdResults(attribution, context) {
   );
   tb.EJ27 = unionOf(D(27), journal(27));
   tb.EJ28 = unionOf(D(28), all(purchasesMonthly("F")), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), all(payments("CR")), journal(28));
-  tb.EJ29 = unionOf(D(29), journal(29));
-  tb.EJ30 = unionOf(D(30), ...tabs.map((tab) => studentLoanEntries[tab]), journal(30));
+  tb.EJ29 = unionOf(D(29), ...tabs.map((tab) => payroll[tab]), all(payments("W")), journal(29));
+  const deductionEntries = tabs.map((tab) =>
+    entriesOf((payrollEntries[tab] || []).filter((entry) => entry.otherDeductions || entry.pensionEmployer)),
+  );
+  tb.EJ30 = unionOf(D(30), ...deductionEntries, all(payments("PN")), journal(30));
   tb.EJ31 = unionOf(D(31), all(payments("DV")), journal(31));
   const bothSides = (code) => unionOf(all(receipts(code)), all(payments(code)));
   tb.EJ32 = unionOf(D(32), all(salesMonthly(SALES_CIS_COLUMN)), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), bothSides("RC"), journal(32));

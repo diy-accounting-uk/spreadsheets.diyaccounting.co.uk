@@ -158,6 +158,7 @@ export const OPENING_BALANCE_CELLS = {
   share_capital: "E33",
   retained_earnings: "E34",
   capital_reserves: "E35",
+  pension_contributions_due: "E25",
   prepayments_accrued_income: "E17",
   accruals_deferred_income: "E27",
 };

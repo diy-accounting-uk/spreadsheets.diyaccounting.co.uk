@@ -364,11 +364,15 @@ export function standardReads() {
   // the month's whole gross less the directors' sub-total, C17=[9]Apr!$M$2
   // takes that sub-total. Both blocks are read so the split itself is
   // measured, not just the total the P&L would still balance on.
+  // F is the other deductions, G net pay, M the loans and N the employer's
+  // pension in both blocks; the employees' row also carries I (statutory pay
+  // recovered), O (Class 1A), P (Employment Allowance used) and Q (CIS set
+  // off).
   for (let row = WAGES_INTERFACE_EMPLOYEE_FIRST_ROW; row <= WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + 11; row++) {
-    for (const col of ["C", "D", "E", "H"]) add("WagesInterface", `${col}${row}`);
+    for (const col of ["C", "D", "E", "F", "G", "H", "I", "M", "N", "O", "P", "Q"]) add("WagesInterface", `${col}${row}`);
   }
   for (let row = WAGES_INTERFACE_DIRECTOR_FIRST_ROW; row <= WAGES_INTERFACE_DIRECTOR_FIRST_ROW + 11; row++) {
-    for (const col of ["C", "D", "E", "H"]) add("WagesInterface", `${col}${row}`);
+    for (const col of ["C", "D", "E", "F", "G", "H", "M", "N"]) add("WagesInterface", `${col}${row}`);
   }
 
   return reads;

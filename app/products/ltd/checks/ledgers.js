@@ -3,6 +3,7 @@
 
 import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import { BANK_ACCOUNT_FILES } from "../../../lib/ltd-layout.js";
+import { loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { shiftMonths } from "../../../lib/period-shift.js";
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
@@ -77,10 +78,14 @@ export function checkLedgers(ctx) {
   // CIS have codes and rows of their own, so any of them paid under "RP"
   // leaves this line short by what it paid.
   if (finalBalances && expected.payroll && expected.bank) {
+    // The loans and Class 1A are paid with PAYE; the statutory pay recovered
+    // and the Employment Allowance and CIS deductions set off reduce it.
     let payrollDue = 0;
     for (const entries of Object.values(expected.payroll)) {
-      for (const entry of entries) payrollDue += entry.incomeTax + entry.employeeNI + entry.employerNI;
+      for (const entry of entries) payrollDue += entry.incomeTax + entry.employeeNI + entry.employerNI + (entry.class1ANI || 0);
+      payrollDue += loansOf(entries) - statutoryPayRecoveredOf(entries, expected);
     }
+    for (const setOffs of Object.values(expected.payroll_set_offs || {})) payrollDue -= setOffs.employmentAllowance + setOffs.cisSetOff;
     check(
       "Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP",
       -num(finalBalances.EJ34),
@@ -129,7 +134,12 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: CIS creditor = the tax withheld from sub-contractors less the CIS suffered and the remittances paid under RC",
       -num(finalBalances.EJ32),
-      (expected.opening_balance?.cis_due || 0) + cisWithheld - cisSuffered - netBankPayments("RC") - journalDebit("2410"),
+      (expected.opening_balance?.cis_due || 0) +
+        cisWithheld -
+        cisSuffered -
+        netBankPayments("RC") -
+        journalDebit("2410") -
+        Object.values(expected.payroll_set_offs || {}).reduce((total, setOffs) => total + setOffs.cisSetOff, 0),
     );
   }
 
