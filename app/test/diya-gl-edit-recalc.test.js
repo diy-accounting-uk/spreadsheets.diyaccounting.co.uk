@@ -471,6 +471,21 @@ describe("diya-gl edit-recalc: se payroll gross via changeLineAmount", () => {
     expect(editedLine["diya-gl:grossPay"]).toBe(newAmount);
   });
 
+  it("derives the line's net pay again from the new gross", () => {
+    const entryNumber = "TXN-0074";
+    const oldLine = lines.find((line) => line.entryNumber === entryNumber);
+    const newAmount = oldLine.amount + 300;
+
+    const edited = changeLineAmount(book, lines, { entryNumber, newAmount });
+    const editedLine = edited.find((line) => line.entryNumber === entryNumber);
+
+    expect(editedLine["diya-gl:netPay"]).toBeCloseTo(oldLine["diya-gl:netPay"] + 300, 6);
+    expect(editedLine["diya-gl:netPay"]).toBeCloseTo(
+      newAmount - oldLine["diya-gl:incomeTax"] - oldLine["diya-gl:employeeNI"] - (oldLine["diya-gl:pensionEmployee"] || 0),
+      6,
+    );
+  });
+
   it("moves Wagesinterface's April column and the P&L wages row by the same amount", () => {
     const entryNumber = "TXN-0074";
     const oldLine = lines.find((line) => line.entryNumber === entryNumber);

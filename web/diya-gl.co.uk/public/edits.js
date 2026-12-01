@@ -8,7 +8,8 @@
 // helper applying its whole plan -- goes through the named edits
 // app/lib/diya-gl-edits.js exports (addSaleLine, addPurchaseLine, addBankLine,
 // addPayrollLine, changeLineAmount, removeLine, changeLinePostingDate,
-// changeLineAccount, changeLineDetail, changeLineQuantity), reached through
+// changeLineAccount, changeLineDetail, changeLineQuantity) and
+// diya-gl-edits-ltd.js's changePayrollLine, reached through
 // the engine bundle. Nothing here reimplements an edit, so the page, the CLI
 // and the MCP server change a book the same way.
 //
@@ -226,8 +227,8 @@
     return entered(api, api.addBankLine, book, lines, { line: line });
   }
 
-  // The pay-run figures a new payslip may carry beside its gross, tax and NI,
-  // in the groups the add form shows them under. "money" is pounds and
+  // The pay-run figures a payslip may carry beside its gross, tax and NI, in
+  // the groups the add and change forms show them under. "money" is pounds and
   // pence, "whole" a whole number, "letter" one capital letter. Each one
   // left blank stays off the line. The year-to-date figures are not here:
   // only a filed Full Payment Submission writes them.
@@ -308,6 +309,18 @@
   }
 
   /**
+   * Change an existing payslip's figures through changePayrollLine
+   * (diya-gl-edits-ltd.js). figures names each one to change without the
+   * diya-gl: prefix: grossPay, incomeTax, employeeNI, employerNI and any
+   * pay-run field, a pay-run field named as null coming off the line. Net
+   * pay derives again from what the line ends up with.
+   */
+  async function changePayslip(book, lines, entryNumber, figures) {
+    var api = await engine();
+    return entered(api, api.changePayrollLine, book, lines, Object.assign({}, figures, { entryNumber: entryNumber }));
+  }
+
+  /**
    * A new entry typed into the open month. A journal whose grid declares no
    * add descriptor keeps today's trade row, built here and added by
    * addSaleLine/addPurchaseLine, which refuse a line posted to the other
@@ -378,6 +391,7 @@
     changeAccount: changeAccount,
     changeDetail: changeDetail,
     changeMiles: changeMiles,
+    changePayslip: changePayslip,
     deleteEntry: deleteEntry,
     reverseEntry: reverseEntry,
     undo: undo,
