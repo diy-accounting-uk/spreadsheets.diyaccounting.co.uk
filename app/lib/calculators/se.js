@@ -463,8 +463,9 @@ function payrollMonths(payroll) {
         incomeTax: totals.incomeTax + (entry.incomeTax || 0),
         employeeNI: totals.employeeNI + (entry.employeeNI || 0),
         employerNI: totals.employerNI + (entry.employerNI || 0),
+        studentLoan: totals.studentLoan + (entry.studentLoan || 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
     ),
   );
 }
@@ -1071,8 +1072,9 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     wagesinterface[`C${row}`] = month.grossPay;
     wagesinterface[`D${row}`] = month.incomeTax;
     wagesinterface[`E${row}`] = month.employeeNI;
-    wagesinterface[`F${row}`] = 0;
-    wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI;
+    // F reads the month tab's student loan and other deductions columns.
+    wagesinterface[`F${row}`] = month.studentLoan;
+    wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.studentLoan;
     wagesinterface[`H${row}`] = month.employerNI;
     wagesinterface[`I${row}`] = 0;
   });
@@ -1284,7 +1286,8 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   // ── Payslips ──
   // The PAYE remittance schedule: B the tax month end and C the day the
   // payment falls due, both counted off the payroll year's first day; D the
-  // National Insurance due, E the income tax and I the whole amount payable.
+  // National Insurance due, E the income tax and I the whole amount payable,
+  // which adds the student loan column (H, the tab's P1).
   const payment = {};
   payroll.forEach((month, index) => {
     const row = WAGES_MONTH_ROWS[index];
@@ -1293,7 +1296,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     payment[`C${row}`] = excelSerial(taxMonth.due);
     payment[`D${row}`] = month.employerNI + month.employeeNI;
     payment[`E${row}`] = month.incomeTax;
-    payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`];
+    payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`] + month.studentLoan;
   });
 
   // ── The two self assessment returns ──
@@ -1696,7 +1699,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employerNI] = month.employerNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employeeNI] = month.employeeNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.incomeTax] = month.incomeTax;
-    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = 0;
+    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = month.studentLoan;
     results[key].M1 = month.grossPay;
     // Statutory pay and other deductions: no payroll line carries either.
     results[key].G1 = 0;
@@ -1836,12 +1839,14 @@ function attributeSeResults(attribution, context) {
   const bankPaymentEntries = (book, index, code) => book[index].paymentsByCode[code] ?? none();
   const bankReceiptEntries = (book, index, code) => book[index].receiptsByCode[code] ?? none();
   const payroll = MONTH_KEYS.map((month) => entriesOf(scenario.payroll?.[month]));
+  const studentLoans = MONTH_KEYS.map((month) => entriesOf((scenario.payroll?.[month] || []).filter((entry) => entry.studentLoan)));
   const schedule = scheduleEntries;
   const contractorDeductions = unionOf(...salesEntries.map((month) => month.cis));
 
   // ── Wagesinterface ──
   payroll.forEach((entries, index) => {
     for (const column of ["C", "D", "E", "G", "H"]) a.set("Wagesinterface", `${column}${WAGES_MONTH_ROWS[index]}`, entries);
+    a.set("Wagesinterface", `F${WAGES_MONTH_ROWS[index]}`, studentLoans[index]);
   });
 
   // ── Profit and loss account ──
@@ -1992,6 +1997,7 @@ function attributeSeResults(attribution, context) {
   payroll.forEach((entries, index) => {
     const key = `Payslips.xlsx!${MONTH_SHEETS[MONTH_KEYS[index]]}`;
     for (const field of ["employerNI", "employeeNI", "incomeTax"]) a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS[field], entries);
+    a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan, studentLoans[index]);
     a.set(key, "M1", entries);
   });
 

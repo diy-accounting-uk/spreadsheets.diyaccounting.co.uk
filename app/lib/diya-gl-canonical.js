@@ -168,9 +168,15 @@ export function compareLines(a, b) {
   return 0;
 }
 
+// A line field that is an object (diya-gl:yearToDate) renders its own fields
+// in schema order, each formatted as a top-level field is.
 function jsonScalar(value, propSchema) {
   if (typeof value === "number") return formatNumber(value, propSchema);
   if (typeof value === "boolean") return String(value);
+  if (value !== null && typeof value === "object" && propSchema?.type === "object") {
+    const fields = Object.keys(propSchema.properties || {}).filter((field) => value[field] !== undefined);
+    return `{${fields.map((field) => `${JSON.stringify(field)}:${jsonScalar(value[field], propSchema.properties[field])}`).join(",")}}`;
+  }
   return JSON.stringify(value);
 }
 

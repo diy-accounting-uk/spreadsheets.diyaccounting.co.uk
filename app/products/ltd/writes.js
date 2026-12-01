@@ -495,6 +495,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         sheet[`N${row}`] = e.incomeTax;
         sheet[`O${row}`] = e.employeeNI;
         sheet[`R${row}`] = e.netPay;
+        // Column P is the block's student loan column, which the month's row 1
+        // totals and the PAYE schedule adds to what HMRC is paid.
+        if (e.studentLoan) sheet[`P${row}`] = e.studentLoan;
         // Column S is a blank spacer in the template (self-closing, no
         // formula, never summed) -- the payslip's own reference goes there,
         // since nothing else on the row reads it; column T is the real
