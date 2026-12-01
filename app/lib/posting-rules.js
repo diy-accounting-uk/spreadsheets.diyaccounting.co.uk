@@ -56,6 +56,7 @@ import {
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
+import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
@@ -450,25 +451,6 @@ export function yearEndPostings(book, lines, taxData) {
 
 const EMPLOYER_PAYMENT_SUMMARIES = "employerPaymentSummaries";
 const STATUTORY_PAY_KINDS = ["smp", "spp", "shpp", "sap", "spbp", "sncp"];
-
-// The first and last day of a tax month: tax month 1 of 2026-27 runs from
-// 6 April to 5 May 2026.
-function taxMonthDays(taxYear, taxMonth) {
-  const year = Number(String(taxYear).slice(0, 4));
-  return {
-    first: new Date(Date.UTC(year, 2 + taxMonth, 6)).toISOString().slice(0, 10),
-    last: new Date(Date.UTC(year, 3 + taxMonth, 5)).toISOString().slice(0, 10),
-  };
-}
-
-// The tax year ("2026-27") and tax month a day falls in.
-function taxPeriodOf(day) {
-  const [year, month, date] = isoDay(day).split("-").map(Number);
-  const startMonth = date >= 6 ? month : month - 1;
-  const startYear = startMonth >= 4 ? year : year - 1;
-  const taxMonth = ((((startMonth - 4) % 12) + 12) % 12) + 1;
-  return { taxYear: `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`, taxMonth };
-}
 
 function statutoryPayReclaimed(summary) {
   const recovered = summary?.statutoryPayRecovered || {};

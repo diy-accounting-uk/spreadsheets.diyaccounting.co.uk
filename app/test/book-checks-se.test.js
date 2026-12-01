@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // book-checks-se.test.js -- the Self Employed book's five checks and three
-// warnings beside the shared eight, over the three Self Employed example
+// warnings beside the shared rules, over the three Self Employed example
 // books, with one crafted change per rule proving each of them breakable
 // and nothing else moving with it.
 
@@ -543,7 +543,7 @@ describe("the add-the-employee helper", () => {
 // ============================== other products are untouched ==============================
 
 describe("a book on another product carries none of the eight Self Employed ids", () => {
-  it("a Basic Sole Trader book runs the shared eight alone", () => {
+  it("a Basic Sole Trader book runs the shared rules alone", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "bst"));
     const taxData = extractTaxDataFromBook(book, "bst");
     const { results } = runBookChecks({ book, lines, taxData });

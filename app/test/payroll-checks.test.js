@@ -11,7 +11,7 @@ import { fileURLToPath } from "url";
 import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { runBookChecks } from "../lib/book-checks.js";
-import { taxPeriodOf } from "../lib/book-checks/payroll.js";
+import { taxPeriodOf } from "../lib/tax-calendar.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
@@ -271,6 +271,18 @@ describe("each payroll warning flips on one corrupted input, and nothing else do
     expect(resultFor(resultsOf(corrupted), "book-payroll-eps-matches").offenders[0].reason).toBe(
       "Tax month 2 of 2025-26: The Employment Allowance used, 5000.01, is more than the allowance of 5000.00.",
     );
+  });
+
+  it("a Company book claiming the Employment Allowance with no allowance stated runs the checks and warns of the gap", () => {
+    const { book, lines } = baseline();
+    const { employmentAllowance, ...nationalInsurance } = book.tax.nationalInsurance;
+    expect(employmentAllowance).toBe(5000);
+    const corrupted = { book: { ...book, tax: { ...book.tax, nationalInsurance } }, lines };
+    expect(() => resultsOf(corrupted)).not.toThrow();
+    expect(flipped(baseline(), corrupted)).toEqual(["book-payroll-eps-matches"]);
+    expect(resultFor(resultsOf(corrupted), "book-payroll-eps-matches").offenders.map((o) => o.reason)).toEqual([
+      "Tax month 2 of 2025-26: The summary claims the Employment Allowance and the book states no tax.nationalInsurance.employmentAllowance.",
+    ]);
   });
 
   it("the Employment Allowance claimed when the only employee paid with employer NI is a director warns", () => {

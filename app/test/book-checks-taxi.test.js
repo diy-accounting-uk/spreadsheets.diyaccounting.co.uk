@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // book-checks-taxi.test.js -- the Taxi Driver book's three warnings beside
-// the shared eight, over the Taxi example books, with one crafted change
+// the shared rules, over the Taxi example books, with one crafted change
 // per rule proving each of them breakable and nothing else moving with it.
 
 import { describe, it, expect } from "vitest";
@@ -223,7 +223,7 @@ describe("the register helper", () => {
 // ============================== a BST book carries none of the three ids ==============================
 
 describe("a BST book carries none of the three Taxi ids", () => {
-  it("the shared fifteen run alone", () => {
+  it("the shared rules run alone", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "bst"));
     const taxData = extractTaxDataFromBook(book, "bst");
     const { results } = runBookChecks({ book, lines, taxData });

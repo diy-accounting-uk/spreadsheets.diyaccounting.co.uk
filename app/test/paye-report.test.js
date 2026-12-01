@@ -122,6 +122,17 @@ describe("a pay run with a student loan and an Employer Payment Summary reclaim"
     expect(may).toMatchObject({ taxMonth: "2025-05", setOff: 0, due: 1673.2, differenceAtDueDay: 0 });
   });
 
+  it("still sets off the reclaim, and nothing for the Employment Allowance, when a claim to it has no allowance stated", () => {
+    const { employmentAllowance: _allowance, ...nationalInsurance } = reclaiming.tax.nationalInsurance;
+    const unstated = {
+      ...reclaiming,
+      tax: { ...reclaiming.tax, nationalInsurance },
+      employerPaymentSummaries: [{ ...reclaiming.employerPaymentSummaries[0], employmentAllowance: true }],
+    };
+    const [april] = payeByTaxMonth(unstated, withLoanAndReclaim(1631.2)).months;
+    expect(april).toMatchObject({ setOff: 92, due: 1631.2, differenceAtDueDay: 0 });
+  });
+
   it("warns when the payment leaves out the student loan", () => {
     const taxData = extractTaxDataFromBook(book, "ltd");
     const warning = (aprilPaid) =>

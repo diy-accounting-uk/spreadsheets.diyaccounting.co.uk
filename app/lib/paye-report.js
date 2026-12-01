@@ -77,6 +77,15 @@ function fullPaymentSubmissionGaps(book) {
   return unstated.map(([field]) => field);
 }
 
+// The book as its Employer Payment Summaries can be posted: a claim to the
+// Employment Allowance with no allowance stated sets nothing off, so the
+// report still runs and book-payroll-eps-matches names the gap.
+function withStatedAllowance(book) {
+  if (typeof book.tax?.nationalInsurance?.employmentAllowance === "number") return book;
+  const summaries = (book.employerPaymentSummaries || []).map(({ employmentAllowance, ...summary }) => summary);
+  return { ...book, employerPaymentSummaries: summaries };
+}
+
 /**
  * The PAYE a book's payroll lines owe for each tax month, by employee and in
  * total, and the payments coded to HMRC PAYE allocated oldest month first.
@@ -121,7 +130,7 @@ export function payeByTaxMonth(book, lines) {
     month.employees.set(id, employee);
   }
   if (book.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
-    for (const entry of employerPaymentSummaryPostings(book, lines)) {
+    for (const entry of employerPaymentSummaryPostings(withStatedAllowance(book), lines)) {
       const toPaye = entry.postings
         .filter((posting) => posting.account === PAYE_ACCOUNT)
         .reduce((total, posting) => total + posting.debit - posting.credit, 0);

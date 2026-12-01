@@ -12,6 +12,7 @@
 // a book with no payroll passes each one.
 
 import { isPosted } from "../posting-status.js";
+import { taxMonthDays, taxPeriodOf } from "../tax-calendar.js";
 
 const PAYROLL = "payroll";
 const PERCENT_RECLAIMED = 0.92;
@@ -81,32 +82,6 @@ const figure = (line, name) => pence(field(line, name));
 function isoDay(value) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return String(value ?? "").slice(0, 10);
-}
-
-/**
- * The tax year, tax month and tax week a day falls in. Tax month 1 and tax
- * week 1 both start on 6 April; tax month n runs from the 6th to the 5th.
- * @param {string} day - YYYY-MM-DD
- * @returns {{taxYear: string, taxMonth: number, taxWeek: number}}
- */
-export function taxPeriodOf(day) {
-  const iso = isoDay(day);
-  const [year, month, date] = iso.split("-").map(Number);
-  const startYear = month > 4 || (month === 4 && date >= 6) ? year : year - 1;
-  const startMonth = date >= 6 ? month : month - 1;
-  const taxMonth = ((((startMonth - 4) % 12) + 12) % 12) + 1;
-  const daysIn = (Date.UTC(year, month - 1, date) - Date.UTC(startYear, 3, 6)) / 86400000;
-  return {
-    taxYear: `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`,
-    taxMonth,
-    taxWeek: Math.floor(daysIn / 7) + 1,
-  };
-}
-
-// The last day of a tax month: tax month 1 of 2026-27 ends on 5 May 2026.
-function taxMonthLastDay(taxYear, taxMonth) {
-  const year = Number(String(taxYear).slice(0, 4));
-  return new Date(Date.UTC(year, 3 + taxMonth, 5)).toISOString().slice(0, 10);
 }
 
 function taxYearFirstDay(taxYear) {
@@ -374,7 +349,7 @@ function epsMatchesWarning(ctx) {
     for (const summary of ordered) {
       // A summary's figures are year to date: the book derives them only
       // when its payslips run to the end of the summary's tax month.
-      const lastDay = taxMonthLastDay(taxYear, summary.taxMonth);
+      const lastDay = taxMonthDays(taxYear, summary.taxMonth).last;
       if (lastDay > periodEnd || lastDay < periodStart) continue;
       const toMonth = yearPayroll.filter((line) => taxPeriodOf(line.postingDate).taxMonth <= summary.taxMonth);
 

@@ -4,8 +4,8 @@
 // book-checks.js — the book checks and warnings, run over a book's own
 // declared data: is every entry dated inside the accounting period, does
 // every entry reach an account the book's own chart declares, is every
-// amount a whole number of pence, plus five warnings that flag a book
-// worth a second look. A check can pass or fail; a warning can only pass
+// amount a whole number of pence, plus the warnings that flag a book worth
+// a second look. A check can pass or fail; a warning can only pass
 // or warn -- neither kind ever blocks a save.
 //
 // Pure functions only, no Node built-ins and no DOM, so the browser page,
