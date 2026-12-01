@@ -1917,7 +1917,9 @@ const OPENING_BANK_CELLS = { 1200: "G18", 1210: "H18", 1230: "I18", 1220: "J18" 
 const OPENING_SCALAR_CELLS = {
   stock: "E15",
   tradeDebtors: "E16",
+  prepaymentsAccruedIncome: "E17",
   tradeCreditors: "E20",
+  accrualsDeferredIncome: "E27",
   netWagesDue: "E21",
   wageDeductionsDue: "E22",
   dividendsDue: "E23",
