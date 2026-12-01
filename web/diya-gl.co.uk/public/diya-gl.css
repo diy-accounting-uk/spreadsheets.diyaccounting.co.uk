@@ -1147,6 +1147,44 @@ td.entry-actions {
 .entry-add-btn:hover {
   background: var(--tint);
 }
+.entry-add-payrun {
+  flex: 1 1 100%;
+  font-size: 0.75rem;
+}
+.entry-add-payrun summary {
+  cursor: pointer;
+  color: var(--rule-dark);
+  font-weight: 600;
+}
+.entry-add-payrun-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+.entry-add-payrun-group {
+  border: 1px solid var(--rule-faint);
+  border-radius: 4px;
+  margin: 0;
+  padding: 0.2rem 0.4rem 0.3rem;
+  min-width: 0;
+}
+.entry-add-payrun-group legend {
+  font-weight: 600;
+  padding: 0 0.2rem;
+}
+.entry-add-payrun-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+.entry-add-payrun-field input,
+.entry-add-payrun-field select {
+  flex: 0 0 6.5rem;
+  width: 6.5rem;
+}
 
 .sr-only {
   position: absolute;

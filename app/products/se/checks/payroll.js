@@ -35,8 +35,9 @@ export function checkPayroll(ctx) {
           incomeTax: s.incomeTax + (e.incomeTax || 0),
           employeeNI: s.employeeNI + (e.employeeNI || 0),
           employerNI: s.employerNI + (e.employerNI || 0),
+          studentLoan: s.studentLoan + (e.studentLoan || 0),
         }),
-        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
       );
       totalGross += sums.grossPay;
       totalEmployerNI += sums.employerNI;
@@ -50,13 +51,16 @@ export function checkPayroll(ctx) {
       // Payslips!Payment: the monthly PAYE/NI remittance schedule, same row
       // layout as Wagesinterface (verified against the template). D = NI
       // due (employer + employee), E = income tax due, I = total amount
-      // payable = D + E (F/G/H -- statutory pay recovered, NIC
-      // compensation, student loan -- stay 0, no such data in this fixture).
+      // payable = D + E plus the month's student and postgraduate loans.
       const payment = results["Payslips.xlsx!Payment"] || {};
       const niDue = sums.employerNI + sums.employeeNI;
       check(`Payslips!Payment ${MONTH_KEYS[i]} D${row} NI due`, payment[`D${row}`] || 0, niDue);
       check(`Payslips!Payment ${MONTH_KEYS[i]} E${row} income tax due`, payment[`E${row}`] || 0, sums.incomeTax);
-      check(`Payslips!Payment ${MONTH_KEYS[i]} I${row} total amount payable`, payment[`I${row}`] || 0, niDue + sums.incomeTax);
+      check(
+        `Payslips!Payment ${MONTH_KEYS[i]} I${row} total amount payable`,
+        payment[`I${row}`] || 0,
+        niDue + sums.incomeTax + sums.studentLoan,
+      );
 
       // The same figures read off the tab the row is supposed to be reading.
       // The fixture pays several months alike, so a row that has slipped onto

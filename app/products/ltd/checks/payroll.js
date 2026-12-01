@@ -173,8 +173,9 @@ export function checkPayroll(ctx) {
           incomeTax: s.incomeTax + (e.incomeTax || 0),
           employeeNI: s.employeeNI + (e.employeeNI || 0),
           employerNI: s.employerNI + (e.employerNI || 0),
+          studentLoan: s.studentLoan + (e.studentLoan || 0),
         }),
-        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
       );
     const employeeList = expected.employees || [];
     const isDirectorsLine = (index) => Boolean(employeeList[index]?.isDirector);
@@ -206,15 +207,19 @@ export function checkPayroll(ctx) {
       // the accounting period. The row reads the tab's own whole-month totals
       // rather than either side of the split: what the company owes HMRC does
       // not care who was a director. D = NI due (employer + employee), E =
-      // income tax due, I = total amount payable = D + E (F/G/H -- statutory
-      // pay recovered, NIC compensation, student loan -- stay 0 here).
+      // income tax due, I = total amount payable = D + E plus the month's
+      // student and postgraduate loans.
       const payment = results["Payslips.xlsx!Payment"] || {};
       const row = PAYE_SCHEDULE_FIRST_ROW + PAYE_SCHEDULE_MONTH_TABS.indexOf(tab);
       const monthSums = sumPayroll(entries);
       const niDue = monthSums.employerNI + monthSums.employeeNI;
       check(`Payslips!Payment ${tab} D${row} NI due`, num(payment[`D${row}`]), niDue);
       check(`Payslips!Payment ${tab} E${row} income tax due`, num(payment[`E${row}`]), monthSums.incomeTax);
-      check(`Payslips!Payment ${tab} I${row} total amount payable`, num(payment[`I${row}`]), niDue + monthSums.incomeTax);
+      check(
+        `Payslips!Payment ${tab} I${row} total amount payable`,
+        num(payment[`I${row}`]),
+        niDue + monthSums.incomeTax + monthSums.studentLoan,
+      );
 
       // The same figures read off the tab the row is supposed to be reading.
       // The fixture pays several months alike, so a row that has slipped onto

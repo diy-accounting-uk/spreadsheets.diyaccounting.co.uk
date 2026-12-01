@@ -49,6 +49,7 @@ const EXAMPLES = [
   { key: "ltd-scenario-full", name: "Precision Code Ltd" },
   { key: "ltd-brickwork-pro-vat", name: "BrickWork Pro Ltd" },
   { key: "ltd-brickwork-pro-nonvat", name: "BrickWork Pro Ltd" },
+  { key: "ltd-brickwork-pro-payroll", name: "BrickWork Pro Ltd" },
 ];
 
 test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () => {

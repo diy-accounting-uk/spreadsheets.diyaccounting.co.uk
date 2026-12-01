@@ -259,6 +259,7 @@ function tomlString(value) {
 }
 
 function tomlScalar(value, propSchema) {
+  if (Array.isArray(value)) return `[${value.map((item) => tomlScalar(item, propSchema?.items || {})).join(", ")}]`;
   if (isDateField(propSchema) || value instanceof Date) return formatDate(value);
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number") return formatNumber(value, propSchema);
@@ -330,6 +331,12 @@ function renderKeyedTable(bookSchema, header, value, objectSchema, lines) {
   lines.push("");
 }
 
+// An array prints as [[key]] blocks when its items are tables, and inline
+// (an employee address's lines) when they are scalars.
+function isTableItem(itemSchema) {
+  return Boolean(itemSchema) && (itemSchema.type === "object" || Boolean(itemSchema.properties));
+}
+
 // A plain object table (documentInfo, entityInformation, stock, tax's own
 // sub-sections, openingBalances' assetClassAmounts): every property in
 // schema order, scalars as `key = value`, a nested object recursed as
@@ -348,7 +355,7 @@ function renderObjectTable(bookSchema, header, value, objectSchema, lines) {
   for (const key of Object.keys(props)) {
     if (value[key] === undefined) continue;
     const propSchema = resolveRef(bookSchema, props[key]);
-    if (propSchema.type === "array") arrayKeys.push(key);
+    if (propSchema.type === "array" && isTableItem(resolveRef(bookSchema, propSchema.items))) arrayKeys.push(key);
     else if (propSchema.type === "object") nestedKeys.push(key);
     else scalarKeys.push(key);
   }

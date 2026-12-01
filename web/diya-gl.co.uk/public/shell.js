@@ -2331,6 +2331,71 @@
       );
     }
 
+    // A payslip's further pay-run figures, folded away under the row so the
+    // three figures most payslips need stay in line with the others. It
+    // opens already when the draft holds one of them.
+    function payRunHtml() {
+      if (!descriptor || descriptor.kind !== "payroll") return "";
+      var groups = window.DiyaGlEdits.payRunFields;
+      var anyDrafted = groups.some(function (group) {
+        return group.fields.some(function (field) {
+          return draft[field.id] !== undefined && draft[field.id] !== "";
+        });
+      });
+      var body = groups
+        .map(function (group) {
+          return (
+            '<fieldset class="entry-add-payrun-group"><legend>' +
+            esc(group.group) +
+            "</legend>" +
+            group.fields.map(payRunFieldHtml).join("") +
+            "</fieldset>"
+          );
+        })
+        .join("");
+      return (
+        '<details class="entry-add-payrun"' +
+        (anyDrafted ? " open" : "") +
+        "><summary>More pay-run figures</summary>" +
+        '<div class="entry-add-payrun-groups">' +
+        body +
+        "</div></details>"
+      );
+    }
+
+    function payRunFieldHtml(field) {
+      var value = draft[field.id] === undefined ? "" : draft[field.id];
+      var control;
+      if (field.type === "select") {
+        control =
+          '<select data-add-field="' +
+          field.id +
+          '">' +
+          field.options
+            .map(function (opt) {
+              return (
+                '<option value="' + esc(opt.value) + '"' + (value === opt.value ? " selected" : "") + ">" + esc(opt.label) + "</option>"
+              );
+            })
+            .join("") +
+          "</select>";
+      } else {
+        var inputMode = field.type === "money" ? "decimal" : field.type === "whole" ? "numeric" : "text";
+        control =
+          '<input data-add-field="' +
+          field.id +
+          '" inputmode="' +
+          inputMode +
+          '"' +
+          (field.type === "money" ? ' placeholder="0.00"' : "") +
+          (field.type === "letter" ? ' maxlength="1"' : "") +
+          ' value="' +
+          esc(value) +
+          '" />';
+      }
+      return '<label class="entry-add-payrun-field"><span>' + esc(field.label) + "</span>" + control + "</label>";
+    }
+
     // One full-width cell rather than a row of the grid's own columns: the
     // form's controls are wider than the figures above them, and letting
     // them set the column widths would spread the ledger out.
@@ -2371,6 +2436,7 @@
       '" title="Add this ' +
       esc(journal) +
       ' entry">Add</button>' +
+      payRunHtml() +
       "</div></td></tr>"
     );
   }
@@ -2671,6 +2737,42 @@
         });
       });
 
+      // The pay-run figures typed under "More pay-run figures", each one
+      // left blank kept off the line, or the first one that will not read
+      // as its kind.
+      function readPayRun() {
+        var values = {};
+        var problem = null;
+        window.DiyaGlEdits.payRunFields.forEach(function (group) {
+          group.fields.forEach(function (field) {
+            var raw = fieldValue(field.id).trim();
+            if (raw === "" || problem) return;
+            if (field.type === "money") {
+              var amount = parseAmount(raw);
+              if (amount === null || amount < 0) problem = field.label + " is not an amount of nil or more. The line is not added.";
+              else values[field.id] = amount;
+            } else if (field.type === "whole") {
+              var whole = /^\d+$/.test(raw) ? Number(raw) : NaN;
+              if (!(whole >= field.min) || (field.max !== undefined && whole > field.max)) {
+                problem =
+                  field.label +
+                  " is a whole number from " +
+                  field.min +
+                  (field.max !== undefined ? " to " + field.max : " up") +
+                  ". The line is not added.";
+              } else values[field.id] = whole;
+            } else if (field.type === "letter") {
+              var letter = raw.toUpperCase();
+              if (!/^[A-Z]$/.test(letter)) problem = field.label + " is one letter. The line is not added.";
+              else values[field.id] = letter;
+            } else {
+              values[field.id] = raw;
+            }
+          });
+        });
+        return { values: values, problem: problem };
+      }
+
       row.querySelector("[data-add-entry]").addEventListener("click", function () {
         var amount = parseAmount(fieldValue("amount"));
         var date = fieldValue("date");
@@ -2712,10 +2814,16 @@
           showToast("That is not an amount. The line is unchanged.");
           return;
         }
+        var payRun = descriptor && descriptor.kind === "payroll" ? readPayRun() : {};
+        if (payRun.problem) {
+          showToast(payRun.problem);
+          return;
+        }
         var entry = readDraft();
         Object.keys(numbers).forEach(function (id) {
           entry[id] = numbers[id];
         });
+        entry.payRun = payRun.values;
         entry.kind = descriptor ? descriptor.kind : undefined;
         entry.journal = journal;
         entry.date = date;
@@ -3025,11 +3133,17 @@
   }
 
   // One offender's line in a check's detail. A check's offenders take one of
-  // five shapes: a ledger line (entryNumber, postingDate, accountMainID, amount;
-  // a schedule row with no date or account leaves those two blank), an employee's
-  // missing month ({ name, month }), an overdrawn month ({ month, closing }), a
-  // band crossing ({ month, milesToDate }), or a bare month ({ month }).
+  // seven shapes: an employee missing identity fields ({ name, missing }), a
+  // tax month's PAYE paid short ({ taxMonth, dueDay, due, paidByDueDay }), a
+  // ledger line (entryNumber, postingDate, accountMainID, amount; a schedule
+  // row with no date or account leaves those two blank), an employee's
+  // missing month ({ name, month }), an overdrawn month ({ month, closing }),
+  // a band crossing ({ month, milesToDate }), or a bare month ({ month }).
   function offenderText(o) {
+    if (o.missing !== undefined) return o.name + " · no " + o.missing.join(", ");
+    if (o.taxMonth !== undefined) {
+      return "Tax month " + o.taxMonth + " · " + fmtMoney(o.paidByDueDay) + " of " + fmtMoney(o.due) + " paid by " + o.dueDay;
+    }
     if (o.entryNumber !== undefined) {
       return [o.entryNumber, o.postingDate, o.accountMainID, fmtMoney(o.amount)]
         .filter(function (part) {
