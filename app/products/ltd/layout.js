@@ -120,6 +120,10 @@ export const STOCK_MATERIALS_PERCENT_CELL = "H4";
 // the rates beside it come from the tax data, not the book.
 export const ADMIN_ASSOCIATED_COMPANIES_CELL = "P14";
 
+// The accounts framework the writer enters, which the deferred tax
+// provision (CorporationTax K43) reads.
+export const ADMIN_ACCOUNTS_FRAMEWORK_CELL = "F23";
+
 // ── OpenAccounts layout ────────────────────────────────────────────────────
 // Row 13 takes fixed assets as original cost (G:K) and accumulated
 // depreciation (M:Q), one column per asset class, with net book value in E13.
