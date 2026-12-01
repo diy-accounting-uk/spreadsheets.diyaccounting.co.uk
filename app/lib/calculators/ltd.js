@@ -366,7 +366,6 @@ const TRIAL_BALANCE_READS = [
   "EJ39",
   "EJ40",
   "EJ48",
-  "EJ63",
   "EJ66",
   "EJ90",
   "EJ91",
