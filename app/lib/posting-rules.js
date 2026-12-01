@@ -33,6 +33,14 @@
 //   on the trial balance row that account already takes, in the month of its
 //   posting date.
 //
+// Exchange differences (exchangeDifferenceEntries) are pounds journals to
+// 4900: a sale or purchase in another currency is a monetary item, recorded
+// at the spot rate of its date (FRS 102 30.7, FRS 105 25.3). Its settlement
+// realises the difference between the pounds it was recorded at and the
+// pounds banked, and what is still open at the year end retranslates at the
+// closing rate (FRS 102 30.9(a), FRS 105 25.5(a)); each difference goes to
+// profit or loss in the period it arises (FRS 102 30.10, FRS 105 25.6).
+//
 // An in-year journal line on an account a register owns (journal-accounts.js)
 // reaches no calculator row, and neither does a VAT-straddling line (its
 // return sits outside the year) or a bank line coded BC on the period's first
@@ -95,6 +103,8 @@ const LONG_TERM_DEBTORS = "1400";
 const LONG_TERM_CREDITORS = "2600";
 const FIXED_ASSET_PURCHASES = "5900";
 const FIXED_ASSET_SALES = "4006";
+const EXCHANGE_DIFFERENCES = "4900";
+const POUNDS_STERLING = "GBP";
 
 // The account each bank code's contra posts to, by the block the line lands
 // in. Read off the bank columns of TrialBalance rows 20 to 40 and 58 to 89.
@@ -165,6 +175,12 @@ export const POSTING_RULES = [
     debit: ["its own account, when no register owns it"],
     credit: ["its own account, when no register owns it"],
     source: "TrialBalance, the row the account already takes, in the month of the posting date; calculators/ltd.js buildTrialBalance",
+  },
+  {
+    kind: "exchange difference",
+    debit: ["a loss: 4900 exchange gains and losses", "a gain: 1300 trade debtors or 2100 trade creditors"],
+    credit: ["a gain: 4900 exchange gains and losses", "a loss: 1300 trade debtors or 2100 trade creditors"],
+    source: "an in-year journal from exchangeDifferenceEntries; TrialBalance row 63, MnthP&L B36",
   },
 ];
 
@@ -417,4 +433,161 @@ export function postingAccountNames(book) {
     for (const [id, account] of Object.entries(accounts || {})) names[id] = account?.accountMainDescription ?? names[id];
   }
   return names;
+}
+
+// ── Exchange differences ─────────────────────────────────────────────────────
+
+// The control account a foreign sale or purchase is owed on, and the bank
+// code of the bank line that settles it.
+const FOREIGN_ITEM_JOURNALS = {
+  sales: { control: TRADE_DEBTORS, settlingBankCode: "DR" },
+  purchases: { control: TRADE_CREDITORS, settlingBankCode: "CR" },
+};
+const ORIGINAL_AMOUNT_FIELDS = [
+  "amountOriginalAmount",
+  "amountOriginalCurrency",
+  "amountOriginalExchangeRate",
+  "amountOriginalExchangeRateDate",
+];
+const EXCHANGE_REFERENCE_PREFIX = "FX-";
+
+const penceOf = (pounds) => Math.round(pounds * 100);
+const isForeign = (line) =>
+  ORIGINAL_AMOUNT_FIELDS.every((field) => line[field] !== undefined) && line.amountOriginalCurrency !== POUNDS_STERLING;
+
+// Debit less credit, in pence, that a line posts to one account.
+function signedPenceOn(book, line, lines, account) {
+  return postingsOf(book, line, lines)
+    .filter((posting) => posting.account === account)
+    .reduce((total, posting) => total + penceOf(posting.debit) - penceOf(posting.credit), 0);
+}
+
+function originalText(currency, amount) {
+  return `${currency} ${amount.toFixed(2)}`;
+}
+
+/**
+ * The exchange differences a Company book's foreign sales and purchases
+ * give rise to, as pounds journal entries to 4900 against trade debtors or
+ * trade creditors, in the shape addJournalEntry takes.
+ *
+ * A sale or purchase is foreign when it states all four original-amount
+ * fields in a currency other than pounds. A bank line settles it when it is
+ * coded DR (a sale) or CR (a purchase), carries the same documentReference
+ * and states its own original amount in the same currency. Each settlement
+ * realises the difference between the pounds banked and the pounds the
+ * settled share was recorded at, dated the day it was banked. The share
+ * still open at the year end retranslates at the closing rate, dated the
+ * last day of the period. A currency with no closing rate, a reference two
+ * foreign items share, and a settlement larger than its item are listed
+ * apart with the reason, and nothing posts for them.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @param {{closingRates?: Object<string, {rate: number, date: string, source: string}>}} [options] -
+ *   each currency's closing rate in pounds for one unit, with the day and the source it was taken from
+ * @returns {{entries: Array<{documentReference: string, reason: string, entryType: string, lines: Array}>, apart: Array<{entryNumber: string, reason: string}>}}
+ */
+export function exchangeDifferenceEntries(book, lines, { closingRates = {} } = {}) {
+  assertCompany(book);
+  const periodEnd = isoDay(book.documentInfo?.periodCoveredEnd);
+  const entries = [];
+  const apart = [];
+  let next = 1;
+  for (const line of lines) {
+    const numbered = String(line.documentReference ?? "").match(/^FX-(\d+)$/);
+    if (numbered) next = Math.max(next, Number(numbered[1]) + 1);
+  }
+  const addEntry = (date, control, signedOnControl, reason) => {
+    if (signedOnControl === 0) return;
+    const documentReference = EXCHANGE_REFERENCE_PREFIX + String(next++).padStart(3, "0");
+    const leg = (suffix, accountMainID, signed) => ({
+      entryNumber: `${documentReference}-${suffix}`,
+      postingDate: date,
+      accountMainID,
+      debitCreditCode: signed > 0 ? "D" : "C",
+      amount: Math.abs(signed) / 100,
+    });
+    entries.push({
+      documentReference,
+      reason,
+      entryType: "adjusting",
+      lines: [leg(1, control, signedOnControl), leg(2, EXCHANGE_DIFFERENCES, -signedOnControl)],
+    });
+  };
+
+  const items = lines.filter(
+    (line) => FOREIGN_ITEM_JOURNALS[line.sourceJournalID] && isForeign(line) && reasonApart(book, line, lines) === undefined,
+  );
+  const settlements = lines.filter(
+    (line) => line.sourceJournalID === "bank" && isForeign(line) && reasonApart(book, line, lines) === undefined,
+  );
+  for (const item of items) {
+    const { control, settlingBankCode } = FOREIGN_ITEM_JOURNALS[item.sourceJournalID];
+    const currency = item.amountOriginalCurrency;
+    const reference = item.documentReference;
+    const sharing = reference
+      ? items.filter((other) => other.documentReference === reference && other.amountOriginalCurrency === currency)
+      : [item];
+    if (sharing.length > 1) {
+      apart.push({
+        entryNumber: item.entryNumber,
+        reason: `${sharing.length} foreign items carry the reference ${reference}, so no settlement can be told apart`,
+      });
+      continue;
+    }
+    const carried = signedPenceOn(book, item, lines, control);
+    const sign = Math.sign(carried);
+    const original = item.amountOriginalAmount;
+    const settling = settlements
+      .filter(
+        (bank) =>
+          reference &&
+          bank.documentReference === reference &&
+          bank.amountOriginalCurrency === currency &&
+          bank["diya-gl:bankCode"] === settlingBankCode,
+      )
+      .sort((a, b) => (isoDay(a.postingDate) < isoDay(b.postingDate) ? -1 : 1));
+    const settledOriginal = settling.reduce((total, bank) => total + bank.amountOriginalAmount, 0);
+    if (sign === 0 || original <= 0 || penceOf(settledOriginal) > penceOf(original)) {
+      apart.push({
+        entryNumber: item.entryNumber,
+        reason: `${originalText(currency, settledOriginal)} settles an item of ${originalText(currency, original)}`,
+      });
+      continue;
+    }
+
+    let share = 0;
+    let allocated = 0;
+    for (const bank of settling) {
+      share += bank.amountOriginalAmount / original;
+      const recordedShare = Math.round(carried * share) - allocated;
+      allocated += recordedShare;
+      const residual = recordedShare + signedPenceOn(book, bank, lines, control);
+      addEntry(
+        isoDay(bank.postingDate),
+        control,
+        -residual,
+        `Exchange difference realised on ${reference}: ${originalText(currency, bank.amountOriginalAmount)} recorded at ${item.amountOriginalExchangeRate}, settled by ${bank.entryNumber} at ${bank.amountOriginalExchangeRate}`,
+      );
+    }
+
+    const open = Math.round((original - settledOriginal) * 100) / 100;
+    if (open === 0) continue;
+    const closing = closingRates[currency];
+    if (!closing || !(closing.rate > 0)) {
+      apart.push({
+        entryNumber: item.entryNumber,
+        reason: `${originalText(currency, open)} is open at the year end and no closing rate for ${currency} is given`,
+      });
+      continue;
+    }
+    const retranslated = sign * Math.round(open * closing.rate * 100);
+    addEntry(
+      periodEnd,
+      control,
+      retranslated - (carried - allocated),
+      `Retranslation of ${reference}: ${originalText(currency, open)} open at the year end, at the closing rate ${closing.rate} (${closing.source}, ${closing.date})`,
+    );
+  }
+  return { entries, apart };
 }

@@ -1259,3 +1259,13 @@ whose `amountCurrency` is not `GBP`. The book check `book-original-amount-transl
 `amount` is not the original amount times the rate, rounded to the penny, and
 `book-exchange-rate-has-source` warns when a rate names no source. The workbooks and the
 diya-gl.co.uk forms read `amount` alone, so a package written from such a book is in pounds.
+
+A Company book's exchange differences are pounds journals to account 4900, exchange gains and
+losses, against trade debtors (1300) or trade creditors (2100). A bank line coded `DR` or `CR`
+settles a foreign sale or purchase when it carries the same `documentReference` and states its own
+original amount in the same currency. The settlement realises the difference between the pounds
+banked and the pounds that share of the invoice was recorded at, on the day it is banked. What is
+still open at the year end retranslates at the closing rate, on the last day of the period (FRS 102
+30.9(a) and 30.10; FRS 105 25.5(a) and 25.6). `exchangeDifferenceEntries(book, lines, { closingRates })`
+works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post. 4900 reaches
+trial balance row 63, and the management profit and loss shows it with bank charges.

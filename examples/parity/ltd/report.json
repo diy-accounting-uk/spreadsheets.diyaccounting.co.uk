@@ -3293,6 +3293,10 @@
       "value": "15000"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ63",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ66",
       "unit": "money",
       "value": "16742.6666666667"
