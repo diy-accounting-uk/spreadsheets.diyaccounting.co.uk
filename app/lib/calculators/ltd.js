@@ -331,10 +331,12 @@ const TRIAL_BALANCE_READS = [
   "D15",
   "D19",
   "D20",
+  "D21",
   "D22",
   "D23",
   "D24",
   "D25",
+  "D27",
   "D28",
   "D29",
   "D30",
@@ -348,11 +350,13 @@ const TRIAL_BALANCE_READS = [
   "D91",
   "EH35",
   "EJ20",
+  "EJ21",
   "EJ22",
   "EJ23",
   "EJ24",
   "EJ25",
   "EJ26",
+  "EJ27",
   "EJ28",
   "EJ29",
   "EJ30",
@@ -2016,20 +2020,19 @@ function buildPublishedBalanceSheet(tb, admin) {
   // statements quote.
   const revenueReserve = -tb.EJ43;
   const capitalReserve = -tb.EJ44;
-  // Prepayments and accrued income stand after the current assets and
-  // accruals and deferred income after the creditors due after more than one
-  // year, as the micro-entity formats place them (Format 1 items D and J):
-  // net current assets take the prepayments in and net assets take the
-  // accruals out. The sheet has no cell of its own for either yet, so each
-  // reaches the statements through those two totals.
-  const prepaymentsAccruedIncome = tb.EJ21;
-  const accrualsDeferredIncome = -tb.EJ27;
+  // Prepayments and accrued income (E14) stand after the current assets and
+  // accruals and deferred income (F32) after the creditors due after more
+  // than one year, as the micro-entity formats place them (Format 1 items D
+  // and J): net current assets take the prepayments in and net assets take
+  // the accruals out.
+  sheet.E14 = tb.EJ21;
+  sheet.F32 = -tb.EJ27 + 0;
   sheet.E13 = sheet.E10 + sheet.E11 + sheet.E12;
   sheet.E20 = sheet.E16 + sheet.E17 + sheet.E18 + sheet.E19;
-  sheet.F22 = sheet.E13 + prepaymentsAccruedIncome - sheet.E20;
+  sheet.F22 = sheet.E13 + sheet.E14 - sheet.E20;
   sheet.F26 = sheet.F6 + sheet.F22;
   sheet.F31 = sheet.E29 + sheet.E30;
-  sheet.F33 = sheet.F26 - sheet.F31 - accrualsDeferredIncome;
+  sheet.F33 = sheet.F26 - sheet.F31 - sheet.F32;
   sheet.F39 = sheet.F36 + revenueReserve + capitalReserve;
   return sheet;
 }
@@ -2739,10 +2742,12 @@ function attributeLtdResults(attribution, context) {
   a.set(BS, "F36", EJ(42));
   a.set(BS, "E13", a.cells(BS, "E10", "E11", "E12"));
   a.set(BS, "E20", a.cells(BS, "E16", "E17", "E18", "E19"));
-  a.set(BS, "F22", a.cells(BS, "E13", "E20"), EJ(21));
+  a.set(BS, "E14", EJ(21));
+  a.set(BS, "F32", EJ(27));
+  a.set(BS, "F22", a.cells(BS, "E13", "E14", "E20"));
   a.set(BS, "F26", a.cells(BS, "F6", "F22"));
   a.set(BS, "F31", a.cells(BS, "E29", "E30"));
-  a.set(BS, "F33", a.cells(BS, "F26", "F31"), EJ(27));
+  a.set(BS, "F33", a.cells(BS, "F26", "F31", "F32"));
   a.set(BS, "F39", a.get(BS, "F36"), EJ(43), EJ(44));
 
   // ── Notes and the directors' report ──

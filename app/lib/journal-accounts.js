@@ -15,8 +15,9 @@
 // (the journal lines sharing its document reference), so that what posts
 // still balances.
 
-import { isOpeningBalanceLine } from "./scenario-extractor.js";
+import { isOpeningBalanceLine, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
+import { tagEntry } from "./entry-attribution.js";
 
 const FIXED_ASSET_SCHEDULE = "the fixed asset schedule";
 
@@ -79,4 +80,53 @@ export function journalEntryRegister(line, lines) {
  */
 export function postsAsInYearJournal(line, lines) {
   return isInYearJournalLine(line) && isPosted(line) && journalEntryRegister(line, lines) === undefined;
+}
+
+/**
+ * The in-year journal lines that post, as the rows the Journals sheet of the
+ * Company workbook takes: date, reference, account, debit, credit, reason and
+ * the date the line reverses on. Each row is tagged with its line's entry.
+ * @param {Array} lines - every line of the book
+ * @returns {Array<{date: string, reference?: string, account: string, debit: number, credit: number, reason?: string, reverse_on?: string}>}
+ */
+export function inYearJournalRows(lines) {
+  return lines
+    .filter((line) => postsAsInYearJournal(line, lines))
+    .map((line) => {
+      if (line.debitCreditCode !== "D" && line.debitCreditCode !== "C") {
+        throw new Error(`Line ${line.entryNumber} is a journal line with neither D nor C`);
+      }
+      const row = {
+        date: line.postingDate,
+        account: String(line.accountMainID),
+        debit: line.debitCreditCode === "D" ? line.amount : 0,
+        credit: line.debitCreditCode === "C" ? line.amount : 0,
+      };
+      if (line.documentReference) row.reference = line.documentReference;
+      const reason = line.detailComment || line.lineItemComment;
+      if (reason) row.reason = reason;
+      if (line["diya-gl:reverseOn"]) row.reverse_on = line["diya-gl:reverseOn"];
+      return tagEntry(row, line.entryNumber);
+    });
+}
+
+/**
+ * Each Journals sheet row on an account the Sales or Purchases workbook
+ * analyses, with that workbook's code letter and its amount on the side the
+ * workbook counts: credit less debit for a sales account, debit less credit
+ * for a purchases account. Rows on balance sheet accounts are left out.
+ * @param {Array} journals - inYearJournalRows
+ * @returns {Array<{date: string, ledger: "sales"|"purchases", code: string, amount: number}>}
+ */
+export function journalAnalysisAmounts(journals) {
+  const amounts = [];
+  for (const row of journals || []) {
+    const salesCode = LTD_SALES_CODE_MAP[row.account];
+    const purchasesCode = LTD_PURCHASE_CODE_MAP[row.account];
+    if (salesCode !== undefined) amounts.push({ date: row.date, ledger: "sales", code: salesCode, amount: row.credit - row.debit });
+    else if (purchasesCode !== undefined) {
+      amounts.push({ date: row.date, ledger: "purchases", code: purchasesCode, amount: row.debit - row.credit });
+    }
+  }
+  return amounts;
 }

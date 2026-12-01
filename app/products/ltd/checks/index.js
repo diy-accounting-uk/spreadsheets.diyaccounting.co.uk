@@ -175,6 +175,10 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     return total;
   };
 
+  // What the year's in-year journals post to one account, debit less credit.
+  const journalDebit = (account) =>
+    (expected.journals || []).filter((row) => row.account === account).reduce((total, row) => total + row.debit - row.credit, 0);
+
   const stock = results.Stock;
   const pubBS = results.PubBalSht;
   const openingStock = expected.stock?.opening ?? expected.opening_stock;
@@ -233,11 +237,11 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     check(
       "Published balance sheet: trade debtors = opening debtors plus invoices less customer receipts and the CIS suffered",
       num(pubBS.E11),
-      broughtForward + invoiced - cisSuffered + netBankPayments("DR"),
+      broughtForward + invoiced - cisSuffered + netBankPayments("DR") + journalDebit("1300"),
     );
   }
 
-  const ctx = { check, checkText, checks, expected, netBankPayments, num, packageYearEnd, pl, rate, results, taxData, text };
+  const ctx = { check, checkText, checks, expected, journalDebit, netBankPayments, num, packageYearEnd, pl, rate, results, taxData, text };
   checkVat(ctx);
   Object.assign(ctx, checkFixedAssets(ctx));
   Object.assign(ctx, checkCompanyRegisters(ctx));
