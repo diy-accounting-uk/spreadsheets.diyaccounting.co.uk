@@ -171,11 +171,10 @@ describe("changePayrollLine", () => {
     expect(movedKeysMatching(moved, /Sales\.xlsx|Purchases\.xlsx|Companysecretary\.xlsx/)).toEqual([]);
   });
 
-  it("leaves the trial balance and the published balance sheet out of balance, because the bank payment behind the payslip is untouched", () => {
-    expect(failingCheckNames(after.checks)).toEqual([
-      "Trial Balance: audit accuracy (EJ91)",
-      "Published balance sheet: net assets (F33) = shareholders' funds (F39)",
-    ]);
+  it("leaves the net pay the untouched bank payment does not cover on the net wages creditor, with the books in balance", () => {
+    const netPay = (figures) => figures.grossPay - figures.incomeTax - figures.employeeNI;
+    expect(deltaAt(moved, "cell/Financialaccounts.xlsx!TrialBalance!EJ29")).toBeCloseTo(-(netPay(RAISED) - netPay(PAYSLIP)), 6);
+    expect(failingCheckNames(after.checks)).toEqual([]);
   });
 
   it("rewrites the line in place and leaves the caller's lines array alone", () => {
