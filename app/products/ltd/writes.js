@@ -13,6 +13,7 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -25,6 +26,7 @@ import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rat
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
+import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "./reads.js";
 import {
   BOARD_MINUTE_CELLS,
   CHARGE_REGISTER_COLUMNS,
@@ -526,7 +528,15 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         sheet[`R${row}`] = e.netPay;
         // Column P is the block's student loan column, which the month's row 1
         // totals and the PAYE schedule adds to what HMRC is paid.
-        if (e.studentLoan) sheet[`P${row}`] = e.studentLoan;
+        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
+        // Q is the block's other deductions column: the employee's pension and
+        // any other deduction from net pay. H is the statutory pay inside the
+        // gross, with its kind in G, which the tab's recovery cells read.
+        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
+        if (e.statutoryPayKind) {
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
+        }
         // Column S is a blank spacer in the template (self-closing, no
         // formula, never summed) -- the payslip's own reference goes there,
         // since nothing else on the row reads it; column T is the real
@@ -538,6 +548,32 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         if (e.accountMainID) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = e.accountMainID;
       }
     }
+    // WagesInterface takes what the month tabs have no column for: the
+    // employer's pension, split between the employees' and directors' blocks
+    // as the tabs split the pay, and in the employees' row the Class 1A NI and
+    // the Employment Allowance and CIS deductions set off against PAYE.
+    const wages = {};
+    const add = (cell, amount) => {
+      if (amount) wages[cell] = (wages[cell] || 0) + amount;
+    };
+    const monthIndexOfTab = (tabName) => (SHORT_MONTHS.indexOf(tabName) - targetStartMonth + 12) % 12;
+    for (const entries of Object.values(scenario.payroll)) {
+      if (entries.length === 0) continue;
+      const index = monthIndexOfTab(getTabForDate(shiftDate(parseDate(entries[0].date))));
+      entries.forEach((e, position) => {
+        const director = scenario.employees?.[position]?.isDirector === true;
+        add(`N${(director ? WAGES_INTERFACE_DIRECTOR_FIRST_ROW : WAGES_INTERFACE_EMPLOYEE_FIRST_ROW) + index}`, e.pensionEmployer);
+        add(`O${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, e.class1ANI);
+      });
+    }
+    for (const [monthKey, setOffs] of Object.entries(scenario.payroll_set_offs || {})) {
+      const bookMonth = SHORT_MONTHS.findIndex((month) => month.toLowerCase() === monthKey);
+      const index = monthIndexOfTab(SHORT_MONTHS[(((bookMonth + monthOffset) % 12) + 12) % 12]);
+      add(`P${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, setOffs.employmentAllowance);
+      add(`Q${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, setOffs.cisSetOff);
+    }
+    if (Object.keys(wages).length > 0) hubWrites.WagesInterface = wages;
+
     payslipsWrites[PAYSLIP_PRINT_SHEET] = {
       [PAYSLIP_PRINT_CELLS.frequency]: "M",
       [PAYSLIP_PRINT_CELLS.period]: PAYSLIP_PRINT_PERIOD,

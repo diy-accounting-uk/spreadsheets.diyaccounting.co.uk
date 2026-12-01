@@ -170,14 +170,13 @@ describe("the statement ties", () => {
     ]);
   });
 
-  it("part the creditors from the trial balance when a payroll line's net pay moves and its bank payment does not", () => {
+  it("hold when a payroll line's net pay moves and its bank payment does not: both carry the difference as net wages due", () => {
     const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd/full"));
     const gross = lines.find((line) => line.entryNumber === "TXN-0074")["diya-gl:grossPay"];
     const edited = changePayrollLine(book, lines, { entryNumber: "TXN-0074", grossPay: gross + 300 });
-    const checks = ties({ book, lines: edited, ...calculated(book, edited) });
-    const creditors = checks.find((check) => check.name.includes("creditors due within one year"));
-    expect(failing(checks)).toEqual(["creditors due within one year"]);
-    expect(creditors.expected - creditors.actual).toBeCloseTo(300, 2);
+    const run = { book, lines: edited, ...calculated(book, edited) };
+    expect(run.results.TrialBalance.EJ29).toBeCloseTo(-300, 2);
+    expect(failing(ties(run))).toEqual([]);
   });
 
   describe("each flip alone when the one input it reads is corrupted", () => {

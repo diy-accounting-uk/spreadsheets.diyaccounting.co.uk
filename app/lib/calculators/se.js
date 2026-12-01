@@ -50,6 +50,7 @@ import {
   PAYSLIPS_ZERO_FILLED_COLUMNS,
   payslipsMonthEntryRows,
   payslipsWagesPaidCell,
+  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
 import { SHEET_BLANK, sheetNumber, sheetSum, excelSerial, dateFromExcelSerial } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf, unionOf } from "../entry-attribution.js";
@@ -464,8 +465,11 @@ function payrollMonths(payroll) {
         employeeNI: totals.employeeNI + (entry.employeeNI || 0),
         employerNI: totals.employerNI + (entry.employerNI || 0),
         studentLoan: totals.studentLoan + (entry.studentLoan || 0),
+        otherDeductions: totals.otherDeductions + (entry.otherDeductions || 0),
+        recoverableStatutoryPay:
+          totals.recoverableStatutoryPay + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
+      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0, otherDeductions: 0, recoverableStatutoryPay: 0 },
     ),
   );
 }
@@ -1049,6 +1053,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   const bank = bankBook(scenario.bank, "Bank.xlsx", bankEntries);
   const cash = bankBook(scenario.bank, "Cash.xlsx", cashEntries);
   const payroll = payrollMonths(scenario.payroll);
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1): 109%
+  // under Small Employers' Relief, 92% without.
+  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  for (const month of payroll) month.recovered = month.recoverableStatutoryPay * recoveryRate;
   const scheduleEntries = attribution ? {} : null;
   const schedule = buildSchedule(scenario, taxData, rate, scheduleEntries);
   const scheduleNumber = (column) => sheetNumber(schedule.totals[column]);
@@ -1072,11 +1080,12 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     wagesinterface[`C${row}`] = month.grossPay;
     wagesinterface[`D${row}`] = month.incomeTax;
     wagesinterface[`E${row}`] = month.employeeNI;
-    // F reads the month tab's student loan and other deductions columns.
-    wagesinterface[`F${row}`] = month.studentLoan;
-    wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.studentLoan;
+    // F reads the month tab's student loan and other deductions columns, and
+    // I its statutory pay recovered.
+    wagesinterface[`F${row}`] = month.studentLoan + month.otherDeductions;
+    wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.studentLoan - month.otherDeductions;
     wagesinterface[`H${row}`] = month.employerNI;
-    wagesinterface[`I${row}`] = 0;
+    wagesinterface[`I${row}`] = month.recovered;
   });
 
   // ── Profit and loss account ──
@@ -1296,7 +1305,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     payment[`C${row}`] = excelSerial(taxMonth.due);
     payment[`D${row}`] = month.employerNI + month.employeeNI;
     payment[`E${row}`] = month.incomeTax;
-    payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`] + month.studentLoan;
+    payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`] - month.recovered + month.studentLoan;
   });
 
   // ── The two self assessment returns ──
@@ -1701,9 +1710,8 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.incomeTax] = month.incomeTax;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = month.studentLoan;
     results[key].M1 = month.grossPay;
-    // Statutory pay and other deductions: no payroll line carries either.
-    results[key].G1 = 0;
-    results[key].Q1 = 0;
+    results[key].G1 = month.recovered;
+    results[key].Q1 = month.otherDeductions;
   });
 
   let cisSufferedToDate = 0;

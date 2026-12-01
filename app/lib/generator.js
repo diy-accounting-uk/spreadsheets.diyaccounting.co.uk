@@ -1777,7 +1777,7 @@ export async function reorientPayslipsMonthTabPeriods(xlsxBuffer, yearEndDate, p
 // employees' figures, the director block's own rows for the statutory pay the
 // company recovers.
 const PAYMENT_ROW_ONE_COLUMNS = { D: ["T", "O"], E: ["N"], H: ["P"] };
-const PAYMENT_DIRECTOR_BLOCK_COLUMNS = { F: ["AD", "AE", "AF", "AG"], G: ["AE", "AF", "AG"] };
+const PAYMENT_DIRECTOR_BLOCK_COLUMNS = { F: ["AE", "AF", "AG", "AH", "AI", "AJ"], G: ["AE", "AF", "AG", "AH", "AI", "AJ"] };
 // The director block opens twelve rows below the monthly payroll block, and
 // the NIC compensation the schedule reads sits two rows below that.
 const PAYMENT_DIRECTOR_ROW_OFFSET = 12;

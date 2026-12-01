@@ -575,6 +575,35 @@ export function employerPaymentSummaryPostings(book, lines) {
   return entries;
 }
 
+const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * What a Company book's Employer Payment Summaries set off against PAYE in
+ * each calendar month the tax month opens in: the Employment Allowance used
+ * and the CIS deductions suffered, keyed like a scenario's payroll months.
+ * A tax month runs from the 6th, and its entry is dated on its last day or on
+ * the book's last day, so a date on or before the 5th belongs to the month
+ * before.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @returns {Object<string, {employmentAllowance: number, cisSetOff: number}>}
+ */
+export function payrollSetOffsByMonth(book, lines) {
+  const byMonth = {};
+  for (const entry of employerPaymentSummaryPostings(book, lines)) {
+    const accounts = entry.postings.map((posting) => posting.account);
+    const kind = accounts.includes("employers-ni") ? "employmentAllowance" : accounts.includes(CIS) ? "cisSetOff" : undefined;
+    if (!kind) continue;
+    const paye = entry.postings.find((posting) => posting.account === PAYE);
+    const date = new Date(`${entry.date}T00:00:00Z`);
+    const monthIndex = date.getUTCDate() <= 5 ? (date.getUTCMonth() + 11) % 12 : date.getUTCMonth();
+    const month = MONTH_KEYS[monthIndex];
+    byMonth[month] ??= { employmentAllowance: 0, cisSetOff: 0 };
+    byMonth[month][kind] += paye.debit - paye.credit;
+  }
+  return byMonth;
+}
+
 /** The account names a trial balance prints: the book's chart, then the accounts the posting rules add. */
 export function postingAccountNames(book) {
   const names = { ...POSTING_ACCOUNTS };
