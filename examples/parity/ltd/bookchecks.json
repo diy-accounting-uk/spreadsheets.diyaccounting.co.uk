@@ -287,6 +287,15 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-doubtful-debts-within-debtors",
+    "tier": "warning",
+    "label": "The doubtful debts provision is within trade debtors",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-fixed-asset-rows-fit-schedule",
     "tier": "check",
     "label": "Every asset, disposal and hire purchase agreement has a row on the Fixed Assets Schedule",
@@ -299,6 +308,15 @@
     "id": "book-ltd-holiday-accrual-reverses",
     "tier": "warning",
     "label": "Every holiday pay accrual is marked to reverse",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-impairment-within-carrying-amount",
+    "tier": "warning",
+    "label": "No impairment exceeds the asset's carrying amount before it",
     "result": "pass",
     "actual": 0,
     "consequence": null,

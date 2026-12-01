@@ -2724,6 +2724,7 @@ Journal amounts include VAT at 20%.
 | X1 | Accumulated depreciation on the assets sold in the year | 0 |  |
 | Y1 | Balancing allowance on the disposals | 0 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
+| AB1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 0 |  |
 | E110 | Cost of the assets bought during the year | 12000 |  |
 | E11 |  | 0 |  |
@@ -2737,6 +2738,7 @@ Journal amounts include VAT at 20%.
 | W64 |  | 0 |  |
 | X64 |  | 0 |  |
 | B11 |  | Existing Land & Property |  |
+| AB11 |  | 0 |  |
 | H7 |  | 0 |  |
 | E22 |  | 0 |  |
 | F22 |  | 0 |  |
@@ -2749,6 +2751,7 @@ Journal amounts include VAT at 20%.
 | W75 |  | 0 |  |
 | X75 |  | 0 |  |
 | B22 |  | Existing Plant & Machinery |  |
+| AB22 |  | 0 |  |
 | H13 |  | 0.1 |  |
 | E30 |  | 0 |  |
 | F30 |  | 0 |  |
@@ -2761,6 +2764,7 @@ Journal amounts include VAT at 20%.
 | W83 |  | 0 |  |
 | X83 |  | 0 |  |
 | B30 |  | Existing Fixtures & Fittings |  |
+| AB30 |  | 0 |  |
 | H24 |  | 0.2 |  |
 | E41 |  | 0 |  |
 | F41 |  | 0 |  |
@@ -2773,6 +2777,7 @@ Journal amounts include VAT at 20%.
 | W94 |  | 0 |  |
 | X94 |  | 0 |  |
 | B41 |  | Existing Computers |  |
+| AB41 |  | 0 |  |
 | H32 |  | 0.33 |  |
 | E55 |  | 0 |  |
 | F55 |  | 0 |  |
@@ -2785,6 +2790,7 @@ Journal amounts include VAT at 20%.
 | W108 |  | 0 |  |
 | X108 |  | 0 |  |
 | B55 |  | Existing Motor Vehicles |  |
+| AB55 |  | 0 |  |
 | H43 |  | 0.25 |  |
 
 ### Fixedassets.xlsx!FAreconciliation

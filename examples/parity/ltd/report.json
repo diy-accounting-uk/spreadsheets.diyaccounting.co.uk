@@ -3978,6 +3978,36 @@
       "value": "90"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB22",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB30",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB41",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB55",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Schedule!B11",
       "unit": "text",
       "value": "Existing Land & Property"
