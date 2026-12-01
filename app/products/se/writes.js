@@ -19,6 +19,7 @@ import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
 import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
+import { WAGES_MONTH_ROWS } from "./reads.js";
 import {
   ACCOUNTING_PERIOD_END_CELL,
   ACCOUNTING_PERIOD_START_CELL,
@@ -382,6 +383,13 @@ export function composeWrites(scenario, targetStartYear) {
       if (!payslipsWrites[sheetName]) payslipsWrites[sheetName] = {};
       const sheet = payslipsWrites[sheetName];
       const blockRow = monthlyPayrollBlockRow(MONTH_KEYS.indexOf(monthKey));
+      // Wagesinterface J takes the month's employer's pension, which the
+      // month tab has no column for; the wages line adds it.
+      const pensionEmployer = entries.reduce((total, entry) => total + (entry.pensionEmployer || 0), 0);
+      if (pensionEmployer) {
+        hubWrites.Wagesinterface ??= {};
+        hubWrites.Wagesinterface[`J${WAGES_MONTH_ROWS[MONTH_KEYS.indexOf(monthKey)]}`] = pensionEmployer;
+      }
       // Write wages paid date from first entry
       if (entries.length > 0) {
         const d = shiftDate(parseDate(entries[0].date));

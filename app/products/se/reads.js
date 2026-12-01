@@ -377,7 +377,7 @@ export function standardReads() {
 
   reads.Wagesinterface = reads.Wagesinterface || [];
   for (let i = 0; i < WAGES_MONTH_ROWS.length; i++) {
-    for (const col of ["C", "D", "E", "H"]) {
+    for (const col of ["C", "D", "E", "H", "J"]) {
       const cell = `${col}${WAGES_MONTH_ROWS[i]}`;
       if (!reads.Wagesinterface.includes(cell)) reads.Wagesinterface.push(cell);
     }
