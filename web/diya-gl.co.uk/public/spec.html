@@ -502,11 +502,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 49 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 50 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 36 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 37 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -529,6 +529,7 @@
             <tr><td><code>book-original-amount-translates</code></td><td>Every amount in another currency is its original amount times its exchange rate, to the penny.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-paye-paid-as-due</code></td><td>Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-posting-status-counted</code></td><td>Every entry is posted; a proposed or cancelled entry is left out of every total.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-stock-selling-price-without-count</code></td><td>A closing stock selling price comes with the closing count or value it tests.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-vat-threshold</code></td><td>Turnover for the year against the VAT registration threshold for that year.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-bank-account-has-workbook</code></td><td>Every bank entry is on an account the package keeps a workbook for.</td><td>check</td><td>Self Employed</td></tr>
             <tr><td><code>book-bank-code-analysed</code></td><td>Every bank entry is coded to a column its workbook analyses.</td><td>check</td><td>Self Employed</td></tr>

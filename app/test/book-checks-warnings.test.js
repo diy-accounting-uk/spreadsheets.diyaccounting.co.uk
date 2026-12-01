@@ -28,6 +28,7 @@ const WARNING_IDS = [
   "book-original-amount-translates",
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
+  "book-stock-selling-price-without-count",
   "book-ltd-vat-code-not-applied",
   "book-ltd-long-term-debtor-credit",
   "book-ltd-provision-debit-balance",

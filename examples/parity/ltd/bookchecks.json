@@ -4008,6 +4008,15 @@
     "offenders": []
   },
   {
+    "id": "book-stock-selling-price-without-count",
+    "tier": "warning",
+    "label": "A closing stock selling price has a closing count to test",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-vat-control-differs-from-filed",
     "tier": "warning",
     "label": "The VAT control account is tied to the filed returns once they cover every quarter from the book's first day.",
