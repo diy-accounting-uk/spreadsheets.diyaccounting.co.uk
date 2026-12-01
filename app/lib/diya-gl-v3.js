@@ -6,14 +6,13 @@
 // accounts it feeds, and each line's posting status uses the GL words.
 //
 // A book written by an older engine reads as diya-gl/2 or earlier and is
-// validated against v2 as it was saved. It then becomes v3 in memory, so
-// every edit, report and writer sees one format: its classes and concepts
-// come from the account classes table, and v2's draft and voided read as
-// proposed and cancelled. No figure changes, because neither field enters a
+// validated against v2 as it was saved. It then takes this migration on its
+// way to the current format (diya-gl-v4.js): its classes and concepts come
+// from the account classes table, and v2's draft and voided read as proposed
+// and cancelled. No figure changes, because neither field enters a
 // calculation.
 
 import { accountClassesOfBook } from "./account-classes.js";
-import { stampBook } from "./provenance.js";
 import { memberNominalValue } from "./share-nominal.js";
 
 export const FORMAT_VERSION_V3 = "diya-gl/3";
@@ -83,15 +82,4 @@ export function bookAsV3(book) {
   // on every member: state the £1 it was read as.
   if (book.members) marked.members = book.members.map((member) => ({ ...member, nominalValue: memberNominalValue(member, book) }));
   return withAccountClasses(marked);
-}
-
-/**
- * The book as every writer writes it: stamped with this build's provenance,
- * the diya-gl/3 marker among them, and each declared account stating its
- * class and concept.
- * @param {Object} book
- * @returns {Object}
- */
-export function stampV3(book) {
-  return withAccountClasses(stampBook(book));
 }

@@ -273,20 +273,32 @@ This repository does not accept contributions.
 
 Copyright (C) 2006-2026 DIY Accounting Limited.
 
-## Format version 3, journal entries and reversal
+## Format version 4, journal entries and reversal
 
-This package writes every book as `diya-gl/3`. A book saved by an earlier version reads as it
-always did, is checked against the schema of the version it was saved as, and then becomes v3:
-each account states its class (`diya-gl:accountClass`) and, for a company, the filed accounts
-concept it feeds (`diya-gl:summaryConcept`), and the posting status words `draft` and `voided`
-read as `proposed` and `cancelled`. No figure changes. An earlier version of this package refuses
-a book saved as v3.
+This package writes every book as `diya-gl/4`. A book saved by an earlier version reads as it
+always did, is checked against the schema of the version it was saved as, and then becomes v4.
+A book saved before v3 first takes v3's changes: each account states its class
+(`diya-gl:accountClass`) and, for a company, the filed accounts concept it feeds
+(`diya-gl:summaryConcept`), and the posting status words `draft` and `voided` read as `proposed`
+and `cancelled`. v4 adds one line field, `diya-gl:reverseOn`. No figure changes. An earlier
+version of this package refuses a book saved as v4.
 
-### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType })`
+### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType, reverseOn? })`
 
 Adds one journal entry: two or more journal lines under one document reference whose debits equal
 their credits to the penny. The reason is required and is written to each line's `detailComment`.
-`entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`.
+`entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`. An accrual
+or prepayment that is to reverse names the day in `reverseOn`, after the entry's date, and every
+line carries it as `diya-gl:reverseOn`.
+
+In a company's book an in-year journal line posts its own debit or credit to its own account, in
+the month of its date, and reaches the trial balance, the profit and loss account and the balance
+sheet. Prepayments and accrued income (1350) and accruals and deferred income (2350) take
+accruals and prepayments. `addJournalEntry` refuses a line on an account a register gives its
+figure: the fixed asset accounts, 5900 and 4006 (the asset schedule), stock 1100 (the stock
+count), the bank accounts, corporation tax 2300 (the computation) and share capital 3000 (the
+share register). Such an entry already in a book is listed apart in the trial balance, and the
+warning `book-journal-account-takes-journals` names it.
 
 ### `reverseEntry(book, lines, { entryNumber, reason })`
 
@@ -326,9 +338,9 @@ control account (2200) at the end of the latest filed period to the opening bala
 each filed return, less the payments to HMRC coded RV, within a penny per return. The second runs
 only when the filed returns cover every quarter from the book's first day.
 
-### Validation of a `diya-gl/3` book
+### Validation of a `diya-gl/3` or `diya-gl/4` book
 
-`validateBook` and `validateLines` hold a book marked `diya-gl/3` to two more rules: a Company
+`validateBook` and `validateLines` hold a book marked `diya-gl/3` or `diya-gl/4` to two more rules: a Company
 book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
 the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line

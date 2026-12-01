@@ -52,7 +52,7 @@ describe("the posting rules over books the engine writes", () => {
           const entries = new Map();
           for (const line of lines) {
             const key = line.sourceJournalID === "journal" ? `journal ${line.documentReference}` : `line ${line.entryNumber}`;
-            entries.set(key, [...(entries.get(key) ?? []), ...postingsOf(book, line)]);
+            entries.set(key, [...(entries.get(key) ?? []), ...postingsOf(book, line, lines)]);
           }
           for (const [entry, postings] of entries) {
             const { debit, credit } = sides(postings);

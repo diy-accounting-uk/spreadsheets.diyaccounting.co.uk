@@ -38,7 +38,7 @@ import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATE
 import { compareLines } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
-import { migrateToV3 } from "./diya-gl-v3.js";
+import { migrateToV4 } from "./diya-gl-v4.js";
 import { postedLines } from "./posting-status.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
@@ -265,13 +265,13 @@ export function loadDiyaGlData(dataDir, offset) {
  */
 export function parseDiyaGlData(bookToml, linesRaw, offset) {
   const { book, lines } = readDiyaGlFiles(bookToml, linesRaw, offset);
-  return migrateToV3(book, lines);
+  return migrateToV4(book, lines);
 }
 
 /**
  * The two files as they were saved, in the format they were written as, for
  * a caller that validates a book against its own schema version before it
- * becomes v3.
+ * becomes v4.
  * @param {string} bookToml - the contents of book.toml
  * @param {string} linesRaw - the contents of lines.jsonl
  * @param {string} [offset] - ISO 8601 duration offset like "+P3M", "-P1Y"

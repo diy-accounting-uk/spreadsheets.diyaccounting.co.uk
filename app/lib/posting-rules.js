@@ -28,13 +28,17 @@
 //   WagesInterface, whose G column is C - D - E - F);
 // - an opening journal line (documentReference "OB-") posts itself; a credit
 //   on a fixed asset account is that class's accumulated depreciation (D11
-//   to D15 read the depreciation half of OpenAccounts row 13).
+//   to D15 read the depreciation half of OpenAccounts row 13);
+// - an in-year journal line posts its own debit or credit to its own account,
+//   on the trial balance row that account already takes, in the month of its
+//   posting date.
 //
-// A journal line that is not an opening line reaches no calculator row, and
-// neither does a VAT-straddling line (its return sits outside the year) or a
-// bank line coded BC on the period's first day (the account's opening
-// balance, which the opening journal already carries). Those are listed
-// apart and not totalled. Any other line the table does not know throws.
+// An in-year journal line on an account a register owns (journal-accounts.js)
+// reaches no calculator row, and neither does a VAT-straddling line (its
+// return sits outside the year) or a bank line coded BC on the period's first
+// day (the account's opening balance, which the opening journal already
+// carries). Those are listed apart and not totalled. Any other line the table
+// does not know throws.
 
 import { BANK_ACCOUNT_FILES, isLtdBookOpeningBankLine, ltdBankPlacement } from "./ltd-layout.js";
 import {
@@ -43,13 +47,13 @@ import {
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
   CIS_DEDUCTION_FIELD,
-  isOpeningBalanceLine,
   isStraddlingLine,
   signedAmount,
 } from "./scenario-extractor.js";
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
+import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -155,6 +159,12 @@ export const POSTING_RULES = [
     debit: ["its own account (a debit on a fixed asset account is cost)"],
     credit: ["its own account (a credit on a fixed asset account is accumulated depreciation)"],
     source: "TrialBalance D6:D44; OpenAccounts",
+  },
+  {
+    kind: "in-year journal",
+    debit: ["its own account, when no register owns it"],
+    credit: ["its own account, when no register owns it"],
+    source: "TrialBalance, the row the account already takes, in the month of the posting date; calculators/ltd.js buildTrialBalance",
   },
 ];
 
@@ -269,16 +279,29 @@ function openingPostings(line) {
   return [side === "D" ? { account, debit: line.amount, credit: 0 } : { account, debit: 0, credit: line.amount }];
 }
 
+function journalPostings(line) {
+  const side = line.debitCreditCode;
+  if (side !== "D" && side !== "C") throw new Error(`${lineName(line)} is a journal line with neither D nor C`);
+  const account = String(line.accountMainID);
+  return [side === "D" ? { account, debit: line.amount, credit: 0 } : { account, debit: 0, credit: line.amount }];
+}
+
 /**
  * Why a line posts nothing to the trial balance, or undefined when it posts.
  * @param {Object} book
  * @param {Object} line
+ * @param {Array} lines - every line of the book, for a journal line's entry
  * @returns {string|undefined}
  */
-export function reasonApart(book, line) {
+export function reasonApart(book, line, lines) {
   if (!isPosted(line)) return `A ${line.postingStatus} line: only posted lines are totalled`;
   if (isStraddlingLine(line)) return "A VAT-straddling line: its return sits outside the year";
-  if (line.sourceJournalID === "journal" && !isOpeningBalanceLine(line)) return "An in-year journal line: no calculator row reads it";
+  const owned = journalEntryRegister(line, lines);
+  if (owned) {
+    return String(line.accountMainID) === owned.account
+      ? `An in-year journal line on account ${owned.account}: ${owned.register} gives that account its figure`
+      : `An in-year journal line whose entry posts to account ${owned.account}: ${owned.register} gives that account its figure`;
+  }
   if (isLtdBookOpeningBankLine(book, line)) return "The bank account's opening balance: the opening journal carries it";
   return undefined;
 }
@@ -288,11 +311,12 @@ export function reasonApart(book, line) {
  * reasonApart) posts nothing.
  * @param {Object} book - a Company book
  * @param {Object} line
+ * @param {Array} lines - every line of the book, for a journal line's entry
  * @returns {Array<{account: string, debit: number, credit: number}>}
  */
-export function postingsOf(book, line) {
+export function postingsOf(book, line, lines) {
   assertCompany(book);
-  if (reasonApart(book, line)) return [];
+  if (reasonApart(book, line, lines)) return [];
   switch (line.sourceJournalID) {
     case "sales":
       return salePostings(book, line);
@@ -303,7 +327,7 @@ export function postingsOf(book, line) {
     case "payroll":
       return payrollPostings(book, line);
     case "journal":
-      return openingPostings(line);
+      return isInYearJournalLine(line) ? journalPostings(line) : openingPostings(line);
     default:
       throw new Error(`${lineName(line)} is on journal "${line.sourceJournalID}", which the posting rules do not know`);
   }

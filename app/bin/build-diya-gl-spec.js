@@ -265,7 +265,9 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-cis-on-subcontractor-line": "Every CIS deduction sits on a sub-contractor purchase.",
   "book-journal-balances": "Every journal entry has debits equal to credits.",
   "book-journal-has-reason": "Every journal line gives a reason.",
-  "book-journal-reaches-no-report": "Every journal line after the opening balances reaches a report.",
+  "book-journal-account-takes-journals":
+    "Every in-year journal line posts to an account that takes journals, not one a register gives its figure.",
+  "book-journal-reverse-date": "Every journal entry marked to reverse names one reversal date, after the entry's own date.",
   "book-posting-status-counted": "Every entry is posted; a proposed or cancelled entry is left out of every total.",
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",

@@ -19,9 +19,12 @@ import { changeLinePostingDate, changeLineAccount, changeLineAmount, addSaleLine
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
-import { isStraddlingLine, signedAmount, isOpeningBalanceLine } from "./scenario-extractor.js";
+import { isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
+import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine } from "./journal-accounts.js";
+
+const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
 // ============================== shared helpers ==============================
 
@@ -547,15 +550,58 @@ function journalHasReasonWarning(ctx) {
   );
 }
 
-function journalReachesNoReportWarning(ctx) {
+// An in-year journal line on an account a register gives its figure (the
+// asset schedule, the stock count, a bank workbook, the tax computation, the
+// share register): its entry is left out of the trial balance.
+function journalAccountTakesJournalsWarning(ctx) {
   const offenders = journalLinesOf(ctx).filter(function (line) {
-    return !isOpeningBalanceLine(line);
+    return isInYearJournalLine(line) && REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] !== undefined;
   });
+  const registers = Array.from(
+    new Set(
+      offenders.map(function (line) {
+        return "account " + line.accountMainID + " (" + REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] + ")";
+      }),
+    ),
+  ).sort();
   return warningResult(
-    "book-journal-reaches-no-report",
-    "Every journal line after the opening balances reaches a report",
+    "book-journal-account-takes-journals",
+    "Every in-year journal line posts to an account that takes journals",
     offenders,
-    "The reports total sales, purchases, bank and payroll lines and the opening balances, but no in-year journal line, so these lines change no figure in the accounts.",
+    "A register gives " +
+      registers.join(", ") +
+      " its figure for the year, so a journal there would be counted twice; the whole journal entry is left out of the accounts.",
+  );
+}
+
+// The journal entries (the journal lines sharing a document reference) that
+// carry diya-gl:reverseOn, whose lines name different dates, or a date that
+// is not after the entry's own posting date.
+function journalReverseDateWarning(ctx) {
+  const entries = new Map();
+  for (const line of journalLinesOf(ctx)) {
+    const key = String(line.documentReference || "");
+    if (!entries.has(key)) entries.set(key, []);
+    entries.get(key).push(line);
+  }
+  let offenders = [];
+  for (const group of entries.values()) {
+    const dates = new Set(
+      group.map(function (line) {
+        return line[REVERSE_ON_FIELD] === undefined ? "" : isoDate(line[REVERSE_ON_FIELD]);
+      }),
+    );
+    if (dates.size === 1 && dates.has("")) continue;
+    const notAfter = group.some(function (line) {
+      return line[REVERSE_ON_FIELD] !== undefined && isoDate(line[REVERSE_ON_FIELD]) <= isoDate(line.postingDate);
+    });
+    if (dates.size > 1 || notAfter) offenders = offenders.concat(group);
+  }
+  return warningResult(
+    "book-journal-reverse-date",
+    "Every journal entry marked to reverse names one reversal date, after its own date",
+    offenders,
+    "A journal entry whose lines name different reversal dates, or a reversal date on or before the entry's own date, cannot be reversed as one entry on one day.",
   );
 }
 
@@ -670,7 +716,16 @@ function runWarnings(ctx, taxData, results) {
     payePaidAsDueWarning(ctx),
     currencyNotGbpWarning(ctx),
   ]
-    .concat(isCompanyBook(ctx) ? [journalBalancesWarning(ctx), journalHasReasonWarning(ctx), journalReachesNoReportWarning(ctx)] : [])
+    .concat(
+      isCompanyBook(ctx)
+        ? [
+            journalBalancesWarning(ctx),
+            journalHasReasonWarning(ctx),
+            journalAccountTakesJournalsWarning(ctx),
+            journalReverseDateWarning(ctx),
+          ]
+        : [],
+    )
     .filter(function (warning) {
       // A product whose sales carry no document leaves that shared warning out.
       return !(ctx.productRules.omittedSharedWarnings || []).includes(warning.id);
