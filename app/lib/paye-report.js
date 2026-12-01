@@ -23,14 +23,7 @@ const COMPANY_PRODUCT = "Company";
 // What a Full Payment Submission sends for each employee that a book either
 // has no place for, or holds in the employees register when every employee
 // states it. Year-to-date figures come from the year's payroll lines.
-const NOT_IN_A_BOOK = [
-  "National Insurance number",
-  "date of birth",
-  "address",
-  "gender",
-  "student loan deduction",
-  "pension contributions",
-];
+const NOT_IN_A_BOOK = ["National Insurance number", "date of birth", "address", "gender"];
 const IN_THE_REGISTER = [
   ["tax code", "taxCode"],
   ["NI category letter", "niCategory"],

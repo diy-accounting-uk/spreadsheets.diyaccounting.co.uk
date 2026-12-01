@@ -25,6 +25,34 @@ const PAYROLL_FIGURE_FIELDS = {
   employerNI: "diya-gl:employerNI",
 };
 
+// The pay-run fields a payroll line may carry beside its four figures: each
+// replaces the line's own when named, and null takes it off the line. The
+// schema holds each to its type, range and pattern.
+const PAY_RUN_FIELDS = [
+  "taxMonth",
+  "taxWeek",
+  "earningsPeriods",
+  "taxCode",
+  "taxCodeBasis",
+  "niCategory",
+  "studentLoan",
+  "postgraduateLoan",
+  "pensionEmployee",
+  "pensionEmployer",
+  "salarySacrifice",
+  "statutorySickPay",
+  "statutoryMaternityPay",
+  "statutoryPaternityPay",
+  "statutorySharedParentalPay",
+  "statutoryAdoptionPay",
+  "statutoryParentalBereavementPay",
+  "statutoryNeonatalCarePay",
+  "payrolledBenefits",
+  "class1ANI",
+  "otherDeductions",
+  "yearToDate",
+];
+
 function refuseInvalidBook(edit, book) {
   const { valid, errors } = validateBook(book);
   if (!valid) throw new Error(`${edit} would leave the book invalid: ${errors.join("; ")}`);
@@ -32,18 +60,21 @@ function refuseInvalidBook(edit, book) {
 
 /**
  * Change one payroll line's figures, identified by its entryNumber. Every
- * named figure replaces the line's own; the ones left out keep what the line
+ * named figure or pay-run field replaces the line's own, a pay-run field
+ * named as null comes off the line, and the ones left out keep what the line
  * already carries. Net pay is never taken from the caller -- it is gross less
- * income tax less employee NI, recomputed from whichever four figures the
- * line ends up with -- and the line's amount is its gross, which is how the
- * fixtures' own payroll lines read.
+ * income tax, employee NI and the further deductions
+ * (derivePayrollNetAndAmount), recomputed from whatever the line ends up
+ * with -- and the line's amount is its gross, which is how the fixtures' own
+ * payroll lines read.
  *
  * Naming an employeeID moves the line to that employee: the id has to name
  * one of book.employees, and the line's detailComment becomes their name,
  * because the Payslips sheets key a row by the name rather than the id.
  * @param {Object} book - parsed book.toml, for its employees register
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{entryNumber: string, grossPay?: number, incomeTax?: number, employeeNI?: number, employerNI?: number, employeeID?: string}} params
+ * @param {{entryNumber: string, grossPay?: number, incomeTax?: number, employeeNI?: number, employerNI?: number, employeeID?: string}} params -
+ *   and any of the pay-run fields (PAY_RUN_FIELDS), named without the diya-gl: prefix
  * @returns {Array} a new lines array with the named line's payroll figures changed
  */
 export function changePayrollLine(book, lines, params) {
@@ -63,6 +94,11 @@ export function changePayrollLine(book, lines, params) {
     }
     if (params[name] < 0) throw new Error(`changePayrollLine expects ${name} to be nil or above, got ${params[name]}`);
     changed[field] = params[name];
+  }
+  for (const name of PAY_RUN_FIELDS) {
+    if (params[name] === undefined) continue;
+    if (params[name] === null) delete changed[`diya-gl:${name}`];
+    else changed[`diya-gl:${name}`] = params[name];
   }
 
   if (employeeID !== undefined) {
