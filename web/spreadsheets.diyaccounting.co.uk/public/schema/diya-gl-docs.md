@@ -1106,6 +1106,8 @@ fields, v3 is v2.
 | `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
 | book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
 | `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
+| line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
+| line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1319,6 +1321,21 @@ the register keeps both filings, and the current filing of the period, which the
 checks read, is the latest. A revision that names no current filing of the same kind and period
 is refused. An accounts filing keeps the filed figures as `figures`: the lines of the regime filed,
 FRS 105 or FRS 102 Section 1A, by line name, as `accountsFacts` gives them.
+
+A Company book corrects accounts already filed in one of two ways (FRS 102 10.21, FRS 105 8.16):
+
+- **Revised accounts.** A correcting journal line dated in the filed period names that accounts
+  filing in `diya-gl:revisesFiling`, by its filed date and reference. The filing it names does not
+  lock it, so the period is open for revision; the correction reaches the figures the revised
+  accounts file. Recording the revision locks the period again, the corrections with it. A line
+  that names a filing the book does not hold, one already revised, or a filing whose period its
+  date falls outside, is refused. The warning `book-revision-left-open` names each accounts filing
+  that correcting lines name while no revision is recorded against it.
+- **A prior period adjustment.** A journal entry dated the book's first day, every line marked
+  `diya-gl:priorPeriodAdjustment` and posting to a balance sheet account (an earlier period's
+  profit through the profit and loss reserve, 3100). The engine adds it to the trial balance's
+  opening column, which holds the comparatives, so the comparatives and the closing balances are
+  restated and the year's profit is not. The earlier period's filing keeps its lock.
 
 Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
 return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the

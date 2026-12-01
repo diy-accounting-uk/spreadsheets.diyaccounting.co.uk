@@ -428,6 +428,20 @@
       "type": "string",
       "format": "date",
       "description": "diya-gl: extension — The day an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's postingDate."
+    },
+    "diya-gl:revisesFiling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filedDate"],
+      "properties": {
+        "filedDate": { "type": "string", "format": "date" },
+        "reference": { "type": "string" }
+      },
+      "description": "diya-gl: extension — On a correcting journal line dated in a filed accounts period: the accounts filing it corrects, by its filed date and reference. The filing it names does not lock the line, so the period is open for revised accounts until the revision is recorded."
+    },
+    "diya-gl:priorPeriodAdjustment": {
+      "type": "boolean",
+      "description": "diya-gl: extension — On a journal line dated the book's first day: the line corrects a material error in an earlier period's filed accounts, and restates the opening balances, which are the comparatives (FRS 102 10.21, FRS 105 8.16)."
     }
   }
 }

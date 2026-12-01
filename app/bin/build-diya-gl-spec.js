@@ -275,6 +275,8 @@ const CHECK_DESCRIPTIONS = {
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-employee-identity-for-rti":
     "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
+  "book-revision-left-open":
+    "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-long-term-debtors-unpublished": "Long-term debtors close at nil; the published balance sheet has no line for them.",
   "book-ltd-directors-loan-always-long-term":

@@ -1371,6 +1371,15 @@
     "offenders": []
   },
   {
+    "id": "book-revision-left-open",
+    "tier": "warning",
+    "label": "No filed accounts period is left open for revision",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-taxi-fare-miles",
     "tier": "warning",
     "label": "Every fare day carrying miles elsewhere carries its own",
