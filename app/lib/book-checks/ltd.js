@@ -19,7 +19,7 @@ import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { trialBalance } from "../book-queries.js";
-import { postsAsInYearJournal } from "../journal-accounts.js";
+import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -522,6 +522,49 @@ function shareCapitalNotPaidWarning(ctx) {
   };
 }
 
+// A holiday pay accrual is an in-year journal entry that debits wages (5101)
+// or directors' wages (5100) and credits accruals and deferred income
+// (2350). It measures the entitlement unused at the year end (FRS 105 23.5,
+// FRS 102 28.6) and reverses on the first day of the next year, so each of
+// its lines names that day in diya-gl:reverseOn.
+const HOLIDAY_PAY_ACCOUNTS = new Set(["5100", "5101"]);
+const ACCRUALS_ACCOUNT = "2350";
+
+function holidayAccrualReversesWarning(ctx) {
+  const entries = new Map();
+  for (const line of ctx.lines) {
+    if (!isInYearJournalLine(line) || line["diya-gl:reversesEntry"] !== undefined) continue;
+    const key = String(line.documentReference || "");
+    if (!entries.has(key)) entries.set(key, []);
+    entries.get(key).push(line);
+  }
+  let offenders = [];
+  for (const group of entries.values()) {
+    const accrues = group.some(function (line) {
+      return String(line.accountMainID) === ACCRUALS_ACCOUNT && line.debitCreditCode === "C";
+    });
+    const chargesWages = group.some(function (line) {
+      return HOLIDAY_PAY_ACCOUNTS.has(String(line.accountMainID)) && line.debitCreditCode === "D";
+    });
+    const unmarked = group.some(function (line) {
+      return line["diya-gl:reverseOn"] === undefined;
+    });
+    if (accrues && chargesWages && unmarked) offenders = offenders.concat(group);
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-holiday-accrual-reverses",
+    tier: "warning",
+    label: "Every holiday pay accrual is marked to reverse",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "A journal that accrues wages to 2350 at the year end and names no reversal day stays in accruals, so the next year's pay is charged twice: once by the accrual and again when it is paid."
+      : null,
+    offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
+  };
+}
+
 function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   const trialBalance = results && results.TrialBalance;
   if (!trialBalance || typeof trialBalance.EJ39 !== "number") {
@@ -638,6 +681,7 @@ export const LTD_WARNINGS = [
   longTermDebtorCreditWarning,
   provisionDebitBalanceWarning,
   shareCapitalNotPaidWarning,
+  holidayAccrualReversesWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,

@@ -75,9 +75,10 @@ describeCalc(
 
     it("posts the prepayment and the accrual to trial balance rows 21 and 27 and the published balance sheet", () => {
       expect(workbook.TrialBalance.EJ21).toBeCloseTo(900, 2);
-      expect(workbook.TrialBalance.EJ27).toBeCloseTo(-1500, 2);
+      // The accountancy fee accrual (1,500.00) and the holiday pay accrual (600.00).
+      expect(workbook.TrialBalance.EJ27).toBeCloseTo(-2100, 2);
       expect(workbook.PubBalSht.E14).toBeCloseTo(900, 2);
-      expect(workbook.PubBalSht.F32).toBeCloseTo(1500, 2);
+      expect(workbook.PubBalSht.F32).toBeCloseTo(2100, 2);
       expect(workbook.PubBalSht.F22).toBeCloseTo(workbook.PubBalSht.E13 + 900 - workbook.PubBalSht.E20, 2);
       expect(workbook.PubBalSht.F33).toBeCloseTo(workbook.PubBalSht.F39, 2);
       expect(Math.abs(workbook.TrialBalance.EJ91)).toBeLessThanOrEqual(0.01);

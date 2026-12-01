@@ -1161,6 +1161,13 @@ one; the warning `book-journal-account-takes-journals` names each such line. The
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
 dates, or a date on or before the entry's own.
 
+Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
+a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred
+income (2350), with `diya-gl:reverseOn` the first day of the next year. The figure is the
+additional pay expected for the unused entitlement, which the director states; the book holds no
+entitlement or day rate to work it out from. The warning `book-ltd-holiday-accrual-reverses`
+names such an entry that names no reversal day.
+
 A micro-entity's accounts show prepayments and accrued income after the current assets and
 accruals and deferred income after the creditors due after more than one year, each as a line
 of its own (FRS 105, Format 1 items D and J). A small company's accounts show prepayments
