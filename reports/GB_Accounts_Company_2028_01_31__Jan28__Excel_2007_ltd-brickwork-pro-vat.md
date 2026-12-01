@@ -1229,6 +1229,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 7,367.81 |
 | **Net Current Assets** | 36,716.89 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
 | **Total Assets less CL** | 47,516.89 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 0 |
@@ -1855,6 +1856,7 @@ Journal amounts include VAT at 20%.
 | E19 | Bank Overdraft | 0 | gl-cor:amount (pubBS.bankOverdraft) |
 | E20 | Current Liabilities | 7367.81 | gl-cor:amount (pubBS.creditors) |
 | F22 | **Net Current Assets** | 36716.89 | gl-cor:amount (pubBS.netCurrent) |
+| F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
 | F26 | **Total Assets less CL** | 47516.89 | gl-cor:amount (pubBS.totalAssetsLessCL) |
 | E29 | Directors Loan | 0 | accounts.liabilities.2500 (pubBS) |
 | E30 | Creditors due after more than one year | 0 | accounts.liabilities.2600 (pubBS) |

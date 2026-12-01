@@ -7,8 +7,8 @@
     "formatVersion": "diya-gl/4",
     "engineVersion": "1.2.107+4bf2619ad",
     "taxDataHash": "0e5b6dd83eb2",
-    "templateHash": "86dd73e69e45",
-    "templateScorecard": "104263 passed, 0 warnings, 0 failed",
+    "templateHash": "f342683e8a8e",
+    "templateScorecard": "102730 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
   "values": [
@@ -2571,6 +2571,11 @@
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F22",
       "unit": "money",
       "value": "156876.475"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F24",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F26",
@@ -18244,6 +18249,13 @@
       "unit": "money",
       "value": "49658.955",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E20"
+    },
+    {
+      "key": "section/published-balance-sheet/debtors-due-after-more-than-one-year",
+      "label": "Debtors due after more than one year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F24"
     },
     {
       "key": "section/published-balance-sheet/directors-loan",

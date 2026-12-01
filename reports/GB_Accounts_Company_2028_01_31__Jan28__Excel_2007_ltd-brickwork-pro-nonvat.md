@@ -1185,6 +1185,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 3,819.3 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 6,056 |
 | **Net Current Assets** | 18,144 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
 | **Total Assets less CL** | 28,944 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 0 |
@@ -1809,6 +1810,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | E19 | Bank Overdraft | 3819.3 | gl-cor:amount (pubBS.bankOverdraft) |
 | E20 | Current Liabilities | 6056 | gl-cor:amount (pubBS.creditors) |
 | F22 | **Net Current Assets** | 18144 | gl-cor:amount (pubBS.netCurrent) |
+| F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
 | F26 | **Total Assets less CL** | 28944 | gl-cor:amount (pubBS.totalAssetsLessCL) |
 | E29 | Directors Loan | 0 | accounts.liabilities.2500 (pubBS) |
 | E30 | Creditors due after more than one year | 0 | accounts.liabilities.2600 (pubBS) |
