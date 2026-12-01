@@ -844,7 +844,9 @@ export function payslipFiguresOf(line) {
   if (otherDeductions) figures.otherDeductions = otherDeductions;
   const paid = Object.entries(PAYSLIPS_STATUTORY_PAY_KINDS).filter(([field]) => line[field]);
   if (paid.length > 1) {
-    throw new Error(`Payroll line ${line.entryNumber} pays ${paid.map(([, kind]) => kind).join(" and ")}; a payslip row takes one statutory pay kind`);
+    throw new Error(
+      `Payroll line ${line.entryNumber} pays ${paid.map(([, kind]) => kind).join(" and ")}; a payslip row takes one statutory pay kind`,
+    );
   }
   if (paid.length === 1) {
     figures.statutoryPay = line[paid[0][0]];
