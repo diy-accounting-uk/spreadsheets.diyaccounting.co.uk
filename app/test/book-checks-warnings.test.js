@@ -30,6 +30,8 @@ const WARNING_IDS = [
   "book-paye-paid-as-due",
   "book-ltd-vat-code-not-applied",
   "book-ltd-long-term-debtor-credit",
+  "book-ltd-provision-debit-balance",
+  "book-ltd-share-capital-not-paid",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
