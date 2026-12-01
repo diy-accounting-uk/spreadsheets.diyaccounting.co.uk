@@ -1008,6 +1008,11 @@
                 }
               }
             },
+            "lossesBroughtForward": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Trading losses from earlier years not yet used (Business Details!D50, SA103F box 74 and SA103S box 31 read it). The year sets it off against this year's profit; what is left, with this year's loss, is the loss carried forward (box 80), which the roll forward writes as the next year's lossesBroughtForward."
+            },
             "costOfGoods": {
               "type": "number",
               "minimum": 0,
