@@ -489,7 +489,9 @@ function revisingFilingField(revisesFiling) {
  * the entry is made and its GL entry type. The reason is each line's
  * detailComment. An accrual or prepayment that is to reverse names the day
  * in reverseOn, after the entry's own date, and every line carries it as
- * diya-gl:reverseOn. A Company book's entry may not post to an account a
+ * diya-gl:reverseOn. A day inside the book's period writes the reversal
+ * with the entry, through reverseEntry dated that day; a day after it is
+ * written by the roll forward into the next year's lines. A Company book's entry may not post to an account a
  * register gives its figure (journal-accounts.js).
  *
  * Two kinds of correction of filed accounts (FRS 102 10.21, FRS 105 8.16):
@@ -594,7 +596,14 @@ export function addJournalEntry(book, lines, params) {
   const { valid, errors } = validateLines(entry, book);
   if (!valid) throw new Error(`addJournalEntry would add an invalid line: ${errors.join("; ")}`);
   for (const line of entry) refuseLockedAddition(book, line, "addJournalEntry");
-  return [...lines, ...entry];
+  const added = [...lines, ...entry];
+  const periodEnd = isoDay(book?.documentInfo?.periodCoveredEnd) ?? "";
+  if (reverseOn === undefined || !(reverseOn <= periodEnd)) return added;
+  return reverseEntry(book, added, {
+    entryNumber: entry[0].entryNumber,
+    reason: `Reversal of ${documentReference}: ${reason.trim()}`,
+    postingDate: reverseOn,
+  });
 }
 
 // A purchase the chart classes as an asset: the asset schedule reads the
@@ -689,6 +698,7 @@ export function reverseEntry(book, lines, params) {
     };
     if (postingDate !== undefined) mirror.postingDate = postingDate;
     delete mirror.lineNumber;
+    delete mirror["diya-gl:reverseOn"];
     refuseLockedAddition(book, mirror, "reverseEntry");
     return mirror;
   });

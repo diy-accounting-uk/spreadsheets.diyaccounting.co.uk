@@ -581,6 +581,8 @@ function journalAccountTakesJournalsWarning(ctx) {
 function journalReverseDateWarning(ctx) {
   const entries = new Map();
   for (const line of journalLinesOf(ctx)) {
+    // A reversal shares its entry's reference and is not itself marked.
+    if (line["diya-gl:reversesEntry"] !== undefined) continue;
     const key = String(line.documentReference || "");
     if (!entries.has(key)) entries.set(key, []);
     entries.get(key).push(line);
@@ -603,6 +605,28 @@ function journalReverseDateWarning(ctx) {
     "Every journal entry marked to reverse names one reversal date, after its own date",
     offenders,
     "A journal entry whose lines name different reversal dates, or a reversal date on or before the entry's own date, cannot be reversed as one entry on one day.",
+  );
+}
+
+// Each in-year journal line marked to reverse on a day inside the book's
+// period that no line of the book reverses: the reversal is written with the
+// entry, so a missing one means the entry was entered without it.
+function journalReversalWrittenWarning(ctx) {
+  const periodEnd = isoDate(ctx.book && ctx.book.documentInfo && ctx.book.documentInfo.periodCoveredEnd);
+  const reversed = new Set(
+    ctx.lines.map(function (line) {
+      return line["diya-gl:reversesEntry"];
+    }),
+  );
+  const offenders = journalLinesOf(ctx).filter(function (line) {
+    const reverseOn = isoDate(line[REVERSE_ON_FIELD]);
+    return isInYearJournalLine(line) && reverseOn !== "" && reverseOn <= periodEnd && !reversed.has(line.entryNumber);
+  });
+  return warningResult(
+    "book-journal-reversal-written",
+    "Every journal entry marked to reverse inside the year has its reversal",
+    offenders,
+    "These journal lines are marked to reverse on a day inside the book's period and no line reverses them, so the accrual or prepayment is counted in the months after the day it should have reversed.",
   );
 }
 
@@ -757,6 +781,7 @@ function runWarnings(ctx, taxData, results) {
             journalHasReasonWarning(ctx),
             journalAccountTakesJournalsWarning(ctx),
             journalReverseDateWarning(ctx),
+            journalReversalWrittenWarning(ctx),
           ]
         : [],
     )

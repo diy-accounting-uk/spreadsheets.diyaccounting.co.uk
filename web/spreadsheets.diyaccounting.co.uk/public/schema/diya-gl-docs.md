@@ -1161,6 +1161,17 @@ one; the warning `book-journal-account-takes-journals` names each such line. The
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
 dates, or a date on or before the entry's own.
 
+An entry marked with `diya-gl:reverseOn` reverses on that day with no second entry by hand. When
+the day falls inside the book's period, `addJournalEntry` writes the reversal with the entry:
+the mirror of each leg through `reverseEntry`, dated that day, naming its leg in
+`diya-gl:reversesEntry`. When it falls after the period end, the roll forward writes the
+reversal into the next year's lines, naming the prior year's entry, and carries the balances of
+1350 and 2350 in the opening journal and in `openingBalances` (`prepaymentsAccruedIncome`,
+`accrualsDeferredIncome`); the opening balance nets against the reversal, so the next year's
+invoice lands in full. The warning `book-journal-reversal-written` names each line marked to
+reverse inside the period that no line reverses, and the roll forward's own check ties the
+opening balances of 1350 and 2350 to the closing ones.
+
 A micro-entity's accounts show prepayments and accrued income after the current assets and
 accruals and deferred income after the creditors due after more than one year, each as a line
 of its own (FRS 105, Format 1 items D and J). A small company's accounts show prepayments
