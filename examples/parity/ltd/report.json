@@ -128,6 +128,11 @@
       "value": "15"
     },
     {
+      "key": "cell/Companysecretary.xlsx!RegisterofMembers!H1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Creditcardaccount.xlsx!Jan!A1",
       "unit": "money",
       "value": "1025"
@@ -2583,6 +2588,11 @@
       "value": "365866.475"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F27",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F31",
       "unit": "money",
       "value": "58000"
@@ -2606,6 +2616,11 @@
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F39",
       "unit": "money",
       "value": "307866.475"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F5",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F6",
@@ -3183,6 +3198,16 @@
       "value": "-4500"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D38",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D39",
       "unit": "money",
       "value": "-20000"
@@ -3311,6 +3336,16 @@
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ35",
       "unit": "money",
       "value": "-29519.25"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ38",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ39",
@@ -18216,6 +18251,13 @@
       "value": "100"
     },
     {
+      "key": "section/published-balance-sheet/called-up-share-capital-not-paid",
+      "label": "Called up share capital not paid",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F5"
+    },
+    {
       "key": "section/published-balance-sheet/cash-at-bank-and-in-hand",
       "label": "Cash at bank and in hand",
       "unit": "money",
@@ -18298,6 +18340,13 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E14"
+    },
+    {
+      "key": "section/published-balance-sheet/provisions-for-liabilities",
+      "label": "Provisions for liabilities",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F27"
     },
     {
       "key": "section/published-balance-sheet/shareholders-funds",
@@ -18483,6 +18532,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ90"
     },
     {
+      "key": "section/trial-balance/final-called-up-share-capital-not-paid",
+      "label": "Final: Called Up Share Capital Not Paid",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ36"
+    },
+    {
       "key": "section/trial-balance/final-cash-account",
       "label": "Final: Cash Account",
       "unit": "money",
@@ -18553,6 +18609,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ21"
     },
     {
+      "key": "section/trial-balance/final-provisions-for-liabilities",
+      "label": "Final: Provisions for Liabilities",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ38"
+    },
+    {
       "key": "section/trial-balance/final-trade-debtors",
       "label": "Final: Trade Debtors",
       "unit": "money",
@@ -18621,6 +18684,13 @@
       "unit": "money",
       "value": "5000",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D23"
+    },
+    {
+      "key": "section/trial-balance/opening-called-up-share-capital-not-paid",
+      "label": "Opening: Called Up Share Capital Not Paid",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D36"
     },
     {
       "key": "section/trial-balance/opening-cash-account",
@@ -18726,6 +18796,13 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D21"
+    },
+    {
+      "key": "section/trial-balance/opening-provisions-for-liabilities",
+      "label": "Opening: Provisions for Liabilities",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D38"
     },
     {
       "key": "section/trial-balance/opening-revenue-reserve-p-l-account",

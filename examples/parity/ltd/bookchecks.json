@@ -334,6 +334,24 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-provision-debit-balance",
+    "tier": "warning",
+    "label": "Provisions for liabilities (2700) close in credit or at nil",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-share-capital-not-paid",
+    "tier": "warning",
+    "label": "The amounts unpaid on members' shares are within the called up share capital",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-straddling-line-has-vat-period",
     "tier": "check",
     "label": "Every sale and purchase outside the period names the VAT period it belongs to",
