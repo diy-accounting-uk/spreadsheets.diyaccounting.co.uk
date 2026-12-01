@@ -42,7 +42,7 @@ import { resolve, dirname, basename } from "path";
 import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
 import { workbookSetFromDirectory } from "../lib/workbook-set.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
-import { stampV3 } from "../lib/diya-gl-v3.js";
+import { stampV4 } from "../lib/diya-gl-v4.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { extractTaxDataFromBook, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
@@ -236,7 +236,7 @@ export async function extractBookFromFile(filePath, { product } = {}) {
 // can only ever differ in how they got to (book, lines), never in how that
 // pair reaches disk -- which is what the byte-for-byte verification rests on.
 function writeDiyaGlData(outputDir, book, lines) {
-  const stamped = stampV3(book);
+  const stamped = stampV4(book);
   const bookErrors = validateBook(stamped);
   if (!bookErrors.valid) {
     console.error(`The exported book does not conform to the published v2 book schema:`);

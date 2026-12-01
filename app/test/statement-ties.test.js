@@ -64,8 +64,10 @@ describe("accountsFacts", () => {
     expect(Object.fromEntries(Object.entries(frs105).map(([line, fact]) => [line, fact.value]))).toEqual({
       fixedAssets: sheet.F6,
       currentAssets: sheet.E13,
+      prepaymentsAccruedIncome: 0,
       creditorsWithinOneYear: sheet.E20,
       creditorsAfterOneYear: sheet.F31,
+      accrualsDeferredIncome: 0,
       amountsOwedByDirectors: 0,
       calledUpShareCapital: sheet.F36,
       profitAndLossAccount: sheet.F39 - sheet.F36,

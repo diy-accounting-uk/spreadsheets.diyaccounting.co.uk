@@ -93,13 +93,15 @@ describe("diya-gl package", () => {
     }
   });
 
-  it("carries the published v2 and v3 schemas at the path app-resources.js expects", () => {
+  it("carries the published v2, v3 and v4 schemas at the path app-resources.js expects", () => {
     const schemaDir = resolve(DIYA_GL_DIR, "dist", "web", "spreadsheets.diyaccounting.co.uk", "public", "schema");
     for (const name of [
       "diya-gl-book-v2.schema.json",
       "diya-gl-lines-v2.schema.json",
       "diya-gl-book-v3.schema.json",
       "diya-gl-lines-v3.schema.json",
+      "diya-gl-book-v4.schema.json",
+      "diya-gl-lines-v4.schema.json",
     ]) {
       expect(existsSync(resolve(schemaDir, name)), name).toBe(true);
     }
@@ -186,6 +188,8 @@ describe("the packed diya-gl tarball", () => {
       "diya-gl-lines-v2.schema.json",
       "diya-gl-book-v3.schema.json",
       "diya-gl-lines-v3.schema.json",
+      "diya-gl-book-v4.schema.json",
+      "diya-gl-lines-v4.schema.json",
     ]) {
       expect(packedPaths, name).toContain(`dist/web/spreadsheets.diyaccounting.co.uk/public/schema/${name}`);
     }

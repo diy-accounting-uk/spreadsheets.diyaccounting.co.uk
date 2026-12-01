@@ -23,7 +23,7 @@ import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { periodFromYearEnd } from "./diya-gl-new-book.js";
 import { accountClasses } from "./account-classes.js";
-import { migrateToV3 } from "./diya-gl-v3.js";
+import { migrateToV4 } from "./diya-gl-v4.js";
 
 const OPENING_DOCUMENT_REFERENCE = "OB-001";
 const OPENING_BANK_REFERENCE = "BNK-BC-001";
@@ -558,7 +558,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
     delete rolled.openingBalances;
   }
 
-  return migrateToV3(withDayDates(rolled), rolledLines);
+  return migrateToV4(withDayDates(rolled), rolledLines);
 }
 
 // ── The roll's own check ───────────────────────────────────────────────────

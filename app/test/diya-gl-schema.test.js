@@ -26,6 +26,7 @@ import {
   generateStandaloneValidatorSource,
   STANDALONE_VALIDATOR_NAMES,
 } from "../lib/diya-gl-schema.js";
+import { schemaVersionOf } from "../lib/app-resources.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -95,12 +96,15 @@ describe("diya-gl schema, proved breakable", () => {
     }
   });
 
-  it("declares every field the example books carry", () => {
-    const schema = JSON.parse(readFileSync(join(SCHEMA_DIR, "diya-gl-lines-v2.schema.json"), "utf8"));
-    const declared = new Set(Object.keys(schema.properties));
-    const used = new Set();
-    for (const dir of bookDirs) for (const line of readLines(dir)) for (const key of Object.keys(line)) used.add(key);
-    expect([...used].filter((key) => !declared.has(key))).toEqual([]);
+  it("declares every field the example books carry, in the lines schema of each book's own version", () => {
+    const undeclared = new Set();
+    for (const dir of bookDirs) {
+      const version = schemaVersionOf(readBook(dir));
+      const schema = JSON.parse(readFileSync(join(SCHEMA_DIR, `diya-gl-lines-${version}.schema.json`), "utf8"));
+      const declared = new Set(Object.keys(schema.properties));
+      for (const line of readLines(dir)) for (const key of Object.keys(line)) if (!declared.has(key)) undeclared.add(key);
+    }
+    expect([...undeclared]).toEqual([]);
   });
 
   it("requires debitCreditCode on a journal line", () => {
@@ -167,12 +171,13 @@ describe("diya-gl schema, proved breakable", () => {
 // ajv.compile() reaches `new Function`, which the production CSP forbids.
 // This proves that path agrees with the runtime-compiled one it replaces:
 // same verdict, same errors, on a book and lines fixture that pass and on
-// one crafted to fail, for a v2 book and for a v3 book.
+// one crafted to fail, for a v2, a v3 and a v4 book.
 describe("diya-gl schema, the standalone-generated validators agree with the runtime-compiled ones", () => {
   const readSchema = (name) => JSON.parse(readFileSync(join(SCHEMA_DIR, name), "utf8"));
   const schemas = {
     v2: { book: readSchema("diya-gl-book-v2.schema.json"), lines: readSchema("diya-gl-lines-v2.schema.json") },
     v3: { book: readSchema("diya-gl-book-v3.schema.json"), lines: readSchema("diya-gl-lines-v3.schema.json") },
+    v4: { book: readSchema("diya-gl-book-v4.schema.json"), lines: readSchema("diya-gl-lines-v4.schema.json") },
   };
   const fullDir = join(EXAMPLES_DIR, "precision-code-ltd", "full");
   const v2Book = readBook(fullDir);
@@ -183,6 +188,8 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     "diya-gl:statementBalances": { [Object.keys(v2Book.accounts.bank)[0]]: [{ date: "2025-04-30", balance: 100 }] },
   };
   const v3Lines = v2Lines.map((line) => ({ ...line, entryType: "standard" }));
+  const v4Book = { ...v3Book, documentInfo: { ...v3Book.documentInfo, "diya-gl:formatVersion": "diya-gl/4" } };
+  const v4Lines = v3Lines.map((line) => (line.documentReference === "JNL-001" ? { ...line, "diya-gl:reverseOn": "2026-04-01" } : line));
 
   // generateStandaloneValidatorSource() emits a module with a bare
   // require("ajv-formats/dist/formats") for its format checks - the same
@@ -219,6 +226,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     return [
       [v2Book, v2Lines],
       [v3Book, v3Lines],
+      [v4Book, v4Lines],
     ].map(([book, lines]) => ({
       validBook: validateBook(book),
       validLines: validateLines(lines, book),
@@ -227,13 +235,13 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     }));
   }
 
-  it.each(["v2", "v3"])("the generator exports the %s validators", async (version) => {
+  it.each(["v2", "v3", "v4"])("the generator exports the %s validators", async (version) => {
     const generated = await loadGeneratedValidators();
     expect(typeof generated[version].book).toBe("function");
     expect(typeof generated[version].lines).toBe("function");
   });
 
-  it("validates a v2 and a v3 book and their lines identically through both paths", async () => {
+  it("validates a v2, a v3 and a v4 book and their lines identically through both paths", async () => {
     useSchemas(schemas);
     const runtime = verdicts();
 
@@ -244,7 +252,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     // (and any test file sharing this worker) validates with it.
     useSchemas(schemas);
 
-    for (const [index, version] of ["v2", "v3"].entries()) {
+    for (const [index, version] of ["v2", "v3", "v4"].entries()) {
       expect(runtime[index].validBook.errors, `the ${version} fixture book validates`).toEqual([]);
       expect(runtime[index].validLines.errors, `the ${version} fixture lines validate`).toEqual([]);
       expect(runtime[index].invalidBook.valid, `the crafted ${version} book fails`).toBe(false);
@@ -255,6 +263,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
 
   it("refuses schemas that leave a version out", () => {
     expect(() => useSchemas({ v2: schemas.v2 })).toThrow("v3 is missing");
+    expect(() => useSchemas({ v2: schemas.v2, v3: schemas.v3 })).toThrow("v4 is missing");
     expect(() => generateStandaloneValidatorSource({ v3: schemas.v3 })).toThrow("v2 is missing");
   });
 });
