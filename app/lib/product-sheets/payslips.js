@@ -10,6 +10,7 @@ import {
   PAYSLIPS_EMPLOYEE_BASE_ROWS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   PAYSLIPS_ENTRY_COLUMNS,
+  PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL,
   payeTaxMonthDates,
   payslipsMonthEntryRows,
   payslipsStartDate,
@@ -57,6 +58,9 @@ export function writePayslipsEmployee(scenario, { payrollStart, payrollOpened, s
   if (biz.address) emp.D6 = biz.address;
   if (biz.town) emp.D7 = biz.town;
   if (biz.postcode) emp.D9 = biz.postcode;
+  // Small Employers' Relief, which sets the share of statutory pay each month
+  // tab recovers (109% with it, 92% without).
+  if (scenario.small_employers_relief !== undefined) emp[PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL] = scenario.small_employers_relief ? "Y" : "N";
 
   for (let i = 0; i < Math.min(scenario.employees.length, 5); i++) {
     const e = scenario.employees[i];

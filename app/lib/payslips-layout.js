@@ -77,6 +77,19 @@ export const payslipsMonthEntryRows = (monthIndex) => [0, 1, 2, 3, 4].map((i) =>
 // F the name, M gross pay, N income tax, O employee NI, R net pay, S the
 // payslip's own reference (a blank spacer in the template that no formula
 // reads) and T employer NI, the entry cell the block's own total row sums.
+// The Employee sheet's Small Employers' Relief flag, "Y" or "N", which every
+// month tab's statutory pay recovery reads.
+export const PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL = "M11";
+
+// Statutory pay recovered from HMRC: 92% of each kind but SSP, or 109% (the
+// whole payment and 9% compensation) under Small Employers' Relief.
+export const STATUTORY_PAY_RECOVERY = { standard: 0.92, smallEmployersRelief: 1.09 };
+
+// The month tab's other per-employee columns the writers fill: P the student
+// and postgraduate loans, Q the other deductions, G the statutory pay kind
+// and H its amount.
+export const PAYSLIPS_DEDUCTION_COLUMNS = { studentLoan: "P", otherDeductions: "Q", statutoryPayKind: "G", statutoryPay: "H" };
+
 export const PAYSLIPS_ENTRY_COLUMNS = {
   taxCode: "D",
   name: "F",
