@@ -153,8 +153,8 @@ describe("every pinned cell is a calculator output, a writer input or a declared
   });
 
   it("emits every addressed formula cell", () => {
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2119);
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2119);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2125);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2125);
   });
 
   it("emits an addressed input cell exactly when the writer fills it", () => {
@@ -212,8 +212,8 @@ describe("the report's cells do not move", () => {
   const run = precisionCode();
   const reported = addressKeys(run.report);
 
-  it("holds 265 of the addressed cells", () => {
-    expect(FIXTURE.addressed.filter((key) => reported.has(key)).length).toBe(265);
+  it("holds 271 of the addressed cells", () => {
+    expect(FIXTURE.addressed.filter((key) => reported.has(key)).length).toBe(271);
   });
 
   it.each([
@@ -240,7 +240,7 @@ describe("LINK_ORDER.ltd names exactly the Ltd templates that carry external lin
 });
 
 describe("every link-addressed cell in the thirteen templates is pinned", () => {
-  it("lists 2,228 cells, no more and no fewer", async () => {
+  it("lists 2,234 cells, no more and no fewer", async () => {
     const addressed = await addressedKeys(await workbookZips(TEMPLATES));
     const pinned = new Set(FIXTURE.addressed);
     expect(
@@ -251,7 +251,7 @@ describe("every link-addressed cell in the thirteen templates is pinned", () => 
       FIXTURE.addressed.filter((key) => !addressed.has(key)),
       "pinned but no template addresses it",
     ).toEqual([]);
-    expect(FIXTURE.addressed.length).toBe(2228);
+    expect(FIXTURE.addressed.length).toBe(2234);
   }, 120000);
 });
 
@@ -356,7 +356,7 @@ describe("the saved package's caches equal the calculator", () => {
     });
     expect(disagreements).toEqual([]);
     expect(uncached, "an addressed formula cell no workbook caches").toEqual([]);
-    expect([keys, readings]).toEqual([2119, 2238]);
+    expect([keys, readings]).toEqual([2125, 2244]);
   }, 300000);
 
   it("caches an addressed input cell exactly where the writer filled it", async () => {

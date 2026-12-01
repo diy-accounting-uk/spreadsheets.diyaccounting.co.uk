@@ -275,6 +275,8 @@ const CHECK_DESCRIPTIONS = {
   "book-stock-selling-price-without-count": "A closing stock selling price comes with the closing count or value it tests.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
+  "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
+  "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":
     "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",
