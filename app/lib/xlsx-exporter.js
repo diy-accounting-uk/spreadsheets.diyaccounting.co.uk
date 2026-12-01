@@ -1663,11 +1663,18 @@ export async function extractPeriodStartMonth(set, product) {
  * The accounting period the exported postings cover, to the month: the start
  * month comes from the tab order and the year from the postings themselves.
  * Opening balances are brought forward from before the period, so they take no
- * part in it.
+ * part in it. A package with no postings yet, a book just rolled forward,
+ * takes the period its own sheet states, where one is given.
+ * @param {number} startMonthIndex
+ * @param {Array} lines
+ * @param {{start: string, end: string}|null} [statedPeriod] - the period the package's own sheet states
  */
-export function periodCovered(startMonthIndex, lines) {
+export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
   const postings = lines.filter((line) => line.sourceJournalID !== "journal");
-  if (postings.length === 0) throw new Error("No postings to take an accounting period from");
+  if (postings.length === 0) {
+    if (statedPeriod) return statedPeriod;
+    throw new Error("No postings to take an accounting period from");
+  }
 
   let startYear = Infinity;
   for (const line of postings) {
@@ -1700,7 +1707,7 @@ export async function extractLines(set, product, extractionMap) {
   }
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
-  const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines);
+  const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
     await extractPayrollTransactions(set, extractionMap),
@@ -2327,6 +2334,27 @@ async function seAccountingPeriodFromSheet(set) {
   return { start, end };
 }
 
+// The Company package's own accounting period: the year end the generator
+// writes on Admin!F21, and the day after the same date a year earlier.
+async function ltdAccountingPeriodFromSheet(set) {
+  const hubZip = await openWorkbook(set, "Financialaccounts.xlsx");
+  const admin = hubZip && (await openSheet(hubZip, "Admin"));
+  const serial = admin ? numberAt(admin.xml, "F21", admin.sharedStrings) : undefined;
+  if (serial === undefined) return null;
+  const end = excelSerialToDate(serial);
+  const [year, month, day] = end.split("-").map(Number);
+  const start = new Date(Date.UTC(year - 1, month - 1, day + 1)).toISOString().slice(0, 10);
+  return { start, end };
+}
+
+// The period a multi-file package's own sheet states, for a package with no
+// sales or purchases to take it from.
+async function statedAccountingPeriod(set, product) {
+  if (product === "se") return seAccountingPeriodFromSheet(set);
+  if (product === "ltd") return ltdAccountingPeriodFromSheet(set);
+  return null;
+}
+
 // The Taxi package's own accounting period. Its end is the box "Date your
 // books or accounts are made up to" (Business Details!N25, a formula on
 // Admin!B17, the 5 April the writer sets for the package's tax year); the
@@ -2784,7 +2812,8 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   const period =
     product === "taxi"
       ? await taxiAccountingPeriodFromSheet(set)
-      : (product === "se" && (await seAccountingPeriodFromSheet(set))) || periodCovered(await extractPeriodStartMonth(set, product), lines);
+      : (product === "se" && (await seAccountingPeriodFromSheet(set))) ||
+        periodCovered(await extractPeriodStartMonth(set, product), lines, await statedAccountingPeriod(set, product));
   const book = bookAsV4({
     documentInfo: {
       entriesType: "journal",
