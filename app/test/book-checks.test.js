@@ -40,6 +40,7 @@ const WARNING_IDS = [
   "book-original-amount-translates",
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
+  "book-revision-left-open",
 ];
 const ALL_IDS = CHECK_IDS.concat(WARNING_IDS);
 
@@ -68,10 +69,11 @@ describe("the three example books", () => {
       "book-original-amount-translates",
       "book-exchange-rate-has-source",
       "book-paye-paid-as-due",
+      "book-revision-left-open",
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 13, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 14, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -90,7 +92,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 13, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 14, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -105,7 +107,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 14, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 15, warn: 0, fail: 0 });
   });
 });
 
@@ -231,11 +233,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all fourteen rules", () => {
+  it("passes all fifteen rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 14, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 15, warn: 0, fail: 0 });
   });
 });
 

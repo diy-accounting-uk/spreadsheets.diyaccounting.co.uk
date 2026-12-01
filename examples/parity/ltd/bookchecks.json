@@ -116,6 +116,15 @@
     "offenders": []
   },
   {
+    "id": "book-journal-reversal-written",
+    "tier": "warning",
+    "label": "Every journal entry marked to reverse inside the year has its reversal",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-journal-reverse-date",
     "tier": "warning",
     "label": "Every journal entry marked to reverse names one reversal date, after its own date",
@@ -3957,6 +3966,15 @@
     "id": "book-posting-status-counted",
     "tier": "warning",
     "label": "Every entry is posted",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-revision-left-open",
+    "tier": "warning",
+    "label": "No filed accounts period is left open for revision",
     "result": "pass",
     "actual": 0,
     "consequence": null,

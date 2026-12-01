@@ -23,11 +23,13 @@ const WARNING_IDS = [
   "book-journal-has-reason",
   "book-journal-account-takes-journals",
   "book-journal-reverse-date",
+  "book-journal-reversal-written",
   "book-posting-status-counted",
   "book-currency-not-gbp",
   "book-original-amount-translates",
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
+  "book-revision-left-open",
   "book-ltd-vat-code-not-applied",
   "book-ltd-long-term-debtor-credit",
   "book-ltd-directors-loan-always-long-term",
@@ -188,6 +190,11 @@ describe("book-journal-account-takes-journals", () => {
   });
 });
 
+const reversalLegs = [
+  ["TXN-9005-R1", "5800", "C", { "diya-gl:reversesEntry": "TXN-9005" }],
+  ["TXN-9006-R1", "2100", "D", { "diya-gl:reversesEntry": "TXN-9006" }],
+];
+
 describe("book-journal-reverse-date", () => {
   const legs = (first, second) => [
     ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": first }],
@@ -196,6 +203,7 @@ describe("book-journal-reverse-date", () => {
   const withEntry = (first, second) => {
     const fixture = fresh();
     fixture.lines.push(...journalEntry("JNL-902", "2025-06-30", legs(first, second)));
+    fixture.lines.push(...journalEntry("JNL-902", "2025-07-01", reversalLegs));
     return fixture;
   };
 
@@ -222,6 +230,33 @@ describe("book-journal-reverse-date", () => {
     delete corrupted.lines.find((line) => line.entryNumber === "TXN-9006")["diya-gl:reverseOn"];
     const after = assertOnlyThisWarningMoves(withEntry("2025-07-01", "2025-07-01"), corrupted, "book-journal-reverse-date");
     expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+});
+
+describe("book-journal-reversal-written", () => {
+  const legs = (reverseOn) => [
+    ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": reverseOn }],
+    ["TXN-9006", "2100", "C", { "diya-gl:reverseOn": reverseOn }],
+  ];
+  const withEntry = (reverseOn, reversals) => {
+    const fixture = fresh();
+    fixture.lines.push(...journalEntry("JNL-903", "2025-06-30", legs(reverseOn)));
+    fixture.lines.push(...journalEntry("JNL-903", reverseOn, reversals));
+    return fixture;
+  };
+
+  it("warns on the legs of an entry marked to reverse inside the year that no line reverses", () => {
+    const after = assertOnlyThisWarningMoves(
+      withEntry("2025-07-01", reversalLegs),
+      withEntry("2025-07-01", []),
+      "book-journal-reversal-written",
+    );
+    expect(offendersOf(after, "book-journal-reversal-written")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+
+  it("passes an entry marked to reverse after the year end, which the roll forward reverses", () => {
+    const fixture = withEntry("2026-04-01", []);
+    expect(resultFor(run(fixture).results, "book-journal-reversal-written").result).toBe("pass");
   });
 });
 

@@ -59,7 +59,7 @@ import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
-import { postsAsInYearJournal } from "../journal-accounts.js";
+import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -150,6 +150,10 @@ const BALANCE_SHEET_JOURNAL_ROWS = {
   3100: 43,
   3300: 44,
 };
+
+// The last balance sheet row of the trial balance; the profit and loss rows
+// follow it.
+const LAST_BALANCE_SHEET_ROW = 44;
 
 /**
  * The trial balance row an in-year journal on a Company account posts to, or
@@ -503,7 +507,7 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
 function journalMonthsByRow(lines, tabs, entries) {
   const months = {};
   for (const line of lines || []) {
-    if (!postsAsInYearJournal(line, lines)) continue;
+    if (!postsAsInYearJournal(line, lines) || isPriorPeriodAdjustment(line)) continue;
     const row = journalTrialBalanceRow(line.accountMainID);
     if (row === undefined) {
       throw new Error(`Line ${line.entryNumber} is a journal on account ${line.accountMainID}, which no trial balance row takes`);
@@ -519,6 +523,30 @@ function journalMonthsByRow(lines, tabs, entries) {
     }
   }
   return months;
+}
+
+// Each prior period adjustment line's debit less credit, by the balance
+// sheet row its account takes. A prior period adjustment restates the
+// opening balances, which are the comparatives the accounts show (FRS 102
+// 10.21, FRS 105 8.16), so it lands in the opening column and reaches the
+// closing balances from there, with no movement in the year. An entry sink,
+// where given, is filled with the lines behind each figure.
+function priorPeriodAdjustmentsByRow(lines, entries) {
+  const rows = {};
+  for (const line of lines || []) {
+    if (!isPriorPeriodAdjustment(line) || !postsAsInYearJournal(line, lines)) continue;
+    const row = journalTrialBalanceRow(line.accountMainID);
+    if (row === undefined || row > LAST_BALANCE_SHEET_ROW) {
+      throw new Error(
+        `Line ${line.entryNumber} is a prior period adjustment on account ${line.accountMainID}, which no opening balance sheet row takes`,
+      );
+    }
+    const side = line.debitCreditCode;
+    if (side !== "D" && side !== "C") throw new Error(`Line ${line.entryNumber} is a journal line with neither D nor C`);
+    rows[row] = (rows[row] || 0) + (side === "D" ? line.amount : -line.amount);
+    if (entries && line.entryNumber !== undefined) (entries[row] ??= new Set()).add(line.entryNumber);
+  }
+  return rows;
 }
 
 // ── Bank workbooks ─────────────────────────────────────────────────────────
@@ -993,9 +1021,12 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
 
   const journalEntries = attribution ? {} : null;
   const journals = journalMonthsByRow(lines, tabs, journalEntries);
+  const priorPeriodAdjustmentEntries = attribution ? {} : null;
+  const priorPeriodAdjustments = priorPeriodAdjustmentsByRow(lines, priorPeriodAdjustmentEntries);
 
   const trialBalance = buildTrialBalance({
     journals,
+    priorPeriodAdjustments,
     openingBalance,
     salesMonthly,
     purchasesMonthly,
@@ -1061,6 +1092,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
       scheduleRowEntries,
       openingBalance,
       journalEntries,
+      priorPeriodAdjustmentEntries,
     });
   }
 
@@ -1703,6 +1735,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
 function buildTrialBalance(input) {
   const {
     journals,
+    priorPeriodAdjustments,
     openingBalance,
     salesMonthly,
     purchasesMonthly,
@@ -1760,6 +1793,7 @@ function buildTrialBalance(input) {
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
+  for (const [row, adjustment] of Object.entries(priorPeriodAdjustments)) tb[`D${row}`] = (tb[`D${row}`] || 0) + adjustment;
   tb.D91 = sum(
     Object.entries(tb)
       .filter(([key]) => /^D\d+$/.test(key))
@@ -2345,7 +2379,15 @@ function scheduleBlockEntries(rows, rowEntries) {
 // purchase agreement, an asset already owned) has none.
 function attributeLtdResults(attribution, context) {
   const { results, scenario, tabs, trialBalance, salesEntries, purchaseEntries, bankEntries } = context;
-  const { payrollEntries, isDirectorsLine, scheduleRows, scheduleRowEntries, openingBalance, journalEntries } = context;
+  const {
+    payrollEntries,
+    isDirectorsLine,
+    scheduleRows,
+    scheduleRowEntries,
+    openingBalance,
+    journalEntries,
+    priorPeriodAdjustmentEntries,
+  } = context;
   const a = attributionWriter(attribution);
   const none = () => new Set();
   const all = (months) => unionOf(...months);
@@ -2536,6 +2578,9 @@ function attributeLtdResults(attribution, context) {
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
   };
+  for (const [row, entries] of Object.entries(priorPeriodAdjustmentEntries)) {
+    openingRows[`D${row}`] = unionOf(openingRows[`D${row}`] ?? new Set(), entries);
+  }
   Object.assign(tb, openingRows);
   tb.D91 = unionOf(...Object.values(openingRows));
   const D = (row) => tb[`D${row}`] ?? none();
