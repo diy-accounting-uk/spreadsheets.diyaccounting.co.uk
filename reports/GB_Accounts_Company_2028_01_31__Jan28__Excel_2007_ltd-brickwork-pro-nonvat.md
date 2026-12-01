@@ -2019,6 +2019,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H4 |  | 0 |  |
 | I4 |  | 0 |  |
 | M4 |  | 0 |  |
+| N4 |  | 0 |  |
+| O4 |  | 0 |  |
+| P4 |  | 0 |  |
+| Q4 |  | 0 |  |
 | C5 |  | 1500 |  |
 | D5 |  | 90.5 |  |
 | E5 |  | 36.2 |  |
@@ -2027,6 +2031,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H5 |  | 0 |  |
 | I5 |  | 0 |  |
 | M5 |  | 0 |  |
+| N5 |  | 0 |  |
+| O5 |  | 0 |  |
+| P5 |  | 0 |  |
+| Q5 |  | 0 |  |
 | C6 |  | 1500 |  |
 | D6 |  | 90.5 |  |
 | E6 |  | 36.2 |  |
@@ -2035,6 +2043,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H6 |  | 0 |  |
 | I6 |  | 0 |  |
 | M6 |  | 0 |  |
+| N6 |  | 0 |  |
+| O6 |  | 0 |  |
+| P6 |  | 0 |  |
+| Q6 |  | 0 |  |
 | C7 |  | 1500 |  |
 | D7 |  | 90.5 |  |
 | E7 |  | 36.2 |  |
@@ -2043,6 +2055,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H7 |  | 0 |  |
 | I7 |  | 0 |  |
 | M7 |  | 0 |  |
+| N7 |  | 0 |  |
+| O7 |  | 0 |  |
+| P7 |  | 0 |  |
+| Q7 |  | 0 |  |
 | C8 |  | 1500 |  |
 | D8 |  | 90.5 |  |
 | E8 |  | 36.2 |  |
@@ -2051,6 +2067,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H8 |  | 0 |  |
 | I8 |  | 0 |  |
 | M8 |  | 0 |  |
+| N8 |  | 0 |  |
+| O8 |  | 0 |  |
+| P8 |  | 0 |  |
+| Q8 |  | 0 |  |
 | C9 |  | 1500 |  |
 | D9 |  | 90.5 |  |
 | E9 |  | 36.2 |  |
@@ -2059,6 +2079,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H9 |  | 0 |  |
 | I9 |  | 0 |  |
 | M9 |  | 0 |  |
+| N9 |  | 0 |  |
+| O9 |  | 0 |  |
+| P9 |  | 0 |  |
+| Q9 |  | 0 |  |
 | C10 |  | 1500 |  |
 | D10 |  | 90.5 |  |
 | E10 |  | 36.2 |  |
@@ -2067,6 +2091,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H10 |  | 0 |  |
 | I10 |  | 0 |  |
 | M10 |  | 0 |  |
+| N10 |  | 0 |  |
+| O10 |  | 0 |  |
+| P10 |  | 0 |  |
+| Q10 |  | 0 |  |
 | C11 |  | 1500 |  |
 | D11 |  | 90.5 |  |
 | E11 |  | 36.2 |  |
@@ -2075,6 +2103,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H11 |  | 0 |  |
 | I11 |  | 0 |  |
 | M11 |  | 0 |  |
+| N11 |  | 0 |  |
+| O11 |  | 0 |  |
+| P11 |  | 0 |  |
+| Q11 |  | 0 |  |
 | C12 |  | 1500 |  |
 | D12 |  | 90.5 |  |
 | E12 |  | 36.2 |  |
@@ -2083,6 +2115,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H12 |  | 0 |  |
 | I12 |  | 0 |  |
 | M12 |  | 0 |  |
+| N12 |  | 0 |  |
+| O12 |  | 0 |  |
+| P12 |  | 0 |  |
+| Q12 |  | 0 |  |
 | C13 |  | 1500 |  |
 | D13 |  | 90.5 |  |
 | E13 |  | 36.2 |  |
@@ -2091,6 +2127,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H13 |  | 0 |  |
 | I13 |  | 0 |  |
 | M13 |  | 0 |  |
+| N13 |  | 0 |  |
+| O13 |  | 0 |  |
+| P13 |  | 0 |  |
+| Q13 |  | 0 |  |
 | C14 |  | 1500 |  |
 | D14 |  | 90.5 |  |
 | E14 |  | 36.2 |  |
@@ -2099,6 +2139,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H14 |  | 0 |  |
 | I14 |  | 0 |  |
 | M14 |  | 0 |  |
+| N14 |  | 0 |  |
+| O14 |  | 0 |  |
+| P14 |  | 0 |  |
+| Q14 |  | 0 |  |
 | C15 |  | 1500 |  |
 | D15 |  | 90.5 |  |
 | E15 |  | 36.2 |  |
@@ -2107,6 +2151,10 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | H15 |  | 0 |  |
 | I15 |  | 0 |  |
 | M15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
 | C17 |  | 1048 |  |
 | D17 |  | 0 |  |
 | E17 |  | 0 |  |
@@ -2114,6 +2162,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G17 |  | 1048 |  |
 | H17 |  | 0 |  |
 | M17 |  | 0 |  |
+| N17 |  | 0 |  |
 | C18 |  | 1048 |  |
 | D18 |  | 0 |  |
 | E18 |  | 0 |  |
@@ -2121,6 +2170,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G18 |  | 1048 |  |
 | H18 |  | 0 |  |
 | M18 |  | 0 |  |
+| N18 |  | 0 |  |
 | C19 |  | 1048 |  |
 | D19 |  | 0 |  |
 | E19 |  | 0 |  |
@@ -2128,6 +2178,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G19 |  | 1048 |  |
 | H19 |  | 0 |  |
 | M19 |  | 0 |  |
+| N19 |  | 0 |  |
 | C20 |  | 1048 |  |
 | D20 |  | 0 |  |
 | E20 |  | 0 |  |
@@ -2135,6 +2186,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G20 |  | 1048 |  |
 | H20 |  | 0 |  |
 | M20 |  | 0 |  |
+| N20 |  | 0 |  |
 | C21 |  | 1048 |  |
 | D21 |  | 0 |  |
 | E21 |  | 0 |  |
@@ -2142,6 +2194,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G21 |  | 1048 |  |
 | H21 |  | 0 |  |
 | M21 |  | 0 |  |
+| N21 |  | 0 |  |
 | C22 |  | 1048 |  |
 | D22 |  | 0 |  |
 | E22 |  | 0 |  |
@@ -2149,6 +2202,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G22 |  | 1048 |  |
 | H22 |  | 0 |  |
 | M22 |  | 0 |  |
+| N22 |  | 0 |  |
 | C23 |  | 1048 |  |
 | D23 |  | 0 |  |
 | E23 |  | 0 |  |
@@ -2156,6 +2210,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G23 |  | 1048 |  |
 | H23 |  | 0 |  |
 | M23 |  | 0 |  |
+| N23 |  | 0 |  |
 | C24 |  | 1048 |  |
 | D24 |  | 0 |  |
 | E24 |  | 0 |  |
@@ -2163,6 +2218,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G24 |  | 1048 |  |
 | H24 |  | 0 |  |
 | M24 |  | 0 |  |
+| N24 |  | 0 |  |
 | C25 |  | 1048 |  |
 | D25 |  | 0 |  |
 | E25 |  | 0 |  |
@@ -2170,6 +2226,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G25 |  | 1048 |  |
 | H25 |  | 0 |  |
 | M25 |  | 0 |  |
+| N25 |  | 0 |  |
 | C26 |  | 1048 |  |
 | D26 |  | 0 |  |
 | E26 |  | 0 |  |
@@ -2177,6 +2234,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G26 |  | 1048 |  |
 | H26 |  | 0 |  |
 | M26 |  | 0 |  |
+| N26 |  | 0 |  |
 | C27 |  | 1048 |  |
 | D27 |  | 0 |  |
 | E27 |  | 0 |  |
@@ -2184,6 +2242,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G27 |  | 1048 |  |
 | H27 |  | 0 |  |
 | M27 |  | 0 |  |
+| N27 |  | 0 |  |
 | C28 |  | 1048 |  |
 | D28 |  | 0 |  |
 | E28 |  | 0 |  |
@@ -2191,6 +2250,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G28 |  | 1048 |  |
 | H28 |  | 0 |  |
 | M28 |  | 0 |  |
+| N28 |  | 0 |  |
 
 ### Sales.xlsx!Feb
 
