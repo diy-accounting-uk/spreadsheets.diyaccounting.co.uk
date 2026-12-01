@@ -22,6 +22,7 @@ import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
+import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine } from "./journal-accounts.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
@@ -702,6 +703,38 @@ function payePaidAsDueWarning(ctx) {
   };
 }
 
+// Each accounts filing open for revision: correcting journal lines name it in
+// diya-gl:revisesFiling and no revised accounts are recorded against it.
+function revisionLeftOpenWarning(ctx) {
+  const open = openRevisionsOf(ctx.book, ctx.lines);
+  const warn = open.length > 0;
+  return {
+    id: "book-revision-left-open",
+    tier: "warning",
+    label: "No filed accounts period is left open for revision",
+    result: warn ? "warn" : "pass",
+    actual: open.length,
+    consequence: warn
+      ? open
+          .map(function (o) {
+            return (
+              o.entryNumbers.length +
+              " correcting line" +
+              (o.entryNumbers.length === 1 ? "" : "s") +
+              " revise " +
+              describeFiling(o.filing) +
+              ", and no revised accounts are recorded."
+            );
+          })
+          .join(" ") +
+        " The book's figures for the period no longer match what was filed until the revised accounts are filed and recorded."
+      : null,
+    offenders: open.map(function (o) {
+      return { filing: describeFiling(o.filing), entryNumbers: o.entryNumbers };
+    }),
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -714,6 +747,7 @@ function runWarnings(ctx, taxData, results) {
     originalAmountTranslatesWarning(ctx),
     exchangeRateHasSourceWarning(ctx),
     payePaidAsDueWarning(ctx),
+    revisionLeftOpenWarning(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(

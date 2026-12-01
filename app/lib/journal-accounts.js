@@ -49,6 +49,17 @@ export function isInYearJournalLine(line) {
 }
 
 /**
+ * Whether a journal line is a prior period adjustment: an in-year journal
+ * line that corrects a material error in an earlier period's filed accounts
+ * by restating the opening balances this book's accounts compare against.
+ * @param {Object} line
+ * @returns {boolean}
+ */
+export function isPriorPeriodAdjustment(line) {
+  return isInYearJournalLine(line) && line["diya-gl:priorPeriodAdjustment"] === true;
+}
+
+/**
  * The register that owns the account of an in-year journal line, or of
  * another line of its entry, with that account; undefined when the line is
  * not an in-year journal line or every account of its entry takes journals.

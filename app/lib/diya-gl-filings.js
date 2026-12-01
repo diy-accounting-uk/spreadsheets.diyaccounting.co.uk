@@ -17,6 +17,14 @@
 // revised accounts, an amended return. A revision names the filing it
 // revises (its filed date and reference); the register keeps both, and the
 // lock and every reader of the current filings read the latest of a period.
+//
+// Revised accounts take their figures from the book. A correcting journal
+// line dated in a filed accounts period names that filing in
+// diya-gl:revisesFiling, and the filing it names does not lock it: the period
+// is open for revision while such lines name the current accounts filing.
+// Recording the revised accounts makes the revision the current filing, and
+// the revision locks every line of the period again, the corrections with
+// them.
 
 import { validateBook } from "./diya-gl-schema.js";
 
@@ -133,14 +141,72 @@ function accountsPeriodCovers(filing, line) {
 
 const COVERS = { vat: vatPeriodCovers, accounts: accountsPeriodCovers };
 
+// The filing a correcting journal line names in diya-gl:revisesFiling: an
+// accounts filing of the same filed date, and of the same reference when the
+// line gives one.
+function isNamedByCorrection(filing, line) {
+  const named = line?.["diya-gl:revisesFiling"];
+  if (!named || line.sourceJournalID !== "journal" || filing.kind !== "accounts") return false;
+  if (isoDay(named.filedDate) !== filing.filedDate) return false;
+  return named.reference === undefined || named.reference === filing.reference;
+}
+
 /**
- * The filing that locks a line, or undefined when no filing does.
+ * The filing that locks a line, or undefined when no filing does. An
+ * accounts filing a correcting journal line names in diya-gl:revisesFiling
+ * does not lock that line.
  * @param {Object} book
  * @param {Object} line
  * @returns {Object|undefined}
  */
 export function lockingFiling(book, line) {
-  return filingsOf(book).find((filing) => COVERS[filing.kind]?.(filing, line));
+  return filingsOf(book).find((filing) => COVERS[filing.kind]?.(filing, line) && !isNamedByCorrection(filing, line));
+}
+
+/**
+ * The current accounts filing a correcting journal line would revise, or the
+ * reason it cannot: the filing must be in the register, must be current (no
+ * revision recorded against it yet), and the line must be dated in its
+ * period.
+ * @param {Object} book
+ * @param {Object} line - a journal line carrying diya-gl:revisesFiling
+ * @returns {{filing?: Object, reason?: string}}
+ */
+export function revisedFilingOf(book, line) {
+  const named = line["diya-gl:revisesFiling"];
+  const reference = named?.reference ? `, reference ${named.reference}` : "";
+  const what = `the accounts filed ${isoDay(named?.filedDate)}${reference}`;
+  const namesIt = (filing) => isNamedByCorrection(filing, line);
+  const filing = filingsOf(book).find(namesIt);
+  if (!filing) {
+    return {
+      reason: filingHistoryOf(book).some(namesIt)
+        ? `${what} have been revised since; a further correction names the current filing`
+        : `the book holds no record of ${what}`,
+    };
+  }
+  if (!accountsPeriodCovers(filing, line)) {
+    return { reason: `${isoDay(line.postingDate)} is outside the period of ${describeFiling(filing)}` };
+  }
+  return { filing };
+}
+
+/**
+ * The accounts filings open for revision: each current accounts filing that
+ * a correcting journal line names, with the lines that name it. Recording
+ * the revised accounts closes it.
+ * @param {Object} book
+ * @param {Array} lines
+ * @returns {Array<{filing: Object, entryNumbers: Array<string>}>}
+ */
+export function openRevisionsOf(book, lines) {
+  return filingsOf(book)
+    .filter((filing) => filing.kind === "accounts")
+    .map((filing) => ({
+      filing,
+      entryNumbers: (lines || []).filter((line) => isNamedByCorrection(filing, line)).map((line) => line.entryNumber),
+    }))
+    .filter((open) => open.entryNumbers.length > 0);
 }
 
 /**

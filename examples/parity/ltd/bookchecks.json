@@ -3963,6 +3963,15 @@
     "offenders": []
   },
   {
+    "id": "book-revision-left-open",
+    "tier": "warning",
+    "label": "No filed accounts period is left open for revision",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-vat-control-differs-from-filed",
     "tier": "warning",
     "label": "The VAT control account is tied to the filed returns once they cover every quarter from the book's first day.",
