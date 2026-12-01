@@ -316,9 +316,9 @@
     ]
   },
   {
-    "id": "book-ltd-long-term-debtors-unpublished",
+    "id": "book-ltd-long-term-debtor-credit",
     "tier": "warning",
-    "label": "Long-term debtors close at £0.00",
+    "label": "Long-term debtors (1400) close in debit or at nil",
     "result": "pass",
     "actual": 0,
     "consequence": null,

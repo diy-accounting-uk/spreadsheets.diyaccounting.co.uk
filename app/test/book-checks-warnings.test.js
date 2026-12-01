@@ -29,7 +29,7 @@ const WARNING_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-ltd-vat-code-not-applied",
-  "book-ltd-long-term-debtors-unpublished",
+  "book-ltd-long-term-debtor-credit",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
@@ -279,26 +279,40 @@ describe("book-ltd-vat-code-not-applied", () => {
   });
 });
 
-describe("book-ltd-long-term-debtors-unpublished", () => {
-  it("warns with the closing figure when the bank lends out under LDR", () => {
+describe("book-ltd-long-term-debtor-credit", () => {
+  const ldr = (entryNumber, debitCreditCode, amount) => ({
+    entryNumber,
+    "sourceJournalID": "bank",
+    "postingDate": "2025-06-30",
+    "accountMainID": "1200",
+    debitCreditCode,
+    amount,
+    "documentReference": `BNK-${entryNumber}`,
+    "detailComment": "Loan to a connected company",
+    "diya-gl:bankCode": "LDR",
+    "diya-gl:bankAccountID": "1200",
+  });
+
+  it("passes a loan made under LDR, which the published balance sheet carries on its debtors after one year line", () => {
     const fixture = fresh();
-    fixture.lines.push({
-      "entryNumber": "TXN-9004",
-      "sourceJournalID": "bank",
-      "postingDate": "2025-06-30",
-      "accountMainID": "1200",
-      "debitCreditCode": "C",
-      "amount": 500,
-      "documentReference": "BNK-LDR-900",
-      "detailComment": "Loan to a connected company",
-      "diya-gl:bankCode": "LDR",
-      "diya-gl:bankAccountID": "1200",
-    });
-    const after = assertOnlyThisWarningWarns(fixture, "book-ltd-long-term-debtors-unpublished");
-    const result = resultFor(after.results, "book-ltd-long-term-debtors-unpublished");
-    expect(result.actual).toBe(500);
-    expect(result.actual).toBe(longTermDebtorsClosing(fixture.lines, "2025-04-01", {}));
-    expect(offendersOf(after, "book-ltd-long-term-debtors-unpublished")).toEqual(["TXN-9004"]);
+    fixture.lines.push(ldr("TXN-9004", "C", 500));
+    const { results, figures } = run(fixture);
+    expect(resultFor(results, "book-ltd-long-term-debtor-credit").result).toBe("pass");
+    expect(figures.PubBalSht.F24).toBe(500);
+    // The loan moves 500 from cash at bank into long-term debtors, so the total keeps its figure.
+    expect(figures.PubBalSht.F26).toBeCloseTo(run(fresh()).figures.PubBalSht.F26, 6);
+    expect(figures.PubBalSht.F33).toBeCloseTo(figures.PubBalSht.F39, 6);
+    expect(longTermDebtorsClosing(fixture.lines, "2025-04-01", {})).toBe(500);
+  });
+
+  it("warns with the closing figure when more comes back under LDR than was lent", () => {
+    const fixture = fresh();
+    fixture.lines.push(ldr("TXN-9004", "C", 500), ldr("TXN-9005", "D", 800));
+    const after = assertOnlyThisWarningWarns(fixture, "book-ltd-long-term-debtor-credit");
+    const result = resultFor(after.results, "book-ltd-long-term-debtor-credit");
+    expect(result.actual).toBe(-300);
+    expect(result.consequence).toContain("close at -£300.00, a credit");
+    expect(offendersOf(after, "book-ltd-long-term-debtor-credit")).toEqual(["TXN-9004", "TXN-9005"]);
   });
 });
 

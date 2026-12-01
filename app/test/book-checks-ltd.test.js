@@ -49,7 +49,7 @@ const COMPANY_WARNING_IDS = [
   "book-journal-account-takes-journals",
   "book-journal-reverse-date",
   "book-ltd-vat-code-not-applied",
-  "book-ltd-long-term-debtors-unpublished",
+  "book-ltd-long-term-debtor-credit",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-vat-filed-return-changed",

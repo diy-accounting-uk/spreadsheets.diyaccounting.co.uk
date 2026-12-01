@@ -41,6 +41,7 @@ const FRS_102_CONCEPTS = {
   stocks: concept("TotalInventories"),
   debtors: concept("Debtors"),
   tradeDebtors: concept("TradeDebtorsTradeReceivables"),
+  debtorsAfterOneYear: concept("Debtors", CREDITORS_AFTER.dimension, CREDITORS_AFTER.member),
   prepayments: concept("PrepaymentsAccruedIncome"),
   otherDebtors: concept("OtherDebtors"),
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
@@ -105,6 +106,9 @@ export function accountsFacts(results) {
   const profitAndLossAccount = shareholdersFunds - shareCapital;
   const prepayments = at(sheet, "E14");
   const accruals = at(sheet, "F32");
+  // Debtors due after more than one year stay inside current assets and
+  // debtors, shown apart (Schedule 1 Section B note (5)).
+  const debtorsAfterOneYear = at(sheet, "F24");
 
   const turnover = at(published, "F9");
   const costOfSales = at(published, "F16");
@@ -118,7 +122,7 @@ export function accountsFacts(results) {
     frs105: facts(
       {
         fixedAssets: at(sheet, "F6"),
-        currentAssets: at(sheet, "E13") + owedByDirectors,
+        currentAssets: at(sheet, "E13") + owedByDirectors + debtorsAfterOneYear,
         prepaymentsAccruedIncome: prepayments,
         creditorsWithinOneYear: at(sheet, "E20"),
         creditorsAfterOneYear,
@@ -136,8 +140,9 @@ export function accountsFacts(results) {
       {
         fixedAssets: at(sheet, "F6"),
         stocks: at(sheet, "E10"),
-        debtors: at(sheet, "E11") + owedByDirectors + prepayments,
+        debtors: at(sheet, "E11") + owedByDirectors + prepayments + debtorsAfterOneYear,
         tradeDebtors: at(sheet, "E11"),
+        debtorsAfterOneYear,
         prepayments,
         otherDebtors: 0,
         amountsOwedByDirectors: owedByDirectors,

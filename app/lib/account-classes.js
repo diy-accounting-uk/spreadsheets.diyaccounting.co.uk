@@ -88,6 +88,7 @@ const PPE = concept("PropertyPlantEquipment");
 const PPE_ADDITIONS = { concept: "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment", dimension: PPE_CLASS_DIMENSION };
 const STOCK = concept("TotalInventories");
 const DEBTORS = concept("Debtors");
+const DEBTORS_AFTER_ONE_YEAR = concept("Debtors", "AfterOneYear");
 const PREPAYMENTS_ACCRUED_INCOME = concept("PrepaymentsAccruedIncome");
 const ACCRUED_LIABILITIES = concept("AccruedLiabilities", "WithinOneYear");
 const CASH = concept("CashBankOnHand");
@@ -104,8 +105,6 @@ const ADMINISTRATIVE_EXPENSES = concept("AdministrativeExpenses");
 const INTEREST_RECEIVABLE = concept("OtherInterestReceivableSimilarIncomeFinanceIncome");
 const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
 
-const LONG_TERM_DEBTORS_UNPUBLISHED =
-  "The published balance sheet reads trial balance rows 6 to 35 and 39 to 44, so long-term debtors (row 37) reach no published line";
 const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
   "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
 const CAPITAL_RESERVES_IN_PROFIT_AND_LOSS =
@@ -131,7 +130,7 @@ const COMPANY_PLACEMENTS = {
   "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
   "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
   "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
-  "1400": { chartTable: "assets", frs102: null, frs105: null, note: LONG_TERM_DEBTORS_UNPUBLISHED },
+  "1400": { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
   "1200": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1210": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1220": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },

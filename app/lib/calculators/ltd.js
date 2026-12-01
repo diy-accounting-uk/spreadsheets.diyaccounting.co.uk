@@ -2030,7 +2030,10 @@ function buildPublishedBalanceSheet(tb, admin) {
   sheet.E13 = sheet.E10 + sheet.E11 + sheet.E12;
   sheet.E20 = sheet.E16 + sheet.E17 + sheet.E18 + sheet.E19;
   sheet.F22 = sheet.E13 + sheet.E14 - sheet.E20;
-  sheet.F26 = sheet.F6 + sheet.F22;
+  // Long-term debtors stand after net current assets (F24 = EJ37) and the
+  // total takes them in (F26 = SUM(F6:F25)).
+  sheet.F24 = tb.EJ37;
+  sheet.F26 = sheet.F6 + sheet.F22 + sheet.F24;
   sheet.F31 = sheet.E29 + sheet.E30;
   sheet.F33 = sheet.F26 - sheet.F31 - sheet.F32;
   sheet.F39 = sheet.F36 + revenueReserve + capitalReserve;
@@ -2745,7 +2748,8 @@ function attributeLtdResults(attribution, context) {
   a.set(BS, "E14", EJ(21));
   a.set(BS, "F32", EJ(27));
   a.set(BS, "F22", a.cells(BS, "E13", "E14", "E20"));
-  a.set(BS, "F26", a.cells(BS, "F6", "F22"));
+  a.set(BS, "F24", EJ(37));
+  a.set(BS, "F26", a.cells(BS, "F6", "F22", "F24"));
   a.set(BS, "F31", a.cells(BS, "E29", "E30"));
   a.set(BS, "F33", a.cells(BS, "F26", "F31", "F32"));
   a.set(BS, "F39", a.get(BS, "F36"), EJ(43), EJ(44));

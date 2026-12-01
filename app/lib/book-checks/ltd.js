@@ -19,6 +19,7 @@ import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { trialBalance } from "../book-queries.js";
+import { postsAsInYearJournal } from "../journal-accounts.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -417,27 +418,42 @@ function vatCodeNotAppliedWarning(ctx) {
   };
 }
 
-function longTermDebtorsUnpublishedWarning(ctx) {
-  const closing = longTermDebtorsClosing(ctx.lines, ctx.period.start, { long_term_debtors: openingBalanceOf(ctx.lines, "1400") });
-  const warn = Math.abs(closing) >= PENNY;
+// Long-term debtors close on the opening figure, the money lent and repaid
+// under LDR and the in-year journals on 1400. A debtor that closes in credit
+// is money owed by the company, which the published balance sheet would show
+// as an asset below nil (PubBalSht F24).
+function longTermDebtorCreditWarning(ctx) {
+  const journals = ctx.lines
+    .filter(function (line) {
+      return String(line.accountMainID) === "1400" && postsAsInYearJournal(line, ctx.lines);
+    })
+    .reduce(function (total, line) {
+      return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
+    }, 0);
+  const closing =
+    longTermDebtorsClosing(ctx.lines, ctx.period.start, { long_term_debtors: openingBalanceOf(ctx.lines, "1400") }) + journals;
+  const warn = closing <= -PENNY;
   const offenders = warn
     ? ctx.lines
         .filter(function (line) {
           return (
             (isOpeningBalanceLine(line) && String(line.accountMainID) === "1400") ||
-            (isBankLine(line) && line["diya-gl:bankCode"] === "LDR")
+            (isBankLine(line) && line["diya-gl:bankCode"] === "LDR") ||
+            (String(line.accountMainID) === "1400" && postsAsInYearJournal(line, ctx.lines))
           );
         })
         .sort(byEntryNumber)
     : [];
   return {
-    id: "book-ltd-long-term-debtors-unpublished",
+    id: "book-ltd-long-term-debtor-credit",
     tier: "warning",
-    label: "Long-term debtors close at " + formatMoney(closing),
+    label: "Long-term debtors (1400) close in debit or at nil",
     result: warn ? "warn" : "pass",
-    actual: closing,
+    actual: Math.round(closing * 100) / 100,
     consequence: warn
-      ? "The published balance sheet has no line for long-term debtors, so it leaves out " + formatMoney(closing) + " of assets."
+      ? "Long-term debtors close at " +
+        formatMoney(closing) +
+        ", a credit: more came back under LDR than was lent, so the published balance sheet shows debtors due after more than one year below nil."
       : null,
     offenders: offenders.map(offenderOf),
   };
@@ -556,7 +572,7 @@ export const LTD_WARNINGS = [
   dividendsWarning,
   cisAccountWarning,
   vatCodeNotAppliedWarning,
-  longTermDebtorsUnpublishedWarning,
+  longTermDebtorCreditWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
