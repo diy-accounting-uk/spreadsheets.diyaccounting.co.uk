@@ -2528,6 +2528,11 @@
       "value": "206535.43"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!E14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E16",
       "unit": "money",
       "value": "11182.25"
@@ -2576,6 +2581,11 @@
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F31",
       "unit": "money",
       "value": "58000"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F32",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F33",
@@ -3108,6 +3118,11 @@
       "value": "11160"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D22",
       "unit": "money",
       "value": "25000"
@@ -3126,6 +3141,11 @@
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D25",
       "unit": "money",
       "value": "500"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D27",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D28",
@@ -3213,6 +3233,11 @@
       "value": "7540"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ22",
       "unit": "money",
       "value": "181215.43"
@@ -3234,6 +3259,11 @@
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ26",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ27",
       "unit": "money",
       "value": "0"
     },
@@ -14261,6 +14291,14 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Statement ties: accruals and deferred income = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0.01"
+    },
+    {
       "key": "check/Statement ties: called up share capital = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
@@ -14306,6 +14344,14 @@
       "value": "pass",
       "expected": "208990",
       "actual": "208990",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: prepayments and accrued income = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "0.01"
     },
     {
@@ -18146,6 +18192,13 @@
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B29"
     },
     {
+      "key": "section/published-balance-sheet/accruals-and-deferred-income",
+      "label": "Accruals and deferred income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F32"
+    },
+    {
       "key": "section/published-balance-sheet/bank-overdraft",
       "label": "Bank Overdraft",
       "unit": "money",
@@ -18226,6 +18279,13 @@
       "unit": "money",
       "value": "58000",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F31"
+    },
+    {
+      "key": "section/published-balance-sheet/prepayments-and-accrued-income",
+      "label": "Prepayments and accrued income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!E14"
     },
     {
       "key": "section/published-balance-sheet/shareholders-funds",
@@ -18383,6 +18443,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ91"
     },
     {
+      "key": "section/trial-balance/final-accruals-deferred-income",
+      "label": "Final: Accruals & Deferred Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ27"
+    },
+    {
       "key": "section/trial-balance/final-bank-current-account",
       "label": "Final: Bank Current Account",
       "unit": "money",
@@ -18467,6 +18534,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ30"
     },
     {
+      "key": "section/trial-balance/final-prepayments-accrued-income",
+      "label": "Final: Prepayments & Accrued Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ21"
+    },
+    {
       "key": "section/trial-balance/final-trade-debtors",
       "label": "Final: Trade Debtors",
       "unit": "money",
@@ -18507,6 +18581,13 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D12"
+    },
+    {
+      "key": "section/trial-balance/opening-accruals-deferred-income",
+      "label": "Opening: Accruals & Deferred Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D27"
     },
     {
       "key": "section/trial-balance/opening-balances-audit-check",
@@ -18626,6 +18707,13 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D30"
+    },
+    {
+      "key": "section/trial-balance/opening-prepayments-accrued-income",
+      "label": "Opening: Prepayments & Accrued Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D21"
     },
     {
       "key": "section/trial-balance/opening-revenue-reserve-p-l-account",
