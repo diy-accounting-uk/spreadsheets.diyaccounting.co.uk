@@ -30,6 +30,7 @@ import {
   DISALLOWABLE_PERCENT_CELLS,
   EXISTING_ASSET_ROWS,
   GOODS_FOR_OWN_USE_CELL,
+  LOSSES_BROUGHT_FORWARD_CELL,
   HP_AGREEMENT_ROWS,
   MONTH_KEYS,
   NEW_CAR_ROWS,
@@ -316,6 +317,10 @@ export function composeWrites(scenario, targetStartYear) {
   if (ownUse !== undefined) {
     hubWrites["Business Details"] = hubWrites["Business Details"] || {};
     hubWrites["Business Details"][GOODS_FOR_OWN_USE_CELL] = ownUse;
+  }
+  if (scenario.losses_brought_forward !== undefined) {
+    hubWrites["Business Details"] = hubWrites["Business Details"] || {};
+    hubWrites["Business Details"][LOSSES_BROUGHT_FORWARD_CELL] = scenario.losses_brought_forward;
   }
   for (const [figures, cells] of [
     [scenario.annual_allowances, ANNUAL_ALLOWANCE_CELLS],

@@ -303,12 +303,16 @@ Runs any line edit and stamps each line it adds or changes with `enteredDate` (t
 `enteredBy` (the author). The books page passes the signed-in account, or "books page"; the MCP
 `edit_lines` tool takes an optional `author`.
 
-### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures? })`
+### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures?, revises? })`
 
 Records a filing in the book's register, `diya-gl:filings`, and returns the new book. `kind` is
-`vat`, `accounts` or `ct600`; a VAT filing's `figures` are `box1` to `box9`. It refuses a second
-filing of the same kind whose period overlaps one already recorded. The MCP `edit_lines` tool takes
-it as a book edit.
+`vat`, `accounts` or `ct600`; a VAT filing's `figures` are `box1` to `box9`, and an accounts
+filing's are the lines of the regime filed, which `accountsFilingFigures(accountsFacts(results),
+"frs105" | "frs102")` gives. It refuses a second filing of the same kind whose period overlaps one
+already recorded, except revised accounts or an amended Company Tax Return for the same period
+whose `revises` (`{ filedDate, reference? }`) names the current filing it revises. `filingsOf`
+answers each period's current filing, and `filingHistoryOf` every filing recorded. The MCP
+`edit_lines` tool takes it as a book edit.
 
 A filing locks the lines it was made from. A VAT filing locks the sales and purchases lines its
 return reads; an accounts filing locks every line dated in its period. Every edit refuses to change

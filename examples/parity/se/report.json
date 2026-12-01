@@ -178,6 +178,16 @@
       "value": "Precision Code Trading"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!Business Details!D50",
+      "unit": "text",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!Business Details!D55",
+      "unit": "text",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!Business Details!D59",
       "unit": "text",
       "value": "2400"
@@ -206,6 +216,11 @@
       "key": "cell/Financialaccounts.xlsx!Business Details!O50",
       "unit": "text",
       "value": "640"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!Business Details!O55",
+      "unit": "text",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!Business Details!O59",
@@ -13788,6 +13803,27 @@
       "unit": "text",
       "value": "Precision Code Trading",
       "source": "cell/Financialaccounts.xlsx!Business Details!C5"
+    },
+    {
+      "key": "section/business-details/loss-carried-forward-to-future-years-box-80",
+      "label": "Loss carried forward to future years (box 80)",
+      "unit": "text",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!Business Details!O55"
+    },
+    {
+      "key": "section/business-details/loss-used-this-year",
+      "label": "Loss used this year",
+      "unit": "text",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!Business Details!D55"
+    },
+    {
+      "key": "section/business-details/losses-brought-forward-from-earlier-years-feeds-box-74",
+      "label": "Losses brought forward from earlier years (feeds box 74)",
+      "unit": "text",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!Business Details!D50"
     },
     {
       "key": "section/business-details/overlap-profit-brought-forward-feeds-box-69",

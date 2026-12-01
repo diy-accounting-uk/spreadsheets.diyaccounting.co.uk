@@ -17,7 +17,16 @@ import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { vatReturnFromResults } from "../lib/derivations/vat-return.js";
-import { recordFiling, lockingFiling, firstOpenDayFor, filingsOf } from "../lib/diya-gl-filings.js";
+import {
+  recordFiling,
+  lockingFiling,
+  firstOpenDayFor,
+  filingsOf,
+  filingHistoryOf,
+  describeFiling,
+  accountsFilingFigures,
+} from "../lib/diya-gl-filings.js";
+import { accountsFacts } from "../lib/accounts-facts.js";
 import {
   addBankLine,
   addSaleLine,
@@ -172,6 +181,139 @@ describe("the lock a filing puts on its lines", () => {
   it("locks nothing in a book with no filings", () => {
     const { book: plain, lines: plainLines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
     expect(changeLineAmount(plain, plainLines, { entryNumber: locked.entryNumber, newAmount: 1 })).toHaveLength(plainLines.length);
+  });
+});
+
+// Revised accounts and an amended Company Tax Return: a second filing for the
+// same period that names, in revises, the filing it revises.
+describe("a filing that revises an earlier one", () => {
+  const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
+  const year = { periodStart: "2025-04-01", periodEnd: "2026-03-31" };
+  const original = recordFiling(book, lines, { kind: "accounts", ...year, filedDate: "2026-09-01", reference: "CH-0001" });
+  const revised = recordFiling(original, lines, {
+    kind: "accounts",
+    ...year,
+    filedDate: "2026-11-15",
+    reference: "CH-0002",
+    revises: { filedDate: "2026-09-01", reference: "CH-0001" },
+  });
+
+  it("records revised accounts against the original, keeping both in the register", () => {
+    expect(filingHistoryOf(revised).map((filing) => filing.reference)).toEqual(["CH-0001", "CH-0002"]);
+    expect(filingsOf(revised)).toHaveLength(1);
+    expect(filingsOf(revised)[0]).toMatchObject({ reference: "CH-0002", revises: { filedDate: "2026-09-01", reference: "CH-0001" } });
+    expect(validateBook(revised).errors).toEqual([]);
+    const reread = parseDiyaGlData(canonicalBookToml(revised), canonicalLinesJsonl(lines, revised)).book;
+    expect(filingHistoryOf(reread)).toEqual(filingHistoryOf(revised));
+  });
+
+  it("names the revision in its description", () => {
+    expect(describeFiling(filingsOf(revised)[0])).toBe(
+      "the revised accounts for 2025-04-01 to 2026-03-31 filed 2026-11-15, reference CH-0002, revising the one filed 2026-09-01, reference CH-0001",
+    );
+  });
+
+  it("moves the lock to the revision", () => {
+    const sale = firstSale(lines, "2025-04-01", "2026-03-31");
+    expect(lockingFiling(original, sale)).toMatchObject({ reference: "CH-0001" });
+    expect(lockingFiling(revised, sale)).toMatchObject({ reference: "CH-0002" });
+    expect(() => changeLineAmount(revised, lines, { entryNumber: sale.entryNumber, newAmount: 1 })).toThrow(
+      /locked by the revised accounts .* reference CH-0002/,
+    );
+  });
+
+  it("revises a revision, so the latest filing is the current one", () => {
+    const again = recordFiling(revised, lines, {
+      kind: "accounts",
+      ...year,
+      filedDate: "2026-12-01",
+      revises: { filedDate: "2026-11-15" },
+    });
+    expect(filingsOf(again).map((filing) => filing.filedDate)).toEqual(["2026-12-01"]);
+    expect(filingHistoryOf(again)).toHaveLength(3);
+  });
+
+  it("records an amended Company Tax Return the same way", () => {
+    const returned = recordFiling(book, lines, { kind: "ct600", ...year, filedDate: "2026-12-20" });
+    const amended = recordFiling(returned, lines, {
+      kind: "ct600",
+      ...year,
+      filedDate: "2027-01-10",
+      revises: { filedDate: "2026-12-20" },
+    });
+    expect(filingsOf(amended)).toEqual([expect.objectContaining({ kind: "ct600", filedDate: "2027-01-10" })]);
+  });
+
+  it("refuses a revision that names no earlier filing, and a second filing that names none", () => {
+    expect(() =>
+      recordFiling(original, lines, { kind: "accounts", ...year, filedDate: "2026-11-15", revises: { filedDate: "2026-09-02" } }),
+    ).toThrow(/refuses a revision of the accounts for 2025-04-01 to 2026-03-31 filed 2026-09-02: the book holds no such current filing/);
+    expect(() =>
+      recordFiling(original, lines, {
+        kind: "accounts",
+        ...year,
+        filedDate: "2026-11-15",
+        revises: { filedDate: "2026-09-01", reference: "CH-9" },
+      }),
+    ).toThrow(/no such current filing/);
+    expect(() =>
+      recordFiling(revised, lines, { kind: "accounts", ...year, filedDate: "2026-12-01", revises: { filedDate: "2026-09-01" } }),
+    ).toThrow(/no such current filing/);
+    expect(() => recordFiling(original, lines, { kind: "accounts", ...year, filedDate: "2026-11-15" })).toThrow(
+      /overlaps the accounts .* filed 2026-09-01, reference CH-0001; a revision names the filing it revises in revises/,
+    );
+  });
+
+  it("refuses a revision of a VAT return, one for another period, and one dated before the filing it revises", () => {
+    const { book: vat } = filedBook(1);
+    expect(() =>
+      recordFiling(vat, lines, {
+        kind: "vat",
+        periodStart: "2025-04-01",
+        periodEnd: "2025-06-30",
+        filedDate: "2026-03-01",
+        revises: { filedDate: "2026-02-01" },
+      }),
+    ).toThrow(/revision of accounts or Company Tax Return only, not of a VAT return/);
+    expect(() =>
+      recordFiling(original, lines, {
+        kind: "accounts",
+        periodStart: "2025-04-01",
+        periodEnd: "2026-03-30",
+        filedDate: "2026-11-15",
+        revises: { filedDate: "2026-09-01" },
+      }),
+    ).toThrow(/no such current filing/);
+    expect(() =>
+      recordFiling(original, lines, { kind: "accounts", ...year, filedDate: "2026-08-31", revises: { filedDate: "2026-09-01" } }),
+    ).toThrow(/refuses a revision dated 2026-08-31, before the accounts/);
+  });
+});
+
+// An accounts filing keeps what was filed: one regime's lines of
+// accountsFacts, by line name, as a VAT filing keeps its boxes.
+describe("the filed figures of an accounts filing", () => {
+  const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
+  const { results } = calculated(book, lines);
+  const facts = accountsFacts(results);
+
+  it.each(["frs105", "frs102"])("keeps the %s lines as the filing's figures and reads them back", (regime) => {
+    const figures = accountsFilingFigures(facts, regime);
+    expect(Object.keys(figures)).toEqual(Object.keys(facts[regime]));
+    expect(figures.turnover).toBe(facts[regime].turnover.value);
+    const filed = recordFiling(book, lines, {
+      kind: "accounts",
+      periodStart: "2025-04-01",
+      periodEnd: "2026-03-31",
+      filedDate: "2026-09-01",
+      figures,
+    });
+    const reread = parseDiyaGlData(canonicalBookToml(filed), canonicalLinesJsonl(lines, filed)).book;
+    for (const [line, value] of Object.entries(figures)) expect(filingsOf(reread)[0].figures[line]).toBeCloseTo(value, 2);
+  });
+
+  it("refuses a regime accountsFacts does not give", () => {
+    expect(() => accountsFilingFigures(facts, "ifrs")).toThrow(/expects regime frs105 or frs102, got "ifrs"/);
   });
 });
 

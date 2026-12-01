@@ -558,8 +558,11 @@ export function diyaGlToScenario(book, allLines, product) {
   // them the calculator adds back only the wholly disallowable pair and
   // charges tax on a larger profit than the package's own sheet does.
   if (book.tax?.selfEmployment) {
-    const { allowances, adjustments, basisPeriod, ...disallowable } = book.tax.selfEmployment;
+    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = book.tax.selfEmployment;
     if (Object.keys(disallowable).length > 0) scenario.disallowable = disallowable;
+    // Losses from earlier years, a stated figure the writer puts on
+    // Business Details!D50.
+    if (lossesBroughtForward !== undefined) scenario.losses_brought_forward = lossesBroughtForward;
     // The basis period record (SA103F boxes 68, 69 and 73.3): copied
     // verbatim, since every figure in it is a stated amount the writer puts
     // straight onto its Business Details cell.
