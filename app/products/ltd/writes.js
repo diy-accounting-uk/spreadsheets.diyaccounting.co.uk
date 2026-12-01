@@ -56,6 +56,7 @@ import {
   STRADDLING_COLUMNS,
   VAT_RATE_CELL,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
+  STOCK_SELLING_PRICE_CELL,
 } from "./layout.js";
 
 export function getMonthTabNames(yearEndMonth) {
@@ -496,6 +497,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     if (!hubWrites.Stock) hubWrites.Stock = {};
     if (scenario.stock.materials_percent !== undefined) hubWrites.Stock[STOCK_MATERIALS_PERCENT_CELL] = scenario.stock.materials_percent;
     hubWrites.Stock[STOCK_FINAL_COUNT_CELL] = scenario.stock.closing;
+    if (scenario.stock.closing_selling_price !== undefined)
+      hubWrites.Stock[STOCK_SELLING_PRICE_CELL] = scenario.stock.closing_selling_price;
   }
 
   // Payslips.xlsx employee details (same layout as SE: 5 blocks at 26-row intervals)

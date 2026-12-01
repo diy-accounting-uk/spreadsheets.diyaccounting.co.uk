@@ -107,6 +107,11 @@ export const STOCK_FINAL_CALCULATED_CELL = "D30";
 
 export const STOCK_FINAL_COUNT_CELL = "AB30";
 
+// The estimated selling price less costs to complete and sell of the stock
+// counted (AB32), and the write-down to it when it is below the count (Z32).
+export const STOCK_SELLING_PRICE_CELL = "AB32";
+export const STOCK_WRITE_DOWN_CELL = "Z32";
+
 export const STOCK_FINAL_ADJUSTMENT_CELL = "Z30";
 
 // The share of a product's net sales value that is direct materials. The

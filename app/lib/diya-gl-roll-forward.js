@@ -530,6 +530,8 @@ export function rollForward(book, lines, rateData, deps = {}) {
     const stock = { ...book.stock, openingValue: roundPence(closingStock ?? book.stock.closingValue ?? 0) };
     stock.closingValue = stock.openingValue;
     if (book.stock.closingCount !== undefined) stock.openingCount = book.stock.closingCount;
+    // The price tested the year's closing count; the next year's count has its own.
+    delete stock.closingSellingPrice;
     rolled.stock = stock;
   }
 
@@ -587,7 +589,7 @@ function ltdPairs(prior, rolled, priorLines) {
   const reserves = buildOpeningBalance(priorLines.filter(isOpeningBalanceLine)).capital_reserves || 0;
   return [
     [`${OBS}tangible-assets-net-book-value`, at(prior, `${PBS}fixed-assets-nbv`)],
-    [`${OBS}stock-at-cost`, at(prior, `${PBS}stock-at-cost`)],
+    [`${OBS}stock-at-cost`, at(prior, `${PBS}stock`)],
     [`${OBS}trade-debtors`, at(prior, `${PBS}trade-debtors`)],
     [`${OBS}cash-and-bank-balances`, at(prior, `${PBS}cash-at-bank-and-in-hand`) - at(prior, `${PBS}bank-overdraft`)],
     [
