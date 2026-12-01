@@ -703,13 +703,23 @@
           },
           "figures": {
             "type": "object",
-            "description": "The figures filed, keyed by their name on the filing, e.g. box1 to box9 of a VAT return.",
+            "description": "The figures filed, keyed by their name on the filing: box1 to box9 of a VAT return; for accounts, the lines of the regime filed (accountsFacts' frs105 or frs102), e.g. turnover, fixedAssets.",
             "patternProperties": {
               "^[A-Za-z][A-Za-z0-9]*$": {
                 "type": "number"
               }
             },
             "additionalProperties": false
+          },
+          "revises": {
+            "type": "object",
+            "description": "Set on revised accounts or an amended Company Tax Return: the filing of the same kind and period that this one revises, named by its filed date and, when it had one, its reference.",
+            "required": ["filedDate"],
+            "additionalProperties": false,
+            "properties": {
+              "filedDate": { "type": "string", "format": "date", "description": "The filed date of the filing revised (ISO 8601)." },
+              "reference": { "type": "string", "description": "The reference of the filing revised." }
+            }
           }
         }
       }

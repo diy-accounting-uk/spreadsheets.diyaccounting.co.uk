@@ -972,7 +972,8 @@ holds only v2 refuses.
 | each account (`accounts.<section>.<code>`) | `diya-gl:accountClass` | `asset`, `liability`, `equity`, `income`, `expense` (XBRL GL `gl-cor:mainAccountType`) |
 | each account | `diya-gl:summaryConcept` | the local name of the FRC taxonomy concept the account feeds, e.g. `TurnoverRevenue` |
 | each account | `diya-gl:labels` | `{ cy = "..." }`: the account's Welsh name; `accountMainDescription` is the English name |
-| book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing, e.g. `box1` to `box9` |
+| book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures, revises }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing: `box1` to `box9` of a VAT return, the filed regime's lines of accounts (`turnover`, `fixedAssets` and the rest) |
+| each filing | `revises` | `{ filedDate, reference }`: on revised accounts or an amended Company Tax Return, the filing of the same kind and period it revises |
 | book root | `diya-gl:statementBalances` | `{ <bank account code> = [{ date, balance }] }`: the balances the bank's own statements show |
 | line | `entryType` | `standard`, `adjusting`, `recurring`, `reclassifying`, `other` (XBRL GL `gl-cor:entryType`) |
 | line | `postingStatus` | `posted`, `proposed`, `cancelled` (the XBRL GL words). v2's `draft` is `proposed` in v3, and v2's `voided` is `cancelled` |
@@ -1164,6 +1165,13 @@ dated in a month of its period, and a line dated outside the year whose `diya-gl
 falls in the period); an accounts filing locks every line dated in its period. An edit refuses to
 change or remove a locked line, or to add a line in a locked period. The correction is a
 reversal dated in a period still open, then the replacement entry in that period.
+
+Accounts and a Company Tax Return can be filed again for the same period. The revised accounts
+or the amended return names the filing it revises in `revises`, by its filed date and reference;
+the register keeps both filings, and the current filing of the period, which the lock and the
+checks read, is the latest. A revision that names no current filing of the same kind and period
+is refused. An accounts filing keeps the filed figures as `figures`: the lines of the regime filed,
+FRS 105 or FRS 102 Section 1A, by line name, as `accountsFacts` gives them.
 
 Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
 return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the

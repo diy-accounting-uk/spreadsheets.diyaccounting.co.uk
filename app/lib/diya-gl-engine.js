@@ -166,7 +166,15 @@ export {
 } from "./diya-gl-edits.js";
 
 // The filings register and the lock a filing puts on the lines it was made from.
-export { recordFiling, filingsOf, lockingFiling, firstOpenDayFor, LockedPeriodError } from "./diya-gl-filings.js";
+export {
+  recordFiling,
+  filingsOf,
+  filingHistoryOf,
+  accountsFilingFigures,
+  lockingFiling,
+  firstOpenDayFor,
+  LockedPeriodError,
+} from "./diya-gl-filings.js";
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.
