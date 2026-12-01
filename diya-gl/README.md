@@ -380,10 +380,13 @@ postgraduate loans, both pension contributions, salary sacrifice, the seven stat
 fields, payrolled benefits and their Class 1A NI, other deductions, and `diya-gl:yearToDate`, the
 year-to-date figures as filed. Net pay is gross pay less income tax, employee NI, both loans, the
 employee's pension contribution and other deductions. The employees register adds the fields a
-submission needs that are not identity (leaving date, student loan plan, postgraduate loan,
+submission needs: the employee's identity (`nationalInsuranceNumber` in HMRC's format,
+`dateOfBirth`, `address` and `gender`), leaving date, student loan plan, postgraduate loan,
 pension, director's NI method and appointment, hours band, irregular payment, starter declaration
-and the tax year to date), and the book adds `employerPaymentSummaries`, one item per Employer
-Payment Summary sent.
+and the tax year to date. The book adds `employerPaymentSummaries`, one item per Employer Payment
+Summary sent. The warning `book-employee-identity-for-rti` names each employee paid through RTI
+(a payroll line names them with its `diya-gl:taxMonth` or `diya-gl:taxWeek`) whose identity is
+incomplete. A book that holds the identity fields carries that personal data in every copy.
 
 In a company's book a payroll line debits wages, the employer's NI and Class 1A, and the employer's
 pension (`employers-pension`), and credits PAYE (2400) with income tax, both NI figures, Class 1A

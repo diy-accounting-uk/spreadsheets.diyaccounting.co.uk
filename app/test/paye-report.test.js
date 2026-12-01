@@ -73,18 +73,18 @@ describe("a Company book with two months of payroll and the second month's PAYE 
   });
 
   it("names what a Full Payment Submission needs that the book does not hold", () => {
-    expect(report.fullPaymentSubmissionGaps).toEqual([
-      "National Insurance number",
-      "date of birth",
-      "address",
-      "gender",
-      ...["tax code", "NI category letter", "pay frequency"].filter((field) =>
-        book.employees.some(
-          (employee) =>
-            employee[{ "tax code": "taxCode", "NI category letter": "niCategory", "pay frequency": "payFrequency" }[field]] === undefined,
-        ),
-      ),
-    ]);
+    const fields = {
+      "National Insurance number": "nationalInsuranceNumber",
+      "date of birth": "dateOfBirth",
+      "address": "address",
+      "gender": "gender",
+      "tax code": "taxCode",
+      "NI category letter": "niCategory",
+      "pay frequency": "payFrequency",
+    };
+    const gaps = Object.keys(fields).filter((field) => book.employees.some((employee) => employee[fields[field]] === undefined));
+    expect(gaps.slice(0, 4)).toEqual(["National Insurance number", "date of birth", "address", "gender"]);
+    expect(report.fullPaymentSubmissionGaps).toEqual(gaps);
   });
 });
 

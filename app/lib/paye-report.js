@@ -20,11 +20,14 @@ const PAYE_BANK_CODE = "RP";
 const DUE_DAY = 22;
 const COMPANY_PRODUCT = "Company";
 
-// What a Full Payment Submission sends for each employee that a book either
-// has no place for, or holds in the employees register when every employee
-// states it. Year-to-date figures come from the year's payroll lines.
-const NOT_IN_A_BOOK = ["National Insurance number", "date of birth", "address", "gender"];
+// What a Full Payment Submission sends for each employee that the book holds
+// in the employees register, a gap while any employee leaves it unstated.
+// Year-to-date figures come from the year's payroll lines.
 const IN_THE_REGISTER = [
+  ["National Insurance number", "nationalInsuranceNumber"],
+  ["date of birth", "dateOfBirth"],
+  ["address", "address"],
+  ["gender", "gender"],
   ["tax code", "taxCode"],
   ["NI category letter", "niCategory"],
   ["pay frequency", "payFrequency"],
@@ -64,7 +67,7 @@ function employeeNameOf(book, line) {
 function fullPaymentSubmissionGaps(book) {
   const employees = book.employees || [];
   const unstated = IN_THE_REGISTER.filter(([, key]) => employees.length === 0 || employees.some((employee) => employee[key] === undefined));
-  return [...NOT_IN_A_BOOK, ...unstated.map(([field]) => field)];
+  return unstated.map(([field]) => field);
 }
 
 /**
