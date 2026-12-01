@@ -14,7 +14,9 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
-import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
+import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
+import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { journalTrialBalanceRow } from "../lib/calculators/ltd.js";
 import { REGISTER_OWNED_ACCOUNTS, inYearJournalRows } from "../lib/journal-accounts.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
@@ -28,7 +30,10 @@ import {
   JOURNALS_LAST_ROW,
   JOURNALS_COLUMNS,
   JOURNALS_TABLE_COLUMNS,
+  JOURNALS_YEAR_COLUMN,
+  checkCompliance,
 } from "../products/ltd.js";
+import { JOURNALS_IN_PERIOD_CHECK } from "../products/ltd/checks/index.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATE = resolve(ROOT, "app", "templates", "ltd", "Financialaccounts.xlsx");
@@ -57,7 +62,13 @@ async function templateSheets() {
 
 const formulaAt = (xml, ref) => {
   const match = xml.match(new RegExp(`<c r="${ref}"[^>]*>(?:(?!</c>).)*?<f>([^<]*)</f>`, "s"));
-  return match ? match[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&") : undefined;
+  return match
+    ? match[1]
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&")
+    : undefined;
 };
 
 // Every account an in-year journal can post to: the balance sheet accounts
@@ -175,4 +186,30 @@ describe("a package with journals, read back by the package reader", () => {
     const shape = (row) => [row.date, row.account, row.debit, row.credit, row.reference, row.reason, row.reverse_on];
     expect(inYearJournalRows(source.lines).map(shape)).toEqual(inYearJournalRows(lines).map(shape));
   }, 60000);
+});
+
+describe("a journal dated outside the accounting period", () => {
+  const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
+  const checkOf = (bookLines) => {
+    const taxData = extractTaxDataFromBook(book, "ltd");
+    const scenario = diyaGlToScenario(book, bookLines, "ltd");
+    const results = calculateFromDiyaGl(book, bookLines, "ltd", taxData, scenario);
+    return checkCompliance(results, { ...scenario, ...scenario.expected }, taxData, calculateExpectedTax, null, {
+      book,
+      lines: bookLines,
+    }).find((check) => check.name === JOURNALS_IN_PERIOD_CHECK);
+  };
+
+  it("is marked on the Journals sheet's Year column", async () => {
+    const { journals } = await templateSheets();
+    expect(formulaAt(journals, `${JOURNALS_YEAR_COLUMN}${JOURNALS_FIRST_ROW}`)).toBe(
+      `IF(A${JOURNALS_FIRST_ROW}="","",IF(OR(A${JOURNALS_FIRST_ROW}<Admin!$B$9,A${JOURNALS_FIRST_ROW}>Admin!$B$32),"Outside the year",""))`,
+    );
+  });
+
+  it("fails the in-period check, which the book with its journals in the year passes", () => {
+    const moved = lines.map((line) => (line.documentReference === "JNL-ACC-001" ? { ...line, postingDate: "2026-04-15" } : line));
+    expect(checkOf(lines)).toMatchObject({ pass: true, actual: 0 });
+    expect(checkOf(moved)).toMatchObject({ pass: false, actual: 2 });
+  });
 });

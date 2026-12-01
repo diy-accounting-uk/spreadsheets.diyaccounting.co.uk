@@ -14,6 +14,8 @@ import { checkPayroll } from "./payroll.js";
 import { checkAdminFiling } from "./admin-filing.js";
 import { checkStatementTies } from "./statement-ties.js";
 
+export const JOURNALS_IN_PERIOD_CHECK = "Journals: every in-year journal line is dated inside the accounting period";
+
 // A caller that holds the diya-gl book and its lines passes them, so the
 // statement ties can build the trial balance from the lines.
 export function checkCompliance(results, expected, taxData, calculateExpectedTax, packageYearEnd, { book, lines } = {}) {
@@ -44,6 +46,16 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
 
   const pl = results["MnthP&L"];
   if (expected.total_sales !== undefined) check("Total Sales", pl.B9, expected.total_sales);
+
+  // An in-year journal dated outside the accounting period lands on the
+  // month tab of its own calendar month, in the workbook and the calculator
+  // alike, so it is counted in a year it does not belong to.
+  if (expected.journals && expected.period_covered_start && expected.period_covered_end) {
+    const day = (value) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
+    const [start, end] = [day(expected.period_covered_start), day(expected.period_covered_end)];
+    const outside = expected.journals.filter((row) => row.date < start || row.date > end);
+    check(JOURNALS_IN_PERIOD_CHECK, outside.length, 0, 0);
+  }
   if (expected.gross_profit !== undefined) check("Gross Profit", pl.B16, expected.gross_profit);
   if (expected.net_profit !== undefined) check("Net Profit", pl.B45, expected.net_profit);
 
