@@ -211,6 +211,16 @@ export function validateBook(book) {
 }
 
 const POUNDS_STERLING = "GBP";
+
+// The fields a line in another currency states beside its amount in pounds:
+// the original amount and currency, and the rate and day it was translated
+// at. The rate's source is asked for by a book check, not here.
+const ORIGINAL_AMOUNT_FIELDS = [
+  "amountOriginalAmount",
+  "amountOriginalCurrency",
+  "amountOriginalExchangeRate",
+  "amountOriginalExchangeRateDate",
+];
 const COMPANY_PRODUCT = "Company";
 
 // Each journal entry of a Company book (the journal lines sharing a document
@@ -289,10 +299,16 @@ export function validateLines(lines, book) {
 
   if (schemaVersionOf(book) === "v3") {
     lines.forEach((line, index) => {
+      const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
       if (line.amountCurrency !== undefined && line.amountCurrency !== POUNDS_STERLING) {
         errors.push(
-          `line ${index + 1} (${line.entryNumber || "no entryNumber"}): amountCurrency is "${line.amountCurrency}": a diya-gl/3 book's lines are in pounds sterling (GBP)`,
+          `${label}: amountCurrency is "${line.amountCurrency}": a diya-gl/3 book's amounts are in pounds sterling (GBP); a line in another currency states it in ${ORIGINAL_AMOUNT_FIELDS.join(", ")}`,
         );
+      }
+      const stated = ORIGINAL_AMOUNT_FIELDS.filter((field) => line[field] !== undefined);
+      if (stated.length > 0 && stated.length < ORIGINAL_AMOUNT_FIELDS.length) {
+        const missing = ORIGINAL_AMOUNT_FIELDS.filter((field) => line[field] === undefined);
+        errors.push(`${label}: states ${stated.join(", ")} but not ${missing.join(", ")}: a line in another currency states all four`);
       }
     });
     if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
