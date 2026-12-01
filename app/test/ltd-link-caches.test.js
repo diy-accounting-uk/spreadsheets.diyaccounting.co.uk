@@ -153,8 +153,8 @@ describe("every pinned cell is a calculator output, a writer input or a declared
   });
 
   it("emits every addressed formula cell", () => {
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2116);
-    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2116);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key)).length).toBe(2164);
+    expect(FIXTURE.addressed.filter((key) => !blank.has(key) && emitted.has(key)).length).toBe(2164);
   });
 
   it("emits an addressed input cell exactly when the writer fills it", () => {
@@ -356,7 +356,7 @@ describe("the saved package's caches equal the calculator", () => {
     });
     expect(disagreements).toEqual([]);
     expect(uncached, "an addressed formula cell no workbook caches").toEqual([]);
-    expect([keys, readings]).toEqual([2116, 2235]);
+    expect([keys, readings]).toEqual([2164, 2283]);
   }, 300000);
 
   it("caches an addressed input cell exactly where the writer filled it", async () => {
@@ -386,7 +386,7 @@ describe("the committed package's caches equal the calculator", () => {
     const pkg = await committedPackage();
     const { disagreements, keys, readings, uncached } = cacheAgreement(pkg);
     expect(disagreements).toEqual([]);
-    expect([keys, readings]).toEqual([2090, 2209]);
+    expect([keys, readings]).toEqual([2138, 2257]);
     // The 26 the package caches nothing for are the capital allowance cells
     // of the Schedule rows that hold no asset: the sheet's own formula
     // returns a space there, and a space is not a value to cache.
@@ -402,7 +402,7 @@ describe("the committed package's caches equal the calculator", () => {
     pkg.caches = await packageLinkCaches(pkg.zips, LINK_ORDER.ltd);
     const { disagreements, keys, readings } = cacheAgreement(pkg);
     expect(disagreements).toEqual([`${HUB} caches ${key} as 1, the calculator holds ${pkg.engine.get(key)}`]);
-    expect([keys, readings]).toEqual([2090, 2209]);
+    expect([keys, readings]).toEqual([2138, 2257]);
   }, 300000);
 
   it("caches a declared blank only where the package's own inputs fill it", async () => {
