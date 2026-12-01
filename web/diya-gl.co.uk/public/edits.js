@@ -226,6 +226,64 @@
     return entered(api, api.addBankLine, book, lines, { line: line });
   }
 
+  // The pay-run figures a new payslip may carry beside its gross, tax and NI,
+  // in the groups the add form shows them under. "money" is pounds and
+  // pence, "whole" a whole number, "letter" one capital letter. Each one
+  // left blank stays off the line. The year-to-date figures are not here:
+  // only a filed Full Payment Submission writes them.
+  var PAY_RUN_FIELDS = [
+    {
+      group: "Tax period",
+      fields: [
+        { id: "taxMonth", label: "Tax month", type: "whole", min: 1, max: 12 },
+        { id: "taxWeek", label: "Tax week", type: "whole", min: 1, max: 56 },
+        { id: "earningsPeriods", label: "Periods covered", type: "whole", min: 1 },
+        { id: "taxCode", label: "Tax code", type: "text" },
+        {
+          id: "taxCodeBasis",
+          label: "Tax code basis",
+          type: "select",
+          options: [
+            { value: "", label: "Not stated" },
+            { value: "cumulative", label: "Cumulative" },
+            { value: "week1-month1", label: "Week 1 / Month 1" },
+          ],
+        },
+        { id: "niCategory", label: "NI category letter", type: "letter" },
+      ],
+    },
+    {
+      group: "Deductions from pay",
+      fields: [
+        { id: "studentLoan", label: "Student loan", type: "money" },
+        { id: "postgraduateLoan", label: "Postgraduate loan", type: "money" },
+        { id: "pensionEmployee", label: "Employee pension", type: "money" },
+        { id: "otherDeductions", label: "Other deductions", type: "money" },
+      ],
+    },
+    {
+      group: "Employer costs and benefits",
+      fields: [
+        { id: "pensionEmployer", label: "Employer pension", type: "money" },
+        { id: "salarySacrifice", label: "Salary sacrificed", type: "money" },
+        { id: "payrolledBenefits", label: "Payrolled benefits", type: "money" },
+        { id: "class1ANI", label: "Class 1A NI", type: "money" },
+      ],
+    },
+    {
+      group: "Statutory pay inside gross",
+      fields: [
+        { id: "statutorySickPay", label: "Sick pay (SSP)", type: "money" },
+        { id: "statutoryMaternityPay", label: "Maternity pay (SMP)", type: "money" },
+        { id: "statutoryPaternityPay", label: "Paternity pay (SPP)", type: "money" },
+        { id: "statutorySharedParentalPay", label: "Shared parental pay (ShPP)", type: "money" },
+        { id: "statutoryAdoptionPay", label: "Adoption pay (SAP)", type: "money" },
+        { id: "statutoryParentalBereavementPay", label: "Parental bereavement pay (SPBP)", type: "money" },
+        { id: "statutoryNeonatalCarePay", label: "Neonatal care pay (SNCP)", type: "money" },
+      ],
+    },
+  ];
+
   function addPayrollEntry(api, book, lines, entry) {
     var line = {
       "entryNumber": nextEntryNumber(lines),
@@ -240,6 +298,12 @@
       "diya-gl:employeeNI": Number(entry.employeeNI) || 0,
       "diya-gl:employerNI": Number(entry.employerNI) || 0,
     };
+    var payRun = entry.payRun || {};
+    PAY_RUN_FIELDS.forEach(function (group) {
+      group.fields.forEach(function (field) {
+        if (payRun[field.id] !== undefined) line["diya-gl:" + field.id] = payRun[field.id];
+      });
+    });
     return entered(api, api.addPayrollLine, book, lines, { line: line });
   }
 
@@ -308,6 +372,7 @@
     previewHelper: previewHelper,
     applyHelper: applyHelper,
     addEntry: addEntry,
+    payRunFields: PAY_RUN_FIELDS,
     changeAmount: changeAmount,
     changeDate: changeDate,
     changeAccount: changeAccount,
