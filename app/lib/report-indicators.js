@@ -423,7 +423,7 @@ function ltdIndicators(report, vatRegistered) {
   );
   const nbv = value(report, "Fixed Asset Note", "Net book value");
   const depreciation = value(report, "Fixed Asset Note", "Charge for the year");
-  const stock = value(report, "Published Balance Sheet", "Stock at cost");
+  const stock = value(report, "Published Balance Sheet", "Stock");
   const reportTurnover = value(report, "Directors' Report", "Sales turnover in the year");
   const reportPriorTurnover = value(report, "Directors' Report", "Sales turnover last year");
   const reportMargin = value(report, "Directors' Report", "Trading margin");
