@@ -102,6 +102,8 @@ const ROW_OF_ACCOUNT = {
   "bank-contra-received": 88,
   "bank-contra-paid": 89,
   "5502": 90,
+  "2620": 40,
+  "2610": 41,
 };
 
 const pence = (pounds) => Math.round(pounds * 100);

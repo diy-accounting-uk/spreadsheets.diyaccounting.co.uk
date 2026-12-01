@@ -138,7 +138,7 @@ export const CELL_MAP = [
   ["PubBalSht", "E16", "Trade Creditors",          "accounts.liabilities.2100 (pubBS)",  "Published Balance Sheet", 1],
   ["PubBalSht", "E17", "Corporation Tax",          "accounts.liabilities.2300 (pubBS)",  "Published Balance Sheet", 1],
   ["PubBalSht", "E18", "Taxation and Social Security", "gl-cor:amount (pubBS.taxAndSocial)", "Published Balance Sheet", 1],
-  ["PubBalSht", "E19", "Bank Overdraft",           "gl-cor:amount (pubBS.bankOverdraft)", "Published Balance Sheet", 1],
+  ["PubBalSht", "E19", "Bank loans, overdrafts and finance leases", "gl-cor:amount (pubBS.bankOverdraft)", "Published Balance Sheet", 1],
   ["PubBalSht", "E20", "Current Liabilities",      "gl-cor:amount (pubBS.creditors)",    "Published Balance Sheet", 1],
   ["PubBalSht", "F22", "**Net Current Assets**",   "gl-cor:amount (pubBS.netCurrent)",   "Published Balance Sheet", 0],
   ["PubBalSht", "F5",  "Called up share capital not paid", "accounts.assets.1500 (pubBS)", "Published Balance Sheet", 1],
@@ -237,6 +237,7 @@ export const CELL_MAP = [
   ["TrialBalance", "EJ50", "Final: Deferred Tax Charge",               "gl-cor:amount (deferredTaxCharge)",  "Trial Balance", 1],
   ["TrialBalance", "EJ90","Final: Business Entertainment (code e)",    "accounts.purchases.5502 (final)",    "Trial Balance", 1],
   ["TrialBalance", "EJ91", "**Audit Accuracy Check**", "gl-cor:amount (trialBalanceCheck)", "Trial Balance", 0],
+  ["TrialBalance", "EJ41", "Final: Loans & Finance Leases due within 1 year", "accounts.liabilities.2610 (final)", "Trial Balance", 1],
 ];
 
 // The year-at-a-glance strip's four tiles and two pies for a Company book.

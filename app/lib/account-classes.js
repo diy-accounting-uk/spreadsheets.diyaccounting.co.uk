@@ -107,6 +107,8 @@ const ADMINISTRATIVE_EXPENSES = concept("AdministrativeExpenses");
 const INTEREST_RECEIVABLE = concept("OtherInterestReceivableSimilarIncomeFinanceIncome");
 const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
 const DEFERRED_TAX = concept("DeferredTaxLiabilities");
+const BANK_LOANS_FINANCE_LEASES_WITHIN_ONE_YEAR = concept("BankBorrowingsOverdrafts", "WithinOneYear");
+const FINANCE_LEASES_AFTER_ONE_YEAR = concept("FinanceLeases", "AfterOneYear");
 
 const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
   "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
@@ -173,6 +175,14 @@ const COMPANY_PLACEMENTS = {
   },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
+  "2620": { chartTable: "liabilities", frs102: FINANCE_LEASES_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
+  "2610": {
+    accountClass: "liability",
+    normalSide: "C",
+    frs102: BANK_LOANS_FINANCE_LEASES_WITHIN_ONE_YEAR,
+    frs105: "creditorsWithinOneYear",
+    note: "The part of the loans, finance leases and hire purchase due within one year, which the next year's opening folds back into 2600 and 2620",
+  },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
   "3100": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount" },
   "3300": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount", note: CAPITAL_RESERVES_IN_PROFIT_AND_LOSS },

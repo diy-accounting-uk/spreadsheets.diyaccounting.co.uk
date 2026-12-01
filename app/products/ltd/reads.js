@@ -33,6 +33,7 @@ import {
   REGISTER_UNPAID_TOTAL,
   REGISTER_MEMBER_ROWS,
   SCHEDULE_ASSET_CLASSES,
+  LEASE_ROWS,
   SHORT_MONTHS,
   VAT_RATE_CELL,
 } from "./layout.js";
@@ -439,7 +440,7 @@ export function multiFileOptions(yearEndMonth) {
   // sheet's own comparison against the opening balance sheet. Q/R carry the
   // annual investment and writing down allowances, Y/Z the balancing
   // allowance and charge a disposal throws off.
-  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "E57", "E110"];
+  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "E57", "E110", "T1", "N1"];
   for (const layout of Object.values(SCHEDULE_ASSET_CLASSES)) {
     for (const totalRow of [layout.existingTotalRow, layout.newTotalRow]) {
       for (const col of ["E", "F", "I", "W", "X"]) scheduleReads.push(`${col}${totalRow}`);
@@ -485,7 +486,18 @@ export function multiFileOptions(yearEndMonth) {
         // Agreements" block (SUM(E8:E26)); I/J/K on rows 8 and 10 are the
         // two scenario agreements' own monthly payment, capital and
         // interest split.
-        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10"],
+        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10"],
+        // The Leases sheet: the three days the year is taken at (F3, H3, J3),
+        // each lease's liability at commencement (S), cost (T), liability
+        // carried forward (AD), interest (AE) and part due within one year
+        // (AG), and the year's totals on row 19.
+        Leases: [
+          "F3",
+          "H3",
+          "J3",
+          ...LEASE_ROWS.flatMap((row) => ["S", "T", "AD", "AE", "AG"].map((col) => `${col}${row}`)),
+          ...["S", "T", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH"].map((col) => `${col}19`),
+        ],
       },
       "Payslips.xlsx": {
         Payment: paymentCells,

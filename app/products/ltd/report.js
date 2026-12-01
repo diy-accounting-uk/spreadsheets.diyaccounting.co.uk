@@ -7,6 +7,7 @@ import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
 import { netOfVat, sheetNetOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { buildCategoryNetting, buildProfitBridge } from "../../lib/report-generator.js";
+import { scenarioFinance } from "../../lib/leases.js";
 import { CELL_MAP, TAX_SHEET } from "./cell-map.js";
 import { VAT_RATE_CELL } from "./layout.js";
 import {
@@ -280,16 +281,22 @@ export function categoryNetting(results, scenario) {
   }
   const rows = [];
 
+  // The year end moves the payments and initial direct costs of the leases on
+  // the balance sheet off leasing charges (code f), so that category reaches
+  // its line less what moved.
+  const leaseFinance = scenarioFinance(scenario).leases;
+  const leaseMoved = { purchases: { f: leaseFinance.payments + leaseFinance.initialDirectCosts } };
   const plRow = (journal, side, code, row, sign = 1) => {
     if (!pl) return;
+    const moved = leaseMoved[journal]?.[code] || 0;
     rows.push({
       code: `${journal} ${code}`,
       label: PL_ROW_CAPTIONS[row],
       gross: side.gross[code] || 0,
       net: side.net[code] || 0,
-      cell: sign < 0 ? `MnthP&L!B${row} negated` : `MnthP&L!B${row}`,
+      cell: `${sign < 0 ? `MnthP&L!B${row} negated` : `MnthP&L!B${row}`}${moved ? " plus the lease payments the year end moves" : ""}`,
       entries: side.entries[code],
-      downstream: sign * num(pl[`B${row}`]),
+      downstream: sign * num(pl[`B${row}`]) + moved,
     });
   };
 

@@ -55,6 +55,9 @@ export {
   SCHEDULE_ASSET_CLASSES,
   SCHEDULE_NEW_ASSET_ROWS,
   STRADDLING_COLUMNS,
+  SCHEDULE_LEASE_COLUMNS,
+  LEASE_ROWS,
+  LEASE_INPUT_COLUMNS,
 } from "./ltd/layout.js";
 export { TAX_SHEET, CELL_MAP, HEADLINES } from "./ltd/cell-map.js";
 

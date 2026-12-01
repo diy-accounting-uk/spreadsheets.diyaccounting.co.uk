@@ -715,6 +715,14 @@ export function diyaGlToScenario(book, allLines, product) {
         if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
         if (asset.capitalAllowancePool === "special") opening.pool = "special";
         if (asset.car) opening.car = true;
+        // A leased asset carries its lease, which sets its depreciation rate
+        // and keeps it out of the capital allowances.
+        if (asset.leaseID) {
+          const lease = (book.leases || []).find((entry) => entry.leaseID === asset.leaseID);
+          if (!lease) throw new Error(`Fixed asset ${asset.assetID} names lease ${asset.leaseID}, which book.leases does not list`);
+          opening.lease_id = asset.leaseID;
+          opening.lease_term_months = lease.termMonths;
+        }
         // A single asset pool is a fact the book states, never one the loader
         // infers: private use puts an asset in its own pool (CAA 2001 s.206),
         // so a private use share without the marker is a contradiction. The
@@ -759,6 +767,17 @@ export function diyaGlToScenario(book, allLines, product) {
       months: agreement.termMonths,
       supplier: agreement.supplier,
     }));
+  }
+
+  // Leases (Fixedassets.xlsx Leases sheet, Ltd only), every one the book
+  // lists: the sheet itself decides which are on the balance sheet.
+  if (product === "ltd" && book.leases?.length > 0) {
+    scenario.leases = book.leases.map((lease) => {
+      const category = ASSET_CLASS_TO_CATEGORY[lease.assetClass];
+      if (!category)
+        throw new Error(`Lease ${lease.leaseID} declares asset class "${lease.assetClass}", which the Schedule has no category for`);
+      return { ...lease, commencementDate: new Date(lease.commencementDate).toISOString().slice(0, 10), asset_category: category };
+    });
   }
 
   // The VAT periods either side of the accounting year (Vat.xlsx's S/P entry

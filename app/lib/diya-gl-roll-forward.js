@@ -118,13 +118,35 @@ function carriedAsset(asset, { cost, accumulatedDepreciation, taxWrittenDownValu
   return carried;
 }
 
+// The register entry for a leased asset the year added: no purchase line
+// buys it, so it is made from the lease that brought it.
+function assetLeasedBy(leaseID, book, scheduleCategory) {
+  const lease = (book.leases || []).find((entry) => entry.leaseID === leaseID);
+  if (!lease) throw new Error(`The fixed asset schedule names lease ${leaseID}, which book.leases does not list`);
+  return {
+    assetID: `LEASE-${lease.leaseID}`,
+    class: ASSET_CLASS_OF_SCHEDULE_CATEGORY[scheduleCategory] || "plantMachinery",
+    description: lease.description || lease.leaseID,
+    acquiredDate: isoDay(lease.commencementDate),
+    leaseID: lease.leaseID,
+  };
+}
+
 // Ltd: one register entry per Schedule row still held at the year end, with
-// that row's cost, depreciation carried forward and pool carried forward.
-function ltdFixedAssets(book, linesByEntry, taxData, scenario) {
+// that row's cost, depreciation carried forward and pool carried forward. A
+// leased asset keeps its lease while the lease runs on into the next year.
+function ltdFixedAssets(book, linesByEntry, taxData, scenario, runningLeaseIDs) {
   const assets = [];
   for (const row of ltdScheduleRows(book, taxData, scenario)) {
     if (row.disposed || !(row.cost > 0)) continue;
-    const source = row.acquiredInYear ? assetBoughtBy(row.entryNumber, book, linesByEntry, row.assetClass) : bookAssetOf(row.openingAsset);
+    let source;
+    if (row.lease && row.acquiredInYear) source = assetLeasedBy(row.lease.leaseID, book, row.assetClass);
+    else if (row.acquiredInYear) source = assetBoughtBy(row.entryNumber, book, linesByEntry, row.assetClass);
+    else source = bookAssetOf(row.openingAsset);
+    if (source.leaseID !== undefined && !runningLeaseIDs.has(source.leaseID)) {
+      const { leaseID, ...owned } = source;
+      source = owned;
+    }
     assets.push(
       carriedAsset(source, {
         cost: row.cost,
@@ -264,6 +286,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "2410": "CIS liability",
   "2500": "Directors loan account",
   "2600": "Long term creditors",
+  "2620": "Finance lease liabilities",
   "2700": "Provisions for liabilities",
   "2710": "Deferred tax",
   "3000": "Share capital",
@@ -339,7 +362,12 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
   set("paye_due", -(tb.EJ34 || 0));
   set("corporation_tax", -(tb.EJ35 || 0));
   set("directors_loan", -(tb.EJ39 || 0));
-  set("long_term_creditors", -(tb.EJ40 || 0));
+  // Rows 40 and 41 together are 2600 and 2620; the next year opens the
+  // finance lease liabilities on 2620 and the rest on 2600, folding back the
+  // part due within one year (2610).
+  const leaseLiabilities = results["Fixedassets.xlsx!Leases"]?.AD19 || 0;
+  set("long_term_creditors", -((tb.EJ40 || 0) + (tb.EJ41 || 0)) - leaseLiabilities);
+  set("finance_lease_liabilities", leaseLiabilities);
   set("share_capital_not_paid", tb.EJ36 || 0);
   set("provisions_for_liabilities", -(tb.EJ38 || 0));
   set("deferred_tax", -(tb.EJ45 || 0));
@@ -451,6 +479,18 @@ function rolledLedger(entries) {
 // is listed, so a listed agreement would move it again; the balance carries
 // on the long term creditors line instead. A Self Employed book keeps the
 // agreements still running into the next year.
+// The leases still running on the next year's first day, which the register
+// carries; a lease whose term has ended leaves it.
+function rolledLeases(book, product, startDate) {
+  if (product !== "ltd" || !book.leases) return undefined;
+  const running = book.leases.filter((lease) => {
+    const [year, month, day] = isoDay(lease.commencementDate).split("-").map(Number);
+    const ends = new Date(Date.UTC(year, month - 1 + (lease.termMonths || 0), day));
+    return ends.toISOString().slice(0, 10) > startDate;
+  });
+  return running.length > 0 ? running : undefined;
+}
+
 function rolledHireAgreements(book, product, startDate) {
   if (product === "ltd" || !book.hpAgreements) return undefined;
   const running = book.hpAgreements.filter((agreement) => {
@@ -515,12 +555,16 @@ export function rollForward(book, lines, rateData, deps = {}) {
   setOrDelete(rolled, "debtors", rolledLedger(book.debtors));
   setOrDelete(rolled, "creditors", rolledLedger(book.creditors));
   setOrDelete(rolled, "hpAgreements", rolledHireAgreements(book, product, period.start));
+  setOrDelete(rolled, "leases", rolledLeases(book, product, period.start));
 
   let fixedAssets;
-  if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);
-  else if (product === "se") fixedAssets = seFixedAssets(book, linesByEntry, taxData, scenario);
+  if (product === "ltd") {
+    const runningLeaseIDs = new Set((rolled.leases || []).map((lease) => lease.leaseID));
+    fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario, runningLeaseIDs);
+  }
+  if (product === "se") fixedAssets = seFixedAssets(book, linesByEntry, taxData, scenario);
   else if (product === "bst") fixedAssets = soleTraderFixedAssets(book, linesByEntry, bstAdditionsWrittenDown(scenario, taxData));
-  else fixedAssets = soleTraderFixedAssets(book, linesByEntry, taxiAdditionsWrittenDown(scenario, taxData));
+  else if (product === "taxi") fixedAssets = soleTraderFixedAssets(book, linesByEntry, taxiAdditionsWrittenDown(scenario, taxData));
   setOrDelete(rolled, "fixedAssets", fixedAssets.length > 0 ? fixedAssets : undefined);
 
   let closingStock;
@@ -589,7 +633,12 @@ function ltdPairs(prior, rolled, priorLines) {
     [`${OBS}tangible-assets-net-book-value`, at(prior, `${PBS}fixed-assets-nbv`)],
     [`${OBS}stock-at-cost`, at(prior, `${PBS}stock-at-cost`)],
     [`${OBS}trade-debtors`, at(prior, `${PBS}trade-debtors`)],
-    [`${OBS}cash-and-bank-balances`, at(prior, `${PBS}cash-at-bank-and-in-hand`) - at(prior, `${PBS}bank-overdraft`)],
+    // E19 stands the overdraft beside the finance due within one year (EJ41).
+    [
+      `${OBS}cash-and-bank-balances`,
+      at(prior, `${PBS}cash-at-bank-and-in-hand`) -
+        (at(prior, `${PBS}bank-loans-overdrafts-and-finance-leases`) + at(prior, `${TB}final-loans-finance-leases-due-within-1-year`)),
+    ],
     [
       `${OBS}trade-creditors`,
       at(prior, `${PBS}trade-creditors`) +
@@ -643,6 +692,7 @@ function registerAccountPairs(prior, rolledLines) {
       prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0,
       opening(account),
     ])
+    .concat([["openingJournal.2620", -(prior.get("cell/Fixedassets.xlsx!Leases!AD19") ?? 0), opening("2620")]])
     .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
 }
 

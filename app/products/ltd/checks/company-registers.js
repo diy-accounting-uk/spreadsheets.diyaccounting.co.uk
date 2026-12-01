@@ -5,6 +5,7 @@ import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.js";
 import { parseDate, registerOfficers } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
+import { scenarioFinance } from "../../../lib/leases.js";
 import {
   CHARGE_REGISTER_COLUMNS,
   CHARGE_REGISTER_ROWS,
@@ -267,10 +268,12 @@ export function checkCompanyRegisters(ctx) {
     const hpAmountFinanced = num(hp?.E2);
 
     // The creditor itself, against the scenario's own opening balance,
-    // whatever the year drew down or repaid on it (bank code LCR), and the
-    // hire purchase agreements' amounts financed. Without this the coverage
-    // check below could be satisfied by a balance sheet that carries any
-    // secured debt at all rather than this one.
+    // whatever the year drew down or repaid on it (bank code LCR), the hire
+    // purchase agreements' amounts financed and the leases' liability carried
+    // forward, less what of them falls due within one year (FRS 105 4.4),
+    // each worked from the scenario's own registers. Without this the
+    // coverage check below could be satisfied by a balance sheet that carries
+    // any secured debt at all rather than this one.
     if (expected.opening_balance?.long_term_creditors !== undefined) {
       let drawnDown = 0;
       for (const transactions of Object.values(expected.bank || {})) {
@@ -279,19 +282,29 @@ export function checkCompanyRegisters(ctx) {
           drawnDown += tx.direction === "in" ? tx.amount : -tx.amount;
         }
       }
+      const finance = scenarioFinance(expected);
       check(
-        "Published balance sheet: creditors due after more than one year = the secured loan plus hire purchase agreements",
+        "Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and finance leases less what falls due within one year",
         longTermCreditors,
-        expected.opening_balance.long_term_creditors + drawnDown + hpAmountFinanced,
+        expected.opening_balance.long_term_creditors +
+          drawnDown +
+          hpAmountFinanced -
+          finance.hirePurchaseCurrent +
+          finance.leases.closing -
+          finance.leases.current,
       );
     }
 
+    // The ceiling takes the hire purchase and lease liabilities due after more
+    // than one year, the part E30 holds, each secured on its own asset.
     if (chargedValue > 0) {
+      const finance = scenarioFinance(expected);
+      const securedOnAssets = hpAmountFinanced - finance.hirePurchaseCurrent + finance.leases.closing - finance.leases.current;
       checks.push({
         name: "Charges register: the balance sheet carries a creditor falling due after more than one year",
         actual: longTermCreditors,
-        expected: `more than 0 and no more than the ${chargedValue + hpAmountFinanced} the directors valued the charged assets and the hire purchase agreements finance`,
-        pass: longTermCreditors > 0 && longTermCreditors <= chargedValue + hpAmountFinanced,
+        expected: `more than 0 and no more than the ${chargedValue + securedOnAssets} the directors valued the charged assets and the hire purchase agreements and leases finance after one year`,
+        pass: longTermCreditors > 0 && longTermCreditors <= chargedValue + securedOnAssets,
         diff: "",
       });
     }

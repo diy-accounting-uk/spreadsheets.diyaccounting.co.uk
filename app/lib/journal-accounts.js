@@ -39,6 +39,8 @@ export const REGISTER_OWNED_ACCOUNTS = {
   "2710": "the corporation tax computation",
   "3000": "the share register",
   "1500": "the share register",
+  "2620": "the lease schedule",
+  "2610": "the lease and hire purchase schedules",
 };
 
 /**

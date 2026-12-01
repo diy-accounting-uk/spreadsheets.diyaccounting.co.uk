@@ -20,6 +20,7 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../lt
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { trialBalance } from "../book-queries.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
+import { leaseYear } from "../leases.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -619,6 +620,77 @@ function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
   };
 }
 
+// A lease is measured from its term, its payment and its discount rate
+// (FRS 105 15.10 and 15.11, FRS 102 20.49); a lease that leaves one out puts
+// no liability or a wrong one on the balance sheet.
+function leaseTermsWarning(ctx) {
+  const offenders = ((ctx.book && ctx.book.leases) || []).filter(function (lease) {
+    return !(lease.termMonths > 0) || !(lease.payment > 0) || typeof lease.discountRate !== "number";
+  });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-lease-terms",
+    tier: "warning",
+    label: "Every lease states its term, payment and discount rate",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders.length +
+        " lease" +
+        (offenders.length === 1 ? " leaves" : "s leave") +
+        " out its term, payment or discount rate, so its liability and its asset are not measured."
+      : null,
+    offenders: offenders.map(function (lease) {
+      return { leaseID: lease.leaseID, description: lease.description };
+    }),
+  };
+}
+
+// A lease on the balance sheet that has payments due in the year is paid by
+// purchase lines naming it in diya-gl:leaseID, which the year end moves off
+// leasing charges into the liability and the interest. A lease with no such
+// line in the year leaves its payments out of the books while the schedule
+// still takes them off leasing charges.
+function leasePaymentsNamedWarning(ctx) {
+  const framework = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:accountsFramework"];
+  const start = String(ctx.period.start).slice(0, 10);
+  const end = String(ctx.period.end).slice(0, 10);
+  const previousYearEnd = new Date(Date.parse(start + "T00:00:00Z") - 86400000);
+  const named = new Set(
+    ctx.lines
+      .filter(function (line) {
+        const day = String(line.postingDate).slice(0, 10);
+        return line["diya-gl:leaseID"] !== undefined && day >= start && day <= end;
+      })
+      .map(function (line) {
+        return String(line["diya-gl:leaseID"]);
+      }),
+  );
+  const offenders = ((ctx.book && ctx.book.leases) || []).filter(function (lease) {
+    if (!(lease.termMonths > 0) || !(lease.payment > 0)) return false;
+    return leaseYear(lease, framework, previousYearEnd, end).payments >= PENNY && !named.has(String(lease.leaseID));
+  });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-lease-payments-named",
+    tier: "warning",
+    label: "Every lease on the balance sheet has its payments in the year on lines naming it",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (lease) {
+            return lease.leaseID;
+          })
+          .join(", ") +
+        ": the schedule takes the year's payments off leasing charges, but no purchase line names the lease in diya-gl:leaseID."
+      : null,
+    offenders: offenders.map(function (lease) {
+      return { leaseID: lease.leaseID, description: lease.description };
+    }),
+  };
+}
+
 function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   const trialBalance = results && results.TrialBalance;
   if (!trialBalance || typeof trialBalance.EJ39 !== "number") {
@@ -742,6 +814,8 @@ export const LTD_WARNINGS = [
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
   bankStatementDiffersWarning,
+  leaseTermsWarning,
+  leasePaymentsNamedWarning,
 ];
 
 // ============================== the shared checks Ltd reads differently ==============================

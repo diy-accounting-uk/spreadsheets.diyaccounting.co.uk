@@ -6,8 +6,8 @@
 // ajv, validates each book against the version its own diya-gl:formatVersion
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
-// every diya-gl:hpAgreement, diya-gl:assetID and diya-gl:memberID names an
-// entry on the matching book.toml register.
+// every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID and
+// diya-gl:leaseID names an entry on the matching book.toml register.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -282,6 +282,7 @@ export function validateLines(lines, book) {
   const hpAgreementIDs = book?.hpAgreements ? declaredIDs(book.hpAgreements, "agreementID") : null;
   const assetIDs = book?.fixedAssets ? declaredIDs(book.fixedAssets, "assetID") : null;
   const memberIDs = book?.members ? declaredIDs(book.members, "memberID") : null;
+  const leaseIDs = declaredIDs(book?.leases || [], "leaseID");
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
@@ -301,6 +302,9 @@ export function validateLines(lines, book) {
     }
     if (memberIDs && line["diya-gl:memberID"] !== undefined && !memberIDs.has(line["diya-gl:memberID"])) {
       errors.push(`${label}: diya-gl:memberID "${line["diya-gl:memberID"]}" does not match any members[].memberID in book.toml`);
+    }
+    if (line["diya-gl:leaseID"] !== undefined && !leaseIDs.has(line["diya-gl:leaseID"])) {
+      errors.push(`${label}: diya-gl:leaseID "${line["diya-gl:leaseID"]}" does not match any leases[].leaseID in book.toml`);
     }
   });
 

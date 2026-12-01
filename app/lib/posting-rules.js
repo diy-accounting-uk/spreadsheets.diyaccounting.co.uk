@@ -81,6 +81,7 @@ export const POSTING_ACCOUNTS = {
   "corporation-tax-charge": "Corporation tax charge",
   "deferred-tax-charge": "Deferred tax charge",
   "dividends-declared": "Dividends declared",
+  "2610": "Loans and finance leases due within one year",
 };
 
 const TRADE_DEBTORS = "1300";
@@ -94,6 +95,9 @@ const DIVIDENDS_CREDITOR = "3200";
 const STOCK = "1100";
 const LONG_TERM_DEBTORS = "1400";
 const LONG_TERM_CREDITORS = "2600";
+const FINANCE_LEASES = "2620";
+const FINANCE_DUE_WITHIN_ONE_YEAR = "2610";
+const LEASING_CHARGES = "5701";
 const FIXED_ASSET_PURCHASES = "5900";
 const FIXED_ASSET_SALES = "4006";
 
@@ -351,7 +355,7 @@ export function yearEndPostings(book, lines, taxData) {
   assertCompany(book);
   const scenario = diyaGlToScenario(book, lines, "ltd");
   const { trialBalance, workings } = calculateLtdTrialBalance(book, lines, taxData, scenario);
-  const { blocks, stock, hp, dividendDeclared, corporationTaxCharge } = workings;
+  const { blocks, stock, hp, leases, leasedAdditions, dividendDeclared, corporationTaxCharge } = workings;
   const date = isoDay(book.documentInfo?.periodCoveredEnd);
   const entries = [];
   const entry = (register, description, signedByAccount) => {
@@ -363,9 +367,12 @@ export function yearEndPostings(book, lines, taxData) {
   const classes = Object.entries(SCHEDULE_CLASS_ACCOUNTS);
   // TrialBalance EH6:EH10 and EH16: the cost of the assets bought in the year
   // moves from the purchases account to each class's cost.
+  // A leased asset's cost comes from the lease, below, not from purchases.
+  const leasedCost = (className) => leasedAdditions[className] || 0;
+  const allLeasedCost = classes.reduce((total, [className]) => total + leasedCost(className), 0);
   entry("fixedAssets", "Fixed assets bought in the year, to cost", [
-    ...classes.map(([className, account]) => [account, blocks[className].newAssets.E]),
-    [FIXED_ASSET_PURCHASES, -blocks.allNew.E],
+    ...classes.map(([className, account]) => [account, blocks[className].newAssets.E - leasedCost(className)]),
+    [FIXED_ASSET_PURCHASES, -(blocks.allNew.E - allLeasedCost)],
   ]);
   // M87 and EH11:EH15 (the year's charge on Schedule column I).
   entry("fixedAssets", "Depreciation for the year", [
@@ -391,6 +398,28 @@ export function yearEndPostings(book, lines, taxData) {
   entry("hpAgreements", "Hire purchase finance", [
     [TRADE_CREDITORS, hp.longTermCreditor],
     [LONG_TERM_CREDITORS, -hp.longTermCreditor],
+  ]);
+  // EH6:EH10, EH40 and ED79: a lease commencing in the year puts its asset at
+  // cost, the liability on 2620 and the initial direct costs out of leasing
+  // charges.
+  entry("leases", "Leases commencing in the year", [
+    ...classes.map(([className, account]) => [account, leasedCost(className)]),
+    [FINANCE_LEASES, -leases.additions],
+    [LEASING_CHARGES, -leases.initialDirectCosts],
+  ]);
+  // ED79, ED82 and EH40: the year's lease payments leave leasing charges,
+  // their capital reduces the liability and the rest is interest.
+  entry("leases", "Lease payments and interest", [
+    [LEASING_CHARGES, -leases.payments],
+    [FINANCE_LEASES, leases.payments - leases.interest],
+    ["bank-interest-paid", leases.interest],
+  ]);
+  // EH40 and EH41: the hire purchase and lease liabilities due within one
+  // year move to 2610.
+  entry("leases", "Hire purchase and finance leases due within one year", [
+    [LONG_TERM_CREDITORS, hp.current],
+    [FINANCE_LEASES, leases.current],
+    [FINANCE_DUE_WITHIN_ONE_YEAR, -(hp.current + leases.current)],
   ]);
   // EH31 and EH48: the dividend the board minuted.
   entry("dividends", "Dividends declared", [

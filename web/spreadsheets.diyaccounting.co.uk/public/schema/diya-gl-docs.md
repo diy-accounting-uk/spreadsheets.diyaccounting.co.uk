@@ -588,6 +588,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
+| `diya-gl:leaseID`            | Reference of the lease a purchase pays       | .jsonl    |
 | `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
 | `taxPointDate`               | VAT tax point if different from postingDate  | .jsonl    |
 
@@ -787,7 +788,9 @@ Payroll lines feed into Payslips.xlsx and the WagesInterface sheet in Financiala
 Purchase lines that are financed under a hire purchase agreement carry the `diya-gl:hpAgreement`
 field, which names the agreement in `book.toml` `hpAgreements[]`. The asset posts as an ordinary
 purchase to creditors (trade payable) at the time of purchase. At year-end, a journal entry
-moves the outstanding balance to creditors falling due after more than one year.
+moves the outstanding balance to creditors falling due after more than one year, and the part of
+it due within one year (HPfinance column M: the amount financed less the monthly capital of the
+months after the next twelve) on to loans and finance leases due within one year (2610).
 
 **Hire purchase transaction example:**
 
@@ -861,6 +864,7 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
+| `diya-gl:leaseID`            |   |   |   | ✓ |
 | **Registers, v2 (diya-gl:)** | | | | |
 | `diya-gl:vatPeriodEnd`       |   | ✓ |   | ✓ |
 | `diya-gl:assetID`            | ✓ | ✓ | ✓ | ✓ |
@@ -1044,6 +1048,9 @@ with their transfers.
   leaves it.
 - `hpAgreements`: a Company's balance owed opens on long term creditors (account 2600), so
   the agreements leave the register; a Self Employed book keeps those still running.
+- `leases`: the leases still running on the new year's first day stay on the register; the
+  liability opens on finance lease liabilities (2620), the part due within one year folded back
+  in, and a leased asset carries its `leaseID` while its lease runs.
 - `openingBalances`: restated from the new opening entries.
 
 `lines.jsonl` holds only the opening entries, dated the first day of the new year:
@@ -1174,6 +1181,34 @@ nothing is recognised (24.7). A book states the opening provision in `openingBal
 `deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
 a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
 nil, which the accounts leave out.
+
+A Company book lists the leases it holds as lessee in `leases[]`: `leaseID`, `description`,
+`assetClass`, `commencementDate`, `termMonths`, `payment` (net of VAT), `paymentFrequency`
+(`monthly`, `quarterly`, `annually`), `paymentTiming` (`advance` or `arrears`), `discountRate`
+(yearly, as a fraction), `initialDirectCosts`, and `classification` (`finance` or `operating`,
+read under FRS 105) or `exemption` (`short-term` or `low-value`, read under FRS 102 Section 1A).
+Under FRS 105 a finance lease is on the balance sheet (15.6, 15.10); under FRS 102 Section 1A
+every lease without an exemption is (20.45, 20.5). The Leases sheet of Fixedassets.xlsx works
+each one out: the liability at commencement is the present value of the payments at the
+discount rate spread evenly over the year's payment periods (FRS 105 15.11, FRS 102 20.49);
+each period's interest is that rate on the liability (15.12, 20.63); the year takes the periods
+that end in it and the payments that fall in it; the part due within one year is the liability
+less what is left twelve months on. The asset joins its class's new-asset rows on the Schedule
+at the liability plus the initial direct costs, marked `Lease` in column T with the term in
+column L: it depreciates over the shorter of its class's life and the term (20.57, 15.13) and
+claims no capital allowance; the corporation tax computation deducts its depreciation as the
+accounts charge it (CorporationTax I8 adds back the owned assets' only) and leaves it out of the
+deferred tax timing difference (K41). The liability sits on finance lease liabilities (2620,
+trial balance row 40 with 2600). Purchase lines that pay a lease name it in `diya-gl:leaseID`;
+the year end moves the year's payments and initial direct costs off leasing charges (5701, row
+79) and posts the interest to interest paid (row 82, PubP&L C38 "Interest payable"). The part of
+the leases and of the hire purchase agreements due within one year moves to 2610 (row 41),
+which the published balance sheet shows in E19, "Bank loans, overdrafts and finance leases";
+creditors due after more than one year (E30) keep the rest. A book states the opening liability
+in `openingBalances` as `financeLeaseLiabilities`, and a leased asset held at the year start
+names its lease in `fixedAssets[].leaseID`. The warning `book-ltd-lease-terms` names a lease
+with no term, payment or discount rate, and `book-ltd-lease-payments-named` a lease on the
+balance sheet with payments due in the year and no purchase line naming it.
 
 Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
 a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred

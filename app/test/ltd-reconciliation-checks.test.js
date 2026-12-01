@@ -386,7 +386,11 @@ describeCalc(
       expect(corrupted.find((c) => c.name === name).pass).toBe(false);
       // Depreciation is one of the admin expense lines and the figure the
       // tax computation adds back, so both of those move with it.
-      expect(failureNames(corrupted)).toEqual(["P&L: Admin lines sum = Total", name, "CT: depreciation add-back = P&L depreciation"]);
+      expect(failureNames(corrupted)).toEqual([
+        "P&L: Admin lines sum = Total",
+        name,
+        "CT: depreciation add-back = P&L depreciation on owned assets",
+      ]);
     });
 
     it("books Zeta Corp's 360 bad debt written off (TXN-0705) as a 300 expense on MnthP&L B34", () => {
@@ -523,7 +527,7 @@ describeCalc(
     it("fails the tax add-back when the corporation tax depreciation line is corrupted via JSZip", async () => {
       const value = await readCorruptedCell(savedDir, "Financialaccounts.xlsx", "CorporationTax", "I8", 0);
       expect(value).toBe(0);
-      const name = "CT: depreciation add-back = P&L depreciation";
+      const name = "CT: depreciation add-back = P&L depreciation on owned assets";
       const corrupted = checksWithCorruptedCell("CorporationTax", "I8", value);
       expect(corrupted.find((c) => c.name === name).pass).toBe(false);
       expect(failureNames(corrupted)).toEqual([name, "CT: add-backs = depreciation + goodwill + entertainment", PROFIT_BRIDGE_CHECK]);
@@ -1336,8 +1340,10 @@ describeCalc(
       expect(charges.C2).toBe(30000);
       // 25,000 secured bank loan plus the two hire purchase agreements'
       // amounts financed (13,000 + 7,000), which reach the same TrialBalance
-      // row through HPfinance!E2 (verified against the template).
-      expect(results.PubBalSht.E30).toBe(45000);
+      // row through HPfinance!E2, less what of them falls due within one year
+      // (HPfinance M2): all of the first agreement, which ends within the
+      // year, and the second's 7,000 less one month's capital of 355.
+      expect(results.PubBalSht.E30).toBeCloseTo(25355, 2);
     });
 
     it("fails the charge coverage when the directors valuation is corrupted via JSZip", async () => {
@@ -1354,7 +1360,7 @@ describeCalc(
       expect(value).toBe(0);
       const corrupted = checksWithCorruptedCell("PubBalSht", "E30", value);
       expect(failureNames(corrupted)).toEqual([
-        "Published balance sheet: creditors due after more than one year = the secured loan plus hire purchase agreements",
+        "Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and finance leases less what falls due within one year",
         "Charges register: the balance sheet carries a creditor falling due after more than one year",
       ]);
     });

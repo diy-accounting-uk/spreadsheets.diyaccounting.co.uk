@@ -205,11 +205,65 @@ export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"
 // the van capital-allowance formulas. An asset the book marks as a car goes to
 // the cars rows below instead.
 export const SCHEDULE_ASSET_CLASSES = {
-  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
-  plant: { existingRows: [14, 15, 16, 17, 18, 19, 20, 21], existingTotalRow: 22, newTotalRow: 75, noteColumn: "C", rateCell: "H13" },
-  fixtures: { existingRows: [25, 26, 27, 28, 29], existingTotalRow: 30, newTotalRow: 83, noteColumn: "D", rateCell: "H24" },
-  computer: { existingRows: [33, 34, 35, 36, 37, 38, 39, 40], existingTotalRow: 41, newTotalRow: 94, noteColumn: "E", rateCell: "H32" },
-  motor: { existingRows: [50, 51, 52, 53, 54], existingTotalRow: 55, newTotalRow: 108, noteColumn: "F", rateCell: "H43" },
+  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newTotalRow: 64, noteColumn: "B", rateCell: "H7", newRows: [61, 62, 63] },
+  plant: {
+    existingRows: [14, 15, 16, 17, 18, 19, 20, 21],
+    existingTotalRow: 22,
+    newTotalRow: 75,
+    noteColumn: "C",
+    rateCell: "H13",
+    newRows: [67, 68, 69, 70, 71, 72, 73, 74],
+  },
+  fixtures: {
+    existingRows: [25, 26, 27, 28, 29],
+    existingTotalRow: 30,
+    newTotalRow: 83,
+    noteColumn: "D",
+    rateCell: "H24",
+    newRows: [78, 79, 80, 81, 82],
+  },
+  computer: {
+    existingRows: [33, 34, 35, 36, 37, 38, 39, 40],
+    existingTotalRow: 41,
+    newTotalRow: 94,
+    noteColumn: "E",
+    rateCell: "H32",
+    newRows: [86, 87, 88, 89, 90, 91, 92, 93],
+  },
+  motor: {
+    existingRows: [50, 51, 52, 53, 54],
+    existingTotalRow: 55,
+    newTotalRow: 108,
+    noteColumn: "F",
+    rateCell: "H43",
+    newRows: [103, 104, 105, 106, 107],
+  },
+};
+
+// A Schedule row whose column T reads this carries a leased asset: column L
+// holds the lease term in months, the row depreciates over the shorter of
+// the class's life and the term, and a new-asset row claims no capital
+// allowance.
+export const SCHEDULE_LEASE_MARK = "Lease";
+export const SCHEDULE_LEASE_COLUMNS = { mark: "T", termMonths: "L", reference: "D" };
+
+// ── Fixedassets.xlsx Leases sheet ──────────────────────────────────────────
+// One lease a row from row 8 to row 17, its terms in B to M, the sheet's own
+// working in N to AH, and the year's totals on row 19.
+export const LEASE_ROWS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+export const LEASE_INPUT_COLUMNS = {
+  leaseID: "B",
+  description: "C",
+  assetClass: "D",
+  commencementDate: "E",
+  termMonths: "F",
+  payment: "G",
+  paymentFrequency: "H",
+  paymentTiming: "I",
+  discountRate: "J",
+  initialDirectCosts: "K",
+  classification: "L",
+  exemption: "M",
 };
 
 // The Schedule's writing-down allowance rate (R4, applied to every asset

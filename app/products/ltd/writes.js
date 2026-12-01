@@ -56,7 +56,12 @@ import {
   STRADDLING_COLUMNS,
   VAT_RATE_CELL,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
+  SCHEDULE_LEASE_MARK,
+  SCHEDULE_LEASE_COLUMNS,
+  LEASE_ROWS,
+  LEASE_INPUT_COLUMNS,
 } from "./layout.js";
+import { leaseYear, scenarioYear } from "../../lib/leases.js";
 
 export function getMonthTabNames(yearEndMonth) {
   const tabs = [];
@@ -113,7 +118,7 @@ export function inSheetOrder(cells) {
 
 export function writeOpeningBalance(sheet, openingBalance) {
   for (const key of Object.keys(openingBalance)) {
-    if (FIXED_ASSET_BANDS.includes(key)) continue;
+    if (FIXED_ASSET_BANDS.includes(key) || key === "finance_lease_liabilities") continue;
     if (!OPENING_BALANCE_CELLS[key] && !OPENING_BANK_COLUMNS[key] && !OPENING_TAX_COLUMNS[key]) {
       throw new Error(`Opening balance "${key}" has no row on the opening balance sheet`);
     }
@@ -121,6 +126,11 @@ export function writeOpeningBalance(sheet, openingBalance) {
 
   for (const [key, cell] of Object.entries(OPENING_BALANCE_CELLS)) {
     if (openingBalance[key] !== undefined) sheet[cell] = openingBalance[key];
+  }
+  // The finance lease liabilities (2620) share the long term creditors' row
+  // (E31) with 2600; the trial balance opens row 40 on the two together.
+  if (openingBalance.finance_lease_liabilities !== undefined) {
+    sheet[OPENING_BALANCE_CELLS.long_term_creditors] = (openingBalance.long_term_creditors || 0) + openingBalance.finance_lease_liabilities;
   }
 
   const cost = openingBalance.fixed_asset_cost || {};
@@ -577,6 +587,11 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // so an asset sold in the year without one leaves the whole capital
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
+      if (asset.lease_id) {
+        fa[`${SCHEDULE_LEASE_COLUMNS.reference}${row}`] = asset.lease_id;
+        fa[`${SCHEDULE_LEASE_COLUMNS.termMonths}${row}`] = asset.lease_term_months;
+        fa[`${SCHEDULE_LEASE_COLUMNS.mark}${row}`] = SCHEDULE_LEASE_MARK;
+      }
       existingAssetRowsUsed.push(row);
     }
   }
@@ -612,6 +627,57 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`E${row}`] = netOfVat(tx.amount, rate);
       newAssetRowsUsed.push(row);
     });
+  }
+
+  // Leases (Fixedassets.xlsx Leases sheet): every lease the book lists, on
+  // its own row, with its terms. The sheet works out which are on the
+  // balance sheet under the framework Admin!F23 names, and their figures.
+  if (scenario.leases) {
+    if (scenario.leases.length > LEASE_ROWS.length) {
+      throw new Error(`cellWrites: ${scenario.leases.length} leases but only ${LEASE_ROWS.length} Leases rows available`);
+    }
+    const leasesSheet = {};
+    scenario.leases.forEach((lease, index) => {
+      const row = LEASE_ROWS[index];
+      const d = shiftDate(parseDate(lease.commencementDate));
+      const values = {
+        ...lease,
+        commencementDate: toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()),
+      };
+      for (const [field, column] of Object.entries(LEASE_INPUT_COLUMNS)) {
+        if (values[field] !== undefined && values[field] !== null) leasesSheet[`${column}${row}`] = values[field];
+      }
+    });
+    fixedAssetsWrites.Leases = leasesSheet;
+
+    // A lease on the balance sheet that commences in the year puts its asset
+    // on its class's new-asset rows, after the purchases, marked as leased.
+    const { previousYearEnd, yearEnd } = scenarioYear(scenario);
+    const used = { plant: assetPurchases.filter((tx) => tx.asset_class !== "car").length };
+    for (const lease of scenario.leases) {
+      const figures = leaseYear(lease, scenario.business?.accounts_framework, previousYearEnd, yearEnd);
+      const commencement = parseDate(lease.commencementDate);
+      if (!figures.onBalanceSheet || commencement <= previousYearEnd || commencement > yearEnd) continue;
+      const layout = SCHEDULE_ASSET_CLASSES[lease.asset_category];
+      const index = used[lease.asset_category] || 0;
+      const row = layout.newRows[index];
+      if (row === undefined) {
+        throw new Error(
+          `Lease ${lease.leaseID} needs a ${lease.asset_category} new-asset row on the Schedule, which has ${layout.newRows.length}`,
+        );
+      }
+      used[lease.asset_category] = index + 1;
+      if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
+      const fa = fixedAssetsWrites.Schedule;
+      const d = shiftDate(commencement);
+      fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      if (lease.description) fa[`C${row}`] = lease.description;
+      fa[`${SCHEDULE_LEASE_COLUMNS.reference}${row}`] = lease.leaseID;
+      fa[`E${row}`] = figures.cost;
+      fa[`${SCHEDULE_LEASE_COLUMNS.termMonths}${row}`] = lease.termMonths;
+      fa[`${SCHEDULE_LEASE_COLUMNS.mark}${row}`] = SCHEDULE_LEASE_MARK;
+      newAssetRowsUsed.push(row);
+    }
   }
 
   // Disposals are the "fs"-coded sales. Each pairs with an asset already on

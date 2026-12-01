@@ -6,6 +6,11 @@ import { BANK_ACCOUNT_FILES } from "../../../lib/ltd-layout.js";
 import { shiftMonths } from "../../../lib/period-shift.js";
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
+import { scenarioFinance } from "../../../lib/leases.js";
+
+// Leasing charges' code letter, the purchases column (AE) the year end moves
+// lease payments out of.
+const LEASING_CHARGES_CODE = "f";
 import { TAX_SHEET } from "../cell-map.js";
 import { SHORT_MONTHS, TRIAL_BALANCE_BANK_ECHO_CELLS } from "../layout.js";
 import {
@@ -322,13 +327,17 @@ export function checkLedgers(ctx) {
       const sumFirstThree = num(tb.EJ22) + num(tb.EJ23) + num(tb.EJ24);
       const expectedE12 = Math.max(sumFirstThree, 0) + num(tb.EJ25) + num(tb.EJ26);
       check("Published balance sheet: cash at bank = Trial Balance bank account aggregate", num(pubBalSht?.E12), expectedE12);
-      // E19 "Bank Overdraft" carries the same three accounts when they are
-      // overdrawn (E19 = IF(SUM(EJ22:EJ24)<0, -SUM(EJ22:EJ24), 0)), so an
-      // overdraft leaves current assets and stands among the creditors.
+      // E19 "Bank loans, overdrafts and finance leases" carries the same three
+      // accounts when they are overdrawn (E19 = IF(SUM(EJ22:EJ24)<0,
+      // -SUM(EJ22:EJ24), 0) - EJ41), so an overdraft leaves current assets and
+      // stands among the creditors, beside the hire purchase and lease
+      // liabilities due within one year, worked from the scenario's own
+      // registers.
+      const finance = scenarioFinance(expected);
       check(
-        "Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts",
+        "Published balance sheet: bank loans, overdrafts and finance leases = overdrawn Trial Balance statement accounts plus finance due within one year",
         num(pubBalSht?.E19),
-        sumFirstThree < 0 ? -sumFirstThree : 0,
+        (sumFirstThree < 0 ? -sumFirstThree : 0) + finance.hirePurchaseCurrent + finance.leases.current,
       );
     }
   }
@@ -386,12 +395,18 @@ export function checkLedgers(ctx) {
       );
     });
   }
+  // The year end moves the payments and initial direct costs of the leases on
+  // the balance sheet off leasing charges, in the year's last month, worked
+  // from the scenario's own lease register.
+  const leaseFinance = scenarioFinance(expected).leases;
+  const leaseMovedAt = (tab, codes) =>
+    tab === fiscalTabs[11] && codes.includes(LEASING_CHARGES_CODE) ? -(leaseFinance.payments + leaseFinance.initialDirectCosts) : 0;
   if (expected.purchases) {
     const buckets = shiftedMonthlyBuckets(expected.purchases);
     fiscalTabs.forEach((tab, i) => {
       const col = MONTH_COLS[i];
       for (const [code, row] of Object.entries(PURCHASES_MONTHLY_TIE_ROWS)) {
-        let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + journalAt(tab, "purchases", [code]);
+        let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + journalAt(tab, "purchases", [code]) + leaseMovedAt(tab, [code]);
         if (code === "a") {
           expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) + journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
           check(`P&L ${tab} ${col}${row} = Purchases.xlsx "a" and "e" net`, num(pl[`${col}${row}`]), expectedNet);
@@ -431,7 +446,8 @@ export function checkLedgers(ctx) {
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.directorsWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.employeeWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.assetPurchases]) +
-            journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]),
+            journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]) +
+            leaseMovedAt(tab, Object.keys(PURCHASES_MONTHLY_TIE_ROWS)),
         );
       }
     });

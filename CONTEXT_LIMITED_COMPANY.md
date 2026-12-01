@@ -54,11 +54,11 @@ For each `ltd-YYYY.toml` financial year data file, the generator produces up to 
      v [1]                    v [2]                   v [3]
 +-----------------+  +--------------------+  +------------------+
 |Fixedassets.xlsx |  | Purchases.xlsx     |  | Sales.xlsx       |
-| 3 sheets        |  | 14 sheets          |  | 14 sheets        |
+| 4 sheets        |  | 14 sheets          |  | 14 sheets        |
 | Schedule        |  | OpeningCreditors   |  | OpeningDebtors   |
 | FAreconcil.     |  | Apr..Mar (12 mo)   |  | Apr..Mar (12 mo) |
 | HPfinance       |  | ClosingCreditors   |  | ClosingDebtors   |
-|                 |  |                    |  |                  |
+| Leases          |  |                    |  |                  |
 | No tab rename   |  | TABS RENAME for    |  | TABS RENAME for  |
 |                 |  | non-March year-end |  | non-March y/e    |
 |                 |  | SHARED FORMULAS !  |  | SHARED FORMULAS! |
@@ -554,13 +554,14 @@ Columns A and B are the prior year, E and F this year. Column E holds the parts 
 | E11 | Trade Debtors | `accounts.assets.1300 (pubBS)` | `frs102:Debtors` |
 | E12 | Cash at bank and in hand | `gl-cor:amount (pubBS.bankCash)` | `frs102:CashAtBankAndInHand` |
 | E13 | Current Assets | `gl-cor:amount (pubBS.currentAssets)` | `frs102:CurrentAssets` |
+| E19 | Bank loans, overdrafts and finance leases (the overdrawn statement accounts less `TrialBalance!EJ41`, the hire purchase and lease liabilities due within one year on 2610) | `gl-cor:amount (pubBS.bankOverdraft)` | `frs102:BankBorrowingsOverdrafts` (within one year) |
 | E20 | Current Liabilities | `gl-cor:amount (pubBS.creditors)` | `frs102:CreditorsDueWithinOneYear` |
 | F22 | **Net Current Assets** | `gl-cor:amount (pubBS.netCurrent)` | `frs102:NetCurrentAssetsLiabilities` |
 | F24 | Debtors due after more than one year (`TrialBalance!EJ37`, inside F26) | `accounts.assets.1400 (pubBS)` | `frs102:Debtors` (after one year); filed inside debtors and current assets |
 | F26 | **Total assets less current liabilities** | `gl-cor:amount (pubBS.totalAssetsLessCL)` | `frs102:TotalAssetsLessCurrentLiabilities` |
 | F27 | Provisions for liabilities (`-(TrialBalance!EJ38+TrialBalance!EJ45)`, deferred tax included; F33 = F26-F27-F31-F32) | `accounts.liabilities.2700 (pubBS)` | `frs102:ProvisionsForLiabilities` |
 | E29 | Directors Loan Account | `accounts.liabilities.2500 (pubBS)` | `frs102:CreditorsDueAfterOneYear` |
-| E30 | Creditors due after more than one year | `accounts.liabilities.2600 (pubBS)` | `frs102:CreditorsDueAfterOneYear` |
+| E30 | Creditors due after more than one year (`-TrialBalance!EJ40`: 2600 and the finance lease liabilities 2620, less the part due within one year) | `accounts.liabilities.2600 (pubBS)` | `frs102:CreditorsDueAfterOneYear`; the lease part also as `frs102:FinanceLeases` (after one year) |
 | F31 | Other Creditors | `gl-cor:amount (pubBS.otherCred)` | `frs102:CreditorsDueAfterOneYear` |
 | F33 | **Net Assets** | `gl-cor:amount (pubBS.netAssets)` | `frs102:NetAssetsLiabilities` |
 | F36 | Called up share capital | `accounts.capital.3000 (pubBS)` | `frs102:CalledUpShareCapital` |

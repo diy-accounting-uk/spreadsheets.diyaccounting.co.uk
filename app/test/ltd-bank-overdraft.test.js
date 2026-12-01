@@ -21,7 +21,8 @@ import * as ltd from "../products/ltd.js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-nonvat"));
 const PAYMENT = 100000;
-const OVERDRAFT_CHECK = "Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts";
+const OVERDRAFT_CHECK =
+  "Published balance sheet: bank loans, overdrafts and finance leases = overdrawn Trial Balance statement accounts plus finance due within one year";
 const CASH_AT_BANK_CHECK = "Published balance sheet: cash at bank = Trial Balance bank account aggregate";
 const BALANCE_CHECK = "Published balance sheet: net assets (F33) = shareholders' funds (F39)";
 
@@ -94,12 +95,17 @@ describe("an overdrawn current account on the Limited Company published balance 
       arguments: { edits: [{ edit: "addBankLine", params: { line: { ...payment, entryNumber: "OVERDRAFT-1", amount: PAYMENT } } }] },
     });
     const moved = new Map(response.structuredContent.movedFigures.map((figure) => [figure.key, figure]));
-    expect(Number(moved.get("section/published-balance-sheet/bank-overdraft").after)).toBeCloseTo(after.PubBalSht.E19, 2);
+    expect(Number(moved.get("section/published-balance-sheet/bank-loans-overdrafts-and-finance-leases").after)).toBeCloseTo(
+      after.PubBalSht.E19,
+      2,
+    );
     const report = await createMethods(session)["tools/call"]({
       name: "report",
-      arguments: { entryNumbers: ["section/published-balance-sheet/bank-overdraft"] },
+      arguments: { entryNumbers: ["section/published-balance-sheet/bank-loans-overdrafts-and-finance-leases"] },
     });
-    const row = report.structuredContent.report.values.find((entry) => entry.key === "section/published-balance-sheet/bank-overdraft");
+    const row = report.structuredContent.report.values.find(
+      (entry) => entry.key === "section/published-balance-sheet/bank-loans-overdrafts-and-finance-leases",
+    );
     expect(row.entryNumbers).toContain("OVERDRAFT-1");
   });
 });

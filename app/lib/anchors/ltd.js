@@ -57,6 +57,9 @@ import {
   JOURNALS_FIRST_ROW,
   JOURNALS_LAST_ROW,
   JOURNALS_COLUMNS,
+  SCHEDULE_LEASE_COLUMNS,
+  LEASE_ROWS,
+  LEASE_INPUT_COLUMNS,
 } from "../../products/ltd.js";
 import {
   monthlyPayrollBlockRow,
@@ -244,7 +247,7 @@ export function ltdAnchors(yearEndMonth) {
       ],
     },
     "Fixedassets.xlsx": {
-      sheets: ["Schedule", "FAreconciliation", "HPfinance"],
+      sheets: ["Schedule", "FAreconciliation", "HPfinance", "Leases"],
       headers: [
         { sheet: "Schedule", cell: "B1", label: "Date Asset Purchased" },
         { sheet: "Schedule", cell: "C1", label: "FIXED ASSETS" },
@@ -515,10 +518,16 @@ function isPayslipsInputCell(sheet, monthTabs, cellRef) {
 // can land on either set (unlike SE, where a disposal only ever targets an
 // existing row). A new purchase takes its date/supplier/cost (B, C, E) on a
 // SCHEDULE_NEW_ASSET_ROWS row, plus U/V for the same reason.
+//
+// A leased asset adds its lease reference, term and mark (D, L, T) on either
+// kind of row; a lease's asset takes any class's new-asset rows.
 const EXISTING_SCHEDULE_ROWS = new Set(Object.values(SCHEDULE_ASSET_CLASSES).flatMap((cls) => cls.existingRows));
-const NEW_SCHEDULE_ROWS = new Set(SCHEDULE_NEW_ASSET_ROWS);
-const EXISTING_SCHEDULE_COLUMNS = ["C", "E", "F", "O", "U", "V"];
-const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", "U", "V"];
+const NEW_SCHEDULE_ROWS = new Set([...SCHEDULE_NEW_ASSET_ROWS, ...Object.values(SCHEDULE_ASSET_CLASSES).flatMap((cls) => cls.newRows)]);
+const LEASE_SCHEDULE_COLUMNS = [SCHEDULE_LEASE_COLUMNS.termMonths, SCHEDULE_LEASE_COLUMNS.mark];
+const EXISTING_SCHEDULE_COLUMNS = ["C", "E", "F", "O", "U", "V", SCHEDULE_LEASE_COLUMNS.reference, ...LEASE_SCHEDULE_COLUMNS];
+const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", "U", "V", SCHEDULE_LEASE_COLUMNS.reference, ...LEASE_SCHEDULE_COLUMNS];
+const LEASE_SHEET_ROWS = new Set(LEASE_ROWS);
+const LEASE_SHEET_COLUMNS = Object.values(LEASE_INPUT_COLUMNS);
 // HPfinance keeps only two rows for scenario hire-purchase agreements (row 8,
 // the "New" block's own working master, and row 10, the first #REF!-repaired
 // row) -- restated here rather than exported, since app/products/ltd.js
@@ -535,6 +544,7 @@ function isFixedAssetsInputCell(sheet, cellRef) {
     return false;
   }
   if (sheet === "HPfinance") return HP_ROWS.has(ref.row) && HP_COLUMNS.includes(ref.col);
+  if (sheet === "Leases") return LEASE_SHEET_ROWS.has(ref.row) && LEASE_SHEET_COLUMNS.includes(ref.col);
   return false;
 }
 

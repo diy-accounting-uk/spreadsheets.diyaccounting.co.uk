@@ -420,6 +420,11 @@
         "longTermCreditors": {
           "type": "number"
         },
+        "financeLeaseLiabilities": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Finance lease liabilities (2620) at the opening balance sheet date: the leases' liability, within and after one year together. The opening balance sheet shows it in the long term creditors row with longTermCreditors."
+        },
         "shareCapital": {
           "type": "number",
           "minimum": 0
@@ -506,6 +511,10 @@
             "type": "boolean",
             "default": false,
             "description": "The asset is a car for capital allowances (CAA 2001 s.268A). On the Company Schedule and the Self Employed Schedule a car bought in the year goes on the Motor Vehicles - Cars rows 97 to 101, and on the Basic Sole Trader Fixed Assets sheet on its rows 97 to 101; each claims the main rate of writing down allowance, never the annual investment allowance. A Company car held at the opening balance sheet date goes on rows 44 to 48. A van, a lorry, a motorcycle and a hackney carriage are not cars. class must be motorVehicles where it is stated. The Taxi Driver workbook already claims the main rate on every vehicle, so a car there changes nothing."
+          },
+          "leaseID": {
+            "type": "string",
+            "description": "The lease this asset is held under, matching a leases[].leaseID. The asset depreciates over the shorter of its class's life and the lease term, and claims no capital allowance. Company only."
           },
           "purposeBuiltTaxi": {
             "type": "boolean",
@@ -594,6 +603,81 @@
           "startDate": {
             "type": "string",
             "format": "date"
+          }
+        }
+      }
+    },
+    "leases": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The leases the company holds as lessee (Company only), one entry a lease. Under FRS 105 a lease classified finance is an asset and a liability (15.6, 15.10); under FRS 102 Section 1A every lease without an exemption is (20.45, 20.5). The rest stay an expense on leasing charges (5701). The Leases sheet of Fixedassets.xlsx works out each lease's liability, interest and the part due within one year from these fields.",
+      "items": {
+        "type": "object",
+        "required": [
+          "leaseID",
+          "assetClass",
+          "commencementDate",
+          "termMonths",
+          "payment",
+          "paymentFrequency",
+          "paymentTiming",
+          "discountRate"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "leaseID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:leaseID on the purchase lines that pay the lease, and by fixedAssets[].leaseID on the asset it brings."
+          },
+          "description": {
+            "type": "string"
+          },
+          "assetClass": {
+            "type": "string",
+            "enum": ["landBuildings", "plantMachinery", "fixturesFittings", "computerTechnology", "motorVehicles"],
+            "description": "The Schedule class the leased asset joins."
+          },
+          "commencementDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the lease commences: the liability and the asset are recognised that day."
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Each payment, net of VAT."
+          },
+          "paymentFrequency": {
+            "type": "string",
+            "enum": ["monthly", "quarterly", "annually"]
+          },
+          "paymentTiming": {
+            "type": "string",
+            "enum": ["advance", "arrears"],
+            "description": "advance: each payment falls on the first day of its period; arrears: on the last."
+          },
+          "discountRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The yearly rate the payments are discounted at, as a fraction (0.06 is 6%): the rate implicit in the lease, or the lessee's incremental borrowing rate (FRS 105 15.11, FRS 102 20.49). The rate per payment period is this rate spread evenly over the year's periods."
+          },
+          "initialDirectCosts": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Costs of arranging the lease paid at commencement, added to the asset's cost."
+          },
+          "classification": {
+            "type": "string",
+            "enum": ["finance", "operating"],
+            "description": "FRS 105 15.6: a finance lease transfers substantially all the risks and rewards of ownership. Read under FRS 105 only."
+          },
+          "exemption": {
+            "type": "string",
+            "enum": ["short-term", "low-value"],
+            "description": "FRS 102 20.5: a short-term or low-value lease the company leaves off the balance sheet. Read under FRS 102 Section 1A only."
           }
         }
       }

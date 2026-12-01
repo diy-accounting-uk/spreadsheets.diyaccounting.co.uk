@@ -1212,6 +1212,9 @@ const SCHEDULE_SPECIAL_RATE_POOL_MARKER = { column: "AB", value: "S" };
 // register never sets either field.
 const SCHEDULE_SINGLE_ASSET_POOL_MARKER = { column: "AD", value: "P" };
 const SCHEDULE_PRIVATE_USE_COLUMN = "M";
+// The Company Schedule's leased asset mark (column T) and the lease
+// reference beside it (column D).
+const SCHEDULE_LEASE_MARKER = { column: "T", value: "Lease", reference: "D" };
 
 // The single-file products keep one Fixed Assets sheet inside the workbook
 // and their writers fill only its in-year addition blocks: BST the Plant &
@@ -1329,6 +1332,11 @@ async function fixedAssetRegisterFrom(set, product) {
         if (privateUse > 0) asset.privateUseProportion = privateUse;
       }
       assign(asset, "description", textAt(xml, `${SCHEDULE_ASSET_COLUMNS.description}${row}`, sharedStrings));
+      // A Company row marked Lease in column T holds a leased asset, whose
+      // lease column D names.
+      if (product === "ltd" && textAt(xml, `${SCHEDULE_LEASE_MARKER.column}${row}`, sharedStrings) === SCHEDULE_LEASE_MARKER.value) {
+        assign(asset, "leaseID", textAt(xml, `${SCHEDULE_LEASE_MARKER.reference}${row}`, sharedStrings));
+      }
       assign(asset, "accumulatedDepreciation", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.accumulatedDepreciation}${row}`, sharedStrings));
       assign(asset, "taxWrittenDownValue", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.taxWrittenDownValue}${row}`, sharedStrings));
       assign(asset, "acquiredDate", dateAt(xml, `${SCHEDULE_ASSET_COLUMNS.acquiredDate}${row}`, sharedStrings));
@@ -1412,6 +1420,52 @@ async function hpAgreementsFrom(set, product) {
     agreements.push(agreement);
   }
   return agreements;
+}
+
+// Fixedassets.xlsx Leases (Company only): one lease a row from row 8 to row
+// 17, its terms in B to M, labelled on row 5. The sheet's own working in N
+// to AH derives from those, so nothing there is read back.
+const LEASE_SHEET_ROWS = [8, 17];
+const LEASE_SHEET_COLUMNS = {
+  leaseID: "B",
+  description: "C",
+  assetClass: "D",
+  commencementDate: "E",
+  termMonths: "F",
+  payment: "G",
+  paymentFrequency: "H",
+  paymentTiming: "I",
+  discountRate: "J",
+  initialDirectCosts: "K",
+  classification: "L",
+  exemption: "M",
+};
+const LEASE_TEXT_FIELDS = ["leaseID", "description", "assetClass", "paymentFrequency", "paymentTiming", "classification", "exemption"];
+
+/**
+ * The leases the Leases sheet carries, one entry per row that names a lease.
+ * @param {Object} set - the populated package's workbooks
+ * @param {string} product - ltd; no other template has a Leases sheet
+ */
+async function leasesFrom(set, product) {
+  if (product !== "ltd") return [];
+  const zip = await openWorkbook(set, "Fixedassets.xlsx");
+  const sheet = zip ? await openSheet(zip, "Leases") : null;
+  if (!sheet) return [];
+  const { xml, sharedStrings } = sheet;
+  const leases = [];
+  for (let row = LEASE_SHEET_ROWS[0]; row <= LEASE_SHEET_ROWS[1]; row++) {
+    const leaseID = textAt(xml, `${LEASE_SHEET_COLUMNS.leaseID}${row}`, sharedStrings);
+    if (leaseID === undefined || leaseID === "") continue;
+    const lease = {};
+    for (const [field, column] of Object.entries(LEASE_SHEET_COLUMNS)) {
+      if (field === "commencementDate") assign(lease, field, dateAt(xml, `${column}${row}`, sharedStrings));
+      else if (LEASE_TEXT_FIELDS.includes(field)) assign(lease, field, textAt(xml, `${column}${row}`, sharedStrings));
+      else assign(lease, field, numberAt(xml, `${column}${row}`, sharedStrings));
+    }
+    leases.push(lease);
+  }
+  return leases;
 }
 
 const SE_SCHEDULE_COST_COLUMNS = { lineItemComment: "C", amount: "E" };
@@ -2882,6 +2936,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
 
   const hpAgreements = await hpAgreementsFrom(set, product);
   if (hpAgreements.length > 0) book.hpAgreements = hpAgreements;
+
+  const leases = await leasesFrom(set, product);
+  if (leases.length > 0) book.leases = leases;
 
   if (product === "ltd") {
     const openingBalances = await openingBalancesFrom(hubZip);
