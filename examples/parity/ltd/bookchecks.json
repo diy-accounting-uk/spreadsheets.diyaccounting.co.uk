@@ -305,6 +305,24 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-lease-payments-named",
+    "tier": "warning",
+    "label": "Every lease on the balance sheet has its payments in the year on lines naming it",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-lease-terms",
+    "tier": "warning",
+    "label": "Every lease states its term, payment and discount rate",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-loan-interest-in-administrative-expenses",
     "tier": "warning",
     "label": "No line is coded as loan interest (5803)",

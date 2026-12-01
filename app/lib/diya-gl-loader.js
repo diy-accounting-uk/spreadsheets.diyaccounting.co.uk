@@ -295,6 +295,11 @@ export function readDiyaGlFiles(bookToml, linesRaw, offset) {
     for (const key of ["periodCoveredStart", "periodCoveredEnd"]) {
       if (info[key]) info[key] = new Date(shiftDate(new Date(info[key]).toISOString().slice(0, 10), parsed));
     }
+    // So do the registers' own dates that the year's figures are measured
+    // from: a hire purchase agreement's start and a lease's commencement.
+    const moved = (value) => new Date(shiftDate(new Date(value).toISOString().slice(0, 10), parsed));
+    for (const agreement of book.hpAgreements || []) if (agreement.startDate) agreement.startDate = moved(agreement.startDate);
+    for (const lease of book.leases || []) if (lease.commencementDate) lease.commencementDate = moved(lease.commencementDate);
   }
 
   return { book, lines };

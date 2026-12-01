@@ -290,7 +290,7 @@ Trade: Bricklaying, plastering and general building
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 0 | 0 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 0 | 0 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 29524.7 | 29524.7 | 0 | PASS |
-| Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts | 0 | 0 | 0 | PASS |
+| Published balance sheet: bank loans, overdrafts and finance leases = overdrawn Trial Balance statement accounts plus finance due within one year | 0 | 0 | 0 | PASS |
 | P&L Feb C4 = Sales.xlsx "a" net | 9750 | 9750 | 0 | PASS |
 | P&L Feb C5 = Sales.xlsx "b" net | 0 | 0 | 0 | PASS |
 | P&L Feb C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -967,7 +967,7 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset note: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
 | Published P&L: operating profit = management P&L operating profit | 18769 | 18769 | 0 | PASS |
 | CT: operating profit = published P&L operating profit | 18769 | 18769 | 0 | PASS |
-| CT: depreciation add-back = P&L depreciation | 1200 | 1200 | 0 | PASS |
+| CT: depreciation add-back = P&L depreciation on owned assets | 1200 | 1200 | 0 | PASS |
 | CT: goodwill add-back = P&L goodwill written off | 0 | 0 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
@@ -1229,7 +1229,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 2,718 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 1,514.11 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 3,135.7 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Bank loans, overdrafts and finance leases | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 7,367.81 |
 | **Net Current Assets** | 36,716.89 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital not paid | 0 |
@@ -1344,6 +1344,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Business Entertainment (code e) | 0 |
 | **Audit Accuracy Check** | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans & Finance Leases due within 1 year | 0 |
 
 ## VAT Returns
 
@@ -1876,7 +1877,7 @@ Journal amounts include VAT at 20%.
 | E16 | Trade Creditors | 2718 | accounts.liabilities.2100 (pubBS) |
 | E17 | Corporation Tax | 1514.11 | accounts.liabilities.2300 (pubBS) |
 | E18 | Taxation and Social Security | 3135.7 | gl-cor:amount (pubBS.taxAndSocial) |
-| E19 | Bank Overdraft | 0 | gl-cor:amount (pubBS.bankOverdraft) |
+| E19 | Bank loans, overdrafts and finance leases | 0 | gl-cor:amount (pubBS.bankOverdraft) |
 | E20 | Current Liabilities | 7367.81 | gl-cor:amount (pubBS.creditors) |
 | F22 | **Net Current Assets** | 36716.89 | gl-cor:amount (pubBS.netCurrent) |
 | F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
@@ -2041,6 +2042,7 @@ Journal amounts include VAT at 20%.
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
 | EJ90 | Final: Business Entertainment (code e) | 0 | accounts.purchases.5502 (final) |
 | EJ91 | **Audit Accuracy Check** | 0 | gl-cor:amount (trialBalanceCheck) |
+| EJ41 | Final: Loans & Finance Leases due within 1 year | 0 | accounts.liabilities.2610 (final) |
 | EJ66 |  | 12576 |  |
 | EJ28 |  | -2718 |  |
 | EJ32 |  | -900 |  |
@@ -2724,6 +2726,8 @@ Journal amounts include VAT at 20%.
 | Z1 | Balancing charge on the disposals | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 0 |  |
 | E110 | Cost of the assets bought during the year | 12000 |  |
+| T1 |  | 0 |  |
+| N1 |  | 0 |  |
 | E11 |  | 0 |  |
 | F11 |  | 0 |  |
 | I11 |  | 0 |  |
@@ -2801,6 +2805,77 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | E2 |  | 0 |  |
+| M2 |  | 0 |  |
+| M8 |  | 0 |  |
+| M10 |  | 0 |  |
+
+### Fixedassets.xlsx!Leases
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| F3 |  | 46418 |  |
+| H3 |  | 46783 |  |
+| J3 |  | 47149 |  |
+| S8 |  | 0 |  |
+| T8 |  | 0 |  |
+| AD8 |  | 0 |  |
+| AE8 |  | 0 |  |
+| AG8 |  | 0 |  |
+| S9 |  | 0 |  |
+| T9 |  | 0 |  |
+| AD9 |  | 0 |  |
+| AE9 |  | 0 |  |
+| AG9 |  | 0 |  |
+| S10 |  | 0 |  |
+| T10 |  | 0 |  |
+| AD10 |  | 0 |  |
+| AE10 |  | 0 |  |
+| AG10 |  | 0 |  |
+| S11 |  | 0 |  |
+| T11 |  | 0 |  |
+| AD11 |  | 0 |  |
+| AE11 |  | 0 |  |
+| AG11 |  | 0 |  |
+| S12 |  | 0 |  |
+| T12 |  | 0 |  |
+| AD12 |  | 0 |  |
+| AE12 |  | 0 |  |
+| AG12 |  | 0 |  |
+| S13 |  | 0 |  |
+| T13 |  | 0 |  |
+| AD13 |  | 0 |  |
+| AE13 |  | 0 |  |
+| AG13 |  | 0 |  |
+| S14 |  | 0 |  |
+| T14 |  | 0 |  |
+| AD14 |  | 0 |  |
+| AE14 |  | 0 |  |
+| AG14 |  | 0 |  |
+| S15 |  | 0 |  |
+| T15 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AE15 |  | 0 |  |
+| AG15 |  | 0 |  |
+| S16 |  | 0 |  |
+| T16 |  | 0 |  |
+| AD16 |  | 0 |  |
+| AE16 |  | 0 |  |
+| AG16 |  | 0 |  |
+| S17 |  | 0 |  |
+| T17 |  | 0 |  |
+| AD17 |  | 0 |  |
+| AE17 |  | 0 |  |
+| AG17 |  | 0 |  |
+| S19 |  | 0 |  |
+| T19 |  | 0 |  |
+| AA19 |  | 0 |  |
+| AB19 |  | 0 |  |
+| AC19 |  | 0 |  |
+| AD19 |  | 0 |  |
+| AE19 |  | 0 |  |
+| AF19 |  | 0 |  |
+| AG19 |  | 0 |  |
+| AH19 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 

@@ -302,8 +302,8 @@ Trade: IT consultancy and software development
 | Board minute: meeting date = the scenario's board meeting | 46783 | 46783 | 0 | PASS |
 | Published P&L: dividends appropriated = the dividend the board declared | 15000 | 15000 | 0 | PASS |
 | Trial Balance: dividends creditor = opening plus declared less paid | 0 | 0 | 0 | PASS |
-| Published balance sheet: creditors due after more than one year = the secured loan plus hire purchase agreements | 45000 | 45000 | 0 | PASS |
-| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 45000 |  | PASS |
+| Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and finance leases less what falls due within one year | 25355 | 25355 | 0 | PASS |
+| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 30355 the directors valued the charged assets and the hire purchase agreements and leases finance after one year | 25355 |  | PASS |
 | Trial Balance: trade creditors = opening plus purchases, less creditor payments, CIS withheld and the amounts financed | 11182.25 | 11182.25 | 0 | PASS |
 | Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP | 0 | 0 | 0 | PASS |
 | Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV | 8957.459999999992 | 8957.45500000003 | -0.004999999961000867 | PASS |
@@ -332,7 +332,7 @@ Trade: IT consultancy and software development
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 480 | 480 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 1025 | 1025 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 192995.43 | 192995.43 | 0 | PASS |
-| Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts | 0 | 0 | 0 | PASS |
+| Published balance sheet: bank loans, overdrafts and finance leases = overdrawn Trial Balance statement accounts plus finance due within one year | 19645 | 19645 | 0 | PASS |
 | P&L Feb C4 = Sales.xlsx "a" net | 25333.33 | 25333.3333333333 | +0.0033333332976326346 | PASS |
 | P&L Feb C5 = Sales.xlsx "b" net | 1800 | 1800 | 0 | PASS |
 | P&L Feb C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -1023,7 +1023,7 @@ Trade: IT consultancy and software development
 | Fixed asset note: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
 | Published P&L: operating profit = management P&L operating profit | 170948.725 | 170948.725 | 0 | PASS |
 | CT: operating profit = published P&L operating profit | 170948.725 | 170948.725 | 0 | PASS |
-| CT: depreciation add-back = P&L depreciation | 13740 | 13740 | 0 | PASS |
+| CT: depreciation add-back = P&L depreciation on owned assets | 13740 | 13740 | 0 | PASS |
 | CT: goodwill add-back = P&L goodwill written off | 2500 | 2500 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 291.6666666666667 | 291.666666666667 | +3.410605131648481e-13 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 291.6666666666667 | 291.666666666667 | +3.410605131648481e-13 | PASS |
@@ -1321,16 +1321,16 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 11,182.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 29,519.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 8,957.46 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 49,658.96 |
-| **Net Current Assets** | 156,876.48 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Bank loans, overdrafts and finance leases | 19,645 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 69,303.96 |
+| **Net Current Assets** | 137,231.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital not paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
-| **Total Assets less CL** | 365,866.48 |
+| **Total Assets less CL** | 346,221.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Provisions for liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 45,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 58,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 25,355 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 38,355 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accruals and deferred income | 0 |
 | **Net Assets** | 307,866.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
@@ -1430,12 +1430,13 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Called Up Share Capital Not Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | -13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -45,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -25,355 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 15,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Business Entertainment (code e) | 291.67 |
 | **Audit Accuracy Check** | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans & Finance Leases due within 1 year | -19,645 |
 
 ## VAT Returns
 
@@ -1973,16 +1974,16 @@ Journal amounts include VAT at 20%.
 | E16 | Trade Creditors | 11182.25 | accounts.liabilities.2100 (pubBS) |
 | E17 | Corporation Tax | 29519.25 | accounts.liabilities.2300 (pubBS) |
 | E18 | Taxation and Social Security | 8957.45500000003 | gl-cor:amount (pubBS.taxAndSocial) |
-| E19 | Bank Overdraft | 0 | gl-cor:amount (pubBS.bankOverdraft) |
-| E20 | Current Liabilities | 49658.955 | gl-cor:amount (pubBS.creditors) |
-| F22 | **Net Current Assets** | 156876.475 | gl-cor:amount (pubBS.netCurrent) |
+| E19 | Bank loans, overdrafts and finance leases | 19645 | gl-cor:amount (pubBS.bankOverdraft) |
+| E20 | Current Liabilities | 69303.955 | gl-cor:amount (pubBS.creditors) |
+| F22 | **Net Current Assets** | 137231.475 | gl-cor:amount (pubBS.netCurrent) |
 | F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
 | F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
-| F26 | **Total Assets less CL** | 365866.475 | gl-cor:amount (pubBS.totalAssetsLessCL) |
+| F26 | **Total Assets less CL** | 346221.475 | gl-cor:amount (pubBS.totalAssetsLessCL) |
 | F27 | Provisions for liabilities | 0 | accounts.liabilities.2700 (pubBS) |
 | E29 | Directors Loan | 13000 | accounts.liabilities.2500 (pubBS) |
-| E30 | Creditors due after more than one year | 45000 | accounts.liabilities.2600 (pubBS) |
-| F31 | Other Creditors | 58000 | gl-cor:amount (pubBS.otherCred) |
+| E30 | Creditors due after more than one year | 25355 | accounts.liabilities.2600 (pubBS) |
+| F31 | Other Creditors | 38355 | gl-cor:amount (pubBS.otherCred) |
 | F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
 | F33 | **Net Assets** | 307866.475 | gl-cor:amount (pubBS.netAssets) |
 | F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
@@ -2133,12 +2134,13 @@ Journal amounts include VAT at 20%.
 | EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (final) |
 | EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.2500 (final) |
-| EJ40 | Final: Creditor Long Term | -45000 | accounts.liabilities.2600 (final) |
+| EJ40 | Final: Creditor Long Term | -25355 | accounts.liabilities.2600 (final) |
 | EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 15000 | gl-cor:amount (dividendsDeclared) |
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
 | EJ90 | Final: Business Entertainment (code e) | 291.666666666667 | accounts.purchases.5502 (final) |
 | EJ91 | **Audit Accuracy Check** | 2.96438429359114e-10 | gl-cor:amount (trialBalanceCheck) |
+| EJ41 | Final: Loans & Finance Leases due within 1 year | -19645 | accounts.liabilities.2610 (final) |
 | EJ66 |  | 16742.6666666667 |  |
 | EJ28 |  | -11182.25 |  |
 | EJ32 |  | 0 |  |
@@ -2822,6 +2824,8 @@ Journal amounts include VAT at 20%.
 | Z1 | Balancing charge on the disposals | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 233000 |  |
 | E110 | Cost of the assets bought during the year | 52500 |  |
+| T1 |  | 0 |  |
+| N1 |  | 0 |  |
 | E11 |  | 200000 |  |
 | F11 |  | 40000 |  |
 | I11 |  | 0 |  |
@@ -2910,6 +2914,77 @@ Journal amounts include VAT at 20%.
 | I10 |  | 405 |  |
 | J10 |  | 355 |  |
 | K10 |  | 50 |  |
+| M2 |  | 19645 |  |
+| M8 |  | 13000 |  |
+| M10 |  | 6645 |  |
+
+### Fixedassets.xlsx!Leases
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| F3 |  | 46418 |  |
+| H3 |  | 46783 |  |
+| J3 |  | 47149 |  |
+| S8 |  | 0 |  |
+| T8 |  | 0 |  |
+| AD8 |  | 0 |  |
+| AE8 |  | 0 |  |
+| AG8 |  | 0 |  |
+| S9 |  | 0 |  |
+| T9 |  | 0 |  |
+| AD9 |  | 0 |  |
+| AE9 |  | 0 |  |
+| AG9 |  | 0 |  |
+| S10 |  | 0 |  |
+| T10 |  | 0 |  |
+| AD10 |  | 0 |  |
+| AE10 |  | 0 |  |
+| AG10 |  | 0 |  |
+| S11 |  | 0 |  |
+| T11 |  | 0 |  |
+| AD11 |  | 0 |  |
+| AE11 |  | 0 |  |
+| AG11 |  | 0 |  |
+| S12 |  | 0 |  |
+| T12 |  | 0 |  |
+| AD12 |  | 0 |  |
+| AE12 |  | 0 |  |
+| AG12 |  | 0 |  |
+| S13 |  | 0 |  |
+| T13 |  | 0 |  |
+| AD13 |  | 0 |  |
+| AE13 |  | 0 |  |
+| AG13 |  | 0 |  |
+| S14 |  | 0 |  |
+| T14 |  | 0 |  |
+| AD14 |  | 0 |  |
+| AE14 |  | 0 |  |
+| AG14 |  | 0 |  |
+| S15 |  | 0 |  |
+| T15 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AE15 |  | 0 |  |
+| AG15 |  | 0 |  |
+| S16 |  | 0 |  |
+| T16 |  | 0 |  |
+| AD16 |  | 0 |  |
+| AE16 |  | 0 |  |
+| AG16 |  | 0 |  |
+| S17 |  | 0 |  |
+| T17 |  | 0 |  |
+| AD17 |  | 0 |  |
+| AE17 |  | 0 |  |
+| AG17 |  | 0 |  |
+| S19 |  | 0 |  |
+| T19 |  | 0 |  |
+| AA19 |  | 0 |  |
+| AB19 |  | 0 |  |
+| AC19 |  | 0 |  |
+| AD19 |  | 0 |  |
+| AE19 |  | 0 |  |
+| AF19 |  | 0 |  |
+| AG19 |  | 0 |  |
+| AH19 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 
