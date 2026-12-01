@@ -502,11 +502,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 47 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 49 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 34 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 36 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -549,6 +549,8 @@
             <tr><td><code>book-journal-has-reason</code></td><td>Every journal line gives a reason.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-reverse-date</code></td><td>Every journal entry marked to reverse names one reversal date, after the entry's own date.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-cis-on-subcontractor-line</code></td><td>Every CIS deduction sits on a sub-contractor purchase.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-deferred-tax-asset-unrecognised</code></td><td>No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-deferred-tax-frs105</code></td><td>An FRS 105 book carries no deferred tax balance (FRS 105 24.7).</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-directors-loan-always-long-term</code></td><td>The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-dividend-within-distributable-profits</code></td><td>Dividends declared against the retained profits available to pay them.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-holiday-accrual-reverses</code></td><td>Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.</td><td>warning</td><td>Limited Company</td></tr>

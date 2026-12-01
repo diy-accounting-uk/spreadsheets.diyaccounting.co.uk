@@ -33,6 +33,8 @@ const WARNING_IDS = [
   "book-ltd-provision-debit-balance",
   "book-ltd-share-capital-not-paid",
   "book-ltd-holiday-accrual-reverses",
+  "book-ltd-deferred-tax-frs105",
+  "book-ltd-deferred-tax-asset-unrecognised",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
