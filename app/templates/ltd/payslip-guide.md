@@ -140,6 +140,8 @@ The payroll software can be used stand alone or integrated into either the DIY A
 
 Each of the Accounting Software packages contain a payroll file. To integrate the payroll into the Accounting Software which would then automatically update wages costs, simply save the payroll software into the same folder as the DIY Accounting Accounting Software, overwriting the sample Payroll package provided.
 
+The payslips carry no employer's pension contribution. Enter it in the accounts' Wages Interface sheet, column J for a Self Employed business and column N for a company, and the wages cost takes it.
+
 ## Contact Information
 
 Our website is the first place to look for any information: http://www.diyaccounting.co.uk/
