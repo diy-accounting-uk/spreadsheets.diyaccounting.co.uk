@@ -1222,6 +1222,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 12,060 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 29,524.7 |
 | Current Assets | 44,084.7 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Prepayments and accrued income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 2,718 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 1,514.11 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 3,135.7 |
@@ -1232,6 +1233,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Accruals and deferred income | 0 |
 | **Net Assets** | 47,516.89 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | **Shareholders' Funds** | 47,516.89 |
@@ -1288,10 +1290,12 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Acc Depreciation Motor Vehicles | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Stock | 3,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Debtors | 11,880 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Bank Current Account | 20,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Bank Savings Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Credit Card Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Cash Account | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Accruals & Deferred Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Creditors | -2,718 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Other Deductions from Wages | 0 |
@@ -1304,11 +1308,13 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -30,162 |
 | **Opening Balances Audit Check** | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 12,060 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Current Account | 29,524.7 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Savings Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Credit Card Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Cash Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Intra Cash & Bank Transfers | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Accruals & Deferred Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends Creditor | 0 |
@@ -1842,6 +1848,7 @@ Journal amounts include VAT at 20%.
 | E11 | Trade Debtors | 12060 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 29524.7 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 44084.7 | gl-cor:amount (pubBS.currentAssets) |
+| E14 | Prepayments and accrued income | 0 | accounts.assets.1350 (pubBS) |
 | E16 | Trade Creditors | 2718 | accounts.liabilities.2100 (pubBS) |
 | E17 | Corporation Tax | 1514.11 | accounts.liabilities.2300 (pubBS) |
 | E18 | Taxation and Social Security | 3135.7 | gl-cor:amount (pubBS.taxAndSocial) |
@@ -1852,6 +1859,7 @@ Journal amounts include VAT at 20%.
 | E29 | Directors Loan | 0 | accounts.liabilities.2500 (pubBS) |
 | E30 | Creditors due after more than one year | 0 | accounts.liabilities.2600 (pubBS) |
 | F31 | Other Creditors | 0 | gl-cor:amount (pubBS.otherCred) |
+| F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
 | F33 | **Net Assets** | 47516.89 | gl-cor:amount (pubBS.netAssets) |
 | F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
 | F39 | **Shareholders' Funds** | 47516.89 | gl-cor:amount (pubBS.equity) |
@@ -1963,10 +1971,12 @@ Journal amounts include VAT at 20%.
 | D15 | Opening: Acc Depreciation Motor Vehicles | 0 | accounts.assets.0040 (opening dep) |
 | D19 | Opening: Stock | 3000 | accounts.assets.1100 (opening) |
 | D20 | Opening: Trade Debtors | 11880 | accounts.assets.1300 (opening) |
+| D21 | Opening: Prepayments & Accrued Income | 0 | accounts.assets.1350 (opening) |
 | D22 | Opening: Bank Current Account | 20000 | accounts.assets.1200 (opening) |
 | D23 | Opening: Bank Savings Account | 0 | accounts.assets.1210 (opening) |
 | D24 | Opening: Credit Card Account | 0 | accounts.assets.1230 (opening) |
 | D25 | Opening: Cash Account | 0 | accounts.assets.1220 (opening) |
+| D27 | Opening: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (opening) |
 | D28 | Opening: Trade Creditors | -2718 | accounts.liabilities.2100 (opening) |
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
@@ -1979,11 +1989,13 @@ Journal amounts include VAT at 20%.
 | D43 | Opening: Revenue Reserve P&L Account | -30162 | accounts.capital.3100 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
 | EJ20 | Final: Trade Debtors | 12060 | accounts.assets.1300 (final) |
+| EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
 | EJ22 | Final: Bank Current Account | 29524.7 | accounts.assets.1200 (final) |
 | EJ23 | Final: Bank Savings Account | 0 | accounts.assets.1210 (final) |
 | EJ24 | Final: Credit Card Account | 0 | accounts.assets.1230 (final) |
 | EJ25 | Final: Cash Account | 0 | accounts.assets.1220 (final) |
 | EJ26 | Final: Intra Cash & Bank Transfers | 0 | gl-cor:amount (intraTransfers) |
+| EJ27 | Final: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (final) |
 | EJ29 | Final: Net Wages Creditor | 0 | openingBalance.net_wages_due (final) |
 | EJ30 | Final: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due (final) |
 | EJ31 | Final: Dividends Creditor | 0 | accounts.capital.3200 (final) |

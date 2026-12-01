@@ -34,6 +34,10 @@ import {
   DIRECTOR_SECRETARY_COLUMNS,
   DIRECTOR_SECRETARY_OFFICER_ROWS,
   FIXED_ASSET_BANDS,
+  JOURNALS_COLUMNS,
+  JOURNALS_FIRST_ROW,
+  JOURNALS_LAST_ROW,
+  JOURNALS_SHEET,
   OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL,
   OPENING_BALANCE_CELLS,
   OPENING_BANK_COLUMNS,
@@ -295,6 +299,31 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     writeOpeningBalance(hubWrites.OpenAccounts, scenario.opening_balance);
   }
   if (hubWrites.OpenAccounts) hubWrites.OpenAccounts = inSheetOrder(hubWrites.OpenAccounts);
+
+  // In-year journal lines (Journals sheet), one row each, dated on the
+  // package's own period like every other entry.
+  if (scenario.journals?.length) {
+    const capacity = JOURNALS_LAST_ROW - JOURNALS_FIRST_ROW + 1;
+    if (scenario.journals.length > capacity) {
+      throw new Error(`The book has ${scenario.journals.length} in-year journal lines; the Journals sheet takes ${capacity}`);
+    }
+    const sheet = {};
+    const serialOf = (date) => {
+      const shifted = shiftDate(parseDate(date));
+      return toExcelSerial(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
+    };
+    scenario.journals.forEach((journal, index) => {
+      const row = JOURNALS_FIRST_ROW + index;
+      sheet[`${JOURNALS_COLUMNS.date}${row}`] = serialOf(journal.date);
+      if (journal.reference) sheet[`${JOURNALS_COLUMNS.reference}${row}`] = journal.reference;
+      sheet[`${JOURNALS_COLUMNS.account}${row}`] = Number(journal.account);
+      if (journal.debit) sheet[`${JOURNALS_COLUMNS.debit}${row}`] = journal.debit;
+      if (journal.credit) sheet[`${JOURNALS_COLUMNS.credit}${row}`] = journal.credit;
+      if (journal.reason) sheet[`${JOURNALS_COLUMNS.reason}${row}`] = journal.reason;
+      if (journal.reverse_on) sheet[`${JOURNALS_COLUMNS.reverseOn}${row}`] = serialOf(journal.reverse_on);
+    });
+    hubWrites[JOURNALS_SHEET] = sheet;
+  }
 
   // Companysecretary.xlsx: the charges register, the share register and the
   // board minute. Each member row carries the nominal value
