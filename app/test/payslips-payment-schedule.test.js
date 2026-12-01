@@ -260,8 +260,12 @@ describe.each(PACKAGES)("the blank Payslips workbook for $name", (pkg) => {
     PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
       const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
       const directorRow = 20 + 10 * PAYROLL_WEEKS_PER_MONTH[book.monthTabs.indexOf(tab)];
-      expect(book.formula("Payment", `F${row}`)).toBe(["AE", "AF", "AG", "AH", "AI", "AJ"].map((c) => `${tab}!${c}${directorRow}`).join("+"));
-      expect(book.formula("Payment", `G${row}`)).toBe(["AE", "AF", "AG", "AH", "AI", "AJ"].map((c) => `${tab}!${c}${directorRow + 2}`).join("+"));
+      expect(book.formula("Payment", `F${row}`)).toBe(
+        ["AE", "AF", "AG", "AH", "AI", "AJ"].map((c) => `${tab}!${c}${directorRow}`).join("+"),
+      );
+      expect(book.formula("Payment", `G${row}`)).toBe(
+        ["AE", "AF", "AG", "AH", "AI", "AJ"].map((c) => `${tab}!${c}${directorRow + 2}`).join("+"),
+      );
     });
   });
 });
