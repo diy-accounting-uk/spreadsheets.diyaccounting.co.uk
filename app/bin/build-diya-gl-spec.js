@@ -274,6 +274,8 @@ const CHECK_DESCRIPTIONS = {
   "book-exchange-rate-has-source": "Every exchange rate names the source it was taken from.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
+  "book-ltd-holiday-accrual-reverses":
+    "Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.",
   "book-ltd-provision-debit-balance": "Provisions for liabilities (2700) close in credit or at nil.",
   "book-ltd-share-capital-not-paid": "The amounts unpaid on members' shares are no more than the called up share capital.",
   "book-ltd-long-term-debtor-credit":

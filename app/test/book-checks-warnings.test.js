@@ -32,6 +32,7 @@ const WARNING_IDS = [
   "book-ltd-long-term-debtor-credit",
   "book-ltd-provision-debit-balance",
   "book-ltd-share-capital-not-paid",
+  "book-ltd-holiday-accrual-reverses",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
@@ -224,6 +225,25 @@ describe("book-journal-reverse-date", () => {
     delete corrupted.lines.find((line) => line.entryNumber === "TXN-9006")["diya-gl:reverseOn"];
     const after = assertOnlyThisWarningMoves(withEntry("2025-07-01", "2025-07-01"), corrupted, "book-journal-reverse-date");
     expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+});
+
+describe("book-ltd-holiday-accrual-reverses", () => {
+  const withAccrual = (reverseOn) => {
+    const fixture = fresh();
+    const extra = reverseOn === undefined ? {} : { "diya-gl:reverseOn": reverseOn };
+    fixture.lines.push(
+      ...journalEntry("JNL-904", "2026-03-31", [
+        ["TXN-9007", "5101", "D", extra],
+        ["TXN-9008", "2350", "C", extra],
+      ]),
+    );
+    return fixture;
+  };
+
+  it("warns on a holiday pay accrual that names no reversal day", () => {
+    const after = assertOnlyThisWarningMoves(withAccrual("2026-04-01"), withAccrual(undefined), "book-ltd-holiday-accrual-reverses");
+    expect(offendersOf(after, "book-ltd-holiday-accrual-reverses")).toEqual(["TXN-9007", "TXN-9008"]);
   });
 });
 
