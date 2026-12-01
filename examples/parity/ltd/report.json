@@ -3128,6 +3128,11 @@
       "value": "-102"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!Stock!Z32",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D10",
       "unit": "money",
       "value": "30000"
@@ -18444,8 +18449,8 @@
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F39"
     },
     {
-      "key": "section/published-balance-sheet/stock-at-cost",
-      "label": "Stock at cost",
+      "key": "section/published-balance-sheet/stock",
+      "label": "Stock",
       "unit": "money",
       "value": "6000",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E10"
@@ -18583,6 +18588,13 @@
       "unit": "money",
       "value": "-102",
       "source": "cell/Financialaccounts.xlsx!Stock!Z30"
+    },
+    {
+      "key": "section/stock/write-down-to-estimated-selling-price",
+      "label": "Write-down to estimated selling price",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!Stock!Z32"
     },
     {
       "key": "section/trial-balance/audit-accuracy-check",

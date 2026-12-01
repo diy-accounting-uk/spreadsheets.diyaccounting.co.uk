@@ -1221,7 +1221,7 @@ Journal amounts include VAT at 20%.
 | | Amount |
 |---|------:|
 | Fixed Assets (NBV) | 10,800 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Stock at cost | 2,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Stock | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 12,060 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 29,524.7 |
 | Current Assets | 44,084.7 |
@@ -1287,6 +1287,7 @@ Journal amounts include VAT at 20%.
 | Closing Stock (physical count) | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Closing Stock (calculated) | 3,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock loss adjustment | -500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Write-down to estimated selling price | 0 |
 
 ## Trial Balance
 
@@ -1868,7 +1869,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 10800 | gl-cor:amount (pubBS.fixedAssets) |
-| E10 | Stock at cost | 2500 | accounts.assets.1100 (pubBS) |
+| E10 | Stock | 2500 | accounts.assets.1100 (pubBS) |
 | E11 | Trade Debtors | 12060 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 29524.7 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 44084.7 | gl-cor:amount (pubBS.currentAssets) |
@@ -1984,6 +1985,7 @@ Journal amounts include VAT at 20%.
 | AB30 | Closing Stock (physical count) | 2500 | accounts.assets.1100 (closing) |
 | D30 | Closing Stock (calculated) | 3000 | accounts.assets.1100 (calculated) |
 | Z30 | Stock loss adjustment | -500 | accounts.assets.1100 (lossAdjustment) |
+| Z32 | Write-down to estimated selling price | 0 | accounts.assets.1100 (writeDown) |
 
 ### TrialBalance
 
