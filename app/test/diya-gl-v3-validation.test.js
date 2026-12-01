@@ -68,7 +68,7 @@ describe("a diya-gl/3 Company book", () => {
     const index = lines.findIndex((line) => line.sourceJournalID === "sales");
     const corrupted = lines.map((line, i) => (i === index ? { ...line, amountCurrency: "EUR" } : line));
     expect(validateLines(corrupted, book).errors).toEqual([
-      `line ${index + 1} (${lines[index].entryNumber}): amountCurrency is "EUR": a diya-gl/3 book's lines are in pounds sterling (GBP)`,
+      `line ${index + 1} (${lines[index].entryNumber}): amountCurrency is "EUR": a diya-gl/3 book's amounts are in pounds sterling (GBP); a line in another currency states it in amountOriginalAmount, amountOriginalCurrency, amountOriginalExchangeRate, amountOriginalExchangeRateDate`,
     ]);
     expect(
       validateLines(
