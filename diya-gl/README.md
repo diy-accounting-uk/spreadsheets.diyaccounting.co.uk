@@ -300,6 +300,9 @@ count), the bank accounts, corporation tax 2300 (the computation) and share capi
 share register). Such an entry already in a book is listed apart in the trial balance, and the
 warning `book-journal-account-takes-journals` names it.
 
+A package written from the book carries the same lines on the Journals sheet of
+`Financialaccounts.xlsx`, and the workbook's trial balance takes each in its month.
+
 ### `reverseEntry(book, lines, { entryNumber, reason })`
 
 Corrects an entry by reversing it rather than editing it. Each line of the entry gets a mirror line

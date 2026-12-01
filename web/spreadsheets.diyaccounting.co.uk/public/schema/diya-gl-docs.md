@@ -1150,7 +1150,8 @@ Company DIYA-GL book only.
 An in-year journal line posts its own debit or credit to its own account, in the month of its
 `postingDate`, on the trial balance row that account already feeds. Prepayments and accrued
 income (1350) and accruals and deferred income (2350) are the accounts an accrual or a
-prepayment posts to. A register gives some accounts their figure: the fixed asset accounts,
+prepayment posts to; the published balance sheet shows them at PubBalSht E14 and F32. A
+package carries the lines on the Journals sheet of `Financialaccounts.xlsx`. A register gives some accounts their figure: the fixed asset accounts,
 fixed asset purchases (5900) and sales (4006) from the asset schedule, stock (1100) from the
 stock count, the bank accounts from their own statements, corporation tax (2300) from the
 computation and share capital (3000) from the share register. A journal entry with a line on
