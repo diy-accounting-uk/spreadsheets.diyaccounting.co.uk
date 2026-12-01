@@ -69,6 +69,7 @@ const ROW_OF_ACCOUNT = {
   "stock-movement": 60,
   "5001": 61,
   "5002": 62,
+  "4900": 63,
   "paye-wages": 64,
   "5101": 65,
   "5100": 66,
