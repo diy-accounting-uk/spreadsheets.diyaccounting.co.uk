@@ -992,8 +992,10 @@ fields, v3 is v2.
 | --- | --- | --- |
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/4` |
 | line | `diya-gl:reverseOn` | the date an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's `postingDate` |
+| line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
+| line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
 
-`diya-gl:reverseOn` is optional. Apart from the marker and this field, v4 is v3.
+Each of these fields is optional. Apart from the marker and these fields, v4 is v3.
 
 ---
 
@@ -1161,6 +1163,17 @@ one; the warning `book-journal-account-takes-journals` names each such line. The
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
 dates, or a date on or before the entry's own.
 
+An entry marked with `diya-gl:reverseOn` reverses on that day with no second entry by hand. When
+the day falls inside the book's period, `addJournalEntry` writes the reversal with the entry:
+the mirror of each leg through `reverseEntry`, dated that day, naming its leg in
+`diya-gl:reversesEntry`. When it falls after the period end, the roll forward writes the
+reversal into the next year's lines, naming the prior year's entry, and carries the balances of
+1350 and 2350 in the opening journal and in `openingBalances` (`prepaymentsAccruedIncome`,
+`accrualsDeferredIncome`); the opening balance nets against the reversal, so the next year's
+invoice lands in full. The warning `book-journal-reversal-written` names each line marked to
+reverse inside the period that no line reverses, and the roll forward's own check ties the
+opening balances of 1350 and 2350 to the closing ones.
+
 A Company book states its accounts framework in `entityInformation` as
 `diya-gl:accountsFramework`: `frs105` (the default when absent) or `frs102-section-1a`. Under
 FRS 102 Section 1A the engine provides deferred tax (FRS 102 29.6): the timing difference is the
@@ -1238,6 +1251,21 @@ the register keeps both filings, and the current filing of the period, which the
 checks read, is the latest. A revision that names no current filing of the same kind and period
 is refused. An accounts filing keeps the filed figures as `figures`: the lines of the regime filed,
 FRS 105 or FRS 102 Section 1A, by line name, as `accountsFacts` gives them.
+
+A Company book corrects accounts already filed in one of two ways (FRS 102 10.21, FRS 105 8.16):
+
+- **Revised accounts.** A correcting journal line dated in the filed period names that accounts
+  filing in `diya-gl:revisesFiling`, by its filed date and reference. The filing it names does not
+  lock it, so the period is open for revision; the correction reaches the figures the revised
+  accounts file. Recording the revision locks the period again, the corrections with it. A line
+  that names a filing the book does not hold, one already revised, or a filing whose period its
+  date falls outside, is refused. The warning `book-revision-left-open` names each accounts filing
+  that correcting lines name while no revision is recorded against it.
+- **A prior period adjustment.** A journal entry dated the book's first day, every line marked
+  `diya-gl:priorPeriodAdjustment` and posting to a balance sheet account (an earlier period's
+  profit through the profit and loss reserve, 3100). The engine adds it to the trial balance's
+  opening column, which holds the comparatives, so the comparatives and the closing balances are
+  restated and the year's profit is not. The earlier period's filing keeps its lock.
 
 Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
 return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the

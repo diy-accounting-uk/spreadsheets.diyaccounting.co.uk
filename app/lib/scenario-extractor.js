@@ -331,7 +331,9 @@ export function buildOpeningBalance(lines) {
 const OPENING_BALANCE_V2_SCALARS = {
   stock: "stock",
   trade_debtors: "tradeDebtors",
+  prepayments_accrued_income: "prepaymentsAccruedIncome",
   trade_creditors: "tradeCreditors",
+  accruals_deferred_income: "accrualsDeferredIncome",
   long_term_debtors: "longTermDebtors",
   long_term_creditors: "longTermCreditors",
   share_capital_not_paid: "shareCapitalNotPaid",

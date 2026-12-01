@@ -369,6 +369,12 @@
         "tradeCreditors": {
           "type": "number"
         },
+        "prepaymentsAccruedIncome": {
+          "type": "number"
+        },
+        "accrualsDeferredIncome": {
+          "type": "number"
+        },
         "longTermDebtors": {
           "type": "number"
         },

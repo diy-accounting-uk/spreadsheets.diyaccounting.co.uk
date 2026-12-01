@@ -268,11 +268,14 @@ const CHECK_DESCRIPTIONS = {
   "book-journal-account-takes-journals":
     "Every in-year journal line posts to an account that takes journals, not one a register gives its figure.",
   "book-journal-reverse-date": "Every journal entry marked to reverse names one reversal date, after the entry's own date.",
+  "book-journal-reversal-written": "Every journal entry marked to reverse on a day inside the book's period has its reversal.",
   "book-posting-status-counted": "Every entry is posted; a proposed or cancelled entry is left out of every total.",
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",
   "book-exchange-rate-has-source": "Every exchange rate names the source it was taken from.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
+  "book-revision-left-open":
+    "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":

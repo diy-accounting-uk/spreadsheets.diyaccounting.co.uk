@@ -189,6 +189,15 @@
     "offenders": []
   },
   {
+    "id": "book-revision-left-open",
+    "tier": "warning",
+    "label": "No filed accounts period is left open for revision",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-vat-threshold",
     "tier": "warning",
     "label": "Turnover for the year is £353,483.33 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
