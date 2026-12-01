@@ -24,6 +24,8 @@ const WARNING_IDS = [
   "book-journal-reaches-no-report",
   "book-posting-status-counted",
   "book-currency-not-gbp",
+  "book-original-amount-translates",
+  "book-exchange-rate-has-source",
   "book-ltd-vat-code-not-applied",
   "book-ltd-long-term-debtors-unpublished",
   "book-ltd-directors-loan-always-long-term",

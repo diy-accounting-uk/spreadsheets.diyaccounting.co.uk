@@ -1317,9 +1317,27 @@
     "offenders": []
   },
   {
+    "id": "book-exchange-rate-has-source",
+    "tier": "warning",
+    "label": "Every exchange rate names its source",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-negative-amount",
     "tier": "warning",
     "label": "Every sale and purchase amount is zero or more",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-original-amount-translates",
+    "tier": "warning",
+    "label": "Every amount in another currency translates to its amount in pounds at its rate",
     "result": "pass",
     "actual": 0,
     "consequence": null,

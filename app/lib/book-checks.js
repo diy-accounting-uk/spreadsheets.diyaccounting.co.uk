@@ -583,6 +583,34 @@ function currencyNotGbpWarning(ctx) {
   );
 }
 
+// A line in another currency: its amount in pounds is the original amount
+// times the rate, rounded to the penny.
+function originalAmountTranslatesWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    if (typeof line.amountOriginalAmount !== "number" || typeof line.amountOriginalExchangeRate !== "number") return false;
+    const translated = Math.round(line.amountOriginalAmount * line.amountOriginalExchangeRate * 100);
+    return translated !== Math.round(line.amount * 100);
+  });
+  return warningResult(
+    "book-original-amount-translates",
+    "Every amount in another currency translates to its amount in pounds at its rate",
+    offenders,
+    "The amount in pounds is not the original amount times the exchange rate, to the penny, so the rate or one of the amounts is wrong.",
+  );
+}
+
+function exchangeRateHasSourceWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    return line.amountOriginalExchangeRate !== undefined && !String(line.amountOriginalExchangeRateSource ?? "").trim();
+  });
+  return warningResult(
+    "book-exchange-rate-has-source",
+    "Every exchange rate names its source",
+    offenders,
+    "An exchange rate with no source cannot be checked against the rate it was taken from.",
+  );
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -592,6 +620,8 @@ function runWarnings(ctx, taxData, results) {
     negativeAmountWarning(ctx),
     emptyMonthWarning(ctx),
     postingStatusCountedWarning(ctx),
+    originalAmountTranslatesWarning(ctx),
+    exchangeRateHasSourceWarning(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(isCompanyBook(ctx) ? [journalBalancesWarning(ctx), journalHasReasonWarning(ctx), journalReachesNoReportWarning(ctx)] : [])

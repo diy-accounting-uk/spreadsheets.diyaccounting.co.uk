@@ -1208,3 +1208,15 @@ statement day. The edit `setStatementBalance` records one, replacing any balance
 for that account and day. In a Company book the warning `book-bank-statement-differs` compares
 each with the account's balance at the end of that day in the trial balance the lines build, and
 names the account, the day and both balances when they differ by a penny or more.
+
+## 18. Lines in Another Currency
+
+A line's `amount` is always in pounds. A line for a transaction in another currency also states,
+in the XBRL GL multi-currency names, `amountOriginalAmount` and `amountOriginalCurrency` (the
+amount and its ISO 4217 code), `amountOriginalExchangeRate` (pounds per unit of that currency) and
+`amountOriginalExchangeRateDate`, and should state `amountOriginalExchangeRateSource`. A
+`diya-gl/3` book refuses a line that states some of the first four and not the rest, and a line
+whose `amountCurrency` is not `GBP`. The book check `book-original-amount-translates` warns when
+`amount` is not the original amount times the rate, rounded to the penny, and
+`book-exchange-rate-has-source` warns when a rate names no source. The workbooks and the
+diya-gl.co.uk forms read `amount` alone, so a package written from such a book is in pounds.
