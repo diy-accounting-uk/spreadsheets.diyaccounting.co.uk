@@ -400,15 +400,16 @@ function seBankClosings(results) {
 // What the next year keeps of the book's tax tables beside the new year's
 // rates: the facts about the business (associated companies, the
 // disallowable shares, the Structures and Buildings Allowance claims that run
-// for years, the basis period record with its transition profit moved on),
-// and nothing the year itself stated by hand.
+// for years, the basis period record with its transition profit moved on,
+// the loss carried forward as the next year's losses brought forward), and
+// nothing the year itself stated by hand.
 function rolledTax(book, rateData, product, results) {
   const tax = taxTablesForProduct(rateData, product);
   const associated = book.tax?.corporationTax?.associatedCompanies;
   if (associated !== undefined) tax.corporationTax = { ...(tax.corporationTax || {}), associatedCompanies: associated };
   const selfEmployment = book.tax?.selfEmployment;
   if (selfEmployment) {
-    const { allowances, adjustments, basisPeriod, ...disallowable } = selfEmployment;
+    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = selfEmployment;
     const kept = { ...disallowable };
     const claims = {};
     if (allowances?.structuredBuildingAllowance) claims.structuredBuildingAllowance = allowances.structuredBuildingAllowance;
@@ -424,6 +425,10 @@ function rolledTax(book, rateData, product, results) {
       }
       if (Object.keys(period).length > 0) kept.basisPeriod = period;
     }
+    // The loss carried forward (Business Details!O55, box 80) is the next
+    // year's losses brought forward.
+    const lossCarried = results["Business Details"]?.O55;
+    if (typeof lossCarried === "number" && lossCarried > PENNY) kept.lossesBroughtForward = roundPence(lossCarried);
     if (Object.keys(kept).length > 0) tax.selfEmployment = kept;
   }
   return tax;

@@ -500,5 +500,11 @@
   "section/business-details/transition-profit-carried-forward-to-next-year": "The basis period record's own report row. No view renders Business Details' ENTER block.",
   "section/business-details/accounting-period-start-date-box-8": "The book's own accounting period start date. No view renders the front page's boxes 8 and 9.",
   "section/business-details/accounting-period-end-date-box-9": "The book's own accounting period end date. No view renders the front page's boxes 8 and 9.",
-  "section/income-tax-calculation/income-tax-on-transition-profit-box-73-3-top-sliced": "Box 73.3's own top-slice income tax. The Income Tax view lists E5 to E12, E15 and E16, added before box 73.3 had a cell to read."
+  "section/income-tax-calculation/income-tax-on-transition-profit-box-73-3-top-sliced": "Box 73.3's own top-slice income tax. The Income Tax view lists E5 to E12, E15 and E16, added before box 73.3 had a cell to read.",
+  "cell/Financialaccounts.xlsx!Business Details!D50": "Losses brought forward from earlier years, entered by hand on Business Details' own ENTER block. No view renders that block.",
+  "cell/Financialaccounts.xlsx!Business Details!D55": "The loss used this year, which the sheet computes on Business Details' own ENTER block. No view renders that block.",
+  "cell/Financialaccounts.xlsx!Business Details!O55": "The loss carried forward to future years (box 80), which the sheet computes on Business Details' own ENTER block. No view renders that block.",
+  "section/business-details/loss-carried-forward-to-future-years-box-80": "The losses' own report row. No view renders Business Details' ENTER block.",
+  "section/business-details/loss-used-this-year": "The losses' own report row. No view renders Business Details' ENTER block.",
+  "section/business-details/losses-brought-forward-from-earlier-years-feeds-box-74": "The losses' own report row. No view renders Business Details' ENTER block."
 }

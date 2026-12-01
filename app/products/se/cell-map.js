@@ -25,6 +25,9 @@ export const CELL_MAP = [
   // ── Business Details ──
   ["Business Details", "C5",  "Business Name",       "entityInformation.organizationIdentifier",  "Business Details", 0],
   ["Business Details", "O50", "Value of goods and services for own use (box 24)", "tax.selfEmployment.adjustments.goodsAndServicesOwnUse", "Business Details", 1],
+  ["Business Details", "D50", "Losses brought forward from earlier years (feeds box 74)", "tax.selfEmployment.lossesBroughtForward", "Business Details", 1],
+  ["Business Details", "D55", "Loss used this year", "gl-cor:amount (lossUsed)", "Business Details", 1],
+  ["Business Details", "O55", "Loss carried forward to future years (box 80)", "gl-cor:amount (lossCarriedForward)", "Business Details", 1],
   ["Business Details", "N27", "Accounting period start date (box 8)", "documentInfo.periodCoveredStart", "Business Details", 1],
   ["Business Details", "N32", "Accounting period end date (box 9)", "documentInfo.periodCoveredEnd", "Business Details", 1],
   ["Business Details", "D59", "Overlap profit brought forward (feeds box 69)", "tax.selfEmployment.basisPeriod.overlapProfitBroughtForward", "Business Details", 1],

@@ -1777,6 +1777,10 @@ const SE_BASIS_PERIOD_CELLS = {
 const SCHEDULE_SBA_CLAIM_ROWS = [115, 116, 117, 118, 119];
 const SCHEDULE_SBA_ENHANCED_MARKER = "F";
 const SE_GOODS_FOR_OWN_USE_CELL = "O50";
+// Business Details!D50, losses brought forward, the cell app/products/se.js
+// writes from LOSSES_BROUGHT_FORWARD_CELL. The template holds 0 there, so
+// only a loss above nil is a figure the book states.
+const SE_LOSSES_BROUGHT_FORWARD_CELL = "D50";
 
 const ENTITY_CELLS = {
   bst: {
@@ -2701,6 +2705,8 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       if (entitySheet) {
         const basisPeriod = readStated(entitySheet, SE_BASIS_PERIOD_CELLS);
         if (Object.keys(basisPeriod).length > 0) selfEmployment.basisPeriod = basisPeriod;
+        const losses = numberAt(entitySheet.xml, SE_LOSSES_BROUGHT_FORWARD_CELL, entitySheet.sharedStrings);
+        if (losses !== undefined && losses > 0) selfEmployment.lossesBroughtForward = losses;
       }
     }
     if (Object.keys(selfEmployment).length > 0) tax.selfEmployment = selfEmployment;

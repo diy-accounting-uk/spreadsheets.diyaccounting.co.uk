@@ -1307,8 +1307,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   // D169 and D94 reference O50 directly, and a reference to an empty cell
   // reads as 0, not as the blank the cell itself shows.
   const goodsForOwnUse = annualAdjustments.goodsAndServicesOwnUse ?? 0;
-  const lossesBroughtForward = 0;
-  const lossToCarryForward = 0;
+  const lossesBroughtForward = scenario.losses_brought_forward ?? 0;
   // Turnover at or below the VAT threshold lets the short return state one
   // total and leave the expense analysis blank, which is what the sheet's own
   // nine expense cells gate on.
@@ -1402,6 +1401,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   seShort.D106 = carry([seShort.D99, seShort.O94], () =>
     seShort.D99 + seShort.O99 - seShort.O94 > 0 ? seShort.D99 + seShort.O99 - seShort.O94 : 0,
   );
+  // Business Details!D55 (=SE Short!O94) is the loss used this year, and O55
+  // (=D50-D55+SE Short!O106) the loss carried forward, box 80.
+  const lossUsed = seShort.O94;
+  const lossToCarryForward = carry([seShort.O94, seShort.O106], () => lossesBroughtForward - seShort.O94 + seShort.O106);
   seShort.D124 = lossToCarryForward;
   seShort.O124 = contractorDeductions;
 
@@ -1646,6 +1649,9 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     "Business Details": {
       C5: businessName(scenario),
       O50: stated(annualAdjustments.goodsAndServicesOwnUse),
+      D50: lossesBroughtForward,
+      D55: lossUsed,
+      O55: lossToCarryForward,
       ...businessDetails,
     },
     "Profit & Loss Account": pl,
