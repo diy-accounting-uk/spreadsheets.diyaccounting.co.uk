@@ -250,6 +250,7 @@ export const OPENING_FIXED_ASSET_CLASSES = {
 export const OPENING_BALANCE_LINES = {
   1100: { key: "stock", normalSide: "D" },
   1300: { key: "trade_debtors", normalSide: "D" },
+  1350: { key: "prepayments_accrued_income", normalSide: "D" },
   1200: { key: "current_account", normalSide: "D" },
   1210: { key: "savings_account", normalSide: "D" },
   1220: { key: "cash", normalSide: "D" },
@@ -260,6 +261,7 @@ export const OPENING_BALANCE_LINES = {
   2160: { key: "wage_deductions_due", normalSide: "C" },
   2200: { key: "vat_due", normalSide: "C" },
   2300: { key: "corporation_tax", normalSide: "C" },
+  2350: { key: "accruals_deferred_income", normalSide: "C" },
   2400: { key: "paye_due", normalSide: "C" },
   2410: { key: "cis_due", normalSide: "C" },
   2500: { key: "directors_loan", normalSide: "C" },

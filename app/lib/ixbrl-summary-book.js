@@ -19,7 +19,7 @@ import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { buildOpeningBalance, toV2OpeningBalances } from "./scenario-extractor.js";
 import { FIXED_ASSET_ACCOUNTS, FIXED_ASSET_CLASSES, IxbrlError, natureProfitBeforeTax } from "./ixbrl-accounts.js";
-import { bookAsV3 } from "./diya-gl-v3.js";
+import { bookAsV4 } from "./diya-gl-v4.js";
 
 // The register's class name for each class the accounts note uses.
 const REGISTER_CLASS = {
@@ -766,9 +766,9 @@ export async function buildIxbrlSummaryBooks(accounts, deps = {}) {
   const current = await buildYear(withPrior, "current", deps);
   const prior = await buildYear(withPrior, "prior", deps);
   return {
-    book: bookAsV3(current.book),
+    book: bookAsV4(current.book),
     lines: current.lines,
-    comparative: { book: bookAsV3(prior.book), lines: prior.lines },
+    comparative: { book: bookAsV4(prior.book), lines: prior.lines },
     differences: [...current.differences, ...prior.differences],
   };
 }

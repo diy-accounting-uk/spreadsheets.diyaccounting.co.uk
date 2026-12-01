@@ -14,6 +14,14 @@
 // it as a current asset (FRS 105) or a debtor (FRS 102), so the creditors
 // due after more than one year keep only the long-term creditors.
 //
+// Prepayments and accrued income, and accruals and deferred income, are the
+// part of net current assets (F22) beyond current assets less creditors due
+// within one year, and the part of net assets (F33) below total assets less
+// current liabilities and the long-term creditors. A micro-entity files each
+// as a line of its own (FRS 105, Format 1 items D and J); a small company
+// files prepayments inside debtors and accruals inside the creditors due
+// within one year (Schedule 1 Section B notes (6) and (7)).
+//
 // Each fact is { value, concept } with the dimension and member where the
 // concept takes one. Whole pounds, and the check that the sheet balances,
 // are the filing's to apply.
@@ -35,6 +43,7 @@ const FRS_102_CONCEPTS = {
   stocks: concept("TotalInventories"),
   debtors: concept("Debtors"),
   tradeDebtors: concept("TradeDebtorsTradeReceivables"),
+  prepayments: concept("PrepaymentsAccruedIncome"),
   otherDebtors: concept("OtherDebtors"),
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
   cashAtBank: concept("CashBankOnHand"),
@@ -43,6 +52,7 @@ const FRS_102_CONCEPTS = {
   corporationTax: concept("CorporationTaxPayable", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
   taxationSocialSecurity: concept("TaxationSocialSecurityPayable", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
   otherCreditors: concept("OtherCreditors", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
+  accruals: concept("AccruedLiabilities", CREDITORS_WITHIN.dimension, CREDITORS_WITHIN.member),
   creditorsAfterOneYear: CREDITORS_AFTER,
   amountsOwedToDirectors: concept("AmountsOwedToDirectors", CREDITORS_AFTER.dimension, CREDITORS_AFTER.member),
   calledUpShareCapital: SHARE_CAPITAL,
@@ -62,8 +72,10 @@ const FRS_102_CONCEPTS = {
 const FRS_105_CONCEPTS = {
   fixedAssets: FRS_105_LINES.fixedAssets,
   currentAssets: FRS_105_LINES.currentAssets,
+  prepaymentsAccruedIncome: FRS_105_LINES.prepaymentsAccruedIncome,
   creditorsWithinOneYear: CREDITORS_WITHIN,
   creditorsAfterOneYear: CREDITORS_AFTER,
+  accrualsDeferredIncome: FRS_105_LINES.accrualsDeferredIncome,
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
   calledUpShareCapital: SHARE_CAPITAL,
   profitAndLossAccount: RETAINED_EARNINGS,
@@ -71,6 +83,13 @@ const FRS_105_CONCEPTS = {
   turnover: FRS_105_LINES.turnover,
   profit: concept("ProfitLoss"),
 };
+
+// A figure taken as the difference of the sheet's totals carries binary
+// float noise where the totals are large (a nil difference comes back as
+// 1e-11); a millionth of a pound is far below any figure the book holds.
+function withoutFloatNoise(value) {
+  return Math.round(value * 1e6) / 1e6 + 0;
+}
 
 function facts(values, concepts) {
   return Object.fromEntries(Object.entries(values).map(([line, value]) => [line, { value, ...concepts[line] }]));
@@ -93,6 +112,8 @@ export function accountsFacts(results) {
   const owedByDirectors = Math.max(0, -at(sheet, "E29"));
   const creditorsAfterOneYear = at(sheet, "F31") + owedByDirectors;
   const profitAndLossAccount = shareholdersFunds - shareCapital;
+  const prepayments = withoutFloatNoise(at(sheet, "F22") - at(sheet, "E13") + at(sheet, "E20"));
+  const accruals = withoutFloatNoise(at(sheet, "F26") - at(sheet, "F31") - at(sheet, "F33"));
 
   const turnover = at(published, "F9");
   const costOfSales = at(published, "F16");
@@ -107,8 +128,10 @@ export function accountsFacts(results) {
       {
         fixedAssets: at(sheet, "F6"),
         currentAssets: at(sheet, "E13") + owedByDirectors,
+        prepaymentsAccruedIncome: prepayments,
         creditorsWithinOneYear: at(sheet, "E20"),
         creditorsAfterOneYear,
+        accrualsDeferredIncome: accruals,
         amountsOwedByDirectors: owedByDirectors,
         calledUpShareCapital: shareCapital,
         profitAndLossAccount,
@@ -122,8 +145,9 @@ export function accountsFacts(results) {
       {
         fixedAssets: at(sheet, "F6"),
         stocks: at(sheet, "E10"),
-        debtors: at(sheet, "E11") + owedByDirectors,
+        debtors: at(sheet, "E11") + owedByDirectors + prepayments,
         tradeDebtors: at(sheet, "E11"),
+        prepayments,
         otherDebtors: 0,
         amountsOwedByDirectors: owedByDirectors,
         cashAtBank: at(sheet, "E12"),
@@ -132,6 +156,7 @@ export function accountsFacts(results) {
         corporationTax: at(sheet, "E17"),
         taxationSocialSecurity: at(sheet, "E18"),
         otherCreditors: 0,
+        accruals,
         creditorsAfterOneYear,
         amountsOwedToDirectors: Math.max(0, at(sheet, "E29")),
         calledUpShareCapital: shareCapital,

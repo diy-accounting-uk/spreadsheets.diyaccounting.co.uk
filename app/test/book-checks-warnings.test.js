@@ -21,7 +21,8 @@ const REPO_ROOT = resolve(__dirname, "..", "..");
 const WARNING_IDS = [
   "book-journal-balances",
   "book-journal-has-reason",
-  "book-journal-reaches-no-report",
+  "book-journal-account-takes-journals",
+  "book-journal-reverse-date",
   "book-posting-status-counted",
   "book-currency-not-gbp",
   "book-original-amount-translates",
@@ -116,7 +117,7 @@ describe("book-journal-balances", () => {
         detailComment: "Adjustment",
       },
     );
-    const after = assertOnlyThisWarningWarns(fixture, "book-journal-balances", ["book-journal-reaches-no-report"]);
+    const after = assertOnlyThisWarningWarns(fixture, "book-journal-balances", ["book-journal-account-takes-journals"]);
     expect(offendersOf(after, "book-journal-balances")).toEqual(["TXN-9001", "TXN-9002"]);
   });
 });
@@ -132,21 +133,95 @@ describe("book-journal-has-reason", () => {
   });
 });
 
-describe("book-journal-reaches-no-report", () => {
-  it("warns on an in-year journal line and leaves the opening journal alone", () => {
+function journalEntry(reference, postingDate, legs) {
+  return legs.map(([entryNumber, accountMainID, debitCreditCode, extra], index) => ({
+    entryNumber,
+    lineNumber: index + 1,
+    sourceJournalID: "journal",
+    postingDate,
+    accountMainID,
+    debitCreditCode,
+    amount: 120,
+    documentType: "journal",
+    documentReference: reference,
+    detailComment: "Year-end adjustment",
+    ...extra,
+  }));
+}
+
+// Asserts that, against the base book, only the named warning moves: it
+// warns on the corrupted book and passes on the base, and every other check
+// and warning keeps its result.
+function assertOnlyThisWarningMoves(base, corrupted, id) {
+  const before = run(base);
+  const after = run(corrupted);
+  expect(resultFor(before.results, id).result).toBe("pass");
+  expect(resultFor(after.results, id).result).toBe("warn");
+  for (const result of before.results) {
+    if (result.id === id) continue;
+    expect(resultFor(after.results, result.id).result, result.id).toBe(result.result);
+  }
+  return after;
+}
+
+describe("book-journal-account-takes-journals", () => {
+  it("warns on a journal line on stock, which the stock count owns, and leaves the whole entry out of the figures", () => {
+    const base = fresh();
+    base.lines.push(
+      ...journalEntry("JNL-901", "2025-06-30", [
+        ["TXN-9003", "5000", "D"],
+        ["TXN-9004", "2100", "C"],
+      ]),
+    );
+    const corrupted = fresh();
+    corrupted.lines.push(
+      ...journalEntry("JNL-901", "2025-06-30", [
+        ["TXN-9003", "5000", "D"],
+        ["TXN-9004", "1100", "C"],
+      ]),
+    );
+    const after = assertOnlyThisWarningMoves(base, corrupted, "book-journal-account-takes-journals");
+    expect(offendersOf(after, "book-journal-account-takes-journals")).toEqual(["TXN-9004"]);
+    expect(resultFor(after.results, "book-journal-account-takes-journals").consequence).toContain("account 1100 (the stock count)");
+    expect(after.figures).toEqual(run(fresh()).figures);
+    expect(run(base).figures.TrialBalance.EJ28).toBeCloseTo(run(fresh()).figures.TrialBalance.EJ28 - 120, 6);
+  });
+});
+
+describe("book-journal-reverse-date", () => {
+  const legs = (first, second) => [
+    ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": first }],
+    ["TXN-9006", "2100", "C", { "diya-gl:reverseOn": second }],
+  ];
+  const withEntry = (first, second) => {
     const fixture = fresh();
-    fixture.lines.push({
-      entryNumber: "TXN-9003",
-      sourceJournalID: "journal",
-      postingDate: "2025-06-30",
-      accountMainID: "5000",
-      debitCreditCode: "D",
-      amount: 0,
-      documentReference: "JNL-901",
-      detailComment: "Adjustment",
-    });
-    const after = assertOnlyThisWarningWarns(fixture, "book-journal-reaches-no-report");
-    expect(offendersOf(after, "book-journal-reaches-no-report")).toEqual(["TXN-9003"]);
+    fixture.lines.push(...journalEntry("JNL-902", "2025-06-30", legs(first, second)));
+    return fixture;
+  };
+
+  it("warns on an entry whose lines name different reversal dates", () => {
+    const after = assertOnlyThisWarningMoves(
+      withEntry("2025-07-01", "2025-07-01"),
+      withEntry("2025-07-01", "2025-07-02"),
+      "book-journal-reverse-date",
+    );
+    expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+
+  it("warns on an entry whose reversal date is not after its own date", () => {
+    const after = assertOnlyThisWarningMoves(
+      withEntry("2025-07-01", "2025-07-01"),
+      withEntry("2025-06-30", "2025-06-30"),
+      "book-journal-reverse-date",
+    );
+    expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+
+  it("warns on an entry where one line carries the date and the other does not", () => {
+    const corrupted = withEntry("2025-07-01", "2025-07-01");
+    delete corrupted.lines.find((line) => line.entryNumber === "TXN-9006")["diya-gl:reverseOn"];
+    const after = assertOnlyThisWarningMoves(withEntry("2025-07-01", "2025-07-01"), corrupted, "book-journal-reverse-date");
+    expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
   });
 });
 

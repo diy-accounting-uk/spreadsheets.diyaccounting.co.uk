@@ -17,7 +17,7 @@ import {
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
-import { bookAsV3 } from "./diya-gl-v3.js";
+import { bookAsV4 } from "./diya-gl-v4.js";
 import { ltdBankEntryOfRow } from "./ltd-layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
@@ -2742,7 +2742,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     product === "taxi"
       ? await taxiAccountingPeriodFromSheet(set)
       : (product === "se" && (await seAccountingPeriodFromSheet(set))) || periodCovered(await extractPeriodStartMonth(set, product), lines);
-  const book = bookAsV3({
+  const book = bookAsV4({
     documentInfo: {
       entriesType: "journal",
       language: "en",

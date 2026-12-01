@@ -31,7 +31,7 @@
 import { resolve as resolvePath } from "path";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
-import { stampV3 } from "../diya-gl-v3.js";
+import { stampV4 } from "../diya-gl-v4.js";
 import { writeDiyaGlZip, writeBookJson } from "../diya-gl-interchange.js";
 import { saveWorkbook, savePackageZip, loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { productModule } from "../products.js";
@@ -181,7 +181,7 @@ async function extractBook(session, { path, product }) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampV3(book)),
+    bookToml: canonicalBookToml(stampV4(book)),
     linesJsonl: canonicalLinesJsonl(lines),
     report: document,
     overtyped,
@@ -215,7 +215,7 @@ async function newBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampV3(book)),
+    bookToml: canonicalBookToml(stampV4(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -235,7 +235,7 @@ async function newBookFromRegister(session, params = {}) {
     book,
     lines,
     differences,
-    bookToml: canonicalBookToml(stampV3(book)),
+    bookToml: canonicalBookToml(stampV4(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
   };
@@ -260,7 +260,7 @@ async function rollForwardBook(session, params = {}) {
   return {
     book,
     lines,
-    bookToml: canonicalBookToml(stampV3(book)),
+    bookToml: canonicalBookToml(stampV4(book)),
     linesJsonl: canonicalLinesJsonl(lines),
     report: rolledReport,
     bookChecks: await bookChecksFor(book, lines),
@@ -618,7 +618,7 @@ export const TOOLS = {
   trial_balance: {
     name: "trial_balance",
     description:
-      "The trial balance of the loaded Company book: every account's balance in the debit or the credit column and the two column totals, which are equal, over the year, one month, one VAT quarter or a date range. The balances sum each line's postings and the year-end postings of the registers (fixed assets, stock, hire purchase, dividends, the corporation tax charge), so a month shows its own movement and the year-end postings fall in the year and in the month that holds the year end. `apart` lists the lines that post to nothing, with the reason (an in-year journal line, a VAT-straddling line). Name an account to also get accountLines: each line and register posting behind that account's balance, in date order. Answers: Does my trial balance balance? What is the balance on 1300 debtors at the year end? What moved in the bank account in June? What makes up the VAT quarter's creditors? Company books only.",
+      "The trial balance of the loaded Company book: every account's balance in the debit or the credit column and the two column totals, which are equal, over the year, one month, one VAT quarter or a date range. The balances sum each line's postings and the year-end postings of the registers (fixed assets, stock, hire purchase, dividends, the corporation tax charge), so a month shows its own movement and the year-end postings fall in the year and in the month that holds the year end. `apart` lists the lines that post to nothing, with the reason (an in-year journal entry on an account a register owns, a VAT-straddling line). Name an account to also get accountLines: each line and register posting behind that account's balance, in date order. Answers: Does my trial balance balance? What is the balance on 1300 debtors at the year end? What moved in the bank account in June? What makes up the VAT quarter's creditors? Company books only.",
     inputSchema: {
       type: "object",
       properties: {

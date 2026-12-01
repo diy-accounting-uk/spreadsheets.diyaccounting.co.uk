@@ -68,8 +68,10 @@ function concept(name, member) {
 export const FRS_105_LINES = {
   fixedAssets: concept("FixedAssets"),
   currentAssets: concept("CurrentAssets"),
+  prepaymentsAccruedIncome: concept("PrepaymentsAccruedIncomeNotExpressedWithinCurrentAssetSubtotal"),
   creditorsWithinOneYear: concept("Creditors", "WithinOneYear"),
   creditorsAfterOneYear: concept("Creditors", "AfterOneYear"),
+  accrualsDeferredIncome: concept("AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal"),
   calledUpShareCapital: concept("Equity", "ShareCapital"),
   profitAndLossAccount: concept("Equity", "RetainedEarningsAccumulatedLosses"),
   turnover: concept("TurnoverRevenue"),
@@ -86,6 +88,8 @@ const PPE = concept("PropertyPlantEquipment");
 const PPE_ADDITIONS = { concept: "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment", dimension: PPE_CLASS_DIMENSION };
 const STOCK = concept("TotalInventories");
 const DEBTORS = concept("Debtors");
+const PREPAYMENTS_ACCRUED_INCOME = concept("PrepaymentsAccruedIncome");
+const ACCRUED_LIABILITIES = concept("AccruedLiabilities", "WithinOneYear");
 const CASH = concept("CashBankOnHand");
 const TRADE_CREDITORS = concept("TradeCreditorsTradePayables");
 const TAXATION_SOCIAL_SECURITY = concept("TaxationSocialSecurityPayable");
@@ -126,6 +130,7 @@ const COMPANY_PLACEMENTS = {
   "0040-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
   "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
   "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
+  "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
   "1400": { chartTable: "assets", frs102: null, frs105: null, note: LONG_TERM_DEBTORS_UNPUBLISHED },
   "1200": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1210": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
@@ -155,6 +160,7 @@ const COMPANY_PLACEMENTS = {
   "2400": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
   "2410": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
   "2300": { chartTable: "liabilities", frs102: CORPORATION_TAX, frs105: "creditorsWithinOneYear" },
+  "2350": { chartTable: "liabilities", frs102: ACCRUED_LIABILITIES, frs105: "accrualsDeferredIncome" },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },

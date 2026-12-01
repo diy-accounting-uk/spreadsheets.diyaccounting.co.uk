@@ -22,6 +22,7 @@ import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition } from "./diya-gl-filings.js";
+import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -470,14 +471,17 @@ function penceOf(amount) {
  * Append one journal entry: two or more journal lines under one document
  * reference whose debits equal their credits to the penny, with the reason
  * the entry is made and its GL entry type. The reason is each line's
- * detailComment.
+ * detailComment. An accrual or prepayment that is to reverse names the day
+ * in reverseOn, after the entry's own date, and every line carries it as
+ * diya-gl:reverseOn. A Company book's entry may not post to an account a
+ * register gives its figure (journal-accounts.js).
  * @param {Object} book - parsed book.toml, for its declared accounts
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{lines: Array<Object>, documentReference: string, reason: string, entryType: string}} params
+ * @param {{lines: Array<Object>, documentReference: string, reason: string, entryType: string, reverseOn?: string}} params
  * @returns {Array} a new lines array with the entry appended
  */
 export function addJournalEntry(book, lines, params) {
-  const { lines: entryLines, documentReference, reason, entryType } = params;
+  const { lines: entryLines, documentReference, reason, entryType, reverseOn } = params;
   if (typeof reason !== "string" || reason.trim() === "") throw new Error("addJournalEntry needs a reason for the entry");
   if (!ENTRY_TYPES.has(entryType))
     throw new Error(`addJournalEntry expects entryType one of ${[...ENTRY_TYPES].join(", ")}, got "${entryType}"`);
@@ -487,12 +491,28 @@ export function addJournalEntry(book, lines, params) {
     throw new Error(`addJournalEntry refuses ${documentReference}: an OB- reference is the opening journal, which the roll forward writes`);
   }
   if (!Array.isArray(entryLines) || entryLines.length < 2) throw new Error("addJournalEntry needs two or more lines");
+  if (reverseOn !== undefined) {
+    if (!isValidIsoDate(reverseOn))
+      throw new Error(`addJournalEntry expects reverseOn as a valid ISO 8601 date (YYYY-MM-DD), got "${reverseOn}"`);
+    for (const line of entryLines) {
+      if (!(reverseOn > String(line.postingDate ?? "").slice(0, 10))) {
+        throw new Error(
+          `addJournalEntry refuses reverseOn ${reverseOn}: it has to fall after the entry's posting date ${line.postingDate}`,
+        );
+      }
+    }
+  }
   const declared = declaredAccountCodes(book);
+  const isCompany = book?.entityInformation?.["diya-gl:product"] === "Company";
   let debit = 0;
   let credit = 0;
   for (const line of entryLines) {
     if (!declared.has(line.accountMainID)) {
       throw new Error(`addJournalEntry expects an accountMainID declared in the book's own chart, got "${line.accountMainID}"`);
+    }
+    const register = isCompany ? REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] : undefined;
+    if (register) {
+      throw new Error(`addJournalEntry refuses a journal on account ${line.accountMainID}: ${register} gives that account its figure`);
     }
     if (line.debitCreditCode === "D") debit += penceOf(line.amount);
     else if (line.debitCreditCode === "C") credit += penceOf(line.amount);
@@ -508,6 +528,7 @@ export function addJournalEntry(book, lines, params) {
     documentReference,
     detailComment: reason.trim(),
     entryType,
+    ...(reverseOn !== undefined ? { "diya-gl:reverseOn": reverseOn } : {}),
   }));
   const { valid, errors } = validateLines(entry, book);
   if (!valid) throw new Error(`addJournalEntry would add an invalid line: ${errors.join("; ")}`);

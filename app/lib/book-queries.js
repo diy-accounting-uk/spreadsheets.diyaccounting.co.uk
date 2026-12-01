@@ -266,8 +266,8 @@ export function chartOfAccounts(book, lines, attributedReport, product) {
  * The trial balance of a Company book over a date range: each line's
  * postings (posting-rules.js) summed by account, every account's balance in
  * the debit or the credit column, and the column totals. A line the posting
- * rules list apart (an in-year journal, a VAT-straddling line, a bank
- * account's opening balance line) is listed in `apart` with its reason and
+ * rules list apart (an in-year journal entry on an account a register owns,
+ * a VAT-straddling line, a bank account's opening balance line) is listed in `apart` with its reason and
  * is not totalled. Year-end postings (yearEndPostings) are summed with the
  * lines when they are given and dated in the range.
  * @param {Object} book - a Company book
@@ -290,12 +290,12 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
   for (const line of lines) {
     const date = isoDate(line.postingDate);
     if (!inRange(date)) continue;
-    const reason = reasonApart(book, line);
+    const reason = reasonApart(book, line, lines);
     if (reason) {
       apart.push({ entryNumber: line.entryNumber, sourceJournalID: line.sourceJournalID, postingDate: date, reason });
       continue;
     }
-    add(postingsOf(book, line));
+    add(postingsOf(book, line, lines));
   }
   for (const entry of yearEndPostings) if (inRange(entry.date)) add(entry.postings);
 
@@ -483,8 +483,8 @@ export function trialBalanceAccountLines(book, lines, account, { from, to, yearE
   };
   for (const line of lines) {
     const date = isoDate(line.postingDate);
-    if (!inRange(date) || reasonApart(book, line)) continue;
-    for (const posting of postingsOf(book, line)) {
+    if (!inRange(date) || reasonApart(book, line, lines)) continue;
+    for (const posting of postingsOf(book, line, lines)) {
       if (posting.account !== account) continue;
       rows.push({
         source: `line ${line.entryNumber}`,

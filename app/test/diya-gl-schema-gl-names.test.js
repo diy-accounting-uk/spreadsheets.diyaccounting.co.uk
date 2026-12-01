@@ -19,6 +19,8 @@ const SCHEMAS = [
   "diya-gl-lines-v2.schema.json",
   "diya-gl-book-v3.schema.json",
   "diya-gl-lines-v3.schema.json",
+  "diya-gl-book-v4.schema.json",
+  "diya-gl-lines-v4.schema.json",
 ];
 
 const GL_NAME = /(?<![\w-])(gl-[a-z]+):([A-Za-z][A-Za-z0-9]*)/g;
@@ -60,7 +62,7 @@ describe.each(SCHEMA_DIRECTORIES.flatMap((directory) => SCHEMAS.map((file) => `$
 });
 
 describe("the GL name check", () => {
-  const schema = JSON.parse(readFileSync(resolve(ROOT, SCHEMA_DIRECTORIES[0], "diya-gl-book-v3.schema.json"), "utf8"));
+  const schema = JSON.parse(readFileSync(resolve(ROOT, SCHEMA_DIRECTORIES[0], "diya-gl-book-v4.schema.json"), "utf8"));
 
   it("names exactly the description whose element is in the wrong module", () => {
     const broken = structuredClone(schema);
@@ -75,6 +77,6 @@ describe("the GL name check", () => {
   });
 
   it("passes a diya-gl: name and the schema's own file names", () => {
-    expect([..."diya-gl:labels in diya-gl-book-v3".matchAll(GL_NAME)]).toEqual([]);
+    expect([..."diya-gl:labels in diya-gl-book-v4".matchAll(GL_NAME)]).toEqual([]);
   });
 });

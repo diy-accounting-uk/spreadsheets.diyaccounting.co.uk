@@ -35,7 +35,7 @@ let schemas = null;
  * Supply the schemas rather than have them read from disk. A caller with no
  * file system (the books page) fetches them and calls this before its first
  * canonical write.
- * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}}} versions -
+ * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}}} versions -
  *   each version's parsed diya-gl-book-<version>.schema.json and diya-gl-lines-<version>.schema.json
  */
 export function useSchemas(versions) {

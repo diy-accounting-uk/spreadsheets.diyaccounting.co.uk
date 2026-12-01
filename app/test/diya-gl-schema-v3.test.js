@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// diya-gl-schema-v3.test.js — The engine reads the v3 schemas beside v2. A
-// book is validated and written by the schema version its own
-// diya-gl:formatVersion selects: "diya-gl/3" reads as v3, and every other
-// marker, or none, reads as v2. A v2 example loads and saves as it did; a v3
-// book carrying every field v3 adds validates, survives the canonical writer
-// byte for byte, and loads through the diya-gl zip reader; the v2 schema an
-// older engine holds refuses it.
+// diya-gl-schema-v3.test.js — The engine reads the v3 schemas beside v2 and
+// v4. A book is validated and written by the schema version its own
+// diya-gl:formatVersion selects: "diya-gl/4" reads as v4, "diya-gl/3" as v3,
+// and every other marker, or none, as v2. A v2 example loads as v4 with the
+// figures it had; a v3 book carrying every field v3 adds validates, survives
+// the canonical writer byte for byte, and loads through the diya-gl zip
+// reader; the v2 schema an older engine holds refuses it.
 
 import { describe, it, expect } from "vitest";
 import JSZip from "jszip";
@@ -113,6 +113,7 @@ function v3Book() {
 
 describe("the schema version a book reads against", () => {
   it.each([
+    ["diya-gl/4", "v4"],
     ["diya-gl/3", "v3"],
     ["diya-gl/2", "v2"],
     ["diya-gl/1", "v2"],
@@ -134,9 +135,12 @@ describe("the schema version a book reads against", () => {
   });
 });
 
-const bookDirs = findBookDirs(EXAMPLES_DIR);
+// The examples saved before diya-gl/4; an example written as v4 is read as it was saved.
+const bookDirs = findBookDirs(EXAMPLES_DIR).filter(
+  (dir) => schemaVersionOf(readDiyaGlFiles(readFileSync(join(dir, "book.toml"), "utf8"), "").book) === "v2",
+);
 
-describe("each v2 example loads as v3 with the same figures", () => {
+describe("each v2 example loads as v4 with the same figures", () => {
   it.each(bookDirs.map((dir) => [relative(ROOT, dir), dir]))("%s", async (_name, dir) => {
     const bookText = readFileSync(join(dir, "book.toml"), "utf8");
     const linesText = readFileSync(join(dir, "lines.jsonl"), "utf8");
@@ -147,7 +151,7 @@ describe("each v2 example loads as v3 with the same figures", () => {
     zip.file("book.toml", bookText);
     zip.file("lines.jsonl", linesText);
     const loaded = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "example.zip");
-    expect(schemaVersionOf(loaded.book)).toBe("v3");
+    expect(schemaVersionOf(loaded.book)).toBe("v4");
     expect(loaded.book, "the reader migrates the book as the loader does").toEqual(parseDiyaGlData(bookText, linesText).book);
     const declared = Object.values(loaded.book.accounts).flatMap((accounts) => Object.values(accounts));
     expect(declared.filter((account) => account["diya-gl:accountClass"] === undefined)).toEqual([]);
@@ -161,7 +165,7 @@ describe("each v2 example loads as v3 with the same figures", () => {
     const resaved = parseTOML(savedBook);
     expect(validateBook(resaved).errors).toEqual([]);
     expect(validateLines(readLines(savedLines), resaved).errors).toEqual([]);
-    expect(canonicalBookToml(resaved), "a v3 book written and read back writes the same text").toBe(savedBook);
+    expect(canonicalBookToml(resaved), "a v4 book written and read back writes the same text").toBe(savedBook);
   });
 });
 
@@ -207,13 +211,13 @@ describe("a v3 book", () => {
     expect(reparsed.every((line) => line.postingStatus === "posted")).toBe(true);
   });
 
-  it("loads through the diya-gl zip reader as v3", async () => {
+  it("loads through the diya-gl zip reader, which reads it as v4", async () => {
     const zip = new JSZip();
     zip.file("book.toml", canonicalBookToml(book));
     zip.file("lines.jsonl", canonicalLinesJsonl(lines, book));
     const loaded = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "v3.zip");
     expect(loaded.kind).toBe("diya-gl-zip");
-    expect(schemaVersionOf(loaded.book)).toBe("v3");
+    expect(schemaVersionOf(loaded.book)).toBe("v4");
     expect(loaded.book["diya-gl:filings"]).toHaveLength(1);
   });
 
