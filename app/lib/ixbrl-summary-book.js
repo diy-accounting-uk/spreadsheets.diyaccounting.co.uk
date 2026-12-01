@@ -423,6 +423,7 @@ function profitAndLossLines(profitAndLoss, { stockMovement, depreciation, tagged
   };
   add("TurnoverRevenue", "sales", "4000", profitAndLoss.turnover, "Turnover");
   add("OtherOperatingIncomeFormat2", "sales", "4003", profitAndLoss.otherOperatingIncome, "Other operating income");
+  add("OtherOperatingIncomeFormat1", "sales", "4003", profitAndLoss.otherOperatingIncomeFormat1, "Other operating income");
   add("OwnWorkCapitalised", "sales", "4003", profitAndLoss.ownWorkCapitalised, "Own work capitalised");
   const costOfSales = profitAndLoss.costOfSales !== undefined ? profitAndLoss.costOfSales : profitAndLoss.rawMaterialsConsumables;
   const costConcept = profitAndLoss.costOfSales !== undefined ? "CostSales" : "RawMaterialsConsumablesUsed";
@@ -433,6 +434,7 @@ function profitAndLossLines(profitAndLoss, { stockMovement, depreciation, tagged
   add("OtherExternalCharges", "purchases", "5001", profitAndLoss.otherExternalCharges, "Other external charges");
   add("StaffCostsEmployeeBenefitsExpense", "purchases", "5101", profitAndLoss.staffCosts, "Staff costs");
   add("InterestPayableSimilarChargesFinanceCosts", "purchases", "5803", profitAndLoss.interestPayable, "Interest payable");
+  add("DistributionCosts", "purchases", "5501", profitAndLoss.distributionCosts, "Distribution costs");
   if (profitAndLoss.administrativeExpenses !== undefined) {
     // The engine works the gain or loss on disposal from the sale, so it comes out of the expenses the file nets it into.
     add(

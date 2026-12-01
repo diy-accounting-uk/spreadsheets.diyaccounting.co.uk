@@ -1236,6 +1236,14 @@ else `dateOfCreation`. It ends on `periodEnd`, else `accountsNextPeriodEnd`.
   equals the filed closing one, with called up share capital on account `3000`.
 - In every other case the book is an empty book for the period and `lines` is `[]`.
 
+`mapIxbrlAccounts` reads a Format 1 profit and loss account (`profitAndLoss.currentYear` and
+`priorYear`) as `turnover`, `costOfSales`, `grossProfit`, `distributionCosts`,
+`administrativeExpenses`, `otherOperatingIncomeFormat1`, `operatingProfit`,
+`interestReceivable`, `interestPayable`, `profitBeforeTax`, `tax` and `profit`. It refuses a
+file whose operating profit is not gross profit less distribution costs and administrative
+expenses plus other operating income. A summary book posts distribution costs to `5501` with
+the administrative expenses, and other operating income to `4003`.
+
 The company name goes to `organizationIdentifier`, the number to `diya-gl:companyNumber` and
 the registered office to `organizationAddressLine`, `organizationTown` and
 `organizationPostcode`. Each current director and secretary goes to `directors[]`, at most

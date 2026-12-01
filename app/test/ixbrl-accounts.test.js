@@ -211,6 +211,13 @@ const ROWS = [
     "profitAndLoss.currentYear.administrativeExpenses",
     25000,
   ],
+  ["DistributionCosts", money("core:DistributionCosts", "CY", "4,000"), "profitAndLoss.currentYear.distributionCosts", 4000],
+  [
+    "OtherOperatingIncomeFormat1",
+    money("core:OtherOperatingIncomeFormat1", "CY", "500"),
+    "profitAndLoss.currentYear.otherOperatingIncomeFormat1",
+    500,
+  ],
   [
     "OtherInterestReceivableSimilarIncomeFinanceIncome",
     money("core:OtherInterestReceivableSimilarIncomeFinanceIncome", "CY", "100"),
@@ -371,7 +378,7 @@ const CLASS_ROWS = [
 
 describe("the mapping table", () => {
   it("has a row for each concept and member the reader maps", () => {
-    expect(MAPPING_TABLE).toHaveLength(75);
+    expect(MAPPING_TABLE).toHaveLength(77);
     for (const row of MAPPING_TABLE) {
       expect(row.concept).toMatch(/^[A-Z]/);
       expect(row.figure).toBeTruthy();
@@ -1338,6 +1345,69 @@ describe("the profit and loss format", () => {
     });
     expect(accounts.profitAndLoss.priorYear).toMatchObject({ turnover: 900, rawMaterialsConsumables: 200 });
     expect(accounts.unmapped).toEqual([]);
+  });
+
+  describe("a Format 1 account with distribution costs and other operating income", () => {
+    const grossProfit =
+      turnover +
+      money("core:CostSales", "CY", "400") +
+      money("core:GrossProfitLoss", "CY", "600") +
+      money("core:AdministrativeExpenses", "CY", "300");
+    const operating = (figure) => money("core:OperatingProfitLoss", "CY", figure);
+    const distribution = money("core:DistributionCosts", "CY", "50");
+    const otherIncome = money("core:OtherOperatingIncomeFormat1", "CY", "20");
+
+    it("reads distribution costs and takes them off the operating profit", () => {
+      const accounts = accountsOf(grossProfit + distribution + operating("250"));
+      expect(accounts.profitAndLoss.format).toBe(1);
+      expect(accounts.profitAndLoss.currentYear).toMatchObject({
+        grossProfit: 600,
+        distributionCosts: 50,
+        administrativeExpenses: 300,
+        operatingProfit: 250,
+      });
+      expect(accounts.unmapped).toEqual([]);
+    });
+
+    it("reads other operating income and adds it to the operating profit", () => {
+      const accounts = accountsOf(grossProfit + otherIncome + operating("320"));
+      expect(accounts.profitAndLoss.currentYear).toMatchObject({ otherOperatingIncomeFormat1: 20, operatingProfit: 320 });
+      expect(accounts.unmapped).toEqual([]);
+    });
+
+    it("works the operating profit from both lines and the interest down to the profit before tax", () => {
+      const body =
+        grossProfit +
+        distribution +
+        otherIncome +
+        operating("270") +
+        money("core:InterestPayableSimilarChargesFinanceCosts", "CY", "30") +
+        money("core:ProfitLossOnOrdinaryActivitiesBeforeTax", "CY", "240");
+      expect(accountsOf(body).profitAndLoss.currentYear).toMatchObject({
+        distributionCosts: 50,
+        otherOperatingIncomeFormat1: 20,
+        interestPayable: 30,
+      });
+    });
+
+    it("reads an account without either line as before", () => {
+      const accounts = accountsOf(grossProfit + operating("300"));
+      expect(accounts.profitAndLoss.currentYear.distributionCosts).toBeUndefined();
+      expect(accounts.profitAndLoss.currentYear.otherOperatingIncomeFormat1).toBeUndefined();
+      expect(accounts.profitAndLoss.currentYear.operatingProfit).toBe(300);
+    });
+
+    it("refuses an operating profit that leaves out either line", () => {
+      expect(() => accountsOf(grossProfit + distribution + operating("300"))).toThrow(
+        /operating profit of 300 differs from the lines that make it, which give 250/,
+      );
+      expect(() => accountsOf(grossProfit + otherIncome + operating("300"))).toThrow(
+        /operating profit of 300 differs from the lines that make it, which give 320/,
+      );
+      expect(() => accountsOf(grossProfit + operating("310"))).toThrow(
+        /operating profit of 310 differs from the lines that make it, which give 300/,
+      );
+    });
   });
 
   it("refuses an operating profit that does not follow from the Format 2 lines", () => {
