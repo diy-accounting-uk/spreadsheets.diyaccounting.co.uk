@@ -633,6 +633,21 @@
       "value": "29519.25"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!CorporationTax!K41",
+      "unit": "money",
+      "value": "188350"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!CorporationTax!K42",
+      "unit": "money",
+      "value": "0.238925726816049"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!CorporationTax!K43",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K5",
       "unit": "money",
       "value": "170948.725"
@@ -2793,6 +2808,21 @@
       "value": "29583.76"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D56",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D57",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D58",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubNotes!D8",
       "unit": "money",
       "value": "0"
@@ -3228,6 +3258,11 @@
       "value": "-181062"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D45",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D6",
       "unit": "money",
       "value": "200000"
@@ -3358,9 +3393,19 @@
       "value": "-45000"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ45",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ48",
       "unit": "money",
       "value": "15000"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ50",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ66",
@@ -4186,6 +4231,11 @@
       "key": "cell/Fixedassets.xlsx!Schedule!R50",
       "unit": "money",
       "value": "3360"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!S1",
+      "unit": "money",
+      "value": "20640"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S50",
@@ -16581,6 +16631,27 @@
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K35"
     },
     {
+      "key": "section/corporation-tax-working-sheet/deferred-tax-provision",
+      "label": "Deferred tax provision",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!CorporationTax!K43"
+    },
+    {
+      "key": "section/corporation-tax-working-sheet/deferred-tax-rate",
+      "label": "Deferred tax: rate",
+      "unit": "money",
+      "value": "0.238925726816049",
+      "source": "cell/Financialaccounts.xlsx!CorporationTax!K42"
+    },
+    {
+      "key": "section/corporation-tax-working-sheet/deferred-tax-timing-difference",
+      "label": "Deferred tax: timing difference",
+      "unit": "money",
+      "value": "188350",
+      "source": "cell/Financialaccounts.xlsx!CorporationTax!K41"
+    },
+    {
       "key": "section/corporation-tax-working-sheet/less-capital-allowances",
       "label": "Less: Capital Allowances",
       "unit": "money",
@@ -18232,6 +18303,25 @@
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B29"
     },
     {
+      "key": "section/provisions-for-liabilities-note/deferred-tax",
+      "label": "Deferred tax",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D57"
+    },
+    {
+      "key": "section/provisions-for-liabilities-note/provisions",
+      "label": "Provisions",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D56"
+    },
+    {
+      "key": "section/provisions-for-liabilities-note/provisions-for-liabilities",
+      "label": "Provisions for liabilities",
+      "value": "0"
+    },
+    {
       "key": "section/published-balance-sheet/accruals-and-deferred-income",
       "label": "Accruals and deferred income",
       "unit": "money",
@@ -18344,9 +18434,7 @@
     {
       "key": "section/published-balance-sheet/provisions-for-liabilities",
       "label": "Provisions for liabilities",
-      "unit": "money",
-      "value": "0",
-      "source": "cell/Financialaccounts.xlsx!PubBalSht!F27"
+      "value": "0"
     },
     {
       "key": "section/published-balance-sheet/shareholders-funds",
@@ -18396,13 +18484,6 @@
       "unit": "money",
       "value": "151547.941666667",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F44"
-    },
-    {
-      "key": "section/published-p-l/corporation-tax",
-      "label": "Corporation tax",
-      "unit": "money",
-      "value": "29583.76",
-      "source": "cell/Financialaccounts.xlsx!PubP&L!F50"
     },
     {
       "key": "section/published-p-l/cost-of-sales",
@@ -18460,6 +18541,13 @@
       "unit": "money",
       "value": "339200",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F7"
+    },
+    {
+      "key": "section/published-p-l/tax-on-profit",
+      "label": "Tax on profit",
+      "unit": "money",
+      "value": "29583.76",
+      "source": "cell/Financialaccounts.xlsx!PubP&L!F50"
     },
     {
       "key": "section/published-p-l/total-sales-turnover",
@@ -18558,6 +18646,20 @@
       "unit": "money",
       "value": "-45000",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ40"
+    },
+    {
+      "key": "section/trial-balance/final-deferred-tax",
+      "label": "Final: Deferred Tax",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ45"
+    },
+    {
+      "key": "section/trial-balance/final-deferred-tax-charge",
+      "label": "Final: Deferred Tax Charge",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ50"
     },
     {
       "key": "section/trial-balance/final-directors-loan-account",
@@ -18726,6 +18828,13 @@
       "unit": "money",
       "value": "-25000",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D40"
+    },
+    {
+      "key": "section/trial-balance/opening-deferred-tax",
+      "label": "Opening: Deferred Tax",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D45"
     },
     {
       "key": "section/trial-balance/opening-directors-loan-account",

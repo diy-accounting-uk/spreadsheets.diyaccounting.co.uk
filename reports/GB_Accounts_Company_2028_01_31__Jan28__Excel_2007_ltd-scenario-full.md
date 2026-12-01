@@ -1267,6 +1267,9 @@ Journal amounts include VAT at 20%.
 | **Augmented profits** | 143,819.9 |
 | **Corporation Tax** | 29,583.76 |
 | Tax Outstanding | 29,519.25 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: timing difference | 188,350 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: rate | 0.24 |
+| Deferred tax provision | 0 |
 
 ## CT600 as filed
 
@@ -1300,7 +1303,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Administrative Expenses | 151,547.94 |
 | **Operating Profit** | 170,948.73 |
 | **Profit Before Tax** | 171,288.24 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax | 29,583.76 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Tax on profit | 29,583.76 |
 | **Profit after Tax** | 141,704.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Dividends | 15,000 |
 | **Retained Profit for the year** | 126,704.48 |
@@ -1348,6 +1351,14 @@ Journal amounts include VAT at 20%.
 | **Net book value** | 208,990 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors emoluments | 16,742.67 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax for the year | 29,583.76 |
+
+## Provisions for Liabilities Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Provisions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax | 0 |
+| **Provisions for liabilities** | 0 |
 
 ## Directors' Report
 
@@ -1403,6 +1414,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | -25,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -181,062 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
 | **Opening Balances Audit Check** | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 7,540 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
@@ -1419,7 +1431,9 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | -13,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -45,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 15,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Business Entertainment (code e) | 291.67 |
 | **Audit Accuracy Check** | 0 |
 
@@ -1865,6 +1879,9 @@ Journal amounts include VAT at 20%.
 | K30 | **Augmented profits** | 143819.901666666 | gl-cor:amount (ct600.augmentedProfits) |
 | K35 | **Corporation Tax** | 29583.76 | gl-cor:taxAmount (ct600.box430) |
 | K39 | Tax Outstanding | 29519.25 | gl-cor:taxAmount (ct600.box600) |
+| K41 | Deferred tax: timing difference | 188350 | gl-cor:amount (deferredTax.timingDifference) |
+| K42 | Deferred tax: rate | 0.238925726816049 | gl-cor:amount (deferredTax.rate) |
+| K43 | Deferred tax provision | 0 | accounts.liabilities.2710 (final) |
 | E5 |  | 46419 |  |
 | H5 |  | 46783 |  |
 | I15 |  | 52500 |  |
@@ -1932,7 +1949,7 @@ Journal amounts include VAT at 20%.
 | F44 | Administrative Expenses | 151547.941666667 | gl-cor:amount (pubPL.admin) |
 | F46 | **Operating Profit** | 170948.725 | gl-cor:amount (pubPL.operating) |
 | F49 | **Profit Before Tax** | 171288.235 | gl-cor:amount (pubPL.pbt) |
-| F50 | Corporation tax | 29583.76 | gl-cor:taxAmount (pubPL.tax) |
+| F50 | Tax on profit | 29583.76 | gl-cor:taxAmount (pubPL.tax) |
 | F51 | **Profit after Tax** | 141704.475 | gl-cor:amount (pubPL.pat) |
 | F52 | Dividends | 15000 | gl-cor:amount (pubPL.dividends) |
 | F54 | **Retained Profit for the year** | 126704.475 | gl-cor:amount (pubPL.retained) |
@@ -1987,6 +2004,9 @@ Journal amounts include VAT at 20%.
 | G20 | **Net book value** | 208990 | gl-cor:amount (note1.nbv) |
 | D35 | Directors emoluments | 16742.6666666667 | gl-cor:amount (note2.emoluments) |
 | D41 | Corporation tax for the year | 29583.76 | gl-cor:taxAmount (note4.ct) |
+| D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
+| D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
+| D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
 | B8 |  | 200000 |  |
 | B9 |  | 0 |  |
 | B10 |  | 0 |  |
@@ -2097,6 +2117,7 @@ Journal amounts include VAT at 20%.
 | D40 | Opening: Creditor Long Term | -25000 | accounts.liabilities.2600 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
 | D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.3100 (opening) |
+| D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
 | EJ20 | Final: Trade Debtors | 7540 | accounts.assets.1300 (final) |
 | EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
@@ -2113,7 +2134,9 @@ Journal amounts include VAT at 20%.
 | EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.2500 (final) |
 | EJ40 | Final: Creditor Long Term | -45000 | accounts.liabilities.2600 (final) |
+| EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 15000 | gl-cor:amount (dividendsDeclared) |
+| EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
 | EJ90 | Final: Business Entertainment (code e) | 291.666666666667 | accounts.purchases.5502 (final) |
 | EJ91 | **Audit Accuracy Check** | 2.96438429359114e-10 | gl-cor:amount (trialBalanceCheck) |
 | EJ66 |  | 16742.6666666667 |  |
@@ -2791,6 +2814,7 @@ Journal amounts include VAT at 20%.
 | K1 | Total net book value carried forward, disposals removed | 208990 |  |
 | Q1 | Total annual investment allowance claimed | 52500 |  |
 | R1 | Total writing down allowance claimed | 3360 |  |
+| S1 |  | 20640 |  |
 | V1 | Sale proceeds of the assets sold in the year, net of VAT | 12500 |  |
 | W1 | Cost of the assets sold in the year | 30000 |  |
 | X1 | Accumulated depreciation on the assets sold in the year | 17328 |  |
