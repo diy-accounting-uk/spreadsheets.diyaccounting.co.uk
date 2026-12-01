@@ -153,6 +153,12 @@ const COMPANY_PLACEMENTS = {
     frs105: "creditorsWithinOneYear",
     note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
   },
+  "2170": {
+    chartTable: "liabilities",
+    frs102: TRADE_CREDITORS,
+    frs105: "creditorsWithinOneYear",
+    note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
+  },
   "3200": {
     chartTable: "capital",
     frs102: TRADE_CREDITORS,
@@ -210,6 +216,8 @@ const COMPANY_PLACEMENTS = {
   "paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "directors-paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "employers-ni": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  "employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  "statutory-pay-recovered": { accountClass: "expense", normalSide: "C", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "5200": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "5201": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "5300": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },

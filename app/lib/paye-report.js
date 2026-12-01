@@ -5,33 +5,36 @@
 // month, against the payments the bank lines make to HMRC PAYE.
 //
 // A tax month runs from the 6th of one month to the 5th of the next, and its
-// PAYE (income tax, employee's NI and employer's NI) is due by the 22nd of
-// the month it ends in, the day an electronic payment reaches HMRC. A
+// PAYE is due by the 22nd of the month it ends in, the day an electronic
+// payment reaches HMRC. What a month owes is what its payroll lines credit
+// to PAYE (income tax, both NI figures, Class 1A, student and postgraduate
+// loans), less what a Company book's Employer Payment Summaries set off
+// against PAYE in that month (statutory pay recovered, the Employment
+// Allowance used, CIS deductions suffered). A
 // payment coded RP pays the oldest tax month still owing, so a month is paid
 // in time when the payments allocated to it by its due day cover what it
 // owes. A month whose due day falls after the book's last day is not yet
 // judged.
 
 import { trialBalance } from "./book-queries.js";
+import { employerPaymentSummaryPostings } from "./posting-rules.js";
 import { isPosted } from "./posting-status.js";
 
 const PAYE_ACCOUNT = "2400";
 const PAYE_BANK_CODE = "RP";
 const DUE_DAY = 22;
 const COMPANY_PRODUCT = "Company";
+// What a payroll line credits to PAYE, in the order a month lists it.
+const PAYE_FIELDS = ["incomeTax", "employeeNI", "employerNI", "class1ANI", "studentLoan", "postgraduateLoan"];
 
-// What a Full Payment Submission sends for each employee that a book either
-// has no place for, or holds in the employees register when every employee
-// states it. Year-to-date figures come from the year's payroll lines.
-const NOT_IN_A_BOOK = [
-  "National Insurance number",
-  "date of birth",
-  "address",
-  "gender",
-  "student loan deduction",
-  "pension contributions",
-];
+// What a Full Payment Submission sends for each employee that the book holds
+// in the employees register, a gap while any employee leaves it unstated.
+// Year-to-date figures come from the year's payroll lines.
 const IN_THE_REGISTER = [
+  ["National Insurance number", "nationalInsuranceNumber"],
+  ["date of birth", "dateOfBirth"],
+  ["address", "address"],
+  ["gender", "gender"],
   ["tax code", "taxCode"],
   ["NI category letter", "niCategory"],
   ["pay frequency", "payFrequency"],
@@ -71,7 +74,16 @@ function employeeNameOf(book, line) {
 function fullPaymentSubmissionGaps(book) {
   const employees = book.employees || [];
   const unstated = IN_THE_REGISTER.filter(([, key]) => employees.length === 0 || employees.some((employee) => employee[key] === undefined));
-  return [...NOT_IN_A_BOOK, ...unstated.map(([field]) => field)];
+  return unstated.map(([field]) => field);
+}
+
+// The book as its Employer Payment Summaries can be posted: a claim to the
+// Employment Allowance with no allowance stated sets nothing off, so the
+// report still runs and book-payroll-eps-matches names the gap.
+function withStatedAllowance(book) {
+  if (typeof book.tax?.nationalInsurance?.employmentAllowance === "number") return book;
+  const summaries = (book.employerPaymentSummaries || []).map(({ employmentAllowance, ...summary }) => summary);
+  return { ...book, employerPaymentSummaries: summaries };
 }
 
 /**
@@ -91,6 +103,7 @@ export function payeByTaxMonth(book, lines) {
         taxMonth,
         dueDay: payeDueDay(taxMonth),
         employees: new Map(),
+        setOff: 0,
         due: 0,
         paid: 0,
         paidByDueDay: 0,
@@ -109,14 +122,26 @@ export function payeByTaxMonth(book, lines) {
       incomeTax: 0,
       employeeNI: 0,
       employerNI: 0,
+      class1ANI: 0,
+      studentLoan: 0,
+      postgraduateLoan: 0,
     };
-    employee.incomeTax += pence(line["diya-gl:incomeTax"] || 0);
-    employee.employeeNI += pence(line["diya-gl:employeeNI"] || 0);
-    employee.employerNI += pence(line["diya-gl:employerNI"] || 0);
+    for (const field of PAYE_FIELDS) employee[field] += pence(line[`diya-gl:${field}`] || 0);
     month.employees.set(id, employee);
   }
+  if (book.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
+    for (const entry of employerPaymentSummaryPostings(withStatedAllowance(book), lines)) {
+      const toPaye = entry.postings
+        .filter((posting) => posting.account === PAYE_ACCOUNT)
+        .reduce((total, posting) => total + posting.debit - posting.credit, 0);
+      monthOf(taxMonthOf(entry.date)).setOff += pence(toPaye);
+    }
+  }
   for (const month of months.values()) {
-    for (const employee of month.employees.values()) month.due += employee.incomeTax + employee.employeeNI + employee.employerNI;
+    for (const employee of month.employees.values()) {
+      for (const field of PAYE_FIELDS) month.due += employee[field];
+    }
+    month.due -= month.setOff;
   }
 
   const ordered = [...months.values()].sort((a, b) => (a.taxMonth < b.taxMonth ? -1 : 1));
@@ -160,7 +185,11 @@ export function payeByTaxMonth(book, lines) {
           incomeTax: pounds(employee.incomeTax),
           employeeNI: pounds(employee.employeeNI),
           employerNI: pounds(employee.employerNI),
+          class1ANI: pounds(employee.class1ANI),
+          studentLoan: pounds(employee.studentLoan),
+          postgraduateLoan: pounds(employee.postgraduateLoan),
         })),
+        setOff: pounds(month.setOff),
         due: pounds(month.due),
         paid: pounds(month.paid),
         paidByDueDay: pounds(month.paidByDueDay),

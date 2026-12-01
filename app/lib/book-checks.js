@@ -4,8 +4,8 @@
 // book-checks.js — the book checks and warnings, run over a book's own
 // declared data: is every entry dated inside the accounting period, does
 // every entry reach an account the book's own chart declares, is every
-// amount a whole number of pence, plus five warnings that flag a book
-// worth a second look. A check can pass or fail; a warning can only pass
+// amount a whole number of pence, plus the warnings that flag a book worth
+// a second look. A check can pass or fail; a warning can only pass
 // or warn -- neither kind ever blocks a save.
 //
 // Pure functions only, no Node built-ins and no DOM, so the browser page,
@@ -23,6 +23,7 @@ import { isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
+import { payrollWarnings } from "./book-checks/payroll.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine } from "./journal-accounts.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
@@ -759,6 +760,73 @@ function revisionLeftOpenWarning(ctx) {
   };
 }
 
+// What a Full Payment Submission reports of each employee's identity, by the
+// employees register field that holds it.
+const RTI_IDENTITY_FIELDS = [
+  ["National Insurance number", "nationalInsuranceNumber"],
+  ["date of birth", "dateOfBirth"],
+  ["address", "address"],
+  ["gender", "gender"],
+];
+
+// An employee paid through RTI is one a posted payroll line names (by
+// employeeID, or by name) that carries the tax month or tax week a Full
+// Payment Submission reports the payment in. A payslip kept without its tax
+// period is a record of pay, not a payment reported in real time, so the
+// check leaves it alone. A Company and a Self Employed book are read alike.
+function isReportedThroughRti(line) {
+  return line["diya-gl:taxMonth"] !== undefined || line["diya-gl:taxWeek"] !== undefined;
+}
+
+function employeeIdentityForRtiWarning(ctx) {
+  const employees = (ctx.book && ctx.book.employees) || [];
+  const paid = new Map();
+  for (const line of ctx.lines) {
+    if (line.sourceJournalID !== "payroll" || !isPosted(line) || !isReportedThroughRti(line)) continue;
+    const employee =
+      employees.find(function (entry) {
+        return entry.employeeID !== undefined && entry.employeeID === line["diya-gl:employeeID"];
+      }) ||
+      employees.find(function (entry) {
+        return entry.name === line.detailComment;
+      });
+    if (!employee) continue;
+    const first = paid.get(employee);
+    if (!first || byEntryNumber(line, first) < 0) paid.set(employee, line);
+  }
+  const offenders = [];
+  for (const [employee, firstLine] of paid) {
+    const missing = RTI_IDENTITY_FIELDS.filter(function ([, field]) {
+      return employee[field] === undefined;
+    }).map(function ([label]) {
+      return label;
+    });
+    if (missing.length > 0) {
+      offenders.push({ employeeID: employee.employeeID, name: employee.name, entryNumber: firstLine.entryNumber, missing: missing });
+    }
+  }
+  offenders.sort(function (a, b) {
+    return a.employeeID < b.employeeID ? -1 : a.employeeID > b.employeeID ? 1 : 0;
+  });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-employee-identity-for-rti",
+    tier: "warning",
+    label: "Every employee paid through RTI has the identity a Full Payment Submission reports",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.name + " has no " + o.missing.join(", ") + ".";
+          })
+          .join(" ") +
+        " HMRC's Full Payment Submission reports each employee's National Insurance number, date of birth, address and gender."
+      : null,
+    offenders: offenders,
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -772,6 +840,8 @@ function runWarnings(ctx, taxData, results) {
     exchangeRateHasSourceWarning(ctx),
     payePaidAsDueWarning(ctx),
     revisionLeftOpenWarning(ctx),
+    employeeIdentityForRtiWarning(ctx),
+    ...payrollWarnings(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(

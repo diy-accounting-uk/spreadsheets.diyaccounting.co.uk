@@ -22,10 +22,13 @@
 //   rows 20 to 40 and 58 to 89); a transfer's contra is the transfer
 //   clearing account (row 26), which nets to nil when both legs are in the
 //   book;
-// - a payroll line debits gross pay and the employer's National Insurance,
-//   credits PAYE with the income tax and both National Insurance figures,
-//   and credits net wages with the rest (L29, L34, L64, L66, L67 off
-//   WagesInterface, whose G column is C - D - E - F);
+// - a payroll line debits gross pay, the employer's National Insurance and
+//   Class 1A, and the employer's pension; credits PAYE with the income tax,
+//   both National Insurance figures, Class 1A and the student and
+//   postgraduate loans, pension contributions due with both pension
+//   contributions, deductions from wages due with the other deductions, and
+//   net wages with the rest (L29, L34, L64, L66, L67 off WagesInterface,
+//   whose G column is C - D - E - F);
 // - an opening journal line (documentReference "OB-") posts itself; a credit
 //   on a fixed asset account is that class's accumulated depreciation (D11
 //   to D15 read the depreciation half of OpenAccounts row 13);
@@ -53,6 +56,7 @@ import {
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
+import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
@@ -75,6 +79,8 @@ export const POSTING_ACCOUNTS = {
   "paye-wages": "Employees' wages through PAYE",
   "directors-paye-wages": "Directors' wages through PAYE",
   "employers-ni": "Employer's National Insurance",
+  "employers-pension": "Employer's pension contributions",
+  "statutory-pay-recovered": "Statutory pay recovered",
   "stock-movement": "Stock movement",
   "depreciation": "Depreciation",
   "loss-on-disposal": "Loss on disposal of fixed assets",
@@ -89,6 +95,8 @@ const VAT = "2200";
 const CIS = "2410";
 const PAYE = "2400";
 const NET_WAGES = "2150";
+const WAGE_DEDUCTIONS = "2160";
+const PENSION_CONTRIBUTIONS = "2170";
 const CORPORATION_TAX = "2300";
 const DIVIDENDS_CREDITOR = "3200";
 const STOCK = "1100";
@@ -101,6 +109,8 @@ const FIXED_ASSET_SALES = "4006";
 // in. Read off the bank columns of TrialBalance rows 20 to 40 and 58 to 89.
 // X is analysed on both blocks and the two land on two rows (88 received, 89
 // paid); every other code reaches one account whichever block it lands in.
+// PN pays the pension scheme what pension contributions due (2170) holds,
+// once a bank workbook has a column for it.
 const BANK_CODE_ACCOUNTS = {
   DR: { receipt: TRADE_DEBTORS, payment: TRADE_DEBTORS },
   CR: { receipt: TRADE_CREDITORS, payment: TRADE_CREDITORS },
@@ -111,6 +121,7 @@ const BANK_CODE_ACCOUNTS = {
   LDR: { receipt: LONG_TERM_DEBTORS, payment: LONG_TERM_DEBTORS },
   LCR: { receipt: LONG_TERM_CREDITORS, payment: LONG_TERM_CREDITORS },
   RP: { receipt: PAYE, payment: PAYE },
+  PN: { receipt: PENSION_CONTRIBUTIONS, payment: PENSION_CONTRIBUTIONS },
   RV: { receipt: VAT, payment: VAT },
   RC: { receipt: CIS, payment: CIS },
   RT: { receipt: CORPORATION_TAX, payment: CORPORATION_TAX },
@@ -151,9 +162,24 @@ export const POSTING_RULES = [
   },
   {
     kind: "payroll",
-    debit: ["paye-wages or directors-paye-wages: gross pay", "employers-ni: employer's NI"],
-    credit: ["2400 PAYE: income tax and both NI figures", "2150 net wages: gross less income tax and employee's NI"],
+    debit: [
+      "paye-wages or directors-paye-wages: gross pay",
+      "employers-ni: employer's NI and Class 1A",
+      "employers-pension: employer's pension contribution",
+    ],
+    credit: [
+      "2400 PAYE: income tax, both NI figures, Class 1A, student and postgraduate loans",
+      "2170 pension contributions due: employee's and employer's pension contributions",
+      "2160 deductions from wages due: other deductions",
+      "2150 net wages: net pay",
+    ],
     source: "TrialBalance L29, L34, L64, L66, L67; WagesInterface C:H",
+  },
+  {
+    kind: "employer payment summary",
+    debit: ["2400 PAYE: statutory pay recovered, Employment Allowance used, CIS deductions suffered"],
+    credit: ["statutory-pay-recovered", "employers-ni: Employment Allowance used", "2410 CIS: CIS deductions suffered"],
+    source: "the employerPaymentSummaries register, the increase over the previous summary of the tax year",
   },
   {
     kind: "opening journal",
@@ -252,16 +278,27 @@ function isDirector(book, line) {
   return Boolean(named?.isDirector);
 }
 
+// A payroll line's figure, nil where the line does not carry it.
+function payrollFigure(line, field) {
+  return line[`diya-gl:${field}`] || 0;
+}
+
+// Net wages are what is left of gross pay after every deduction, so the
+// entry balances whatever the line's own netPay says.
 function payrollPostings(book, line) {
   const gross = line["diya-gl:grossPay"] || line.amount;
-  const incomeTax = line["diya-gl:incomeTax"] || 0;
-  const employeeNI = line["diya-gl:employeeNI"] || 0;
-  const employerNI = line["diya-gl:employerNI"] || 0;
+  const figure = (field) => payrollFigure(line, field);
+  const employersNI = figure("employerNI") + figure("class1ANI");
+  const payeDeductions = figure("incomeTax") + figure("employeeNI") + figure("studentLoan") + figure("postgraduateLoan");
+  const pension = figure("pensionEmployee") + figure("pensionEmployer");
   const postings = [];
   post(postings, isDirector(book, line) ? "directors-paye-wages" : "paye-wages", gross);
-  post(postings, "employers-ni", employerNI);
-  post(postings, PAYE, -(incomeTax + employeeNI + employerNI));
-  post(postings, NET_WAGES, -(gross - incomeTax - employeeNI));
+  post(postings, "employers-ni", employersNI);
+  post(postings, "employers-pension", figure("pensionEmployer"));
+  post(postings, PAYE, -(payeDeductions + employersNI));
+  post(postings, PENSION_CONTRIBUTIONS, -pension);
+  post(postings, WAGE_DEDUCTIONS, -figure("otherDeductions"));
+  post(postings, NET_WAGES, -(gross - payeDeductions - figure("pensionEmployee") - figure("otherDeductions")));
   return postings;
 }
 
@@ -340,8 +377,10 @@ export function postingsOf(book, line, lines) {
  * disposals from the asset schedule, the stock movement from the stock
  * count, hire purchase finance from the agreements, the dividend the board
  * declared, the corporation tax charge and the gross-up of interest received
- * from the tax computation. The close (TrialBalance rows 43 and 49) is not
- * among them: the trial balance stands before it.
+ * from the tax computation, and after them the Employer Payment Summaries'
+ * set-offs against PAYE (employerPaymentSummaryPostings), each dated in its
+ * own tax month. The close (TrialBalance rows 43 and 49) is not among them:
+ * the trial balance stands before it.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @param {Object} taxData - extractTaxDataFromBook(book, "ltd") or the equivalent
@@ -420,6 +459,98 @@ export function yearEndPostings(book, lines, taxData) {
     ["corporation-tax-charge", corporationTaxCharge],
     [CORPORATION_TAX, -corporationTaxCharge],
   ]);
+  return [...entries, ...employerPaymentSummaryPostings(book, lines)];
+}
+
+const EMPLOYER_PAYMENT_SUMMARIES = "employerPaymentSummaries";
+const STATUTORY_PAY_KINDS = ["smp", "spp", "shpp", "sap", "spbp", "sncp"];
+
+function statutoryPayReclaimed(summary) {
+  const recovered = summary?.statutoryPayRecovered || {};
+  return STATUTORY_PAY_KINDS.reduce((total, kind) => total + (recovered[kind]?.reclaimed || 0) + (recovered[kind]?.compensation || 0), 0);
+}
+
+/**
+ * The set-offs the Employer Payment Summaries make against PAYE, one entry
+ * per set-off and tax month. A summary's figures are year to date, so each
+ * posts its increase over the summary before it in the same tax year; a
+ * summary whose tax month starts outside the book's period posts nothing and
+ * serves only as that baseline. The Employment Allowance, once a summary
+ * claims it, sets the employer NI of the book's payroll lines in each tax
+ * month from the claim on against PAYE, until the year's allowance (tax.nationalInsurance.employmentAllowance,
+ * less what was used before the book opened) is spent. Each entry is dated
+ * the last day of its tax month, or the book's last day if that comes first.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @returns {Array<{register: string, description: string, date: string, postings: Array}>}
+ */
+export function employerPaymentSummaryPostings(book, lines) {
+  assertCompany(book);
+  const summaries = book[EMPLOYER_PAYMENT_SUMMARIES] || [];
+  if (summaries.length === 0) return [];
+  const periodStart = isoDay(book.documentInfo?.periodCoveredStart);
+  const periodEnd = isoDay(book.documentInfo?.periodCoveredEnd);
+  const inPeriod = (taxYear, taxMonth) => {
+    const { first } = taxMonthDays(taxYear, taxMonth);
+    return first >= periodStart && first <= periodEnd;
+  };
+  const dateOf = (taxYear, taxMonth) => {
+    const { last } = taxMonthDays(taxYear, taxMonth);
+    return last < periodEnd ? last : periodEnd;
+  };
+  const entries = [];
+  const entry = (description, taxYear, taxMonth, signedByAccount) => {
+    const postings = [];
+    for (const [account, signed] of signedByAccount) post(postings, account, signed);
+    if (postings.length > 0) {
+      entries.push({ register: EMPLOYER_PAYMENT_SUMMARIES, description, date: dateOf(taxYear, taxMonth), postings });
+    }
+  };
+
+  const byTaxYear = new Map();
+  for (const summary of summaries) byTaxYear.set(summary.taxYear, [...(byTaxYear.get(summary.taxYear) || []), summary]);
+  for (const [taxYear, yearSummaries] of byTaxYear) {
+    const ordered = [...yearSummaries].sort((a, b) => a.taxMonth - b.taxMonth);
+    ordered.forEach((summary, index) => {
+      if (!inPeriod(taxYear, summary.taxMonth)) return;
+      const previous = ordered[index - 1];
+      const recovered = statutoryPayReclaimed(summary) - statutoryPayReclaimed(previous);
+      entry(`Statutory pay recovered, tax month ${summary.taxMonth} of ${taxYear}`, taxYear, summary.taxMonth, [
+        [PAYE, recovered],
+        ["statutory-pay-recovered", -recovered],
+      ]);
+      const cis = (summary.cisDeductionsSuffered || 0) - (previous?.cisDeductionsSuffered || 0);
+      entry(`CIS deductions suffered, tax month ${summary.taxMonth} of ${taxYear}`, taxYear, summary.taxMonth, [
+        [PAYE, cis],
+        [CIS, -cis],
+      ]);
+    });
+
+    const claim = ordered.find((summary) => summary.employmentAllowance === true);
+    if (!claim) continue;
+    const allowance = book.tax?.nationalInsurance?.employmentAllowance;
+    if (typeof allowance !== "number") {
+      throw new Error(
+        `The Employer Payment Summary for tax month ${claim.taxMonth} of ${taxYear} claims the Employment Allowance, and the book states no tax.nationalInsurance.employmentAllowance`,
+      );
+    }
+    let remaining = allowance - (ordered[0].employmentAllowanceUsedBroughtForward || 0);
+    const employerNIByTaxMonth = new Map();
+    for (const line of lines) {
+      if (line.sourceJournalID !== "payroll" || !isPosted(line)) continue;
+      const period = taxPeriodOf(line.postingDate);
+      if (period.taxYear !== taxYear) continue;
+      employerNIByTaxMonth.set(period.taxMonth, (employerNIByTaxMonth.get(period.taxMonth) || 0) + payrollFigure(line, "employerNI"));
+    }
+    for (let taxMonth = claim.taxMonth; taxMonth <= 12 && remaining > 0; taxMonth++) {
+      const used = Math.min(employerNIByTaxMonth.get(taxMonth) || 0, remaining);
+      remaining -= used;
+      entry(`Employment Allowance, tax month ${taxMonth} of ${taxYear}`, taxYear, taxMonth, [
+        [PAYE, used],
+        ["employers-ni", -used],
+      ]);
+    }
+  }
   return entries;
 }
 

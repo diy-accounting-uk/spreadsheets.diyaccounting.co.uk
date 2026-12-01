@@ -584,7 +584,12 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:incomeTax`          | PAYE income tax deducted                     | .jsonl    |
 | `diya-gl:employeeNI`         | Employee NI deducted                         | .jsonl    |
 | `diya-gl:employerNI`         | Employer NI contribution                     | .jsonl    |
-| `diya-gl:netPay`             | Net pay (gross - tax - employee NI)          | .jsonl    |
+| `diya-gl:netPay`             | Net pay (gross less every deduction)         | .jsonl    |
+| `diya-gl:taxMonth`, `diya-gl:taxWeek` | The tax period the payment falls in | .jsonl    |
+| `diya-gl:studentLoan`, `diya-gl:postgraduateLoan` | Loan repayments deducted | .jsonl    |
+| `diya-gl:pensionEmployee`, `diya-gl:pensionEmployer` | Pension contributions | .jsonl    |
+| `diya-gl:statutorySickPay` and the other statutory pay fields | Statutory pay inside gross pay | .jsonl |
+| `diya-gl:otherDeductions`    | Deductions paid to a third party             | .jsonl    |
 | `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
@@ -638,6 +643,88 @@ isDirector = true
 ```
 
 Used to populate Payslips.xlsx (Employee sheet, monthly/weekly pay calculations).
+
+An employee may also carry the fields a Full Payment Submission needs, every one
+optional:
+
+| Field | Values |
+| --- | --- |
+| `nationalInsuranceNumber` | HMRC's format with no spaces, such as `AB123456C`: two prefix letters (the first not D, F, I, Q, U or V, the second not D, F, I, O, Q, U or V, and not BG, GB, KN, NK, NT, TN or ZZ), six digits and a suffix A to D |
+| `dateOfBirth` | the employee's date of birth |
+| `address` | a table: `lines` (one to four, each up to 35 characters), `postcode` (upper case with one space, such as `SW1A 1AA`) and, outside the UK, `country` |
+| `gender` | `M` or `F`, as HMRC holds it |
+| `leavingDate` | the last day of employment |
+| `studentLoanPlan` | `"1"`, `"2"`, `"4"` or `"5"`, the plan on HMRC's SL1 start notice |
+| `postgraduateLoan` | `true` when a PGL1 start notice was received |
+| `pension` | a table: `scheme`, `reference`, `basis` (`net-pay` or `relief-at-source`), `joined`, `left` |
+| `directorNIMethod` | `AN` (annual earnings period) or `AL` (alternative arrangement) |
+| `directorAppointed` | the day a director was appointed |
+| `hoursBand` | `A` to `E`, HMRC's band for hours normally worked |
+| `irregularPayment` | the FPS irregular payment pattern indicator |
+| `starterDeclaration` | `A`, `B` or `C`, the starter checklist statement |
+| `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate` |
+
+```toml
+[[employees]]
+employeeID = "EMP001"
+name = "Alice Johnson"
+grossPay = 3500
+payFrequency = "monthly"
+taxCode = "1257L"
+studentLoanPlan = "2"
+nationalInsuranceNumber = "AB123456C"
+dateOfBirth = 1990-01-01
+gender = "F"
+
+[employees.address]
+lines = ["1 Test Street", "Testtown"]
+postcode = "SW1A 1AA"
+
+[employees.pension]
+scheme = "Workplace Pension Trust"
+basis = "net-pay"
+```
+
+**`employerPaymentSummaries[]`** — each Employer Payment Summary sent to HMRC, in tax
+month order (Company Accounts). Its amounts are year to date, as HMRC's are:
+
+| Field | Values |
+| --- | --- |
+| `taxYear`, `taxMonth` | the tax month the summary is for, such as `2025-26` and `3` |
+| `statutoryPayRecovered` | a table keyed `smp`, `spp`, `shpp`, `sap`, `spbp` and `sncp`, each with `reclaimed` and `compensation` |
+| `smallEmployersRelief` | `true` when recovery is at 109% rather than 92% |
+| `employmentAllowance` | `true` on the summary that claims the allowance for the tax year |
+| `employmentAllowanceUsedBroughtForward` | the allowance used in the tax year before the book opens |
+| `cisDeductionsSuffered` | the CIS deductions suffered so far in the tax year |
+| `noPaymentFrom`, `noPaymentTo` | a period with no employee paid |
+
+The warning `book-employee-identity-for-rti` names each employee paid through RTI, that is
+named by a payroll line carrying `diya-gl:taxMonth` or `diya-gl:taxWeek`, who has no National
+Insurance number, date of birth, address or gender. Every copy of a book that holds them carries
+that personal data.
+
+Six more warnings read the pay runs and the summaries:
+
+| Warning | Warns when |
+| --- | --- |
+| `book-payroll-line-balances` | gross pay is not net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny |
+| `book-payroll-statutory-within-gross` | the statutory pay fields add up to more than gross pay |
+| `book-payroll-tax-period` | `diya-gl:taxMonth` or `diya-gl:taxWeek` is not the one the payment date falls in (tax month 1 and tax week 1 start on 6 April), or not the kind the employee's `payFrequency` uses (monthly takes a tax month; weekly, fortnightly and four-weekly a tax week), or a line carries another pay-run field and no tax period |
+| `book-payroll-year-to-date-agrees` | a figure in `diya-gl:yearToDate` is not the register's `taxYearToDate` for the same tax year plus the employee's lines of that tax year up to and including this one; taxable pay is gross pay less a net pay pension contribution plus payrolled benefits, by the register's `pension.basis` |
+| `book-payroll-register-complete` | a line repays a loan its employee has no `studentLoanPlan` or `postgraduateLoan` for, pays a pension with no `pension`, pays a director through RTI with no `directorNIMethod`, or is dated after the `leavingDate` |
+| `book-payroll-eps-matches` | a summary's `reclaimed` is not 92% of the statutory pay of its kind paid to date (100%, with `compensation` at 9%, under `smallEmployersRelief`), the Employment Allowance used is more than the allowance or the year's employer NI, the allowance is claimed while a director is the only employee paid with employer NI, or `cisDeductionsSuffered` is more than the CIS withheld on the tax year's sales |
+
+A summary is judged once the book's lines reach the end of its tax month.
+
+The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, both NI
+figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
+
+Each summary posts its increase over the one before it in the same tax year: statutory
+pay recovered debits PAYE (2400) and credits `statutory-pay-recovered`, and CIS deductions
+suffered debit PAYE and credit CIS (2410). Once a summary claims the Employment Allowance,
+each tax month's employer NI debits PAYE and credits `employers-ni` until the year's
+allowance (`tax.nationalInsurance.employmentAllowance`) is spent. A summary whose tax
+month starts before the book's period posts nothing.
 
 ### 5.8 Bank Code Letters
 
@@ -782,6 +869,44 @@ payroll breakdown for each pay period:
 The `amount` field holds the gross pay. Individual deductions are in the `diya-gl:` fields.
 Payroll lines feed into Payslips.xlsx and the WagesInterface sheet in Financialaccounts.xlsx.
 
+A payroll line may also carry the pay-run fields, every one optional and allowed on a
+payroll line only. Amounts are pounds, nil or above:
+
+| Field | Meaning |
+| --- | --- |
+| `diya-gl:taxMonth` | the tax month (1 to 12) the payment date falls in, for an employee paid monthly or less often |
+| `diya-gl:taxWeek` | the tax week (1 to 56) the payment date falls in, for an employee paid weekly, fortnightly or four-weekly |
+| `diya-gl:earningsPeriods` | the earnings periods the payment covers, 1 unless holiday pay is paid in advance |
+| `diya-gl:taxCode` | the tax code operated on this payment |
+| `diya-gl:taxCodeBasis` | `cumulative` or `week1-month1` |
+| `diya-gl:niCategory` | the NI category letter operated |
+| `diya-gl:studentLoan` | student loan repayment deducted, any plan |
+| `diya-gl:postgraduateLoan` | postgraduate loan repayment deducted |
+| `diya-gl:pensionEmployee` | the employee's pension contribution deducted |
+| `diya-gl:pensionEmployer` | the employer's pension contribution, salary sacrificed into the pension included |
+| `diya-gl:salarySacrifice` | cash pay given up this period; `grossPay` is already after it |
+| `diya-gl:statutorySickPay`, `diya-gl:statutoryMaternityPay`, `diya-gl:statutoryPaternityPay`, `diya-gl:statutorySharedParentalPay`, `diya-gl:statutoryAdoptionPay`, `diya-gl:statutoryParentalBereavementPay`, `diya-gl:statutoryNeonatalCarePay` | statutory pay inside `grossPay` |
+| `diya-gl:payrolledBenefits` | the cash equivalent of benefits taxed through payroll this period |
+| `diya-gl:class1ANI` | the employer's Class 1A NI on payrolled benefits this period |
+| `diya-gl:otherDeductions` | deductions from net pay paid to a third party, such as an attachment of earnings |
+| `diya-gl:yearToDate` | the year-to-date figures as filed on the payment's FPS: `taxablePay`, `incomeTax`, `employeeNI`, `employerNI`, `studentLoan`, `postgraduateLoan`, `pensionNetPay`, `pensionNotNetPay`, `payrolledBenefits` and each statutory pay |
+
+`diya-gl:netPay` is `grossPay` less `incomeTax`, `employeeNI`, `studentLoan`,
+`postgraduateLoan`, `pensionEmployee` and `otherDeductions`. A Company payroll line posts:
+
+| Account | Debit | Credit |
+| --- | --- | --- |
+| `paye-wages` or `directors-paye-wages` | `grossPay` | |
+| `employers-ni` | `employerNI` + `class1ANI` | |
+| `employers-pension` | `pensionEmployer` | |
+| 2400 PAYE | | `incomeTax` + `employeeNI` + `employerNI` + `class1ANI` + `studentLoan` + `postgraduateLoan` |
+| 2170 pension contributions due | | `pensionEmployee` + `pensionEmployer` |
+| 2160 deductions from wages due | | `otherDeductions` |
+| 2150 net wages | | net pay |
+
+The student and postgraduate loans together fill the student loan column of the
+Payslips workbook, which the PAYE schedule adds to what HMRC is paid.
+
 ### 5.11 Hire Purchase Agreement Fields
 
 Purchase lines that are financed under a hire purchase agreement carry the `diya-gl:hpAgreement`
@@ -856,6 +981,7 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:employeeNI`         |   | ✓ |   | ✓ |
 | `diya-gl:employerNI`         |   | ✓ |   | ✓ |
 | `diya-gl:netPay`             |   | ✓ |   | ✓ |
+| The pay-run fields (5.10)    |   | ✓ |   | ✓ |
 | **CIS (diya-gl:)** | | | | |
 | `diya-gl:cisDeduction`       |   | ✓ |   | ✓ |
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
@@ -904,7 +1030,7 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
 ### 7.5 Payroll Rules (SelfEmployed, CompanyAccounts)
 
 11. **Payroll consistency**: for payroll lines, `amount` must equal `diya-gl:grossPay`.
-12. **Net pay**: `diya-gl:netPay` must equal `diya-gl:grossPay - diya-gl:incomeTax - diya-gl:employeeNI`.
+12. **Net pay**: `diya-gl:netPay` must equal `diya-gl:grossPay` less `diya-gl:incomeTax`, `diya-gl:employeeNI`, `diya-gl:studentLoan`, `diya-gl:postgraduateLoan`, `diya-gl:pensionEmployee` and `diya-gl:otherDeductions`.
 13. **Employee existence**: `diya-gl:employeeID` must match an entry in `book.toml` `employees[]`.
 14. **Pay frequency**: payroll lines per employee must match the `payFrequency` in `employees[]`.
 
@@ -994,8 +1120,13 @@ fields, v3 is v2.
 | line | `diya-gl:reverseOn` | the date an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's `postingDate` |
 | line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
 | line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
+| payroll line | the pay-run fields (5.10) | the tax period, the tax code operated, loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year to date as filed |
+| `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
+| book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
+| `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
 
-Each of these fields is optional. Apart from the marker and these fields, v4 is v3.
+Every v4 field is optional, and a book saved before any of them existed reads unchanged.
+Apart from the marker and these fields, v4 is v3.
 
 ---
 

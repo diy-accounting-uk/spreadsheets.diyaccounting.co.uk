@@ -7,8 +7,8 @@
 // Usage:
 //   node app/bin/build-diya-gl-spec.js
 //
-// Reads:  web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-book-v2.schema.json
-//         web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-lines-v2.schema.json
+// Reads:  web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-book-v4.schema.json
+//         web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-lines-v4.schema.json
 //         app/data/hmrc/form-layouts/{bst,taxi,se}.json
 //         app/data/hmrc/sa103-mtd-mapping.json
 //         app/lib/diya-gl-interchange.js (the zip entries and the format version)
@@ -136,8 +136,8 @@ function fieldsOf(schema, node, path, inherited, rows) {
 }
 
 function loadSchemas() {
-  const book = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-book-v2.schema.json"), "utf8"));
-  const lines = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-lines-v2.schema.json"), "utf8"));
+  const book = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-book-v4.schema.json"), "utf8"));
+  const lines = JSON.parse(readFileSync(resolve(SCHEMA_DIR, "diya-gl-lines-v4.schema.json"), "utf8"));
   return { book, lines };
 }
 
@@ -276,6 +276,19 @@ const CHECK_DESCRIPTIONS = {
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
+  "book-employee-identity-for-rti":
+    "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
+  "book-payroll-line-balances":
+    "Every payroll entry's gross pay is its net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny.",
+  "book-payroll-statutory-within-gross": "Every payroll entry's statutory pay adds up to no more than its gross pay.",
+  "book-payroll-tax-period":
+    "Every payroll entry run through RTI names the tax month or tax week its payment date falls in, the one its employee's pay frequency uses.",
+  "book-payroll-year-to-date-agrees":
+    "Every year to date filed on a payroll entry is the register's tax year to date plus the employee's entries of the tax year up to that one.",
+  "book-payroll-register-complete":
+    "Every payroll entry's employee has the student loan plan, postgraduate loan, pension and director's NI method the entry needs, and no entry is dated after the leaving date.",
+  "book-payroll-eps-matches":
+    "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":
@@ -485,8 +498,8 @@ function buildPage() {
       </p>
       <p>
         The schemas themselves are published beside this page:
-        <a href="schema/diya-gl-book-v2.schema.json">diya-gl-book-v2.schema.json</a> and
-        <a href="schema/diya-gl-lines-v2.schema.json">diya-gl-lines-v2.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
+        <a href="schema/diya-gl-book-v4.schema.json">diya-gl-book-v4.schema.json</a> and
+        <a href="schema/diya-gl-lines-v4.schema.json">diya-gl-lines-v4.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>`);
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // book-checks-taxi.test.js -- the Taxi Driver book's three warnings beside
-// the shared eight, over the Taxi example books, with one crafted change
+// the shared rules, over the Taxi example books, with one crafted change
 // per rule proving each of them breakable and nothing else moving with it.
 
 import { describe, it, expect } from "vitest";
@@ -30,6 +30,13 @@ const SHARED_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-revision-left-open",
+  "book-employee-identity-for-rti",
+  "book-payroll-line-balances",
+  "book-payroll-statutory-within-gross",
+  "book-payroll-tax-period",
+  "book-payroll-year-to-date-agrees",
+  "book-payroll-register-complete",
+  "book-payroll-eps-matches",
 ];
 const TAXI_IDS = ["book-taxi-fare-miles", "book-taxi-vehicle-register", "book-taxi-miles-band"];
 const ALL_IDS = SHARED_IDS.filter((id) => id !== "book-missing-document-reference").concat(TAXI_IDS);
@@ -53,7 +60,7 @@ describe("the three Taxi example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData });
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 17, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 24, warn: 0, fail: 0 });
   });
 
   it("Kestrel Executive Cars: all three Taxi rules pass; the shared VAT threshold is the book's only warning", () => {
@@ -62,7 +69,7 @@ describe("the three Taxi example books", () => {
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
     expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
-    expect(summary).toEqual({ pass: 16, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 23, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: crosses the higher-rate mileage band in October and every fare day carries its miles", () => {
@@ -77,7 +84,7 @@ describe("the three Taxi example books", () => {
     expect(milesBand.result).toBe("warn");
     expect(milesBand.offenders).toEqual([{ month: "2025-10", milesToDate: 11662 }]);
 
-    expect(summary).toEqual({ pass: 16, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 23, warn: 1, fail: 0 });
   });
 });
 
@@ -217,7 +224,7 @@ describe("the register helper", () => {
 // ============================== a BST book carries none of the three ids ==============================
 
 describe("a BST book carries none of the three Taxi ids", () => {
-  it("the shared fifteen run alone", () => {
+  it("the shared rules run alone", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "bst"));
     const taxData = extractTaxDataFromBook(book, "bst");
     const { results } = runBookChecks({ book, lines, taxData });

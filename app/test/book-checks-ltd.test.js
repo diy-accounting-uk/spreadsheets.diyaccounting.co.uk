@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// book-checks-ltd.test.js -- the Company book's eight rules beside the
-// shared eight, over the Ltd example books, with one crafted change per
+// book-checks-ltd.test.js -- the Company book's own rules beside the
+// shared rules, over the Ltd example books, with one crafted change per
 // rule proving each of them breakable and nothing else moving with it.
 
 import { describe, it, expect } from "vitest";
@@ -33,6 +33,13 @@ const SHARED_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-revision-left-open",
+  "book-employee-identity-for-rti",
+  "book-payroll-line-balances",
+  "book-payroll-statutory-within-gross",
+  "book-payroll-tax-period",
+  "book-payroll-year-to-date-agrees",
+  "book-payroll-register-complete",
+  "book-payroll-eps-matches",
 ];
 const LTD_IDS = [
   "book-ltd-bank-line-has-side",
@@ -87,7 +94,7 @@ const FULL = loadLtd("examples/precision-code-ltd/full");
 // Read as they stand, not as they are hoped to be.
 
 describe("the Ltd example books", () => {
-  it("Precision Code Ltd runs forty rules: every check passes", () => {
+  it("Precision Code Ltd runs forty-seven rules: every check passes", () => {
     const { results, summary } = runBookChecks(clone(FULL));
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
@@ -123,17 +130,17 @@ describe("the Ltd example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("warn");
     }
-    expect(summary).toEqual({ pass: 35, warn: 5, fail: 0 });
+    expect(summary).toEqual({ pass: 42, warn: 5, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other thirty-nine rules pass", () => {
+  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other forty-six rules pass", () => {
     const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-nonvat"));
     const transfers = resultFor(results, "book-ltd-transfer-has-counter-leg");
     expect(transfers.result).toBe("warn");
     expect(transfers.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0167"]);
     for (const id of ALL_IDS.filter((id) => id !== "book-ltd-transfer-has-counter-leg"))
       expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 39, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 46, warn: 1, fail: 0 });
   });
 
   it("BrickWork Pro (Company, VAT): every rule but the shared VAT threshold passes", () => {
@@ -144,7 +151,7 @@ describe("the Ltd example books", () => {
     }
   });
 
-  it("a book naming another product runs the shared eight alone", () => {
+  it("a book naming another product runs the shared rules alone", () => {
     const fixture = clone(FULL);
     fixture.book.entityInformation["diya-gl:product"] = "BasicSoleTrader";
     const { results } = runBookChecks(fixture);
