@@ -234,6 +234,18 @@ export const MAPPING_TABLE = [
   { concept: "CostSales", figure: "costOfSales", account: "5000" },
   { concept: "AdministrativeExpenses", figure: "administrativeExpenses", account: "5501" },
   {
+    concept: "DistributionCosts",
+    figure: "distributionCosts",
+    account: "5501",
+    note: "Format 1 profit and loss; the ltd chart has no distribution heading, so it posts with the administrative expenses",
+  },
+  {
+    concept: "OtherOperatingIncomeFormat1",
+    figure: "otherOperatingIncomeFormat1",
+    account: "4003",
+    note: "Format 1 profit and loss, below the gross profit",
+  },
+  {
     concept: "OtherInterestReceivableSimilarIncomeFinanceIncome",
     figure: "interestReceivable",
     account: "1200",
@@ -613,7 +625,9 @@ function profitAndLossAt(set, endDay, byNature) {
     turnover: set.duration("TurnoverRevenue", endDay),
     costOfSales: set.duration("CostSales", endDay),
     grossProfit: set.duration("GrossProfitLoss", endDay),
+    distributionCosts: byNature ? undefined : set.duration("DistributionCosts", endDay),
     administrativeExpenses: set.duration("AdministrativeExpenses", endDay),
+    otherOperatingIncomeFormat1: byNature ? undefined : set.duration("OtherOperatingIncomeFormat1", endDay),
     operatingProfit: set.duration("OperatingProfitLoss", endDay),
     interestReceivable: set.duration("OtherInterestReceivableSimilarIncomeFinanceIncome", endDay),
     interestPayable: set.duration("InterestPayableSimilarChargesFinanceCosts", endDay),
@@ -862,14 +876,15 @@ function checkProfitAndLoss(pl, label) {
   if (pl.grossProfit !== undefined && pl.turnover !== undefined && !close(pl.turnover - n(pl.costOfSales), pl.grossProfit)) {
     mismatch("gross profit", pl.turnover - n(pl.costOfSales), pl.grossProfit);
   }
+  const byFunction = [pl.distributionCosts, pl.administrativeExpenses, pl.otherOperatingIncomeFormat1];
   if (
     pl.operatingProfit !== undefined &&
     pl.grossProfit !== undefined &&
-    pl.administrativeExpenses !== undefined &&
+    byFunction.some((line) => line !== undefined) &&
     pl.otherOperatingIncome === undefined
   ) {
-    if (!close(pl.grossProfit - pl.administrativeExpenses, pl.operatingProfit))
-      mismatch("operating profit", pl.grossProfit - pl.administrativeExpenses, pl.operatingProfit);
+    const operatingProfit = pl.grossProfit - n(pl.distributionCosts) - n(pl.administrativeExpenses) + n(pl.otherOperatingIncomeFormat1);
+    if (!close(operatingProfit, pl.operatingProfit)) mismatch("operating profit", operatingProfit, pl.operatingProfit);
   }
   if (
     pl.profitBeforeTax !== undefined &&
