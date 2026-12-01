@@ -291,6 +291,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     // disagree about a cell they agree on the value of.
     if (!hubWrites.Admin) hubWrites.Admin = {};
     hubWrites.Admin.P14 = biz.associated_companies ?? 0;
+    // The framework the accounts follow, which the deferred tax provision
+    // (CorporationTax K43) reads.
+    hubWrites.Admin.F23 = biz.accounts_framework === "frs102-section-1a" ? "FRS 102 Section 1A" : "FRS 105";
   }
 
   // Opening balance sheet (OpenAccounts)

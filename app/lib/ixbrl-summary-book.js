@@ -704,7 +704,7 @@ async function buildYear(accounts, which, deps) {
     posted = postsFor(derivedTax);
     first = build(flows);
     results = await runEngine(first.book, first.lines, taxData);
-    const worked = results["PubP&L"].F50;
+    const worked = results.CorporationTax.K35;
     if (!derivesProfit || Math.abs(worked - derivedTax) < 0.005) break;
     derivedTax = worked;
   }
@@ -739,9 +739,10 @@ async function buildYear(accounts, which, deps) {
   if (statedProfit !== undefined && Math.abs(publishedPl.F49 - statedProfit) > 1) {
     differences.push(`${label}: the book's profit before tax is ${money(publishedPl.F49)} and the file's ${statedProfit}.`);
   }
-  if (profitAndLoss?.tax !== undefined && Math.abs(publishedPl.F50 - profitAndLoss.tax) > 1) {
+  const corporationTax = finalResults.CorporationTax.K35;
+  if (profitAndLoss?.tax !== undefined && Math.abs(corporationTax - profitAndLoss.tax) > 1) {
     differences.push(
-      `${label}: the book works ${money(publishedPl.F50)} Corporation Tax; the file states ${profitAndLoss.tax}. The accounts filed keep the file's figure.`,
+      `${label}: the book works ${money(corporationTax)} Corporation Tax; the file states ${profitAndLoss.tax}. The accounts filed keep the file's figure.`,
     );
   }
   if (Math.abs(balanceSheet.F33 - closingSheet.equity) > 1) {

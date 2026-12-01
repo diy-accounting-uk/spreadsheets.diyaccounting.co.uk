@@ -166,6 +166,7 @@ export const OPENING_BALANCE_CELLS = {
   prepayments_accrued_income: "E17",
   accruals_deferred_income: "E27",
   provisions_for_liabilities: "E36",
+  deferred_tax: "E38",
   share_capital_not_paid: "E39",
 };
 

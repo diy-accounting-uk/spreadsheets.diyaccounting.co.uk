@@ -106,6 +106,7 @@ const COST_OF_SALES = concept("CostSales");
 const ADMINISTRATIVE_EXPENSES = concept("AdministrativeExpenses");
 const INTEREST_RECEIVABLE = concept("OtherInterestReceivableSimilarIncomeFinanceIncome");
 const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
+const DEFERRED_TAX = concept("DeferredTaxLiabilities");
 
 const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
   "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
@@ -164,6 +165,12 @@ const COMPANY_PLACEMENTS = {
   "2300": { chartTable: "liabilities", frs102: CORPORATION_TAX, frs105: "creditorsWithinOneYear" },
   "2350": { chartTable: "liabilities", frs102: ACCRUED_LIABILITIES, frs105: "accrualsDeferredIncome" },
   "2700": { chartTable: "liabilities", frs102: FRS_105_LINES.provisionsForLiabilities, frs105: "provisionsForLiabilities" },
+  "2710": {
+    chartTable: "liabilities",
+    frs102: DEFERRED_TAX,
+    frs105: "provisionsForLiabilities",
+    note: "A micro-entity does not recognise deferred tax (FRS 105 24.7), so 2710 is nil in FRS 105 accounts",
+  },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
@@ -233,6 +240,7 @@ const COMPANY_PLACEMENTS = {
   "loss-on-disposal": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "depreciation": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
   "corporation-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
+  "deferred-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
 };
 
 // A sale on 4005 is a debt written off: every product books it as a credit

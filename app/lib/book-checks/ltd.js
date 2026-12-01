@@ -565,6 +565,60 @@ function holidayAccrualReversesWarning(ctx) {
   };
 }
 
+// Deferred tax is recognised under FRS 102 Section 1A only: a micro-entity
+// does not recognise it (FRS 105 24.7), so an FRS 105 book that opens with a
+// deferred tax balance (2710) carries a figure its accounts must not show.
+function deferredTaxFrs105Warning(ctx) {
+  const framework = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:accountsFramework"];
+  const offenders =
+    framework === "frs102-section-1a"
+      ? []
+      : ctx.lines.filter(function (line) {
+          return isOpeningBalanceLine(line) && String(line.accountMainID) === "2710" && Math.abs(line.amount) >= PENNY;
+        });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-deferred-tax-frs105",
+    tier: "warning",
+    label: "An FRS 105 book carries no deferred tax",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "The book follows FRS 105, which does not recognise deferred tax, yet opens with a deferred tax balance on 2710: the year's charge releases it."
+      : null,
+    offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
+  };
+}
+
+// The timing difference (CorporationTax K41, the asset schedule's net book
+// value less its pool) below nil is a deferred tax asset, which FRS 102 29.7
+// recognises only to the extent it is probable it will be recovered; the
+// provision is floored at nil and the asset is left out.
+function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
+  const framework = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:accountsFramework"];
+  const timing = results && results.CorporationTax && typeof results.CorporationTax.K41 === "number" ? results.CorporationTax.K41 : 0;
+  const rate = results && results.CorporationTax && typeof results.CorporationTax.K42 === "number" ? results.CorporationTax.K42 : 0;
+  const warn = framework === "frs102-section-1a" && timing <= -PENNY;
+  const assets = warn ? (ctx.book && ctx.book.fixedAssets) || [] : [];
+  return {
+    id: "book-ltd-deferred-tax-asset-unrecognised",
+    tier: "warning",
+    label: "No deferred tax asset is left out of the accounts",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(timing * 100) / 100,
+    consequence: warn
+      ? "The asset schedule's pool carried forward exceeds its net book value by " +
+        formatMoney(-timing) +
+        ", a deferred tax asset of " +
+        formatMoney(-timing * rate) +
+        " that the accounts leave out: it is recognised only when its recovery is probable (FRS 102 29.7)."
+      : null,
+    offenders: assets.map(function (asset) {
+      return { assetID: asset.assetID, description: asset.description };
+    }),
+  };
+}
+
 function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   const trialBalance = results && results.TrialBalance;
   if (!trialBalance || typeof trialBalance.EJ39 !== "number") {
@@ -682,6 +736,8 @@ export const LTD_WARNINGS = [
   provisionDebitBalanceWarning,
   shareCapitalNotPaidWarning,
   holidayAccrualReversesWarning,
+  deferredTaxFrs105Warning,
+  deferredTaxAssetUnrecognisedWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,

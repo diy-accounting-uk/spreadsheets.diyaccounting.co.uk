@@ -79,6 +79,7 @@ export const POSTING_ACCOUNTS = {
   "depreciation": "Depreciation",
   "loss-on-disposal": "Loss on disposal of fixed assets",
   "corporation-tax-charge": "Corporation tax charge",
+  "deferred-tax-charge": "Deferred tax charge",
   "dividends-declared": "Dividends declared",
 };
 
@@ -407,6 +408,12 @@ export function yearEndPostings(book, lines, taxData) {
   entry("members", "Called up share capital not paid", [
     ["1500", trialBalance.EH36],
     ["1220", -trialBalance.EH36],
+  ]);
+  // EJ50 and EJ45: the deferred tax charge, the provision (CorporationTax
+  // K43) less the opening balance.
+  entry("tax.corporationTax", "Deferred tax charge", [
+    ["deferred-tax-charge", trialBalance.EJ50],
+    ["2710", -trialBalance.EJ50],
   ]);
   // EJ47 and EJ35: the corporation tax charge for the year.
   entry("tax.corporationTax", "Corporation tax charge", [

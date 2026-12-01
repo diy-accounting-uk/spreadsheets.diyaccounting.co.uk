@@ -1160,6 +1160,7 @@ const OA_JOURNAL_MAP = [
   { cell: "E30", accountMainID: "2500", dc: "C", comment: "Directors loan" },
   { cell: "E31", accountMainID: "2600", dc: "C", comment: "Long term creditors" },
   { cell: "E36", accountMainID: "2700", dc: "C", comment: "Provisions for liabilities" },
+  { cell: "E38", accountMainID: "2710", dc: "C", comment: "Deferred tax" },
   { cell: "E33", accountMainID: "3000", dc: "C", comment: "Share capital" },
   { cell: "E34", accountMainID: "3100", dc: "C", comment: "Retained earnings" },
   { cell: "E35", accountMainID: "3300", dc: "C", comment: "Capital reserves" },
@@ -1772,6 +1773,7 @@ export function normaliseLine(line) {
 // than imported, because the writer imports this file.
 const LTD_FRANKED_INVESTMENT_INCOME_CELL = "Q6";
 const LTD_ASSOCIATED_COMPANIES_CELL = "P14";
+const LTD_ACCOUNTS_FRAMEWORK_CELL = "F23";
 
 // VitalTax column I, the same cells app/products/se.js writes from
 // DISALLOWABLE_PERCENT_CELLS. Rows 44 and 49 are absent on purpose: business
@@ -1935,6 +1937,7 @@ const OPENING_SCALAR_CELLS = {
   directorsLoan: "E30",
   longTermCreditors: "E31",
   provisionsForLiabilities: "E36",
+  deferredTax: "E38",
   shareCapitalNotPaid: "E39",
   shareCapital: "E33",
   retainedEarnings: "E34",
@@ -2714,6 +2717,14 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   }
 
   const adminSheet = await openSheet(hubZip, "Admin");
+  // The framework Admin!F23 names; FRS 105, the default, is left unstated.
+  if (
+    product === "ltd" &&
+    adminSheet &&
+    textAt(adminSheet.xml, LTD_ACCOUNTS_FRAMEWORK_CELL, adminSheet.sharedStrings) === "FRS 102 Section 1A"
+  ) {
+    entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
+  }
   const tax = adminSheet ? await taxTablesForPackage(adminSheet.xml, adminSheet.sharedStrings, product, options.readRateData) : {};
 
   // The trader's own disallowable proportion per expense category, entered on

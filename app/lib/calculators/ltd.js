@@ -350,6 +350,7 @@ const TRIAL_BALANCE_READS = [
   "D40",
   "D42",
   "D43",
+  "D45",
   "D91",
   "EH35",
   "EJ20",
@@ -372,7 +373,9 @@ const TRIAL_BALANCE_READS = [
   "EJ38",
   "EJ39",
   "EJ40",
+  "EJ45",
   "EJ48",
+  "EJ50",
   "EJ66",
   "EJ90",
   "EJ91",
@@ -383,8 +386,8 @@ const TRIAL_BALANCE_READS = [
 // distribution, then the income and expense rows.
 const AUDIT_ROWS = [
   6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42,
-  43, 44, 47, 48, 49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83,
-  84, 85, 86, 87, 88, 89, 90,
+  43, 44, 45, 47, 48, 49, 50, 53, 54, 55, 56, 57, 58, 60, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81,
+  82, 83, 84, 85, 86, 87, 88, 89, 90,
 ];
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -1022,7 +1025,14 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
 
   const monthlyPl = buildMonthlyProfitAndLoss(trialBalance, tabs);
   const publishedPl = buildPublishedProfitAndLoss(trialBalance, monthlyPl, admin);
-  const corporationTax = buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts: results.OpenAccounts });
+  const corporationTax = buildCorporationTax({
+    admin,
+    trialBalance,
+    blocks,
+    publishedPl,
+    openAccounts: results.OpenAccounts,
+    accountsFramework: accountsFrameworkLabel(book),
+  });
 
   // The tax charge closes the books: the trial balance's corporation tax rows
   // read it, the published P&L reads those rows back, and the retained profit
@@ -1030,7 +1040,13 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   // recalculation takes.
   trialBalance.EJ35 = trialBalance.corporationTaxCreditorBeforeCharge - corporationTax.K35 + trialBalance.EH35;
   trialBalance.EJ47 = corporationTax.K35;
-  publishedPl.F50 = trialBalance.EJ47;
+  // Deferred tax (FRS 102 section 29): the provision CorporationTax K43
+  // closes row 45, and the charge is the provision less the opening (row 50).
+  trialBalance.EH45 = -corporationTax.K43 - trialBalance.D45;
+  trialBalance.EJ45 = trialBalance.D45 + trialBalance.EH45;
+  trialBalance.EH50 = corporationTax.K43 + trialBalance.D45;
+  trialBalance.EJ50 = trialBalance.EH50;
+  publishedPl.F50 = trialBalance.EJ47 + trialBalance.EJ50;
   publishedPl.F51 = publishedPl.F49 - publishedPl.F50;
   publishedPl.F52 = trialBalance.EJ48;
   publishedPl.F54 = publishedPl.F51 - publishedPl.F52;
@@ -1274,7 +1290,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
   }
   sheet.E57 = blocks.allExisting.E;
   sheet.E110 = blocks.allNew.E;
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "V", "W", "X", "Y", "Z"]) {
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z"]) {
     sheet[`${column}1`] = blocks.whole[column];
   }
   // Net book value brought forward is stated for an asset already owned and
@@ -1773,6 +1789,7 @@ function buildTrialBalance(input) {
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
+  tb.D45 = -(openingBalance.deferred_tax || 0);
   tb.D91 = sum(
     Object.entries(tb)
       .filter(([key]) => /^D\d+$/.test(key))
@@ -2056,7 +2073,7 @@ function buildPublishedBalanceSheet(tb, admin) {
   // A) and provisions for liabilities after the total (F27 = -EJ38); the
   // total takes F5 in (F26 = SUM(F5:F25)) and net assets take F27 out.
   sheet.F5 = tb.EJ36;
-  sheet.F27 = -tb.EJ38 + 0;
+  sheet.F27 = -(tb.EJ38 + (tb.EJ45 || 0)) + 0;
   sheet.F26 = sheet.F5 + sheet.F6 + sheet.F22 + sheet.F24;
   sheet.F31 = sheet.E29 + sheet.E30;
   sheet.F33 = sheet.F26 - sheet.F27 - sheet.F31 - sheet.F32;
@@ -2093,6 +2110,10 @@ function buildPublishedNotes(blocks, tb, corporationTax, admin, depreciationRate
   sheet.B31 = depreciationRates.motor;
   sheet.D35 = tb.EJ66;
   sheet.D41 = corporationTax.K35;
+  // Note 6: provisions for liabilities, deferred tax among them.
+  sheet.D56 = -tb.EJ38 + 0;
+  sheet.D57 = -(tb.EJ45 || 0) + 0;
+  sheet.D58 = sheet.D56 + sheet.D57;
   return sheet;
 }
 
@@ -2117,7 +2138,7 @@ function buildDirectorsReport(publishedPl, publishedBalanceSheet, companySecreta
 
 // ── Corporation tax working sheet and CT600 ────────────────────────────────
 
-function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts }) {
+function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts, accountsFramework }) {
   const goodwill = trialBalance.EJ85 > 0 ? trialBalance.EJ85 : 0;
   const depreciation = trialBalance.EJ87 > 0 ? trialBalance.EJ87 : 0;
   const entertainment = trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] > 0 ? trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] : 0;
@@ -2175,7 +2196,24 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   sheet.K37 = trialBalance.EH35;
   sheet.K39 = sheet.K35 - sheet.K37;
   sheet.marginalRelief = charge.marginalRelief;
+  // Deferred tax: the timing difference is the asset schedule's net book
+  // value carried forward less its pool carried forward (Schedule K1 - S1),
+  // at the year's average rate (K35 / K28), or the small profits rate when
+  // there is no taxable profit to average over (FRS 102 29.12, 29.13). The
+  // provision is recognised under FRS 102 Section 1A only, and never as an
+  // asset (29.7).
+  sheet.K41 = blocks.whole.K - blocks.whole.S;
+  sheet.K42 = sheet.K28 > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
+  sheet.K43 = accountsFramework === FRS_102_SECTION_1A_LABEL ? Math.max(0, Math.round(sheet.K41 * sheet.K42 * 100) / 100) : 0;
   return sheet;
+}
+
+// The framework Admin!F23 names (the writer enters it), which the deferred
+// tax provision reads.
+const FRS_102_SECTION_1A_LABEL = "FRS 102 Section 1A";
+const FRS_105_LABEL = "FRS 105";
+export function accountsFrameworkLabel(book) {
+  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a" ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
 }
 
 function corporationTaxReads(sheet) {
@@ -2561,6 +2599,7 @@ function attributeLtdResults(attribution, context) {
     D42: openingField("share_capital"),
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
+    D45: openingField("deferred_tax"),
   };
   Object.assign(tb, openingRows);
   tb.D91 = unionOf(...Object.values(openingRows));
@@ -2720,10 +2759,15 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "K35", charged);
   a.set(CT, "K37", tb.EH35);
   a.set(CT, "K39", a.cells(CT, "K35", "K37"));
+  a.set(CT, "K41", blocks.whole.K, blocks.whole.S);
+  a.set(CT, "K42", a.cells(CT, "K35", "K28"));
+  a.set(CT, "K43", a.cells(CT, "K41", "K42"));
 
   tb.EJ35 = unionOf(corporationTaxCreditorBeforeCharge, a.get(CT, "K35"), tb.EH35);
   tb.EJ47 = a.get(CT, "K35");
-  a.set(PPL, "F50", tb.EJ47);
+  tb.EJ45 = unionOf(D(45), a.get(CT, "K43"));
+  tb.EJ50 = unionOf(D(45), a.get(CT, "K43"));
+  a.set(PPL, "F50", tb.EJ47, tb.EJ50);
   a.set(PPL, "F51", a.cells(PPL, "F49", "F50"));
   a.set(PPL, "F52", tb.EJ48);
   a.set(PPL, "F54", a.cells(PPL, "F51", "F52"));
@@ -2778,7 +2822,7 @@ function attributeLtdResults(attribution, context) {
   a.set(BS, "F22", a.cells(BS, "E13", "E14", "E20"));
   a.set(BS, "F24", EJ(37));
   a.set(BS, "F5", EJ(36));
-  a.set(BS, "F27", EJ(38));
+  a.set(BS, "F27", EJ(38), EJ(45));
   a.set(BS, "F26", a.cells(BS, "F5", "F6", "F22", "F24"));
   a.set(BS, "F31", a.cells(BS, "E29", "E30"));
   a.set(BS, "F33", a.cells(BS, "F26", "F27", "F31", "F32"));
@@ -2805,6 +2849,9 @@ function attributeLtdResults(attribution, context) {
     a.set(NOTES, `G${row}`, a.cells(NOTES, ...noteColumns.map((column) => `${column}${row}`)));
   a.set(NOTES, "D35", EJ(66));
   a.set(NOTES, "D41", a.get(CT, "K35"));
+  a.set(NOTES, "D56", EJ(38));
+  a.set(NOTES, "D57", EJ(45));
+  a.set(NOTES, "D58", a.cells(NOTES, "D56", "D57"));
 
   a.set("Report", "E87", a.get(PPL, "F9"));
   a.set("Report", "D89", a.get(PPL, "F18"), a.get(PPL, "F9"));

@@ -44,6 +44,7 @@ const FRS_102_CONCEPTS = {
   debtorsAfterOneYear: concept("Debtors", CREDITORS_AFTER.dimension, CREDITORS_AFTER.member),
   calledUpShareCapitalNotPaid: FRS_105_LINES.calledUpShareCapitalNotPaid,
   provisionsForLiabilities: FRS_105_LINES.provisionsForLiabilities,
+  deferredTax: concept("DeferredTaxLiabilities"),
   prepayments: concept("PrepaymentsAccruedIncome"),
   otherDebtors: concept("OtherDebtors"),
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
@@ -115,6 +116,7 @@ export function accountsFacts(results) {
   const debtorsAfterOneYear = at(sheet, "F24");
   const calledUpShareCapitalNotPaid = at(sheet, "F5");
   const provisionsForLiabilities = at(sheet, "F27");
+  const deferredTax = -at(results?.TrialBalance || {}, "EJ45") + 0;
 
   const turnover = at(published, "F9");
   const costOfSales = at(published, "F16");
@@ -164,6 +166,7 @@ export function accountsFacts(results) {
         accruals,
         creditorsAfterOneYear,
         provisionsForLiabilities,
+        deferredTax,
         amountsOwedToDirectors: Math.max(0, at(sheet, "E29")),
         calledUpShareCapital: shareCapital,
         profitAndLossAccount,

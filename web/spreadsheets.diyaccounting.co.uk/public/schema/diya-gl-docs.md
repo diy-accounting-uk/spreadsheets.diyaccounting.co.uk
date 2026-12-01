@@ -1161,6 +1161,20 @@ one; the warning `book-journal-account-takes-journals` names each such line. The
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
 dates, or a date on or before the entry's own.
 
+A Company book states its accounts framework in `entityInformation` as
+`diya-gl:accountsFramework`: `frs105` (the default when absent) or `frs102-section-1a`. Under
+FRS 102 Section 1A the engine provides deferred tax (FRS 102 29.6): the timing difference is the
+asset schedule's net book value carried forward less its pool carried forward (CorporationTax
+K41), at the year's average rate (K42, the corporation tax over the taxable profit, or the small
+profits rate when there is no taxable profit; 29.12, 29.13); the provision (K43) is never below
+nil (29.7). It sits on deferred tax (2710, trial balance row 45, inside provisions for
+liabilities at PubBalSht F27 and PubNotes note 6), and the charge, the provision less the opening
+balance, on the deferred tax charge (row 50, inside tax on profit at PubP&L F50). Under FRS 105
+nothing is recognised (24.7). A book states the opening provision in `openingBalances` as
+`deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
+a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
+nil, which the accounts leave out.
+
 Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
 a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred
 income (2350), with `diya-gl:reverseOn` the first day of the next year. The figure is the

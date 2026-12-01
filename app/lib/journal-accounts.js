@@ -36,6 +36,7 @@ export const REGISTER_OWNED_ACCOUNTS = {
   "1220": "the bank workbook",
   "1230": "the bank workbook",
   "2300": "the corporation tax computation",
+  "2710": "the corporation tax computation",
   "3000": "the share register",
   "1500": "the share register",
 };

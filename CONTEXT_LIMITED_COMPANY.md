@@ -558,7 +558,7 @@ Columns A and B are the prior year, E and F this year. Column E holds the parts 
 | F22 | **Net Current Assets** | `gl-cor:amount (pubBS.netCurrent)` | `frs102:NetCurrentAssetsLiabilities` |
 | F24 | Debtors due after more than one year (`TrialBalance!EJ37`, inside F26) | `accounts.assets.1400 (pubBS)` | `frs102:Debtors` (after one year); filed inside debtors and current assets |
 | F26 | **Total assets less current liabilities** | `gl-cor:amount (pubBS.totalAssetsLessCL)` | `frs102:TotalAssetsLessCurrentLiabilities` |
-| F27 | Provisions for liabilities (`-TrialBalance!EJ38`; F33 = F26-F27-F31-F32) | `accounts.liabilities.2700 (pubBS)` | `frs102:ProvisionsForLiabilities` |
+| F27 | Provisions for liabilities (`-(TrialBalance!EJ38+TrialBalance!EJ45)`, deferred tax included; F33 = F26-F27-F31-F32) | `accounts.liabilities.2700 (pubBS)` | `frs102:ProvisionsForLiabilities` |
 | E29 | Directors Loan Account | `accounts.liabilities.2500 (pubBS)` | `frs102:CreditorsDueAfterOneYear` |
 | E30 | Creditors due after more than one year | `accounts.liabilities.2600 (pubBS)` | `frs102:CreditorsDueAfterOneYear` |
 | F31 | Other Creditors | `gl-cor:amount (pubBS.otherCred)` | `frs102:CreditorsDueAfterOneYear` |

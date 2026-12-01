@@ -144,6 +144,11 @@
           "enum": ["BasicSoleTrader", "SelfEmployed", "TaxiDriver", "Company", "Payslip05", "Payslip10", "Payslip20"],
           "description": "diya-gl: extension \u2014 DIY Accounting product identifier. Determines which schema subset is active."
         },
+        "diya-gl:accountsFramework": {
+          "type": "string",
+          "enum": ["frs105", "frs102-section-1a"],
+          "description": "diya-gl: extension \u2014 A Company book's accounts framework: frs105 (the micro-entity standard, the default when absent) or frs102-section-1a. Deferred tax is recognised under FRS 102 Section 1A only."
+        },
         "diya-gl:vatRegistered": {
           "type": "boolean",
           "default": false,
@@ -407,6 +412,10 @@
         },
         "provisionsForLiabilities": {
           "type": "number"
+        },
+        "deferredTax": {
+          "type": "number",
+          "minimum": 0
         },
         "longTermCreditors": {
           "type": "number"

@@ -265,6 +265,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "2500": "Directors loan account",
   "2600": "Long term creditors",
   "2700": "Provisions for liabilities",
+  "2710": "Deferred tax",
   "3000": "Share capital",
   "3100": "Retained earnings",
   "3200": "Dividends",
@@ -341,6 +342,7 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
   set("long_term_creditors", -(tb.EJ40 || 0));
   set("share_capital_not_paid", tb.EJ36 || 0);
   set("provisions_for_liabilities", -(tb.EJ38 || 0));
+  set("deferred_tax", -(tb.EJ45 || 0));
   set("share_capital", pub.F36 || 0);
   set("capital_reserves", priorOpening.capital_reserves || 0);
 
@@ -634,6 +636,7 @@ function registerAccountPairs(prior, rolledLines) {
   return [
     ["1500", "EJ36"],
     ["2700", "EJ38"],
+    ["2710", "EJ45"],
   ]
     .map(([account, cell]) => [
       `openingJournal.${account}`,
