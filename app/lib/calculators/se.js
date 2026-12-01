@@ -466,10 +466,20 @@ function payrollMonths(payroll) {
         employerNI: totals.employerNI + (entry.employerNI || 0),
         studentLoan: totals.studentLoan + (entry.studentLoan || 0),
         otherDeductions: totals.otherDeductions + (entry.otherDeductions || 0),
+        pensionEmployer: totals.pensionEmployer + (entry.pensionEmployer || 0),
         recoverableStatutoryPay:
           totals.recoverableStatutoryPay + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0, otherDeductions: 0, recoverableStatutoryPay: 0 },
+      {
+        grossPay: 0,
+        incomeTax: 0,
+        employeeNI: 0,
+        employerNI: 0,
+        studentLoan: 0,
+        otherDeductions: 0,
+        pensionEmployer: 0,
+        recoverableStatutoryPay: 0,
+      },
     ),
   );
 }
@@ -1086,6 +1096,8 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.studentLoan - month.otherDeductions;
     wagesinterface[`H${row}`] = month.employerNI;
     wagesinterface[`I${row}`] = month.recovered;
+    // J is the employer's pension, which the wages line adds.
+    wagesinterface[`J${row}`] = month.pensionEmployer;
   });
 
   // ── Profit and loss account ──
@@ -1107,7 +1119,11 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     pl[`${col}17`] = pl[`${col}14`] + pl[`${col}15`] + pl[`${col}16`];
     pl[`${col}19`] = pl[`${col}9`] + pl[`${col}11`] - pl[`${col}17`];
     pl[`${col}21`] =
-      purchasesCode(index, "w") + wagesinterface[`C${wagesRow}`] + wagesinterface[`H${wagesRow}`] - wagesinterface[`I${wagesRow}`];
+      purchasesCode(index, "w") +
+      wagesinterface[`C${wagesRow}`] +
+      wagesinterface[`H${wagesRow}`] +
+      wagesinterface[`J${wagesRow}`] -
+      wagesinterface[`I${wagesRow}`];
     pl[`${col}22`] = purchasesCode(index, "p");
     pl[`${col}23`] = purchasesCode(index, "m");
     pl[`${col}24`] = purchasesCode(index, "g");
@@ -1853,7 +1869,7 @@ function attributeSeResults(attribution, context) {
 
   // ── Wagesinterface ──
   payroll.forEach((entries, index) => {
-    for (const column of ["C", "D", "E", "G", "H"]) a.set("Wagesinterface", `${column}${WAGES_MONTH_ROWS[index]}`, entries);
+    for (const column of ["C", "D", "E", "G", "H", "J"]) a.set("Wagesinterface", `${column}${WAGES_MONTH_ROWS[index]}`, entries);
     a.set("Wagesinterface", `F${WAGES_MONTH_ROWS[index]}`, studentLoans[index]);
   });
 
