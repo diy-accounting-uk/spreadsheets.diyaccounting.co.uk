@@ -313,7 +313,10 @@ describe("the student loan column of the Payslips workbook", () => {
     expect(pence(after["Payslips.xlsx!Payment"].I4 - before["Payslips.xlsx!Payment"].I4)).toBe(pence(65));
     const tbBefore = calculateLtdTrialBalance(book, lines, taxData, diyaGlToScenario(book, lines, "ltd")).trialBalance;
     const tbAfter = calculateLtdTrialBalance(book, changed, taxData, diyaGlToScenario(book, changed, "ltd")).trialBalance;
-    expect(pence(tbAfter.EJ30 - tbBefore.EJ30)).toBe(-pence(65));
+    // The loans and Class 1A are owed to HMRC with PAYE (row 34); both
+    // pensions and the other deductions are owed on row 30.
+    expect(pence(tbAfter.EJ34 - tbBefore.EJ34)).toBe(-pence(65 + PAY_RUN.class1ANI));
+    expect(pence(tbAfter.EJ30 - tbBefore.EJ30)).toBe(-pence(PAY_RUN.pensionEmployee + PAY_RUN.otherDeductions + PAY_RUN.pensionEmployer));
   });
 
   it("carries the self-employed book's loans on the month's row 1, the PAYE schedule and Wagesinterface", () => {

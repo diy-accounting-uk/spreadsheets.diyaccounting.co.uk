@@ -14,6 +14,7 @@ import {
   SE_PURCHASE_CODE_MAP,
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
+  PAYSLIPS_STATUTORY_PAY_KINDS,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
@@ -22,6 +23,7 @@ import { ltdBankEntryOfRow } from "./ltd-layout.js";
 import { JOURNALS_COLUMNS, JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW, JOURNALS_SHEET } from "../products/ltd/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   payslipsMonthEntryRows,
   payslipsWagesPaidCell,
@@ -1069,6 +1071,7 @@ export async function extractPayrollTransactions(set, extractionMap) {
     "diya-gl:employeeNI": columns.employeeNI,
     "diya-gl:employerNI": columns.employerNI,
     "diya-gl:netPay": columns.netPay,
+    "diya-gl:studentLoan": PAYSLIPS_DEDUCTION_COLUMNS.studentLoan,
     "documentReference": columns.reference,
     "accountMainID": ACCOUNT_ID_COLUMN,
   };
@@ -1114,6 +1117,15 @@ export async function extractPayrollTransactions(set, extractionMap) {
         "diya-gl:netPay": typeof netPay === "number" ? netPay : 0,
         "entryNumber": nextEntryNumber("payroll"),
       };
+      // The loans column holds the student and postgraduate loans together,
+      // and reads back as the student loan; the statutory pay kind names the
+      // field its amount came from.
+      const loans = readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`, sharedStrings);
+      if (typeof loans === "number" && loans !== 0) line["diya-gl:studentLoan"] = loans;
+      const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
+      const statutoryPay = readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`, sharedStrings);
+      const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
+      if (field && typeof statutoryPay === "number" && statutoryPay !== 0) line[field] = statutoryPay;
       const reference = textAt(xml, `${columns.reference}${row}`, sharedStrings);
       if (reference) line.documentReference = reference;
       lines.push(line);
@@ -1152,6 +1164,7 @@ const OA_JOURNAL_MAP = [
   { cell: "E22", accountMainID: "2160", dc: "C", comment: "Wage deductions due" },
   { cell: "E23", accountMainID: "3200", dc: "C", comment: "Dividends due" },
   { cell: "E24", accountMainID: "2300", dc: "C", comment: "Corporation Tax liability" },
+  { cell: "E25", accountMainID: "2170", dc: "C", comment: "Pension contributions due" },
   { cell: "E27", accountMainID: "2350", dc: "C", comment: "Accruals and deferred income" },
   { cell: "G26", accountMainID: "2400", dc: "C", comment: "PAYE due" },
   { cell: "H26", accountMainID: "2200", dc: "C", comment: "VAT liability" },

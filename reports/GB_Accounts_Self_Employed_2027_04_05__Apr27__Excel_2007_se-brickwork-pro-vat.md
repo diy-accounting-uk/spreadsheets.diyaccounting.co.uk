@@ -915,6 +915,9 @@ Journal amounts include VAT at 20%.
 |---|------:|
 | Business Name | BrickWork Pro Trading |
 | &nbsp;&nbsp;&nbsp;&nbsp;Value of goods and services for own use (box 24) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Losses brought forward from earlier years (feeds box 74) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss used this year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss carried forward to future years (box 80) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period start date (box 8) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period end date (box 9) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Overlap profit brought forward (feeds box 69) | — |
@@ -1218,6 +1221,9 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C5 | Business Name | BrickWork Pro Trading | entityInformation.organizationIdentifier |
+| D50 | Losses brought forward from earlier years (feeds box 74) | 0 | tax.selfEmployment.lossesBroughtForward |
+| D55 | Loss used this year | 0 | gl-cor:amount (lossUsed) |
+| O55 | Loss carried forward to future years (box 80) | 0 | gl-cor:amount (lossCarriedForward) |
 | D64 | Overlap relief used this year (box 69) | 0 | gl-cor:amount (basisPeriod.overlapReliefUsed) |
 | D69 | Overlap profit carried forward | 0 | gl-cor:amount (basisPeriod.overlapCarriedForward) |
 | O64 | Transition profit treated as arising this year, before election (feeds box 73.3) | 0 | gl-cor:amount (basisPeriod.transitionArisingBeforeElection) |

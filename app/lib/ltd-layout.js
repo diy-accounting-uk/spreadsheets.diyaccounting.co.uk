@@ -127,8 +127,8 @@ function bankLayout(fileName) {
     ? [...transfers, "DR", "K", "LDR", "LCR", "DL"]
     : [...transfers, "DR", "K", "LDR", "LCR", "RV", "RC", "DL", "X"];
   const paymentCodes = cash
-    ? [...transfers, "CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL"]
-    : [...transfers, "CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL", "X"];
+    ? [...transfers, "CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL", "PN"]
+    : [...transfers, "CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL", "X", "PN"];
   return {
     receipt,
     payment,
