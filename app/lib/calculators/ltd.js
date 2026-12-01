@@ -1459,6 +1459,8 @@ function buildLeases(scenario, period) {
     J3: serialOf(new Date(Date.UTC(yearEnd.getUTCFullYear() + 1, yearEnd.getUTCMonth(), yearEnd.getUTCDate()))),
   };
   const totals = Object.fromEntries(Object.values(LEASE_FIGURE_COLUMNS).map((field) => [field, 0]));
+  // A row with no lease reads nil on every column the sheet reports.
+  for (const row of LEASE_ROWS) for (const column of LEASE_ROW_READ_COLUMNS) sheet[`${column}${row}`] = 0;
   leasesWithFigures(scenario, period).forEach((lease, index) => {
     const row = LEASE_ROWS[index];
     const figures = { ...lease.figures, later: lease.figures.closing - lease.figures.current };
