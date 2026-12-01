@@ -1909,7 +1909,22 @@ function buildTrialBalance(input) {
     sum(payments("CR")) +
     hp.longTermCreditor +
     journal(28);
-  tb.EJ29 = tb.D29 + journal(29);
+  // Net wages: credited with each month's net pay (WagesInterface G) and
+  // paid by the bank lines coded W.
+  tb.EJ29 =
+    tb.D29 -
+    sum(
+      tabs.map(
+        (tab) =>
+          payroll[tab].grossPay -
+          payroll[tab].incomeTax -
+          payroll[tab].employeeNI -
+          payroll[tab].otherDeductions -
+          payroll[tab].studentLoan,
+      ),
+    ) +
+    sum(payments("W")) +
+    journal(29);
   // Row 30 takes the other deductions (WagesInterface F) and the employer's
   // pension (N) and is paid by the bank lines coded PN.
   tb.EJ30 =
@@ -2494,7 +2509,8 @@ function attributeLtdResults(attribution, context) {
     ]) {
       for (const column of ["C", "D", "E", "F", "G", "H", "M", "N"]) a.set("WagesInterface", `${column}${firstRow + index}`, sets[tab]);
     }
-    for (const column of ["I", "O", "P", "Q"]) a.set("WagesInterface", `${column}${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, payroll[tab]);
+    for (const column of ["I", "O", "P", "Q"])
+      a.set("WagesInterface", `${column}${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, payroll[tab]);
   });
   PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
     const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
@@ -2668,7 +2684,7 @@ function attributeLtdResults(attribution, context) {
   );
   tb.EJ27 = unionOf(D(27), journal(27));
   tb.EJ28 = unionOf(D(28), all(purchasesMonthly("F")), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), all(payments("CR")), journal(28));
-  tb.EJ29 = unionOf(D(29), journal(29));
+  tb.EJ29 = unionOf(D(29), ...tabs.map((tab) => payroll[tab]), all(payments("W")), journal(29));
   const deductionEntries = tabs.map((tab) =>
     entriesOf((payrollEntries[tab] || []).filter((entry) => entry.otherDeductions || entry.pensionEmployer)),
   );

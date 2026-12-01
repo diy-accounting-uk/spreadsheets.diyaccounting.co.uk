@@ -11,6 +11,7 @@ import {
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL,
+  STATUTORY_PAY_RECOVERY,
   payeTaxMonthDates,
   payslipsMonthEntryRows,
   payslipsStartDate,
@@ -60,7 +61,8 @@ export function writePayslipsEmployee(scenario, { payrollStart, payrollOpened, s
   if (biz.postcode) emp.D9 = biz.postcode;
   // Small Employers' Relief, which sets the share of statutory pay each month
   // tab recovers (109% with it, 92% without).
-  if (scenario.small_employers_relief !== undefined) emp[PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL] = scenario.small_employers_relief ? "Y" : "N";
+  if (scenario.small_employers_relief !== undefined)
+    emp[PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL] = scenario.small_employers_relief ? "Y" : "N";
 
   for (let i = 0; i < Math.min(scenario.employees.length, 5); i++) {
     const e = scenario.employees[i];
@@ -116,4 +118,30 @@ export function checkPayeSchedule({ check, num }, paymentSchedule, payrollYearOp
       );
     });
   }
+}
+
+/**
+ * The student and postgraduate loans a month's payslips deduct, which the
+ * PAYE schedule adds to what HMRC is paid.
+ * @param {Array} entries - a month's scenario payroll entries
+ * @returns {number}
+ */
+export function loansOf(entries) {
+  return entries.reduce((total, entry) => total + (entry.studentLoan || 0), 0);
+}
+
+/**
+ * The statutory pay a month's payslips recover from HMRC: every kind but SSP,
+ * at 109% under Small Employers' Relief and 92% without.
+ * @param {Array} entries - a month's scenario payroll entries
+ * @param {Object} scenario - its small_employers_relief says which rate
+ * @returns {number}
+ */
+export function statutoryPayRecoveredOf(entries, scenario) {
+  const rate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  const recoverable = entries.reduce(
+    (total, entry) => total + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
+    0,
+  );
+  return recoverable * rate;
 }

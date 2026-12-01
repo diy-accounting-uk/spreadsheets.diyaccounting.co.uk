@@ -3,6 +3,7 @@
 
 import { entryOf, unionOf } from "../../lib/entry-attribution.js";
 import { journalAnalysisAmounts } from "../../lib/journal-accounts.js";
+import { statutoryPayRecoveredOf } from "../../lib/product-sheets/payslips.js";
 import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
 import { netOfVat, sheetNetOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
@@ -316,11 +317,15 @@ export function categoryNetting(results, scenario) {
     const employees = scenario.employees || [];
     let employeeGross = 0;
     let directorGross = 0;
+    // Each line's payroll side is its gross pay and employer's pension; the
+    // employees' line also gives up the statutory pay recovered.
     for (const entries of Object.values(scenario.payroll)) {
       entries.forEach((entry, index) => {
-        if (employees[index]?.isDirector) directorGross += entry.grossPay || 0;
-        else employeeGross += entry.grossPay || 0;
+        const payroll = (entry.grossPay || 0) + (entry.pensionEmployer || 0);
+        if (employees[index]?.isDirector) directorGross += payroll;
+        else employeeGross += payroll;
       });
+      employeeGross -= statutoryPayRecoveredOf(entries, scenario);
     }
     rows.push({
       code: "purchases w",
