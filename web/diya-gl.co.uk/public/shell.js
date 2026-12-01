@@ -2398,6 +2398,28 @@
     var figures = PAYSLIP_FIGURES.map(function (figure) {
       return payRunFieldHtml({ id: figure.id, label: figure.label, type: "money" }, values[figure.id], "data-payslip-field");
     }).join("");
+    var employees = (state.book && state.book.employees) || [];
+    var currentEmployee = line["diya-gl:employeeID"];
+    var holdsCurrent = employees.some(function (e) {
+      return e.employeeID === currentEmployee;
+    });
+    var employeeSelect =
+      '<label class="entry-add-payrun-field"><span>Employee</span><select data-payslip-field="employeeID">' +
+      (holdsCurrent ? "" : '<option value="" selected></option>') +
+      employees
+        .map(function (e) {
+          return (
+            '<option value="' +
+            esc(e.employeeID) +
+            '"' +
+            (e.employeeID === currentEmployee ? " selected" : "") +
+            ">" +
+            esc(e.name) +
+            "</option>"
+          );
+        })
+        .join("") +
+      "</select></label>";
     return (
       '<tr class="entry-payslip-row" data-payslip-entry="' +
       esc(r.entryNumber) +
@@ -2405,6 +2427,7 @@
       esc(r.entryNumber) +
       "</summary>" +
       '<div class="entry-add-payrun-groups"><fieldset class="entry-add-payrun-group"><legend>Pay</legend>' +
+      employeeSelect +
       figures +
       '<p class="entry-payslip-net">Net pay ' +
       fmtMoney(Number(line["diya-gl:netPay"]) || 0) +
@@ -2822,6 +2845,8 @@
           }
           if (amount !== line["diya-gl:" + figure.id]) figures[figure.id] = amount;
         }
+        var chosenEmployee = rawOf("employeeID");
+        if (chosenEmployee !== "" && chosenEmployee !== line["diya-gl:employeeID"]) figures.employeeID = chosenEmployee;
         var payRun = readPayRunFields(rawOf, "The line is unchanged.");
         if (payRun.problem) {
           showToast(payRun.problem);

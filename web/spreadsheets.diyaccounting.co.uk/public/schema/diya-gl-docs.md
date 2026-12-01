@@ -590,7 +590,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:pensionEmployee`, `diya-gl:pensionEmployer` | Pension contributions | .jsonl    |
 | `diya-gl:statutorySickPay` and the other statutory pay fields | Statutory pay inside gross pay | .jsonl |
 | `diya-gl:otherDeductions`    | Deductions paid to a third party             | .jsonl    |
-| `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
+| `diya-gl:cisDeduction`       | CIS deduction: withheld by this business (purchase) or from it (sale) | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
 | `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
@@ -792,15 +792,20 @@ This receipt (opening balance, `bankCode` BC) credits account 1200 (current acco
 
 ### 5.9 CIS (Construction Industry Scheme) Fields
 
-For businesses registered under CIS, sub-contractor purchase lines include:
+`diya-gl:cisDeduction` sits on either side of a CIS payment:
 
-- `diya-gl:cisDeduction` — Amount withheld and paid to HMRC
-- `diya-gl:cisRate` — Deduction rate (0.20 standard, 0.30 higher, 0 for gross payment)
+- On a purchase line, it is the tax this business withheld from a sub-contractor and owes to HMRC.
+  The net amount paid to the sub-contractor is `amount - diya-gl:cisDeduction`.
+  CIS deductions withheld are paid to HMRC monthly alongside PAYE/NI.
+- On a sale line, it is the tax a contractor customer withheld from this business (CIS deductions suffered).
+  The customer pays `amount - diya-gl:cisDeduction`. The business does not remit it.
+  It reduces the tax still owed: SA103 box 38 for Self Employed, the Less: CIS Deducted line for Basic Sole Trader, and a CIS account in a company's ledger.
 
-The net amount paid to the sub-contractor = `amount - diya-gl:cisDeduction`.
-CIS deductions are paid to HMRC monthly alongside PAYE/NI.
+`diya-gl:cisRate` is the deduction rate (0.20 standard, 0.30 higher, 0 for gross payment).
+The engine does not compute the deduction from the rate. A purchase line carrying either field is treated as a
+construction reverse-charge purchase on the VAT return (tax code RC). A sale line's `cisRate` has no effect.
 
-**CIS transaction example:**
+**CIS purchase example:**
 
 ```json
 {
@@ -822,6 +827,27 @@ CIS deductions are paid to HMRC monthly alongside PAYE/NI.
 
 This purchase from a sub-contractor has £1,000 (20%) withheld for CIS, so the net
 payment is £4,000. The full purchase amount of £5,000 posts to the purchase account.
+
+**CIS sale example:**
+
+```json
+{
+  "entryNumber": "TXN-0165",
+  "sourceJournalID": "sales",
+  "postingDate": "2025-06-20",
+  "accountMainID": "4001",
+  "amount": 3000.00,
+  "documentType": "invoice",
+  "documentReference": "SAL-CIS-001",
+  "detailComment": "Main Contractor Ltd",
+  "taxCode": "S",
+  "taxRate": 0.20,
+  "diya-gl:cisDeduction": 600.00
+}
+```
+
+This sale to a contractor has £600 (20%) withheld for CIS, so the customer pays £2,400.
+The full £3,000 posts to the sales account.
 
 ### 5.10 Payroll Fields
 
@@ -967,7 +993,7 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:netPay`             |   | ✓ |   | ✓ |
 | The pay-run fields (5.10)    |   | ✓ |   | ✓ |
 | **CIS (diya-gl:)** | | | | |
-| `diya-gl:cisDeduction`       |   | ✓ |   | ✓ |
+| `diya-gl:cisDeduction`       | ✓ (sales) | ✓ |   | ✓ |
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
@@ -1020,8 +1046,8 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
 
 ### 7.6 CIS Rules (CompanyAccounts)
 
-15. **CIS deduction**: if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
-    `round(amount * diya-gl:cisRate, 2)`.
+15. **CIS deduction**: on a purchase or a sale line, if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
+    `round(amount * diya-gl:cisRate, 2)`. A sale line's deduction is the tax a customer withheld from this business.
 16. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
     in `book.toml`.
 

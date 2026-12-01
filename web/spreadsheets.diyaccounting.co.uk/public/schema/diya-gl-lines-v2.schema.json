@@ -192,7 +192,7 @@
     "diya-gl:cisDeduction": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — CIS deduction amount withheld from sub-contractor payment. Purchases lines with CIS sub-contractors only."
+      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
     },
     "diya-gl:hpAgreement": {
       "type": "string",

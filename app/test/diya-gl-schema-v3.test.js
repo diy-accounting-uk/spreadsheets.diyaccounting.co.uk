@@ -177,6 +177,27 @@ describe("a v3 book", () => {
     expect(validateLines(lines, book).errors).toEqual([]);
   });
 
+  describe.each([
+    ["v3", "diya-gl/3"],
+    ["v4", "diya-gl/4"],
+  ])("a CIS deduction on a %s line", (_name, formatVersion) => {
+    const versioned = { ...book, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": formatVersion } };
+    const sale = lines.find((line) => line.sourceJournalID === "sales");
+    const purchase = lines.find((line) => line.sourceJournalID === "purchases");
+
+    it("validates on a sale line, the tax a contractor customer withheld", () => {
+      expect(validateLines([{ ...sale, "diya-gl:cisDeduction": 600 }], versioned).errors).toEqual([]);
+    });
+
+    it("validates on a purchase line, the tax withheld from a sub-contractor", () => {
+      expect(validateLines([{ ...purchase, "diya-gl:cisDeduction": 1000, "diya-gl:cisRate": 0.2 }], versioned).errors).toEqual([]);
+    });
+
+    it("refuses a negative deduction on a sale line", () => {
+      expect(validateLines([{ ...sale, "diya-gl:cisDeduction": -1 }], versioned).errors).toHaveLength(1);
+    });
+  });
+
   it("round-trips through the canonical writer byte for byte", () => {
     const bookText = canonicalBookToml(book);
     const linesText = canonicalLinesJsonl(lines, book);
