@@ -5,9 +5,9 @@
   "yearEnd": "2028-01-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.107+4bf2619ad",
+    "engineVersion": "1.2.108+89f3110",
     "taxDataHash": "0e5b6dd83eb2",
-    "templateHash": "f342683e8a8e",
+    "templateHash": "d4aae9d316eb",
     "templateScorecard": "102730 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -4008,7 +4008,97 @@
       "value": "0"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Leases!AD10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Leases!AD19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AD9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE17",
       "unit": "money",
       "value": "0"
     },
@@ -4018,12 +4108,72 @@
       "value": "0"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Leases!AE8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AE9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Leases!AF19",
       "unit": "money",
       "value": "0"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Leases!AG10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Leases!AG19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AG9",
       "unit": "money",
       "value": "0"
     },
@@ -4048,12 +4198,112 @@
       "value": "47149"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Leases!S10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Leases!S19",
       "unit": "money",
       "value": "0"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Leases!S8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!S9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Leases!T19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!T9",
       "unit": "money",
       "value": "0"
     },
