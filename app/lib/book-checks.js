@@ -21,6 +21,7 @@ import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isStraddlingLine, signedAmount, isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
+import { payeByTaxMonth } from "./paye-report.js";
 
 // ============================== shared helpers ==============================
 
@@ -583,6 +584,78 @@ function currencyNotGbpWarning(ctx) {
   );
 }
 
+// A line in another currency: its amount in pounds is the original amount
+// times the rate, rounded to the penny.
+function originalAmountTranslatesWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    if (typeof line.amountOriginalAmount !== "number" || typeof line.amountOriginalExchangeRate !== "number") return false;
+    const translated = Math.round(line.amountOriginalAmount * line.amountOriginalExchangeRate * 100);
+    return translated !== Math.round(line.amount * 100);
+  });
+  return warningResult(
+    "book-original-amount-translates",
+    "Every amount in another currency translates to its amount in pounds at its rate",
+    offenders,
+    "The amount in pounds is not the original amount times the exchange rate, to the penny, so the rate or one of the amounts is wrong.",
+  );
+}
+
+function exchangeRateHasSourceWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    return line.amountOriginalExchangeRate !== undefined && !String(line.amountOriginalExchangeRateSource ?? "").trim();
+  });
+  return warningResult(
+    "book-exchange-rate-has-source",
+    "Every exchange rate names its source",
+    offenders,
+    "An exchange rate with no source cannot be checked against the rate it was taken from.",
+  );
+}
+
+// Each tax month whose PAYE the payments coded to HMRC PAYE do not cover by
+// its due day, or overpay.
+function payePaidAsDueWarning(ctx) {
+  const offenders = payeByTaxMonth(ctx.book, ctx.lines)
+    .months.filter(function (month) {
+      return month.judged && Math.abs(month.differenceAtDueDay) >= 0.005;
+    })
+    .map(function (month) {
+      return {
+        taxMonth: month.taxMonth,
+        dueDay: month.dueDay,
+        due: month.due,
+        paidByDueDay: month.paidByDueDay,
+        difference: month.differenceAtDueDay,
+      };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-paye-paid-as-due",
+    tier: "warning",
+    label: "Each tax month's PAYE is paid to HMRC by its due day",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              "Tax month " +
+              o.taxMonth +
+              " owed " +
+              o.due.toFixed(2) +
+              " by " +
+              o.dueDay +
+              " and " +
+              o.paidByDueDay.toFixed(2) +
+              " was paid by then."
+            );
+          })
+          .join(" ") + " HMRC can charge interest and penalties on PAYE paid late."
+      : null,
+    offenders: offenders,
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -592,6 +665,9 @@ function runWarnings(ctx, taxData, results) {
     negativeAmountWarning(ctx),
     emptyMonthWarning(ctx),
     postingStatusCountedWarning(ctx),
+    originalAmountTranslatesWarning(ctx),
+    exchangeRateHasSourceWarning(ctx),
+    payePaidAsDueWarning(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(isCompanyBook(ctx) ? [journalBalancesWarning(ctx), journalHasReasonWarning(ctx), journalReachesNoReportWarning(ctx)] : [])
