@@ -212,9 +212,11 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       );
     }
   }
+  // The listing names what customers owe on the sales ledger; an in-year
+  // journal on trade debtors (1300) moves the balance sheet line beside it.
   if (expected.closing_debtors && pubBS) {
     const total = expected.closing_debtors.reduce((s, d) => s + d.amount, 0);
-    check("Published balance sheet: trade debtors = closing debtors", pubBS.E11 || 0, total);
+    check("Published balance sheet: trade debtors = closing debtors", pubBS.E11 || 0, total + journalDebit("1300"));
   }
 
   // The same figure again, from the ledger rather than the listing: the
