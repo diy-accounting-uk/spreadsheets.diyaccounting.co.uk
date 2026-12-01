@@ -3,7 +3,7 @@
   "$id": "https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-book-v4.schema.json",
   "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright (C) 2006-2026 DIY Accounting Limited. Field names adapted from the XBRL International Global Ledger Taxonomy Framework 2015; see http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk",
   "title": "DIY Accounting GL-aligned Book Configuration (v4)",
-  "description": "Schema for book.toml after parsing. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-taf modules). Validates the output of @iarna/toml or similar TOML parsers. Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 adds the tables a book needs to state opening balances, stock, debtors, creditors, the fixed asset register, hire purchase agreements, dividends, the register of members and registered charges. v3 adds each account's class, summary concept and Welsh label, the register of filings made from the book and the bank statement balances. v4 is the format diya-gl/4, whose lines may name the day an accrual or prepayment reverses and carry the pay-run fields; its employees register adds the fields a Full Payment Submission needs that are not identity, the book adds the register of Employer Payment Summaries, and the opening balances add pension contributions due.",
+  "description": "Schema for book.toml after parsing. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-taf modules). Validates the output of @iarna/toml or similar TOML parsers. Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 adds the tables a book needs to state opening balances, stock, debtors, creditors, the fixed asset register, hire purchase agreements, dividends, the register of members and registered charges. v3 adds each account's class, summary concept and Welsh label, the register of filings made from the book and the bank statement balances. v4 is the format diya-gl/4, whose lines may name the day an accrual or prepayment reverses and carry the pay-run fields; its employees register adds the fields a Full Payment Submission needs, the employee's identity among them, the book adds the register of Employer Payment Summaries, and the opening balances add pension contributions due.",
   "type": "object",
   "required": ["documentInfo", "entityInformation", "accounts"],
   "additionalProperties": false,
@@ -269,6 +269,46 @@
             "type": "boolean",
             "default": false,
             "description": "Whether this employee is also a company director"
+          },
+          "nationalInsuranceNumber": {
+            "type": "string",
+            "pattern": "^(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{6}[A-D]$",
+            "description": "The employee's National Insurance number, as HMRC issues it: two prefix letters, six digits and a suffix letter A to D, with no spaces (format: AB123456C). The first letter is not D, F, I, Q, U or V, the second is not D, F, I, O, Q, U or V, and the prefixes BG, GB, KN, NK, NT, TN and ZZ are not allocated"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "The employee's date of birth (ISO 8601)"
+          },
+          "address": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lines"],
+            "description": "The employee's home address, as a Full Payment Submission carries it",
+            "properties": {
+              "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": { "type": "string", "minLength": 1, "maxLength": 35 },
+                "description": "One to four address lines, each up to 35 characters"
+              },
+              "postcode": {
+                "type": "string",
+                "pattern": "^[A-Z]{1,2}[0-9][0-9A-Z]? [0-9][A-Z]{2}$",
+                "description": "The UK postcode, upper case with one space (format: SW1A 1AA)"
+              },
+              "country": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The country, for an address outside the UK"
+              }
+            }
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["M", "F"],
+            "description": "The gender HMRC holds for the employee, as a Full Payment Submission reports it: M or F"
           },
           "leavingDate": {
             "type": "string",

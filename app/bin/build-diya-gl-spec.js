@@ -273,6 +273,8 @@ const CHECK_DESCRIPTIONS = {
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",
   "book-exchange-rate-has-source": "Every exchange rate names the source it was taken from.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
+  "book-employee-identity-for-rti":
+    "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-long-term-debtors-unpublished": "Long-term debtors close at nil; the published balance sheet has no line for them.",
   "book-ltd-directors-loan-always-long-term":
