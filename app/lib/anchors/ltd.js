@@ -52,6 +52,10 @@ import {
   OPENING_BALANCE_CELLS,
   OPENING_BANK_COLUMNS,
   OPENING_TAX_COLUMNS,
+  JOURNALS_SHEET,
+  JOURNALS_FIRST_ROW,
+  JOURNALS_LAST_ROW,
+  JOURNALS_COLUMNS,
 } from "../../products/ltd.js";
 import {
   monthlyPayrollBlockRow,
@@ -584,6 +588,26 @@ function isOpenAccountsInputCell(cellRef) {
   return false;
 }
 
+// Journals (Financialaccounts.xlsx): the seven input columns of each journal
+// row -- see cellWrites()'s Journals writer.
+function isJournalsInputCell(cellRef) {
+  const ref = parseCellRef(cellRef);
+  if (!ref || ref.row < JOURNALS_FIRST_ROW || ref.row > JOURNALS_LAST_ROW) return false;
+  return Object.values(JOURNALS_COLUMNS).includes(ref.col);
+}
+
+// WagesInterface (Financialaccounts.xlsx): the employer's pension (N) in
+// both blocks, and Class 1A (O), the Employment Allowance used (P) and the
+// CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer.
+function isWagesInterfaceInputCell(cellRef) {
+  const ref = parseCellRef(cellRef);
+  if (!ref) return false;
+  const employees = ref.row >= 4 && ref.row <= 15;
+  const directors = ref.row >= 17 && ref.row <= 28;
+  if (ref.col === "N") return employees || directors;
+  return ["O", "P", "Q"].includes(ref.col) && employees;
+}
+
 // The one sample invoice line a VAT-registered book writes: the letterhead
 // phone and VAT number, the Invoice Database's activated first row and the
 // sample product's price -- see cellWrites()'s Salesinvoice.xlsx writer.
@@ -634,6 +658,8 @@ export function isLtdInputCell(file, sheet, cellRef, monthTabs = monthTabOrder(3
       if (sheet === "OpenAccounts") return isOpenAccountsInputCell(cellRef);
       if (sheet === "Stock") return cellRef === STOCK_MATERIALS_PERCENT_CELL || cellRef === STOCK_FINAL_COUNT_CELL;
       if (sheet === "Admin") return cellRef === ADMIN_ASSOCIATED_COMPANIES_CELL;
+      if (sheet === JOURNALS_SHEET) return isJournalsInputCell(cellRef);
+      if (sheet === "WagesInterface") return isWagesInterfaceInputCell(cellRef);
       return false;
     default:
       return false;

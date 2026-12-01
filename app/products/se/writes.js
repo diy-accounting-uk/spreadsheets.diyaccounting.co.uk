@@ -5,6 +5,7 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -400,7 +401,15 @@ export function composeWrites(scenario, targetStartYear) {
         sheet[`R${row}`] = e.netPay;
         // Column P is the block's student loan column, which the month's row 1
         // totals and the PAYE schedule adds to what HMRC is paid.
-        if (e.studentLoan) sheet[`P${row}`] = e.studentLoan;
+        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
+        // Q is the block's other deductions column: the employee's pension and
+        // any other deduction from net pay. H is the statutory pay inside the
+        // gross, with its kind in G, which the tab's recovery cells read.
+        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
+        if (e.statutoryPayKind) {
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
+        }
         // Column S is a blank spacer in the template (self-closing, no
         // formula, never summed) -- the payslip's own reference goes there,
         // since nothing else on the row reads it; column T is the real

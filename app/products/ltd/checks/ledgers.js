@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import { BANK_ACCOUNT_FILES } from "../../../lib/ltd-layout.js";
+import { loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { shiftMonths } from "../../../lib/period-shift.js";
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
@@ -21,7 +23,7 @@ import {
 import { getMonthTabNames } from "../writes.js";
 
 export function checkLedgers(ctx) {
-  const { check, expected, hp, netBankPayments, notes, num, pl, pubBalSht, rate, results, schedule } = ctx;
+  const { check, expected, hp, journalDebit, netBankPayments, notes, num, pl, pubBalSht, rate, results, schedule } = ctx;
 
   // ── The creditor rows the bank codes settle ─────────────────────────────
   const finalBalances = results.TrialBalance;
@@ -61,7 +63,12 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: trade creditors = opening plus purchases, less creditor payments, CIS withheld and the amounts financed",
       -num(finalBalances.EJ28),
-      (expected.opening_balance?.trade_creditors || 0) + invoiced - netBankPayments("CR") - cisWithheld - amountsFinanced,
+      (expected.opening_balance?.trade_creditors || 0) +
+        invoiced -
+        netBankPayments("CR") -
+        cisWithheld -
+        amountsFinanced -
+        journalDebit("2100"),
     );
   }
 
@@ -71,14 +78,18 @@ export function checkLedgers(ctx) {
   // CIS have codes and rows of their own, so any of them paid under "RP"
   // leaves this line short by what it paid.
   if (finalBalances && expected.payroll && expected.bank) {
+    // The loans and Class 1A are paid with PAYE; the statutory pay recovered
+    // and the Employment Allowance and CIS deductions set off reduce it.
     let payrollDue = 0;
     for (const entries of Object.values(expected.payroll)) {
-      for (const entry of entries) payrollDue += entry.incomeTax + entry.employeeNI + entry.employerNI;
+      for (const entry of entries) payrollDue += entry.incomeTax + entry.employeeNI + entry.employerNI + (entry.class1ANI || 0);
+      payrollDue += loansOf(entries) - statutoryPayRecoveredOf(entries, expected);
     }
+    for (const setOffs of Object.values(expected.payroll_set_offs || {})) payrollDue -= setOffs.employmentAllowance + setOffs.cisSetOff;
     check(
       "Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP",
       -num(finalBalances.EJ34),
-      payrollDue - netBankPayments("RP"),
+      payrollDue - netBankPayments("RP") - journalDebit("2400"),
     );
   }
 
@@ -104,7 +115,7 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV",
       -num(finalBalances.EJ33),
-      (expected.opening_balance?.vat_due || 0) + vatOn(salesGross) - vatOn(invoiced) - netBankPayments("RV"),
+      (expected.opening_balance?.vat_due || 0) + vatOn(salesGross) - vatOn(invoiced) - netBankPayments("RV") - journalDebit("2200"),
     );
   }
 
@@ -123,7 +134,12 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: CIS creditor = the tax withheld from sub-contractors less the CIS suffered and the remittances paid under RC",
       -num(finalBalances.EJ32),
-      (expected.opening_balance?.cis_due || 0) + cisWithheld - cisSuffered - netBankPayments("RC"),
+      (expected.opening_balance?.cis_due || 0) +
+        cisWithheld -
+        cisSuffered -
+        netBankPayments("RC") -
+        journalDebit("2410") -
+        Object.values(expected.payroll_set_offs || {}).reduce((total, setOffs) => total + setOffs.cisSetOff, 0),
     );
   }
 
@@ -340,30 +356,43 @@ export function checkLedgers(ctx) {
   // reads as landing in the wrong column on a non-March year-end.
   const fiscalTabs =
     results.Admin && typeof results.Admin.B9 === "number" ? monthTabsFromPeriodStart(results.Admin.B9) : getMonthTabNames(3);
+  const targetStartMonth = SHORT_MONTHS.indexOf(fiscalTabs[0]);
+  const monthOffset = (targetStartMonth - ((expected.period_start_month || 4) - 1) + 12) % 12;
+  const tabOf = (date) => SHORT_MONTHS[shiftMonths(parseDate(date), monthOffset).getUTCMonth()];
   const shiftedMonthlyBuckets = (journal) => {
-    const targetStartMonth = SHORT_MONTHS.indexOf(fiscalTabs[0]);
-    const monthOffset = (targetStartMonth - ((expected.period_start_month || 4) - 1) + 12) % 12;
     const buckets = Object.fromEntries(fiscalTabs.map((tab) => [tab, {}]));
     for (const txs of Object.values(journal)) {
       for (const tx of txs) {
-        const shifted = shiftMonths(parseDate(tx.date), monthOffset);
-        const bucket = buckets[SHORT_MONTHS[shifted.getUTCMonth()]];
+        const bucket = buckets[tabOf(tx.date)];
         bucket[tx.code] = (bucket[tx.code] || 0) + tx.amount;
       }
     }
     return buckets;
   };
+  // The in-year journals on the accounts the two workbooks analyse, by the
+  // same shifted month tab, each on the side its workbook counts. They carry
+  // no VAT, so they add to the net figures as they stand.
+  const journalBuckets = Object.fromEntries(fiscalTabs.map((tab) => [tab, { sales: {}, purchases: {} }]));
+  for (const { date, ledger, code, amount } of journalAnalysisAmounts(expected.journals)) {
+    const bucket = journalBuckets[tabOf(date)][ledger];
+    bucket[code] = (bucket[code] || 0) + amount;
+  }
+  const journalAt = (tab, ledger, codes) => codes.reduce((total, code) => total + (journalBuckets[tab][ledger][code] || 0), 0);
   if (expected.sales) {
     const buckets = shiftedMonthlyBuckets(expected.sales);
     fiscalTabs.forEach((tab, i) => {
       const col = MONTH_COLS[i];
       for (const [code, row] of Object.entries(SALES_MONTHLY_TIE_ROWS)) {
-        check(`P&L ${tab} ${col}${row} = Sales.xlsx "${code}" net`, num(pl[`${col}${row}`]), netOfVat(buckets[tab][code] || 0, rate));
+        check(
+          `P&L ${tab} ${col}${row} = Sales.xlsx "${code}" net`,
+          num(pl[`${col}${row}`]),
+          netOfVat(buckets[tab][code] || 0, rate) + journalAt(tab, "sales", [code]),
+        );
       }
       check(
         `P&L ${tab} ${col}${SALES_BAD_DEBT_ROW} = negated Sales.xlsx "o" net`,
         num(pl[`${col}${SALES_BAD_DEBT_ROW}`]),
-        -netOfVat(buckets[tab].o || 0, rate),
+        -(netOfVat(buckets[tab].o || 0, rate) + journalAt(tab, "sales", ["o"])),
       );
     });
   }
@@ -372,9 +401,9 @@ export function checkLedgers(ctx) {
     fiscalTabs.forEach((tab, i) => {
       const col = MONTH_COLS[i];
       for (const [code, row] of Object.entries(PURCHASES_MONTHLY_TIE_ROWS)) {
-        let expectedNet = netOfVat(buckets[tab][code] || 0, rate);
+        let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + journalAt(tab, "purchases", [code]);
         if (code === "a") {
-          expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate);
+          expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) + journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
           check(`P&L ${tab} ${col}${row} = Purchases.xlsx "a" and "e" net`, num(pl[`${col}${row}`]), expectedNet);
           continue;
         }
@@ -397,7 +426,8 @@ export function checkLedgers(ctx) {
           num(pl[`${col}${MONTHLY_TURNOVER_ROW}`]),
           num(salesMonth[SALES_MONTH_TOTAL_CELLS.net]) -
             num(salesMonth[SALES_MONTH_TOTAL_CELLS.badDebts]) -
-            num(salesMonth[SALES_MONTH_TOTAL_CELLS.assetSales]),
+            num(salesMonth[SALES_MONTH_TOTAL_CELLS.assetSales]) +
+            journalAt(tab, "sales", Object.keys(SALES_MONTHLY_TIE_ROWS)),
         );
       }
       const purchasesMonth = results[`Purchases.xlsx!${tab}`];
@@ -410,7 +440,8 @@ export function checkLedgers(ctx) {
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.materials]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.directorsWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.employeeWages]) -
-            num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.assetPurchases]),
+            num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.assetPurchases]) +
+            journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]),
         );
       }
     });

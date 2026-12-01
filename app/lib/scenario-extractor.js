@@ -815,6 +815,48 @@ export function studentLoanOf(line) {
   return loans ? { studentLoan: loans } : {};
 }
 
+// The statutory pay kinds the Payslips month tab's kind column (G) takes, by
+// the pay-run field that carries each amount. SSP is paid through the
+// payroll and is not recovered from HMRC; the other six are.
+export const PAYSLIPS_STATUTORY_PAY_KINDS = {
+  "diya-gl:statutorySickPay": "SSP",
+  "diya-gl:statutoryMaternityPay": "SMP",
+  "diya-gl:statutoryPaternityPay": "SPP",
+  "diya-gl:statutoryAdoptionPay": "SAP",
+  "diya-gl:statutorySharedParentalPay": "ShPP",
+  "diya-gl:statutoryParentalBereavementPay": "SPBP",
+  "diya-gl:statutoryNeonatalCarePay": "SNCP",
+};
+
+/**
+ * A payroll line's other Payslips figures: the other deductions column (Q,
+ * the employee's pension and any other deduction from net pay), the
+ * statutory pay in the month (H, with its kind in G), the employer's pension
+ * contribution and Class 1A NI. A line without them gives no field. The
+ * month tab keeps one statutory pay kind a row, so a line paying two kinds
+ * is refused.
+ * @param {Object} line - a payroll line
+ * @returns {{otherDeductions?: number, statutoryPay?: number, statutoryPayKind?: string, pensionEmployer?: number, class1ANI?: number}}
+ */
+export function payslipFiguresOf(line) {
+  const figures = {};
+  const otherDeductions = (line["diya-gl:pensionEmployee"] || 0) + (line["diya-gl:otherDeductions"] || 0);
+  if (otherDeductions) figures.otherDeductions = otherDeductions;
+  const paid = Object.entries(PAYSLIPS_STATUTORY_PAY_KINDS).filter(([field]) => line[field]);
+  if (paid.length > 1) {
+    throw new Error(
+      `Payroll line ${line.entryNumber} pays ${paid.map(([, kind]) => kind).join(" and ")}; a payslip row takes one statutory pay kind`,
+    );
+  }
+  if (paid.length === 1) {
+    figures.statutoryPay = line[paid[0][0]];
+    figures.statutoryPayKind = paid[0][1];
+  }
+  if (line["diya-gl:pensionEmployer"]) figures.pensionEmployer = line["diya-gl:pensionEmployer"];
+  if (line["diya-gl:class1ANI"]) figures.class1ANI = line["diya-gl:class1ANI"];
+  return figures;
+}
+
 export function buildPayroll(lines, { carriesSourceFields = false, employees = [] } = {}) {
   const taxCodeByEmployee = new Map();
   for (const employee of employees) {
@@ -843,6 +885,7 @@ export function buildPayroll(lines, { carriesSourceFields = false, employees = [
           employerNI: line["diya-gl:employerNI"],
           netPay: line["diya-gl:netPay"],
           ...studentLoanOf(line),
+          ...payslipFiguresOf(line),
           reference: line.documentReference,
         };
         if (carriesSourceFields) {

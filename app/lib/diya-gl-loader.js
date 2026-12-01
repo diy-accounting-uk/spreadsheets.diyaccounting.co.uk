@@ -34,6 +34,7 @@ import {
   signedAmount,
   writtenOffBadDebtsNet,
   studentLoanOf,
+  payslipFiguresOf,
 } from "./scenario-extractor.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
@@ -41,6 +42,8 @@ import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
 import { postedLines } from "./posting-status.js";
+import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js";
+import { payrollSetOffsByMonth } from "./posting-rules.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -517,11 +520,20 @@ export function diyaGlToScenario(book, allLines, product) {
       .filter((l) => purchaseCodeMap[l.accountMainID] === "v")
       .reduce((sum, l) => sum + signedAmount(l), 0);
     const mileageClaim = product === "se" ? calculateMileageAllowance(businessMiles, FIXTURE_CAR_MILEAGE_RATES) : 0;
-    expected.total_motor_net = Math.round(cashMotor / vatDivisor + mileageClaim);
-    expected.total_legal_net = Math.round((byCode.l || 0) / vatDivisor);
-    expected.total_bad_debts_net = writtenOffBadDebtsNet(salesLines, vatDivisor);
+    // A Company's in-year journals reach the same expense lines, with no VAT
+    // in them: a journal on a purchases account adds its debit less credit, and
+    // one on the bad debts account its debit less credit.
+    const journalByCode = { sales: {}, purchases: {} };
     if (product === "ltd") {
-      expected.total_premises_net = Math.round((byCode.r || 0) / vatDivisor);
+      for (const { ledger, code, amount } of journalAnalysisAmounts(inYearJournalRows(allLines))) {
+        journalByCode[ledger][code] = (journalByCode[ledger][code] || 0) + amount;
+      }
+    }
+    expected.total_motor_net = Math.round(cashMotor / vatDivisor + mileageClaim + (journalByCode.purchases.v || 0));
+    expected.total_legal_net = Math.round((byCode.l || 0) / vatDivisor + (journalByCode.purchases.l || 0));
+    expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, vatDivisor) - (journalByCode.sales.o || 0));
+    if (product === "ltd") {
+      expected.total_premises_net = Math.round((byCode.r || 0) / vatDivisor + (journalByCode.purchases.r || 0));
     }
   }
 
@@ -646,6 +658,7 @@ export function diyaGlToScenario(book, allLines, product) {
             employerNI: line["diya-gl:employerNI"] || 0,
             netPay: line["diya-gl:netPay"] || 0,
             ...studentLoanOf(line),
+            ...payslipFiguresOf(line),
             employeeID: line["diya-gl:employeeID"] || "",
             taxCode: taxCodeByEmployee.get(line["diya-gl:employeeID"]) || taxCodeByEmployee.get(line.detailComment) || "",
             accountMainID: line.accountMainID,
@@ -662,6 +675,21 @@ export function diyaGlToScenario(book, allLines, product) {
   if (product === "ltd" || product === "se") {
     const openingBalance = buildOpeningBalance(filteredLines);
     if (Object.keys(openingBalance).length > 0) scenario.opening_balance = openingBalance;
+  }
+
+  // A Company book's in-year journal lines that post, for the workbook's
+  // Journals sheet.
+  if (product === "ltd") {
+    const journals = inYearJournalRows(allLines);
+    if (journals.length > 0) scenario.journals = journals;
+  }
+
+  // The payroll's Employer Payment Summaries: whether the business recovers
+  // statutory pay under Small Employers' Relief and, for a company, what each
+  // month sets off against PAYE.
+  if ((product === "ltd" || product === "se") && (book.employerPaymentSummaries || []).length > 0) {
+    scenario.small_employers_relief = book.employerPaymentSummaries.some((summary) => summary.smallEmployersRelief === true);
+    if (product === "ltd") scenario.payroll_set_offs = payrollSetOffsByMonth(book, allLines);
   }
 
   // The Basic Sole Trader has no opening journal. Its Debtors & Creditors

@@ -9,7 +9,7 @@ import {
   monthlyPayrollBlockRow,
   payslipsMonthEntryRows,
 } from "../../../lib/payslips-layout.js";
-import { PAYSLIPS_WEEKLY_ROWS } from "../../../lib/product-sheets/payslips.js";
+import { PAYSLIPS_WEEKLY_ROWS, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { MONTH_SHEETS, parseDate } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
 import { MONTH_KEYS } from "../layout.js";
@@ -35,9 +35,8 @@ export function checkPayroll(ctx) {
           incomeTax: s.incomeTax + (e.incomeTax || 0),
           employeeNI: s.employeeNI + (e.employeeNI || 0),
           employerNI: s.employerNI + (e.employerNI || 0),
-          studentLoan: s.studentLoan + (e.studentLoan || 0),
         }),
-        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
+        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
       );
       totalGross += sums.grossPay;
       totalEmployerNI += sums.employerNI;
@@ -51,7 +50,9 @@ export function checkPayroll(ctx) {
       // Payslips!Payment: the monthly PAYE/NI remittance schedule, same row
       // layout as Wagesinterface (verified against the template). D = NI
       // due (employer + employee), E = income tax due, I = total amount
-      // payable = D + E plus the month's student and postgraduate loans.
+      // payable = D + E - F - G + H, where F and G are the statutory pay
+      // recovered and its compensation and H the student and postgraduate
+      // loans.
       const payment = results["Payslips.xlsx!Payment"] || {};
       const niDue = sums.employerNI + sums.employeeNI;
       check(`Payslips!Payment ${MONTH_KEYS[i]} D${row} NI due`, payment[`D${row}`] || 0, niDue);
@@ -59,7 +60,7 @@ export function checkPayroll(ctx) {
       check(
         `Payslips!Payment ${MONTH_KEYS[i]} I${row} total amount payable`,
         payment[`I${row}`] || 0,
-        niDue + sums.incomeTax + sums.studentLoan,
+        niDue + sums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, expected),
       );
 
       // The same figures read off the tab the row is supposed to be reading.

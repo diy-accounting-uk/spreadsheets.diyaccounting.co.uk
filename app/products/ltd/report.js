@@ -2,6 +2,8 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { entryOf, unionOf } from "../../lib/entry-attribution.js";
+import { journalAnalysisAmounts } from "../../lib/journal-accounts.js";
+import { statutoryPayRecoveredOf } from "../../lib/product-sheets/payslips.js";
 import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
 import { netOfVat, sheetNetOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
@@ -269,6 +271,14 @@ export function categoryNetting(results, scenario) {
   // is measured against the line the sheet actually books it on.
   const sales = journalTotalsByCode(scenario.sales, rate, "a");
   const purchases = journalTotalsByCode(scenario.purchases, rate, "g");
+  // An in-year journal on an analysed account reaches the same line with no
+  // VAT in it, so it adds to the category's gross and net alike.
+  for (const row of journalAnalysisAmounts(scenario.journals)) {
+    const side = row.ledger === "sales" ? sales : purchases;
+    side.gross[row.code] = (side.gross[row.code] || 0) + row.amount;
+    side.net[row.code] = (side.net[row.code] || 0) + row.amount;
+    side.entries[row.code] = unionOf(side.entries[row.code], [entryOf(row)]);
+  }
   const rows = [];
 
   const plRow = (journal, side, code, row, sign = 1) => {
@@ -307,11 +317,15 @@ export function categoryNetting(results, scenario) {
     const employees = scenario.employees || [];
     let employeeGross = 0;
     let directorGross = 0;
+    // Each line's payroll side is its gross pay and employer's pension; the
+    // employees' line also gives up the statutory pay recovered.
     for (const entries of Object.values(scenario.payroll)) {
       entries.forEach((entry, index) => {
-        if (employees[index]?.isDirector) directorGross += entry.grossPay || 0;
-        else employeeGross += entry.grossPay || 0;
+        const payroll = (entry.grossPay || 0) + (entry.pensionEmployer || 0);
+        if (employees[index]?.isDirector) directorGross += payroll;
+        else employeeGross += payroll;
       });
+      employeeGross -= statutoryPayRecoveredOf(entries, scenario);
     }
     rows.push({
       code: "purchases w",

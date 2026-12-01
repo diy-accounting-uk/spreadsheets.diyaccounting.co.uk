@@ -470,19 +470,11 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     await expect.poll(() => reportValue(page, B45_NET_PROFIT)).toBe(profitBefore - delta);
     // changePayrollLine touches only this one line: the extra £300 of gross
     // (income tax and employee NI unchanged) raises net pay by the same
-    // £300, but the aggregate "W"-coded bank line that pays the month's
-    // payroll out never moves with it, so the whole-book audit total
-    // (Trial Balance EJ91) is left exactly £300 short of zero, and the
-    // published balance sheet is out by the same £300. The trial balance
-    // built from the lines posts the £300 to the net wages creditor, so the
-    // published creditors due within one year part from it by that much:
-    // the three checks a single-line payroll edit is expected to leave
-    // behind.
-    await allChecksPassExcept(page, [
-      "Trial Balance: audit accuracy (EJ91)",
-      "Published balance sheet: net assets (F33) = shareholders' funds (F39)",
-      "Statement ties: creditors due within one year = the trial balance of the accounts that feed it",
-    ]);
+    // £300, and the "W"-coded bank line that pays the month's payroll out
+    // does not move with it, so the net wages creditor (Trial Balance EJ29)
+    // carries the £300 in the workbook and in the trial balance built from
+    // the lines alike, and every check holds.
+    await allChecksPassExcept(page, []);
 
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(

@@ -5,8 +5,9 @@
 // the published statements with the filing's presentation rules, and the
 // statement ties hold each balance sheet line, the profit and the closing
 // reserve to the trial balance built from the lines: on every Company
-// example, on a book whose directors' loan account is overdrawn, and with
-// each check flipping alone when the one input it reads is corrupted.
+// example (one with an accrual and a prepayment among them), on a book
+// whose directors' loan account is overdrawn, and with each check flipping
+// alone when the one input it reads is corrupted.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -21,7 +22,13 @@ import * as engine from "../lib/diya-gl-engine.js";
 import { checkCompliance } from "../products/ltd.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const COMPANY_EXAMPLES = ["precision-code-ltd", "precision-code-ltd/full", "brickwork-pro/ltd-vat", "brickwork-pro/ltd-nonvat"];
+const COMPANY_EXAMPLES = [
+  "precision-code-ltd",
+  "precision-code-ltd/full",
+  "brickwork-pro/ltd-vat",
+  "brickwork-pro/ltd-nonvat",
+  "brickwork-pro-accruals/ltd",
+];
 const TIES = "Statement ties: ";
 
 function calculated(book, lines) {
@@ -122,7 +129,7 @@ describe("the statement ties", () => {
   for (const name of COMPANY_EXAMPLES) {
     it(`hold every balance sheet line, the profit and the closing reserve of ${name}`, () => {
       const checks = ties(example(name));
-      expect(checks).toHaveLength(8);
+      expect(checks).toHaveLength(10);
       expect(failing(checks)).toEqual([]);
     });
   }
@@ -163,14 +170,13 @@ describe("the statement ties", () => {
     ]);
   });
 
-  it("part the creditors from the trial balance when a payroll line's net pay moves and its bank payment does not", () => {
+  it("hold when a payroll line's net pay moves and its bank payment does not: both carry the difference as net wages due", () => {
     const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd/full"));
     const gross = lines.find((line) => line.entryNumber === "TXN-0074")["diya-gl:grossPay"];
     const edited = changePayrollLine(book, lines, { entryNumber: "TXN-0074", grossPay: gross + 300 });
-    const checks = ties({ book, lines: edited, ...calculated(book, edited) });
-    const creditors = checks.find((check) => check.name.includes("creditors due within one year"));
-    expect(failing(checks)).toEqual(["creditors due within one year"]);
-    expect(creditors.expected - creditors.actual).toBeCloseTo(300, 2);
+    const run = { book, lines: edited, ...calculated(book, edited) };
+    expect(run.results.TrialBalance.EJ29).toBeCloseTo(-300, 2);
+    expect(failing(ties(run))).toEqual([]);
   });
 
   describe("each flip alone when the one input it reads is corrupted", () => {
@@ -179,9 +185,11 @@ describe("the statement ties", () => {
 
     it("fixed assets", () => expect(corrupted("PubBalSht", "F6")).toEqual(["fixed assets"]));
     it("current assets", () => expect(corrupted("PubBalSht", "E13")).toEqual(["current assets"]));
+    it("prepayments and accrued income", () => expect(corrupted("PubBalSht", "E14")).toEqual(["prepayments and accrued income"]));
     it("creditors due within one year", () => expect(corrupted("PubBalSht", "E20")).toEqual(["creditors due within one year"]));
     it("creditors due after more than one year", () =>
       expect(corrupted("PubBalSht", "F31")).toEqual(["creditors due after more than one year"]));
+    it("accruals and deferred income", () => expect(corrupted("PubBalSht", "F32")).toEqual(["accruals and deferred income"]));
     it("the profit for the year", () => expect(corrupted("PubP&L", "F51")).toEqual(["profit for the year"]));
     it("the closing reserve", () => expect(corrupted("PubBalSht", "F39")).toEqual(["closing profit and loss reserve"]));
     it("share capital, which the reserve also reads", () =>
