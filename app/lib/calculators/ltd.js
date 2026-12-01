@@ -132,7 +132,8 @@ const PURCHASE_COLUMN_ROWS = {
 // The trial balance row of each balance sheet account an in-year journal can
 // post to: the row that already takes the account, and rows 21 and 27 for
 // prepayments and accrued income (1350) and accruals and deferred income
-// (2350), which no workbook feeds.
+// (2350), which no workbook feeds. Pension contributions due (2170) shares
+// row 30 with deductions from wages due (2160).
 const BALANCE_SHEET_JOURNAL_ROWS = {
   1300: 20,
   1350: 21,
@@ -140,6 +141,7 @@ const BALANCE_SHEET_JOURNAL_ROWS = {
   2100: 28,
   2150: 29,
   2160: 30,
+  2170: 30,
   3200: 31,
   2410: 32,
   2200: 33,
@@ -773,8 +775,9 @@ function payrollByTab(entriesByTab, keep = () => true) {
         incomeTax: sums.incomeTax + (entry.incomeTax || 0),
         employeeNI: sums.employeeNI + (entry.employeeNI || 0),
         employerNI: sums.employerNI + (entry.employerNI || 0),
+        studentLoan: sums.studentLoan + (entry.studentLoan || 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, studentLoan: 0 },
     );
   }
   return buckets;
@@ -948,7 +951,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employerNI] = payroll[tab].employerNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employeeNI] = payroll[tab].employeeNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.incomeTax] = payroll[tab].incomeTax;
-    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = 0;
+    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = payroll[tab].studentLoan;
     // Row 1 also totals the month's gross pay, its statutory pay and its
     // other deductions, and row 2 is the directors' block below it.
     link(key, {
@@ -958,7 +961,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
       M2: directorPayroll[tab].grossPay,
       N2: directorPayroll[tab].incomeTax,
       O2: directorPayroll[tab].employeeNI,
-      P2: 0,
+      P2: directorPayroll[tab].studentLoan,
       Q2: 0,
       T2: directorPayroll[tab].employerNI,
     });
@@ -1320,8 +1323,9 @@ function buildWagesInterface(employeePayroll, directorPayroll, tabs) {
 // The PAYE remittance schedule, one row per tax month from row 4. B is the
 // month end and C the day the payment falls due, both counted off the payroll
 // year's first day. D is the National Insurance due, employer and employee, E
-// the income tax and I the whole amount payable; the statutory pay and student
-// loan columns the total also carries stay nil. A row takes the month tab
+// the income tax and I the whole amount payable, which adds the student loan
+// column (H, the tab's P1); the statutory pay columns it also carries stay
+// nil. A row takes the month tab
 // named for the calendar month its tax month ends in, so row 4 is April
 // whatever the package's year end.
 function buildPayslipsPayment(payroll, payrollYearOpens) {
@@ -1334,7 +1338,7 @@ function buildPayslipsPayment(payroll, payrollYearOpens) {
     const nationalInsurance = payroll[tab].employerNI + payroll[tab].employeeNI;
     sheet[`D${row}`] = nationalInsurance;
     sheet[`E${row}`] = payroll[tab].incomeTax;
-    sheet[`I${row}`] = nationalInsurance + payroll[tab].incomeTax;
+    sheet[`I${row}`] = nationalInsurance + payroll[tab].incomeTax + payroll[tab].studentLoan;
   });
   return sheet;
 }
@@ -1744,7 +1748,7 @@ function buildTrialBalance(input) {
   tb.D27 = -(openingBalance.accruals_deferred_income || 0);
   tb.D28 = -(openingBalance.trade_creditors || 0);
   tb.D29 = -(openingBalance.net_wages_due || 0);
-  tb.D30 = -(openingBalance.wage_deductions_due || 0);
+  tb.D30 = -((openingBalance.wage_deductions_due || 0) + (openingBalance.pension_contributions_due || 0));
   tb.D31 = -(openingBalance.dividends_due || 0);
   tb.D32 = -(openingBalance.cis_due || 0);
   tb.D33 = -(openingBalance.vat_due || 0);
@@ -1855,7 +1859,9 @@ function buildTrialBalance(input) {
     hp.longTermCreditor +
     journal(28);
   tb.EJ29 = tb.D29 + journal(29);
-  tb.EJ30 = tb.D30 + journal(30);
+  // WagesInterface F, which row 30 credits, reads the month tabs' student
+  // loan column.
+  tb.EJ30 = tb.D30 - sum(tabs.map((tab) => payroll[tab].studentLoan)) + journal(30);
   tb.EJ31 = tb.D31 + sum(payments("DV")) - dividendDeclared + journal(31);
   tb.EJ32 =
     tb.D32 +
@@ -2362,6 +2368,9 @@ function attributeLtdResults(attribution, context) {
   const payroll = payrollTab();
   const employeePayroll = payrollTab((index) => !isDirectorsLine(index));
   const directorPayroll = payrollTab(isDirectorsLine);
+  const studentLoanEntries = Object.fromEntries(
+    tabs.map((tab) => [tab, entriesOf((payrollEntries[tab] || []).filter((entry) => entry.studentLoan))]),
+  );
 
   const blocks = scheduleBlockEntries(scheduleRows, scheduleRowEntries);
 
@@ -2443,6 +2452,7 @@ function attributeLtdResults(attribution, context) {
       if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [entries[0]]);
     }
     for (const field of ["employerNI", "employeeNI", "incomeTax"]) a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS[field], payroll[tab]);
+    a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan, studentLoanEntries[tab]);
   });
   if (scenario.payroll) {
     const PRINT = `Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`;
@@ -2517,7 +2527,7 @@ function attributeLtdResults(attribution, context) {
     D27: openingField("accruals_deferred_income"),
     D28: openingField("trade_creditors"),
     D29: openingField("net_wages_due"),
-    D30: openingField("wage_deductions_due"),
+    D30: unionOf(openingField("wage_deductions_due"), openingField("pension_contributions_due")),
     D31: openingField("dividends_due"),
     D32: openingField("cis_due"),
     D33: openingField("vat_due"),
@@ -2598,7 +2608,7 @@ function attributeLtdResults(attribution, context) {
   tb.EJ27 = unionOf(D(27), journal(27));
   tb.EJ28 = unionOf(D(28), all(purchasesMonthly("F")), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), all(payments("CR")), journal(28));
   tb.EJ29 = unionOf(D(29), journal(29));
-  tb.EJ30 = unionOf(D(30), journal(30));
+  tb.EJ30 = unionOf(D(30), ...tabs.map((tab) => studentLoanEntries[tab]), journal(30));
   tb.EJ31 = unionOf(D(31), all(payments("DV")), journal(31));
   const bothSides = (code) => unionOf(all(receipts(code)), all(payments(code)));
   tb.EJ32 = unionOf(D(32), all(salesMonthly(SALES_CIS_COLUMN)), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), bothSides("RC"), journal(32));

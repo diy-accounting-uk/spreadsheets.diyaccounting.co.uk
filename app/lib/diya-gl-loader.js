@@ -33,6 +33,7 @@ import {
   deriveStraddlingEntries,
   signedAmount,
   writtenOffBadDebtsNet,
+  studentLoanOf,
 } from "./scenario-extractor.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
@@ -644,6 +645,7 @@ export function diyaGlToScenario(book, allLines, product) {
             employeeNI: line["diya-gl:employeeNI"] || 0,
             employerNI: line["diya-gl:employerNI"] || 0,
             netPay: line["diya-gl:netPay"] || 0,
+            ...studentLoanOf(line),
             employeeID: line["diya-gl:employeeID"] || "",
             taxCode: taxCodeByEmployee.get(line["diya-gl:employeeID"]) || taxCodeByEmployee.get(line.detailComment) || "",
             accountMainID: line.accountMainID,

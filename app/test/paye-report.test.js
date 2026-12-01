@@ -78,8 +78,6 @@ describe("a Company book with two months of payroll and the second month's PAYE 
       "date of birth",
       "address",
       "gender",
-      "student loan deduction",
-      "pension contributions",
       ...["tax code", "NI category letter", "pay frequency"].filter((field) =>
         book.employees.some(
           (employee) =>

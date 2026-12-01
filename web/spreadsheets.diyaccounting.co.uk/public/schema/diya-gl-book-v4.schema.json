@@ -3,7 +3,7 @@
   "$id": "https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-book-v4.schema.json",
   "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright (C) 2006-2026 DIY Accounting Limited. Field names adapted from the XBRL International Global Ledger Taxonomy Framework 2015; see http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk",
   "title": "DIY Accounting GL-aligned Book Configuration (v4)",
-  "description": "Schema for book.toml after parsing. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-taf modules). Validates the output of @iarna/toml or similar TOML parsers. Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 adds the tables a book needs to state opening balances, stock, debtors, creditors, the fixed asset register, hire purchase agreements, dividends, the register of members and registered charges. v3 adds each account's class, summary concept and Welsh label, the register of filings made from the book and the bank statement balances. v4 is the format diya-gl/4, whose lines may name the day an accrual or prepayment reverses.",
+  "description": "Schema for book.toml after parsing. Field names adapted from XBRL Global Ledger Taxonomy Framework 2015 (gl-cor, gl-bus, gl-taf modules). Validates the output of @iarna/toml or similar TOML parsers. Reference: http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html. v2 adds the tables a book needs to state opening balances, stock, debtors, creditors, the fixed asset register, hire purchase agreements, dividends, the register of members and registered charges. v3 adds each account's class, summary concept and Welsh label, the register of filings made from the book and the bank statement balances. v4 is the format diya-gl/4, whose lines may name the day an accrual or prepayment reverses and carry the pay-run fields; its employees register adds the fields a Full Payment Submission needs that are not identity, the book adds the register of Employer Payment Summaries, and the opening balances add pension contributions due.",
   "type": "object",
   "required": ["documentInfo", "entityInformation", "accounts"],
   "additionalProperties": false,
@@ -269,7 +269,148 @@
             "type": "boolean",
             "default": false,
             "description": "Whether this employee is also a company director"
+          },
+          "leavingDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of employment (ISO 8601). The FPS carries it with the final payment, or in the first FPS of the next tax year when the employee leaves on or after 6 April"
+          },
+          "studentLoanPlan": {
+            "type": "string",
+            "enum": ["1", "2", "4", "5"],
+            "description": "The student loan plan on HMRC's SL1 start notice; absent when no student loan is repaid"
+          },
+          "postgraduateLoan": {
+            "type": "boolean",
+            "description": "Whether a PGL1 postgraduate loan start notice was received"
+          },
+          "pension": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scheme", "basis"],
+            "description": "The workplace pension scheme the employee is a member of",
+            "properties": {
+              "scheme": { "type": "string", "minLength": 1, "description": "The scheme's name" },
+              "reference": { "type": "string", "description": "The employer's reference with the scheme" },
+              "basis": {
+                "type": "string",
+                "enum": ["net-pay", "relief-at-source"],
+                "description": "Whether the employee's contribution comes off before tax (net pay) or after (relief at source)"
+              },
+              "joined": { "type": "string", "format": "date", "description": "The day the employee joined the scheme" },
+              "left": { "type": "string", "format": "date", "description": "The day the employee left the scheme" }
+            }
+          },
+          "directorNIMethod": {
+            "type": "string",
+            "enum": ["AN", "AL"],
+            "description": "A director's National Insurance method: AN the annual earnings period, AL the alternative arrangement"
+          },
+          "directorAppointed": {
+            "type": "string",
+            "format": "date",
+            "description": "The day a director was appointed, from which a director's pro rata earnings period counts"
+          },
+          "hoursBand": {
+            "type": "string",
+            "enum": ["A", "B", "C", "D", "E"],
+            "description": "HMRC's band for the hours the employee normally works"
+          },
+          "irregularPayment": {
+            "type": "boolean",
+            "description": "The FPS irregular payment pattern indicator"
+          },
+          "starterDeclaration": {
+            "type": "string",
+            "enum": ["A", "B", "C"],
+            "description": "The starter checklist statement, for the employee's first FPS"
+          },
+          "taxYearToDate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["taxYear"],
+            "description": "The employee's figures for the tax year the book opens in, up to the day before the book's period starts",
+            "properties": {
+              "taxYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The tax year, such as 2027-28" },
+              "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
+              "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+              "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
+              "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
+              "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },
+              "postgraduateLoan": { "type": "number", "minimum": 0, "description": "Year to date: postgraduate loan repayments" },
+              "pensionNetPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: pension contributions under net pay arrangements"
+              },
+              "pensionNotNetPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: pension contributions not under net pay arrangements"
+              },
+              "payrolledBenefits": { "type": "number", "minimum": 0, "description": "Year to date: benefits taxed through payroll" },
+              "statutoryMaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory maternity pay" },
+              "statutoryPaternityPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory paternity pay" },
+              "statutorySharedParentalPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: statutory shared parental pay"
+              },
+              "statutoryAdoptionPay": { "type": "number", "minimum": 0, "description": "Year to date: statutory adoption pay" },
+              "statutoryParentalBereavementPay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Year to date: statutory parental bereavement pay"
+              },
+              "statutoryNeonatalCarePay": { "type": "number", "minimum": 0, "description": "Year to date: statutory neonatal care pay" }
+            }
           }
+        }
+      }
+    },
+    "employerPaymentSummaries": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 Each Employer Payment Summary sent to HMRC, in tax month order. Amounts are year to date, as HMRC's fields are; a posting takes the increase over the previous summary of the same tax year.",
+      "items": {
+        "type": "object",
+        "required": ["taxYear", "taxMonth"],
+        "additionalProperties": false,
+        "properties": {
+          "taxYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The tax year, such as 2026-27" },
+          "taxMonth": { "type": "integer", "minimum": 1, "maximum": 12, "description": "The tax month the summary is for" },
+          "statutoryPayRecovered": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The statutory pay reclaimed so far in the tax year, by kind",
+            "properties": {
+              "smp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory maternity pay" },
+              "spp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory paternity pay" },
+              "shpp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory shared parental pay" },
+              "sap": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory adoption pay" },
+              "spbp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory parental bereavement pay" },
+              "sncp": { "$ref": "#/$defs/statutoryPayReclaim", "description": "Reclaimed statutory neonatal care pay" }
+            }
+          },
+          "smallEmployersRelief": {
+            "type": "boolean",
+            "description": "Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 109%; otherwise 92%"
+          },
+          "employmentAllowance": {
+            "type": "boolean",
+            "description": "This summary claims the Employment Allowance for the tax year"
+          },
+          "employmentAllowanceUsedBroughtForward": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The allowance already set against employer NI in the tax year before the book opens; it sits on the book's first summary of a tax year"
+          },
+          "cisDeductionsSuffered": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The year-to-date CIS deductions suffered, for a company"
+          },
+          "noPaymentFrom": { "type": "string", "format": "date", "description": "The first day of a period in which no employee was paid" },
+          "noPaymentTo": { "type": "string", "format": "date", "description": "The last day of a period in which no employee was paid" }
         }
       }
     },
@@ -390,6 +531,9 @@
           "type": "number"
         },
         "wageDeductionsDue": {
+          "type": "number"
+        },
+        "pensionContributionsDue": {
           "type": "number"
         },
         "corporationTaxDue": {
@@ -1171,6 +1315,19 @@
     }
   },
   "$defs": {
+    "statutoryPayReclaim": {
+      "type": "object",
+      "description": "One kind of statutory pay reclaimed so far in the tax year",
+      "additionalProperties": false,
+      "properties": {
+        "reclaimed": { "type": "number", "minimum": 0, "description": "The amount reclaimed so far in the tax year" },
+        "compensation": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The National Insurance compensation under Small Employers' Relief so far in the tax year"
+        }
+      }
+    },
     "accountDefinition": {
       "type": "object",
       "description": "Definition of a single account in the chart of accounts. Maps to gl-cor:account tuple.",

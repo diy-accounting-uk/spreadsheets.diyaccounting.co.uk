@@ -259,6 +259,7 @@ export const OPENING_BALANCE_LINES = {
   2100: { key: "trade_creditors", normalSide: "C" },
   2150: { key: "net_wages_due", normalSide: "C" },
   2160: { key: "wage_deductions_due", normalSide: "C" },
+  2170: { key: "pension_contributions_due", normalSide: "C" },
   2200: { key: "vat_due", normalSide: "C" },
   2300: { key: "corporation_tax", normalSide: "C" },
   2350: { key: "accruals_deferred_income", normalSide: "C" },
@@ -333,6 +334,7 @@ const OPENING_BALANCE_V2_SCALARS = {
   long_term_creditors: "longTermCreditors",
   net_wages_due: "netWagesDue",
   wage_deductions_due: "wageDeductionsDue",
+  pension_contributions_due: "pensionContributionsDue",
   vat_due: "vatDue",
   corporation_tax: "corporationTaxDue",
   paye_due: "payeDue",
@@ -800,6 +802,19 @@ export function fixedAssetAdditions(lines, purchaseCodeMap, capitalCode) {
  * @param {Array} [options.employees] - the book's employees table, for the taxCode lookup
  * @returns {Object} { apr: [...], may: [...], ... }, {} when none present
  */
+/**
+ * A payroll line's loan repayments as the Payslips student loan column takes
+ * them: the student and postgraduate loans together, the template having one
+ * column for both. A line with neither gives no field, so a payslip entry
+ * written before the book carried loans reads the same.
+ * @param {Object} line - a payroll line
+ * @returns {{studentLoan?: number}}
+ */
+export function studentLoanOf(line) {
+  const loans = (line["diya-gl:studentLoan"] || 0) + (line["diya-gl:postgraduateLoan"] || 0);
+  return loans ? { studentLoan: loans } : {};
+}
+
 export function buildPayroll(lines, { carriesSourceFields = false, employees = [] } = {}) {
   const taxCodeByEmployee = new Map();
   for (const employee of employees) {
@@ -827,6 +842,7 @@ export function buildPayroll(lines, { carriesSourceFields = false, employees = [
           employeeNI: line["diya-gl:employeeNI"],
           employerNI: line["diya-gl:employerNI"],
           netPay: line["diya-gl:netPay"],
+          ...studentLoanOf(line),
           reference: line.documentReference,
         };
         if (carriesSourceFields) {
@@ -1212,6 +1228,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
         parts.push(`employeeNI = ${e.employeeNI}`);
         parts.push(`employerNI = ${e.employerNI}`);
         parts.push(`netPay = ${e.netPay}`);
+        if (e.studentLoan) parts.push(`studentLoan = ${e.studentLoan}`);
         if (e.reference) parts.push(`reference = "${escapeTomlString(e.reference)}"`);
         if (e.accountMainID) parts.push(`accountMainID = "${escapeTomlString(e.accountMainID)}"`);
         if (e.taxCode) parts.push(`taxCode = "${escapeTomlString(e.taxCode)}"`);
