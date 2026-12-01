@@ -268,6 +268,7 @@ const CHECK_DESCRIPTIONS = {
   "book-journal-account-takes-journals":
     "Every in-year journal line posts to an account that takes journals, not one a register gives its figure.",
   "book-journal-reverse-date": "Every journal entry marked to reverse names one reversal date, after the entry's own date.",
+  "book-journal-reversal-written": "Every journal entry marked to reverse on a day inside the book's period has its reversal.",
   "book-posting-status-counted": "Every entry is posted; a proposed or cancelled entry is left out of every total.",
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",
