@@ -714,6 +714,7 @@ export function diyaGlToScenario(book, allLines, product) {
         const opening = { category, description: asset.description, cost: asset.cost, acc_dep: asset.accumulatedDepreciation };
         if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
         if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
+        if (asset.impairment !== undefined) opening.impairment = asset.impairment;
         if (asset.capitalAllowancePool === "special") opening.pool = "special";
         if (asset.car) opening.car = true;
         // A single asset pool is a fact the book states, never one the loader

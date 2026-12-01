@@ -24,6 +24,7 @@ import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { periodFromYearEnd } from "./diya-gl-new-book.js";
 import { accountClasses } from "./account-classes.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
+import { trialBalance } from "./book-queries.js";
 
 const OPENING_DOCUMENT_REFERENCE = "OB-001";
 const OPENING_BANK_REFERENCE = "BNK-BC-001";
@@ -109,7 +110,8 @@ function assetBoughtBy(entryNumber, book, linesByEntry, scheduleCategory) {
 }
 
 function carriedAsset(asset, { cost, accumulatedDepreciation, taxWrittenDownValue }) {
-  const { disposedDate, disposalProceeds, ...kept } = asset;
+  // The year's impairment is in the accumulated depreciation carried.
+  const { disposedDate, disposalProceeds, impairment, ...kept } = asset;
   const carried = { ...kept, cost: roundPence(cost) };
   if (accumulatedDepreciation !== undefined) carried.accumulatedDepreciation = roundPence(accumulatedDepreciation);
   else delete carried.accumulatedDepreciation;
@@ -253,6 +255,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "1220": "Cash account",
   "1230": "Credit card account",
   "1300": "Trade debtors",
+  "1310": "Doubtful debts provision",
   "1400": "Long term debtors",
   "1500": "Called up share capital not paid",
   "2100": "Trade creditors",
@@ -318,7 +321,14 @@ function bankEntries(bankBalances) {
 // The Company's opening journal: every balance sheet account the trial
 // balance closes with, the fixed assets per class from the register, and the
 // retained profit as the figure that balances it.
-function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpening }) {
+// An account's closing balance from the book's postings alone, debit less
+// credit: for an account that shares its trial balance row with another.
+function postedClosing(book, lines, account) {
+  const row = trialBalance(book, lines).accounts.find((entry) => entry.account === account);
+  return row ? row.debit - row.credit : 0;
+}
+
+function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening }) {
   const tb = results.TrialBalance || {};
   const pub = results.PubBalSht || {};
   const balances = {};
@@ -326,7 +336,12 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
     if (Math.abs(value) >= PENNY) balances[key] = roundPence(value);
   };
   set("stock", pub.E10 || 0);
-  set("trade_debtors", tb.EJ20 || 0);
+  // Row 20 carries trade debtors net of the doubtful debts provision (1310),
+  // so the provision comes from its own account's balance and the debtors
+  // are the row plus it.
+  const doubtfulDebts = -postedClosing(book, lines, "1310");
+  set("trade_debtors", (tb.EJ20 || 0) + doubtfulDebts);
+  set("doubtful_debts_provision", doubtfulDebts);
   const bankBalances = ltdBankClosings(tb, lines, periodStart);
   for (const [account, balance] of Object.entries(bankBalances)) set(OPENING_BALANCE_LINES[account].key, balance);
   set("long_term_debtors", longTermDebtorsClosing(lines, periodStart, priorOpening));
@@ -538,7 +553,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   let rolledLines = [];
   if (product === "ltd") {
     const priorOpening = buildOpeningBalance(lines.filter(isOpeningBalanceLine));
-    const { entries, bankBalances } = ltdOpeningEntries({ results, lines, fixedAssets, periodStart: priorStart, priorOpening });
+    const { entries, bankBalances } = ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart: priorStart, priorOpening });
     rolledLines = linesFrom(entries, period.start);
     rolled.accounts = ensureAccounts(rolled.accounts, [...new Set(entries.map((entry) => entry.account))], product);
     rolled.openingBalances = toV2OpeningBalances(buildOpeningBalance(rolledLines));

@@ -135,6 +135,7 @@ const PURCHASE_COLUMN_ROWS = {
 // (2350), which no workbook feeds.
 const BALANCE_SHEET_JOURNAL_ROWS = {
   1300: 20,
+  1310: 20,
   1350: 21,
   2350: 27,
   2100: 28,
@@ -627,6 +628,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
       cost: asset.cost,
       depreciationBroughtForward: asset.acc_dep || 0,
       taxWrittenDownValue: asset.tax_wdv || 0,
+      impairment: asset.impairment || 0,
     });
   }
 
@@ -676,9 +678,13 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
   for (const row of rows) {
     // An asset that states its own rate depreciates at it; any other takes its class's rate.
     const ratePercent = row.depreciationRate ?? depreciationRates[row.assetClass];
+    // An impairment (column AB) comes off the carrying amount first, and the
+    // year's depreciation is capped at what is left (I = MIN(E*H, G-AB));
+    // accumulated depreciation takes both (J = F+I+AB).
+    const impairment = row.impairment || 0;
     const netBookValue = row.cost - row.depreciationBroughtForward;
-    row.depreciationCharge = row.cost > 0 ? Math.min(row.cost * ratePercent, netBookValue) : 0;
-    row.depreciationCarriedForward = row.cost > 0 ? row.depreciationBroughtForward + row.depreciationCharge : 0;
+    row.depreciationCharge = row.cost > 0 ? Math.min(row.cost * ratePercent, netBookValue - impairment) : 0;
+    row.depreciationCarriedForward = row.cost > 0 ? row.depreciationBroughtForward + row.depreciationCharge + impairment : 0;
     row.disposed = (row.disposalProceeds || 0) > 0;
     row.netBookValueCarriedForward = row.cost > 0 && !row.disposed ? row.cost - row.depreciationCarriedForward : 0;
     row.disposalCost = row.disposed ? row.cost : 0;
@@ -740,6 +746,7 @@ function scheduleTotals(rows) {
     X: sum(rows.map((row) => row.disposalDepreciation)),
     Y: sum(rows.map((row) => row.balancingAllowance)),
     Z: sum(rows.map((row) => row.balancingCharge)),
+    AB: sum(rows.map((row) => row.impairment || 0)),
   };
 }
 
@@ -1277,6 +1284,8 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
       sheet[`${column}${layout.existingTotalRow}`] = block.existing[column];
       sheet[`${column}${layout.newTotalRow}`] = block.newAssets[column];
     }
+    // The impairment column runs on the assets brought forward only.
+    sheet[`AB${layout.existingTotalRow}`] = block.existing.AB;
     sheet[layout.rateCell] = depreciationRates[className];
 
     const openingCost = openingBalance.fixed_asset_cost?.[layout.openingKey] || 0;
@@ -1290,7 +1299,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
   }
   sheet.E57 = blocks.allExisting.E;
   sheet.E110 = blocks.allNew.E;
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z"]) {
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB"]) {
     sheet[`${column}1`] = blocks.whole[column];
   }
   // Net book value brought forward is stated for an asset already owned and
@@ -1772,7 +1781,9 @@ function buildTrialBalance(input) {
   tb.D14 = -(openingDepreciation.computer_technology || 0);
   tb.D15 = -(openingDepreciation.motor_vehicles || 0);
   tb.D19 = openingBalance.stock || 0;
-  tb.D20 = openingBalance.trade_debtors || 0;
+  // Trade debtors open net of the doubtful debts provision (1310), which
+  // shares row 20 (D20 = OpenAccounts E16 - E40).
+  tb.D20 = (openingBalance.trade_debtors || 0) - (openingBalance.doubtful_debts_provision || 0);
   tb.D21 = openingBalance.prepayments_accrued_income || 0;
   tb.D22 = openingBalance.current_account || 0;
   tb.D23 = openingBalance.savings_account || 0;
@@ -1846,7 +1857,7 @@ function buildTrialBalance(input) {
   // Depreciation and the loss on disposal reach the books a twelfth a month.
   const lossOnDisposal = blocks.whole.W - blocks.whole.X - blocks.whole.V;
   monthly[86] = zeroMonths().map(() => lossOnDisposal / 12);
-  monthly[87] = zeroMonths().map(() => blocks.whole.I / 12);
+  monthly[87] = zeroMonths().map(() => (blocks.whole.I + blocks.whole.AB) / 12);
   monthly[88] = negated(receipts("X"));
   monthly[89] = payments("X");
   monthly[TRIAL_BALANCE_ENTERTAINMENT_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS.e);
@@ -1872,7 +1883,8 @@ function buildTrialBalance(input) {
   }
   for (const [className, row] of Object.entries(SCHEDULE_DEPRECIATION_ROWS)) {
     const block = blocks[className];
-    tb[`EJ${row}`] = (tb[`D${row}`] || 0) - (block.existing.I + block.newAssets.I) + (block.existing.X + block.newAssets.X);
+    tb[`EJ${row}`] =
+      (tb[`D${row}`] || 0) - (block.existing.I + block.newAssets.I + block.existing.AB) + (block.existing.X + block.newAssets.X);
   }
   tb.EJ16 = sum(purchasesMonthly("AI")) - blocks.allNew.E;
   tb.EJ17 = -sum(salesMonthly("U")) - lossOnDisposal + (blocks.whole.W - blocks.whole.X);
@@ -2101,7 +2113,7 @@ function buildPublishedNotes(blocks, tb, corporationTax, admin, depreciationRate
     sheet[`${column}10`] = Math.max(existing.W + newAssets.W, 0);
     sheet[`${column}11`] = sheet[`${column}8`] + sheet[`${column}9`] - sheet[`${column}10`];
     sheet[`${column}14`] = Math.max(existing.F, 0);
-    sheet[`${column}15`] = Math.max(existing.I + newAssets.I, 0);
+    sheet[`${column}15`] = Math.max(existing.I + newAssets.I + existing.AB, 0);
     sheet[`${column}16`] = Math.max(existing.X + newAssets.X, 0);
     sheet[`${column}17`] = sheet[`${column}14`] - sheet[`${column}16`] + sheet[`${column}15`];
     sheet[`${column}20`] = sheet[`${column}11`] - sheet[`${column}17`];
@@ -2362,7 +2374,7 @@ function straddlingTotals(scenario, row, rate) {
 // also follow the sale that disposed of it.
 const SCHEDULE_ASSET_ONLY_COLUMNS = new Set(["E", "F", "G", "I", "J", "O"]);
 const SCHEDULE_DISPOSAL_ONLY_COLUMNS = new Set(["V"]);
-const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z"];
+const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB"];
 
 function rowColumnEntries(rowEntries, row, column) {
   const entries = rowEntries.get(row);
@@ -2463,6 +2475,7 @@ function attributeLtdResults(attribution, context) {
       a.set(SCHEDULE, `${column}${layout.existingTotalRow}`, block.existing[column]);
       a.set(SCHEDULE, `${column}${layout.newTotalRow}`, block.newAssets[column]);
     }
+    a.set(SCHEDULE, `AB${layout.existingTotalRow}`, block.existing.AB);
     a.set(
       SCHEDULE,
       `B${layout.existingTotalRow}`,
@@ -2474,7 +2487,8 @@ function attributeLtdResults(attribution, context) {
   }
   a.set(SCHEDULE, "E57", blocks.allExisting.E);
   a.set(SCHEDULE, "E110", blocks.allNew.E);
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "V", "W", "X", "Y", "Z"]) a.set(SCHEDULE, `${column}1`, blocks.whole[column]);
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB"])
+    a.set(SCHEDULE, `${column}1`, blocks.whole[column]);
   a.set(SCHEDULE, "G1", blocks.allExisting.G);
   const firstMotorRow = SCHEDULE_CLASSES.motor.existingRows[0];
   const motorRow = scheduleRows.find((row) => row.row === firstMotorRow && !row.acquiredInYear);
@@ -2582,7 +2596,7 @@ function attributeLtdResults(attribution, context) {
     D14: openingDepreciation("computer_technology"),
     D15: openingDepreciation("motor_vehicles"),
     D19: openingField("stock"),
-    D20: openingField("trade_debtors"),
+    D20: unionOf(openingField("trade_debtors"), openingField("doubtful_debts_provision")),
     D21: openingField("prepayments_accrued_income"),
     D22: openingField("current_account"),
     D23: openingField("savings_account"),
@@ -2634,7 +2648,7 @@ function attributeLtdResults(attribution, context) {
   tbMonthly[85] = purchasesMonthly("AH");
   const lossOnDisposal = unionOf(blocks.whole.W, blocks.whole.X, blocks.whole.V);
   tbMonthly[86] = tabs.map(() => lossOnDisposal);
-  tbMonthly[87] = tabs.map(() => blocks.whole.I);
+  tbMonthly[87] = tabs.map(() => unionOf(blocks.whole.I, blocks.whole.AB));
   tbMonthly[88] = receipts("X");
   tbMonthly[89] = payments("X");
   tbMonthly[TRIAL_BALANCE_ENTERTAINMENT_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS.e);
@@ -2653,7 +2667,7 @@ function attributeLtdResults(attribution, context) {
   }
   for (const [className, row] of Object.entries(SCHEDULE_DEPRECIATION_ROWS)) {
     const block = blocks[className];
-    tb[`EJ${row}`] = unionOf(D(row), block.existing.I, block.newAssets.I, block.existing.X, block.newAssets.X);
+    tb[`EJ${row}`] = unionOf(D(row), block.existing.I, block.newAssets.I, block.existing.AB, block.existing.X, block.newAssets.X);
   }
   tb.EJ16 = unionOf(all(purchasesMonthly("AI")), blocks.allNew.E);
   tb.EJ17 = unionOf(all(salesMonthly("U")), lossOnDisposal);
@@ -2846,7 +2860,7 @@ function attributeLtdResults(attribution, context) {
     a.set(NOTES, `${column}10`, existing.W, newAssets.W);
     a.set(NOTES, `${column}11`, a.cells(NOTES, `${column}8`, `${column}9`, `${column}10`));
     a.set(NOTES, `${column}14`, existing.F);
-    a.set(NOTES, `${column}15`, existing.I, newAssets.I);
+    a.set(NOTES, `${column}15`, existing.I, newAssets.I, existing.AB);
     a.set(NOTES, `${column}16`, existing.X, newAssets.X);
     a.set(NOTES, `${column}17`, a.cells(NOTES, `${column}14`, `${column}16`, `${column}15`));
     a.set(NOTES, `${column}20`, a.cells(NOTES, `${column}11`, `${column}17`));

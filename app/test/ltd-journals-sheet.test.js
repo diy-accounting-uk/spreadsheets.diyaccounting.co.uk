@@ -66,6 +66,7 @@ const formulaAt = (xml, ref) => {
 function journalAccounts() {
   const candidates = [
     "1300",
+    "1310",
     "1350",
     "1400",
     "2100",

@@ -1145,6 +1145,7 @@ const OA_JOURNAL_MAP = [
   { cell: "Q13", accountMainID: "0040", dc: "C", comment: "Motor vehicle accumulated depreciation" },
   { cell: "E15", accountMainID: "1100", dc: "D", comment: "Opening stock" },
   { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
+  { cell: "E40", accountMainID: "1310", dc: "C", comment: "Doubtful debts provision" },
   { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
   { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
   { cell: "E39", accountMainID: "1500", dc: "D", comment: "Called up share capital not paid" },
@@ -1207,6 +1208,9 @@ const SCHEDULE_DISPOSAL_COLUMNS = { disposedDate: "U", disposalProceeds: "V" };
 // Column AB, "S" on a row whose tax written-down value sits in the special
 // rate pool (the Self Employed Schedule's AC column, SA103F box 51).
 const SCHEDULE_SPECIAL_RATE_POOL_MARKER = { column: "AB", value: "S" };
+// The Company Schedule's own column AB: the impairment loss in the year on an
+// asset brought forward.
+const LTD_SCHEDULE_IMPAIRMENT_COLUMN = "AB";
 // The single asset pool marker beside it, and the private use share the car
 // rows carry in column M. The Company Schedule has neither column, so its
 // register never sets either field.
@@ -1335,6 +1339,11 @@ async function fixedAssetRegisterFrom(set, product) {
       assign(asset, "depreciationRate", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.depreciationRate}${row}`, sharedStrings));
       assign(asset, "disposedDate", dateAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposedDate}${row}`, sharedStrings));
       assign(asset, "disposalProceeds", numberAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposalProceeds}${row}`, sharedStrings));
+      // The Company Schedule's column AB is the impairment in the year.
+      if (product === "ltd") {
+        const impairment = numberAt(xml, `${LTD_SCHEDULE_IMPAIRMENT_COLUMN}${row}`, sharedStrings);
+        if (impairment > 0) asset.impairment = impairment;
+      }
       const disposed = asset.disposedDate !== undefined || asset.disposalProceeds !== undefined;
       assets.push({ asset, disposed });
     }
@@ -1928,6 +1937,7 @@ const OPENING_BANK_CELLS = { 1200: "G18", 1210: "H18", 1230: "I18", 1220: "J18" 
 const OPENING_SCALAR_CELLS = {
   stock: "E15",
   tradeDebtors: "E16",
+  doubtfulDebtsProvision: "E40",
   tradeCreditors: "E20",
   netWagesDue: "E21",
   wageDeductionsDue: "E22",

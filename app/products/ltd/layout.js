@@ -174,6 +174,7 @@ export const OPENING_BALANCE_CELLS = {
   capital_reserves: "E35",
   prepayments_accrued_income: "E17",
   accruals_deferred_income: "E27",
+  doubtful_debts_provision: "E40",
   provisions_for_liabilities: "E36",
   deferred_tax: "E38",
   share_capital_not_paid: "E39",
@@ -230,6 +231,10 @@ export const SCHEDULE_EXISTING_WRITING_DOWN_PERCENT = (taxData, yearEnd) => main
 // for the rest; the note's per-class rows and its total both stay anchored to
 // what was posted to Purchases.xlsx.
 export const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71, 72, 73, 74];
+
+// The impairment loss in the year on an asset brought forward (Schedule
+// column AB, past the sheet's own columns to AA).
+export const SCHEDULE_IMPAIRMENT_COLUMN = "AB";
 
 // The Motor Vehicles - Cars rows, which claim writing down allowance at the
 // main rate and never the annual investment allowance: cars owned before the

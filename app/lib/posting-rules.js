@@ -368,9 +368,13 @@ export function yearEndPostings(book, lines, taxData) {
     [FIXED_ASSET_PURCHASES, -blocks.allNew.E],
   ]);
   // M87 and EH11:EH15 (the year's charge on Schedule column I).
-  entry("fixedAssets", "Depreciation for the year", [
-    ["depreciation", blocks.whole.I],
-    ...classes.map(([className, account]) => [`${account}-depreciation`, -(blocks[className].existing.I + blocks[className].newAssets.I)]),
+  // The year's impairment (Schedule AB) posts with the depreciation.
+  entry("fixedAssets", "Depreciation and impairment for the year", [
+    ["depreciation", blocks.whole.I + blocks.whole.AB],
+    ...classes.map(([className, account]) => [
+      `${account}-depreciation`,
+      -(blocks[className].existing.I + blocks[className].newAssets.I + blocks[className].existing.AB),
+    ]),
   ]);
   // EH6:EH17 and M86: a disposal takes out its cost (W) and its accumulated
   // depreciation (X) and sets the proceeds (V) against the sale account;

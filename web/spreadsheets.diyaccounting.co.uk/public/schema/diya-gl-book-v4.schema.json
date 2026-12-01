@@ -369,6 +369,10 @@
         "tradeCreditors": {
           "type": "number"
         },
+        "doubtfulDebtsProvision": {
+          "type": "number",
+          "minimum": 0
+        },
         "longTermDebtors": {
           "type": "number"
         },
@@ -551,6 +555,11 @@
           "disposedDate": {
             "type": "string",
             "format": "date"
+          },
+          "impairment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 The impairment loss recognised in the year on an asset brought forward (FRS 105 22.5, FRS 102 27.6). The year's depreciation is capped at the carrying amount left after it, and accumulated depreciation takes both."
           },
           "disposalProceeds": {
             "type": "number",

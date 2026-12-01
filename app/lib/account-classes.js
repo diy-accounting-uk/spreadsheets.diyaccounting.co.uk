@@ -132,6 +132,12 @@ const COMPANY_PLACEMENTS = {
   "0040-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
   "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
   "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
+  "1310": {
+    chartTable: "assets",
+    frs102: DEBTORS,
+    frs105: "currentAssets",
+    note: "The doubtful debts provision nets against trade debtors on TrialBalance row 20 (PubBalSht E11)",
+  },
   "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
   "1400": { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
   "1500": { chartTable: "assets", frs102: FRS_105_LINES.calledUpShareCapitalNotPaid, frs105: "calledUpShareCapitalNotPaid" },

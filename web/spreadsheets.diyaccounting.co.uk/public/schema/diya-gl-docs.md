@@ -1175,6 +1175,18 @@ nothing is recognised (24.7). A book states the opening provision in `openingBal
 a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
 nil, which the accounts leave out.
 
+An asset brought forward states the impairment loss recognised in the year as
+`fixedAssets[].impairment` (FRS 105 22.5, FRS 102 27.6). The Schedule takes it in column AB: it
+comes off the carrying amount first, the year's depreciation is capped at what is left
+(I = MIN(E×H, G−AB)), and accumulated depreciation takes both (J = F+I+AB); the trial balance's
+depreciation charge (row 87) and the class's accumulated depreciation (rows 11 to 15) carry it, and
+the published fixed asset note's charge for the year includes it. The roll forward carries it in
+the accumulated depreciation. A doubtful debts provision is a journal from bad and doubtful debts
+(4005) to 1310, which nets against trade debtors on trial balance row 20; a book states its
+opening as `openingBalances.doubtfulDebtsProvision`. The warnings
+`book-ltd-impairment-within-carrying-amount` and `book-ltd-doubtful-debts-within-debtors` name an
+impairment beyond the carrying amount and a provision beyond the debtors.
+
 A Company book's closing stock stands at the lower of cost and estimated selling price less costs
 to complete and sell (Schedule 1 paragraphs 23 and 24, FRS 105 10.3, FRS 102 13.4). The book states
 the price as `stock.closingSellingPrice`; when it is below the closing value, the Stock sheet writes

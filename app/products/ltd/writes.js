@@ -57,6 +57,7 @@ import {
   VAT_RATE_CELL,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
   STOCK_SELLING_PRICE_CELL,
+  SCHEDULE_IMPAIRMENT_COLUMN,
 } from "./layout.js";
 
 export function getMonthTabNames(yearEndMonth) {
@@ -580,6 +581,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // so an asset sold in the year without one leaves the whole capital
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
+      if (asset.impairment) fa[`${SCHEDULE_IMPAIRMENT_COLUMN}${row}`] = asset.impairment;
       existingAssetRowsUsed.push(row);
     }
   }

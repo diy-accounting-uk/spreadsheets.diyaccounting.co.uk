@@ -619,6 +619,79 @@ function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
   };
 }
 
+// An impairment can take an asset's carrying amount down to nil and no
+// further (FRS 105 22.5, FRS 102 27.6): one larger than the cost less the
+// depreciation brought forward leaves a negative net book value.
+function impairmentWithinCarryingAmountWarning(ctx) {
+  const assets = (ctx.book && ctx.book.fixedAssets) || [];
+  const offenders = assets
+    .filter(function (asset) {
+      const carrying = (asset.cost || 0) - (asset.accumulatedDepreciation || 0);
+      return (asset.impairment || 0) - carrying >= PENNY;
+    })
+    .map(function (asset) {
+      return {
+        assetID: asset.assetID,
+        description: asset.description,
+        impairment: asset.impairment,
+        carryingAmount: Math.round(((asset.cost || 0) - (asset.accumulatedDepreciation || 0)) * 100) / 100,
+      };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-impairment-within-carrying-amount",
+    tier: "warning",
+    label: "No impairment exceeds the asset's carrying amount before it",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              o.assetID +
+              " is impaired by " +
+              formatMoney(o.impairment) +
+              " against a carrying amount of " +
+              formatMoney(o.carryingAmount) +
+              "."
+            );
+          })
+          .join(" ") + " The schedule's net book value goes below nil."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// The doubtful debts provision (1310) nets against trade debtors on row 20;
+// a provision larger than the debtors it is made against leaves trade
+// debtors below nil on the balance sheet.
+function doubtfulDebtsWithinDebtorsWarning(ctx, taxData, results) {
+  const provisionLines = ctx.lines.filter(function (line) {
+    return String(line.accountMainID) === "1310" && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
+  });
+  const provision = -provisionLines.reduce(function (total, line) {
+    return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
+  }, 0);
+  const netDebtors =
+    results && results.TrialBalance && typeof results.TrialBalance.EJ20 === "number" ? results.TrialBalance.EJ20 : undefined;
+  const warn = provision >= PENNY && netDebtors !== undefined && netDebtors <= -PENNY;
+  return {
+    id: "book-ltd-doubtful-debts-within-debtors",
+    tier: "warning",
+    label: "The doubtful debts provision is within trade debtors",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(provision * 100) / 100,
+    consequence: warn
+      ? "The doubtful debts provision of " +
+        formatMoney(provision) +
+        " exceeds the trade debtors it is made against, leaving trade debtors at " +
+        formatMoney(netDebtors) +
+        "."
+      : null,
+    offenders: warn ? provisionLines.slice().sort(byEntryNumber).map(offenderOf) : [],
+  };
+}
+
 function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   const trialBalance = results && results.TrialBalance;
   if (!trialBalance || typeof trialBalance.EJ39 !== "number") {
@@ -738,6 +811,8 @@ export const LTD_WARNINGS = [
   holidayAccrualReversesWarning,
   deferredTaxFrs105Warning,
   deferredTaxAssetUnrecognisedWarning,
+  impairmentWithinCarryingAmountWarning,
+  doubtfulDebtsWithinDebtorsWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,

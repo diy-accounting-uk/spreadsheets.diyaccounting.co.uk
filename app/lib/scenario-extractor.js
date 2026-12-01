@@ -250,6 +250,7 @@ export const OPENING_FIXED_ASSET_CLASSES = {
 export const OPENING_BALANCE_LINES = {
   1100: { key: "stock", normalSide: "D" },
   1300: { key: "trade_debtors", normalSide: "D" },
+  1310: { key: "doubtful_debts_provision", normalSide: "C" },
   1350: { key: "prepayments_accrued_income", normalSide: "D" },
   1200: { key: "current_account", normalSide: "D" },
   1210: { key: "savings_account", normalSide: "D" },
@@ -331,6 +332,7 @@ export function buildOpeningBalance(lines) {
 const OPENING_BALANCE_V2_SCALARS = {
   stock: "stock",
   trade_debtors: "tradeDebtors",
+  doubtful_debts_provision: "doubtfulDebtsProvision",
   trade_creditors: "tradeCreditors",
   long_term_debtors: "longTermDebtors",
   long_term_creditors: "longTermCreditors",
