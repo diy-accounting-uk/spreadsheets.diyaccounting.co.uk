@@ -702,6 +702,73 @@ function payePaidAsDueWarning(ctx) {
   };
 }
 
+// What a Full Payment Submission reports of each employee's identity, by the
+// employees register field that holds it.
+const RTI_IDENTITY_FIELDS = [
+  ["National Insurance number", "nationalInsuranceNumber"],
+  ["date of birth", "dateOfBirth"],
+  ["address", "address"],
+  ["gender", "gender"],
+];
+
+// An employee paid through RTI is one a posted payroll line names (by
+// employeeID, or by name) that carries the tax month or tax week a Full
+// Payment Submission reports the payment in. A payslip kept without its tax
+// period is a record of pay, not a payment reported in real time, so the
+// check leaves it alone. A Company and a Self Employed book are read alike.
+function isReportedThroughRti(line) {
+  return line["diya-gl:taxMonth"] !== undefined || line["diya-gl:taxWeek"] !== undefined;
+}
+
+function employeeIdentityForRtiWarning(ctx) {
+  const employees = (ctx.book && ctx.book.employees) || [];
+  const paid = new Map();
+  for (const line of ctx.lines) {
+    if (line.sourceJournalID !== "payroll" || !isPosted(line) || !isReportedThroughRti(line)) continue;
+    const employee =
+      employees.find(function (entry) {
+        return entry.employeeID !== undefined && entry.employeeID === line["diya-gl:employeeID"];
+      }) ||
+      employees.find(function (entry) {
+        return entry.name === line.detailComment;
+      });
+    if (!employee) continue;
+    const first = paid.get(employee);
+    if (!first || byEntryNumber(line, first) < 0) paid.set(employee, line);
+  }
+  const offenders = [];
+  for (const [employee, firstLine] of paid) {
+    const missing = RTI_IDENTITY_FIELDS.filter(function ([, field]) {
+      return employee[field] === undefined;
+    }).map(function ([label]) {
+      return label;
+    });
+    if (missing.length > 0) {
+      offenders.push({ employeeID: employee.employeeID, name: employee.name, entryNumber: firstLine.entryNumber, missing: missing });
+    }
+  }
+  offenders.sort(function (a, b) {
+    return a.employeeID < b.employeeID ? -1 : a.employeeID > b.employeeID ? 1 : 0;
+  });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-employee-identity-for-rti",
+    tier: "warning",
+    label: "Every employee paid through RTI has the identity a Full Payment Submission reports",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.name + " has no " + o.missing.join(", ") + ".";
+          })
+          .join(" ") +
+        " HMRC's Full Payment Submission reports each employee's National Insurance number, date of birth, address and gender."
+      : null,
+    offenders: offenders,
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -714,6 +781,7 @@ function runWarnings(ctx, taxData, results) {
     originalAmountTranslatesWarning(ctx),
     exchangeRateHasSourceWarning(ctx),
     payePaidAsDueWarning(ctx),
+    employeeIdentityForRtiWarning(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(

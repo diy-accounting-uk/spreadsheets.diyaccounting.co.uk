@@ -644,11 +644,15 @@ isDirector = true
 
 Used to populate Payslips.xlsx (Employee sheet, monthly/weekly pay calculations).
 
-An employee may also carry the fields a Full Payment Submission needs that are not
-identity, every one optional:
+An employee may also carry the fields a Full Payment Submission needs, every one
+optional:
 
 | Field | Values |
 | --- | --- |
+| `nationalInsuranceNumber` | HMRC's format with no spaces, such as `AB123456C`: two prefix letters (the first not D, F, I, Q, U or V, the second not D, F, I, O, Q, U or V, and not BG, GB, KN, NK, NT, TN or ZZ), six digits and a suffix A to D |
+| `dateOfBirth` | the employee's date of birth |
+| `address` | a table: `lines` (one to four, each up to 35 characters), `postcode` (upper case with one space, such as `SW1A 1AA`) and, outside the UK, `country` |
+| `gender` | `M` or `F`, as HMRC holds it |
 | `leavingDate` | the last day of employment |
 | `studentLoanPlan` | `"1"`, `"2"`, `"4"` or `"5"`, the plan on HMRC's SL1 start notice |
 | `postgraduateLoan` | `true` when a PGL1 start notice was received |
@@ -668,6 +672,13 @@ grossPay = 3500
 payFrequency = "monthly"
 taxCode = "1257L"
 studentLoanPlan = "2"
+nationalInsuranceNumber = "AB123456C"
+dateOfBirth = 1990-01-01
+gender = "F"
+
+[employees.address]
+lines = ["1 Test Street", "Testtown"]
+postcode = "SW1A 1AA"
 
 [employees.pension]
 scheme = "Workplace Pension Trust"
@@ -686,6 +697,11 @@ month order (Company Accounts). Its amounts are year to date, as HMRC's are:
 | `employmentAllowanceUsedBroughtForward` | the allowance used in the tax year before the book opens |
 | `cisDeductionsSuffered` | the CIS deductions suffered so far in the tax year |
 | `noPaymentFrom`, `noPaymentTo` | a period with no employee paid |
+
+The warning `book-employee-identity-for-rti` names each employee paid through RTI, that is
+named by a payroll line carrying `diya-gl:taxMonth` or `diya-gl:taxWeek`, who has no National
+Insurance number, date of birth, address or gender. Every copy of a book that holds them carries
+that personal data.
 
 Each summary posts its increase over the one before it in the same tax year: statutory
 pay recovered debits PAYE (2400) and credits `statutory-pay-recovered`, and CIS deductions
@@ -1087,7 +1103,7 @@ fields, v3 is v2.
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/4` |
 | line | `diya-gl:reverseOn` | the date an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's `postingDate` |
 | payroll line | the pay-run fields (5.10) | the tax period, the tax code operated, loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year to date as filed |
-| `employees[]` | the register fields of 5.7 | leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
+| `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
 | book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
 | `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
 
