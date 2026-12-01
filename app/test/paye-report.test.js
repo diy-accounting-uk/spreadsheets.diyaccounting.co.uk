@@ -47,6 +47,9 @@ describe("a Company book with two months of payroll and the second month's PAYE 
       incomeTax: 530,
       employeeNI: 200,
       employerNI: 382.5,
+      class1ANI: 0,
+      studentLoan: 0,
+      postgraduateLoan: 0,
     });
   });
 
@@ -93,5 +96,43 @@ describe("the whole Company example", () => {
     const { months } = payeByTaxMonth(book, lines);
     expect(months.filter((month) => month.judged && month.differenceAtDueDay !== 0)).toEqual([]);
     expect(months.at(-1)).toMatchObject({ taxMonth: "2026-03", judged: false, differenceAtDueDay: null });
+  });
+});
+
+describe("a pay run with a student loan and an Employer Payment Summary reclaim", () => {
+  // Alice's April payslip repays 50 of student loan; Bob's carries 100 of
+  // statutory maternity pay, of which the tax month 1 summary reclaims 92.
+  // April's payment is the PAYE credited less the reclaim: 1,673.20 + 50 - 92.
+  const reclaiming = {
+    ...book,
+    employerPaymentSummaries: [{ taxYear: "2025-26", taxMonth: 1, statutoryPayRecovered: { smp: { reclaimed: 92 } } }],
+  };
+  const withLoanAndReclaim = (aprilPaid) =>
+    twoMonths("2025-06-19").map((line) => {
+      if (line.entryNumber === "TXN-0074") return { ...line, "diya-gl:studentLoan": 50, "diya-gl:netPay": 2720 };
+      if (line.entryNumber === "TXN-0075") return { ...line, "diya-gl:statutoryMaternityPay": 100 };
+      if (line.entryNumber === "TXN-0055") return { ...line, amount: aprilPaid };
+      return line;
+    });
+
+  it("owes the PAYE credits less the summary's set-off, and the payment of that leaves no difference", () => {
+    const [april, may] = payeByTaxMonth(reclaiming, withLoanAndReclaim(1631.2)).months;
+    expect(april).toMatchObject({ taxMonth: "2025-04", setOff: 92, due: 1631.2, paidByDueDay: 1631.2, differenceAtDueDay: 0 });
+    expect(april.employees.find((employee) => employee.employeeID === "EMP001").studentLoan).toBe(50);
+    expect(may).toMatchObject({ taxMonth: "2025-05", setOff: 0, due: 1673.2, differenceAtDueDay: 0 });
+  });
+
+  it("warns when the payment leaves out the student loan", () => {
+    const taxData = extractTaxDataFromBook(book, "ltd");
+    const warning = (aprilPaid) =>
+      runBookChecks({ book: reclaiming, lines: withLoanAndReclaim(aprilPaid), taxData }).results.find(
+        (result) => result.id === "book-paye-paid-as-due",
+      );
+    expect(warning(1631.2).result).toBe("pass");
+    // May's payment covers April's shortfall first, so May is short by it too.
+    expect(warning(1581.2).offenders).toEqual([
+      { taxMonth: "2025-04", dueDay: "2025-05-22", due: 1631.2, paidByDueDay: 1581.2, difference: 50 },
+      { taxMonth: "2025-05", dueDay: "2025-06-22", due: 1673.2, paidByDueDay: 1623.2, difference: 50 },
+    ]);
   });
 });

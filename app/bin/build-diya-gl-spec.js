@@ -275,6 +275,17 @@ const CHECK_DESCRIPTIONS = {
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-employee-identity-for-rti":
     "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
+  "book-payroll-line-balances":
+    "Every payroll entry's gross pay is its net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny.",
+  "book-payroll-statutory-within-gross": "Every payroll entry's statutory pay adds up to no more than its gross pay.",
+  "book-payroll-tax-period":
+    "Every payroll entry run through RTI names the tax month or tax week its payment date falls in, the one its employee's pay frequency uses.",
+  "book-payroll-year-to-date-agrees":
+    "Every year to date filed on a payroll entry is the register's tax year to date plus the employee's entries of the tax year up to that one.",
+  "book-payroll-register-complete":
+    "Every payroll entry's employee has the student loan plan, postgraduate loan, pension and director's NI method the entry needs, and no entry is dated after the leaving date.",
+  "book-payroll-eps-matches":
+    "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-long-term-debtors-unpublished": "Long-term debtors close at nil; the published balance sheet has no line for them.",
   "book-ltd-directors-loan-always-long-term":

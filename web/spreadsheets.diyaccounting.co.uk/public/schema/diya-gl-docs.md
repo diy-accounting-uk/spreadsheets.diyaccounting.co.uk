@@ -703,6 +703,22 @@ named by a payroll line carrying `diya-gl:taxMonth` or `diya-gl:taxWeek`, who ha
 Insurance number, date of birth, address or gender. Every copy of a book that holds them carries
 that personal data.
 
+Six more warnings read the pay runs and the summaries:
+
+| Warning | Warns when |
+| --- | --- |
+| `book-payroll-line-balances` | gross pay is not net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny |
+| `book-payroll-statutory-within-gross` | the statutory pay fields add up to more than gross pay |
+| `book-payroll-tax-period` | `diya-gl:taxMonth` or `diya-gl:taxWeek` is not the one the payment date falls in (tax month 1 and tax week 1 start on 6 April), or not the kind the employee's `payFrequency` uses (monthly takes a tax month; weekly, fortnightly and four-weekly a tax week), or a line carries another pay-run field and no tax period |
+| `book-payroll-year-to-date-agrees` | a figure in `diya-gl:yearToDate` is not the register's `taxYearToDate` for the same tax year plus the employee's lines of that tax year up to and including this one; taxable pay is gross pay less a net pay pension contribution plus payrolled benefits, by the register's `pension.basis` |
+| `book-payroll-register-complete` | a line repays a loan its employee has no `studentLoanPlan` or `postgraduateLoan` for, pays a pension with no `pension`, pays a director through RTI with no `directorNIMethod`, or is dated after the `leavingDate` |
+| `book-payroll-eps-matches` | a summary's `reclaimed` is not 92% of the statutory pay of its kind paid to date (100%, with `compensation` at 9%, under `smallEmployersRelief`), the Employment Allowance used is more than the allowance or the year's employer NI, the allowance is claimed while a director is the only employee paid with employer NI, or `cisDeductionsSuffered` is more than the CIS withheld on the tax year's sales |
+
+A summary is judged once the book's lines reach the end of its tax month.
+
+The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, both NI
+figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
+
 Each summary posts its increase over the one before it in the same tax year: statutory
 pay recovered debits PAYE (2400) and credits `statutory-pay-recovered`, and CIS deductions
 suffered debit PAYE and credit CIS (2410). Once a summary claims the Employment Allowance,

@@ -22,6 +22,7 @@ import { SE_PRODUCT_RULES } from "./book-checks/se.js";
 import { isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
+import { payrollWarnings } from "./book-checks/payroll.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine } from "./journal-accounts.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
@@ -782,6 +783,7 @@ function runWarnings(ctx, taxData, results) {
     exchangeRateHasSourceWarning(ctx),
     payePaidAsDueWarning(ctx),
     employeeIdentityForRtiWarning(ctx),
+    ...payrollWarnings(ctx),
     currencyNotGbpWarning(ctx),
   ]
     .concat(

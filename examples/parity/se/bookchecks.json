@@ -180,6 +180,60 @@
     "offenders": []
   },
   {
+    "id": "book-payroll-eps-matches",
+    "tier": "warning",
+    "label": "Every Employer Payment Summary's figures follow from the book",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-line-balances",
+    "tier": "warning",
+    "label": "Every payslip's gross pay is its net pay plus every deduction",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-register-complete",
+    "tier": "warning",
+    "label": "Every payslip's employee has the register fields the payslip needs",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-statutory-within-gross",
+    "tier": "warning",
+    "label": "Every payslip's statutory pay sits inside its gross pay",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-tax-period",
+    "tier": "warning",
+    "label": "Every payslip run through RTI names the tax period its payment date falls in",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-year-to-date-agrees",
+    "tier": "warning",
+    "label": "Every payslip's year to date as filed agrees with the tax year's payslips",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-payslip-names-employee",
     "tier": "check",
     "label": "Every payslip names someone the book employs",
