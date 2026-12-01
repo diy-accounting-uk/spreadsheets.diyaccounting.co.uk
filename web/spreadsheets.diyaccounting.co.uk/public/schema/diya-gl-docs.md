@@ -1154,7 +1154,8 @@ prepayment posts to; the published balance sheet shows them at PubBalSht E14 and
 package carries the lines on the Journals sheet of `Financialaccounts.xlsx`. A register gives some accounts their figure: the fixed asset accounts,
 fixed asset purchases (5900) and sales (4006) from the asset schedule, stock (1100) from the
 stock count, the bank accounts from their own statements, corporation tax (2300) from the
-computation and share capital (3000) from the share register. A journal entry with a line on
+computation, and share capital (3000) and called up share capital not paid (1500) from the
+share register. A journal entry with a line on
 one of them is listed under `apart`, every line of it, and `addJournalEntry` refuses to write
 one; the warning `book-journal-account-takes-journals` names each such line. The warning
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
@@ -1165,6 +1166,18 @@ accruals and deferred income after the creditors due after more than one year, e
 of its own (FRS 105, Format 1 items D and J). A small company's accounts show prepayments
 inside debtors and accruals inside the creditors due within one year (Schedule 1, Section B
 notes (6) and (7)).
+
+Provisions for liabilities (2700) are made by a journal that debits the expense the provision
+is for and credits 2700, and released by one that reverses it; trial balance row 38 carries
+them and the published balance sheet shows them at PubBalSht F27, after total assets less
+current liabilities and before the creditors due after more than one year. Called up share
+capital not paid (1500) is the members' `amountUnpaid` added up: trial balance row 36 reads the
+register's total (RegisterofMembers H1) and the published balance sheet shows it at F5, first
+(Format 1 item A); the cash a share issue brings falls by any increase in it. A book states the
+two opening figures in `openingBalances` as `provisionsForLiabilities` and
+`shareCapitalNotPaid`. The warning `book-ltd-provision-debit-balance` names a 2700 that closes in
+debit, and `book-ltd-share-capital-not-paid` a register whose unpaid amounts exceed the called up
+value of the shares.
 
 | Argument | Content |
 |----------|---------|

@@ -30,6 +30,7 @@ import {
   DIRECTOR_SECRETARY_OFFICER_ROWS,
   PAYSLIPS_CALENDAR_ANCHOR_CELL,
   REGISTER_MEMBER_COLUMNS,
+  REGISTER_UNPAID_TOTAL,
   REGISTER_MEMBER_ROWS,
   SCHEDULE_ASSET_CLASSES,
   SHORT_MONTHS,
@@ -524,6 +525,7 @@ export function multiFileOptions(yearEndMonth) {
         "RegisterofMembers": [
           "F1",
           "G1",
+          REGISTER_UNPAID_TOTAL,
           ...REGISTER_MEMBER_ROWS.flatMap((row) => [
             `${REGISTER_MEMBER_COLUMNS.name}${row}`,
             `${REGISTER_MEMBER_COLUMNS.nominalValue}${row}`,

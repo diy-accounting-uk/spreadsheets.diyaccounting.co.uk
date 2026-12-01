@@ -69,11 +69,13 @@ describe("accountsFacts", () => {
     const sheet = precision.results.PubBalSht;
     const { frs105 } = accountsFacts(precision.results);
     expect(Object.fromEntries(Object.entries(frs105).map(([line, fact]) => [line, fact.value]))).toEqual({
+      calledUpShareCapitalNotPaid: 0,
       fixedAssets: sheet.F6,
       currentAssets: sheet.E13,
       prepaymentsAccruedIncome: 0,
       creditorsWithinOneYear: sheet.E20,
       creditorsAfterOneYear: sheet.F31,
+      provisionsForLiabilities: 0,
       accrualsDeferredIncome: 0,
       amountsOwedByDirectors: 0,
       calledUpShareCapital: sheet.F36,

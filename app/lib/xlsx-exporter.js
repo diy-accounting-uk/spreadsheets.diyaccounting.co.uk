@@ -1147,6 +1147,7 @@ const OA_JOURNAL_MAP = [
   { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
   { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
   { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
+  { cell: "E39", accountMainID: "1500", dc: "D", comment: "Called up share capital not paid" },
   { cell: "E20", accountMainID: "2100", dc: "C", comment: "Trade creditors" },
   { cell: "E21", accountMainID: "2150", dc: "C", comment: "Net wages due" },
   { cell: "E22", accountMainID: "2160", dc: "C", comment: "Wage deductions due" },
@@ -1158,6 +1159,7 @@ const OA_JOURNAL_MAP = [
   { cell: "I26", accountMainID: "2410", dc: "C", comment: "CIS due" },
   { cell: "E30", accountMainID: "2500", dc: "C", comment: "Directors loan" },
   { cell: "E31", accountMainID: "2600", dc: "C", comment: "Long term creditors" },
+  { cell: "E36", accountMainID: "2700", dc: "C", comment: "Provisions for liabilities" },
   { cell: "E33", accountMainID: "3000", dc: "C", comment: "Share capital" },
   { cell: "E34", accountMainID: "3100", dc: "C", comment: "Retained earnings" },
   { cell: "E35", accountMainID: "3300", dc: "C", comment: "Capital reserves" },
@@ -1890,7 +1892,7 @@ const EMPLOYEE_OFFSETS = { surname: 2, forenames: 3, niNumber: 2, payFrequency: 
 // the charges register from row 2, and the board minute is a single
 // resolution in F2 and E4.
 const MEMBER_ROWS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
-const MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G" };
+const MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G", amountUnpaid: "H" };
 const CHARGE_ROWS = [2, 3, 4, 5, 6];
 const CHARGE_COLUMNS = { date: "A", description: "B", valuation: "C", holder: "D", terms: "E", boardMeeting: "F" };
 const BOARD_MINUTE_CELLS = { boardMeetingDate: "F2", amount: "E4" };
@@ -1925,6 +1927,8 @@ const OPENING_SCALAR_CELLS = {
   longTermDebtors: "E28",
   directorsLoan: "E30",
   longTermCreditors: "E31",
+  provisionsForLiabilities: "E36",
+  shareCapitalNotPaid: "E39",
   shareCapital: "E33",
   retainedEarnings: "E34",
   capitalReserves: "E35",
@@ -2464,6 +2468,8 @@ async function registersFrom(companySecretaryZip) {
         throw new Error(`RegisterofMembers ${MEMBER_COLUMNS.nominalValue}${row}: member "${name}" holds shares with no nominal value`);
       const member = { memberID: `M${members.length + 1}`, name, shares, nominalValue };
       assign(member, "acquiredDate", dateAt(xml, `${MEMBER_COLUMNS.acquired}${row}`, sharedStrings));
+      const amountUnpaid = numberAt(xml, `${MEMBER_COLUMNS.amountUnpaid}${row}`, sharedStrings);
+      if (amountUnpaid) member.amountUnpaid = amountUnpaid;
       members.push(member);
     }
     if (members.length > 0) registers.members = members;

@@ -358,6 +358,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       register[`${REGISTER_MEMBER_COLUMNS.name}${row}`] = member.name;
       register[`${REGISTER_MEMBER_COLUMNS.nominalValue}${row}`] = member.nominal_value;
       register[`${REGISTER_MEMBER_COLUMNS.shares}${row}`] = member.shares;
+      if (member.amount_unpaid !== undefined) register[`${REGISTER_MEMBER_COLUMNS.amountUnpaid}${row}`] = member.amount_unpaid;
       if (member.acquired) {
         const acquired = parseDate(member.acquired);
         register[`${REGISTER_MEMBER_COLUMNS.acquired}${row}`] = toExcelSerial(

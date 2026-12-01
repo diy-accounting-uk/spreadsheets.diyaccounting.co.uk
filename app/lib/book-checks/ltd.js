@@ -459,6 +459,69 @@ function longTermDebtorCreditWarning(ctx) {
   };
 }
 
+// Provisions for liabilities (2700) close on the opening figure and the
+// in-year journals that make and release them. A provision that closes in
+// debit was released past what was made, and the published balance sheet
+// would show provisions below nil (PubBalSht F27).
+function provisionDebitBalanceWarning(ctx) {
+  const lines = ctx.lines.filter(function (line) {
+    return String(line.accountMainID) === "2700" && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
+  });
+  const closing = lines.reduce(function (total, line) {
+    return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
+  }, 0);
+  const warn = closing >= PENNY;
+  return {
+    id: "book-ltd-provision-debit-balance",
+    tier: "warning",
+    label: "Provisions for liabilities (2700) close in credit or at nil",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(closing * 100) / 100,
+    consequence: warn
+      ? "Provisions for liabilities close at " +
+        formatMoney(closing) +
+        " in debit: more was released than was provided, so the published balance sheet shows provisions below nil."
+      : null,
+    offenders: warn ? lines.slice().sort(byEntryNumber).map(offenderOf) : [],
+  };
+}
+
+// The amounts still to be paid on the members' shares against the called up
+// share capital the register states (shares times nominal value): no member
+// can owe more on their shares than the shares are worth.
+function shareCapitalNotPaidWarning(ctx) {
+  const members = (ctx.book && ctx.book.members) || [];
+  const unpaid = members.reduce(function (total, member) {
+    return total + (member.amountUnpaid || 0);
+  }, 0);
+  const calledUp = members.reduce(function (total, member) {
+    return total + (member.shares || 0) * (member.nominalValue === undefined ? 1 : member.nominalValue);
+  }, 0);
+  const offenders = members.filter(function (member) {
+    return (member.amountUnpaid || 0) - (member.shares || 0) * (member.nominalValue === undefined ? 1 : member.nominalValue) >= PENNY;
+  });
+  const warn = unpaid - calledUp >= PENNY;
+  return {
+    id: "book-ltd-share-capital-not-paid",
+    tier: "warning",
+    label: "The amounts unpaid on members' shares are within the called up share capital",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(unpaid * 100) / 100,
+    consequence: warn
+      ? "The register states " +
+        formatMoney(unpaid) +
+        " unpaid on shares whose called up value is " +
+        formatMoney(calledUp) +
+        ", so called up share capital not paid exceeds the share capital itself."
+      : null,
+    offenders: warn
+      ? offenders.map(function (member) {
+          return { memberID: member.memberID, name: member.name, amountUnpaid: member.amountUnpaid };
+        })
+      : [],
+  };
+}
+
 function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   const trialBalance = results && results.TrialBalance;
   if (!trialBalance || typeof trialBalance.EJ39 !== "number") {
@@ -573,6 +636,8 @@ export const LTD_WARNINGS = [
   cisAccountWarning,
   vatCodeNotAppliedWarning,
   longTermDebtorCreditWarning,
+  provisionDebitBalanceWarning,
+  shareCapitalNotPaidWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,

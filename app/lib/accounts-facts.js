@@ -42,6 +42,8 @@ const FRS_102_CONCEPTS = {
   debtors: concept("Debtors"),
   tradeDebtors: concept("TradeDebtorsTradeReceivables"),
   debtorsAfterOneYear: concept("Debtors", CREDITORS_AFTER.dimension, CREDITORS_AFTER.member),
+  calledUpShareCapitalNotPaid: FRS_105_LINES.calledUpShareCapitalNotPaid,
+  provisionsForLiabilities: FRS_105_LINES.provisionsForLiabilities,
   prepayments: concept("PrepaymentsAccruedIncome"),
   otherDebtors: concept("OtherDebtors"),
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
@@ -69,11 +71,13 @@ const FRS_102_CONCEPTS = {
 };
 
 const FRS_105_CONCEPTS = {
+  calledUpShareCapitalNotPaid: FRS_105_LINES.calledUpShareCapitalNotPaid,
   fixedAssets: FRS_105_LINES.fixedAssets,
   currentAssets: FRS_105_LINES.currentAssets,
   prepaymentsAccruedIncome: FRS_105_LINES.prepaymentsAccruedIncome,
   creditorsWithinOneYear: CREDITORS_WITHIN,
   creditorsAfterOneYear: CREDITORS_AFTER,
+  provisionsForLiabilities: FRS_105_LINES.provisionsForLiabilities,
   accrualsDeferredIncome: FRS_105_LINES.accrualsDeferredIncome,
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
   calledUpShareCapital: SHARE_CAPITAL,
@@ -109,6 +113,8 @@ export function accountsFacts(results) {
   // Debtors due after more than one year stay inside current assets and
   // debtors, shown apart (Schedule 1 Section B note (5)).
   const debtorsAfterOneYear = at(sheet, "F24");
+  const calledUpShareCapitalNotPaid = at(sheet, "F5");
+  const provisionsForLiabilities = at(sheet, "F27");
 
   const turnover = at(published, "F9");
   const costOfSales = at(published, "F16");
@@ -121,11 +127,13 @@ export function accountsFacts(results) {
   return {
     frs105: facts(
       {
+        calledUpShareCapitalNotPaid,
         fixedAssets: at(sheet, "F6"),
         currentAssets: at(sheet, "E13") + owedByDirectors + debtorsAfterOneYear,
         prepaymentsAccruedIncome: prepayments,
         creditorsWithinOneYear: at(sheet, "E20"),
         creditorsAfterOneYear,
+        provisionsForLiabilities,
         accrualsDeferredIncome: accruals,
         amountsOwedByDirectors: owedByDirectors,
         calledUpShareCapital: shareCapital,
@@ -138,6 +146,7 @@ export function accountsFacts(results) {
     ),
     frs102: facts(
       {
+        calledUpShareCapitalNotPaid,
         fixedAssets: at(sheet, "F6"),
         stocks: at(sheet, "E10"),
         debtors: at(sheet, "E11") + owedByDirectors + prepayments + debtorsAfterOneYear,
@@ -154,6 +163,7 @@ export function accountsFacts(results) {
         otherCreditors: 0,
         accruals,
         creditorsAfterOneYear,
+        provisionsForLiabilities,
         amountsOwedToDirectors: Math.max(0, at(sheet, "E29")),
         calledUpShareCapital: shareCapital,
         profitAndLossAccount,

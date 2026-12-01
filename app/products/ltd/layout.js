@@ -65,7 +65,12 @@ export const CHARGE_REGISTER_COLUMNS = { date: "A", asset: "B", valuation: "C", 
 // creditor the bank's DV payments settle.
 export const REGISTER_MEMBER_ROWS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
-export const REGISTER_MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G" };
+export const REGISTER_MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G", amountUnpaid: "H" };
+
+// The register's total of the amounts still to be paid on members' shares
+// (=SUM(H3:H19)), which the trial balance reads as called up share capital
+// not paid.
+export const REGISTER_UNPAID_TOTAL = "H1";
 
 export const BOARD_MINUTE_CELLS = { date: "F2", dividendDeclared: "E4" };
 
@@ -160,6 +165,8 @@ export const OPENING_BALANCE_CELLS = {
   capital_reserves: "E35",
   prepayments_accrued_income: "E17",
   accruals_deferred_income: "E27",
+  provisions_for_liabilities: "E36",
+  share_capital_not_paid: "E39",
 };
 
 // ── Financialaccounts.xlsx Journals sheet ──────────────────────────────────

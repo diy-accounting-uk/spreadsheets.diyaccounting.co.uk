@@ -402,6 +402,12 @@ export function yearEndPostings(book, lines, taxData) {
     ["interest-received", trialBalance.EH58],
     [CORPORATION_TAX, trialBalance.EH35],
   ]);
+  // EH36 and EH25: the register's called up share capital not paid moves by
+  // its increase, which the cash a share issue brings falls by.
+  entry("members", "Called up share capital not paid", [
+    ["1500", trialBalance.EH36],
+    ["1220", -trialBalance.EH36],
+  ]);
   // EJ47 and EJ35: the corporation tax charge for the year.
   entry("tax.corporationTax", "Corporation tax charge", [
     ["corporation-tax-charge", corporationTaxCharge],

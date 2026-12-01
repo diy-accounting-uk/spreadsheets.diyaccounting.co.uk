@@ -401,6 +401,13 @@
         "directorsLoan": {
           "type": "number"
         },
+        "shareCapitalNotPaid": {
+          "type": "number",
+          "minimum": 0
+        },
+        "provisionsForLiabilities": {
+          "type": "number"
+        },
         "longTermCreditors": {
           "type": "number"
         },
@@ -632,6 +639,11 @@
           "acquiredDate": {
             "type": "string",
             "format": "date"
+          },
+          "amountUnpaid": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 Pounds still to be paid on the member's shares. The members' total is the company's called up share capital not paid (account 1500)."
           }
         }
       }

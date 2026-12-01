@@ -805,6 +805,7 @@ export function diyaGlToScenario(book, allLines, product) {
     scenario.members = book.members.map((member) => {
       const entry = { name: member.name, shares: member.shares, nominal_value: memberNominalValue(member, book) };
       if (member.acquiredDate !== undefined) entry.acquired = member.acquiredDate;
+      if (member.amountUnpaid !== undefined) entry.amount_unpaid = member.amountUnpaid;
       return entry;
     });
     registerNominalValue(scenario.members.map((member) => member.nominal_value));

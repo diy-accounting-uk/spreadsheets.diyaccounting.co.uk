@@ -254,6 +254,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "1230": "Credit card account",
   "1300": "Trade debtors",
   "1400": "Long term debtors",
+  "1500": "Called up share capital not paid",
   "2100": "Trade creditors",
   "2150": "Net wages due",
   "2160": "Deductions from wages due",
@@ -263,6 +264,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "2410": "CIS liability",
   "2500": "Directors loan account",
   "2600": "Long term creditors",
+  "2700": "Provisions for liabilities",
   "3000": "Share capital",
   "3100": "Retained earnings",
   "3200": "Dividends",
@@ -337,6 +339,8 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
   set("corporation_tax", -(tb.EJ35 || 0));
   set("directors_loan", -(tb.EJ39 || 0));
   set("long_term_creditors", -(tb.EJ40 || 0));
+  set("share_capital_not_paid", tb.EJ36 || 0);
+  set("provisions_for_liabilities", -(tb.EJ38 || 0));
   set("share_capital", pub.F36 || 0);
   set("capital_reserves", priorOpening.capital_reserves || 0);
 
@@ -619,6 +623,26 @@ function retainedEarningsPair(prior, priorBook, priorLines, rolledLines) {
   return ["openingJournal.3100", opening + (prior.get(`${PPL}profit-after-tax`) ?? 0) - declared, broughtForward];
 }
 
+// The opening balances of called up share capital not paid (1500, trial
+// balance row 36) and provisions for liabilities (2700, row 38) against the
+// year's closing rows, debit less credit, for each that either side holds.
+function registerAccountPairs(prior, rolledLines) {
+  const opening = (account) =>
+    rolledLines
+      .filter((line) => isOpeningBalanceLine(line) && String(line.accountMainID) === account)
+      .reduce((total, line) => total + (line.debitCreditCode === "D" ? line.amount : -line.amount), 0);
+  return [
+    ["1500", "EJ36"],
+    ["2700", "EJ38"],
+  ]
+    .map(([account, cell]) => [
+      `openingJournal.${account}`,
+      prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0,
+      opening(account),
+    ])
+    .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
+}
+
 // The Self Employed sheets have no balance sheet of their own; what carries
 // is each bank sheet's balance, the stock, and the fixed asset schedule's
 // cost, depreciation and net book value. A freshly rolled book has no
@@ -702,6 +726,7 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
   if (product === "ltd") {
     pairs = ltdPairs(prior, rolled, priorLines);
     if (rolledLines) pairs.push(retainedEarningsPair(prior, priorBook, priorLines, rolledLines));
+    if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines));
   } else if (product === "se") pairs = sePairs(prior, rolled);
   else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];
