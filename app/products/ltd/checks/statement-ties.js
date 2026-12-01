@@ -39,8 +39,10 @@ const DIRECTORS_LOAN_CONCEPT = "AmountsOwedToDirectors";
 const TIED_LINES = [
   ["fixedAssets", "fixed assets", 1],
   ["currentAssets", "current assets", 1],
+  ["prepaymentsAccruedIncome", "prepayments and accrued income", 1],
   ["creditorsWithinOneYear", "creditors due within one year", -1],
   ["creditorsAfterOneYear", "creditors due after more than one year", -1],
+  ["accrualsDeferredIncome", "accruals and deferred income", -1],
   ["calledUpShareCapital", "called up share capital", -1],
 ];
 

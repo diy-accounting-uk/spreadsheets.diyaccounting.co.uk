@@ -19,6 +19,7 @@ import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
 import { ltdBankEntryOfRow } from "./ltd-layout.js";
+import { JOURNALS_COLUMNS, JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW, JOURNALS_SHEET } from "../products/ltd/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
@@ -1144,12 +1145,14 @@ const OA_JOURNAL_MAP = [
   { cell: "Q13", accountMainID: "0040", dc: "C", comment: "Motor vehicle accumulated depreciation" },
   { cell: "E15", accountMainID: "1100", dc: "D", comment: "Opening stock" },
   { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
+  { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
   { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
   { cell: "E20", accountMainID: "2100", dc: "C", comment: "Trade creditors" },
   { cell: "E21", accountMainID: "2150", dc: "C", comment: "Net wages due" },
   { cell: "E22", accountMainID: "2160", dc: "C", comment: "Wage deductions due" },
   { cell: "E23", accountMainID: "3200", dc: "C", comment: "Dividends due" },
   { cell: "E24", accountMainID: "2300", dc: "C", comment: "Corporation Tax liability" },
+  { cell: "E27", accountMainID: "2350", dc: "C", comment: "Accruals and deferred income" },
   { cell: "G26", accountMainID: "2400", dc: "C", comment: "PAYE due" },
   { cell: "H26", accountMainID: "2200", dc: "C", comment: "VAT liability" },
   { cell: "I26", accountMainID: "2410", dc: "C", comment: "CIS due" },
@@ -1547,6 +1550,40 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     if (extractionMap && index === 0)
       extractionMap.recordLine(recorded, stockLineRegion, closingRow, lines.length - 1, "Financialaccounts.xlsx");
   });
+
+  const journalsSheet = await openSheet(zip, JOURNALS_SHEET);
+  if (journalsSheet) {
+    const region = { sheet: JOURNALS_SHEET, sourceJournalID: "journal", columns: JOURNALS_COLUMNS };
+    for (let row = JOURNALS_FIRST_ROW; row <= JOURNALS_LAST_ROW; row++) {
+      const at = (column) => readCellValue(journalsSheet.xml, `${column}${row}`, journalsSheet.sharedStrings);
+      const account = at(JOURNALS_COLUMNS.account);
+      if (account === null || account === "") continue;
+      const debit = Number(at(JOURNALS_COLUMNS.debit) || 0);
+      const credit = Number(at(JOURNALS_COLUMNS.credit) || 0);
+      const date = at(JOURNALS_COLUMNS.date);
+      if (typeof date !== "number") throw new Error(`Journals row ${row} names account ${account} with no date`);
+      const line = {
+        sourceJournalID: "journal",
+        postingDate: excelSerialToDate(date),
+        accountMainID: String(account),
+        debitCreditCode: debit - credit >= 0 ? "D" : "C",
+        amount: Math.abs(debit - credit),
+        documentType: "journal",
+        taxCode: "OS",
+        taxRate: 0,
+        lineNumber: lineNum++,
+        entryNumber: nextEntryNumber("journal"),
+      };
+      const reference = at(JOURNALS_COLUMNS.reference);
+      if (reference !== null && reference !== "") line.documentReference = String(reference);
+      const reason = at(JOURNALS_COLUMNS.reason);
+      if (reason !== null && reason !== "") line.detailComment = String(reason);
+      const reverseOn = at(JOURNALS_COLUMNS.reverseOn);
+      if (typeof reverseOn === "number") line["diya-gl:reverseOn"] = excelSerialToDate(reverseOn);
+      lines.push(line);
+      if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Financialaccounts.xlsx");
+    }
+  }
 
   return lines;
 }
