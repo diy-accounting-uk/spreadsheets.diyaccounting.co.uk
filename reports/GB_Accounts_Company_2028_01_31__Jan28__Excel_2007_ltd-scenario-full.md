@@ -208,9 +208,9 @@ Trade: IT consultancy and software development
 | VAT: periods more than one of the five returns declares | 0 | 0 | 0 | PASS |
 | VAT: output VAT declared on more than one of the five returns | 0 | 0 | 0 | PASS |
 | Fixed assets: closing NBV = cost less disposals, less depreciation carried forward less depreciation on disposals | 208990 | 208990 | 0 | PASS |
-| Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped | 3360.0000000000005 | 3360 | -4.547473508864641e-13 | PASS |
-| Schedule: motor vehicle pool after WDA = opening tax value less WDA | 20640 | 20640 | 0 | PASS |
-| Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds | 8140 | 8140 | 0 | PASS |
+| Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped | 2959.2000000000003 | 2959.2 | -4.547473508864641e-13 | PASS |
+| Schedule: motor vehicle pool after WDA = opening tax value less WDA | 21040.8 | 21040.8 | 0 | PASS |
+| Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds | 8540.8 | 8540.8 | 0 | PASS |
 | Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds | 11500 | 11500 | 0 | PASS |
 | Fixed asset note (land): cost brought forward = Schedule | 200000 | 200000 | 0 | PASS |
 | Fixed asset note (land): additions = Schedule | 0 | 0 | 0 | PASS |
@@ -975,8 +975,8 @@ Trade: IT consultancy and software development
 | Trial Balance: PAYE/NI creditor first-month movement (L34) = that month's payroll tax due | -1673.2 | -1673.2 | 0 | PASS |
 | Admin G5: annual investment allowance | 100 | 100 | 0 | PASS |
 | Admin G7: annual investment allowance (new assets) | 100 | 100 | 0 | PASS |
-| Admin G6: writing down allowance | 14 | 14 | 0 | PASS |
-| Admin G8: writing down allowance (new assets) | 14 | 14 | 0 | PASS |
+| Admin G6: writing down allowance | 12.33 | 12.33 | 0 | PASS |
+| Admin G8: writing down allowance (new assets) | 12.33 | 12.33 | 0 | PASS |
 | Admin G15: depreciation rate, land and property | 0 | 0 | 0 | PASS |
 | Admin G16: depreciation rate, plant and machinery | 0.1 | 0.1 | 0 | PASS |
 | Admin G17: depreciation rate, fixtures and fittings | 0.2 | 0.2 | 0 | PASS |
@@ -1030,8 +1030,8 @@ Trade: IT consultancy and software development
 | CT: add-backs = depreciation + goodwill + entertainment | 16531.666666666668 | 16531.6666666667 | +3.2741809263825417e-11 | PASS |
 | CT: profit plus add-backs | 187480.39166666672 | 187480.391666666 | -7.275957614183426e-10 | PASS |
 | CT: annual investment allowance = Schedule annual investment allowance | 52500 | 52500 | 0 | PASS |
-| CT: writing down allowances = Schedule writing down allowances | 3360 | 3360 | 0 | PASS |
-| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 8140 | 8140 | 0 | PASS |
+| CT: writing down allowances = Schedule writing down allowances | 2959.2 | 2959.2 | 0 | PASS |
+| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 8540.8 | 8540.8 | 0 | PASS |
 | CT: capital allowances = the allowance lines | 64000 | 64000 | 0 | PASS |
 | CT: profit after capital allowances | 123480.391666666 | 123480.391666666 | 0 | PASS |
 | CT: chargeable profit = profit after allowances + interest - losses brought forward | 123819.90166666599 | 123819.901666666 | +1.4551915228366852e-11 | PASS |
@@ -1856,8 +1856,8 @@ Journal amounts include VAT at 20%.
 | H5 |  | 46783 |  |
 | I15 |  | 52500 |  |
 | I16 |  | 0 |  |
-| I17 |  | 3360 |  |
-| I18 |  | 8140 |  |
+| I17 |  | 2959.2 |  |
+| I18 |  | 8540.8 |  |
 | A33 |  | 59 |  |
 | A34 |  | 306 |  |
 | A35 |  | 365 |  |
@@ -2105,8 +2105,8 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | G5 |  | 100 |  |
 | G7 |  | 100 |  |
-| G6 |  | 14 |  |
-| G8 |  | 14 |  |
+| G6 |  | 12.33 |  |
+| G8 |  | 12.33 |  |
 | G15 |  | 0 |  |
 | G16 |  | 0.1 |  |
 | G17 |  | 0.2 |  |
@@ -2764,11 +2764,11 @@ Journal amounts include VAT at 20%.
 | J1 | Total accumulated depreciation carried forward (brought forward plus the charge) | 63838 |  |
 | K1 | Total net book value carried forward, disposals removed | 208990 |  |
 | Q1 | Total annual investment allowance claimed | 52500 |  |
-| R1 | Total writing down allowance claimed | 3360 |  |
+| R1 | Total writing down allowance claimed | 2959.2 |  |
 | V1 | Sale proceeds of the assets sold in the year, net of VAT | 12500 |  |
 | W1 | Cost of the assets sold in the year | 30000 |  |
 | X1 | Accumulated depreciation on the assets sold in the year | 17328 |  |
-| Y1 | Balancing allowance on the disposals | 8140 |  |
+| Y1 | Balancing allowance on the disposals | 8540.8 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 233000 |  |
 | E110 | Cost of the assets bought during the year | 52500 |  |
@@ -2834,9 +2834,9 @@ Journal amounts include VAT at 20%.
 | H43 |  | 0.25 |  |
 | O50 |  | 24000 |  |
 | V50 |  | 12500 |  |
-| R50 |  | 3360 |  |
-| S50 |  | 20640 |  |
-| Y50 |  | 8140 |  |
+| R50 |  | 2959.2 |  |
+| S50 |  | 21040.8 |  |
+| Y50 |  | 8540.8 |  |
 
 ### Fixedassets.xlsx!FAreconciliation
 
