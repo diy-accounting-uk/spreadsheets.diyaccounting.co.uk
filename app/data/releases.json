@@ -3119,6 +3119,32 @@
           "scorecard": "102730 passed, 0 warnings, 0 failed"
         }
       }
+    },
+    {
+      "tag": "diya-gl-v1.2.111",
+      "date": "2026-12-06",
+      "formatVersion": "diya-gl/3",
+      "engineVersion": "1.2.111+4aca93e74",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
     }
   ]
 }
