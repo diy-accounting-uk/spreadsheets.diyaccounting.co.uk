@@ -50,8 +50,10 @@ echo "--- write-workbook ---"
 test -n "$(ls -A "$SCRATCH/write-out")"
 
 echo "--- mcp ---"
+# GNU coreutils installs as timeout on Linux and as gtimeout from MacPorts on macOS.
+TIMEOUT_CMD=$(command -v timeout || command -v gtimeout) || { echo "smoke.sh needs GNU timeout (Linux) or gtimeout (MacPorts coreutils)" >&2; exit 1; }
 RESPONSE=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | timeout 5 "$BIN/diya-gl-mcp")
+  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | "$TIMEOUT_CMD" 5 "$BIN/diya-gl-mcp")
 echo "$RESPONSE" | grep -q '"serverInfo"'
 TOOLS=$(echo "$RESPONSE" | node -e '
   const lines = require("fs").readFileSync(0, "utf8").split("\n").filter(Boolean).map(JSON.parse);
