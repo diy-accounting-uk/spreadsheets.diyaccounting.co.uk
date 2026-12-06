@@ -228,6 +228,25 @@ describe("a pay run with a student loan, a pension and statutory sick pay", () =
     });
   });
 
+  it("posts a director's employer pension apart from the employees', as the trial balance keeps directors' pay on its own row", () => {
+    const payroll = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro-payroll", "ltd"));
+    const director = payroll.book.employees.find((employee) => employee.isDirector);
+    const salary = payroll.lines.find(
+      (entry) => entry.sourceJournalID === "payroll" && entry["diya-gl:employeeID"] === director.employeeID,
+    );
+    const pensioned = withPayRun(payroll.book, payroll.lines, salary.entryNumber, { pensionEmployer: 50 });
+    const postings = byAccount(
+      postingsOf(
+        payroll.book,
+        pensioned.find((entry) => entry.entryNumber === salary.entryNumber),
+        pensioned,
+      ),
+    );
+    expect(postings["directors-employers-pension"]).toBe(pence(50));
+    expect(postings["employers-pension"]).toBeUndefined();
+    expect(postings["2170"]).toBe(-pence(50));
+  });
+
   it("keeps the year's trial balance in balance with the year-end postings", () => {
     const taxData = extractTaxDataFromBook(book, "ltd");
     const { totals, accounts } = trialBalance(book, changed, { yearEndPostings: yearEndPostings(book, changed, taxData) });

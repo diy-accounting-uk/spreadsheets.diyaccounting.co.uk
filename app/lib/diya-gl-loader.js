@@ -418,6 +418,14 @@ export function diyaGlToScenario(book, allLines, product) {
     totalSales = vatRegistered
       ? computeSpreadsheetNetSales(turnoverLines)
       : Math.round(turnoverLines.reduce((sum, l) => sum + signedAmount(l), 0));
+    // A Company's in-year journals on the turnover accounts reach turnover
+    // with no VAT in them.
+    if (product === "ltd") {
+      const journalTurnover = inYearJournalRows(allLines)
+        .filter((row) => TURNOVER_ACCOUNTS.has(row.account))
+        .reduce((sum, row) => sum + row.credit - row.debit, 0);
+      totalSales = Math.round(totalSales + journalTurnover);
+    }
   }
 
   // Compute expense totals by code.

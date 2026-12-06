@@ -191,6 +191,12 @@ const COMPANY_PLACEMENTS = {
       "A filed gain on disposal posts to 4006; the asset schedule sets the proceeds against the loss on disposal, which the published profit and loss shows within administrative expenses",
     note: "Proceeds the asset schedule does not take stay on TrialBalance row 17, inside fixed assets",
   },
+  "4900": {
+    chartTable: "sales",
+    frs102: ADMINISTRATIVE_EXPENSES,
+    frs105: "otherCharges",
+    note: "Exchange gains and losses reach the trial balance by journal alone (TrialBalance row 63), and the published profit and loss shows them with bank charges",
+  },
   "interest-received": { accountClass: "income", normalSide: "C", frs102: INTEREST_RECEIVABLE, frs105: "otherIncome" },
   "5000": { frs102: COST_OF_SALES, frs105: "rawMaterials" },
   "stock-movement": { accountClass: "expense", normalSide: "D", frs102: COST_OF_SALES, frs105: "rawMaterials" },
@@ -207,6 +213,7 @@ const COMPANY_PLACEMENTS = {
   "directors-paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "employers-ni": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  "directors-employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "statutory-pay-recovered": { accountClass: "expense", normalSide: "C", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "5200": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "5201": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
@@ -243,6 +250,10 @@ const COMPANY_PLACEMENTS = {
 // A sale on 4005 is a debt written off: every product books it as a credit
 // note on that sales account, and the expense it raises is a bad debt.
 const BAD_DEBTS_WRITTEN_OFF = "4005";
+
+// The Company's income account no sales column takes: exchange gains and
+// losses, which only a journal posts to.
+const EXCHANGE_DIFFERENCES = "4900";
 
 // The code letter each product's purchase map gives fixed asset purchases,
 // which the asset schedule capitalises rather than charges.
@@ -315,6 +326,7 @@ function build(product, purchaseCodeMap) {
   for (const account of Object.keys(purchaseCodeMap)) add(purchaseEntry(product, purchaseCodeMap, account));
   if (product !== "ltd") return entries;
 
+  add(salesEntry(EXCHANGE_DIFFERENCES));
   for (const account of Object.keys(POSTING_ACCOUNTS)) {
     const { accountClass, normalSide } = COMPANY_PLACEMENTS[account] || {};
     if (!accountClass) throw new Error(`Posting account ${account} has no Company placement`);

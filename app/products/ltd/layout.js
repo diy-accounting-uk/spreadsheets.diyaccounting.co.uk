@@ -164,14 +164,17 @@ export const OPENING_BALANCE_CELLS = {
 };
 
 // ── Financialaccounts.xlsx Journals sheet ──────────────────────────────────
-// One row per in-year journal line from row 5 to row 304. Columns H to J
+// One row per in-year journal line from row 5 to row 304. Columns H to K
 // are the sheet's own formulas: the trial balance row the account takes
-// (a lookup on the sheet's table in L:M), the month and debit less credit,
-// which each month's journal column of the trial balance sums.
+// (a lookup on the sheet's table in L:M), the month, debit less credit,
+// which each month's journal column of the trial balance sums, and whether
+// the row's date falls outside the year.
 export const JOURNALS_SHEET = "Journals";
 export const JOURNALS_FIRST_ROW = 5;
 export const JOURNALS_LAST_ROW = 304;
 export const JOURNALS_COLUMNS = { date: "A", reference: "B", account: "C", debit: "D", credit: "E", reason: "F", reverseOn: "G" };
+// Column K marks a row dated outside the year ("Outside the year").
+export const JOURNALS_YEAR_COLUMN = "K";
 export const JOURNALS_TABLE_COLUMNS = { account: "L", row: "M" };
 
 export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"];

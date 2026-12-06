@@ -904,8 +904,9 @@ export function buildPayroll(lines, { carriesSourceFields = false, employees = [
 // withheld from a sub-contractor; on a sale it is the tax a contractor
 // customer withheld from this business. The Ltd and Self Employed journals
 // keep a column for each side (purchases AK and AD, sales V and W). The Basic
-// Sole Trader package has no such column, so its subset carries no deduction,
-// the same way it carries no hire purchase agreement.
+// Sole Trader package keeps the sales side only (SalesMar column J, feeding
+// Income Tax!E12); its fixture subset states no deduction, the same way it
+// carries no hire purchase agreement.
 export const CIS_DEDUCTION_FIELD = "diya-gl:cisDeduction";
 
 // carriesSourceFields keeps the fields a transaction sheet has a column for

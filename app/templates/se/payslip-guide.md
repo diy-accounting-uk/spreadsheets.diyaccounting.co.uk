@@ -118,6 +118,10 @@ SPP is paid for a maximum of 2 weeks to qualifying employees.
 
 Employees adopting a child are entitled to 26 weeks SAP where their average weekly earnings exceed the threshold levels.
 
+### Recovering statutory pay
+
+Select the kind in column G (SSP, SMP, SPP, SAP, ShPP for shared parental pay, SPBP for parental bereavement pay, SNCP for neonatal care pay) and enter the amount in column H. Each month tab recovers 92% of every kind except SSP from HMRC, or 109% when the employer qualifies for Small Employers' Relief (Class 1 National Insurance of £45,000 or less in the last complete tax year): enter Y at Employee M11. SSP is not recoverable. The Payment sheet takes the amount recovered off what is paid to HMRC.
+
 ## Protection and Parameters
 
 The payroll data entry spreadsheets have not been protected. A manual entry in any cell containing a formula will overwrite that formula. Only enter data in cells that do not contain formulae.
@@ -135,6 +139,8 @@ If the links between the spreadsheets become corrupted these can be automaticall
 The payroll software can be used stand alone or integrated into either the DIY Accounting Self Employed Accounting Software or the Company Software.
 
 Each of the Accounting Software packages contain a payroll file. To integrate the payroll into the Accounting Software which would then automatically update wages costs, simply save the payroll software into the same folder as the DIY Accounting Accounting Software, overwriting the sample Payroll package provided.
+
+The payslips carry no employer's pension contribution. Enter it in the accounts' Wages Interface sheet, column J for a Self Employed business and column N for a company, and the wages cost takes it.
 
 ## Contact Information
 

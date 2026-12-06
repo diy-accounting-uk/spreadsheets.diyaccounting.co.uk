@@ -21,7 +21,7 @@ import { validateLines } from "./diya-gl-schema.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClassesOfBook } from "./account-classes.js";
-import { refuseLockedLine, refuseLockedAddition } from "./diya-gl-filings.js";
+import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
@@ -191,6 +191,8 @@ export function addPayrollLine(book, lines, params) {
  * exporter writes carries amount === diya-gl:grossPay (xlsx-exporter.js),
  * and diya-gl-loader.js reads grossPay ahead of amount, so leaving the old
  * grossPay in place would make this edit invisible to the payroll view.
+ * A payroll line that carries a net pay has it derived again from the new
+ * gross (derivePayrollNetAndAmount).
  * Refuses an opening journal line: one leg of the opening balances cannot
  * change alone.
  * @param {Object} book - parsed book.toml, for its product and period
@@ -211,6 +213,7 @@ export function changeLineAmount(book, lines, params) {
     const updated = { ...line, amount: newAmount };
     if (line.sourceJournalID === "payroll" && line["diya-gl:grossPay"] !== undefined) {
       updated["diya-gl:grossPay"] = newAmount;
+      if (line["diya-gl:netPay"] !== undefined) return derivePayrollNetAndAmount(updated);
     }
     return updated;
   });
@@ -464,6 +467,10 @@ export function changeLineQuantity(book, lines, params) {
 
 const ENTRY_TYPES = new Set(["standard", "adjusting", "recurring", "reclassifying", "other"]);
 
+// The account classes whose opening balances a prior period adjustment can
+// restate: the balance sheet's.
+const BALANCE_SHEET_CLASSES = new Set(["asset", "liability", "equity"]);
+
 // The bank codes a reversal can move to the opposite block: a payment coded
 // DR refunds a customer and a receipt coded CR is a refund from a supplier
 // (ltdBankPlacement, ltd-layout.js). Any other code lands unanalysed there.
@@ -480,6 +487,18 @@ function penceOf(amount) {
   return Math.round(amount * 100);
 }
 
+// diya-gl:revisesFiling as a line carries it: the filed date, and the
+// reference where one is given.
+function revisingFilingField(revisesFiling) {
+  const filedDate = isoDay(revisesFiling?.filedDate);
+  if (!isValidIsoDate(filedDate ?? "")) {
+    throw new Error(`addJournalEntry expects revisesFiling.filedDate as YYYY-MM-DD, got "${revisesFiling?.filedDate}"`);
+  }
+  const field = { filedDate };
+  if (revisesFiling.reference !== undefined && revisesFiling.reference !== "") field.reference = String(revisesFiling.reference);
+  return field;
+}
+
 /**
  * Append one journal entry: two or more journal lines under one document
  * reference whose debits equal their credits to the penny, with the reason
@@ -488,13 +507,25 @@ function penceOf(amount) {
  * in reverseOn, after the entry's own date, and every line carries it as
  * diya-gl:reverseOn. A Company book's entry may not post to an account a
  * register gives its figure (journal-accounts.js).
+ *
+ * Two kinds of correction of filed accounts (FRS 102 10.21, FRS 105 8.16):
+ * - revisesFiling names a current accounts filing (its filed date, and its
+ *   reference where it has one). Each line is dated in that filing's period
+ *   and carries it as diya-gl:revisesFiling, which opens the period for
+ *   revised accounts; recording the revision (recordFiling with revises)
+ *   locks it again.
+ * - priorPeriodAdjustment corrects an earlier period in this book's
+ *   accounts: every line is dated the book's first day, posts to a balance
+ *   sheet account of a Company book and carries
+ *   diya-gl:priorPeriodAdjustment, and the engine restates the opening
+ *   balances, the comparatives, with it.
  * @param {Object} book - parsed book.toml, for its declared accounts
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{lines: Array<Object>, documentReference: string, reason: string, entryType: string, reverseOn?: string}} params
+ * @param {{lines: Array<Object>, documentReference: string, reason: string, entryType: string, reverseOn?: string, revisesFiling?: {filedDate: string, reference?: string}, priorPeriodAdjustment?: boolean}} params
  * @returns {Array} a new lines array with the entry appended
  */
 export function addJournalEntry(book, lines, params) {
-  const { lines: entryLines, documentReference, reason, entryType, reverseOn } = params;
+  const { lines: entryLines, documentReference, reason, entryType, reverseOn, revisesFiling, priorPeriodAdjustment } = params;
   if (typeof reason !== "string" || reason.trim() === "") throw new Error("addJournalEntry needs a reason for the entry");
   if (!ENTRY_TYPES.has(entryType))
     throw new Error(`addJournalEntry expects entryType one of ${[...ENTRY_TYPES].join(", ")}, got "${entryType}"`);
@@ -517,6 +548,31 @@ export function addJournalEntry(book, lines, params) {
   }
   const declared = declaredAccountCodes(book);
   const isCompany = book?.entityInformation?.["diya-gl:product"] === "Company";
+  if (revisesFiling !== undefined && priorPeriodAdjustment) {
+    throw new Error(
+      "addJournalEntry refuses an entry that both revises a filing and is a prior period adjustment: revised accounts correct the filed period itself",
+    );
+  }
+  if (priorPeriodAdjustment !== undefined && priorPeriodAdjustment !== true && priorPeriodAdjustment !== false) {
+    throw new Error(`addJournalEntry expects priorPeriodAdjustment true or false, got "${priorPeriodAdjustment}"`);
+  }
+  if (priorPeriodAdjustment) {
+    if (!isCompany) throw new Error("addJournalEntry records a prior period adjustment in a Company book only");
+    if (reverseOn !== undefined)
+      throw new Error("addJournalEntry refuses reverseOn on a prior period adjustment, which restates the opening balances");
+    const firstDay = isoDay(book.documentInfo?.periodCoveredStart);
+    const classes = accountClassesOfBook(book, "ltd");
+    for (const line of entryLines) {
+      if (isoDay(line.postingDate) !== firstDay) {
+        throw new Error(`addJournalEntry dates a prior period adjustment on the book's first day, ${firstDay}, got "${line.postingDate}"`);
+      }
+      if (!BALANCE_SHEET_CLASSES.has(classes.get(String(line.accountMainID))?.accountClass)) {
+        throw new Error(
+          `addJournalEntry refuses a prior period adjustment on account ${line.accountMainID}: it restates opening balances, so it posts to balance sheet accounts, the earlier periods' profit through retained earnings 3100`,
+        );
+      }
+    }
+  }
   let debit = 0;
   let credit = 0;
   for (const line of entryLines) {
@@ -542,7 +598,15 @@ export function addJournalEntry(book, lines, params) {
     detailComment: reason.trim(),
     entryType,
     ...(reverseOn !== undefined ? { "diya-gl:reverseOn": reverseOn } : {}),
+    ...(revisesFiling !== undefined ? { "diya-gl:revisesFiling": revisingFilingField(revisesFiling) } : {}),
+    ...(priorPeriodAdjustment ? { "diya-gl:priorPeriodAdjustment": true } : {}),
   }));
+  if (revisesFiling !== undefined) {
+    for (const line of entry) {
+      const { reason: refusal } = revisedFilingOf(book, line);
+      if (refusal) throw new Error(`addJournalEntry refuses ${line.entryNumber} as a correction for revised accounts: ${refusal}`);
+    }
+  }
   const { valid, errors } = validateLines(entry, book);
   if (!valid) throw new Error(`addJournalEntry would add an invalid line: ${errors.join("; ")}`);
   for (const line of entry) refuseLockedAddition(book, line, "addJournalEntry");

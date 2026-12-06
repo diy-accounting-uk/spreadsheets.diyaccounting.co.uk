@@ -590,7 +590,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:pensionEmployee`, `diya-gl:pensionEmployer` | Pension contributions | .jsonl    |
 | `diya-gl:statutorySickPay` and the other statutory pay fields | Statutory pay inside gross pay | .jsonl |
 | `diya-gl:otherDeductions`    | Deductions paid to a third party             | .jsonl    |
-| `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
+| `diya-gl:cisDeduction`       | CIS deduction: withheld by this business (purchase) or from it (sale) | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
 | `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
@@ -792,15 +792,20 @@ This receipt (opening balance, `bankCode` BC) credits account 1200 (current acco
 
 ### 5.9 CIS (Construction Industry Scheme) Fields
 
-For businesses registered under CIS, sub-contractor purchase lines include:
+`diya-gl:cisDeduction` sits on either side of a CIS payment:
 
-- `diya-gl:cisDeduction` — Amount withheld and paid to HMRC
-- `diya-gl:cisRate` — Deduction rate (0.20 standard, 0.30 higher, 0 for gross payment)
+- On a purchase line, it is the tax this business withheld from a sub-contractor and owes to HMRC.
+  The net amount paid to the sub-contractor is `amount - diya-gl:cisDeduction`.
+  CIS deductions withheld are paid to HMRC monthly alongside PAYE/NI.
+- On a sale line, it is the tax a contractor customer withheld from this business (CIS deductions suffered).
+  The customer pays `amount - diya-gl:cisDeduction`. The business does not remit it.
+  It reduces the tax still owed: SA103 box 38 for Self Employed, the Less: CIS Deducted line for Basic Sole Trader, and a CIS account in a company's ledger.
 
-The net amount paid to the sub-contractor = `amount - diya-gl:cisDeduction`.
-CIS deductions are paid to HMRC monthly alongside PAYE/NI.
+`diya-gl:cisRate` is the deduction rate (0.20 standard, 0.30 higher, 0 for gross payment).
+The engine does not compute the deduction from the rate. A purchase line carrying either field is treated as a
+construction reverse-charge purchase on the VAT return (tax code RC). A sale line's `cisRate` has no effect.
 
-**CIS transaction example:**
+**CIS purchase example:**
 
 ```json
 {
@@ -822,6 +827,27 @@ CIS deductions are paid to HMRC monthly alongside PAYE/NI.
 
 This purchase from a sub-contractor has £1,000 (20%) withheld for CIS, so the net
 payment is £4,000. The full purchase amount of £5,000 posts to the purchase account.
+
+**CIS sale example:**
+
+```json
+{
+  "entryNumber": "TXN-0165",
+  "sourceJournalID": "sales",
+  "postingDate": "2025-06-20",
+  "accountMainID": "4001",
+  "amount": 3000.00,
+  "documentType": "invoice",
+  "documentReference": "SAL-CIS-001",
+  "detailComment": "Main Contractor Ltd",
+  "taxCode": "S",
+  "taxRate": 0.20,
+  "diya-gl:cisDeduction": 600.00
+}
+```
+
+This sale to a contractor has £600 (20%) withheld for CIS, so the customer pays £2,400.
+The full £3,000 posts to the sales account.
 
 ### 5.10 Payroll Fields
 
@@ -967,7 +993,7 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:netPay`             |   | ✓ |   | ✓ |
 | The pay-run fields (5.10)    |   | ✓ |   | ✓ |
 | **CIS (diya-gl:)** | | | | |
-| `diya-gl:cisDeduction`       |   | ✓ |   | ✓ |
+| `diya-gl:cisDeduction`       | ✓ (sales) | ✓ |   | ✓ |
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
@@ -1020,8 +1046,8 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
 
 ### 7.6 CIS Rules (CompanyAccounts)
 
-15. **CIS deduction**: if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
-    `round(amount * diya-gl:cisRate, 2)`.
+15. **CIS deduction**: on a purchase or a sale line, if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
+    `round(amount * diya-gl:cisRate, 2)`. A sale line's deduction is the tax a customer withheld from this business.
 16. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
     in `book.toml`.
 
@@ -1106,6 +1132,8 @@ fields, v3 is v2.
 | `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
 | book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
 | `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
+| line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
+| line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1320,6 +1348,21 @@ checks read, is the latest. A revision that names no current filing of the same 
 is refused. An accounts filing keeps the filed figures as `figures`: the lines of the regime filed,
 FRS 105 or FRS 102 Section 1A, by line name, as `accountsFacts` gives them.
 
+A Company book corrects accounts already filed in one of two ways (FRS 102 10.21, FRS 105 8.16):
+
+- **Revised accounts.** A correcting journal line dated in the filed period names that accounts
+  filing in `diya-gl:revisesFiling`, by its filed date and reference. The filing it names does not
+  lock it, so the period is open for revision; the correction reaches the figures the revised
+  accounts file. Recording the revision locks the period again, the corrections with it. A line
+  that names a filing the book does not hold, one already revised, or a filing whose period its
+  date falls outside, is refused. The warning `book-revision-left-open` names each accounts filing
+  that correcting lines name while no revision is recorded against it.
+- **A prior period adjustment.** A journal entry dated the book's first day, every line marked
+  `diya-gl:priorPeriodAdjustment` and posting to a balance sheet account (an earlier period's
+  profit through the profit and loss reserve, 3100). The engine adds it to the trial balance's
+  opening column, which holds the comparatives, so the comparatives and the closing balances are
+  restated and the year's profit is not. The earlier period's filing keeps its lock.
+
 Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
 return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the
 VAT control account (2200) at the end of the latest filed period to the opening balance, plus box 5
@@ -1375,3 +1418,13 @@ whose `amountCurrency` is not `GBP`. The book check `book-original-amount-transl
 `amount` is not the original amount times the rate, rounded to the penny, and
 `book-exchange-rate-has-source` warns when a rate names no source. The workbooks and the
 diya-gl.co.uk forms read `amount` alone, so a package written from such a book is in pounds.
+
+A Company book's exchange differences are pounds journals to account 4900, exchange gains and
+losses, against trade debtors (1300) or trade creditors (2100). A bank line coded `DR` or `CR`
+settles a foreign sale or purchase when it carries the same `documentReference` and states its own
+original amount in the same currency. The settlement realises the difference between the pounds
+banked and the pounds that share of the invoice was recorded at, on the day it is banked. What is
+still open at the year end retranslates at the closing rate, on the last day of the period (FRS 102
+30.9(a) and 30.10; FRS 105 25.5(a) and 25.6). `exchangeDifferenceEntries(book, lines, { closingRates })`
+works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post. 4900 reaches
+trial balance row 63, and the management profit and loss shows it with bank charges.

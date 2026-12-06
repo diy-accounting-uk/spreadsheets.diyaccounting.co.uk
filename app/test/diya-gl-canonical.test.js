@@ -119,4 +119,20 @@ describe("canonicalBookToml", () => {
     const reparsed = parseTOML(text);
     expect(validateBook(reparsed).valid).toBe(true);
   });
+
+  it("writes an employee's address lines as an inline array that reads back unchanged", () => {
+    const fullBook = readBook(FULL_DIR);
+    const address = { lines: ["4 Abbeydale Road", "Sheffield"], postcode: "S7 1FB" };
+    const withAddress = {
+      ...fullBook,
+      documentInfo: { ...fullBook.documentInfo, "diya-gl:formatVersion": "diya-gl/4" },
+      employees: fullBook.employees.map((employee, index) => (index === 0 ? { ...employee, address } : employee)),
+    };
+    const text = canonicalBookToml(withAddress);
+    expect(text).toContain('lines = ["4 Abbeydale Road", "Sheffield"]');
+    const reparsed = parseTOML(text);
+    const employeeID = withAddress.employees[0].employeeID;
+    expect(reparsed.employees.find((employee) => employee.employeeID === employeeID).address).toEqual(address);
+    expect(validateBook(reparsed).valid).toBe(true);
+  });
 });

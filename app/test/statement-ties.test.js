@@ -28,6 +28,7 @@ const COMPANY_EXAMPLES = [
   "brickwork-pro/ltd-vat",
   "brickwork-pro/ltd-nonvat",
   "brickwork-pro-accruals/ltd",
+  "brickwork-pro-payroll/ltd",
 ];
 const TIES = "Statement ties: ";
 

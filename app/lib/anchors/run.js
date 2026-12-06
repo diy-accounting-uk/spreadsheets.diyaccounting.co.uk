@@ -50,7 +50,7 @@ export class AnchorError extends Error {
  * present, in every file the table names, before any extractor runs.
  *
  * @param {Object} set - a workbook set (app/lib/workbook-set.js)
- * @param {Object} table - { [file]: { sheets: string[], headers: [{sheet, cell, label}] } };
+ * @param {Object} table - { [file]: { sheets: string[], headers: [{sheet, cell, label, addedLater?}] } };
  *   file "*" names the one workbook of a single-file set
  * @param {string} productName - named in the thrown error's message, e.g. "Basic Sole Trader"
  * @returns {Promise<void>} throws AnchorError; returns nothing on success
@@ -83,6 +83,9 @@ export async function validateAnchors(set, table, productName) {
       const sheetPath = sheetMap.get(anchor.sheet);
       const xml = await zip.file(sheetPath).async("string");
       const found = textAt(xml, anchor.cell, sharedStrings);
+      // A header a later template added is absent from a package made
+      // before it, which reads as having nothing in that column.
+      if (found === undefined && anchor.addedLater) continue;
       if (found !== anchor.label) {
         findings.push({
           file: displayFile,

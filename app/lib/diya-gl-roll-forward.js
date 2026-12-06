@@ -257,6 +257,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "2100": "Trade creditors",
   "2150": "Net wages due",
   "2160": "Deductions from wages due",
+  "2170": "Pension contributions due",
   "2200": "VAT liability",
   "2300": "Corporation Tax liability",
   "2400": "PAYE/NI liability",
@@ -329,7 +330,9 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
   set("long_term_debtors", longTermDebtorsClosing(lines, periodStart, priorOpening));
   set("trade_creditors", -(tb.EJ28 || 0));
   set("net_wages_due", -(tb.EJ29 || 0));
-  set("wage_deductions_due", -(tb.EJ30 || 0));
+  const pensionContributionsDue = pensionContributionsClosing(lines, priorOpening);
+  set("wage_deductions_due", -(tb.EJ30 || 0) - pensionContributionsDue);
+  set("pension_contributions_due", pensionContributionsDue);
   set("dividends_due", -(tb.EJ31 || 0));
   set("cis_due", -(tb.EJ32 || 0));
   set("vat_due", -(tb.EJ33 || 0));
@@ -379,6 +382,22 @@ export function longTermDebtorsClosing(lines, periodStart, priorOpening) {
     balance += line.debitCreditCode === "C" ? line.amount : -line.amount;
   }
   return balance;
+}
+
+// TrialBalance row 30 holds the deductions from wages and the pension
+// contributions due together. The pension share closes on the opening figure
+// plus both pension contributions the payslips take, less what the bank paid
+// the scheme under PN.
+export function pensionContributionsClosing(lines, priorOpening) {
+  let balance = priorOpening.pension_contributions_due || 0;
+  for (const line of lines) {
+    if (line.sourceJournalID === "payroll") {
+      balance += (line["diya-gl:pensionEmployee"] || 0) + (line["diya-gl:pensionEmployer"] || 0);
+    } else if (line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "PN") {
+      balance += line.debitCreditCode === "D" ? line.amount : -line.amount;
+    }
+  }
+  return roundPence(balance);
 }
 
 // The Self Employed bank sheets' closing balances, each sheet's own last

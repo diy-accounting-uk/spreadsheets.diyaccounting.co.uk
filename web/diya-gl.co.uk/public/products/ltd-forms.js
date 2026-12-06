@@ -773,6 +773,48 @@
     );
   }
 
+  // What the hub takes from the book beside the payroll workbook, a month a
+  // row: the employer's pension in each block (N), and on the employees' row
+  // the Class 1A NI (O), the Employment Allowance used (P) and the CIS
+  // deductions set off against PAYE (Q).
+  var WAGES_FROM_BOOK_COLUMNS = [
+    ["N", 4, "Employer's pension, employees"],
+    ["N", 17, "Employer's pension, directors"],
+    ["O", 4, "Class 1A NI"],
+    ["P", 4, "Employment Allowance used"],
+    ["Q", 4, "CIS set off"],
+  ];
+
+  function wagesFromBookHtml(snap, helpers) {
+    var head =
+      "<tr><th>Month</th>" +
+      WAGES_FROM_BOOK_COLUMNS.map(function (column) {
+        return "<th>" + helpers.esc(column[2]) + "</th>";
+      }).join("") +
+      "</tr>";
+    var body = snap.months
+      .map(function (month, index) {
+        return (
+          "<tr><th>" +
+          helpers.esc(month.label) +
+          "</th>" +
+          WAGES_FROM_BOOK_COLUMNS.map(function (column) {
+            return cellCell(snap, helpers, WAGES_SHEET, column[0] + (column[1] + index), "money");
+          }).join("") +
+          "</tr>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="panel-card"><h3>Pensions, Class 1A and set-offs by month</h3>' +
+      '<div class="ltd-payroll-scroll"><table class="register-table"><thead>' +
+      head +
+      "</thead><tbody>" +
+      body +
+      "</tbody></table></div></div>"
+    );
+  }
+
   function payrollPeopleHtml(snap, helpers) {
     var employees = snap.book.employees || [];
     if (employees.length === 0) return "";
@@ -812,6 +854,7 @@
       '<p class="view-lede">What the payroll workbook pays over each month, and who it pays.</p>' +
       payeScheduleHtml(snap, helpers) +
       wagesGridHtml(snap, helpers) +
+      wagesFromBookHtml(snap, helpers) +
       payrollPeopleHtml(snap, helpers)
     );
   }

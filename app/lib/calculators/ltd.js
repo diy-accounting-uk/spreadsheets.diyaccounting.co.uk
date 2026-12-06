@@ -60,7 +60,7 @@ import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
-import { postsAsInYearJournal } from "../journal-accounts.js";
+import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -130,11 +130,12 @@ const PURCHASE_COLUMN_ROWS = {
   AJ: 90,
 };
 
-// The trial balance row of each balance sheet account an in-year journal can
-// post to: the row that already takes the account, and rows 21 and 27 for
-// prepayments and accrued income (1350) and accruals and deferred income
-// (2350), which no workbook feeds. Pension contributions due (2170) shares
-// row 30 with deductions from wages due (2160).
+// The trial balance row of each account an in-year journal can post to that
+// no sales or purchases column takes: the row that already takes the account,
+// rows 21 and 27 for prepayments and accrued income (1350) and accruals and
+// deferred income (2350), and row 63 for exchange gains and losses (4900),
+// which no workbook feeds. Pension contributions due (2170) shares row 30 with
+// deductions from wages due (2160).
 const BALANCE_SHEET_JOURNAL_ROWS = {
   1300: 20,
   1350: 21,
@@ -152,7 +153,12 @@ const BALANCE_SHEET_JOURNAL_ROWS = {
   2600: 40,
   3100: 43,
   3300: 44,
+  4900: 63,
 };
+
+// The last balance sheet row of the trial balance; the profit and loss rows
+// follow it.
+const LAST_BALANCE_SHEET_ROW = 44;
 
 /**
  * The trial balance row an in-year journal on a Company account posts to, or
@@ -381,8 +387,8 @@ const TRIAL_BALANCE_READS = [
 // distribution, then the income and expense rows.
 const AUDIT_ROWS = [
   6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40, 42, 43, 44,
-  47, 48, 49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85,
-  86, 87, 88, 89, 90,
+  47, 48, 49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84,
+  85, 86, 87, 88, 89, 90,
 ];
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -506,7 +512,7 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
 function journalMonthsByRow(lines, tabs, entries) {
   const months = {};
   for (const line of lines || []) {
-    if (!postsAsInYearJournal(line, lines)) continue;
+    if (!postsAsInYearJournal(line, lines) || isPriorPeriodAdjustment(line)) continue;
     const row = journalTrialBalanceRow(line.accountMainID);
     if (row === undefined) {
       throw new Error(`Line ${line.entryNumber} is a journal on account ${line.accountMainID}, which no trial balance row takes`);
@@ -522,6 +528,30 @@ function journalMonthsByRow(lines, tabs, entries) {
     }
   }
   return months;
+}
+
+// Each prior period adjustment line's debit less credit, by the balance
+// sheet row its account takes. A prior period adjustment restates the
+// opening balances, which are the comparatives the accounts show (FRS 102
+// 10.21, FRS 105 8.16), so it lands in the opening column and reaches the
+// closing balances from there, with no movement in the year. An entry sink,
+// where given, is filled with the lines behind each figure.
+function priorPeriodAdjustmentsByRow(lines, entries) {
+  const rows = {};
+  for (const line of lines || []) {
+    if (!isPriorPeriodAdjustment(line) || !postsAsInYearJournal(line, lines)) continue;
+    const row = journalTrialBalanceRow(line.accountMainID);
+    if (row === undefined || row > LAST_BALANCE_SHEET_ROW) {
+      throw new Error(
+        `Line ${line.entryNumber} is a prior period adjustment on account ${line.accountMainID}, which no opening balance sheet row takes`,
+      );
+    }
+    const side = line.debitCreditCode;
+    if (side !== "D" && side !== "C") throw new Error(`Line ${line.entryNumber} is a journal line with neither D nor C`);
+    rows[row] = (rows[row] || 0) + (side === "D" ? line.amount : -line.amount);
+    if (entries && line.entryNumber !== undefined) (entries[row] ??= new Set()).add(line.entryNumber);
+  }
+  return rows;
 }
 
 // ── Bank workbooks ─────────────────────────────────────────────────────────
@@ -1023,9 +1053,12 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
 
   const journalEntries = attribution ? {} : null;
   const journals = journalMonthsByRow(lines, tabs, journalEntries);
+  const priorPeriodAdjustmentEntries = attribution ? {} : null;
+  const priorPeriodAdjustments = priorPeriodAdjustmentsByRow(lines, priorPeriodAdjustmentEntries);
 
   const trialBalance = buildTrialBalance({
     journals,
+    priorPeriodAdjustments,
     openingBalance,
     salesMonthly,
     purchasesMonthly,
@@ -1091,6 +1124,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
       scheduleRowEntries,
       openingBalance,
       journalEntries,
+      priorPeriodAdjustmentEntries,
     });
   }
 
@@ -1697,6 +1731,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.trade_creditors || 0) +
     (openingBalance.net_wages_due || 0) +
     (openingBalance.wage_deductions_due || 0) +
+    (openingBalance.pension_contributions_due || 0) +
     (openingBalance.dividends_due || 0) +
     (openingBalance.corporation_tax || 0) +
     taxAndSocial +
@@ -1751,6 +1786,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
 function buildTrialBalance(input) {
   const {
     journals,
+    priorPeriodAdjustments,
     openingBalance,
     salesMonthly,
     purchasesMonthly,
@@ -1808,6 +1844,7 @@ function buildTrialBalance(input) {
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
+  for (const [row, adjustment] of Object.entries(priorPeriodAdjustments)) tb[`D${row}`] = (tb[`D${row}`] || 0) + adjustment;
   tb.D91 = sum(
     Object.entries(tb)
       .filter(([key]) => /^D\d+$/.test(key))
@@ -1826,6 +1863,8 @@ function buildTrialBalance(input) {
   monthly[60] = added(purchasesMonthly("O"), negated(stock.movements));
   monthly[61] = purchasesMonthly("P");
   monthly[62] = purchasesMonthly("Q");
+  // Exchange gains and losses reach the trial balance by journal alone.
+  monthly[63] = zeroMonths();
   // The wages rows take the employer's pension, the employees' row less the
   // statutory pay recovered; the employer NI row takes Class 1A less the
   // Employment Allowance used.
@@ -2030,7 +2069,7 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
   }
   setRow(SALES_BAD_DEBT_ROW, tb.monthly[81]);
   pl.B35 = tb.EJ82;
-  pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89;
+  pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89 + tb.EJ63;
   setRow(37, tb.monthly[84]);
   setRow(38, tb.monthly[85]);
   setRow(39, tb.monthly[86]);
@@ -2420,7 +2459,15 @@ function scheduleBlockEntries(rows, rowEntries) {
 // purchase agreement, an asset already owned) has none.
 function attributeLtdResults(attribution, context) {
   const { results, scenario, tabs, trialBalance, salesEntries, purchaseEntries, bankEntries } = context;
-  const { payrollEntries, isDirectorsLine, scheduleRows, scheduleRowEntries, openingBalance, journalEntries } = context;
+  const {
+    payrollEntries,
+    isDirectorsLine,
+    scheduleRows,
+    scheduleRowEntries,
+    openingBalance,
+    journalEntries,
+    priorPeriodAdjustmentEntries,
+  } = context;
   const a = attributionWriter(attribution);
   const none = () => new Set();
   const all = (months) => unionOf(...months);
@@ -2617,6 +2664,9 @@ function attributeLtdResults(attribution, context) {
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
   };
+  for (const [row, entries] of Object.entries(priorPeriodAdjustmentEntries)) {
+    openingRows[`D${row}`] = unionOf(openingRows[`D${row}`] ?? new Set(), entries);
+  }
   Object.assign(tb, openingRows);
   tb.D91 = unionOf(...Object.values(openingRows));
   const D = (row) => tb[`D${row}`] ?? none();
@@ -2630,6 +2680,7 @@ function attributeLtdResults(attribution, context) {
   tbMonthly[60] = purchasesMonthly("O").map((entries, index) => unionOf(entries, stockMovements[index]));
   tbMonthly[61] = purchasesMonthly("P");
   tbMonthly[62] = purchasesMonthly("Q");
+  tbMonthly[63] = tabs.map(() => none());
   tbMonthly[64] = tabs.map((tab) => employeePayroll[tab]);
   tbMonthly[65] = purchasesMonthly("S");
   tbMonthly[66] = purchasesMonthly("R").map((entries, index) => unionOf(entries, directorPayroll[tabs[index]]));
@@ -2732,7 +2783,7 @@ function attributeLtdResults(attribution, context) {
   }
   setRow(SALES_BAD_DEBT_ROW, tbMonthly[81]);
   a.set(PL, "B35", EJ(82));
-  a.set(PL, "B36", EJ(83), EJ(88), EJ(89));
+  a.set(PL, "B36", EJ(83), EJ(88), EJ(89), EJ(63));
   setRow(37, tbMonthly[84]);
   setRow(38, tbMonthly[85]);
   setRow(39, tbMonthly[86]);
