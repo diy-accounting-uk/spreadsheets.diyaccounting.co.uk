@@ -329,7 +329,7 @@ jobs:
         run: node app/bin/verify-stability.js --package bst --source-dir "${{ steps.roundtrip.outputs.populated }}" --output-dir target/bst-scorecard-stability
       - name: Configure AWS role via GitHub OIDC
         if: ${{ matrix.year-end == needs.generate.outputs.latest && vars.ENABLE_LLM_JUDGE == 'true' }}
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
         with:
           role-to-assume: ${{ vars.SPREADSHEETS_ACTIONS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
