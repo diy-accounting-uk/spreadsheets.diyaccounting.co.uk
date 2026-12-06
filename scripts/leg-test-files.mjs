@@ -14,10 +14,19 @@
 // The reads are found in the files themselves rather than listed here, because a
 // hand-kept list goes stale the moment a test starts reading another example and
 // the failure then looks like the product, not the filter.
+//
+// With --reads-output, only the files among those that read this product's
+// generated output (its committed example or the packages/ folder) are kept.
+// A generate leg's reconcile job runs that narrower set: the leg's test job runs
+// every unit file against the same packages, and the push-side test workflow runs
+// the LibreOffice files, so the reconcile job adds only the reads of its output.
+//
+// Usage: node scripts/leg-test-files.mjs <product> [--reads-output]
 
 import { readFileSync } from "fs";
 import { globSync } from "fs";
 import { basename } from "path";
+import { fileURLToPath } from "url";
 
 const PRODUCTS = ["bst", "taxi", "se", "ltd"];
 
@@ -45,6 +54,13 @@ export function productOf(name) {
   return m ? m[1] : null;
 }
 
+// The packages/ folder at the repository root, where a generate leg puts what it made.
+const PACKAGES_PATTERN = /ROOT, *["']packages["']|PACKAGES_DIR|["']packages\/GB Accounts/;
+
+export function readsOwnOutput(product, source) {
+  return productsRead(source).has(product) || PACKAGES_PATTERN.test(source);
+}
+
 export function filesForLeg(product, files, read) {
   return files.filter((f) => {
     const named = productOf(basename(f));
@@ -55,21 +71,27 @@ export function filesForLeg(product, files, read) {
   });
 }
 
-const product = process.argv[2];
-if (!PRODUCTS.includes(product)) {
-  console.error(`usage: node scripts/leg-test-files.mjs <${PRODUCTS.join("|")}>`);
-  process.exit(2);
+function main() {
+  const [product, flag] = process.argv.slice(2);
+  if (!PRODUCTS.includes(product) || (flag !== undefined && flag !== "--reads-output")) {
+    console.error(`usage: node scripts/leg-test-files.mjs <${PRODUCTS.join("|")}> [--reads-output]`);
+    process.exit(2);
+  }
+
+  const files = SOURCES.flatMap((pattern) => globSync(pattern)).sort();
+  if (files.length === 0) {
+    console.error("leg-test-files: no test files matched; run this from the repository root");
+    process.exit(2);
+  }
+
+  const read = (f) => readFileSync(f, "utf8");
+  const leg = filesForLeg(product, files, read);
+  const chosen = flag === "--reads-output" ? leg.filter((f) => readsOwnOutput(product, read(f))) : leg;
+  if (chosen.length === 0) {
+    console.error(`leg-test-files: no files left for ${product}, which cannot be right`);
+    process.exit(2);
+  }
+  console.log(chosen.join("\n"));
 }
 
-const files = SOURCES.flatMap((pattern) => globSync(pattern)).sort();
-if (files.length === 0) {
-  console.error("leg-test-files: no test files matched; run this from the repository root");
-  process.exit(2);
-}
-
-const chosen = filesForLeg(product, files, (f) => readFileSync(f, "utf8"));
-if (chosen.length === 0) {
-  console.error(`leg-test-files: no files left for ${product}, which cannot be right`);
-  process.exit(2);
-}
-console.log(chosen.join("\n"));
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
