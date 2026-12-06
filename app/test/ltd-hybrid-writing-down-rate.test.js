@@ -58,9 +58,27 @@ describe("The hybrid main writing down rate", () => {
     expect(mainWritingDownPercentForYearEnd(taxDataOf("ltd-2025.toml"), day("2026-03-31"))).toBe(18);
   });
 
-  it("gives the rate itself when both years charge the same", () => {
-    expect(mainWritingDownPercentForYearEnd(taxDataOf("ltd-2027.toml"), day("2027-06-30"))).toBe(14);
-    expect(mainWritingDownPercentForYearEnd(taxDataOf("ltd-2024.toml"), day("2024-09-30"))).toBe(18);
+  it("gives the rate itself when both years charge the same, 18% and 18%", () => {
+    const data2024 = taxDataOf("ltd-2024.toml");
+    expect([
+      data2024.capital_allowances_previous_financial_year.writing_down_allowance_main,
+      data2024.capital_allowances.writing_down_allowance_main,
+    ]).toEqual([0.18, 0.18]);
+    expect(mainWritingDownPercentForYearEnd(data2024, day("2024-09-30"))).toBe(18);
+    expect(mainWritingDownPercentForYearEnd(taxDataOf("ltd-2025.toml"), day("2025-09-30"))).toBe(18);
+  });
+
+  it("gives 13.51 for a year to 30 June 2027, 274 days at 14% and 91 days at 12%", () => {
+    const data2027 = taxDataOf("ltd-2027.toml");
+    expect([
+      data2027.capital_allowances_previous_financial_year.writing_down_allowance_main,
+      data2027.capital_allowances.writing_down_allowance_main,
+    ]).toEqual([0.14, 0.12]);
+    expect(mainWritingDownPercentForYearEnd(data2027, day("2027-06-30"))).toBe(13.51);
+  });
+
+  it("gives 12.33 for a year to 31 January 2028, 59 days at 14% and 306 days at 12%", () => {
+    expect(mainWritingDownPercentForYearEnd(taxDataOf("ltd-2027.toml"), day("2028-01-31"))).toBe(12.33);
   });
 
   it("refuses a period that reaches back over 1 April when the file states no earlier rate", () => {

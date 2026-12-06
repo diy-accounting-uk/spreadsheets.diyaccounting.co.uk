@@ -919,8 +919,8 @@ Trade: Bricklaying, plastering and general building
 | Trial Balance: PAYE/NI creditor first-month movement (L34) = that month's payroll tax due | -126.7 | -126.7 | 0 | PASS |
 | Admin G5: annual investment allowance | 100 | 100 | 0 | PASS |
 | Admin G7: annual investment allowance (new assets) | 100 | 100 | 0 | PASS |
-| Admin G6: writing down allowance | 14 | 14 | 0 | PASS |
-| Admin G8: writing down allowance (new assets) | 14 | 14 | 0 | PASS |
+| Admin G6: writing down allowance | 12.33 | 12.33 | 0 | PASS |
+| Admin G8: writing down allowance (new assets) | 12.33 | 12.33 | 0 | PASS |
 | Admin G15: depreciation rate, land and property | 0 | 0 | 0 | PASS |
 | Admin G16: depreciation rate, plant and machinery | 0.1 | 0.1 | 0 | PASS |
 | Admin G17: depreciation rate, fixtures and fittings | 0.2 | 0.2 | 0 | PASS |
@@ -1961,8 +1961,8 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 |------|-----------|-------|-----------------|
 | G5 |  | 100 |  |
 | G7 |  | 100 |  |
-| G6 |  | 14 |  |
-| G8 |  | 14 |  |
+| G6 |  | 12.33 |  |
+| G8 |  | 12.33 |  |
 | G15 |  | 0 |  |
 | G16 |  | 0.1 |  |
 | G17 |  | 0.2 |  |
