@@ -16,7 +16,7 @@
 // JSZip. The corrupted run has to fail exactly the checks that read the cell
 // and nothing else.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, mkdtempSync } from "fs";

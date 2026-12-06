@@ -18,7 +18,7 @@
 // out of the shipped template's XML at the foot of this file, with no
 // LibreOffice: they are printed text, not computed figures.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice) for the
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/) for the
 // recalculated half.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";

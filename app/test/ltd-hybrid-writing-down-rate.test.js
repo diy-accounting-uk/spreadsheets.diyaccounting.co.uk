@@ -10,7 +10,7 @@
 // calculator take the rate from one function, so the workbook and the
 // calculator agree.
 //
-// The recalculation case requires LibreOffice (brew install --cask libreoffice)
+// The recalculation case requires LibreOffice (https://www.libreoffice.org/download/)
 
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";

@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // guide.js — Generate PDF user guide from markdown template.
-// Uses pandoc + weasyprint. Install: `brew install pandoc` and `pip install weasyprint`.
+// Uses pandoc + weasyprint. Install: the pandoc .pkg from https://pandoc.org/installing.html and `pip install weasyprint`.
 //
 // SOURCE_DATE_EPOCH is set for reproducible PDF output:
 //   - Default: mtime of the markdown source file

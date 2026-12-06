@@ -14,7 +14,7 @@
 // JSZip -- proving the check fails on a broken workbook and passes on an
 // intact one, without needing a second LibreOffice pass.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, mkdtempSync } from "fs";

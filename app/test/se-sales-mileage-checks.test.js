@@ -8,7 +8,7 @@
 // mileage total into the running claim alongside any Purchases mileage of
 // its own, and G2 bands that total at the Admin mileage rates.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync, cpSync, mkdirSync } from "fs";

@@ -18,7 +18,7 @@
 // other CI-only marker in this codebase; this is the smallest one that does
 // not require changing scripts/test-scope.mjs.
 //
-// Requires LibreOffice (brew install --cask libreoffice).
+// Requires LibreOffice (https://www.libreoffice.org/download/).
 
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "child_process";
