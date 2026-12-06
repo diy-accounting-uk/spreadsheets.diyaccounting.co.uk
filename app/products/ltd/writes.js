@@ -57,6 +57,7 @@ import {
   STOCK_MATERIALS_PERCENT_CELL,
   STRADDLING_COLUMNS,
   VAT_RATE_CELL,
+  ADMIN_ACCOUNTS_FRAMEWORK_CELL,
 } from "./layout.js";
 
 export function getMonthTabNames(yearEndMonth) {
@@ -293,6 +294,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     // disagree about a cell they agree on the value of.
     if (!hubWrites.Admin) hubWrites.Admin = {};
     hubWrites.Admin.P14 = biz.associated_companies ?? 0;
+    // The framework the accounts follow, which the deferred tax provision
+    // (CorporationTax K43) reads.
+    hubWrites.Admin[ADMIN_ACCOUNTS_FRAMEWORK_CELL] = biz.accounts_framework === "frs102-section-1a" ? "FRS 102 Section 1A" : "FRS 105";
   }
 
   // Opening balance sheet (OpenAccounts)
@@ -360,6 +364,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       register[`${REGISTER_MEMBER_COLUMNS.name}${row}`] = member.name;
       register[`${REGISTER_MEMBER_COLUMNS.nominalValue}${row}`] = member.nominal_value;
       register[`${REGISTER_MEMBER_COLUMNS.shares}${row}`] = member.shares;
+      if (member.amount_unpaid !== undefined) register[`${REGISTER_MEMBER_COLUMNS.amountUnpaid}${row}`] = member.amount_unpaid;
       if (member.acquired) {
         const acquired = parseDate(member.acquired);
         register[`${REGISTER_MEMBER_COLUMNS.acquired}${row}`] = toExcelSerial(

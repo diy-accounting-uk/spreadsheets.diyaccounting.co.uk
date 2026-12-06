@@ -507,6 +507,65 @@ describe("a Format 2 small company file", () => {
   });
 });
 
+describe("a Format 1 small company file with distribution costs and other operating income", () => {
+  const document = () =>
+    new TextEncoder().encode(
+      ixbrlDocument({
+        contexts: [
+          context("CY", { start: "2024-04-01", end: "2025-03-31" }),
+          context("PY", { start: "2023-04-01", end: "2024-03-31" }),
+          context("CY_END", { instant: "2025-03-31" }),
+          context("PY_END", { instant: "2024-03-31" }),
+        ].join(""),
+        hidden: "",
+        body: [
+          words("uk-bus:StartDateForPeriodCoveredByReport", "CY_END", "2024-04-01"),
+          words("uk-bus:EndDateForPeriodCoveredByReport", "CY_END", "2025-03-31"),
+          money("core:CashBankOnHand", "CY_END", "1,000"),
+          money("core:CashBankOnHand", "PY_END", "600"),
+          money("core:Equity", "CY_END", "1,000"),
+          money("core:Equity", "PY_END", "600"),
+          money("core:TurnoverRevenue", "CY", "10,000"),
+          money("core:CostSales", "CY", "4,000"),
+          money("core:GrossProfitLoss", "CY", "6,000"),
+          money("core:DistributionCosts", "CY", "500"),
+          money("core:AdministrativeExpenses", "CY", "3,000"),
+          money("core:OtherOperatingIncomeFormat1", "CY", "200"),
+          money("core:OperatingProfitLoss", "CY", "2,700"),
+          money("core:InterestPayableSimilarChargesFinanceCosts", "CY", "100"),
+          money("core:ProfitLossOnOrdinaryActivitiesBeforeTax", "CY", "2,600"),
+          money("core:TurnoverRevenue", "PY", "8,000"),
+          money("core:CostSales", "PY", "3,000"),
+          money("core:GrossProfitLoss", "PY", "5,000"),
+          money("core:AdministrativeExpenses", "PY", "3,000"),
+          money("core:OperatingProfitLoss", "PY", "2,000"),
+          money("core:ProfitLossOnOrdinaryActivitiesBeforeTax", "PY", "2,000"),
+        ].join(""),
+      }),
+    );
+
+  it("posts distribution costs and other operating income to the accounts the mapping names", async () => {
+    const source = await readBookSource(document(), "x");
+    const posted = Object.fromEntries(
+      source.lines
+        .filter((line) => line.documentReference.startsWith("IXBRL-"))
+        .map((line) => [line.documentReference, [line.sourceJournalID, line.accountMainID, line.amount]]),
+    );
+    expect(posted).toMatchObject({
+      "IXBRL-DistributionCosts": ["purchases", "5501", 500],
+      "IXBRL-OtherOperatingIncomeFormat1": ["sales", "4003", 200],
+      "IXBRL-InterestPayableSimilarChargesFinanceCosts": ["purchases", "5803", 100],
+    });
+  });
+
+  it("reproduces each year's profit before tax", async () => {
+    const source = await readBookSource(document(), "x");
+    closeTo((await resultsOf(source.book, source.lines))["PubP&L"].F49, 2600);
+    closeTo((await resultsOf(source.comparative.book, source.comparative.lines))["PubP&L"].F49, 2000);
+    expect(source.differences.join(" ")).not.toMatch(/profit before tax/);
+  });
+});
+
 describe("fixed asset disposals", () => {
   const PPE = "core:PropertyPlantEquipmentClassesDimension";
   const EQUITY = "core:EquityClassesDimension";

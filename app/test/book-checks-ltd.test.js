@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// book-checks-ltd.test.js -- the Company book's eight rules beside the
-// shared eight, over the Ltd example books, with one crafted change per
+// book-checks-ltd.test.js -- the Company book's own rules beside the
+// shared rules, over the Ltd example books, with one crafted change per
 // rule proving each of them breakable and nothing else moving with it.
 
 import { describe, it, expect } from "vitest";
@@ -32,8 +32,14 @@ const SHARED_IDS = [
   "book-original-amount-translates",
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
-  "book-employee-identity-for-rti",
   "book-revision-left-open",
+  "book-employee-identity-for-rti",
+  "book-payroll-line-balances",
+  "book-payroll-statutory-within-gross",
+  "book-payroll-tax-period",
+  "book-payroll-year-to-date-agrees",
+  "book-payroll-register-complete",
+  "book-payroll-eps-matches",
 ];
 const LTD_IDS = [
   "book-ltd-bank-line-has-side",
@@ -50,8 +56,14 @@ const COMPANY_WARNING_IDS = [
   "book-journal-has-reason",
   "book-journal-account-takes-journals",
   "book-journal-reverse-date",
+  "book-journal-reversal-written",
   "book-ltd-vat-code-not-applied",
-  "book-ltd-long-term-debtors-unpublished",
+  "book-ltd-long-term-debtor-credit",
+  "book-ltd-provision-debit-balance",
+  "book-ltd-share-capital-not-paid",
+  "book-ltd-holiday-accrual-reverses",
+  "book-ltd-deferred-tax-frs105",
+  "book-ltd-deferred-tax-asset-unrecognised",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-vat-filed-return-changed",
@@ -82,7 +94,7 @@ const FULL = loadLtd("examples/precision-code-ltd/full");
 // Read as they stand, not as they are hoped to be.
 
 describe("the Ltd example books", () => {
-  it("Precision Code Ltd runs thirty-five rules: every check passes", () => {
+  it("Precision Code Ltd runs forty-seven rules: every check passes", () => {
     const { results, summary } = runBookChecks(clone(FULL));
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
@@ -118,17 +130,17 @@ describe("the Ltd example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("warn");
     }
-    expect(summary).toEqual({ pass: 30, warn: 5, fail: 0 });
+    expect(summary).toEqual({ pass: 42, warn: 5, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other thirty-four rules pass", () => {
+  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other forty-six rules pass", () => {
     const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-nonvat"));
     const transfers = resultFor(results, "book-ltd-transfer-has-counter-leg");
     expect(transfers.result).toBe("warn");
     expect(transfers.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0167"]);
     for (const id of ALL_IDS.filter((id) => id !== "book-ltd-transfer-has-counter-leg"))
       expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 34, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 46, warn: 1, fail: 0 });
   });
 
   it("BrickWork Pro (Company, VAT): every rule but the shared VAT threshold passes", () => {
@@ -139,7 +151,7 @@ describe("the Ltd example books", () => {
     }
   });
 
-  it("a book naming another product runs the shared eight alone", () => {
+  it("a book naming another product runs the shared rules alone", () => {
     const fixture = clone(FULL);
     fixture.book.entityInformation["diya-gl:product"] = "BasicSoleTrader";
     const { results } = runBookChecks(fixture);
@@ -381,7 +393,7 @@ describe("bookChecksJson over a Company book", () => {
     expect(bookChecksJson(runBookChecks(reversed).results)).toBe(bookChecksJson(runBookChecks(fixture).results));
   });
 
-  it("lists the thirty-four ids in id order", () => {
+  it("lists the forty ids in id order", () => {
     const parsed = JSON.parse(bookChecksJson(runBookChecks(baseline()).results));
     expect(parsed.map((r) => r.id)).toEqual(ALL_IDS.slice().sort());
   });

@@ -24,6 +24,9 @@ import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { periodFromYearEnd } from "./diya-gl-new-book.js";
 import { accountClasses } from "./account-classes.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
+import { trialBalance } from "./book-queries.js";
+import { reverseEntry } from "./diya-gl-edits.js";
+import { isInYearJournalLine } from "./journal-accounts.js";
 
 const OPENING_DOCUMENT_REFERENCE = "OB-001";
 const OPENING_BANK_REFERENCE = "BNK-BC-001";
@@ -253,17 +256,22 @@ const ACCOUNT_DESCRIPTIONS = {
   "1220": "Cash account",
   "1230": "Credit card account",
   "1300": "Trade debtors",
+  "1350": "Prepayments and accrued income",
   "1400": "Long term debtors",
+  "1500": "Called up share capital not paid",
   "2100": "Trade creditors",
   "2150": "Net wages due",
   "2160": "Deductions from wages due",
   "2170": "Pension contributions due",
   "2200": "VAT liability",
   "2300": "Corporation Tax liability",
+  "2350": "Accruals and deferred income",
   "2400": "PAYE/NI liability",
   "2410": "CIS liability",
   "2500": "Directors loan account",
   "2600": "Long term creditors",
+  "2700": "Provisions for liabilities",
+  "2710": "Deferred tax",
   "3000": "Share capital",
   "3100": "Retained earnings",
   "3200": "Dividends",
@@ -316,7 +324,15 @@ function bankEntries(bankBalances) {
 // The Company's opening journal: every balance sheet account the trial
 // balance closes with, the fixed assets per class from the register, and the
 // retained profit as the figure that balances it.
-function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpening }) {
+// The closing balance of each account the trial balance takes from the
+// book's postings alone, debit less credit: the two accrual accounts, which
+// no published read carries.
+function postedClosing(book, lines, account) {
+  const row = trialBalance(book, lines).accounts.find((entry) => entry.account === account);
+  return row ? row.debit - row.credit : 0;
+}
+
+function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening }) {
   const tb = results.TrialBalance || {};
   const pub = results.PubBalSht || {};
   const balances = {};
@@ -325,10 +341,12 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
   };
   set("stock", pub.E10 || 0);
   set("trade_debtors", tb.EJ20 || 0);
+  set("prepayments_accrued_income", postedClosing(book, lines, "1350"));
   const bankBalances = ltdBankClosings(tb, lines, periodStart);
   for (const [account, balance] of Object.entries(bankBalances)) set(OPENING_BALANCE_LINES[account].key, balance);
   set("long_term_debtors", longTermDebtorsClosing(lines, periodStart, priorOpening));
   set("trade_creditors", -(tb.EJ28 || 0));
+  set("accruals_deferred_income", -postedClosing(book, lines, "2350"));
   set("net_wages_due", -(tb.EJ29 || 0));
   const pensionContributionsDue = pensionContributionsClosing(lines, priorOpening);
   set("wage_deductions_due", -(tb.EJ30 || 0) - pensionContributionsDue);
@@ -340,6 +358,9 @@ function ltdOpeningEntries({ results, lines, fixedAssets, periodStart, priorOpen
   set("corporation_tax", -(tb.EJ35 || 0));
   set("directors_loan", -(tb.EJ39 || 0));
   set("long_term_creditors", -(tb.EJ40 || 0));
+  set("share_capital_not_paid", tb.EJ36 || 0);
+  set("provisions_for_liabilities", -(tb.EJ38 || 0));
+  set("deferred_tax", -(tb.EJ45 || 0));
   set("share_capital", pub.F36 || 0);
   set("capital_reserves", priorOpening.capital_reserves || 0);
 
@@ -476,6 +497,38 @@ function rolledHireAgreements(book, product, startDate) {
 
 // The chart with every account the opening entries post to declared, each
 // in the chart table its class entry names.
+// The reversals of the year's accrual and prepayment journal entries whose
+// diya-gl:reverseOn falls in the next year: the mirror reverseEntry writes,
+// dated that day and naming the prior year's entry. The opening journal
+// carries the accrual's balance, so the reversal nets it against the
+// expense and the next year's invoice lands in full. An entry the year
+// already reversed is skipped.
+function reversalsFallingIn(book, lines, period) {
+  const reversed = new Set(lines.map((line) => line["diya-gl:reversesEntry"]).filter((entryNumber) => entryNumber !== undefined));
+  const firstLegs = new Map();
+  for (const line of lines) {
+    if (line["diya-gl:reverseOn"] === undefined || !isInYearJournalLine(line)) continue;
+    const reverseOn = isoDay(line["diya-gl:reverseOn"]);
+    if (reverseOn < period.start || reverseOn > period.end) continue;
+    if (reversed.has(line.entryNumber)) continue;
+    const key = `${line.documentReference ?? ""}|${reverseOn}`;
+    if (!firstLegs.has(key)) firstLegs.set(key, { entryNumber: line.entryNumber, reference: line.documentReference, reverseOn });
+  }
+  const reversals = [];
+  for (const { entryNumber, reference, reverseOn } of firstLegs.values()) {
+    // The entry's own journal lines alone: an entry number can repeat on
+    // another journal's line.
+    const entryLines = lines.filter((line) => isInYearJournalLine(line) && line.documentReference === reference);
+    const mirrors = reverseEntry(book, entryLines, {
+      entryNumber,
+      reason: `Reversal of ${reference ?? entryNumber}, brought forward from the year to ${isoDay(book.documentInfo.periodCoveredEnd)}`,
+      postingDate: reverseOn,
+    }).slice(entryLines.length);
+    reversals.push(...mirrors);
+  }
+  return reversals;
+}
+
 function ensureAccounts(accounts, codes, product) {
   const classes = accountClasses(product);
   const chart = structuredClone(accounts || {});
@@ -549,10 +602,15 @@ export function rollForward(book, lines, rateData, deps = {}) {
   let rolledLines = [];
   if (product === "ltd") {
     const priorOpening = buildOpeningBalance(lines.filter(isOpeningBalanceLine));
-    const { entries, bankBalances } = ltdOpeningEntries({ results, lines, fixedAssets, periodStart: priorStart, priorOpening });
-    rolledLines = linesFrom(entries, period.start);
-    rolled.accounts = ensureAccounts(rolled.accounts, [...new Set(entries.map((entry) => entry.account))], product);
-    rolled.openingBalances = toV2OpeningBalances(buildOpeningBalance(rolledLines));
+    const { entries, bankBalances } = ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart: priorStart, priorOpening });
+    const reversals = reversalsFallingIn(book, lines, period);
+    rolledLines = [...linesFrom(entries, period.start), ...reversals];
+    rolled.accounts = ensureAccounts(
+      rolled.accounts,
+      [...new Set([...entries.map((entry) => entry.account), ...reversals.map((line) => String(line.accountMainID))])],
+      product,
+    );
+    rolled.openingBalances = toV2OpeningBalances(buildOpeningBalance(rolledLines.filter(isOpeningBalanceLine)));
     if (Object.keys(bankBalances).length === 0) delete rolled.openingBalances.bankAccounts;
   } else if (product === "se") {
     const bankBalances = seBankClosings(results);
@@ -638,6 +696,40 @@ function retainedEarningsPair(prior, priorBook, priorLines, rolledLines) {
   return ["openingJournal.3100", opening + (prior.get(`${PPL}profit-after-tax`) ?? 0) - declared, broughtForward];
 }
 
+// The opening balances of called up share capital not paid (1500, trial
+// balance row 36), provisions for liabilities (2700, row 38) and deferred
+// tax (2710, row 45) against the year's closing rows, debit less credit,
+// for each that either side holds.
+function registerAccountPairs(prior, rolledLines) {
+  return [
+    ["1500", "EJ36"],
+    ["2700", "EJ38"],
+    ["2710", "EJ45"],
+  ]
+    .map(([account, cell]) => [
+      `openingJournal.${account}`,
+      prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0,
+      openingOn(rolledLines, account),
+    ])
+    .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
+}
+
+// The opening balances of prepayments and accrued income (1350) and accruals
+// and deferred income (2350) against the year's closing ones, for each that
+// either side holds.
+function accrualPairs(priorBook, priorLines, rolledLines) {
+  return ["1350", "2350"]
+    .map((account) => [`openingJournal.${account}`, postedClosing(priorBook, priorLines, account), openingOn(rolledLines, account)])
+    .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);
+}
+
+// An account's opening journal balance in the rolled lines, debit less credit.
+function openingOn(rolledLines, account) {
+  return rolledLines
+    .filter((line) => isOpeningBalanceLine(line) && String(line.accountMainID) === account)
+    .reduce((total, line) => total + (line.debitCreditCode === "D" ? line.amount : -line.amount), 0);
+}
+
 // The Self Employed sheets have no balance sheet of their own; what carries
 // is each bank sheet's balance, the stock, and the fixed asset schedule's
 // cost, depreciation and net book value. A freshly rolled book has no
@@ -721,6 +813,8 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
   if (product === "ltd") {
     pairs = ltdPairs(prior, rolled, priorLines);
     if (rolledLines) pairs.push(retainedEarningsPair(prior, priorBook, priorLines, rolledLines));
+    if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines));
+    if (rolledLines) pairs.push(...accrualPairs(priorBook, priorLines, rolledLines));
   } else if (product === "se") pairs = sePairs(prior, rolled);
   else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];

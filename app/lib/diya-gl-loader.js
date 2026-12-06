@@ -464,6 +464,10 @@ export function diyaGlToScenario(book, allLines, product) {
   // missing count as zero either way.
   const associatedCompanies = book.tax?.corporationTax?.associatedCompanies;
   if (associatedCompanies) business.associated_companies = associatedCompanies;
+  // The framework the accounts follow; deferred tax is recognised under
+  // FRS 102 Section 1A only. Absent means FRS 105.
+  const accountsFramework = book.entityInformation?.["diya-gl:accountsFramework"];
+  if (accountsFramework) business.accounts_framework = accountsFramework;
   // The exempt distributions the company received. They are never taxed, but
   // they raise augmented profits, which is what the marginal relief limits
   // are tested against, so a book that receives them and cannot say so claims
@@ -826,6 +830,7 @@ export function diyaGlToScenario(book, allLines, product) {
     scenario.members = book.members.map((member) => {
       const entry = { name: member.name, shares: member.shares, nominal_value: memberNominalValue(member, book) };
       if (member.acquiredDate !== undefined) entry.acquired = member.acquiredDate;
+      if (member.amountUnpaid !== undefined) entry.amount_unpaid = member.amountUnpaid;
       return entry;
     });
     registerNominalValue(scenario.members.map((member) => member.nominal_value));

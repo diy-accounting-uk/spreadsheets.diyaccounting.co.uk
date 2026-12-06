@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 268 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 275 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -137,6 +137,7 @@
             <tr><td><code>entityInformation.taxRegistrationNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>HMRC Unique Taxpayer Reference (UTR)</td><td>optional</td></tr>
             <tr><td><code>entityInformation.taxAuthorityIdentifier</code></td><td>string</td><td><code>gl-cor:taxAuthority</code></td><td>Tax authority identifier</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:product</code></td><td>string, one of 7</td><td><em>diya-gl extension</em></td><td>DIY Accounting product identifier. Determines which schema subset is active.</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.diya-gl:accountsFramework</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>A Company book's accounts framework: frs105 (the micro-entity standard, the default when absent) or frs102-section-1a. Deferred tax is recognised under FRS 102 Section 1A only.</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:vatRegistered</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Whether the business is VAT registered</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:basisOfAccounting</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>Accounting basis. Cash for sole traders, accrual for companies.</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:nino</code></td><td>string</td><td><em>diya-gl extension</em></td><td>National Insurance Number (format: AB123456C)</td><td>optional</td></tr>
@@ -260,6 +261,8 @@
             <tr><td><code>openingBalances.stock</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.tradeDebtors</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.tradeCreditors</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.prepaymentsAccruedIncome</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.accrualsDeferredIncome</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.longTermDebtors</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.bankAccounts</code></td><td>table</td><td><em>diya-gl extension</em></td><td>Opening balance per bank account, keyed by the account code declared in accounts.bank.</td><td>optional</td></tr>
             <tr><td><code>openingBalances.payeDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
@@ -271,6 +274,9 @@
             <tr><td><code>openingBalances.corporationTaxDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.dividendsDue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.directorsLoan</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.shareCapitalNotPaid</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.provisionsForLiabilities</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.deferredTax</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.longTermCreditors</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.shareCapital</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.retainedEarnings</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
@@ -327,6 +333,7 @@
             <tr><td><code>members[].shares</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
             <tr><td><code>members[].nominalValue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Nominal value per share, in pounds. Required on every member of a book whose diya-gl:formatVersion is diya-gl/2 or later; a book that predates it, or carries no format marker, reads as 1. The members sheet carries one nominal value, so every member of a book states the same figure.</td><td>optional</td></tr>
             <tr><td><code>members[].acquiredDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>members[].amountUnpaid</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Pounds still to be paid on the member's shares. The members' total is the company's called up share capital not paid (account 1500).</td><td>optional</td></tr>
             <tr><td><code>charges</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Charges and debentures registered over the company's assets (Company Accounts only). Each secures a creditor falling due after more than one year.</td><td>optional</td></tr>
             <tr><td><code>charges[].chargeDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>charges[].description</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The charged asset, as it reads on the register (e.g. 'Motor vehicles, being the company's delivery van').</td><td>optional</td></tr>
@@ -634,11 +641,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 46 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 58 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 33 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 45 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -661,6 +668,12 @@
             <tr><td><code>book-negative-amount</code></td><td>Every sale and purchase amount is zero or more.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-original-amount-translates</code></td><td>Every amount in another currency is its original amount times its exchange rate, to the penny.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-paye-paid-as-due</code></td><td>Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-payroll-eps-matches</code></td><td>Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-payroll-line-balances</code></td><td>Every payroll entry's gross pay is its net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-payroll-register-complete</code></td><td>Every payroll entry's employee has the student loan plan, postgraduate loan, pension and director's NI method the entry needs, and no entry is dated after the leaving date.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-payroll-statutory-within-gross</code></td><td>Every payroll entry's statutory pay adds up to no more than its gross pay.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-payroll-tax-period</code></td><td>Every payroll entry run through RTI names the tax month or tax week its payment date falls in, the one its employee's pay frequency uses.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-payroll-year-to-date-agrees</code></td><td>Every year to date filed on a payroll entry is the register's tax year to date plus the employee's entries of the tax year up to that one.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-posting-status-counted</code></td><td>Every entry is posted; a proposed or cancelled entry is left out of every total.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-revision-left-open</code></td><td>No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-vat-threshold</code></td><td>Turnover for the year against the VAT registration threshold for that year.</td><td>warning</td><td>all</td></tr>
@@ -681,12 +694,18 @@
             <tr><td><code>book-journal-account-takes-journals</code></td><td>Every in-year journal line posts to an account that takes journals, not one a register gives its figure.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-balances</code></td><td>Every journal entry has debits equal to credits.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-has-reason</code></td><td>Every journal line gives a reason.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-journal-reversal-written</code></td><td>Every journal entry marked to reverse on a day inside the book's period has its reversal.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-reverse-date</code></td><td>Every journal entry marked to reverse names one reversal date, after the entry's own date.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-cis-on-subcontractor-line</code></td><td>Every CIS deduction sits on a sub-contractor purchase.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-deferred-tax-asset-unrecognised</code></td><td>No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-deferred-tax-frs105</code></td><td>An FRS 105 book carries no deferred tax balance (FRS 105 24.7).</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-directors-loan-always-long-term</code></td><td>The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-dividend-within-distributable-profits</code></td><td>Dividends declared against the retained profits available to pay them.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-holiday-accrual-reverses</code></td><td>Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-loan-interest-in-administrative-expenses</code></td><td>No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.</td><td>warning</td><td>Limited Company</td></tr>
-            <tr><td><code>book-ltd-long-term-debtors-unpublished</code></td><td>Long-term debtors close at nil; the published balance sheet has no line for them.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-long-term-debtor-credit</code></td><td>Long-term debtors close in debit or at nil; the published balance sheet carries them on its debtors due after more than one year line.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-provision-debit-balance</code></td><td>Provisions for liabilities (2700) close in credit or at nil.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-share-capital-not-paid</code></td><td>The amounts unpaid on members' shares are no more than the called up share capital.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-transfer-has-counter-leg</code></td><td>Every transfer between the company's own accounts appears on both of them.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-vat-code-not-applied</code></td><td>Every sale and purchase of a VAT-registered company is standard rated at 20%.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-missing-document-reference</code></td><td>Every sale names its invoice or receipt.</td><td>warning</td><td>Basic Sole Trader, Self Employed, Limited Company</td></tr>

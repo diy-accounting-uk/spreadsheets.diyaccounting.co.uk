@@ -30,6 +30,7 @@ import {
   DIRECTOR_SECRETARY_OFFICER_ROWS,
   PAYSLIPS_CALENDAR_ANCHOR_CELL,
   REGISTER_MEMBER_COLUMNS,
+  REGISTER_UNPAID_TOTAL,
   REGISTER_MEMBER_ROWS,
   SCHEDULE_ASSET_CLASSES,
   SHORT_MONTHS,
@@ -442,7 +443,7 @@ export function multiFileOptions(yearEndMonth) {
   // sheet's own comparison against the opening balance sheet. Q/R carry the
   // annual investment and writing down allowances, Y/Z the balancing
   // allowance and charge a disposal throws off.
-  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "V1", "W1", "X1", "Y1", "Z1", "E57", "E110"];
+  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "E57", "E110"];
   for (const layout of Object.values(SCHEDULE_ASSET_CLASSES)) {
     for (const totalRow of [layout.existingTotalRow, layout.newTotalRow]) {
       for (const col of ["E", "F", "I", "W", "X"]) scheduleReads.push(`${col}${totalRow}`);
@@ -528,6 +529,7 @@ export function multiFileOptions(yearEndMonth) {
         "RegisterofMembers": [
           "F1",
           "G1",
+          REGISTER_UNPAID_TOTAL,
           ...REGISTER_MEMBER_ROWS.flatMap((row) => [
             `${REGISTER_MEMBER_COLUMNS.name}${row}`,
             `${REGISTER_MEMBER_COLUMNS.nominalValue}${row}`,

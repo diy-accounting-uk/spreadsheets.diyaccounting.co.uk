@@ -64,6 +64,7 @@ import {
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
+import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
@@ -93,6 +94,7 @@ export const POSTING_ACCOUNTS = {
   "depreciation": "Depreciation",
   "loss-on-disposal": "Loss on disposal of fixed assets",
   "corporation-tax-charge": "Corporation tax charge",
+  "deferred-tax-charge": "Deferred tax charge",
   "dividends-declared": "Dividends declared",
 };
 
@@ -458,6 +460,18 @@ export function yearEndPostings(book, lines, taxData) {
     ["interest-received", trialBalance.EH58],
     [CORPORATION_TAX, trialBalance.EH35],
   ]);
+  // EH36 and EH25: the register's called up share capital not paid moves by
+  // its increase, which the cash a share issue brings falls by.
+  entry("members", "Called up share capital not paid", [
+    ["1500", trialBalance.EH36],
+    ["1220", -trialBalance.EH36],
+  ]);
+  // EJ50 and EJ45: the deferred tax charge, the provision (CorporationTax
+  // K43) less the opening balance.
+  entry("tax.corporationTax", "Deferred tax charge", [
+    ["deferred-tax-charge", trialBalance.EJ50],
+    ["2710", -trialBalance.EJ50],
+  ]);
   // EJ47 and EJ35: the corporation tax charge for the year.
   entry("tax.corporationTax", "Corporation tax charge", [
     ["corporation-tax-charge", corporationTaxCharge],
@@ -468,25 +482,6 @@ export function yearEndPostings(book, lines, taxData) {
 
 const EMPLOYER_PAYMENT_SUMMARIES = "employerPaymentSummaries";
 const STATUTORY_PAY_KINDS = ["smp", "spp", "shpp", "sap", "spbp", "sncp"];
-
-// The first and last day of a tax month: tax month 1 of 2026-27 runs from
-// 6 April to 5 May 2026.
-function taxMonthDays(taxYear, taxMonth) {
-  const year = Number(String(taxYear).slice(0, 4));
-  return {
-    first: new Date(Date.UTC(year, 2 + taxMonth, 6)).toISOString().slice(0, 10),
-    last: new Date(Date.UTC(year, 3 + taxMonth, 5)).toISOString().slice(0, 10),
-  };
-}
-
-// The tax year ("2026-27") and tax month a day falls in.
-function taxPeriodOf(day) {
-  const [year, month, date] = isoDay(day).split("-").map(Number);
-  const startMonth = date >= 6 ? month : month - 1;
-  const startYear = startMonth >= 4 ? year : year - 1;
-  const taxMonth = ((((startMonth - 4) % 12) + 12) % 12) + 1;
-  return { taxYear: `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`, taxMonth };
-}
 
 function statutoryPayReclaimed(summary) {
   const recovered = summary?.statutoryPayRecovered || {};

@@ -88,6 +88,7 @@ function journalAccounts() {
     "2410",
     "2500",
     "2600",
+    "2700",
     "3100",
     "3200",
     "3300",
@@ -146,13 +147,15 @@ describe("the package writer", () => {
   const { book, lines } = loadDiyaGlData(ACCRUALS_DIR);
   const scenario = diyaGlToScenario(book, lines, "ltd");
 
-  it("takes the accrual and the prepayment as four journal rows", () => {
+  it("takes the accrual, the prepayment and the holiday pay accrual as six journal rows", () => {
     expect(scenario.journals).toEqual(inYearJournalRows(lines));
     expect(scenario.journals.map((row) => [row.account, row.debit, row.credit])).toEqual([
       ["1350", 900, 0],
       ["2350", 0, 1500],
       ["5700", 0, 900],
       ["5800", 1500, 0],
+      ["5101", 600, 0],
+      ["2350", 0, 600],
     ]);
   });
 
@@ -163,7 +166,7 @@ describe("the package writer", () => {
     expect([at("date", 0), at("reverseOn", 0)]).toEqual([46112, 46113]);
     expect([at("account", 1), at("debit", 1), at("credit", 1), at("reference", 1)]).toEqual([2350, undefined, 1500, "JNL-ACC-001"]);
     expect(at("reason", 3)).toBe("Accountancy fee for the year, invoiced after the year end");
-    expect(Object.keys(sheet).some((ref) => ref.endsWith(String(JOURNALS_FIRST_ROW + 4)))).toBe(false);
+    expect(Object.keys(sheet).some((ref) => ref.endsWith(String(JOURNALS_FIRST_ROW + 6)))).toBe(false);
   });
 
   it("moves the dates with the period of a package whose year ends in another month", () => {

@@ -141,6 +141,7 @@ const BALANCE_SHEET_JOURNAL_ROWS = {
   1350: 21,
   2350: 27,
   2100: 28,
+  2700: 38,
   2150: 29,
   2160: 30,
   2170: 30,
@@ -352,10 +353,13 @@ const TRIAL_BALANCE_READS = [
   "D31",
   "D33",
   "D35",
+  "D36",
+  "D38",
   "D39",
   "D40",
   "D42",
   "D43",
+  "D45",
   "D91",
   "EH35",
   "EJ20",
@@ -374,9 +378,13 @@ const TRIAL_BALANCE_READS = [
   "EJ33",
   "EJ34",
   "EJ35",
+  "EJ36",
+  "EJ38",
   "EJ39",
   "EJ40",
+  "EJ45",
   "EJ48",
+  "EJ50",
   "EJ66",
   "EJ90",
   "EJ91",
@@ -386,9 +394,9 @@ const TRIAL_BALANCE_READS = [
 // Every trial balance row EJ91 adds up: the balance sheet down to the profit
 // distribution, then the income and expense rows.
 const AUDIT_ROWS = [
-  6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40, 42, 43, 44,
-  47, 48, 49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84,
-  85, 86, 87, 88, 89, 90,
+  6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42,
+  43, 44, 45, 47, 48, 49, 50, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80,
+  81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
 ];
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -1045,6 +1053,8 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const boardMeeting = companySecretary["Companysecretary.xlsx!Boardmeeting"] || {};
   const dividendDeclared = boardMeeting.E4 || 0;
   const shareIssue = boardMeeting.E6 || 0;
+  const register = companySecretary["Companysecretary.xlsx!RegisterofMembers"] || {};
+  const shareCapitalNotPaid = register.H1 || 0;
 
   const stock = buildStock(scenario, openingBalance, rate, salesMonthly("O"), purchasesMonthly("O"));
   results.Stock = stock.sheet;
@@ -1072,12 +1082,20 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     hp,
     dividendDeclared,
     shareIssue,
+    shareCapitalNotPaid,
     smallProfitsRatePercent: admin.P7,
   });
 
   const monthlyPl = buildMonthlyProfitAndLoss(trialBalance, tabs);
   const publishedPl = buildPublishedProfitAndLoss(trialBalance, monthlyPl, admin);
-  const corporationTax = buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts: results.OpenAccounts });
+  const corporationTax = buildCorporationTax({
+    admin,
+    trialBalance,
+    blocks,
+    publishedPl,
+    openAccounts: results.OpenAccounts,
+    accountsFramework: accountsFrameworkLabel(book),
+  });
 
   // The tax charge closes the books: the trial balance's corporation tax rows
   // read it, the published P&L reads those rows back, and the retained profit
@@ -1085,7 +1103,13 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   // recalculation takes.
   trialBalance.EJ35 = trialBalance.corporationTaxCreditorBeforeCharge - corporationTax.K35 + trialBalance.EH35;
   trialBalance.EJ47 = corporationTax.K35;
-  publishedPl.F50 = trialBalance.EJ47;
+  // Deferred tax (FRS 102 section 29): the provision CorporationTax K43
+  // closes row 45, and the charge is the provision less the opening (row 50).
+  trialBalance.EH45 = -corporationTax.K43 - trialBalance.D45;
+  trialBalance.EJ45 = trialBalance.D45 + trialBalance.EH45;
+  trialBalance.EH50 = corporationTax.K43 + trialBalance.D45;
+  trialBalance.EJ50 = trialBalance.EH50;
+  publishedPl.F50 = trialBalance.EJ47 + trialBalance.EJ50;
   publishedPl.F51 = publishedPl.F49 - publishedPl.F50;
   publishedPl.F52 = trialBalance.EJ48;
   publishedPl.F54 = publishedPl.F51 - publishedPl.F52;
@@ -1330,7 +1354,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
   }
   sheet.E57 = blocks.allExisting.E;
   sheet.E110 = blocks.allNew.E;
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "V", "W", "X", "Y", "Z"]) {
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z"]) {
     sheet[`${column}1`] = blocks.whole[column];
   }
   // Net book value brought forward is stated for an asset already owned and
@@ -1566,6 +1590,8 @@ function buildCompanySecretary(scenario) {
   // register is empty.
   for (const row of REGISTER_MEMBER_ROWS.slice(0, 2)) if (register[`G${row}`] === undefined) register[`G${row}`] = 0;
   register.G1 = sum(REGISTER_MEMBER_ROWS.map((row) => register[`G${row}`] || 0));
+  // H1 sums the amounts still to be paid on the members' shares (H3:H19).
+  register.H1 = sum(members.slice(0, REGISTER_MEMBER_ROWS.length).map((member) => member.amount_unpaid || 0));
 
   // The minute and the charges register are read whether or not a scenario
   // fills them: a company that minuted no dividend still has a sheet, and the
@@ -1800,6 +1826,7 @@ function buildTrialBalance(input) {
     hp,
     dividendDeclared,
     shareIssue,
+    shareCapitalNotPaid,
   } = input;
   const openingCost = openingBalance.fixed_asset_cost || {};
   const openingDepreciation = openingBalance.fixed_asset_depreciation || {};
@@ -1838,12 +1865,15 @@ function buildTrialBalance(input) {
   tb.D33 = -(openingBalance.vat_due || 0);
   tb.D34 = -(openingBalance.paye_due || 0);
   tb.D35 = -(openingBalance.corporation_tax || 0);
+  tb.D36 = openingBalance.share_capital_not_paid || 0;
   tb.D37 = openingBalance.long_term_debtors || 0;
+  tb.D38 = -(openingBalance.provisions_for_liabilities || 0);
   tb.D39 = -(openingBalance.directors_loan || 0);
   tb.D40 = -(openingBalance.long_term_creditors || 0);
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
+  tb.D45 = -(openingBalance.deferred_tax || 0);
   for (const [row, adjustment] of Object.entries(priorPeriodAdjustments)) tb[`D${row}`] = (tb[`D${row}`] || 0) + adjustment;
   tb.D91 = sum(
     Object.entries(tb)
@@ -1938,7 +1968,12 @@ function buildTrialBalance(input) {
   tb.EJ22 = tb.D22 + bankNet(banks["Currentaccount.xlsx"]);
   tb.EJ23 = tb.D23 + bankNet(banks["Savingaccount.xlsx"]);
   tb.EJ24 = tb.D24 + bankNet(banks["Creditcardaccount.xlsx"]);
-  tb.EJ25 = tb.D25 + bankNet(banks["Cashaccount.xlsx"]) + shareIssue;
+  // Called up share capital not paid closes on the register's unpaid total
+  // (EH36 = RegisterofMembers H1 - D36); the cash a share issue brings
+  // falls by the increase (EH25 = Boardmeeting E6 - EH36).
+  tb.EH36 = shareCapitalNotPaid - tb.D36;
+  tb.EJ36 = tb.D36 + tb.EH36;
+  tb.EJ25 = tb.D25 + bankNet(banks["Cashaccount.xlsx"]) + shareIssue - tb.EH36;
   tb.EJ26 = intraTransfers(banks);
   tb.EJ27 = tb.D27 + journal(27);
   tb.EJ28 =
@@ -1993,6 +2028,7 @@ function buildTrialBalance(input) {
   tb.L34 = -payeDue(tabs[0]);
   tb.EJ34 = tb.D34 + sum(payments("RP")) - sum(tabs.map(payeDue)) + journal(34);
   tb.EJ37 = tb.D37 - sum(receipts("LDR")) + sum(payments("LDR")) + journal(37);
+  tb.EJ38 = tb.D38 + journal(38);
   tb.EJ39 = tb.D39 - sum(receipts("DL")) + sum(payments("DL")) + journal(39);
   tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) - hp.longTermCreditor + journal(40);
   tb.EJ42 = tb.D42 - shareIssue;
@@ -2147,9 +2183,17 @@ function buildPublishedBalanceSheet(tb, admin) {
   sheet.E13 = sheet.E10 + sheet.E11 + sheet.E12;
   sheet.E20 = sheet.E16 + sheet.E17 + sheet.E18 + sheet.E19;
   sheet.F22 = sheet.E13 + sheet.E14 - sheet.E20;
-  sheet.F26 = sheet.F6 + sheet.F22;
+  // Long-term debtors stand after net current assets (F24 = EJ37) and the
+  // total takes them in (F26 = SUM(F6:F25)).
+  sheet.F24 = tb.EJ37;
+  // Called up share capital not paid stands first (F5 = EJ36, Format 1 item
+  // A) and provisions for liabilities after the total (F27 = -EJ38); the
+  // total takes F5 in (F26 = SUM(F5:F25)) and net assets take F27 out.
+  sheet.F5 = tb.EJ36;
+  sheet.F27 = -(tb.EJ38 + (tb.EJ45 || 0)) + 0;
+  sheet.F26 = sheet.F5 + sheet.F6 + sheet.F22 + sheet.F24;
   sheet.F31 = sheet.E29 + sheet.E30;
-  sheet.F33 = sheet.F26 - sheet.F31 - sheet.F32;
+  sheet.F33 = sheet.F26 - sheet.F27 - sheet.F31 - sheet.F32;
   sheet.F39 = sheet.F36 + revenueReserve + capitalReserve;
   return sheet;
 }
@@ -2183,6 +2227,10 @@ function buildPublishedNotes(blocks, tb, corporationTax, admin, depreciationRate
   sheet.B31 = depreciationRates.motor;
   sheet.D35 = tb.EJ66;
   sheet.D41 = corporationTax.K35;
+  // Note 6: provisions for liabilities, deferred tax among them.
+  sheet.D56 = -tb.EJ38 + 0;
+  sheet.D57 = -(tb.EJ45 || 0) + 0;
+  sheet.D58 = sheet.D56 + sheet.D57;
   return sheet;
 }
 
@@ -2207,7 +2255,7 @@ function buildDirectorsReport(publishedPl, publishedBalanceSheet, companySecreta
 
 // ── Corporation tax working sheet and CT600 ────────────────────────────────
 
-function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts }) {
+function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts, accountsFramework }) {
   const goodwill = trialBalance.EJ85 > 0 ? trialBalance.EJ85 : 0;
   const depreciation = trialBalance.EJ87 > 0 ? trialBalance.EJ87 : 0;
   const entertainment = trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] > 0 ? trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] : 0;
@@ -2265,7 +2313,24 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   sheet.K37 = trialBalance.EH35;
   sheet.K39 = sheet.K35 - sheet.K37;
   sheet.marginalRelief = charge.marginalRelief;
+  // Deferred tax: the timing difference is the asset schedule's net book
+  // value carried forward less its pool carried forward (Schedule K1 - S1),
+  // at the year's average rate (K35 / K28), or the small profits rate when
+  // there is no taxable profit to average over (FRS 102 29.12, 29.13). The
+  // provision is recognised under FRS 102 Section 1A only, and never as an
+  // asset (29.7).
+  sheet.K41 = blocks.whole.K - blocks.whole.S;
+  sheet.K42 = sheet.K28 > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
+  sheet.K43 = accountsFramework === FRS_102_SECTION_1A_LABEL ? Math.max(0, Math.round(sheet.K41 * sheet.K42 * 100) / 100) : 0;
   return sheet;
+}
+
+// The framework Admin!F23 names (the writer enters it), which the deferred
+// tax provision reads.
+const FRS_102_SECTION_1A_LABEL = "FRS 102 Section 1A";
+const FRS_105_LABEL = "FRS 105";
+export function accountsFrameworkLabel(book) {
+  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a" ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
 }
 
 function corporationTaxReads(sheet) {
@@ -2657,12 +2722,15 @@ function attributeLtdResults(attribution, context) {
     D33: openingField("vat_due"),
     D34: openingField("paye_due"),
     D35: openingField("corporation_tax"),
+    D36: openingField("share_capital_not_paid"),
     D37: openingField("long_term_debtors"),
+    D38: openingField("provisions_for_liabilities"),
     D39: openingField("directors_loan"),
     D40: openingField("long_term_creditors"),
     D42: openingField("share_capital"),
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
+    D45: openingField("deferred_tax"),
   };
   for (const [row, entries] of Object.entries(priorPeriodAdjustmentEntries)) {
     openingRows[`D${row}`] = unionOf(openingRows[`D${row}`] ?? new Set(), entries);
@@ -2747,6 +2815,8 @@ function attributeLtdResults(attribution, context) {
   tb.L34 = payroll[tabs[0]];
   tb.EJ34 = unionOf(D(34), all(payments("RP")), ...tabs.map((tab) => payroll[tab]), journal(34));
   tb.EJ37 = unionOf(D(37), bothSides("LDR"), journal(37));
+  tb.EJ36 = D(36);
+  tb.EJ38 = unionOf(D(38), journal(38));
   tb.EJ39 = unionOf(D(39), bothSides("DL"), journal(39));
   tb.EJ40 = unionOf(D(40), bothSides("LCR"), journal(40));
   tb.EJ42 = D(42);
@@ -2827,10 +2897,15 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "K35", charged);
   a.set(CT, "K37", tb.EH35);
   a.set(CT, "K39", a.cells(CT, "K35", "K37"));
+  a.set(CT, "K41", blocks.whole.K, blocks.whole.S);
+  a.set(CT, "K42", a.cells(CT, "K35", "K28"));
+  a.set(CT, "K43", a.cells(CT, "K41", "K42"));
 
   tb.EJ35 = unionOf(corporationTaxCreditorBeforeCharge, a.get(CT, "K35"), tb.EH35);
   tb.EJ47 = a.get(CT, "K35");
-  a.set(PPL, "F50", tb.EJ47);
+  tb.EJ45 = unionOf(D(45), a.get(CT, "K43"));
+  tb.EJ50 = unionOf(D(45), a.get(CT, "K43"));
+  a.set(PPL, "F50", tb.EJ47, tb.EJ50);
   a.set(PPL, "F51", a.cells(PPL, "F49", "F50"));
   a.set(PPL, "F52", tb.EJ48);
   a.set(PPL, "F54", a.cells(PPL, "F51", "F52"));
@@ -2883,9 +2958,12 @@ function attributeLtdResults(attribution, context) {
   a.set(BS, "E14", EJ(21));
   a.set(BS, "F32", EJ(27));
   a.set(BS, "F22", a.cells(BS, "E13", "E14", "E20"));
-  a.set(BS, "F26", a.cells(BS, "F6", "F22"));
+  a.set(BS, "F24", EJ(37));
+  a.set(BS, "F5", EJ(36));
+  a.set(BS, "F27", EJ(38), EJ(45));
+  a.set(BS, "F26", a.cells(BS, "F5", "F6", "F22", "F24"));
   a.set(BS, "F31", a.cells(BS, "E29", "E30"));
-  a.set(BS, "F33", a.cells(BS, "F26", "F31", "F32"));
+  a.set(BS, "F33", a.cells(BS, "F26", "F27", "F31", "F32"));
   a.set(BS, "F39", a.get(BS, "F36"), EJ(43), EJ(44));
 
   // ── Notes and the directors' report ──
@@ -2909,6 +2987,9 @@ function attributeLtdResults(attribution, context) {
     a.set(NOTES, `G${row}`, a.cells(NOTES, ...noteColumns.map((column) => `${column}${row}`)));
   a.set(NOTES, "D35", EJ(66));
   a.set(NOTES, "D41", a.get(CT, "K35"));
+  a.set(NOTES, "D56", EJ(38));
+  a.set(NOTES, "D57", EJ(45));
+  a.set(NOTES, "D58", a.cells(NOTES, "D56", "D57"));
 
   a.set("Report", "E87", a.get(PPL, "F9"));
   a.set("Report", "D89", a.get(PPL, "F18"), a.get(PPL, "F9"));

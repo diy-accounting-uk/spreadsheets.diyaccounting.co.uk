@@ -68,9 +68,11 @@ function concept(name, member) {
 export const FRS_105_LINES = {
   fixedAssets: concept("FixedAssets"),
   currentAssets: concept("CurrentAssets"),
+  calledUpShareCapitalNotPaid: concept("CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset"),
   prepaymentsAccruedIncome: concept("PrepaymentsAccruedIncomeNotExpressedWithinCurrentAssetSubtotal"),
   creditorsWithinOneYear: concept("Creditors", "WithinOneYear"),
   creditorsAfterOneYear: concept("Creditors", "AfterOneYear"),
+  provisionsForLiabilities: concept("ProvisionsForLiabilitiesBalanceSheetSubtotal"),
   accrualsDeferredIncome: concept("AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal"),
   calledUpShareCapital: concept("Equity", "ShareCapital"),
   profitAndLossAccount: concept("Equity", "RetainedEarningsAccumulatedLosses"),
@@ -88,6 +90,7 @@ const PPE = concept("PropertyPlantEquipment");
 const PPE_ADDITIONS = { concept: "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment", dimension: PPE_CLASS_DIMENSION };
 const STOCK = concept("TotalInventories");
 const DEBTORS = concept("Debtors");
+const DEBTORS_AFTER_ONE_YEAR = concept("Debtors", "AfterOneYear");
 const PREPAYMENTS_ACCRUED_INCOME = concept("PrepaymentsAccruedIncome");
 const ACCRUED_LIABILITIES = concept("AccruedLiabilities", "WithinOneYear");
 const CASH = concept("CashBankOnHand");
@@ -103,9 +106,8 @@ const COST_OF_SALES = concept("CostSales");
 const ADMINISTRATIVE_EXPENSES = concept("AdministrativeExpenses");
 const INTEREST_RECEIVABLE = concept("OtherInterestReceivableSimilarIncomeFinanceIncome");
 const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
+const DEFERRED_TAX = concept("DeferredTaxLiabilities");
 
-const LONG_TERM_DEBTORS_UNPUBLISHED =
-  "The published balance sheet reads trial balance rows 6 to 35 and 39 to 44, so long-term debtors (row 37) reach no published line";
 const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
   "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
 const CAPITAL_RESERVES_IN_PROFIT_AND_LOSS =
@@ -131,7 +133,8 @@ const COMPANY_PLACEMENTS = {
   "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
   "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
   "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
-  "1400": { chartTable: "assets", frs102: null, frs105: null, note: LONG_TERM_DEBTORS_UNPUBLISHED },
+  "1400": { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
+  "1500": { chartTable: "assets", frs102: FRS_105_LINES.calledUpShareCapitalNotPaid, frs105: "calledUpShareCapitalNotPaid" },
   "1200": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1210": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1220": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
@@ -167,6 +170,13 @@ const COMPANY_PLACEMENTS = {
   "2410": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
   "2300": { chartTable: "liabilities", frs102: CORPORATION_TAX, frs105: "creditorsWithinOneYear" },
   "2350": { chartTable: "liabilities", frs102: ACCRUED_LIABILITIES, frs105: "accrualsDeferredIncome" },
+  "2700": { chartTable: "liabilities", frs102: FRS_105_LINES.provisionsForLiabilities, frs105: "provisionsForLiabilities" },
+  "2710": {
+    chartTable: "liabilities",
+    frs102: DEFERRED_TAX,
+    frs105: "provisionsForLiabilities",
+    note: "A micro-entity does not recognise deferred tax (FRS 105 24.7), so 2710 is nil in FRS 105 accounts",
+  },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
@@ -245,6 +255,7 @@ const COMPANY_PLACEMENTS = {
   "loss-on-disposal": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "depreciation": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
   "corporation-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
+  "deferred-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
 };
 
 // A sale on 4005 is a debt written off: every product books it as a credit

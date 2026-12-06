@@ -703,6 +703,22 @@ named by a payroll line carrying `diya-gl:taxMonth` or `diya-gl:taxWeek`, who ha
 Insurance number, date of birth, address or gender. Every copy of a book that holds them carries
 that personal data.
 
+Six more warnings read the pay runs and the summaries:
+
+| Warning | Warns when |
+| --- | --- |
+| `book-payroll-line-balances` | gross pay is not net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny |
+| `book-payroll-statutory-within-gross` | the statutory pay fields add up to more than gross pay |
+| `book-payroll-tax-period` | `diya-gl:taxMonth` or `diya-gl:taxWeek` is not the one the payment date falls in (tax month 1 and tax week 1 start on 6 April), or not the kind the employee's `payFrequency` uses (monthly takes a tax month; weekly, fortnightly and four-weekly a tax week), or a line carries another pay-run field and no tax period |
+| `book-payroll-year-to-date-agrees` | a figure in `diya-gl:yearToDate` is not the register's `taxYearToDate` for the same tax year plus the employee's lines of that tax year up to and including this one; taxable pay is gross pay less a net pay pension contribution plus payrolled benefits, by the register's `pension.basis` |
+| `book-payroll-register-complete` | a line repays a loan its employee has no `studentLoanPlan` or `postgraduateLoan` for, pays a pension with no `pension`, pays a director through RTI with no `directorNIMethod`, or is dated after the `leavingDate` |
+| `book-payroll-eps-matches` | a summary's `reclaimed` is not 92% of the statutory pay of its kind paid to date (100%, with `compensation` at 9%, under `smallEmployersRelief`), the Employment Allowance used is more than the allowance or the year's employer NI, the allowance is claimed while a director is the only employee paid with employer NI, or `cisDeductionsSuffered` is more than the CIS withheld on the tax year's sales |
+
+A summary is judged once the book's lines reach the end of its tax month.
+
+The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, both NI
+figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
+
 Each summary posts its increase over the one before it in the same tax year: statutory
 pay recovered debits PAYE (2400) and credits `statutory-pay-recovered`, and CIS deductions
 suffered debit PAYE and credit CIS (2410). Once a summary claims the Employment Allowance,
@@ -1128,6 +1144,8 @@ fields, v3 is v2.
 | --- | --- | --- |
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/4` |
 | line | `diya-gl:reverseOn` | the date an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's `postingDate` |
+| line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
+| line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
 | payroll line | the pay-run fields (5.10) | the tax period, the tax code operated, loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year to date as filed |
 | `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
 | book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
@@ -1246,6 +1264,14 @@ else `dateOfCreation`. It ends on `periodEnd`, else `accountsNextPeriodEnd`.
   equals the filed closing one, with called up share capital on account `3000`.
 - In every other case the book is an empty book for the period and `lines` is `[]`.
 
+`mapIxbrlAccounts` reads a Format 1 profit and loss account (`profitAndLoss.currentYear` and
+`priorYear`) as `turnover`, `costOfSales`, `grossProfit`, `distributionCosts`,
+`administrativeExpenses`, `otherOperatingIncomeFormat1`, `operatingProfit`,
+`interestReceivable`, `interestPayable`, `profitBeforeTax`, `tax` and `profit`. It refuses a
+file whose operating profit is not gross profit less distribution costs and administrative
+expenses plus other operating income. A summary book posts distribution costs to `5501` with
+the administrative expenses, and other operating income to `4003`.
+
 The company name goes to `organizationIdentifier`, the number to `diya-gl:companyNumber` and
 the registered office to `organizationAddressLine`, `organizationTown` and
 `organizationPostcode`. Each current director and secretary goes to `directors[]`, at most
@@ -1297,17 +1323,62 @@ prepayment posts to; the published balance sheet shows them at PubBalSht E14 and
 package carries the lines on the Journals sheet of `Financialaccounts.xlsx`. A register gives some accounts their figure: the fixed asset accounts,
 fixed asset purchases (5900) and sales (4006) from the asset schedule, stock (1100) from the
 stock count, the bank accounts from their own statements, corporation tax (2300) from the
-computation and share capital (3000) from the share register. A journal entry with a line on
+computation, and share capital (3000) and called up share capital not paid (1500) from the
+share register. A journal entry with a line on
 one of them is listed under `apart`, every line of it, and `addJournalEntry` refuses to write
 one; the warning `book-journal-account-takes-journals` names each such line. The warning
 `book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
 dates, or a date on or before the entry's own.
+
+An entry marked with `diya-gl:reverseOn` reverses on that day with no second entry by hand. When
+the day falls inside the book's period, `addJournalEntry` writes the reversal with the entry:
+the mirror of each leg through `reverseEntry`, dated that day, naming its leg in
+`diya-gl:reversesEntry`. When it falls after the period end, the roll forward writes the
+reversal into the next year's lines, naming the prior year's entry, and carries the balances of
+1350 and 2350 in the opening journal and in `openingBalances` (`prepaymentsAccruedIncome`,
+`accrualsDeferredIncome`); the opening balance nets against the reversal, so the next year's
+invoice lands in full. The warning `book-journal-reversal-written` names each line marked to
+reverse inside the period that no line reverses, and the roll forward's own check ties the
+opening balances of 1350 and 2350 to the closing ones.
+
+A Company book states its accounts framework in `entityInformation` as
+`diya-gl:accountsFramework`: `frs105` (the default when absent) or `frs102-section-1a`. Under
+FRS 102 Section 1A the engine provides deferred tax (FRS 102 29.6): the timing difference is the
+asset schedule's net book value carried forward less its pool carried forward (CorporationTax
+K41), at the year's average rate (K42, the corporation tax over the taxable profit, or the small
+profits rate when there is no taxable profit; 29.12, 29.13); the provision (K43) is never below
+nil (29.7). It sits on deferred tax (2710, trial balance row 45, inside provisions for
+liabilities at PubBalSht F27 and PubNotes note 6), and the charge, the provision less the opening
+balance, on the deferred tax charge (row 50, inside tax on profit at PubP&L F50). Under FRS 105
+nothing is recognised (24.7). A book states the opening provision in `openingBalances` as
+`deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
+a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
+nil, which the accounts leave out.
+
+Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
+a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred
+income (2350), with `diya-gl:reverseOn` the first day of the next year. The figure is the
+additional pay expected for the unused entitlement, which the director states; the book holds no
+entitlement or day rate to work it out from. The warning `book-ltd-holiday-accrual-reverses`
+names such an entry that names no reversal day.
 
 A micro-entity's accounts show prepayments and accrued income after the current assets and
 accruals and deferred income after the creditors due after more than one year, each as a line
 of its own (FRS 105, Format 1 items D and J). A small company's accounts show prepayments
 inside debtors and accruals inside the creditors due within one year (Schedule 1, Section B
 notes (6) and (7)).
+
+Provisions for liabilities (2700) are made by a journal that debits the expense the provision
+is for and credits 2700, and released by one that reverses it; trial balance row 38 carries
+them and the published balance sheet shows them at PubBalSht F27, after total assets less
+current liabilities and before the creditors due after more than one year. Called up share
+capital not paid (1500) is the members' `amountUnpaid` added up: trial balance row 36 reads the
+register's total (RegisterofMembers H1) and the published balance sheet shows it at F5, first
+(Format 1 item A); the cash a share issue brings falls by any increase in it. A book states the
+two opening figures in `openingBalances` as `provisionsForLiabilities` and
+`shareCapitalNotPaid`. The warning `book-ltd-provision-debit-balance` names a 2700 that closes in
+debit, and `book-ltd-share-capital-not-paid` a register whose unpaid amounts exceed the called up
+value of the shares.
 
 | Argument | Content |
 |----------|---------|

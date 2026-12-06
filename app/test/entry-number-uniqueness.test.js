@@ -15,6 +15,7 @@ import { fileURLToPath } from "url";
 
 import { extractLines } from "../lib/xlsx-exporter.js";
 import { workbookSetFromDirectory } from "../lib/workbook-set.js";
+import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -34,6 +35,18 @@ function repeated(lines) {
   for (const line of lines) counts.set(line.entryNumber, (counts.get(line.entryNumber) ?? 0) + 1);
   return [...counts].filter(([, count]) => count > 1).map(([entryNumber, count]) => `${entryNumber} on ${count} lines`);
 }
+
+// Every example book the site offers: dir and product name examples/<dir>/<product>.
+const EXAMPLE_BOOKS = Object.values(JSON.parse(readFileSync(resolve(ROOT, "scripts", "example-books.json"), "utf8"))).flat();
+
+describe("the example books' entry numbers", () => {
+  for (const { dir, product } of EXAMPLE_BOOKS) {
+    it(`gives every line of examples/${dir}/${product} its own number`, () => {
+      const { lines } = loadDiyaGlData(resolve(ROOT, "examples", dir, product));
+      expect(repeated(lines)).toEqual([]);
+    });
+  }
+});
 
 describe("extracted entry numbers", () => {
   for (const { product, dir, journals } of PACKAGES) {

@@ -32,6 +32,7 @@ import {
   STOCK_MATERIALS_PERCENT_CELL,
   STOCK_FINAL_COUNT_CELL,
   ADMIN_ASSOCIATED_COMPANIES_CELL,
+  ADMIN_ACCOUNTS_FRAMEWORK_CELL,
   OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL,
   SCHEDULE_ASSET_CLASSES,
   SCHEDULE_NEW_ASSET_ROWS,
@@ -659,7 +660,7 @@ export function isLtdInputCell(file, sheet, cellRef, monthTabs = monthTabOrder(3
     case "Financialaccounts.xlsx":
       if (sheet === "OpenAccounts") return isOpenAccountsInputCell(cellRef);
       if (sheet === "Stock") return cellRef === STOCK_MATERIALS_PERCENT_CELL || cellRef === STOCK_FINAL_COUNT_CELL;
-      if (sheet === "Admin") return cellRef === ADMIN_ASSOCIATED_COMPANIES_CELL;
+      if (sheet === "Admin") return cellRef === ADMIN_ASSOCIATED_COMPANIES_CELL || cellRef === ADMIN_ACCOUNTS_FRAMEWORK_CELL;
       if (sheet === JOURNALS_SHEET) return isJournalsInputCell(cellRef);
       if (sheet === "WagesInterface") return isWagesInterfaceInputCell(cellRef);
       return false;

@@ -91,6 +91,9 @@ export const CELL_MAP = [
   [TAX_SHEET, "K30", "**Augmented profits**",       "gl-cor:amount (ct600.augmentedProfits)", "Corporation Tax working sheet", 0],
   [TAX_SHEET, "K35", "**Corporation Tax**",         "gl-cor:taxAmount (ct600.box430)","Corporation Tax working sheet", 0],
   [TAX_SHEET, "K39", "Tax Outstanding",             "gl-cor:taxAmount (ct600.box600)","Corporation Tax working sheet", 0],
+  [TAX_SHEET, "K41", "Deferred tax: timing difference", "gl-cor:amount (deferredTax.timingDifference)", "Corporation Tax working sheet", 1],
+  [TAX_SHEET, "K42", "Deferred tax: rate",            "gl-cor:amount (deferredTax.rate)",             "Corporation Tax working sheet", 1],
+  [TAX_SHEET, "K43", "Deferred tax provision",        "accounts.liabilities.2710 (final)",            "Corporation Tax working sheet", 0],
   // ── The CT600's own tax boxes, Version 3 (2026) numbering, so the report
   // states what the form files as well as what the working sheet charges.
   // Boxes 330 to 345 are the first financial year the accounting period
@@ -121,7 +124,7 @@ export const CELL_MAP = [
   ["PubP&L", "F44", "Administrative Expenses",     "gl-cor:amount (pubPL.admin)",     "Published P&L", 1],
   ["PubP&L", "F46", "**Operating Profit**",        "gl-cor:amount (pubPL.operating)", "Published P&L", 0],
   ["PubP&L", "F49", "**Profit Before Tax**",       "gl-cor:amount (pubPL.pbt)",       "Published P&L", 0],
-  ["PubP&L", "F50", "Corporation tax",             "gl-cor:taxAmount (pubPL.tax)",    "Published P&L", 1],
+  ["PubP&L", "F50", "Tax on profit",             "gl-cor:taxAmount (pubPL.tax)",    "Published P&L", 1],
   ["PubP&L", "F51", "**Profit after Tax**",        "gl-cor:amount (pubPL.pat)",       "Published P&L", 0],
   ["PubP&L", "F52", "Dividends",                   "gl-cor:amount (pubPL.dividends)", "Published P&L", 1],
   ["PubP&L", "F54", "**Retained Profit for the year**", "gl-cor:amount (pubPL.retained)", "Published P&L", 0],
@@ -138,7 +141,10 @@ export const CELL_MAP = [
   ["PubBalSht", "E19", "Bank Overdraft",           "gl-cor:amount (pubBS.bankOverdraft)", "Published Balance Sheet", 1],
   ["PubBalSht", "E20", "Current Liabilities",      "gl-cor:amount (pubBS.creditors)",    "Published Balance Sheet", 1],
   ["PubBalSht", "F22", "**Net Current Assets**",   "gl-cor:amount (pubBS.netCurrent)",   "Published Balance Sheet", 0],
+  ["PubBalSht", "F5",  "Called up share capital not paid", "accounts.assets.1500 (pubBS)", "Published Balance Sheet", 1],
+  ["PubBalSht", "F24", "Debtors due after more than one year", "accounts.assets.1400 (pubBS)", "Published Balance Sheet", 1],
   ["PubBalSht", "F26", "**Total Assets less CL**", "gl-cor:amount (pubBS.totalAssetsLessCL)","Published Balance Sheet", 0],
+  ["PubBalSht", "F27", "Provisions for liabilities", "accounts.liabilities.2700 (pubBS)", "Published Balance Sheet", 1],
   ["PubBalSht", "E29", "Directors Loan",           "accounts.liabilities.2500 (pubBS)",  "Published Balance Sheet", 1],
   ["PubBalSht", "E30", "Creditors due after more than one year", "accounts.liabilities.2600 (pubBS)", "Published Balance Sheet", 1],
   ["PubBalSht", "F31", "Other Creditors",          "gl-cor:amount (pubBS.otherCred)",    "Published Balance Sheet", 1],
@@ -158,6 +164,9 @@ export const CELL_MAP = [
   ["PubNotes", "G20", "**Net book value**",            "gl-cor:amount (note1.nbv)",        "Fixed Asset Note", 0],
   ["PubNotes", "D35", "Directors emoluments",          "gl-cor:amount (note2.emoluments)", "Fixed Asset Note", 1],
   ["PubNotes", "D41", "Corporation tax for the year",  "gl-cor:taxAmount (note4.ct)",      "Fixed Asset Note", 1],
+  ["PubNotes", "D56", "Provisions",                  "accounts.liabilities.2700 (note6)",  "Provisions for Liabilities Note", 1],
+  ["PubNotes", "D57", "Deferred tax",                "accounts.liabilities.2710 (note6)",  "Provisions for Liabilities Note", 1],
+  ["PubNotes", "D58", "**Provisions for liabilities**", "gl-cor:amount (note6.total)",       "Provisions for Liabilities Note", 0],
   // ── Directors' report (Report) — the filed narrative's own figures. Every
   // one is a formula reading somewhere else in the book, so the section
   // states what the report tells Companies House beside what the accounts
@@ -200,10 +209,13 @@ export const CELL_MAP = [
   ["TrialBalance", "D31", "Opening: Dividends Creditor",               "accounts.capital.3200 (opening)",    "Trial Balance", 1],
   ["TrialBalance", "D33", "Opening: Creditor HMRC Vat",                "accounts.liabilities.2200 (opening)","Trial Balance", 1],
   ["TrialBalance", "D35", "Opening: Creditor HMRC Corporation Tax",    "accounts.liabilities.2300 (opening)","Trial Balance", 1],
+  ["TrialBalance", "D36", "Opening: Called Up Share Capital Not Paid", "accounts.assets.1500 (opening)",     "Trial Balance", 1],
+  ["TrialBalance", "D38", "Opening: Provisions for Liabilities",       "accounts.liabilities.2700 (opening)","Trial Balance", 1],
   ["TrialBalance", "D39", "Opening: Directors Loan Account",           "accounts.liabilities.2500 (opening)","Trial Balance", 1],
   ["TrialBalance", "D40", "Opening: Creditor Long Term",               "accounts.liabilities.2600 (opening)","Trial Balance", 1],
   ["TrialBalance", "D42", "Opening: Share Capital",                    "accounts.capital.3000 (opening)",    "Trial Balance", 1],
   ["TrialBalance", "D43", "Opening: Revenue Reserve P&L Account",      "accounts.capital.3100 (opening)",    "Trial Balance", 1],
+  ["TrialBalance", "D45", "Opening: Deferred Tax",                     "accounts.liabilities.2710 (opening)","Trial Balance", 1],
   ["TrialBalance", "D91", "**Opening Balances Audit Check**",          "gl-cor:amount (openingColumnCheck)", "Trial Balance", 0],
   ["TrialBalance", "EJ20", "Final: Trade Debtors",                     "accounts.assets.1300 (final)",       "Trial Balance", 1],
   ["TrialBalance", "EJ21", "Final: Prepayments & Accrued Income",      "accounts.assets.1350 (final)",       "Trial Balance", 1],
@@ -216,9 +228,13 @@ export const CELL_MAP = [
   ["TrialBalance", "EJ29", "Final: Net Wages Creditor",                "openingBalance.net_wages_due (final)", "Trial Balance", 1],
   ["TrialBalance", "EJ30", "Final: Other Deductions from Wages",       "openingBalance.wage_deductions_due (final)", "Trial Balance", 1],
   ["TrialBalance", "EJ31","Final: Dividends Creditor",                 "accounts.capital.3200 (final)",      "Trial Balance", 1],
+  ["TrialBalance", "EJ36", "Final: Called Up Share Capital Not Paid", "accounts.assets.1500 (final)",       "Trial Balance", 1],
+  ["TrialBalance", "EJ38", "Final: Provisions for Liabilities",       "accounts.liabilities.2700 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ39","Final: Directors Loan Account",             "accounts.liabilities.2500 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ40","Final: Creditor Long Term",                 "accounts.liabilities.2600 (final)",  "Trial Balance", 1],
+  ["TrialBalance", "EJ45", "Final: Deferred Tax",                      "accounts.liabilities.2710 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ48","Final: Dividends declared",                 "gl-cor:amount (dividendsDeclared)",  "Trial Balance", 1],
+  ["TrialBalance", "EJ50", "Final: Deferred Tax Charge",               "gl-cor:amount (deferredTaxCharge)",  "Trial Balance", 1],
   ["TrialBalance", "EJ90","Final: Business Entertainment (code e)",    "accounts.purchases.5502 (final)",    "Trial Balance", 1],
   ["TrialBalance", "EJ91", "**Audit Accuracy Check**", "gl-cor:amount (trialBalanceCheck)", "Trial Balance", 0],
 ];

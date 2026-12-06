@@ -268,17 +268,37 @@ const CHECK_DESCRIPTIONS = {
   "book-journal-account-takes-journals":
     "Every in-year journal line posts to an account that takes journals, not one a register gives its figure.",
   "book-journal-reverse-date": "Every journal entry marked to reverse names one reversal date, after the entry's own date.",
+  "book-journal-reversal-written": "Every journal entry marked to reverse on a day inside the book's period has its reversal.",
   "book-posting-status-counted": "Every entry is posted; a proposed or cancelled entry is left out of every total.",
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",
   "book-exchange-rate-has-source": "Every exchange rate names the source it was taken from.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
-  "book-employee-identity-for-rti":
-    "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
+  "book-employee-identity-for-rti":
+    "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
+  "book-payroll-line-balances":
+    "Every payroll entry's gross pay is its net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny.",
+  "book-payroll-statutory-within-gross": "Every payroll entry's statutory pay adds up to no more than its gross pay.",
+  "book-payroll-tax-period":
+    "Every payroll entry run through RTI names the tax month or tax week its payment date falls in, the one its employee's pay frequency uses.",
+  "book-payroll-year-to-date-agrees":
+    "Every year to date filed on a payroll entry is the register's tax year to date plus the employee's entries of the tax year up to that one.",
+  "book-payroll-register-complete":
+    "Every payroll entry's employee has the student loan plan, postgraduate loan, pension and director's NI method the entry needs, and no entry is dated after the leaving date.",
+  "book-payroll-eps-matches":
+    "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
-  "book-ltd-long-term-debtors-unpublished": "Long-term debtors close at nil; the published balance sheet has no line for them.",
+  "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
+  "book-ltd-deferred-tax-asset-unrecognised":
+    "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",
+  "book-ltd-holiday-accrual-reverses":
+    "Every holiday pay accrual (a journal debiting 5100 or 5101 and crediting 2350) names the day it reverses.",
+  "book-ltd-provision-debit-balance": "Provisions for liabilities (2700) close in credit or at nil.",
+  "book-ltd-share-capital-not-paid": "The amounts unpaid on members' shares are no more than the called up share capital.",
+  "book-ltd-long-term-debtor-credit":
+    "Long-term debtors close in debit or at nil; the published balance sheet carries them on its debtors due after more than one year line.",
   "book-ltd-directors-loan-always-long-term":
     "The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.",
   "book-ltd-loan-interest-in-administrative-expenses":

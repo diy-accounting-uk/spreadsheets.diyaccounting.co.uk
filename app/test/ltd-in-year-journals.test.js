@@ -31,6 +31,7 @@ const V3_SOURCE_DIR = resolve(ROOT, "examples", "brickwork-pro", "ltd-vat");
 
 const ACCRUAL = "JNL-ACC-001";
 const PREPAYMENT = "JNL-PRE-001";
+const HOLIDAY = "JNL-HOL-001";
 
 function figures(book, lines) {
   const taxData = extractTaxDataFromBook(book, "ltd");
@@ -45,10 +46,11 @@ const entryLines = (reference) => lines.filter((line) => line.documentReference 
 const legOn = (reference, account) => entryLines(reference).find((line) => line.accountMainID === account);
 const accrued = legOn(ACCRUAL, "2350").amount;
 const prepaid = legOn(PREPAYMENT, "1350").amount;
+const holiday = legOn(HOLIDAY, "2350").amount;
 const withJournals = figures(book, lines);
 const withoutJournals = figures(
   book,
-  lines.filter((line) => line.documentReference !== ACCRUAL && line.documentReference !== PREPAYMENT),
+  lines.filter((line) => ![ACCRUAL, PREPAYMENT, HOLIDAY].includes(line.documentReference)),
 );
 
 describe("the example book's journals", () => {
@@ -83,12 +85,12 @@ describe("the trial balance of a book with in-year journals", () => {
 
   it("carries both new accounts on rows 21 and 27", () => {
     expect(withJournals.tb.EJ21).toBeCloseTo(prepaid, 6);
-    expect(withJournals.tb.EJ27).toBeCloseTo(-accrued, 6);
+    expect(withJournals.tb.EJ27).toBeCloseTo(-(accrued + holiday), 6);
     expect(withoutJournals.tb.EJ21).toBe(0);
     expect(withoutJournals.tb.EJ27).toBe(0);
     const accounts = Object.fromEntries(trialBalance(book, lines).accounts.map((row) => [row.account, row]));
     expect(accounts["1350"]).toMatchObject({ debit: prepaid, credit: 0 });
-    expect(accounts["2350"]).toMatchObject({ debit: 0, credit: accrued });
+    expect(accounts["2350"]).toMatchObject({ debit: 0, credit: accrued + holiday });
   });
 });
 
@@ -103,11 +105,25 @@ describe("the accrual", () => {
 
   it("reaches the accruals line: its own line under FRS 105, within one year under FRS 102", () => {
     expect(withJournals.facts.frs105.accrualsDeferredIncome).toMatchObject({
-      value: accrued,
+      value: accrued + holiday,
       concept: "AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal",
     });
-    expect(withJournals.facts.frs102.accruals).toMatchObject({ value: accrued, concept: "AccruedLiabilities", member: "WithinOneYear" });
+    expect(withJournals.facts.frs102.accruals).toMatchObject({
+      value: accrued + holiday,
+      concept: "AccruedLiabilities",
+      member: "WithinOneYear",
+    });
     expect(withoutJournals.facts.frs105.accrualsDeferredIncome.value).toBe(0);
+  });
+});
+
+describe("the holiday pay accrual", () => {
+  it("charges the year's wages and reaches the accruals line, marked to reverse the day after the year end", () => {
+    expect(withJournals.tb.EJ65 - withoutJournals.tb.EJ65).toBeCloseTo(holiday, 6);
+    expect(entryLines(HOLIDAY).map((line) => [line.accountMainID, line.debitCreditCode, line["diya-gl:reverseOn"]])).toEqual([
+      ["5101", "D", "2026-04-01"],
+      ["2350", "C", "2026-04-01"],
+    ]);
   });
 });
 
@@ -128,10 +144,10 @@ describe("the prepayment", () => {
     expect(frs102.debtors.value).toBeCloseTo(frs102.tradeDebtors.value + frs102.amountsOwedByDirectors.value + prepaid, 6);
   });
 
-  it("enters net current assets, and the accrual leaves net assets", () => {
+  it("enters net current assets, and the accruals leave net assets", () => {
     const sheet = withJournals.results.PubBalSht;
     expect(sheet.F22).toBeCloseTo(sheet.E13 + prepaid - sheet.E20, 6);
-    expect(sheet.F33).toBeCloseTo(sheet.F26 - sheet.F31 - accrued, 6);
+    expect(sheet.F33).toBeCloseTo(sheet.F26 - sheet.F31 - (accrued + holiday), 6);
   });
 });
 

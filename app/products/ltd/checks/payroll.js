@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import {
   PAYE_SCHEDULE_FIRST_ROW,
   PAYE_SCHEDULE_MONTH_TABS,
@@ -447,10 +448,16 @@ export function checkPayroll(ctx) {
     // TrialBalance!O66, the directors block's C-I plus the "d"-coded
     // purchases net. B20 (Employers NI) reads TrialBalance!O67 = both blocks'
     // H summed across the year. Verified against the template formula chain.
+    // An in-year journal on a wages account (5101 "w", 5100 "d") reaches the
+    // same trial balance row through the Journals sheet: a holiday pay
+    // accrual is one.
     const purchasesNetForCode = (code) => {
       let total = 0;
       for (const transactions of Object.values(expected.purchases || {})) {
         for (const tx of transactions) if (tx.code === code) total += netOfVat(tx.amount, rate);
+      }
+      for (const entry of journalAnalysisAmounts(expected.journals)) {
+        if (entry.ledger === "purchases" && entry.code === code) total += entry.amount;
       }
       return total;
     };

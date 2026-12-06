@@ -528,7 +528,7 @@ export const TOOLS = {
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
       Object.keys(EDITS).join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch.",
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income (2350).",
     inputSchema: {
       type: "object",
       properties: {

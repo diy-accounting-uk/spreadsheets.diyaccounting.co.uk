@@ -391,6 +391,13 @@ Summary sent. The warning `book-employee-identity-for-rti` names each employee p
 (a payroll line names them with its `diya-gl:taxMonth` or `diya-gl:taxWeek`) whose identity is
 incomplete. A book that holds the identity fields carries that personal data in every copy.
 
+Six more warnings read the pay runs: `book-payroll-line-balances` (gross pay is net pay plus every
+deduction), `book-payroll-statutory-within-gross`, `book-payroll-tax-period` (the tax month or week
+the payment date falls in, of the kind the pay frequency uses), `book-payroll-year-to-date-agrees`
+(the filed year to date against the tax year's lines), `book-payroll-register-complete` (the loan
+plan, pension, director's NI method and leaving date a line needs) and `book-payroll-eps-matches`
+(each summary's reclaim, Employment Allowance and CIS suffered against the book).
+
 In a company's book a payroll line debits wages, the employer's NI and Class 1A, and the employer's
 pension (`employers-pension`), and credits PAYE (2400) with income tax, both NI figures, Class 1A
 and both loans, pension contributions due (2170) with both pension contributions, deductions from

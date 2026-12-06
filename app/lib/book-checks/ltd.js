@@ -19,6 +19,7 @@ import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { trialBalance } from "../book-queries.js";
+import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -417,29 +418,204 @@ function vatCodeNotAppliedWarning(ctx) {
   };
 }
 
-function longTermDebtorsUnpublishedWarning(ctx) {
-  const closing = longTermDebtorsClosing(ctx.lines, ctx.period.start, { long_term_debtors: openingBalanceOf(ctx.lines, "1400") });
-  const warn = Math.abs(closing) >= PENNY;
+// Long-term debtors close on the opening figure, the money lent and repaid
+// under LDR and the in-year journals on 1400. A debtor that closes in credit
+// is money owed by the company, which the published balance sheet would show
+// as an asset below nil (PubBalSht F24).
+function longTermDebtorCreditWarning(ctx) {
+  const journals = ctx.lines
+    .filter(function (line) {
+      return String(line.accountMainID) === "1400" && postsAsInYearJournal(line, ctx.lines);
+    })
+    .reduce(function (total, line) {
+      return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
+    }, 0);
+  const closing =
+    longTermDebtorsClosing(ctx.lines, ctx.period.start, { long_term_debtors: openingBalanceOf(ctx.lines, "1400") }) + journals;
+  const warn = closing <= -PENNY;
   const offenders = warn
     ? ctx.lines
         .filter(function (line) {
           return (
             (isOpeningBalanceLine(line) && String(line.accountMainID) === "1400") ||
-            (isBankLine(line) && line["diya-gl:bankCode"] === "LDR")
+            (isBankLine(line) && line["diya-gl:bankCode"] === "LDR") ||
+            (String(line.accountMainID) === "1400" && postsAsInYearJournal(line, ctx.lines))
           );
         })
         .sort(byEntryNumber)
     : [];
   return {
-    id: "book-ltd-long-term-debtors-unpublished",
+    id: "book-ltd-long-term-debtor-credit",
     tier: "warning",
-    label: "Long-term debtors close at " + formatMoney(closing),
+    label: "Long-term debtors (1400) close in debit or at nil",
     result: warn ? "warn" : "pass",
-    actual: closing,
+    actual: Math.round(closing * 100) / 100,
     consequence: warn
-      ? "The published balance sheet has no line for long-term debtors, so it leaves out " + formatMoney(closing) + " of assets."
+      ? "Long-term debtors close at " +
+        formatMoney(closing) +
+        ", a credit: more came back under LDR than was lent, so the published balance sheet shows debtors due after more than one year below nil."
       : null,
     offenders: offenders.map(offenderOf),
+  };
+}
+
+// Provisions for liabilities (2700) close on the opening figure and the
+// in-year journals that make and release them. A provision that closes in
+// debit was released past what was made, and the published balance sheet
+// would show provisions below nil (PubBalSht F27).
+function provisionDebitBalanceWarning(ctx) {
+  const lines = ctx.lines.filter(function (line) {
+    return String(line.accountMainID) === "2700" && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
+  });
+  const closing = lines.reduce(function (total, line) {
+    return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
+  }, 0);
+  const warn = closing >= PENNY;
+  return {
+    id: "book-ltd-provision-debit-balance",
+    tier: "warning",
+    label: "Provisions for liabilities (2700) close in credit or at nil",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(closing * 100) / 100,
+    consequence: warn
+      ? "Provisions for liabilities close at " +
+        formatMoney(closing) +
+        " in debit: more was released than was provided, so the published balance sheet shows provisions below nil."
+      : null,
+    offenders: warn ? lines.slice().sort(byEntryNumber).map(offenderOf) : [],
+  };
+}
+
+// The amounts still to be paid on the members' shares against the called up
+// share capital the register states (shares times nominal value): no member
+// can owe more on their shares than the shares are worth.
+function shareCapitalNotPaidWarning(ctx) {
+  const members = (ctx.book && ctx.book.members) || [];
+  const unpaid = members.reduce(function (total, member) {
+    return total + (member.amountUnpaid || 0);
+  }, 0);
+  const calledUp = members.reduce(function (total, member) {
+    return total + (member.shares || 0) * (member.nominalValue === undefined ? 1 : member.nominalValue);
+  }, 0);
+  const offenders = members.filter(function (member) {
+    return (member.amountUnpaid || 0) - (member.shares || 0) * (member.nominalValue === undefined ? 1 : member.nominalValue) >= PENNY;
+  });
+  const warn = unpaid - calledUp >= PENNY;
+  return {
+    id: "book-ltd-share-capital-not-paid",
+    tier: "warning",
+    label: "The amounts unpaid on members' shares are within the called up share capital",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(unpaid * 100) / 100,
+    consequence: warn
+      ? "The register states " +
+        formatMoney(unpaid) +
+        " unpaid on shares whose called up value is " +
+        formatMoney(calledUp) +
+        ", so called up share capital not paid exceeds the share capital itself."
+      : null,
+    offenders: warn
+      ? offenders.map(function (member) {
+          return { memberID: member.memberID, name: member.name, amountUnpaid: member.amountUnpaid };
+        })
+      : [],
+  };
+}
+
+// A holiday pay accrual is an in-year journal entry that debits wages (5101)
+// or directors' wages (5100) and credits accruals and deferred income
+// (2350). It measures the entitlement unused at the year end (FRS 105 23.5,
+// FRS 102 28.6) and reverses on the first day of the next year, so each of
+// its lines names that day in diya-gl:reverseOn.
+const HOLIDAY_PAY_ACCOUNTS = new Set(["5100", "5101"]);
+const ACCRUALS_ACCOUNT = "2350";
+
+function holidayAccrualReversesWarning(ctx) {
+  const entries = new Map();
+  for (const line of ctx.lines) {
+    if (!isInYearJournalLine(line) || line["diya-gl:reversesEntry"] !== undefined) continue;
+    const key = String(line.documentReference || "");
+    if (!entries.has(key)) entries.set(key, []);
+    entries.get(key).push(line);
+  }
+  let offenders = [];
+  for (const group of entries.values()) {
+    const accrues = group.some(function (line) {
+      return String(line.accountMainID) === ACCRUALS_ACCOUNT && line.debitCreditCode === "C";
+    });
+    const chargesWages = group.some(function (line) {
+      return HOLIDAY_PAY_ACCOUNTS.has(String(line.accountMainID)) && line.debitCreditCode === "D";
+    });
+    const unmarked = group.some(function (line) {
+      return line["diya-gl:reverseOn"] === undefined;
+    });
+    if (accrues && chargesWages && unmarked) offenders = offenders.concat(group);
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-holiday-accrual-reverses",
+    tier: "warning",
+    label: "Every holiday pay accrual is marked to reverse",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "A journal that accrues wages to 2350 at the year end and names no reversal day stays in accruals, so the next year's pay is charged twice: once by the accrual and again when it is paid."
+      : null,
+    offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
+  };
+}
+
+// Deferred tax is recognised under FRS 102 Section 1A only: a micro-entity
+// does not recognise it (FRS 105 24.7), so an FRS 105 book that opens with a
+// deferred tax balance (2710) carries a figure its accounts must not show.
+function deferredTaxFrs105Warning(ctx) {
+  const framework = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:accountsFramework"];
+  const offenders =
+    framework === "frs102-section-1a"
+      ? []
+      : ctx.lines.filter(function (line) {
+          return isOpeningBalanceLine(line) && String(line.accountMainID) === "2710" && Math.abs(line.amount) >= PENNY;
+        });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-deferred-tax-frs105",
+    tier: "warning",
+    label: "An FRS 105 book carries no deferred tax",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "The book follows FRS 105, which does not recognise deferred tax, yet opens with a deferred tax balance on 2710: the year's charge releases it."
+      : null,
+    offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
+  };
+}
+
+// The timing difference (CorporationTax K41, the asset schedule's net book
+// value less its pool) below nil is a deferred tax asset, which FRS 102 29.7
+// recognises only to the extent it is probable it will be recovered; the
+// provision is floored at nil and the asset is left out.
+function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
+  const framework = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:accountsFramework"];
+  const timing = results && results.CorporationTax && typeof results.CorporationTax.K41 === "number" ? results.CorporationTax.K41 : 0;
+  const rate = results && results.CorporationTax && typeof results.CorporationTax.K42 === "number" ? results.CorporationTax.K42 : 0;
+  const warn = framework === "frs102-section-1a" && timing <= -PENNY;
+  const assets = warn ? (ctx.book && ctx.book.fixedAssets) || [] : [];
+  return {
+    id: "book-ltd-deferred-tax-asset-unrecognised",
+    tier: "warning",
+    label: "No deferred tax asset is left out of the accounts",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(timing * 100) / 100,
+    consequence: warn
+      ? "The asset schedule's pool carried forward exceeds its net book value by " +
+        formatMoney(-timing) +
+        ", a deferred tax asset of " +
+        formatMoney(-timing * rate) +
+        " that the accounts leave out: it is recognised only when its recovery is probable (FRS 102 29.7)."
+      : null,
+    offenders: assets.map(function (asset) {
+      return { assetID: asset.assetID, description: asset.description };
+    }),
   };
 }
 
@@ -556,7 +732,12 @@ export const LTD_WARNINGS = [
   dividendsWarning,
   cisAccountWarning,
   vatCodeNotAppliedWarning,
-  longTermDebtorsUnpublishedWarning,
+  longTermDebtorCreditWarning,
+  provisionDebitBalanceWarning,
+  shareCapitalNotPaidWarning,
+  holidayAccrualReversesWarning,
+  deferredTaxFrs105Warning,
+  deferredTaxAssetUnrecognisedWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
