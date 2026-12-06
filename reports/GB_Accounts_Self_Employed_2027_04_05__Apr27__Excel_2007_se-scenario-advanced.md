@@ -1006,6 +1006,9 @@ Journal amounts include VAT at 20%.
 |---|------:|
 | Business Name | Precision Code Trading |
 | &nbsp;&nbsp;&nbsp;&nbsp;Value of goods and services for own use (box 24) | 640 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Losses brought forward from earlier years (feeds box 74) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss used this year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss carried forward to future years (box 80) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period start date (box 8) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period end date (box 9) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Overlap profit brought forward (feeds box 69) | 2,400 |
@@ -1310,6 +1313,9 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | C5 | Business Name | Precision Code Trading | entityInformation.organizationIdentifier |
 | O50 | Value of goods and services for own use (box 24) | 640 | tax.selfEmployment.adjustments.goodsAndServicesOwnUse |
+| D50 | Losses brought forward from earlier years (feeds box 74) | 0 | tax.selfEmployment.lossesBroughtForward |
+| D55 | Loss used this year | 0 | gl-cor:amount (lossUsed) |
+| O55 | Loss carried forward to future years (box 80) | 0 | gl-cor:amount (lossCarriedForward) |
 | D59 | Overlap profit brought forward (feeds box 69) | 2400 | tax.selfEmployment.basisPeriod.overlapProfitBroughtForward |
 | D64 | Overlap relief used this year (box 69) | 0 | gl-cor:amount (basisPeriod.overlapReliefUsed) |
 | D69 | Overlap profit carried forward | 2400 | gl-cor:amount (basisPeriod.overlapCarriedForward) |
@@ -1818,39 +1824,51 @@ Journal amounts include VAT at 20%.
 | D4 | Apr PAYE | 800 | diya-gl:incomeTax (apr) |
 | H4 | Apr Employer NI | 577.2 | diya-gl:employerNI (apr) |
 | E4 |  | 296 |  |
+| J4 |  | 0 |  |
 | D5 |  | 800 |  |
 | E5 |  | 296 |  |
 | H5 |  | 577.2 |  |
+| J5 |  | 0 |  |
 | D6 |  | 800 |  |
 | E6 |  | 296 |  |
 | H6 |  | 577.2 |  |
+| J6 |  | 0 |  |
 | D7 |  | 800 |  |
 | E7 |  | 296 |  |
 | H7 |  | 577.2 |  |
+| J7 |  | 0 |  |
 | D8 |  | 800 |  |
 | E8 |  | 296 |  |
 | H8 |  | 577.2 |  |
+| J8 |  | 0 |  |
 | D9 |  | 800 |  |
 | E9 |  | 296 |  |
 | H9 |  | 577.2 |  |
+| J9 |  | 0 |  |
 | D10 |  | 800 |  |
 | E10 |  | 296 |  |
 | H10 |  | 577.2 |  |
+| J10 |  | 0 |  |
 | D11 |  | 800 |  |
 | E11 |  | 296 |  |
 | H11 |  | 577.2 |  |
+| J11 |  | 0 |  |
 | D12 |  | 800 |  |
 | E12 |  | 296 |  |
 | H12 |  | 577.2 |  |
+| J12 |  | 0 |  |
 | D13 |  | 800 |  |
 | E13 |  | 296 |  |
 | H13 |  | 577.2 |  |
+| J13 |  | 0 |  |
 | D14 |  | 800 |  |
 | E14 |  | 296 |  |
 | H14 |  | 577.2 |  |
+| J14 |  | 0 |  |
 | D15 |  | 800 |  |
 | E15 |  | 296 |  |
 | H15 |  | 577.2 |  |
+| J15 |  | 0 |  |
 
 ### VitalTax
 

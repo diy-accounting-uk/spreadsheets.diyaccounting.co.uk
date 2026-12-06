@@ -164,9 +164,18 @@ export {
   reverseEntry,
   enteredEdit,
 } from "./diya-gl-edits.js";
+export { changePayrollLine } from "./diya-gl-edits-ltd.js";
 
 // The filings register and the lock a filing puts on the lines it was made from.
-export { recordFiling, filingsOf, lockingFiling, firstOpenDayFor, LockedPeriodError } from "./diya-gl-filings.js";
+export {
+  recordFiling,
+  filingsOf,
+  filingHistoryOf,
+  accountsFilingFigures,
+  lockingFiling,
+  firstOpenDayFor,
+  LockedPeriodError,
+} from "./diya-gl-filings.js";
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.
@@ -190,8 +199,11 @@ export { headlinesFromReport } from "./headlines.js";
 
 // The postings each Company line stands for, the year-end postings from the
 // registers, and the trial balance they sum to over a date range.
-export { POSTING_RULES, POSTING_ACCOUNTS, postingsOf, yearEndPostings, reasonApart } from "./posting-rules.js";
+export { POSTING_RULES, POSTING_ACCOUNTS, postingsOf, yearEndPostings, reasonApart, exchangeDifferenceEntries } from "./posting-rules.js";
 export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceReport, trialBalanceAccountLines } from "./book-queries.js";
+
+// The PAYE each tax month owes HMRC against the payments made to HMRC PAYE.
+export { payeReport, payeByTaxMonth, taxMonthOf, payeDueDay } from "./paye-report.js";
 
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.

@@ -915,6 +915,9 @@ Journal amounts include VAT at 20%.
 |---|------:|
 | Business Name | BrickWork Pro Trading |
 | &nbsp;&nbsp;&nbsp;&nbsp;Value of goods and services for own use (box 24) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Losses brought forward from earlier years (feeds box 74) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss used this year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loss carried forward to future years (box 80) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period start date (box 8) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accounting period end date (box 9) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Overlap profit brought forward (feeds box 69) | — |
@@ -1218,6 +1221,9 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C5 | Business Name | BrickWork Pro Trading | entityInformation.organizationIdentifier |
+| D50 | Losses brought forward from earlier years (feeds box 74) | 0 | tax.selfEmployment.lossesBroughtForward |
+| D55 | Loss used this year | 0 | gl-cor:amount (lossUsed) |
+| O55 | Loss carried forward to future years (box 80) | 0 | gl-cor:amount (lossCarriedForward) |
 | D64 | Overlap relief used this year (box 69) | 0 | gl-cor:amount (basisPeriod.overlapReliefUsed) |
 | D69 | Overlap profit carried forward | 0 | gl-cor:amount (basisPeriod.overlapCarriedForward) |
 | O64 | Transition profit treated as arising this year, before election (feeds box 73.3) | 0 | gl-cor:amount (basisPeriod.transitionArisingBeforeElection) |
@@ -1720,39 +1726,51 @@ Journal amounts include VAT at 20%.
 | D4 | Apr PAYE | 90.5 | diya-gl:incomeTax (apr) |
 | H4 | Apr Employer NI | 0 | diya-gl:employerNI (apr) |
 | E4 |  | 36.2 |  |
+| J4 |  | 0 |  |
 | D5 |  | 90.5 |  |
 | E5 |  | 36.2 |  |
 | H5 |  | 0 |  |
+| J5 |  | 0 |  |
 | D6 |  | 90.5 |  |
 | E6 |  | 36.2 |  |
 | H6 |  | 0 |  |
+| J6 |  | 0 |  |
 | D7 |  | 90.5 |  |
 | E7 |  | 36.2 |  |
 | H7 |  | 0 |  |
+| J7 |  | 0 |  |
 | D8 |  | 90.5 |  |
 | E8 |  | 36.2 |  |
 | H8 |  | 0 |  |
+| J8 |  | 0 |  |
 | D9 |  | 90.5 |  |
 | E9 |  | 36.2 |  |
 | H9 |  | 0 |  |
+| J9 |  | 0 |  |
 | D10 |  | 90.5 |  |
 | E10 |  | 36.2 |  |
 | H10 |  | 0 |  |
+| J10 |  | 0 |  |
 | D11 |  | 90.5 |  |
 | E11 |  | 36.2 |  |
 | H11 |  | 0 |  |
+| J11 |  | 0 |  |
 | D12 |  | 90.5 |  |
 | E12 |  | 36.2 |  |
 | H12 |  | 0 |  |
+| J12 |  | 0 |  |
 | D13 |  | 90.5 |  |
 | E13 |  | 36.2 |  |
 | H13 |  | 0 |  |
+| J13 |  | 0 |  |
 | D14 |  | 90.5 |  |
 | E14 |  | 36.2 |  |
 | H14 |  | 0 |  |
+| J14 |  | 0 |  |
 | D15 |  | 90.5 |  |
 | E15 |  | 36.2 |  |
 | H15 |  | 0 |  |
+| J15 |  | 0 |  |
 
 ### VitalTax
 

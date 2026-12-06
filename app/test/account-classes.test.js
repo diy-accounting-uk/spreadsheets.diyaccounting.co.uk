@@ -80,9 +80,13 @@ describe("account classes", () => {
     );
   });
 
-  it("gives every Company account an FRS 102 concept and an FRS 105 line, except the long-term debtors the published sheet leaves out", () => {
+  it("gives every Company account an FRS 102 concept and an FRS 105 line, long-term debtors among them as debtors after one year", () => {
     const unplaced = [...accountClasses("ltd").values()].filter((entry) => entry.frs102 === null || entry.frs105 === null);
-    expect(unplaced.map((entry) => entry.account)).toEqual(["1400"]);
+    expect(unplaced.map((entry) => entry.account)).toEqual([]);
+    expect(accountClasses("ltd").get("1400")).toMatchObject({
+      frs102: { concept: "Debtors", member: "AfterOneYear" },
+      frs105: { line: "currentAssets" },
+    });
     for (const entry of accountClasses("ltd").values()) {
       if (entry.frs105) expect(FRS_105_LINES[entry.frs105.line]).toMatchObject({ concept: entry.frs105.concept });
     }
@@ -111,7 +115,7 @@ describe("account classes", () => {
         for (const name of [placed.concept, placed.dimension, placed.member]) if (name) named.add(name);
       }
     }
-    expect(named.size).toBe(30);
+    expect(named.size).toBe(37);
     expect([...named].filter((name) => !defined.has(name))).toEqual([]);
   });
 });
@@ -129,7 +133,7 @@ describe("every Company book the engine writes", () => {
           for (const account of [...declared, ...reached]) {
             const entry = company.get(account);
             expect(entry, `account ${account}`).toBeDefined();
-            expect(entry.frs105 === null).toBe(account === "1400");
+            expect(entry.frs105, `account ${account}`).not.toBeNull();
           }
         }
       }),

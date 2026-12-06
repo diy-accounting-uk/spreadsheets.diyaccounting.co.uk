@@ -10,7 +10,8 @@ import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
-import { calculateLtdTrialBalance } from "../lib/calculators/ltd.js";
+import { calculateLtdTrialBalance, journalTrialBalanceRow } from "../lib/calculators/ltd.js";
+import { REGISTER_OWNED_ACCOUNTS } from "../lib/journal-accounts.js";
 import { postingsOf, yearEndPostings } from "../lib/posting-rules.js";
 import { trialBalance } from "../lib/book-queries.js";
 
@@ -36,25 +37,32 @@ const ROW_OF_ACCOUNT = {
   "4006": 17,
   "1100": 19,
   "1300": 20,
+  "1350": 21,
   "1200": 22,
   "1210": 23,
   "1230": 24,
   "1220": 25,
   "bank-transfers": 26,
+  "2350": 27,
   "2100": 28,
   "2150": 29,
   "2160": 30,
+  "2170": 30,
   "3200": 31,
   "2410": 32,
   "2200": 33,
   "2400": 34,
   "2300": 35,
   "1400": 37,
+  "1500": 36,
   "2500": 39,
   "2600": 40,
+  "2700": 38,
+  "2710": 45,
   "3000": 42,
   "3300": 44,
   "corporation-tax-charge": 47,
+  "deferred-tax-charge": 50,
   "dividends-declared": 48,
   "4000": 53,
   "4001": 54,
@@ -66,10 +74,13 @@ const ROW_OF_ACCOUNT = {
   "stock-movement": 60,
   "5001": 61,
   "5002": 62,
+  "4900": 63,
   "paye-wages": 64,
+  "employers-pension": 64,
   "5101": 65,
   "5100": 66,
   "directors-paye-wages": 66,
+  "directors-employers-pension": 66,
   "employers-ni": 67,
   "5200": 68,
   "5201": 69,
@@ -139,7 +150,7 @@ function tie({ book, lines, taxData, rows }) {
 }
 
 describe("the trial balance from the posting rules ties to the calculator's trial balance", () => {
-  for (const name of ["precision-code-ltd", "brickwork-pro"]) {
+  for (const name of ["precision-code-ltd", "brickwork-pro", "brickwork-pro-accruals/ltd", "brickwork-pro-payroll/ltd"]) {
     it(`ties every row of ${name} to the penny, rows 43 and 49 together to retained earnings`, () => {
       const outcome = tie(example(name));
       expect(outcome.unmapped).toEqual([]);
@@ -148,6 +159,14 @@ describe("the trial balance from the posting rules ties to the calculator's tria
       expect(outcome.nonNilRows).toBeGreaterThan(15);
     });
   }
+
+  it("posts an in-year journal on each account to the row that account already feeds", () => {
+    const chartAccounts = Object.keys(ROW_OF_ACCOUNT).filter((account) => /^\d{4}$/.test(account));
+    const takesJournals = chartAccounts.filter((account) => REGISTER_OWNED_ACCOUNTS[account] === undefined);
+    expect(takesJournals.length).toBeGreaterThan(40);
+    for (const account of takesJournals) expect(journalTrialBalanceRow(account), account).toBe(ROW_OF_ACCOUNT[account]);
+    expect(journalTrialBalanceRow("3100")).toBe(43);
+  });
 
   it("holds debits equal to credits for the year with the year-end postings", () => {
     const { book, lines, taxData } = example("precision-code-ltd");
@@ -180,20 +199,20 @@ describe("postingsOf", () => {
 
   it("throws, naming the line, on a journal the rules do not know", () => {
     const line = { ...lines.find((entry) => entry.sourceJournalID === "sales"), sourceJournalID: "receipts", entryNumber: "ODD-1" };
-    expect(() => postingsOf(book, line)).toThrow(/ODD-1/);
+    expect(() => postingsOf(book, line, lines)).toThrow(/ODD-1/);
   });
 
   it("throws, naming the line, on a sale to an account no Sales column takes", () => {
     const line = { ...lines.find((entry) => entry.sourceJournalID === "sales"), accountMainID: "4999", entryNumber: "ODD-2" };
-    expect(() => postingsOf(book, line)).toThrow(/ODD-2/);
+    expect(() => postingsOf(book, line, lines)).toThrow(/ODD-2/);
   });
 
   it("throws, naming the line, on a bank code the workbook has no column for on its side", () => {
     const line = { ...lines.find((entry) => entry.sourceJournalID === "bank" && entry.debitCreditCode === "C"), "diya-gl:bankCode": "K" };
-    expect(() => postingsOf(book, line)).toThrow(new RegExp(line.entryNumber));
+    expect(() => postingsOf(book, line, lines)).toThrow(new RegExp(line.entryNumber));
   });
 
-  it("lists an in-year journal apart and leaves it out of the totals", () => {
+  it("lists an in-year journal entry on stock, which the stock count owns, apart and leaves it out of the totals", () => {
     const inYear = lines.filter((line) => line.sourceJournalID === "journal" && !String(line.documentReference).startsWith("OB-"));
     expect(inYear.length).toBeGreaterThan(0);
     const { apart, accounts } = trialBalance(book, lines);
@@ -209,7 +228,7 @@ describe("postingsOf", () => {
     const sale = lines.find(
       (line) => line.sourceJournalID === "sales" && line.documentType !== "credit-note" && !line["diya-gl:cisDeduction"],
     );
-    const postings = postingsOf(book, sale);
+    const postings = postingsOf(book, sale, lines);
     expect(postings.map((posting) => posting.account).sort()).toEqual(["1300", "2200", String(sale.accountMainID)].sort());
     const debit = postings.reduce((total, posting) => total + posting.debit, 0);
     const credit = postings.reduce((total, posting) => total + posting.credit, 0);

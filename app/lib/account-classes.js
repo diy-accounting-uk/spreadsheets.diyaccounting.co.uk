@@ -68,8 +68,12 @@ function concept(name, member) {
 export const FRS_105_LINES = {
   fixedAssets: concept("FixedAssets"),
   currentAssets: concept("CurrentAssets"),
+  calledUpShareCapitalNotPaid: concept("CalledUpShareCapitalNotPaidNotExpressedAsCurrentAsset"),
+  prepaymentsAccruedIncome: concept("PrepaymentsAccruedIncomeNotExpressedWithinCurrentAssetSubtotal"),
   creditorsWithinOneYear: concept("Creditors", "WithinOneYear"),
   creditorsAfterOneYear: concept("Creditors", "AfterOneYear"),
+  provisionsForLiabilities: concept("ProvisionsForLiabilitiesBalanceSheetSubtotal"),
+  accrualsDeferredIncome: concept("AccruedLiabilitiesNotExpressedWithinCreditorsSubtotal"),
   calledUpShareCapital: concept("Equity", "ShareCapital"),
   profitAndLossAccount: concept("Equity", "RetainedEarningsAccumulatedLosses"),
   turnover: concept("TurnoverRevenue"),
@@ -86,6 +90,9 @@ const PPE = concept("PropertyPlantEquipment");
 const PPE_ADDITIONS = { concept: "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment", dimension: PPE_CLASS_DIMENSION };
 const STOCK = concept("TotalInventories");
 const DEBTORS = concept("Debtors");
+const DEBTORS_AFTER_ONE_YEAR = concept("Debtors", "AfterOneYear");
+const PREPAYMENTS_ACCRUED_INCOME = concept("PrepaymentsAccruedIncome");
+const ACCRUED_LIABILITIES = concept("AccruedLiabilities", "WithinOneYear");
 const CASH = concept("CashBankOnHand");
 const TRADE_CREDITORS = concept("TradeCreditorsTradePayables");
 const TAXATION_SOCIAL_SECURITY = concept("TaxationSocialSecurityPayable");
@@ -99,9 +106,8 @@ const COST_OF_SALES = concept("CostSales");
 const ADMINISTRATIVE_EXPENSES = concept("AdministrativeExpenses");
 const INTEREST_RECEIVABLE = concept("OtherInterestReceivableSimilarIncomeFinanceIncome");
 const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
+const DEFERRED_TAX = concept("DeferredTaxLiabilities");
 
-const LONG_TERM_DEBTORS_UNPUBLISHED =
-  "The published balance sheet reads trial balance rows 6 to 35 and 39 to 44, so long-term debtors (row 37) reach no published line";
 const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
   "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
 const CAPITAL_RESERVES_IN_PROFIT_AND_LOSS =
@@ -126,7 +132,9 @@ const COMPANY_PLACEMENTS = {
   "0040-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
   "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
   "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
-  "1400": { chartTable: "assets", frs102: null, frs105: null, note: LONG_TERM_DEBTORS_UNPUBLISHED },
+  "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
+  "1400": { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
+  "1500": { chartTable: "assets", frs102: FRS_105_LINES.calledUpShareCapitalNotPaid, frs105: "calledUpShareCapitalNotPaid" },
   "1200": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1210": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
   "1220": { chartTable: "bank", frs102: CASH, frs105: "currentAssets" },
@@ -145,6 +153,12 @@ const COMPANY_PLACEMENTS = {
     frs105: "creditorsWithinOneYear",
     note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
   },
+  "2170": {
+    chartTable: "liabilities",
+    frs102: TRADE_CREDITORS,
+    frs105: "creditorsWithinOneYear",
+    note: WAGES_AND_DIVIDENDS_IN_TRADE_CREDITORS,
+  },
   "3200": {
     chartTable: "capital",
     frs102: TRADE_CREDITORS,
@@ -155,6 +169,14 @@ const COMPANY_PLACEMENTS = {
   "2400": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
   "2410": { chartTable: "liabilities", frs102: TAXATION_SOCIAL_SECURITY, frs105: "creditorsWithinOneYear" },
   "2300": { chartTable: "liabilities", frs102: CORPORATION_TAX, frs105: "creditorsWithinOneYear" },
+  "2350": { chartTable: "liabilities", frs102: ACCRUED_LIABILITIES, frs105: "accrualsDeferredIncome" },
+  "2700": { chartTable: "liabilities", frs102: FRS_105_LINES.provisionsForLiabilities, frs105: "provisionsForLiabilities" },
+  "2710": {
+    chartTable: "liabilities",
+    frs102: DEFERRED_TAX,
+    frs105: "provisionsForLiabilities",
+    note: "A micro-entity does not recognise deferred tax (FRS 105 24.7), so 2710 is nil in FRS 105 accounts",
+  },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
@@ -179,6 +201,12 @@ const COMPANY_PLACEMENTS = {
       "A filed gain on disposal posts to 4006; the asset schedule sets the proceeds against the loss on disposal, which the published profit and loss shows within administrative expenses",
     note: "Proceeds the asset schedule does not take stay on TrialBalance row 17, inside fixed assets",
   },
+  "4900": {
+    chartTable: "sales",
+    frs102: ADMINISTRATIVE_EXPENSES,
+    frs105: "otherCharges",
+    note: "Exchange gains and losses reach the trial balance by journal alone (TrialBalance row 63), and the published profit and loss shows them with bank charges",
+  },
   "interest-received": { accountClass: "income", normalSide: "C", frs102: INTEREST_RECEIVABLE, frs105: "otherIncome" },
   "5000": { frs102: COST_OF_SALES, frs105: "rawMaterials" },
   "stock-movement": { accountClass: "expense", normalSide: "D", frs102: COST_OF_SALES, frs105: "rawMaterials" },
@@ -194,6 +222,9 @@ const COMPANY_PLACEMENTS = {
   "paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "directors-paye-wages": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "employers-ni": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  "employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  "directors-employers-pension": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
+  "statutory-pay-recovered": { accountClass: "expense", normalSide: "C", frs102: ADMINISTRATIVE_EXPENSES, frs105: "staffCosts" },
   "5200": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "5201": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "5300": { frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
@@ -224,11 +255,16 @@ const COMPANY_PLACEMENTS = {
   "loss-on-disposal": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "depreciation": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
   "corporation-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
+  "deferred-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
 };
 
 // A sale on 4005 is a debt written off: every product books it as a credit
 // note on that sales account, and the expense it raises is a bad debt.
 const BAD_DEBTS_WRITTEN_OFF = "4005";
+
+// The Company's income account no sales column takes: exchange gains and
+// losses, which only a journal posts to.
+const EXCHANGE_DIFFERENCES = "4900";
 
 // The code letter each product's purchase map gives fixed asset purchases,
 // which the asset schedule capitalises rather than charges.
@@ -301,6 +337,7 @@ function build(product, purchaseCodeMap) {
   for (const account of Object.keys(purchaseCodeMap)) add(purchaseEntry(product, purchaseCodeMap, account));
   if (product !== "ltd") return entries;
 
+  add(salesEntry(EXCHANGE_DIFFERENCES));
   for (const account of Object.keys(POSTING_ACCOUNTS)) {
     const { accountClass, normalSide } = COMPANY_PLACEMENTS[account] || {};
     if (!accountClass) throw new Error(`Posting account ${account} has no Company placement`);

@@ -22,19 +22,34 @@
 //   rows 20 to 40 and 58 to 89); a transfer's contra is the transfer
 //   clearing account (row 26), which nets to nil when both legs are in the
 //   book;
-// - a payroll line debits gross pay and the employer's National Insurance,
-//   credits PAYE with the income tax and both National Insurance figures,
-//   and credits net wages with the rest (L29, L34, L64, L66, L67 off
-//   WagesInterface, whose G column is C - D - E - F);
+// - a payroll line debits gross pay, the employer's National Insurance and
+//   Class 1A, and the employer's pension; credits PAYE with the income tax,
+//   both National Insurance figures, Class 1A and the student and
+//   postgraduate loans, pension contributions due with both pension
+//   contributions, deductions from wages due with the other deductions, and
+//   net wages with the rest (L29, L34, L64, L66, L67 off WagesInterface,
+//   whose G column is C - D - E - F);
 // - an opening journal line (documentReference "OB-") posts itself; a credit
 //   on a fixed asset account is that class's accumulated depreciation (D11
-//   to D15 read the depreciation half of OpenAccounts row 13).
+//   to D15 read the depreciation half of OpenAccounts row 13);
+// - an in-year journal line posts its own debit or credit to its own account,
+//   on the trial balance row that account already takes, in the month of its
+//   posting date.
 //
-// A journal line that is not an opening line reaches no calculator row, and
-// neither does a VAT-straddling line (its return sits outside the year) or a
-// bank line coded BC on the period's first day (the account's opening
-// balance, which the opening journal already carries). Those are listed
-// apart and not totalled. Any other line the table does not know throws.
+// Exchange differences (exchangeDifferenceEntries) are pounds journals to
+// 4900: a sale or purchase in another currency is a monetary item, recorded
+// at the spot rate of its date (FRS 102 30.7, FRS 105 25.3). Its settlement
+// realises the difference between the pounds it was recorded at and the
+// pounds banked, and what is still open at the year end retranslates at the
+// closing rate (FRS 102 30.9(a), FRS 105 25.5(a)); each difference goes to
+// profit or loss in the period it arises (FRS 102 30.10, FRS 105 25.6).
+//
+// An in-year journal line on an account a register owns (journal-accounts.js)
+// reaches no calculator row, and neither does a VAT-straddling line (its
+// return sits outside the year) or a bank line coded BC on the period's first
+// day (the account's opening balance, which the opening journal already
+// carries). Those are listed apart and not totalled. Any other line the table
+// does not know throws.
 
 import { BANK_ACCOUNT_FILES, isLtdBookOpeningBankLine, ltdBankPlacement } from "./ltd-layout.js";
 import {
@@ -43,13 +58,14 @@ import {
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
   CIS_DEDUCTION_FIELD,
-  isOpeningBalanceLine,
   isStraddlingLine,
   signedAmount,
 } from "./scenario-extractor.js";
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
+import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
+import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -71,10 +87,14 @@ export const POSTING_ACCOUNTS = {
   "paye-wages": "Employees' wages through PAYE",
   "directors-paye-wages": "Directors' wages through PAYE",
   "employers-ni": "Employer's National Insurance",
+  "employers-pension": "Employer's pension contributions for employees",
+  "directors-employers-pension": "Employer's pension contributions for directors",
+  "statutory-pay-recovered": "Statutory pay recovered",
   "stock-movement": "Stock movement",
   "depreciation": "Depreciation",
   "loss-on-disposal": "Loss on disposal of fixed assets",
   "corporation-tax-charge": "Corporation tax charge",
+  "deferred-tax-charge": "Deferred tax charge",
   "dividends-declared": "Dividends declared",
 };
 
@@ -84,6 +104,8 @@ const VAT = "2200";
 const CIS = "2410";
 const PAYE = "2400";
 const NET_WAGES = "2150";
+const WAGE_DEDUCTIONS = "2160";
+const PENSION_CONTRIBUTIONS = "2170";
 const CORPORATION_TAX = "2300";
 const DIVIDENDS_CREDITOR = "3200";
 const STOCK = "1100";
@@ -91,11 +113,15 @@ const LONG_TERM_DEBTORS = "1400";
 const LONG_TERM_CREDITORS = "2600";
 const FIXED_ASSET_PURCHASES = "5900";
 const FIXED_ASSET_SALES = "4006";
+const EXCHANGE_DIFFERENCES = "4900";
+const POUNDS_STERLING = "GBP";
 
 // The account each bank code's contra posts to, by the block the line lands
 // in. Read off the bank columns of TrialBalance rows 20 to 40 and 58 to 89.
 // X is analysed on both blocks and the two land on two rows (88 received, 89
 // paid); every other code reaches one account whichever block it lands in.
+// PN pays the pension scheme what pension contributions due (2170) holds,
+// once a bank workbook has a column for it.
 const BANK_CODE_ACCOUNTS = {
   DR: { receipt: TRADE_DEBTORS, payment: TRADE_DEBTORS },
   CR: { receipt: TRADE_CREDITORS, payment: TRADE_CREDITORS },
@@ -106,6 +132,7 @@ const BANK_CODE_ACCOUNTS = {
   LDR: { receipt: LONG_TERM_DEBTORS, payment: LONG_TERM_DEBTORS },
   LCR: { receipt: LONG_TERM_CREDITORS, payment: LONG_TERM_CREDITORS },
   RP: { receipt: PAYE, payment: PAYE },
+  PN: { receipt: PENSION_CONTRIBUTIONS, payment: PENSION_CONTRIBUTIONS },
   RV: { receipt: VAT, payment: VAT },
   RC: { receipt: CIS, payment: CIS },
   RT: { receipt: CORPORATION_TAX, payment: CORPORATION_TAX },
@@ -146,15 +173,42 @@ export const POSTING_RULES = [
   },
   {
     kind: "payroll",
-    debit: ["paye-wages or directors-paye-wages: gross pay", "employers-ni: employer's NI"],
-    credit: ["2400 PAYE: income tax and both NI figures", "2150 net wages: gross less income tax and employee's NI"],
+    debit: [
+      "paye-wages or directors-paye-wages: gross pay",
+      "employers-ni: employer's NI and Class 1A",
+      "employers-pension or directors-employers-pension: employer's pension contribution",
+    ],
+    credit: [
+      "2400 PAYE: income tax, both NI figures, Class 1A, student and postgraduate loans",
+      "2170 pension contributions due: employee's and employer's pension contributions",
+      "2160 deductions from wages due: other deductions",
+      "2150 net wages: net pay",
+    ],
     source: "TrialBalance L29, L34, L64, L66, L67; WagesInterface C:H",
+  },
+  {
+    kind: "employer payment summary",
+    debit: ["2400 PAYE: statutory pay recovered, Employment Allowance used, CIS deductions suffered"],
+    credit: ["statutory-pay-recovered", "employers-ni: Employment Allowance used", "2410 CIS: CIS deductions suffered"],
+    source: "the employerPaymentSummaries register, the increase over the previous summary of the tax year",
   },
   {
     kind: "opening journal",
     debit: ["its own account (a debit on a fixed asset account is cost)"],
     credit: ["its own account (a credit on a fixed asset account is accumulated depreciation)"],
     source: "TrialBalance D6:D44; OpenAccounts",
+  },
+  {
+    kind: "in-year journal",
+    debit: ["its own account, when no register owns it"],
+    credit: ["its own account, when no register owns it"],
+    source: "TrialBalance, the row the account already takes, in the month of the posting date; calculators/ltd.js buildTrialBalance",
+  },
+  {
+    kind: "exchange difference",
+    debit: ["a loss: 4900 exchange gains and losses", "a gain: 1300 trade debtors or 2100 trade creditors"],
+    credit: ["a gain: 4900 exchange gains and losses", "a loss: 1300 trade debtors or 2100 trade creditors"],
+    source: "an in-year journal from exchangeDifferenceEntries; TrialBalance row 63, MnthP&L B36",
   },
 ];
 
@@ -241,16 +295,28 @@ function isDirector(book, line) {
   return Boolean(named?.isDirector);
 }
 
+// A payroll line's figure, nil where the line does not carry it.
+function payrollFigure(line, field) {
+  return line[`diya-gl:${field}`] || 0;
+}
+
+// Net wages are what is left of gross pay after every deduction, so the
+// entry balances whatever the line's own netPay says.
 function payrollPostings(book, line) {
   const gross = line["diya-gl:grossPay"] || line.amount;
-  const incomeTax = line["diya-gl:incomeTax"] || 0;
-  const employeeNI = line["diya-gl:employeeNI"] || 0;
-  const employerNI = line["diya-gl:employerNI"] || 0;
+  const figure = (field) => payrollFigure(line, field);
+  const employersNI = figure("employerNI") + figure("class1ANI");
+  const payeDeductions = figure("incomeTax") + figure("employeeNI") + figure("studentLoan") + figure("postgraduateLoan");
+  const pension = figure("pensionEmployee") + figure("pensionEmployer");
+  const director = isDirector(book, line);
   const postings = [];
-  post(postings, isDirector(book, line) ? "directors-paye-wages" : "paye-wages", gross);
-  post(postings, "employers-ni", employerNI);
-  post(postings, PAYE, -(incomeTax + employeeNI + employerNI));
-  post(postings, NET_WAGES, -(gross - incomeTax - employeeNI));
+  post(postings, director ? "directors-paye-wages" : "paye-wages", gross);
+  post(postings, "employers-ni", employersNI);
+  post(postings, director ? "directors-employers-pension" : "employers-pension", figure("pensionEmployer"));
+  post(postings, PAYE, -(payeDeductions + employersNI));
+  post(postings, PENSION_CONTRIBUTIONS, -pension);
+  post(postings, WAGE_DEDUCTIONS, -figure("otherDeductions"));
+  post(postings, NET_WAGES, -(gross - payeDeductions - figure("pensionEmployee") - figure("otherDeductions")));
   return postings;
 }
 
@@ -269,16 +335,29 @@ function openingPostings(line) {
   return [side === "D" ? { account, debit: line.amount, credit: 0 } : { account, debit: 0, credit: line.amount }];
 }
 
+function journalPostings(line) {
+  const side = line.debitCreditCode;
+  if (side !== "D" && side !== "C") throw new Error(`${lineName(line)} is a journal line with neither D nor C`);
+  const account = String(line.accountMainID);
+  return [side === "D" ? { account, debit: line.amount, credit: 0 } : { account, debit: 0, credit: line.amount }];
+}
+
 /**
  * Why a line posts nothing to the trial balance, or undefined when it posts.
  * @param {Object} book
  * @param {Object} line
+ * @param {Array} lines - every line of the book, for a journal line's entry
  * @returns {string|undefined}
  */
-export function reasonApart(book, line) {
+export function reasonApart(book, line, lines) {
   if (!isPosted(line)) return `A ${line.postingStatus} line: only posted lines are totalled`;
   if (isStraddlingLine(line)) return "A VAT-straddling line: its return sits outside the year";
-  if (line.sourceJournalID === "journal" && !isOpeningBalanceLine(line)) return "An in-year journal line: no calculator row reads it";
+  const owned = journalEntryRegister(line, lines);
+  if (owned) {
+    return String(line.accountMainID) === owned.account
+      ? `An in-year journal line on account ${owned.account}: ${owned.register} gives that account its figure`
+      : `An in-year journal line whose entry posts to account ${owned.account}: ${owned.register} gives that account its figure`;
+  }
   if (isLtdBookOpeningBankLine(book, line)) return "The bank account's opening balance: the opening journal carries it";
   return undefined;
 }
@@ -288,11 +367,12 @@ export function reasonApart(book, line) {
  * reasonApart) posts nothing.
  * @param {Object} book - a Company book
  * @param {Object} line
+ * @param {Array} lines - every line of the book, for a journal line's entry
  * @returns {Array<{account: string, debit: number, credit: number}>}
  */
-export function postingsOf(book, line) {
+export function postingsOf(book, line, lines) {
   assertCompany(book);
-  if (reasonApart(book, line)) return [];
+  if (reasonApart(book, line, lines)) return [];
   switch (line.sourceJournalID) {
     case "sales":
       return salePostings(book, line);
@@ -303,7 +383,7 @@ export function postingsOf(book, line) {
     case "payroll":
       return payrollPostings(book, line);
     case "journal":
-      return openingPostings(line);
+      return isInYearJournalLine(line) ? journalPostings(line) : openingPostings(line);
     default:
       throw new Error(`${lineName(line)} is on journal "${line.sourceJournalID}", which the posting rules do not know`);
   }
@@ -315,8 +395,10 @@ export function postingsOf(book, line) {
  * disposals from the asset schedule, the stock movement from the stock
  * count, hire purchase finance from the agreements, the dividend the board
  * declared, the corporation tax charge and the gross-up of interest received
- * from the tax computation. The close (TrialBalance rows 43 and 49) is not
- * among them: the trial balance stands before it.
+ * from the tax computation, and after them the Employer Payment Summaries'
+ * set-offs against PAYE (employerPaymentSummaryPostings), each dated in its
+ * own tax month. The close (TrialBalance rows 43 and 49) is not among them:
+ * the trial balance stands before it.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @param {Object} taxData - extractTaxDataFromBook(book, "ltd") or the equivalent
@@ -378,12 +460,145 @@ export function yearEndPostings(book, lines, taxData) {
     ["interest-received", trialBalance.EH58],
     [CORPORATION_TAX, trialBalance.EH35],
   ]);
+  // EH36 and EH25: the register's called up share capital not paid moves by
+  // its increase, which the cash a share issue brings falls by.
+  entry("members", "Called up share capital not paid", [
+    ["1500", trialBalance.EH36],
+    ["1220", -trialBalance.EH36],
+  ]);
+  // EJ50 and EJ45: the deferred tax charge, the provision (CorporationTax
+  // K43) less the opening balance.
+  entry("tax.corporationTax", "Deferred tax charge", [
+    ["deferred-tax-charge", trialBalance.EJ50],
+    ["2710", -trialBalance.EJ50],
+  ]);
   // EJ47 and EJ35: the corporation tax charge for the year.
   entry("tax.corporationTax", "Corporation tax charge", [
     ["corporation-tax-charge", corporationTaxCharge],
     [CORPORATION_TAX, -corporationTaxCharge],
   ]);
+  return [...entries, ...employerPaymentSummaryPostings(book, lines)];
+}
+
+const EMPLOYER_PAYMENT_SUMMARIES = "employerPaymentSummaries";
+const STATUTORY_PAY_KINDS = ["smp", "spp", "shpp", "sap", "spbp", "sncp"];
+
+function statutoryPayReclaimed(summary) {
+  const recovered = summary?.statutoryPayRecovered || {};
+  return STATUTORY_PAY_KINDS.reduce((total, kind) => total + (recovered[kind]?.reclaimed || 0) + (recovered[kind]?.compensation || 0), 0);
+}
+
+/**
+ * The set-offs the Employer Payment Summaries make against PAYE, one entry
+ * per set-off and tax month. A summary's figures are year to date, so each
+ * posts its increase over the summary before it in the same tax year; a
+ * summary whose tax month starts outside the book's period posts nothing and
+ * serves only as that baseline. The Employment Allowance, once a summary
+ * claims it, sets the employer NI of the book's payroll lines in each tax
+ * month from the claim on against PAYE, until the year's allowance (tax.nationalInsurance.employmentAllowance,
+ * less what was used before the book opened) is spent. Each entry is dated
+ * the last day of its tax month, or the book's last day if that comes first.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @returns {Array<{register: string, description: string, date: string, postings: Array}>}
+ */
+export function employerPaymentSummaryPostings(book, lines) {
+  assertCompany(book);
+  const summaries = book[EMPLOYER_PAYMENT_SUMMARIES] || [];
+  if (summaries.length === 0) return [];
+  const periodStart = isoDay(book.documentInfo?.periodCoveredStart);
+  const periodEnd = isoDay(book.documentInfo?.periodCoveredEnd);
+  const inPeriod = (taxYear, taxMonth) => {
+    const { first } = taxMonthDays(taxYear, taxMonth);
+    return first >= periodStart && first <= periodEnd;
+  };
+  const dateOf = (taxYear, taxMonth) => {
+    const { last } = taxMonthDays(taxYear, taxMonth);
+    return last < periodEnd ? last : periodEnd;
+  };
+  const entries = [];
+  const entry = (description, taxYear, taxMonth, signedByAccount) => {
+    const postings = [];
+    for (const [account, signed] of signedByAccount) post(postings, account, signed);
+    if (postings.length > 0) {
+      entries.push({ register: EMPLOYER_PAYMENT_SUMMARIES, description, date: dateOf(taxYear, taxMonth), postings });
+    }
+  };
+
+  const byTaxYear = new Map();
+  for (const summary of summaries) byTaxYear.set(summary.taxYear, [...(byTaxYear.get(summary.taxYear) || []), summary]);
+  for (const [taxYear, yearSummaries] of byTaxYear) {
+    const ordered = [...yearSummaries].sort((a, b) => a.taxMonth - b.taxMonth);
+    ordered.forEach((summary, index) => {
+      if (!inPeriod(taxYear, summary.taxMonth)) return;
+      const previous = ordered[index - 1];
+      const recovered = statutoryPayReclaimed(summary) - statutoryPayReclaimed(previous);
+      entry(`Statutory pay recovered, tax month ${summary.taxMonth} of ${taxYear}`, taxYear, summary.taxMonth, [
+        [PAYE, recovered],
+        ["statutory-pay-recovered", -recovered],
+      ]);
+      const cis = (summary.cisDeductionsSuffered || 0) - (previous?.cisDeductionsSuffered || 0);
+      entry(`CIS deductions suffered, tax month ${summary.taxMonth} of ${taxYear}`, taxYear, summary.taxMonth, [
+        [PAYE, cis],
+        [CIS, -cis],
+      ]);
+    });
+
+    const claim = ordered.find((summary) => summary.employmentAllowance === true);
+    if (!claim) continue;
+    const allowance = book.tax?.nationalInsurance?.employmentAllowance;
+    if (typeof allowance !== "number") {
+      throw new Error(
+        `The Employer Payment Summary for tax month ${claim.taxMonth} of ${taxYear} claims the Employment Allowance, and the book states no tax.nationalInsurance.employmentAllowance`,
+      );
+    }
+    let remaining = allowance - (ordered[0].employmentAllowanceUsedBroughtForward || 0);
+    const employerNIByTaxMonth = new Map();
+    for (const line of lines) {
+      if (line.sourceJournalID !== "payroll" || !isPosted(line)) continue;
+      const period = taxPeriodOf(line.postingDate);
+      if (period.taxYear !== taxYear) continue;
+      employerNIByTaxMonth.set(period.taxMonth, (employerNIByTaxMonth.get(period.taxMonth) || 0) + payrollFigure(line, "employerNI"));
+    }
+    for (let taxMonth = claim.taxMonth; taxMonth <= 12 && remaining > 0; taxMonth++) {
+      const used = Math.min(employerNIByTaxMonth.get(taxMonth) || 0, remaining);
+      remaining -= used;
+      entry(`Employment Allowance, tax month ${taxMonth} of ${taxYear}`, taxYear, taxMonth, [
+        [PAYE, used],
+        ["employers-ni", -used],
+      ]);
+    }
+  }
   return entries;
+}
+
+const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/**
+ * What a Company book's Employer Payment Summaries set off against PAYE in
+ * each calendar month the tax month opens in: the Employment Allowance used
+ * and the CIS deductions suffered, keyed like a scenario's payroll months.
+ * A tax month runs from the 6th, and its entry is dated on its last day or on
+ * the book's last day, so a date on or before the 5th belongs to the month
+ * before.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @returns {Object<string, {employmentAllowance: number, cisSetOff: number}>}
+ */
+export function payrollSetOffsByMonth(book, lines) {
+  const byMonth = {};
+  for (const entry of employerPaymentSummaryPostings(book, lines)) {
+    const accounts = entry.postings.map((posting) => posting.account);
+    const kind = accounts.includes("employers-ni") ? "employmentAllowance" : accounts.includes(CIS) ? "cisSetOff" : undefined;
+    if (!kind) continue;
+    const paye = entry.postings.find((posting) => posting.account === PAYE);
+    const date = new Date(`${entry.date}T00:00:00Z`);
+    const monthIndex = date.getUTCDate() <= 5 ? (date.getUTCMonth() + 11) % 12 : date.getUTCMonth();
+    const month = MONTH_KEYS[monthIndex];
+    byMonth[month] ??= { employmentAllowance: 0, cisSetOff: 0 };
+    byMonth[month][kind] += paye.debit - paye.credit;
+  }
+  return byMonth;
 }
 
 /** The account names a trial balance prints: the book's chart, then the accounts the posting rules add. */
@@ -393,4 +608,161 @@ export function postingAccountNames(book) {
     for (const [id, account] of Object.entries(accounts || {})) names[id] = account?.accountMainDescription ?? names[id];
   }
   return names;
+}
+
+// ── Exchange differences ─────────────────────────────────────────────────────
+
+// The control account a foreign sale or purchase is owed on, and the bank
+// code of the bank line that settles it.
+const FOREIGN_ITEM_JOURNALS = {
+  sales: { control: TRADE_DEBTORS, settlingBankCode: "DR" },
+  purchases: { control: TRADE_CREDITORS, settlingBankCode: "CR" },
+};
+const ORIGINAL_AMOUNT_FIELDS = [
+  "amountOriginalAmount",
+  "amountOriginalCurrency",
+  "amountOriginalExchangeRate",
+  "amountOriginalExchangeRateDate",
+];
+const EXCHANGE_REFERENCE_PREFIX = "FX-";
+
+const penceOf = (pounds) => Math.round(pounds * 100);
+const isForeign = (line) =>
+  ORIGINAL_AMOUNT_FIELDS.every((field) => line[field] !== undefined) && line.amountOriginalCurrency !== POUNDS_STERLING;
+
+// Debit less credit, in pence, that a line posts to one account.
+function signedPenceOn(book, line, lines, account) {
+  return postingsOf(book, line, lines)
+    .filter((posting) => posting.account === account)
+    .reduce((total, posting) => total + penceOf(posting.debit) - penceOf(posting.credit), 0);
+}
+
+function originalText(currency, amount) {
+  return `${currency} ${amount.toFixed(2)}`;
+}
+
+/**
+ * The exchange differences a Company book's foreign sales and purchases
+ * give rise to, as pounds journal entries to 4900 against trade debtors or
+ * trade creditors, in the shape addJournalEntry takes.
+ *
+ * A sale or purchase is foreign when it states all four original-amount
+ * fields in a currency other than pounds. A bank line settles it when it is
+ * coded DR (a sale) or CR (a purchase), carries the same documentReference
+ * and states its own original amount in the same currency. Each settlement
+ * realises the difference between the pounds banked and the pounds the
+ * settled share was recorded at, dated the day it was banked. The share
+ * still open at the year end retranslates at the closing rate, dated the
+ * last day of the period. A currency with no closing rate, a reference two
+ * foreign items share, and a settlement larger than its item are listed
+ * apart with the reason, and nothing posts for them.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @param {{closingRates?: Object<string, {rate: number, date: string, source: string}>}} [options] -
+ *   each currency's closing rate in pounds for one unit, with the day and the source it was taken from
+ * @returns {{entries: Array<{documentReference: string, reason: string, entryType: string, lines: Array}>, apart: Array<{entryNumber: string, reason: string}>}}
+ */
+export function exchangeDifferenceEntries(book, lines, { closingRates = {} } = {}) {
+  assertCompany(book);
+  const periodEnd = isoDay(book.documentInfo?.periodCoveredEnd);
+  const entries = [];
+  const apart = [];
+  let next = 1;
+  for (const line of lines) {
+    const numbered = String(line.documentReference ?? "").match(/^FX-(\d+)$/);
+    if (numbered) next = Math.max(next, Number(numbered[1]) + 1);
+  }
+  const addEntry = (date, control, signedOnControl, reason) => {
+    if (signedOnControl === 0) return;
+    const documentReference = EXCHANGE_REFERENCE_PREFIX + String(next++).padStart(3, "0");
+    const leg = (suffix, accountMainID, signed) => ({
+      entryNumber: `${documentReference}-${suffix}`,
+      postingDate: date,
+      accountMainID,
+      debitCreditCode: signed > 0 ? "D" : "C",
+      amount: Math.abs(signed) / 100,
+    });
+    entries.push({
+      documentReference,
+      reason,
+      entryType: "adjusting",
+      lines: [leg(1, control, signedOnControl), leg(2, EXCHANGE_DIFFERENCES, -signedOnControl)],
+    });
+  };
+
+  const items = lines.filter(
+    (line) => FOREIGN_ITEM_JOURNALS[line.sourceJournalID] && isForeign(line) && reasonApart(book, line, lines) === undefined,
+  );
+  const settlements = lines.filter(
+    (line) => line.sourceJournalID === "bank" && isForeign(line) && reasonApart(book, line, lines) === undefined,
+  );
+  for (const item of items) {
+    const { control, settlingBankCode } = FOREIGN_ITEM_JOURNALS[item.sourceJournalID];
+    const currency = item.amountOriginalCurrency;
+    const reference = item.documentReference;
+    const sharing = reference
+      ? items.filter((other) => other.documentReference === reference && other.amountOriginalCurrency === currency)
+      : [item];
+    if (sharing.length > 1) {
+      apart.push({
+        entryNumber: item.entryNumber,
+        reason: `${sharing.length} foreign items carry the reference ${reference}, so no settlement can be told apart`,
+      });
+      continue;
+    }
+    const carried = signedPenceOn(book, item, lines, control);
+    const sign = Math.sign(carried);
+    const original = item.amountOriginalAmount;
+    const settling = settlements
+      .filter(
+        (bank) =>
+          reference &&
+          bank.documentReference === reference &&
+          bank.amountOriginalCurrency === currency &&
+          bank["diya-gl:bankCode"] === settlingBankCode,
+      )
+      .sort((a, b) => (isoDay(a.postingDate) < isoDay(b.postingDate) ? -1 : 1));
+    const settledOriginal = settling.reduce((total, bank) => total + bank.amountOriginalAmount, 0);
+    if (sign === 0 || original <= 0 || penceOf(settledOriginal) > penceOf(original)) {
+      apart.push({
+        entryNumber: item.entryNumber,
+        reason: `${originalText(currency, settledOriginal)} settles an item of ${originalText(currency, original)}`,
+      });
+      continue;
+    }
+
+    let share = 0;
+    let allocated = 0;
+    for (const bank of settling) {
+      share += bank.amountOriginalAmount / original;
+      const recordedShare = Math.round(carried * share) - allocated;
+      allocated += recordedShare;
+      const residual = recordedShare + signedPenceOn(book, bank, lines, control);
+      addEntry(
+        isoDay(bank.postingDate),
+        control,
+        -residual,
+        `Exchange difference realised on ${reference}: ${originalText(currency, bank.amountOriginalAmount)} recorded at ${item.amountOriginalExchangeRate}, settled by ${bank.entryNumber} at ${bank.amountOriginalExchangeRate}`,
+      );
+    }
+
+    const open = Math.round((original - settledOriginal) * 100) / 100;
+    if (open === 0) continue;
+    const closing = closingRates[currency];
+    if (!closing || !(closing.rate > 0)) {
+      apart.push({
+        entryNumber: item.entryNumber,
+        reason: `${originalText(currency, open)} is open at the year end and no closing rate for ${currency} is given`,
+      });
+      continue;
+    }
+    const retranslated = sign * Math.round(open * closing.rate * 100);
+    addEntry(
+      periodEnd,
+      control,
+      retranslated - (carried - allocated),
+      `Retranslation of ${reference}: ${originalText(currency, open)} open at the year end, at the closing rate ${closing.rate} (${closing.source}, ${closing.date})`,
+    );
+  }
+  return { entries, apart };
 }

@@ -24,7 +24,7 @@ For each `ltd-YYYY.toml` financial year data file, the generator produces up to 
 
 ```
 +---------------------------------------------------------------------+
-| Financialaccounts.xlsx (12 sheets)                      [HUB]       |
+| Financialaccounts.xlsx (13 sheets)                      [HUB]       |
 | +---------------+ +---------------+ +---------------+               |
 | | OpenAccounts   | | TrialBalance  | | MnthP&L       |              |
 | | (opening BS)   | | (accumulator) | | (mgmt accts)  |              |
@@ -42,6 +42,9 @@ For each `ltd-YYYY.toml` financial year data file, the generator produces up to 
 | +---------------+                                                    |
 | | Admin         | F21=year-end date, B-column dates, tax rates       |
 | | (sheet12)     | ALL other dates cascade from F21 via formulas      |
+| +---------------+                                                    |
+| | Journals      | in-year journal lines -> TrialBalance month cols   |
+| | (sheet13)     |                                                    |
 | +---------------+                                                    |
 +---------+-----------------------------------------------------------+
           | 9 outbound external links
@@ -242,15 +245,29 @@ Cost and accumulated depreciation are separate inputs; the sheet never derives o
 ```
 E15 Stock at cost          E20 Trade Creditors        E28 Long Term Debtors (3-5 years)
 E16 Trade Debtors          E21 Net wages due          E30 Directors Loan Account
+E17 Prepayments and        E27 Accruals and
+    Accrued Income             Deferred Income
                            E22 Wage deductions due    E31 Long Term Creditors (over 1 year)
                            E23 Dividends due          E33 Called up share capital
                            E24 Corporation Tax        E34 Retained Profit and Loss account
                                                       E35 Capital Reserves
 ```
 
-**E37 is the sheet's accuracy check**: `E13+E15+E16+E18-E20-E21-E22-E23-E24-E26+E28-E30-E31-E33-E34-E35`. It reads zero when the opening balance sheet balances.
+**E37 is the sheet's accuracy check**: `E13+E15+E16+E17+E18-E20-E21-E22-E23-E24-E26-E27+E28-E30-E31-E33-E34-E35`. It reads zero when the opening balance sheet balances.
 
-`TrialBalance` column D is the opening column, wired cell by cell to this sheet: D6-D10 to the cost columns, D11-D15 to the negated depreciation columns, D19/D20 to stock and debtors, D22-D25 to the four bank columns, D28-D35 to the creditors, D39 to the directors loan, D42-D44 to capital and reserves. D91 sums the opening column and reads zero when the openings balance. Column EJ is the final balance: opening plus every in-year movement.
+`TrialBalance` column D is the opening column, wired cell by cell to this sheet: D6-D10 to the cost columns, D11-D15 to the negated depreciation columns, D19/D20 to stock and debtors, D21 to prepayments (E17), D22-D25 to the four bank columns, D27 to accruals (minus E27), D28-D35 to the creditors, D39 to the directors loan, D42-D44 to capital and reserves. D91 sums the opening column and reads zero when the openings balance. Column EJ is the final balance: opening plus every in-year movement.
+
+### Payroll: WagesInterface, the PN column and statutory pay
+
+`WagesInterface` holds a month a row, employees in rows 4-15 and directors in rows 17-28. From the Payslips month tab: C gross, D income tax, E employee NI, F other deductions (Q1, the employee's pension and other deductions from net pay), M student and postgraduate loans (P1), G net pay (`C-SUM(D:F)-M`), H employer NI, I statutory pay recovered (G1, employees' row only). Written by the package from the book: N the employer's pension (both blocks), and in the employees' row O Class 1A NI, P the Employment Allowance used and Q the CIS deductions set off (both from the Employer Payment Summaries). The trial balance's wages column posts them: row 29 net wages (`-G`), row 30 other deductions and both pensions (`-(F+N)`), row 32 the CIS set-off (`-Q`), row 34 PAYE (`-(D+E+H+M+O)+I+P+Q`), rows 64 and 66 wages (`C-I+N`), row 67 employer NI (`H+O-P`). Pension contributions due (2170) open from OpenAccounts E25 into row 30 beside 2160.
+
+Each bank workbook takes pension payments coded PN in its last payment column: AO on the current, savings and credit card accounts, AK on the cash account. TrialBalance H30:K30 read them.
+
+Payslips recovers each month's statutory pay but SSP (not recoverable) at 92%, or 109% (100% and 9% compensation) when the Employee sheet's Small Employers' Relief flag (M11) is "Y": recovered in row `sum+2`, compensation in row `sum+4` of columns AE-AJ (SMP, SPP, SAP, ShPP, SPBP, SNCP). G1 and the Payment sheet's F and G read those rows.
+
+### Financialaccounts.xlsx Journals sheet
+
+One row per in-year journal line, rows 5 to 304: A date, B reference, C account (the book's number), D debit, E credit, F reason, G reverse on. H looks the account up in the table in L5:M47 (account to trial balance row, the calculator's `journalTrialBalanceRow`), I is the month 1 to 12 counted from Admin!B9, and J is debit less credit. Each month block of `TrialBalance` has one journal column inside its closing sum (N, Y, AJ, AU, BF, BQ, CB, CM, CX, DI, DT, EE); on every row the table names, that column is `SUMIFS(Journals!J, Journals!H, <row>, Journals!I, <month>)`. Rows 21 (prepayments and accrued income, account 1350) and 27 (accruals and deferred income, 2350) carry their opening balance, the journals and a closing figure in EJ. `PubBalSht` shows them at E14 and F32: `F22 = E13+E14-E20` and `F33 = F26-F31-F32`, with the comparative columns A and B built the same way from column D.
 
 A balance sheet that never posts is still a balanced one, so `EJ91` stays at zero whether the openings land or not. `E37` and `D91` are the checks that can tell the difference.
 
@@ -539,6 +556,7 @@ Columns A and B are the prior year, E and F this year. Column E holds the parts 
 
 | Cell | DIY Label | diya-gl Property | FRS 102 XBRL Concept |
 |------|-----------|-----------------|---------------------|
+| F5 | Called up share capital not paid (`TrialBalance!EJ36`, the register's H1) | `accounts.assets.1500 (pubBS)` | `frs102:CalledUpShareCapitalNotPaid` |
 | F6 | Fixed Assets (NBV) | `gl-cor:amount (pubBS.fixedAssets)` | `frs102:TangibleFixedAssets` |
 | E10 | Stock at cost | `accounts.assets.1100 (pubBS)` | `frs102:Stocks` |
 | E11 | Trade Debtors | `accounts.assets.1300 (pubBS)` | `frs102:Debtors` |
@@ -546,7 +564,9 @@ Columns A and B are the prior year, E and F this year. Column E holds the parts 
 | E13 | Current Assets | `gl-cor:amount (pubBS.currentAssets)` | `frs102:CurrentAssets` |
 | E20 | Current Liabilities | `gl-cor:amount (pubBS.creditors)` | `frs102:CreditorsDueWithinOneYear` |
 | F22 | **Net Current Assets** | `gl-cor:amount (pubBS.netCurrent)` | `frs102:NetCurrentAssetsLiabilities` |
+| F24 | Debtors due after more than one year (`TrialBalance!EJ37`, inside F26) | `accounts.assets.1400 (pubBS)` | `frs102:Debtors` (after one year); filed inside debtors and current assets |
 | F26 | **Total assets less current liabilities** | `gl-cor:amount (pubBS.totalAssetsLessCL)` | `frs102:TotalAssetsLessCurrentLiabilities` |
+| F27 | Provisions for liabilities (`-(TrialBalance!EJ38+TrialBalance!EJ45)`, deferred tax included; F33 = F26-F27-F31-F32) | `accounts.liabilities.2700 (pubBS)` | `frs102:ProvisionsForLiabilities` |
 | E29 | Directors Loan Account | `accounts.liabilities.2500 (pubBS)` | `frs102:CreditorsDueAfterOneYear` |
 | E30 | Creditors due after more than one year | `accounts.liabilities.2600 (pubBS)` | `frs102:CreditorsDueAfterOneYear` |
 | F31 | Other Creditors | `gl-cor:amount (pubBS.otherCred)` | `frs102:CreditorsDueAfterOneYear` |

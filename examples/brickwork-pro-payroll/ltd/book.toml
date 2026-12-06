@@ -1,0 +1,344 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[documentInfo]
+entriesType = "journal"
+language = "en"
+creationDate = 2026-04-01
+periodCoveredStart = 2025-04-01
+periodCoveredEnd = 2026-03-31
+defaultCurrency = "GBP"
+entriesComment = "BrickWork Pro Ltd's year with a pay run carrying a plan 2 student loan, a workplace pension and statutory sick pay"
+"diya-gl:formatVersion" = "diya-gl/4"
+
+[entityInformation]
+organizationIdentifier = "BrickWork Pro Ltd"
+organizationDescription = "Bricklaying, plastering and general building"
+organizationAddressLine = "Unit 5, Industrial Estate"
+organizationTown = "Sheffield"
+organizationPostcode = "S1 2AB"
+organizationTelephone = "0114 555 0100"
+taxRegistrationNumber = "9876543210"
+taxAuthorityIdentifier = "HMRC"
+"diya-gl:product" = "Company"
+"diya-gl:vatRegistered" = false
+"diya-gl:basisOfAccounting" = "accrual"
+"diya-gl:companyNumber" = "87654321"
+"diya-gl:cisRegistered" = true
+
+[[directors]]
+name = "Mike Brown"
+role = "Managing Director"
+shares = 100
+appointed = 2019-06-01
+
+[[employees]]
+employeeID = "EMP001"
+name = "Mike Brown"
+role = "Director"
+grossPay = 1048.00
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2019-06-01
+isDirector = true
+nationalInsuranceNumber = "AB123456C"
+dateOfBirth = 1978-02-14
+gender = "M"
+directorNIMethod = "AL"
+directorAppointed = 2019-06-01
+hoursBand = "D"
+
+[employees.address]
+lines = ["12 Ecclesall Road", "Sheffield"]
+postcode = "S11 8HW"
+
+[[employees]]
+employeeID = "EMP002"
+name = "Tom Davies"
+role = "Labourer"
+grossPay = 2600.00
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2023-03-15
+isDirector = false
+nationalInsuranceNumber = "CE654321A"
+dateOfBirth = 1999-09-03
+gender = "M"
+studentLoanPlan = "2"
+hoursBand = "E"
+
+[employees.address]
+lines = ["4 Abbeydale Road", "Sheffield"]
+postcode = "S7 1FB"
+
+[employees.pension]
+scheme = "NEST"
+basis = "relief-at-source"
+joined = 2023-06-15
+
+[accounts.sales."4000"]
+accountMainDescription = "Building work"
+"diya-gl:column" = "O"
+"diya-gl:accountClass" = "income"
+"diya-gl:summaryConcept" = "TurnoverRevenue"
+
+[accounts.sales."4003"]
+accountMainDescription = "Other income"
+"diya-gl:column" = "R"
+"diya-gl:accountClass" = "income"
+"diya-gl:summaryConcept" = "TurnoverRevenue"
+
+[accounts.purchases."5000"]
+accountMainDescription = "Building materials"
+"diya-gl:column" = "O"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "CostSales"
+
+[accounts.purchases."5001"]
+accountMainDescription = "Sub-contractor services"
+"diya-gl:column" = "P"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "CostSales"
+
+[accounts.purchases."5101"]
+accountMainDescription = "Employee wages (non-PAYE)"
+"diya-gl:column" = "S"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5200"]
+accountMainDescription = "Premises - site costs"
+"diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5400"]
+accountMainDescription = "Repairs and maintenance"
+"diya-gl:column" = "X"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5500"]
+accountMainDescription = "Advertising"
+"diya-gl:column" = "Z"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5501"]
+accountMainDescription = "General admin"
+"diya-gl:column" = "AA"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5601"]
+accountMainDescription = "Motor vehicle expenses"
+"diya-gl:column" = "AC"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5700"]
+accountMainDescription = "Insurance"
+"diya-gl:column" = "AD"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5800"]
+accountMainDescription = "Legal and professional fees"
+"diya-gl:column" = "AF"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5900"]
+accountMainDescription = "Fixed asset purchases"
+"diya-gl:column" = "AI"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment"
+
+[accounts.bank."1200"]
+accountMainDescription = "Current account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "CashBankOnHand"
+
+[accounts.capital."3000"]
+accountMainDescription = "Share capital"
+"diya-gl:accountClass" = "equity"
+"diya-gl:summaryConcept" = "Equity"
+
+[accounts.capital."3100"]
+accountMainDescription = "Retained earnings"
+"diya-gl:accountClass" = "equity"
+"diya-gl:summaryConcept" = "Equity"
+
+[accounts.assets."1100"]
+accountMainDescription = "Stock"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "TotalInventories"
+
+[accounts.assets."1300"]
+accountMainDescription = "Trade debtors"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "Debtors"
+
+[accounts.liabilities."2100"]
+accountMainDescription = "Trade creditors"
+"diya-gl:accountClass" = "liability"
+"diya-gl:summaryConcept" = "TradeCreditorsTradePayables"
+
+[accounts.liabilities."2200"]
+accountMainDescription = "VAT liability"
+"diya-gl:accountClass" = "liability"
+"diya-gl:summaryConcept" = "TaxationSocialSecurityPayable"
+
+[accounts.liabilities."2300"]
+accountMainDescription = "Corporation Tax liability"
+"diya-gl:accountClass" = "liability"
+"diya-gl:summaryConcept" = "CorporationTaxPayable"
+
+[accounts.liabilities."2410"]
+accountMainDescription = "CIS liability"
+"diya-gl:accountClass" = "liability"
+"diya-gl:summaryConcept" = "TaxationSocialSecurityPayable"
+
+[openingBalances]
+stock = 3000.00
+tradeDebtors = 6600.00
+tradeCreditors = 1510.00
+corporationTaxDue = 900.00
+shareCapital = 100.00
+retainedEarnings = 27090.00
+
+[openingBalances.bankAccounts]
+"1200" = 20000.00
+
+[stock]
+openingValue = 3000.00
+closingValue = 2500.00
+
+[[debtors]]
+counterparty = "Acme Developments"
+invoice = "INV-0310"
+amount = 4620.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "HomeStyle Renovations"
+invoice = "INV-0320"
+amount = 1980.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "Acme Developments"
+invoice = "INV-1510"
+amount = 4690.00
+timing = "closing"
+
+[[debtors]]
+counterparty = "HomeStyle Renovations"
+invoice = "INV-1520"
+amount = 2010.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Vodafone"
+invoice = "VF-2503"
+amount = 60.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Jewson"
+invoice = "JW-2503"
+amount = 800.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Shell"
+invoice = "SH-2503"
+amount = 200.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Travis Perkins"
+invoice = "TP-2503"
+amount = 450.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Vodafone"
+invoice = "VF-2603"
+amount = 60.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Jewson"
+invoice = "JW-2603"
+amount = 800.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Shell"
+invoice = "SH-2603"
+amount = 200.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Travis Perkins"
+invoice = "TP-2603"
+amount = 450.00
+timing = "closing"
+
+[[fixedAssets]]
+assetID = "FA-VAN-001"
+class = "motorVehicles"
+description = "Ford Transit Custom van"
+cost = 12000.00
+acquiredDate = 2025-09-01
+
+[[members]]
+memberID = "MEM-1"
+name = "Mike Brown"
+shares = 100
+nominalValue = 1.00
+acquiredDate = 2019-06-01
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.50
+class2SmallProfitsThreshold = 6845.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+class1EmployeeMainRate = 0.0800
+class1EmployeeUpperRate = 0.0200
+class1EmployeePrimaryThreshold = 12570.00
+class1EmployeeUpperEarningsLimit = 50270.00
+class1EmployerRate = 0.1500
+class1EmployerSecondaryThreshold = 5000.00
+employmentAllowance = 10500.00
+
+[tax.corporationTax]
+smallProfitsRate = 0.1900
+smallProfitsLimit = 50000.00
+mainRate = 0.2500
+mainRateThreshold = 250000.00
+associatedCompanies = 0
+
+[tax.capitalAllowances]
+annualInvestmentAllowance = 1000000.00
+mainRateWDA = 0.1800
+specialRateWDA = 0.0600
+
+[tax.mileage]
+carFirst10000 = 0.45
+carOver10000 = 0.25

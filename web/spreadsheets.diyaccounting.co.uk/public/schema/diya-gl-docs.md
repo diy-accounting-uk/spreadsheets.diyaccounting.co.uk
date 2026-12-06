@@ -584,8 +584,13 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:incomeTax`          | PAYE income tax deducted                     | .jsonl    |
 | `diya-gl:employeeNI`         | Employee NI deducted                         | .jsonl    |
 | `diya-gl:employerNI`         | Employer NI contribution                     | .jsonl    |
-| `diya-gl:netPay`             | Net pay (gross - tax - employee NI)          | .jsonl    |
-| `diya-gl:cisDeduction`       | CIS deduction amount withheld                | .jsonl    |
+| `diya-gl:netPay`             | Net pay (gross less every deduction)         | .jsonl    |
+| `diya-gl:taxMonth`, `diya-gl:taxWeek` | The tax period the payment falls in | .jsonl    |
+| `diya-gl:studentLoan`, `diya-gl:postgraduateLoan` | Loan repayments deducted | .jsonl    |
+| `diya-gl:pensionEmployee`, `diya-gl:pensionEmployer` | Pension contributions | .jsonl    |
+| `diya-gl:statutorySickPay` and the other statutory pay fields | Statutory pay inside gross pay | .jsonl |
+| `diya-gl:otherDeductions`    | Deductions paid to a third party             | .jsonl    |
+| `diya-gl:cisDeduction`       | CIS deduction: withheld by this business (purchase) or from it (sale) | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
 | `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
@@ -638,6 +643,88 @@ isDirector = true
 ```
 
 Used to populate Payslips.xlsx (Employee sheet, monthly/weekly pay calculations).
+
+An employee may also carry the fields a Full Payment Submission needs, every one
+optional:
+
+| Field | Values |
+| --- | --- |
+| `nationalInsuranceNumber` | HMRC's format with no spaces, such as `AB123456C`: two prefix letters (the first not D, F, I, Q, U or V, the second not D, F, I, O, Q, U or V, and not BG, GB, KN, NK, NT, TN or ZZ), six digits and a suffix A to D |
+| `dateOfBirth` | the employee's date of birth |
+| `address` | a table: `lines` (one to four, each up to 35 characters), `postcode` (upper case with one space, such as `SW1A 1AA`) and, outside the UK, `country` |
+| `gender` | `M` or `F`, as HMRC holds it |
+| `leavingDate` | the last day of employment |
+| `studentLoanPlan` | `"1"`, `"2"`, `"4"` or `"5"`, the plan on HMRC's SL1 start notice |
+| `postgraduateLoan` | `true` when a PGL1 start notice was received |
+| `pension` | a table: `scheme`, `reference`, `basis` (`net-pay` or `relief-at-source`), `joined`, `left` |
+| `directorNIMethod` | `AN` (annual earnings period) or `AL` (alternative arrangement) |
+| `directorAppointed` | the day a director was appointed |
+| `hoursBand` | `A` to `E`, HMRC's band for hours normally worked |
+| `irregularPayment` | the FPS irregular payment pattern indicator |
+| `starterDeclaration` | `A`, `B` or `C`, the starter checklist statement |
+| `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate` |
+
+```toml
+[[employees]]
+employeeID = "EMP001"
+name = "Alice Johnson"
+grossPay = 3500
+payFrequency = "monthly"
+taxCode = "1257L"
+studentLoanPlan = "2"
+nationalInsuranceNumber = "AB123456C"
+dateOfBirth = 1990-01-01
+gender = "F"
+
+[employees.address]
+lines = ["1 Test Street", "Testtown"]
+postcode = "SW1A 1AA"
+
+[employees.pension]
+scheme = "Workplace Pension Trust"
+basis = "net-pay"
+```
+
+**`employerPaymentSummaries[]`** — each Employer Payment Summary sent to HMRC, in tax
+month order (Company Accounts). Its amounts are year to date, as HMRC's are:
+
+| Field | Values |
+| --- | --- |
+| `taxYear`, `taxMonth` | the tax month the summary is for, such as `2025-26` and `3` |
+| `statutoryPayRecovered` | a table keyed `smp`, `spp`, `shpp`, `sap`, `spbp` and `sncp`, each with `reclaimed` and `compensation` |
+| `smallEmployersRelief` | `true` when recovery is at 109% rather than 92% |
+| `employmentAllowance` | `true` on the summary that claims the allowance for the tax year |
+| `employmentAllowanceUsedBroughtForward` | the allowance used in the tax year before the book opens |
+| `cisDeductionsSuffered` | the CIS deductions suffered so far in the tax year |
+| `noPaymentFrom`, `noPaymentTo` | a period with no employee paid |
+
+The warning `book-employee-identity-for-rti` names each employee paid through RTI, that is
+named by a payroll line carrying `diya-gl:taxMonth` or `diya-gl:taxWeek`, who has no National
+Insurance number, date of birth, address or gender. Every copy of a book that holds them carries
+that personal data.
+
+Six more warnings read the pay runs and the summaries:
+
+| Warning | Warns when |
+| --- | --- |
+| `book-payroll-line-balances` | gross pay is not net pay plus income tax, employee NI, both loans, the employee's pension and other deductions, to the penny |
+| `book-payroll-statutory-within-gross` | the statutory pay fields add up to more than gross pay |
+| `book-payroll-tax-period` | `diya-gl:taxMonth` or `diya-gl:taxWeek` is not the one the payment date falls in (tax month 1 and tax week 1 start on 6 April), or not the kind the employee's `payFrequency` uses (monthly takes a tax month; weekly, fortnightly and four-weekly a tax week), or a line carries another pay-run field and no tax period |
+| `book-payroll-year-to-date-agrees` | a figure in `diya-gl:yearToDate` is not the register's `taxYearToDate` for the same tax year plus the employee's lines of that tax year up to and including this one; taxable pay is gross pay less a net pay pension contribution plus payrolled benefits, by the register's `pension.basis` |
+| `book-payroll-register-complete` | a line repays a loan its employee has no `studentLoanPlan` or `postgraduateLoan` for, pays a pension with no `pension`, pays a director through RTI with no `directorNIMethod`, or is dated after the `leavingDate` |
+| `book-payroll-eps-matches` | a summary's `reclaimed` is not 92% of the statutory pay of its kind paid to date (100%, with `compensation` at 9%, under `smallEmployersRelief`), the Employment Allowance used is more than the allowance or the year's employer NI, the allowance is claimed while a director is the only employee paid with employer NI, or `cisDeductionsSuffered` is more than the CIS withheld on the tax year's sales |
+
+A summary is judged once the book's lines reach the end of its tax month.
+
+The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, both NI
+figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
+
+Each summary posts its increase over the one before it in the same tax year: statutory
+pay recovered debits PAYE (2400) and credits `statutory-pay-recovered`, and CIS deductions
+suffered debit PAYE and credit CIS (2410). Once a summary claims the Employment Allowance,
+each tax month's employer NI debits PAYE and credits `employers-ni` until the year's
+allowance (`tax.nationalInsurance.employmentAllowance`) is spent. A summary whose tax
+month starts before the book's period posts nothing.
 
 ### 5.8 Bank Code Letters
 
@@ -721,15 +808,20 @@ This receipt (opening balance, `bankCode` BC) credits account 1200 (current acco
 
 ### 5.9 CIS (Construction Industry Scheme) Fields
 
-For businesses registered under CIS, sub-contractor purchase lines include:
+`diya-gl:cisDeduction` sits on either side of a CIS payment:
 
-- `diya-gl:cisDeduction` — Amount withheld and paid to HMRC
-- `diya-gl:cisRate` — Deduction rate (0.20 standard, 0.30 higher, 0 for gross payment)
+- On a purchase line, it is the tax this business withheld from a sub-contractor and owes to HMRC.
+  The net amount paid to the sub-contractor is `amount - diya-gl:cisDeduction`.
+  CIS deductions withheld are paid to HMRC monthly alongside PAYE/NI.
+- On a sale line, it is the tax a contractor customer withheld from this business (CIS deductions suffered).
+  The customer pays `amount - diya-gl:cisDeduction`. The business does not remit it.
+  It reduces the tax still owed: SA103 box 38 for Self Employed, the Less: CIS Deducted line for Basic Sole Trader, and a CIS account in a company's ledger.
 
-The net amount paid to the sub-contractor = `amount - diya-gl:cisDeduction`.
-CIS deductions are paid to HMRC monthly alongside PAYE/NI.
+`diya-gl:cisRate` is the deduction rate (0.20 standard, 0.30 higher, 0 for gross payment).
+The engine does not compute the deduction from the rate. A purchase line carrying either field is treated as a
+construction reverse-charge purchase on the VAT return (tax code RC). A sale line's `cisRate` has no effect.
 
-**CIS transaction example:**
+**CIS purchase example:**
 
 ```json
 {
@@ -751,6 +843,27 @@ CIS deductions are paid to HMRC monthly alongside PAYE/NI.
 
 This purchase from a sub-contractor has £1,000 (20%) withheld for CIS, so the net
 payment is £4,000. The full purchase amount of £5,000 posts to the purchase account.
+
+**CIS sale example:**
+
+```json
+{
+  "entryNumber": "TXN-0165",
+  "sourceJournalID": "sales",
+  "postingDate": "2025-06-20",
+  "accountMainID": "4001",
+  "amount": 3000.00,
+  "documentType": "invoice",
+  "documentReference": "SAL-CIS-001",
+  "detailComment": "Main Contractor Ltd",
+  "taxCode": "S",
+  "taxRate": 0.20,
+  "diya-gl:cisDeduction": 600.00
+}
+```
+
+This sale to a contractor has £600 (20%) withheld for CIS, so the customer pays £2,400.
+The full £3,000 posts to the sales account.
 
 ### 5.10 Payroll Fields
 
@@ -781,6 +894,44 @@ payroll breakdown for each pay period:
 
 The `amount` field holds the gross pay. Individual deductions are in the `diya-gl:` fields.
 Payroll lines feed into Payslips.xlsx and the WagesInterface sheet in Financialaccounts.xlsx.
+
+A payroll line may also carry the pay-run fields, every one optional and allowed on a
+payroll line only. Amounts are pounds, nil or above:
+
+| Field | Meaning |
+| --- | --- |
+| `diya-gl:taxMonth` | the tax month (1 to 12) the payment date falls in, for an employee paid monthly or less often |
+| `diya-gl:taxWeek` | the tax week (1 to 56) the payment date falls in, for an employee paid weekly, fortnightly or four-weekly |
+| `diya-gl:earningsPeriods` | the earnings periods the payment covers, 1 unless holiday pay is paid in advance |
+| `diya-gl:taxCode` | the tax code operated on this payment |
+| `diya-gl:taxCodeBasis` | `cumulative` or `week1-month1` |
+| `diya-gl:niCategory` | the NI category letter operated |
+| `diya-gl:studentLoan` | student loan repayment deducted, any plan |
+| `diya-gl:postgraduateLoan` | postgraduate loan repayment deducted |
+| `diya-gl:pensionEmployee` | the employee's pension contribution deducted |
+| `diya-gl:pensionEmployer` | the employer's pension contribution, salary sacrificed into the pension included |
+| `diya-gl:salarySacrifice` | cash pay given up this period; `grossPay` is already after it |
+| `diya-gl:statutorySickPay`, `diya-gl:statutoryMaternityPay`, `diya-gl:statutoryPaternityPay`, `diya-gl:statutorySharedParentalPay`, `diya-gl:statutoryAdoptionPay`, `diya-gl:statutoryParentalBereavementPay`, `diya-gl:statutoryNeonatalCarePay` | statutory pay inside `grossPay` |
+| `diya-gl:payrolledBenefits` | the cash equivalent of benefits taxed through payroll this period |
+| `diya-gl:class1ANI` | the employer's Class 1A NI on payrolled benefits this period |
+| `diya-gl:otherDeductions` | deductions from net pay paid to a third party, such as an attachment of earnings |
+| `diya-gl:yearToDate` | the year-to-date figures as filed on the payment's FPS: `taxablePay`, `incomeTax`, `employeeNI`, `employerNI`, `studentLoan`, `postgraduateLoan`, `pensionNetPay`, `pensionNotNetPay`, `payrolledBenefits` and each statutory pay |
+
+`diya-gl:netPay` is `grossPay` less `incomeTax`, `employeeNI`, `studentLoan`,
+`postgraduateLoan`, `pensionEmployee` and `otherDeductions`. A Company payroll line posts:
+
+| Account | Debit | Credit |
+| --- | --- | --- |
+| `paye-wages` or `directors-paye-wages` | `grossPay` | |
+| `employers-ni` | `employerNI` + `class1ANI` | |
+| `employers-pension` | `pensionEmployer` | |
+| 2400 PAYE | | `incomeTax` + `employeeNI` + `employerNI` + `class1ANI` + `studentLoan` + `postgraduateLoan` |
+| 2170 pension contributions due | | `pensionEmployee` + `pensionEmployer` |
+| 2160 deductions from wages due | | `otherDeductions` |
+| 2150 net wages | | net pay |
+
+The student and postgraduate loans together fill the student loan column of the
+Payslips workbook, which the PAYE schedule adds to what HMRC is paid.
 
 ### 5.11 Hire Purchase Agreement Fields
 
@@ -856,8 +1007,9 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:employeeNI`         |   | ✓ |   | ✓ |
 | `diya-gl:employerNI`         |   | ✓ |   | ✓ |
 | `diya-gl:netPay`             |   | ✓ |   | ✓ |
+| The pay-run fields (5.10)    |   | ✓ |   | ✓ |
 | **CIS (diya-gl:)** | | | | |
-| `diya-gl:cisDeduction`       |   | ✓ |   | ✓ |
+| `diya-gl:cisDeduction`       | ✓ (sales) | ✓ |   | ✓ |
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
@@ -904,14 +1056,14 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
 ### 7.5 Payroll Rules (SelfEmployed, CompanyAccounts)
 
 11. **Payroll consistency**: for payroll lines, `amount` must equal `diya-gl:grossPay`.
-12. **Net pay**: `diya-gl:netPay` must equal `diya-gl:grossPay - diya-gl:incomeTax - diya-gl:employeeNI`.
+12. **Net pay**: `diya-gl:netPay` must equal `diya-gl:grossPay` less `diya-gl:incomeTax`, `diya-gl:employeeNI`, `diya-gl:studentLoan`, `diya-gl:postgraduateLoan`, `diya-gl:pensionEmployee` and `diya-gl:otherDeductions`.
 13. **Employee existence**: `diya-gl:employeeID` must match an entry in `book.toml` `employees[]`.
 14. **Pay frequency**: payroll lines per employee must match the `payFrequency` in `employees[]`.
 
 ### 7.6 CIS Rules (CompanyAccounts)
 
-15. **CIS deduction**: if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
-    `round(amount * diya-gl:cisRate, 2)`.
+15. **CIS deduction**: on a purchase or a sale line, if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
+    `round(amount * diya-gl:cisRate, 2)`. A sale line's deduction is the tax a customer withheld from this business.
 16. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
     in `book.toml`.
 
@@ -940,10 +1092,11 @@ The `sourceJournalID` values map to xlsx workbooks in each product:
 
 ## 9. Versioning
 
-The schema is published in two versions, `v2` and `v3`, each a book schema and a lines
-schema. The version is embedded in the JSON Schema `$id` URL:
+The schema is published in three versions, `v2`, `v3` and `v4`, each a book schema and a
+lines schema. The version is embedded in the JSON Schema `$id` URL:
 `diya-gl-book-v2.schema.json` and `diya-gl-lines-v2.schema.json`,
-`diya-gl-book-v3.schema.json` and `diya-gl-lines-v3.schema.json`. An earlier `v1` existed
+`diya-gl-book-v3.schema.json` and `diya-gl-lines-v3.schema.json`,
+`diya-gl-book-v4.schema.json` and `diya-gl-lines-v4.schema.json`. An earlier `v1` existed
 but nothing outside this repository ever read it, so v2 replaced it in place rather than
 being published alongside it.
 The `diya-gl:product` value in `book.toml` determines which subset of the schema is active.
@@ -951,18 +1104,20 @@ The `diya-gl:product` value in `book.toml` determines which subset of the schema
 ### 9.1 Which version a book is read against
 
 A book is validated against the schema of its own `diya-gl:formatVersion`. A book marked
-`diya-gl/3` is read against v3. Every other book is read against v2: the older engines
-wrote `diya-gl/1`, `diya-gl/2` and `diya-gl-books/1`, and some DIYA-GL books carry no marker.
-Reading a book changes nothing in it, so a v2 book saves as the same valid v2 book.
+`diya-gl/4` is read against v4, and one marked `diya-gl/3` against v3. Every other book is
+read against v2: the older engines wrote `diya-gl/1`, `diya-gl/2` and `diya-gl-books/1`, and
+some DIYA-GL books carry no marker.
 
-Both versions are closed: every object sets `additionalProperties: false`. A reader that
-holds only v2 refuses a v3 book, because v2 declares none of the fields v3 adds.
+Every version is closed: every object sets `additionalProperties: false`. A reader that
+holds only v2 refuses a v3 or v4 book, and one that holds only v2 and v3 refuses a v4 book,
+because the older schema declares none of the fields the newer one adds and none takes the
+newer marker.
 
-The engine reads v2 and v3, and writes v3. A v2 book becomes v3 when it is read: each
-account takes its class, and a Company account its concept, from the engine's account
-classes table, and the posting status words `draft` and `voided` read as `proposed` and
-`cancelled`. No figure changes. A book saved again is written as v3, which an engine that
-holds only v2 refuses.
+The engine reads v2, v3 and v4, and writes v4. A v2 or v3 book becomes v4 when it is read.
+A v2 book first takes v3's changes: each account takes its class, and a Company account its
+concept, from the engine's account classes table, and the posting status words `draft` and
+`voided` read as `proposed` and `cancelled`. No figure changes. A book saved again is
+written as v4.
 
 ### 9.2 What v3 adds
 
@@ -972,7 +1127,9 @@ holds only v2 refuses.
 | each account (`accounts.<section>.<code>`) | `diya-gl:accountClass` | `asset`, `liability`, `equity`, `income`, `expense` (XBRL GL `gl-cor:mainAccountType`) |
 | each account | `diya-gl:summaryConcept` | the local name of the FRC taxonomy concept the account feeds, e.g. `TurnoverRevenue` |
 | each account | `diya-gl:labels` | `{ cy = "..." }`: the account's Welsh name; `accountMainDescription` is the English name |
-| book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing, e.g. `box1` to `box9` |
+| book root | `diya-gl:filings` | an array of `{ kind, periodStart, periodEnd, filedDate, reference, figures, revises }`: `kind` is `vat`, `accounts` or `ct600`; `figures` holds numbers keyed by their name on the filing: `box1` to `box9` of a VAT return, the filed regime's lines of accounts (`turnover`, `fixedAssets` and the rest) |
+| each filing | `revises` | `{ filedDate, reference }`: on revised accounts or an amended Company Tax Return, the filing of the same kind and period it revises |
+| `tax.selfEmployment` | `lossesBroughtForward` | trading losses from earlier years not yet used: Business Details!D50, read by SA103F box 74; the year's loss carried forward (box 80) becomes the next year's figure on roll forward |
 | book root | `diya-gl:statementBalances` | `{ <bank account code> = [{ date, balance }] }`: the balances the bank's own statements show |
 | line | `entryType` | `standard`, `adjusting`, `recurring`, `reclassifying`, `other` (XBRL GL `gl-cor:entryType`) |
 | line | `postingStatus` | `posted`, `proposed`, `cancelled` (the XBRL GL words). v2's `draft` is `proposed` in v3, and v2's `voided` is `cancelled` |
@@ -980,6 +1137,24 @@ holds only v2 refuses.
 
 Every v3 field is optional. Apart from the marker, `postingStatus`'s words and these
 fields, v3 is v2.
+
+### 9.3 What v4 adds
+
+| Where | Field | Values |
+| --- | --- | --- |
+| `documentInfo` | `diya-gl:formatVersion` | `diya-gl/4` |
+| line | `diya-gl:reverseOn` | the date an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's `postingDate` |
+| line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
+| line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
+| payroll line | the pay-run fields (5.10) | the tax period, the tax code operated, loans, pensions, statutory pay, payrolled benefits, Class 1A, other deductions and the year to date as filed |
+| `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
+| book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
+| `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
+| line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
+| line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
+
+Every v4 field is optional, and a book saved before any of them existed reads unchanged.
+Apart from the marker and these fields, v4 is v3.
 
 ---
 
@@ -1089,6 +1264,14 @@ else `dateOfCreation`. It ends on `periodEnd`, else `accountsNextPeriodEnd`.
   equals the filed closing one, with called up share capital on account `3000`.
 - In every other case the book is an empty book for the period and `lines` is `[]`.
 
+`mapIxbrlAccounts` reads a Format 1 profit and loss account (`profitAndLoss.currentYear` and
+`priorYear`) as `turnover`, `costOfSales`, `grossProfit`, `distributionCosts`,
+`administrativeExpenses`, `otherOperatingIncomeFormat1`, `operatingProfit`,
+`interestReceivable`, `interestPayable`, `profitBeforeTax`, `tax` and `profit`. It refuses a
+file whose operating profit is not gross profit less distribution costs and administrative
+expenses plus other operating income. A summary book posts distribution costs to `5501` with
+the administrative expenses, and other operating income to `4003`.
+
 The company name goes to `organizationIdentifier`, the number to `diya-gl:companyNumber` and
 the registered office to `organizationAddressLine`, `organizationTown` and
 `organizationPostcode`. Each current director and secretary goes to `directors[]`, at most
@@ -1133,6 +1316,70 @@ purchase, dividends and the corporation tax charge. Every account's balance sits
 debit or the credit column, and the two column totals are equal. The tool reads a
 Company DIYA-GL book only.
 
+An in-year journal line posts its own debit or credit to its own account, in the month of its
+`postingDate`, on the trial balance row that account already feeds. Prepayments and accrued
+income (1350) and accruals and deferred income (2350) are the accounts an accrual or a
+prepayment posts to; the published balance sheet shows them at PubBalSht E14 and F32. A
+package carries the lines on the Journals sheet of `Financialaccounts.xlsx`. A register gives some accounts their figure: the fixed asset accounts,
+fixed asset purchases (5900) and sales (4006) from the asset schedule, stock (1100) from the
+stock count, the bank accounts from their own statements, corporation tax (2300) from the
+computation, and share capital (3000) and called up share capital not paid (1500) from the
+share register. A journal entry with a line on
+one of them is listed under `apart`, every line of it, and `addJournalEntry` refuses to write
+one; the warning `book-journal-account-takes-journals` names each such line. The warning
+`book-journal-reverse-date` names an entry whose lines carry different `diya-gl:reverseOn`
+dates, or a date on or before the entry's own.
+
+An entry marked with `diya-gl:reverseOn` reverses on that day with no second entry by hand. When
+the day falls inside the book's period, `addJournalEntry` writes the reversal with the entry:
+the mirror of each leg through `reverseEntry`, dated that day, naming its leg in
+`diya-gl:reversesEntry`. When it falls after the period end, the roll forward writes the
+reversal into the next year's lines, naming the prior year's entry, and carries the balances of
+1350 and 2350 in the opening journal and in `openingBalances` (`prepaymentsAccruedIncome`,
+`accrualsDeferredIncome`); the opening balance nets against the reversal, so the next year's
+invoice lands in full. The warning `book-journal-reversal-written` names each line marked to
+reverse inside the period that no line reverses, and the roll forward's own check ties the
+opening balances of 1350 and 2350 to the closing ones.
+
+A Company book states its accounts framework in `entityInformation` as
+`diya-gl:accountsFramework`: `frs105` (the default when absent) or `frs102-section-1a`. Under
+FRS 102 Section 1A the engine provides deferred tax (FRS 102 29.6): the timing difference is the
+asset schedule's net book value carried forward less its pool carried forward (CorporationTax
+K41), at the year's average rate (K42, the corporation tax over the taxable profit, or the small
+profits rate when there is no taxable profit; 29.12, 29.13); the provision (K43) is never below
+nil (29.7). It sits on deferred tax (2710, trial balance row 45, inside provisions for
+liabilities at PubBalSht F27 and PubNotes note 6), and the charge, the provision less the opening
+balance, on the deferred tax charge (row 50, inside tax on profit at PubP&L F50). Under FRS 105
+nothing is recognised (24.7). A book states the opening provision in `openingBalances` as
+`deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
+a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
+nil, which the accounts leave out.
+
+Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
+a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred
+income (2350), with `diya-gl:reverseOn` the first day of the next year. The figure is the
+additional pay expected for the unused entitlement, which the director states; the book holds no
+entitlement or day rate to work it out from. The warning `book-ltd-holiday-accrual-reverses`
+names such an entry that names no reversal day.
+
+A micro-entity's accounts show prepayments and accrued income after the current assets and
+accruals and deferred income after the creditors due after more than one year, each as a line
+of its own (FRS 105, Format 1 items D and J). A small company's accounts show prepayments
+inside debtors and accruals inside the creditors due within one year (Schedule 1, Section B
+notes (6) and (7)).
+
+Provisions for liabilities (2700) are made by a journal that debits the expense the provision
+is for and credits 2700, and released by one that reverses it; trial balance row 38 carries
+them and the published balance sheet shows them at PubBalSht F27, after total assets less
+current liabilities and before the creditors due after more than one year. Called up share
+capital not paid (1500) is the members' `amountUnpaid` added up: trial balance row 36 reads the
+register's total (RegisterofMembers H1) and the published balance sheet shows it at F5, first
+(Format 1 item A); the cash a share issue brings falls by any increase in it. A book states the
+two opening figures in `openingBalances` as `provisionsForLiabilities` and
+`shareCapitalNotPaid`. The warning `book-ltd-provision-debit-balance` names a 2700 that closes in
+debit, and `book-ltd-share-capital-not-paid` a register whose unpaid amounts exceed the called up
+value of the shares.
+
 | Argument | Content |
 |----------|---------|
 | `period` | Optional. `year` (the default), `month`, `vatQuarter`, or `custom` with `from` and `to` |
@@ -1151,7 +1398,7 @@ staggers that touch the year.
 | `period`, `id`, `label`, `from`, `to` | The period read: its kind, the `YYYY-MM` that names a month or quarter, its printed name and its first and last day |
 | `accounts` | One row per account with a balance: `account`, `name`, `debit`, `credit`, in pounds |
 | `totals` | `debit` and `credit`, the column totals |
-| `apart` | The lines that post to nothing, each with `entryNumber`, `sourceJournalID`, `postingDate` and `reason`: an in-year journal line, a line that straddles a VAT period, or a bank account's opening balance line |
+| `apart` | The lines that post to nothing, each with `entryNumber`, `sourceJournalID`, `postingDate` and `reason`: an in-year journal entry with a line on an account a register owns, a line that straddles a VAT period, or a bank account's opening balance line |
 | `accountLines` | With `account` only: `account`, `name`, `rows` (each line and register posting behind the balance, in date order: `source`, `entryNumber`, `journal`, `postingDate`, `description`, `debit`, `credit`) and their `totals` |
 
 The view takes the same periods from a picker and shows an account's lines on demand.
@@ -1164,6 +1411,28 @@ dated in a month of its period, and a line dated outside the year whose `diya-gl
 falls in the period); an accounts filing locks every line dated in its period. An edit refuses to
 change or remove a locked line, or to add a line in a locked period. The correction is a
 reversal dated in a period still open, then the replacement entry in that period.
+
+Accounts and a Company Tax Return can be filed again for the same period. The revised accounts
+or the amended return names the filing it revises in `revises`, by its filed date and reference;
+the register keeps both filings, and the current filing of the period, which the lock and the
+checks read, is the latest. A revision that names no current filing of the same kind and period
+is refused. An accounts filing keeps the filed figures as `figures`: the lines of the regime filed,
+FRS 105 or FRS 102 Section 1A, by line name, as `accountsFacts` gives them.
+
+A Company book corrects accounts already filed in one of two ways (FRS 102 10.21, FRS 105 8.16):
+
+- **Revised accounts.** A correcting journal line dated in the filed period names that accounts
+  filing in `diya-gl:revisesFiling`, by its filed date and reference. The filing it names does not
+  lock it, so the period is open for revision; the correction reaches the figures the revised
+  accounts file. Recording the revision locks the period again, the corrections with it. A line
+  that names a filing the book does not hold, one already revised, or a filing whose period its
+  date falls outside, is refused. The warning `book-revision-left-open` names each accounts filing
+  that correcting lines name while no revision is recorded against it.
+- **A prior period adjustment.** A journal entry dated the book's first day, every line marked
+  `diya-gl:priorPeriodAdjustment` and posting to a balance sheet account (an earlier period's
+  profit through the profit and loss reserve, 3100). The engine adds it to the trial balance's
+  opening column, which holds the comparatives, so the comparatives and the closing balances are
+  restated and the year's profit is not. The earlier period's filing keeps its lock.
 
 Two warnings read the filed VAT returns. `book-vat-filed-return-changed` re-derives each filed
 return and names each box the book no longer gives. `book-vat-control-differs-from-filed` ties the
@@ -1179,17 +1448,17 @@ The books page reads a filing from its URL fragment, `#filing=<base64url of UTF-
 differs from the return the book derives for the period, and records it only when the customer
 accepts. A filing made elsewhere is recorded from the page's form.
 
-## 15. Validation of a diya-gl/3 Book
+## 15. Validation of a diya-gl/3 or diya-gl/4 Book
 
-A book marked `diya-gl/3` meets two rules a v2 book is not held to:
+A book marked `diya-gl/3` or `diya-gl/4` meets two rules a v2 book is not held to:
 
 1. **Balance** (CompanyAccounts): the journal lines that share a `documentReference` are one entry,
    and its debits equal its credits to the penny. The message names the entry and its lines.
 2. **Currency**: `documentInfo.defaultCurrency`, and each line's `amountCurrency` where it is set,
    is `GBP`. The message names the line.
 
-A book saved as v2 is checked against the v2 schema alone, so it opens as it did. A v3 book the
-engine wrote meets both rules; a v3 book edited by hand can fail them. A reversal of a journal line
+A book saved as v2 is checked against the v2 schema alone, so it opens as it did. A book the
+engine wrote meets both rules; a book edited by hand can fail them. A reversal of a journal line
 reverses every line of its entry, so the entry stays balanced.
 
 ## 16. Lines That Are Not Posted
@@ -1208,3 +1477,25 @@ statement day. The edit `setStatementBalance` records one, replacing any balance
 for that account and day. In a Company book the warning `book-bank-statement-differs` compares
 each with the account's balance at the end of that day in the trial balance the lines build, and
 names the account, the day and both balances when they differ by a penny or more.
+
+## 18. Lines in Another Currency
+
+A line's `amount` is always in pounds. A line for a transaction in another currency also states,
+in the XBRL GL multi-currency names, `amountOriginalAmount` and `amountOriginalCurrency` (the
+amount and its ISO 4217 code), `amountOriginalExchangeRate` (pounds per unit of that currency) and
+`amountOriginalExchangeRateDate`, and should state `amountOriginalExchangeRateSource`. A
+`diya-gl/3` or `diya-gl/4` book refuses a line that states some of the first four and not the rest, and a line
+whose `amountCurrency` is not `GBP`. The book check `book-original-amount-translates` warns when
+`amount` is not the original amount times the rate, rounded to the penny, and
+`book-exchange-rate-has-source` warns when a rate names no source. The workbooks and the
+diya-gl.co.uk forms read `amount` alone, so a package written from such a book is in pounds.
+
+A Company book's exchange differences are pounds journals to account 4900, exchange gains and
+losses, against trade debtors (1300) or trade creditors (2100). A bank line coded `DR` or `CR`
+settles a foreign sale or purchase when it carries the same `documentReference` and states its own
+original amount in the same currency. The settlement realises the difference between the pounds
+banked and the pounds that share of the invoice was recorded at, on the day it is banked. What is
+still open at the year end retranslates at the closing rate, on the last day of the period (FRS 102
+30.9(a) and 30.10; FRS 105 25.5(a) and 25.6). `exchangeDifferenceEntries(book, lines, { closingRates })`
+works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post. 4900 reaches
+trial balance row 63, and the management profit and loss shows it with bank charges.

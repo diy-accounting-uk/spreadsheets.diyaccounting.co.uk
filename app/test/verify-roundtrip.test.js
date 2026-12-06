@@ -1094,7 +1094,7 @@ describe("roundtrip-unrepresentable.json's book-field declarations", () => {
 // carry the field.
 function schemaBookPaths() {
   const schema = JSON.parse(
-    readFileSync(resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "schema", "diya-gl-book-v3.schema.json"), "utf8"),
+    readFileSync(resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "schema", "diya-gl-book-v4.schema.json"), "utf8"),
   );
   const paths = new Set();
   const deref = (node) =>

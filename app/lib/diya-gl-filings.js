@@ -12,10 +12,26 @@
 // no line can be added in a locked period: the correction is a reversal and
 // a replacement entry dated in a period still open, so the figures filed
 // stay the figures the book holds for that period.
+//
+// Accounts and a Company Tax Return can be filed again for the same period:
+// revised accounts, an amended return. A revision names the filing it
+// revises (its filed date and reference); the register keeps both, and the
+// lock and every reader of the current filings read the latest of a period.
+//
+// Revised accounts take their figures from the book. A correcting journal
+// line dated in a filed accounts period names that filing in
+// diya-gl:revisesFiling, and the filing it names does not lock it: the period
+// is open for revision while such lines name the current accounts filing.
+// Recording the revised accounts makes the revision the current filing, and
+// the revision locks every line of the period again, the corrections with
+// them.
 
 import { validateBook } from "./diya-gl-schema.js";
 
 export const FILING_KINDS = ["vat", "accounts", "ct600"];
+
+// The kinds a later filing can revise.
+export const REVISABLE_KINDS = ["accounts", "ct600"];
 
 const KIND_NAMES = { vat: "VAT return", accounts: "accounts", ct600: "Company Tax Return" };
 
@@ -42,24 +58,70 @@ function dayAfter(isoDate) {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * The book's filings, each with its dates as YYYY-MM-DD.
- * @param {Object} book
- * @returns {Array<{kind: string, periodStart: string, periodEnd: string, filedDate: string, reference?: string, figures?: Object}>}
- */
-export function filingsOf(book) {
-  return (book?.["diya-gl:filings"] || []).map((filing) => ({
+function withIsoDays(filing) {
+  const read = {
     ...filing,
     periodStart: isoDay(filing.periodStart),
     periodEnd: isoDay(filing.periodEnd),
     filedDate: isoDay(filing.filedDate),
-  }));
+  };
+  if (filing.revises) read.revises = { ...filing.revises, filedDate: isoDay(filing.revises.filedDate) };
+  return read;
 }
 
-/** How a message names a filing: what, for which period, when, and its reference. */
+// Whether a revision's `revises` names this filing: the same filed date, and
+// the same reference when the revision gives one.
+function isRevisedBy(filing, revision) {
+  const named = revision.revises;
+  if (!named || filing.kind !== revision.kind) return false;
+  if (filing.periodStart !== revision.periodStart || filing.periodEnd !== revision.periodEnd) return false;
+  if (named.filedDate !== filing.filedDate) return false;
+  return named.reference === undefined || named.reference === filing.reference;
+}
+
+/**
+ * Every filing in the book's register, revised ones included, each with its
+ * dates as YYYY-MM-DD.
+ * @param {Object} book
+ * @returns {Array<{kind: string, periodStart: string, periodEnd: string, filedDate: string, reference?: string, figures?: Object, revises?: {filedDate: string, reference?: string}}>}
+ */
+export function filingHistoryOf(book) {
+  return (book?.["diya-gl:filings"] || []).map(withIsoDays);
+}
+
+/**
+ * The book's current filings: each period's latest, with a filing a later
+ * one revises left out. Dates as YYYY-MM-DD.
+ * @param {Object} book
+ * @returns {Array<{kind: string, periodStart: string, periodEnd: string, filedDate: string, reference?: string, figures?: Object, revises?: {filedDate: string, reference?: string}}>}
+ */
+export function filingsOf(book) {
+  const history = filingHistoryOf(book);
+  return history.filter((filing) => !history.some((later) => isRevisedBy(filing, later)));
+}
+
+/** How a message names a filing: what, for which period, when, its reference, and the filing it revises. */
 export function describeFiling(filing) {
   const reference = filing.reference ? `, reference ${filing.reference}` : "";
-  return `the ${KIND_NAMES[filing.kind]} for ${filing.periodStart} to ${filing.periodEnd} filed ${filing.filedDate}${reference}`;
+  const revised = filing.revises
+    ? `, revising the one filed ${isoDay(filing.revises.filedDate)}${filing.revises.reference ? `, reference ${filing.revises.reference}` : ""}`
+    : "";
+  const what = filing.revises ? `revised ${KIND_NAMES[filing.kind]}` : KIND_NAMES[filing.kind];
+  return `the ${what} for ${filing.periodStart} to ${filing.periodEnd} filed ${filing.filedDate}${reference}${revised}`;
+}
+
+/**
+ * The figures an accounts filing keeps: the lines of one regime of
+ * accountsFacts (frs105 or frs102), each by its line name with its value, as
+ * a VAT filing keeps its nine boxes.
+ * @param {{frs105: Object, frs102: Object}} facts - accountsFacts(results)
+ * @param {"frs105"|"frs102"} regime - the regime the accounts were filed under
+ * @returns {Object<string, number>}
+ */
+export function accountsFilingFigures(facts, regime) {
+  const lines = facts?.[regime];
+  if (!lines) throw new Error(`accountsFilingFigures expects regime frs105 or frs102, got "${regime}"`);
+  return Object.fromEntries(Object.entries(lines).map(([line, fact]) => [line, fact.value]));
 }
 
 const monthOf = (isoDate) => isoDate.slice(0, 7);
@@ -79,14 +141,72 @@ function accountsPeriodCovers(filing, line) {
 
 const COVERS = { vat: vatPeriodCovers, accounts: accountsPeriodCovers };
 
+// The filing a correcting journal line names in diya-gl:revisesFiling: an
+// accounts filing of the same filed date, and of the same reference when the
+// line gives one.
+function isNamedByCorrection(filing, line) {
+  const named = line?.["diya-gl:revisesFiling"];
+  if (!named || line.sourceJournalID !== "journal" || filing.kind !== "accounts") return false;
+  if (isoDay(named.filedDate) !== filing.filedDate) return false;
+  return named.reference === undefined || named.reference === filing.reference;
+}
+
 /**
- * The filing that locks a line, or undefined when no filing does.
+ * The filing that locks a line, or undefined when no filing does. An
+ * accounts filing a correcting journal line names in diya-gl:revisesFiling
+ * does not lock that line.
  * @param {Object} book
  * @param {Object} line
  * @returns {Object|undefined}
  */
 export function lockingFiling(book, line) {
-  return filingsOf(book).find((filing) => COVERS[filing.kind]?.(filing, line));
+  return filingsOf(book).find((filing) => COVERS[filing.kind]?.(filing, line) && !isNamedByCorrection(filing, line));
+}
+
+/**
+ * The current accounts filing a correcting journal line would revise, or the
+ * reason it cannot: the filing must be in the register, must be current (no
+ * revision recorded against it yet), and the line must be dated in its
+ * period.
+ * @param {Object} book
+ * @param {Object} line - a journal line carrying diya-gl:revisesFiling
+ * @returns {{filing?: Object, reason?: string}}
+ */
+export function revisedFilingOf(book, line) {
+  const named = line["diya-gl:revisesFiling"];
+  const reference = named?.reference ? `, reference ${named.reference}` : "";
+  const what = `the accounts filed ${isoDay(named?.filedDate)}${reference}`;
+  const namesIt = (filing) => isNamedByCorrection(filing, line);
+  const filing = filingsOf(book).find(namesIt);
+  if (!filing) {
+    return {
+      reason: filingHistoryOf(book).some(namesIt)
+        ? `${what} have been revised since; a further correction names the current filing`
+        : `the book holds no record of ${what}`,
+    };
+  }
+  if (!accountsPeriodCovers(filing, line)) {
+    return { reason: `${isoDay(line.postingDate)} is outside the period of ${describeFiling(filing)}` };
+  }
+  return { filing };
+}
+
+/**
+ * The accounts filings open for revision: each current accounts filing that
+ * a correcting journal line names, with the lines that name it. Recording
+ * the revised accounts closes it.
+ * @param {Object} book
+ * @param {Array} lines
+ * @returns {Array<{filing: Object, entryNumbers: Array<string>}>}
+ */
+export function openRevisionsOf(book, lines) {
+  return filingsOf(book)
+    .filter((filing) => filing.kind === "accounts")
+    .map((filing) => ({
+      filing,
+      entryNumbers: (lines || []).filter((line) => isNamedByCorrection(filing, line)).map((line) => line.entryNumber),
+    }))
+    .filter((open) => open.entryNumbers.length > 0);
 }
 
 /**
@@ -158,14 +278,16 @@ export function refuseLockedAddition(book, line, edit) {
 /**
  * Record a filing in the book's register: a book edit, returning the new
  * book. Refuses a second filing of the same kind whose period overlaps one
- * already recorded, and a VAT filing whose figures are not the nine boxes.
+ * already recorded, unless it is accounts or a Company Tax Return for the
+ * same period that names, in `revises`, the current filing it revises; and
+ * refuses a VAT filing whose figures are not the nine boxes.
  * @param {Object} book
  * @param {Array} lines - unused; a book edit takes (book, lines, params) like a line edit
- * @param {{kind: string, periodStart: string, periodEnd: string, filedDate: string, reference?: string, figures?: Object}} params
+ * @param {{kind: string, periodStart: string, periodEnd: string, filedDate: string, reference?: string, figures?: Object, revises?: {filedDate: string, reference?: string}}} params
  * @returns {Object} the book with the filing appended to diya-gl:filings
  */
 export function recordFiling(book, lines, params) {
-  const { kind, periodStart, periodEnd, filedDate, reference, figures } = params;
+  const { kind, periodStart, periodEnd, filedDate, reference, figures, revises } = params;
   if (!FILING_KINDS.includes(kind)) throw new Error(`recordFiling expects kind one of ${FILING_KINDS.join(", ")}, got "${kind}"`);
   for (const [name, value] of Object.entries({ periodStart, periodEnd, filedDate })) {
     if (!isIsoDay(value)) throw new Error(`recordFiling expects ${name} as YYYY-MM-DD, got "${value}"`);
@@ -179,13 +301,41 @@ export function recordFiling(book, lines, params) {
       throw new Error(`recordFiling expects a VAT filing's figures to be box1 to box9, each a number`);
     }
   }
-  const overlapping = filingsOf(book).find(
-    (filing) => filing.kind === kind && filing.periodStart <= periodEnd && periodStart <= filing.periodEnd,
-  );
-  if (overlapping) throw new Error(`recordFiling refuses a filing that overlaps ${describeFiling(overlapping)}`);
+  const current = filingsOf(book);
+  const overlapping = current.find((filing) => filing.kind === kind && filing.periodStart <= periodEnd && periodStart <= filing.periodEnd);
+  let named;
+  if (revises !== undefined) {
+    if (!REVISABLE_KINDS.includes(kind)) {
+      throw new Error(
+        `recordFiling records a revision of ${REVISABLE_KINDS.map((k) => KIND_NAMES[k]).join(" or ")} only, not of a ${KIND_NAMES[kind]}`,
+      );
+    }
+    if (!isIsoDay(revises?.filedDate)) throw new Error(`recordFiling expects revises.filedDate as YYYY-MM-DD, got "${revises?.filedDate}"`);
+    named = { filedDate: revises.filedDate };
+    if (revises.reference !== undefined && revises.reference !== "") named.reference = String(revises.reference);
+    const revision = { kind, periodStart, periodEnd, revises: named };
+    const revised = current.find((filing) => isRevisedBy(filing, revision));
+    if (!revised) {
+      const reference = named.reference ? `, reference ${named.reference}` : "";
+      throw new Error(
+        `recordFiling refuses a revision of the ${KIND_NAMES[kind]} for ${periodStart} to ${periodEnd} filed ${named.filedDate}${reference}: the book holds no such current filing`,
+      );
+    }
+    const other = current.find(
+      (filing) => filing !== revised && filing.kind === kind && filing.periodStart <= periodEnd && periodStart <= filing.periodEnd,
+    );
+    if (other) throw new Error(`recordFiling refuses a revision that overlaps ${describeFiling(other)}`);
+    if (filedDate < revised.filedDate) {
+      throw new Error(`recordFiling refuses a revision dated ${filedDate}, before ${describeFiling(revised)}`);
+    }
+  } else if (overlapping) {
+    const revisable = REVISABLE_KINDS.includes(kind) ? "; a revision names the filing it revises in revises" : "";
+    throw new Error(`recordFiling refuses a filing that overlaps ${describeFiling(overlapping)}${revisable}`);
+  }
   const filing = { kind, periodStart, periodEnd, filedDate };
   if (reference !== undefined && reference !== "") filing.reference = String(reference);
   if (figures !== undefined) filing.figures = { ...figures };
+  if (named) filing.revises = named;
   const recorded = { ...book, "diya-gl:filings": [...(book["diya-gl:filings"] || []), filing] };
   const { valid, errors } = validateBook(recorded);
   if (!valid) throw new Error(`recordFiling would make the book invalid: ${errors.join("; ")}`);

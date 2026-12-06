@@ -25,11 +25,11 @@ function journalImbalances(lines) {
 const booksBalance = (books) => books.every(({ lines }) => journalImbalances(lines).length === 0);
 
 describe("books the engine writes", () => {
-  it("are diya-gl/3 books that pass validateBook and validateLines", async () => {
+  it("are diya-gl/4 books that pass validateBook and validateLines", async () => {
     await fc.assert(
       fc.asyncProperty(companyBookPlans, async (plan) => {
         for (const { book, lines } of await buildBooksFromPlan(plan)) {
-          expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+          expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
           expect(validateBook(book).errors).toEqual([]);
           expect(validateLines(lines, book).errors).toEqual([]);
         }

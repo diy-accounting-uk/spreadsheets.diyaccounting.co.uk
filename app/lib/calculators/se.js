@@ -50,6 +50,7 @@ import {
   PAYSLIPS_ZERO_FILLED_COLUMNS,
   payslipsMonthEntryRows,
   payslipsWagesPaidCell,
+  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
 import { SHEET_BLANK, sheetNumber, sheetSum, excelSerial, dateFromExcelSerial } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf, unionOf } from "../entry-attribution.js";
@@ -463,8 +464,22 @@ function payrollMonths(payroll) {
         incomeTax: totals.incomeTax + (entry.incomeTax || 0),
         employeeNI: totals.employeeNI + (entry.employeeNI || 0),
         employerNI: totals.employerNI + (entry.employerNI || 0),
+        studentLoan: totals.studentLoan + (entry.studentLoan || 0),
+        otherDeductions: totals.otherDeductions + (entry.otherDeductions || 0),
+        pensionEmployer: totals.pensionEmployer + (entry.pensionEmployer || 0),
+        recoverableStatutoryPay:
+          totals.recoverableStatutoryPay + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+      {
+        grossPay: 0,
+        incomeTax: 0,
+        employeeNI: 0,
+        employerNI: 0,
+        studentLoan: 0,
+        otherDeductions: 0,
+        pensionEmployer: 0,
+        recoverableStatutoryPay: 0,
+      },
     ),
   );
 }
@@ -1048,6 +1063,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   const bank = bankBook(scenario.bank, "Bank.xlsx", bankEntries);
   const cash = bankBook(scenario.bank, "Cash.xlsx", cashEntries);
   const payroll = payrollMonths(scenario.payroll);
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1): 109%
+  // under Small Employers' Relief, 92% without.
+  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  for (const month of payroll) month.recovered = month.recoverableStatutoryPay * recoveryRate;
   const scheduleEntries = attribution ? {} : null;
   const schedule = buildSchedule(scenario, taxData, rate, scheduleEntries);
   const scheduleNumber = (column) => sheetNumber(schedule.totals[column]);
@@ -1071,10 +1090,14 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     wagesinterface[`C${row}`] = month.grossPay;
     wagesinterface[`D${row}`] = month.incomeTax;
     wagesinterface[`E${row}`] = month.employeeNI;
-    wagesinterface[`F${row}`] = 0;
-    wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI;
+    // F reads the month tab's student loan and other deductions columns, and
+    // I its statutory pay recovered.
+    wagesinterface[`F${row}`] = month.studentLoan + month.otherDeductions;
+    wagesinterface[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.studentLoan - month.otherDeductions;
     wagesinterface[`H${row}`] = month.employerNI;
-    wagesinterface[`I${row}`] = 0;
+    wagesinterface[`I${row}`] = month.recovered;
+    // J is the employer's pension, which the wages line adds.
+    wagesinterface[`J${row}`] = month.pensionEmployer;
   });
 
   // ── Profit and loss account ──
@@ -1096,7 +1119,11 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     pl[`${col}17`] = pl[`${col}14`] + pl[`${col}15`] + pl[`${col}16`];
     pl[`${col}19`] = pl[`${col}9`] + pl[`${col}11`] - pl[`${col}17`];
     pl[`${col}21`] =
-      purchasesCode(index, "w") + wagesinterface[`C${wagesRow}`] + wagesinterface[`H${wagesRow}`] - wagesinterface[`I${wagesRow}`];
+      purchasesCode(index, "w") +
+      wagesinterface[`C${wagesRow}`] +
+      wagesinterface[`H${wagesRow}`] +
+      wagesinterface[`J${wagesRow}`] -
+      wagesinterface[`I${wagesRow}`];
     pl[`${col}22`] = purchasesCode(index, "p");
     pl[`${col}23`] = purchasesCode(index, "m");
     pl[`${col}24`] = purchasesCode(index, "g");
@@ -1284,7 +1311,8 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   // ── Payslips ──
   // The PAYE remittance schedule: B the tax month end and C the day the
   // payment falls due, both counted off the payroll year's first day; D the
-  // National Insurance due, E the income tax and I the whole amount payable.
+  // National Insurance due, E the income tax and I the whole amount payable,
+  // which adds the student loan column (H, the tab's P1).
   const payment = {};
   payroll.forEach((month, index) => {
     const row = WAGES_MONTH_ROWS[index];
@@ -1293,7 +1321,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     payment[`C${row}`] = excelSerial(taxMonth.due);
     payment[`D${row}`] = month.employerNI + month.employeeNI;
     payment[`E${row}`] = month.incomeTax;
-    payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`];
+    payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`] - month.recovered + month.studentLoan;
   });
 
   // ── The two self assessment returns ──
@@ -1307,8 +1335,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   // D169 and D94 reference O50 directly, and a reference to an empty cell
   // reads as 0, not as the blank the cell itself shows.
   const goodsForOwnUse = annualAdjustments.goodsAndServicesOwnUse ?? 0;
-  const lossesBroughtForward = 0;
-  const lossToCarryForward = 0;
+  const lossesBroughtForward = scenario.losses_brought_forward ?? 0;
   // Turnover at or below the VAT threshold lets the short return state one
   // total and leave the expense analysis blank, which is what the sheet's own
   // nine expense cells gate on.
@@ -1402,6 +1429,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   seShort.D106 = carry([seShort.D99, seShort.O94], () =>
     seShort.D99 + seShort.O99 - seShort.O94 > 0 ? seShort.D99 + seShort.O99 - seShort.O94 : 0,
   );
+  // Business Details!D55 (=SE Short!O94) is the loss used this year, and O55
+  // (=D50-D55+SE Short!O106) the loss carried forward, box 80.
+  const lossUsed = seShort.O94;
+  const lossToCarryForward = carry([seShort.O94, seShort.O106], () => lossesBroughtForward - seShort.O94 + seShort.O106);
   seShort.D124 = lossToCarryForward;
   seShort.O124 = contractorDeductions;
 
@@ -1646,6 +1677,9 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     "Business Details": {
       C5: businessName(scenario),
       O50: stated(annualAdjustments.goodsAndServicesOwnUse),
+      D50: lossesBroughtForward,
+      D55: lossUsed,
+      O55: lossToCarryForward,
       ...businessDetails,
     },
     "Profit & Loss Account": pl,
@@ -1690,11 +1724,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employerNI] = month.employerNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employeeNI] = month.employeeNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.incomeTax] = month.incomeTax;
-    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = 0;
+    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = month.studentLoan;
     results[key].M1 = month.grossPay;
-    // Statutory pay and other deductions: no payroll line carries either.
-    results[key].G1 = 0;
-    results[key].Q1 = 0;
+    results[key].G1 = month.recovered;
+    results[key].Q1 = month.otherDeductions;
   });
 
   let cisSufferedToDate = 0;
@@ -1830,12 +1863,14 @@ function attributeSeResults(attribution, context) {
   const bankPaymentEntries = (book, index, code) => book[index].paymentsByCode[code] ?? none();
   const bankReceiptEntries = (book, index, code) => book[index].receiptsByCode[code] ?? none();
   const payroll = MONTH_KEYS.map((month) => entriesOf(scenario.payroll?.[month]));
+  const studentLoans = MONTH_KEYS.map((month) => entriesOf((scenario.payroll?.[month] || []).filter((entry) => entry.studentLoan)));
   const schedule = scheduleEntries;
   const contractorDeductions = unionOf(...salesEntries.map((month) => month.cis));
 
   // ── Wagesinterface ──
   payroll.forEach((entries, index) => {
-    for (const column of ["C", "D", "E", "G", "H"]) a.set("Wagesinterface", `${column}${WAGES_MONTH_ROWS[index]}`, entries);
+    for (const column of ["C", "D", "E", "G", "H", "J"]) a.set("Wagesinterface", `${column}${WAGES_MONTH_ROWS[index]}`, entries);
+    a.set("Wagesinterface", `F${WAGES_MONTH_ROWS[index]}`, studentLoans[index]);
   });
 
   // ── Profit and loss account ──
@@ -1986,6 +2021,7 @@ function attributeSeResults(attribution, context) {
   payroll.forEach((entries, index) => {
     const key = `Payslips.xlsx!${MONTH_SHEETS[MONTH_KEYS[index]]}`;
     for (const field of ["employerNI", "employeeNI", "incomeTax"]) a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS[field], entries);
+    a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan, studentLoans[index]);
     a.set(key, "M1", entries);
   });
 

@@ -4,8 +4,8 @@
 // book-checks.js — the book checks and warnings, run over a book's own
 // declared data: is every entry dated inside the accounting period, does
 // every entry reach an account the book's own chart declares, is every
-// amount a whole number of pence, plus five warnings that flag a book
-// worth a second look. A check can pass or fail; a warning can only pass
+// amount a whole number of pence, plus the warnings that flag a book worth
+// a second look. A check can pass or fail; a warning can only pass
 // or warn -- neither kind ever blocks a save.
 //
 // Pure functions only, no Node built-ins and no DOM, so the browser page,
@@ -19,8 +19,14 @@ import { changeLinePostingDate, changeLineAccount, changeLineAmount, addSaleLine
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
-import { isStraddlingLine, signedAmount, isOpeningBalanceLine } from "./scenario-extractor.js";
+import { isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
+import { payeByTaxMonth } from "./paye-report.js";
+import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
+import { payrollWarnings } from "./book-checks/payroll.js";
+import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine } from "./journal-accounts.js";
+
+const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
 // ============================== shared helpers ==============================
 
@@ -546,15 +552,82 @@ function journalHasReasonWarning(ctx) {
   );
 }
 
-function journalReachesNoReportWarning(ctx) {
+// An in-year journal line on an account a register gives its figure (the
+// asset schedule, the stock count, a bank workbook, the tax computation, the
+// share register): its entry is left out of the trial balance.
+function journalAccountTakesJournalsWarning(ctx) {
   const offenders = journalLinesOf(ctx).filter(function (line) {
-    return !isOpeningBalanceLine(line);
+    return isInYearJournalLine(line) && REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] !== undefined;
+  });
+  const registers = Array.from(
+    new Set(
+      offenders.map(function (line) {
+        return "account " + line.accountMainID + " (" + REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] + ")";
+      }),
+    ),
+  ).sort();
+  return warningResult(
+    "book-journal-account-takes-journals",
+    "Every in-year journal line posts to an account that takes journals",
+    offenders,
+    "A register gives " +
+      registers.join(", ") +
+      " its figure for the year, so a journal there would be counted twice; the whole journal entry is left out of the accounts.",
+  );
+}
+
+// The journal entries (the journal lines sharing a document reference) that
+// carry diya-gl:reverseOn, whose lines name different dates, or a date that
+// is not after the entry's own posting date.
+function journalReverseDateWarning(ctx) {
+  const entries = new Map();
+  for (const line of journalLinesOf(ctx)) {
+    // A reversal shares its entry's reference and is not itself marked.
+    if (line["diya-gl:reversesEntry"] !== undefined) continue;
+    const key = String(line.documentReference || "");
+    if (!entries.has(key)) entries.set(key, []);
+    entries.get(key).push(line);
+  }
+  let offenders = [];
+  for (const group of entries.values()) {
+    const dates = new Set(
+      group.map(function (line) {
+        return line[REVERSE_ON_FIELD] === undefined ? "" : isoDate(line[REVERSE_ON_FIELD]);
+      }),
+    );
+    if (dates.size === 1 && dates.has("")) continue;
+    const notAfter = group.some(function (line) {
+      return line[REVERSE_ON_FIELD] !== undefined && isoDate(line[REVERSE_ON_FIELD]) <= isoDate(line.postingDate);
+    });
+    if (dates.size > 1 || notAfter) offenders = offenders.concat(group);
+  }
+  return warningResult(
+    "book-journal-reverse-date",
+    "Every journal entry marked to reverse names one reversal date, after its own date",
+    offenders,
+    "A journal entry whose lines name different reversal dates, or a reversal date on or before the entry's own date, cannot be reversed as one entry on one day.",
+  );
+}
+
+// Each in-year journal line marked to reverse on a day inside the book's
+// period that no line of the book reverses: the reversal is written with the
+// entry, so a missing one means the entry was entered without it.
+function journalReversalWrittenWarning(ctx) {
+  const periodEnd = isoDate(ctx.book && ctx.book.documentInfo && ctx.book.documentInfo.periodCoveredEnd);
+  const reversed = new Set(
+    ctx.lines.map(function (line) {
+      return line["diya-gl:reversesEntry"];
+    }),
+  );
+  const offenders = journalLinesOf(ctx).filter(function (line) {
+    const reverseOn = isoDate(line[REVERSE_ON_FIELD]);
+    return isInYearJournalLine(line) && reverseOn !== "" && reverseOn <= periodEnd && !reversed.has(line.entryNumber);
   });
   return warningResult(
-    "book-journal-reaches-no-report",
-    "Every journal line after the opening balances reaches a report",
+    "book-journal-reversal-written",
+    "Every journal entry marked to reverse inside the year has its reversal",
     offenders,
-    "The reports total sales, purchases, bank and payroll lines and the opening balances, but no in-year journal line, so these lines change no figure in the accounts.",
+    "These journal lines are marked to reverse on a day inside the book's period and no line reverses them, so the accrual or prepayment is counted in the months after the day it should have reversed.",
   );
 }
 
@@ -583,6 +656,177 @@ function currencyNotGbpWarning(ctx) {
   );
 }
 
+// A line in another currency: its amount in pounds is the original amount
+// times the rate, rounded to the penny.
+function originalAmountTranslatesWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    if (typeof line.amountOriginalAmount !== "number" || typeof line.amountOriginalExchangeRate !== "number") return false;
+    const translated = Math.round(line.amountOriginalAmount * line.amountOriginalExchangeRate * 100);
+    return translated !== Math.round(line.amount * 100);
+  });
+  return warningResult(
+    "book-original-amount-translates",
+    "Every amount in another currency translates to its amount in pounds at its rate",
+    offenders,
+    "The amount in pounds is not the original amount times the exchange rate, to the penny, so the rate or one of the amounts is wrong.",
+  );
+}
+
+function exchangeRateHasSourceWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    return line.amountOriginalExchangeRate !== undefined && !String(line.amountOriginalExchangeRateSource ?? "").trim();
+  });
+  return warningResult(
+    "book-exchange-rate-has-source",
+    "Every exchange rate names its source",
+    offenders,
+    "An exchange rate with no source cannot be checked against the rate it was taken from.",
+  );
+}
+
+// Each tax month whose PAYE the payments coded to HMRC PAYE do not cover by
+// its due day, or overpay.
+function payePaidAsDueWarning(ctx) {
+  const offenders = payeByTaxMonth(ctx.book, ctx.lines)
+    .months.filter(function (month) {
+      return month.judged && Math.abs(month.differenceAtDueDay) >= 0.005;
+    })
+    .map(function (month) {
+      return {
+        taxMonth: month.taxMonth,
+        dueDay: month.dueDay,
+        due: month.due,
+        paidByDueDay: month.paidByDueDay,
+        difference: month.differenceAtDueDay,
+      };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-paye-paid-as-due",
+    tier: "warning",
+    label: "Each tax month's PAYE is paid to HMRC by its due day",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              "Tax month " +
+              o.taxMonth +
+              " owed " +
+              o.due.toFixed(2) +
+              " by " +
+              o.dueDay +
+              " and " +
+              o.paidByDueDay.toFixed(2) +
+              " was paid by then."
+            );
+          })
+          .join(" ") + " HMRC can charge interest and penalties on PAYE paid late."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// Each accounts filing open for revision: correcting journal lines name it in
+// diya-gl:revisesFiling and no revised accounts are recorded against it.
+function revisionLeftOpenWarning(ctx) {
+  const open = openRevisionsOf(ctx.book, ctx.lines);
+  const warn = open.length > 0;
+  return {
+    id: "book-revision-left-open",
+    tier: "warning",
+    label: "No filed accounts period is left open for revision",
+    result: warn ? "warn" : "pass",
+    actual: open.length,
+    consequence: warn
+      ? open
+          .map(function (o) {
+            return (
+              o.entryNumbers.length +
+              " correcting line" +
+              (o.entryNumbers.length === 1 ? "" : "s") +
+              " revise " +
+              describeFiling(o.filing) +
+              ", and no revised accounts are recorded."
+            );
+          })
+          .join(" ") +
+        " The book's figures for the period no longer match what was filed until the revised accounts are filed and recorded."
+      : null,
+    offenders: open.map(function (o) {
+      return { filing: describeFiling(o.filing), entryNumbers: o.entryNumbers };
+    }),
+  };
+}
+
+// What a Full Payment Submission reports of each employee's identity, by the
+// employees register field that holds it.
+const RTI_IDENTITY_FIELDS = [
+  ["National Insurance number", "nationalInsuranceNumber"],
+  ["date of birth", "dateOfBirth"],
+  ["address", "address"],
+  ["gender", "gender"],
+];
+
+// An employee paid through RTI is one a posted payroll line names (by
+// employeeID, or by name) that carries the tax month or tax week a Full
+// Payment Submission reports the payment in. A payslip kept without its tax
+// period is a record of pay, not a payment reported in real time, so the
+// check leaves it alone. A Company and a Self Employed book are read alike.
+function isReportedThroughRti(line) {
+  return line["diya-gl:taxMonth"] !== undefined || line["diya-gl:taxWeek"] !== undefined;
+}
+
+function employeeIdentityForRtiWarning(ctx) {
+  const employees = (ctx.book && ctx.book.employees) || [];
+  const paid = new Map();
+  for (const line of ctx.lines) {
+    if (line.sourceJournalID !== "payroll" || !isPosted(line) || !isReportedThroughRti(line)) continue;
+    const employee =
+      employees.find(function (entry) {
+        return entry.employeeID !== undefined && entry.employeeID === line["diya-gl:employeeID"];
+      }) ||
+      employees.find(function (entry) {
+        return entry.name === line.detailComment;
+      });
+    if (!employee) continue;
+    const first = paid.get(employee);
+    if (!first || byEntryNumber(line, first) < 0) paid.set(employee, line);
+  }
+  const offenders = [];
+  for (const [employee, firstLine] of paid) {
+    const missing = RTI_IDENTITY_FIELDS.filter(function ([, field]) {
+      return employee[field] === undefined;
+    }).map(function ([label]) {
+      return label;
+    });
+    if (missing.length > 0) {
+      offenders.push({ employeeID: employee.employeeID, name: employee.name, entryNumber: firstLine.entryNumber, missing: missing });
+    }
+  }
+  offenders.sort(function (a, b) {
+    return a.employeeID < b.employeeID ? -1 : a.employeeID > b.employeeID ? 1 : 0;
+  });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-employee-identity-for-rti",
+    tier: "warning",
+    label: "Every employee paid through RTI has the identity a Full Payment Submission reports",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.name + " has no " + o.missing.join(", ") + ".";
+          })
+          .join(" ") +
+        " HMRC's Full Payment Submission reports each employee's National Insurance number, date of birth, address and gender."
+      : null,
+    offenders: offenders,
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -592,9 +836,25 @@ function runWarnings(ctx, taxData, results) {
     negativeAmountWarning(ctx),
     emptyMonthWarning(ctx),
     postingStatusCountedWarning(ctx),
+    originalAmountTranslatesWarning(ctx),
+    exchangeRateHasSourceWarning(ctx),
+    payePaidAsDueWarning(ctx),
+    revisionLeftOpenWarning(ctx),
+    employeeIdentityForRtiWarning(ctx),
+    ...payrollWarnings(ctx),
     currencyNotGbpWarning(ctx),
   ]
-    .concat(isCompanyBook(ctx) ? [journalBalancesWarning(ctx), journalHasReasonWarning(ctx), journalReachesNoReportWarning(ctx)] : [])
+    .concat(
+      isCompanyBook(ctx)
+        ? [
+            journalBalancesWarning(ctx),
+            journalHasReasonWarning(ctx),
+            journalAccountTakesJournalsWarning(ctx),
+            journalReverseDateWarning(ctx),
+            journalReversalWrittenWarning(ctx),
+          ]
+        : [],
+    )
     .filter(function (warning) {
       // A product whose sales carry no document leaves that shared warning out.
       return !(ctx.productRules.omittedSharedWarnings || []).includes(warning.id);

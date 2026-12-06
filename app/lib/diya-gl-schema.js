@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-schema.js — The one validator for diya-gl book.toml and lines.jsonl
-// data. Compiles the published v2 and v3 JSON Schemas (draft 2020-12) with
+// data. Compiles the published v2, v3 and v4 JSON Schemas (draft 2020-12) with
 // ajv, validates each book against the version its own diya-gl:formatVersion
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
@@ -45,7 +45,7 @@ function compileSchemas(schemas) {
 /**
  * Supply the schemas rather than have them read from disk. The books page
  * fetches them and calls this before its first validation.
- * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}}} schemas -
+ * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}}} schemas -
  *   each version's parsed diya-gl-book-<version>.schema.json and diya-gl-lines-<version>.schema.json
  */
 export function useSchemas(schemas) {
@@ -67,7 +67,7 @@ export function useSchemas(schemas) {
  * and loadSchemasFrom() keep working unchanged); this function is the direct
  * seam for a caller - a test proving the two validator sources agree, or a
  * future one - that would rather hand the compiled validators in itself.
- * @param {{v2: {book: Function, lines: Function}, v3: {book: Function, lines: Function}}} generated
+ * @param {{v2: {book: Function, lines: Function}, v3: {book: Function, lines: Function}, v4: {book: Function, lines: Function}}} generated
  */
 export function useValidators(generated) {
   requireEveryVersion(generated, "useValidators()");
@@ -77,7 +77,7 @@ export function useValidators(generated) {
 /**
  * The names generateStandaloneValidatorSource() exports each version's two
  * validators under: validateBookV2, validateLinesV2, validateBookV3,
- * validateLinesV3.
+ * validateLinesV3, validateBookV4, validateLinesV4.
  */
 export const STANDALONE_VALIDATOR_NAMES = Object.fromEntries(
   SCHEMA_VERSIONS.map((version) => {
@@ -94,7 +94,7 @@ export const STANDALONE_VALIDATOR_NAMES = Object.fromEntries(
  * `require("ajv-formats/dist/formats")` for its format checks, so a caller
  * bundles it (esbuild, webpack, rollup) before running it anywhere the module
  * has no `require`.
- * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}}} schemas - as useSchemas() takes them
+ * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}}} schemas - as useSchemas() takes them
  * @returns {string} an ES module's source
  */
 export function generateStandaloneValidatorSource(schemas) {
@@ -191,10 +191,15 @@ function withIsoDates(value) {
   return value;
 }
 
+// The schema versions that hold a book to the rules v3 added beside its
+// schema: pounds sterling, a foreign line stating all four original amount
+// fields, and a Company book's journal entries balancing.
+const KEPT_IN_POUNDS_VERSIONS = new Set(["v3", "v4"]);
+
 /**
  * Validate a parsed book.toml against the published book schema of its own
- * version (schemaVersionOf): diya-gl-book-v3 for a "diya-gl/3" book,
- * diya-gl-book-v2 for every other.
+ * version (schemaVersionOf): diya-gl-book-v4 for a "diya-gl/4" book,
+ * diya-gl-book-v3 for a "diya-gl/3" book, diya-gl-book-v2 for every other.
  * @param {Object} book - parsed book.toml (TOML dates as JS Date instances, as every TOML parser returns them)
  * @returns {{valid: boolean, errors: string[]}}
  */
@@ -204,13 +209,25 @@ export function validateBook(book) {
   const valid = validateBookSchema(withIsoDates(book));
   const errors = valid ? [] : validateBookSchema.errors.map((e) => formatAjvError("book", e));
   const currency = book?.documentInfo?.defaultCurrency;
-  if (version === "v3" && currency !== undefined && currency !== POUNDS_STERLING) {
-    errors.push(`book/documentInfo/defaultCurrency is "${currency}": a diya-gl/3 book is kept in pounds sterling (GBP)`);
+  if (KEPT_IN_POUNDS_VERSIONS.has(version) && currency !== undefined && currency !== POUNDS_STERLING) {
+    errors.push(
+      `book/documentInfo/defaultCurrency is "${currency}": a ${book.documentInfo["diya-gl:formatVersion"]} book is kept in pounds sterling (GBP)`,
+    );
   }
   return { valid: errors.length === 0, errors };
 }
 
 const POUNDS_STERLING = "GBP";
+
+// The fields a line in another currency states beside its amount in pounds:
+// the original amount and currency, and the rate and day it was translated
+// at. The rate's source is asked for by a book check, not here.
+const ORIGINAL_AMOUNT_FIELDS = [
+  "amountOriginalAmount",
+  "amountOriginalCurrency",
+  "amountOriginalExchangeRate",
+  "amountOriginalExchangeRateDate",
+];
 const COMPANY_PRODUCT = "Company";
 
 // Each journal entry of a Company book (the journal lines sharing a document
@@ -287,12 +304,19 @@ export function validateLines(lines, book) {
     }
   });
 
-  if (schemaVersionOf(book) === "v3") {
+  if (KEPT_IN_POUNDS_VERSIONS.has(schemaVersionOf(book))) {
+    const format = book.documentInfo["diya-gl:formatVersion"];
     lines.forEach((line, index) => {
+      const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
       if (line.amountCurrency !== undefined && line.amountCurrency !== POUNDS_STERLING) {
         errors.push(
-          `line ${index + 1} (${line.entryNumber || "no entryNumber"}): amountCurrency is "${line.amountCurrency}": a diya-gl/3 book's lines are in pounds sterling (GBP)`,
+          `${label}: amountCurrency is "${line.amountCurrency}": a ${format} book's amounts are in pounds sterling (GBP); a line in another currency states it in ${ORIGINAL_AMOUNT_FIELDS.join(", ")}`,
         );
+      }
+      const stated = ORIGINAL_AMOUNT_FIELDS.filter((field) => line[field] !== undefined);
+      if (stated.length > 0 && stated.length < ORIGINAL_AMOUNT_FIELDS.length) {
+        const missing = ORIGINAL_AMOUNT_FIELDS.filter((field) => line[field] === undefined);
+        errors.push(`${label}: states ${stated.join(", ")} but not ${missing.join(", ")}: a line in another currency states all four`);
       }
     });
     if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {

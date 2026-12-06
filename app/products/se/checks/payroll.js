@@ -9,7 +9,7 @@ import {
   monthlyPayrollBlockRow,
   payslipsMonthEntryRows,
 } from "../../../lib/payslips-layout.js";
-import { PAYSLIPS_WEEKLY_ROWS } from "../../../lib/product-sheets/payslips.js";
+import { PAYSLIPS_WEEKLY_ROWS, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { MONTH_SHEETS, parseDate } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
 import { MONTH_KEYS } from "../layout.js";
@@ -27,6 +27,7 @@ export function checkPayroll(ctx) {
   if (expected.payroll) {
     let totalGross = 0;
     let totalEmployerNI = 0;
+    let totalPensionAndRecovery = 0;
     for (let i = 0; i < MONTH_KEYS.length; i++) {
       const entries = expected.payroll[MONTH_KEYS[i]] || [];
       const sums = entries.reduce(
@@ -40,6 +41,8 @@ export function checkPayroll(ctx) {
       );
       totalGross += sums.grossPay;
       totalEmployerNI += sums.employerNI;
+      totalPensionAndRecovery +=
+        entries.reduce((total, entry) => total + (entry.pensionEmployer || 0), 0) - statutoryPayRecoveredOf(entries, expected);
       const row = WAGES_MONTH_ROWS[i];
       const wi = results.Wagesinterface || {};
       check(`Wagesinterface ${MONTH_KEYS[i]} C${row} gross pay`, wi[`C${row}`] || 0, sums.grossPay);
@@ -50,13 +53,18 @@ export function checkPayroll(ctx) {
       // Payslips!Payment: the monthly PAYE/NI remittance schedule, same row
       // layout as Wagesinterface (verified against the template). D = NI
       // due (employer + employee), E = income tax due, I = total amount
-      // payable = D + E (F/G/H -- statutory pay recovered, NIC
-      // compensation, student loan -- stay 0, no such data in this fixture).
+      // payable = D + E - F - G + H, where F and G are the statutory pay
+      // recovered and its compensation and H the student and postgraduate
+      // loans.
       const payment = results["Payslips.xlsx!Payment"] || {};
       const niDue = sums.employerNI + sums.employeeNI;
       check(`Payslips!Payment ${MONTH_KEYS[i]} D${row} NI due`, payment[`D${row}`] || 0, niDue);
       check(`Payslips!Payment ${MONTH_KEYS[i]} E${row} income tax due`, payment[`E${row}`] || 0, sums.incomeTax);
-      check(`Payslips!Payment ${MONTH_KEYS[i]} I${row} total amount payable`, payment[`I${row}`] || 0, niDue + sums.incomeTax);
+      check(
+        `Payslips!Payment ${MONTH_KEYS[i]} I${row} total amount payable`,
+        payment[`I${row}`] || 0,
+        niDue + sums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, expected),
+      );
 
       // The same figures read off the tab the row is supposed to be reading.
       // The fixture pays several months alike, so a row that has slipped onto
@@ -146,10 +154,10 @@ export function checkPayroll(ctx) {
 
     // P&L route: Wages & Salaries (row 21) = Purchases.xlsx "w"-coded net
     // (directors/employee wages posted as ordinary purchases, if any) plus
-    // the payroll route's gross pay and employer NI (verified against the
-    // template formula: C21 = [3]Apr!$S$1 + Wagesinterface!C4 +
-    // Wagesinterface!H4 - Wagesinterface!I4, and I -- statutory pay -- is
-    // always 0 here).
+    // the payroll route's gross pay, employer NI and employer's pension, less
+    // the statutory pay recovered (verified against the template formula:
+    // C21 = [3]Apr!$S$1 + Wagesinterface!C4 + Wagesinterface!H4 +
+    // Wagesinterface!J4 - Wagesinterface!I4).
     if (pl) {
       let wCodeNet = 0;
       if (expected.purchases) {
@@ -160,7 +168,7 @@ export function checkPayroll(ctx) {
       check(
         "P&L: Wages & Salaries (B21) = Purchases w-coded net + payroll gross + employer NI",
         pl.B21 || 0,
-        wCodeNet + totalGross + totalEmployerNI,
+        wCodeNet + totalGross + totalEmployerNI + totalPensionAndRecovery,
       );
     }
 

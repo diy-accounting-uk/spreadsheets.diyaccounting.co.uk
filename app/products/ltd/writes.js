@@ -13,6 +13,7 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -25,6 +26,7 @@ import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rat
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
+import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "./reads.js";
 import {
   BOARD_MINUTE_CELLS,
   CHARGE_REGISTER_COLUMNS,
@@ -34,6 +36,10 @@ import {
   DIRECTOR_SECRETARY_COLUMNS,
   DIRECTOR_SECRETARY_OFFICER_ROWS,
   FIXED_ASSET_BANDS,
+  JOURNALS_COLUMNS,
+  JOURNALS_FIRST_ROW,
+  JOURNALS_LAST_ROW,
+  JOURNALS_SHEET,
   OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL,
   OPENING_BALANCE_CELLS,
   OPENING_BANK_COLUMNS,
@@ -51,6 +57,7 @@ import {
   STOCK_MATERIALS_PERCENT_CELL,
   STRADDLING_COLUMNS,
   VAT_RATE_CELL,
+  ADMIN_ACCOUNTS_FRAMEWORK_CELL,
 } from "./layout.js";
 
 export function getMonthTabNames(yearEndMonth) {
@@ -287,6 +294,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     // disagree about a cell they agree on the value of.
     if (!hubWrites.Admin) hubWrites.Admin = {};
     hubWrites.Admin.P14 = biz.associated_companies ?? 0;
+    // The framework the accounts follow, which the deferred tax provision
+    // (CorporationTax K43) reads.
+    hubWrites.Admin[ADMIN_ACCOUNTS_FRAMEWORK_CELL] = biz.accounts_framework === "frs102-section-1a" ? "FRS 102 Section 1A" : "FRS 105";
   }
 
   // Opening balance sheet (OpenAccounts)
@@ -295,6 +305,31 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     writeOpeningBalance(hubWrites.OpenAccounts, scenario.opening_balance);
   }
   if (hubWrites.OpenAccounts) hubWrites.OpenAccounts = inSheetOrder(hubWrites.OpenAccounts);
+
+  // In-year journal lines (Journals sheet), one row each, dated on the
+  // package's own period like every other entry.
+  if (scenario.journals?.length) {
+    const capacity = JOURNALS_LAST_ROW - JOURNALS_FIRST_ROW + 1;
+    if (scenario.journals.length > capacity) {
+      throw new Error(`The book has ${scenario.journals.length} in-year journal lines; the Journals sheet takes ${capacity}`);
+    }
+    const sheet = {};
+    const serialOf = (date) => {
+      const shifted = shiftDate(parseDate(date));
+      return toExcelSerial(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
+    };
+    scenario.journals.forEach((journal, index) => {
+      const row = JOURNALS_FIRST_ROW + index;
+      sheet[`${JOURNALS_COLUMNS.date}${row}`] = serialOf(journal.date);
+      if (journal.reference) sheet[`${JOURNALS_COLUMNS.reference}${row}`] = journal.reference;
+      sheet[`${JOURNALS_COLUMNS.account}${row}`] = Number(journal.account);
+      if (journal.debit) sheet[`${JOURNALS_COLUMNS.debit}${row}`] = journal.debit;
+      if (journal.credit) sheet[`${JOURNALS_COLUMNS.credit}${row}`] = journal.credit;
+      if (journal.reason) sheet[`${JOURNALS_COLUMNS.reason}${row}`] = journal.reason;
+      if (journal.reverse_on) sheet[`${JOURNALS_COLUMNS.reverseOn}${row}`] = serialOf(journal.reverse_on);
+    });
+    hubWrites[JOURNALS_SHEET] = sheet;
+  }
 
   // Companysecretary.xlsx: the charges register, the share register and the
   // board minute. Each member row carries the nominal value
@@ -329,6 +364,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       register[`${REGISTER_MEMBER_COLUMNS.name}${row}`] = member.name;
       register[`${REGISTER_MEMBER_COLUMNS.nominalValue}${row}`] = member.nominal_value;
       register[`${REGISTER_MEMBER_COLUMNS.shares}${row}`] = member.shares;
+      if (member.amount_unpaid !== undefined) register[`${REGISTER_MEMBER_COLUMNS.amountUnpaid}${row}`] = member.amount_unpaid;
       if (member.acquired) {
         const acquired = parseDate(member.acquired);
         register[`${REGISTER_MEMBER_COLUMNS.acquired}${row}`] = toExcelSerial(
@@ -495,6 +531,17 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         sheet[`N${row}`] = e.incomeTax;
         sheet[`O${row}`] = e.employeeNI;
         sheet[`R${row}`] = e.netPay;
+        // Column P is the block's student loan column, which the month's row 1
+        // totals and the PAYE schedule adds to what HMRC is paid.
+        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
+        // Q is the block's other deductions column: the employee's pension and
+        // any other deduction from net pay. H is the statutory pay inside the
+        // gross, with its kind in G, which the tab's recovery cells read.
+        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
+        if (e.statutoryPayKind) {
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
+        }
         // Column S is a blank spacer in the template (self-closing, no
         // formula, never summed) -- the payslip's own reference goes there,
         // since nothing else on the row reads it; column T is the real
@@ -506,6 +553,32 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         if (e.accountMainID) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = e.accountMainID;
       }
     }
+    // WagesInterface takes what the month tabs have no column for: the
+    // employer's pension, split between the employees' and directors' blocks
+    // as the tabs split the pay, and in the employees' row the Class 1A NI and
+    // the Employment Allowance and CIS deductions set off against PAYE.
+    const wages = {};
+    const add = (cell, amount) => {
+      if (amount) wages[cell] = (wages[cell] || 0) + amount;
+    };
+    const monthIndexOfTab = (tabName) => (SHORT_MONTHS.indexOf(tabName) - targetStartMonth + 12) % 12;
+    for (const entries of Object.values(scenario.payroll)) {
+      if (entries.length === 0) continue;
+      const index = monthIndexOfTab(getTabForDate(shiftDate(parseDate(entries[0].date))));
+      entries.forEach((e, position) => {
+        const director = scenario.employees?.[position]?.isDirector === true;
+        add(`N${(director ? WAGES_INTERFACE_DIRECTOR_FIRST_ROW : WAGES_INTERFACE_EMPLOYEE_FIRST_ROW) + index}`, e.pensionEmployer);
+        add(`O${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, e.class1ANI);
+      });
+    }
+    for (const [monthKey, setOffs] of Object.entries(scenario.payroll_set_offs || {})) {
+      const bookMonth = SHORT_MONTHS.findIndex((month) => month.toLowerCase() === monthKey);
+      const index = monthIndexOfTab(SHORT_MONTHS[(((bookMonth + monthOffset) % 12) + 12) % 12]);
+      add(`P${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, setOffs.employmentAllowance);
+      add(`Q${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, setOffs.cisSetOff);
+    }
+    if (Object.keys(wages).length > 0) hubWrites.WagesInterface = wages;
+
     payslipsWrites[PAYSLIP_PRINT_SHEET] = {
       [PAYSLIP_PRINT_CELLS.frequency]: "M",
       [PAYSLIP_PRINT_CELLS.period]: PAYSLIP_PRINT_PERIOD,

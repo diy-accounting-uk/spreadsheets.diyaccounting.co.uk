@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // book-checks-se.test.js -- the Self Employed book's five checks and three
-// warnings beside the shared eight, over the three Self Employed example
+// warnings beside the shared rules, over the three Self Employed example
 // books, with one crafted change per rule proving each of them breakable
 // and nothing else moving with it.
 
@@ -29,6 +29,17 @@ const SHARED_IDS = [
   "book-empty-month",
   "book-posting-status-counted",
   "book-currency-not-gbp",
+  "book-original-amount-translates",
+  "book-exchange-rate-has-source",
+  "book-paye-paid-as-due",
+  "book-revision-left-open",
+  "book-employee-identity-for-rti",
+  "book-payroll-line-balances",
+  "book-payroll-statutory-within-gross",
+  "book-payroll-tax-period",
+  "book-payroll-year-to-date-agrees",
+  "book-payroll-register-complete",
+  "book-payroll-eps-matches",
 ];
 const SE_IDS = [
   "book-bank-account-has-workbook",
@@ -60,11 +71,11 @@ function brickworkNonVat() {
 // Read as they stand, not as they are hoped to be.
 
 describe("the three Self Employed example books", () => {
-  it("BrickWork Pro not registered: all nineteen rules pass, turnover under the threshold", () => {
+  it("BrickWork Pro not registered: all thirty rules pass, turnover under the threshold", () => {
     const { results, summary } = runBookChecks(brickworkNonVat());
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
-    expect(summary).toEqual({ pass: 19, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
     expect(resultFor(results, "book-vat-threshold").label).toBe(
       "Turnover for the year is £75,000.00, against a £90,000.00 VAT registration threshold.",
     );
@@ -73,7 +84,7 @@ describe("the three Self Employed example books", () => {
   it("BrickWork Pro registered: turnover is measured net of VAT and the threshold warning passes", () => {
     const { results, summary } = runBookChecks(loadSe("examples/brickwork-pro/se-vat"));
 
-    expect(summary).toEqual({ pass: 19, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
     const vat = resultFor(results, "book-vat-threshold");
     expect(vat.result).toBe("pass");
     expect(vat.label).toBe(
@@ -85,7 +96,7 @@ describe("the three Self Employed example books", () => {
   it("Precision Code advanced: two bank accounts, three employees, five new assets and two agreements all fit", () => {
     const { results, summary } = runBookChecks(loadSe("examples/precision-code-ltd/advanced"));
 
-    expect(summary).toEqual({ pass: 19, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 30, warn: 0, fail: 0 });
     expect(resultFor(results, "book-vat-threshold").label).toBe(
       "Turnover for the year is £353,483.33 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
     );
@@ -533,7 +544,7 @@ describe("the add-the-employee helper", () => {
 // ============================== other products are untouched ==============================
 
 describe("a book on another product carries none of the eight Self Employed ids", () => {
-  it("a Basic Sole Trader book runs the shared eight alone", () => {
+  it("a Basic Sole Trader book runs the shared rules alone", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "bst"));
     const taxData = extractTaxDataFromBook(book, "bst");
     const { results } = runBookChecks({ book, lines, taxData });

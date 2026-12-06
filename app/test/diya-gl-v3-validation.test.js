@@ -2,10 +2,10 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-v3-validation.test.js — the two rules the validator applies to a
-// diya-gl/3 book only: a Company book's journal entries balance, and the
-// book and its lines are in pounds sterling. Each rejects a corrupted v3
-// book naming the entry, line or field; a book saved as v2 is checked as it
-// always was; and every example book still loads.
+// diya-gl/3 or diya-gl/4 book only: a Company book's journal entries
+// balance, and the book and its lines are in pounds sterling. Each rejects a
+// corrupted book naming the entry, line or field; a book saved as v2 is
+// checked as it always was; and every example book still loads.
 
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, existsSync, statSync } from "fs";
@@ -29,7 +29,7 @@ function exampleDirs(dir = EXAMPLES) {
   return found;
 }
 
-// The book and lines as saved, before the loader makes the book v3.
+// The book and lines as saved, before the loader makes the book v4.
 function asSaved(dir) {
   const book = parseTOML(readFileSync(join(dir, "book.toml"), "utf8"));
   const lines = readFileSync(join(dir, "lines.jsonl"), "utf8")
@@ -41,10 +41,10 @@ function asSaved(dir) {
 
 const company = () => loadDiyaGlData(resolve(EXAMPLES, "precision-code-ltd", "full"));
 
-describe("a diya-gl/3 Company book", () => {
+describe("a diya-gl/4 Company book", () => {
   it("passes as the engine writes it", () => {
     const { book, lines } = company();
-    expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+    expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
     expect(validateBook(book)).toEqual({ valid: true, errors: [] });
     expect(validateLines(lines, book)).toEqual({ valid: true, errors: [] });
   });
@@ -68,7 +68,7 @@ describe("a diya-gl/3 Company book", () => {
     const index = lines.findIndex((line) => line.sourceJournalID === "sales");
     const corrupted = lines.map((line, i) => (i === index ? { ...line, amountCurrency: "EUR" } : line));
     expect(validateLines(corrupted, book).errors).toEqual([
-      `line ${index + 1} (${lines[index].entryNumber}): amountCurrency is "EUR": a diya-gl/3 book's lines are in pounds sterling (GBP)`,
+      `line ${index + 1} (${lines[index].entryNumber}): amountCurrency is "EUR": a diya-gl/4 book's amounts are in pounds sterling (GBP); a line in another currency states it in amountOriginalAmount, amountOriginalCurrency, amountOriginalExchangeRate, amountOriginalExchangeRateDate`,
     ]);
     expect(
       validateLines(
@@ -82,12 +82,12 @@ describe("a diya-gl/3 Company book", () => {
     const { book } = company();
     const euros = { ...book, documentInfo: { ...book.documentInfo, defaultCurrency: "EUR" } };
     expect(validateBook(euros).errors).toEqual([
-      'book/documentInfo/defaultCurrency is "EUR": a diya-gl/3 book is kept in pounds sterling (GBP)',
+      'book/documentInfo/defaultCurrency is "EUR": a diya-gl/4 book is kept in pounds sterling (GBP)',
     ]);
   });
 });
 
-describe("the rules apply to v3 only", () => {
+describe("the rules apply to v3 and v4 only", () => {
   it("leave a sole trader's journal lines alone, which are single entry", () => {
     const { book, lines } = loadDiyaGlData(resolve(EXAMPLES, "brickwork-pro", "se-vat"));
     const journal = {
@@ -113,7 +113,7 @@ describe("the rules apply to v3 only", () => {
 
   for (const dir of exampleDirs()) {
     const name = dir.slice(EXAMPLES.length + 1);
-    it(`loads ${name}, valid as saved and as v3`, () => {
+    it(`loads ${name}, valid as saved and as v4`, () => {
       const saved = asSaved(dir);
       expect(validateBook(saved.book).errors).toEqual([]);
       expect(validateLines(saved.lines, saved.book).errors).toEqual([]);

@@ -189,6 +189,23 @@ describe("roll_forward on Precision Code Ltd", async () => {
   });
 });
 
+describe("roll_forward on the Company example with a pay run", async () => {
+  const prior = example("brickwork-pro-payroll/ltd");
+  const rolled = await callTool("roll_forward", prior);
+
+  it("opens the pension contributions still owed on 2170, not on the deductions from wages, and passes every check", () => {
+    const march = prior.lines
+      .filter((line) => line.sourceJournalID === "payroll" && line["diya-gl:taxMonth"] === 12)
+      .reduce((sum, line) => sum + (line["diya-gl:pensionEmployee"] || 0) + (line["diya-gl:pensionEmployer"] || 0), 0);
+    expect(march).toBeGreaterThan(0);
+    expect(lineOn(rolled.lines, "2170")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: march })]);
+    expect(lineOn(rolled.lines, "2160")).toEqual([]);
+    expect(rolled.book.accounts.liabilities["2170"]).toEqual({ accountMainDescription: "Pension contributions due" });
+    expect(failing(rolled.rollChecks)).toEqual([]);
+    expect(rolled.bookChecks.summary.fail).toBe(0);
+  });
+});
+
 describe("roll_forward on the sole trader products", () => {
   it("Self Employed: opens the bank on a brought-forward line, and the stock and schedule on what the year closed on", async () => {
     const rolled = await callTool("roll_forward", example("brickwork-pro/se-nonvat"));

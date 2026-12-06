@@ -14,13 +14,16 @@ import {
   SE_PURCHASE_CODE_MAP,
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
+  PAYSLIPS_STATUTORY_PAY_KINDS,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
-import { bookAsV3 } from "./diya-gl-v3.js";
+import { bookAsV4 } from "./diya-gl-v4.js";
 import { ltdBankEntryOfRow } from "./ltd-layout.js";
+import { JOURNALS_COLUMNS, JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW, JOURNALS_SHEET } from "../products/ltd/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   payslipsMonthEntryRows,
   payslipsWagesPaidCell,
@@ -1068,6 +1071,7 @@ export async function extractPayrollTransactions(set, extractionMap) {
     "diya-gl:employeeNI": columns.employeeNI,
     "diya-gl:employerNI": columns.employerNI,
     "diya-gl:netPay": columns.netPay,
+    "diya-gl:studentLoan": PAYSLIPS_DEDUCTION_COLUMNS.studentLoan,
     "documentReference": columns.reference,
     "accountMainID": ACCOUNT_ID_COLUMN,
   };
@@ -1113,6 +1117,15 @@ export async function extractPayrollTransactions(set, extractionMap) {
         "diya-gl:netPay": typeof netPay === "number" ? netPay : 0,
         "entryNumber": nextEntryNumber("payroll"),
       };
+      // The loans column holds the student and postgraduate loans together,
+      // and reads back as the student loan; the statutory pay kind names the
+      // field its amount came from.
+      const loans = readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`, sharedStrings);
+      if (typeof loans === "number" && loans !== 0) line["diya-gl:studentLoan"] = loans;
+      const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
+      const statutoryPay = readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`, sharedStrings);
+      const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
+      if (field && typeof statutoryPay === "number" && statutoryPay !== 0) line[field] = statutoryPay;
       const reference = textAt(xml, `${columns.reference}${row}`, sharedStrings);
       if (reference) line.documentReference = reference;
       lines.push(line);
@@ -1144,17 +1157,23 @@ const OA_JOURNAL_MAP = [
   { cell: "Q13", accountMainID: "0040", dc: "C", comment: "Motor vehicle accumulated depreciation" },
   { cell: "E15", accountMainID: "1100", dc: "D", comment: "Opening stock" },
   { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
+  { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
   { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
+  { cell: "E39", accountMainID: "1500", dc: "D", comment: "Called up share capital not paid" },
   { cell: "E20", accountMainID: "2100", dc: "C", comment: "Trade creditors" },
   { cell: "E21", accountMainID: "2150", dc: "C", comment: "Net wages due" },
   { cell: "E22", accountMainID: "2160", dc: "C", comment: "Wage deductions due" },
   { cell: "E23", accountMainID: "3200", dc: "C", comment: "Dividends due" },
   { cell: "E24", accountMainID: "2300", dc: "C", comment: "Corporation Tax liability" },
+  { cell: "E25", accountMainID: "2170", dc: "C", comment: "Pension contributions due" },
+  { cell: "E27", accountMainID: "2350", dc: "C", comment: "Accruals and deferred income" },
   { cell: "G26", accountMainID: "2400", dc: "C", comment: "PAYE due" },
   { cell: "H26", accountMainID: "2200", dc: "C", comment: "VAT liability" },
   { cell: "I26", accountMainID: "2410", dc: "C", comment: "CIS due" },
   { cell: "E30", accountMainID: "2500", dc: "C", comment: "Directors loan" },
   { cell: "E31", accountMainID: "2600", dc: "C", comment: "Long term creditors" },
+  { cell: "E36", accountMainID: "2700", dc: "C", comment: "Provisions for liabilities" },
+  { cell: "E38", accountMainID: "2710", dc: "C", comment: "Deferred tax" },
   { cell: "E33", accountMainID: "3000", dc: "C", comment: "Share capital" },
   { cell: "E34", accountMainID: "3100", dc: "C", comment: "Retained earnings" },
   { cell: "E35", accountMainID: "3300", dc: "C", comment: "Capital reserves" },
@@ -1548,6 +1567,40 @@ export async function extractJournalEntries(set, product, period, extractionMap)
       extractionMap.recordLine(recorded, stockLineRegion, closingRow, lines.length - 1, "Financialaccounts.xlsx");
   });
 
+  const journalsSheet = await openSheet(zip, JOURNALS_SHEET);
+  if (journalsSheet) {
+    const region = { sheet: JOURNALS_SHEET, sourceJournalID: "journal", columns: JOURNALS_COLUMNS };
+    for (let row = JOURNALS_FIRST_ROW; row <= JOURNALS_LAST_ROW; row++) {
+      const at = (column) => readCellValue(journalsSheet.xml, `${column}${row}`, journalsSheet.sharedStrings);
+      const account = at(JOURNALS_COLUMNS.account);
+      if (account === null || account === "") continue;
+      const debit = Number(at(JOURNALS_COLUMNS.debit) || 0);
+      const credit = Number(at(JOURNALS_COLUMNS.credit) || 0);
+      const date = at(JOURNALS_COLUMNS.date);
+      if (typeof date !== "number") throw new Error(`Journals row ${row} names account ${account} with no date`);
+      const line = {
+        sourceJournalID: "journal",
+        postingDate: excelSerialToDate(date),
+        accountMainID: String(account),
+        debitCreditCode: debit - credit >= 0 ? "D" : "C",
+        amount: Math.abs(debit - credit),
+        documentType: "journal",
+        taxCode: "OS",
+        taxRate: 0,
+        lineNumber: lineNum++,
+        entryNumber: nextEntryNumber("journal"),
+      };
+      const reference = at(JOURNALS_COLUMNS.reference);
+      if (reference !== null && reference !== "") line.documentReference = String(reference);
+      const reason = at(JOURNALS_COLUMNS.reason);
+      if (reason !== null && reason !== "") line.detailComment = String(reason);
+      const reverseOn = at(JOURNALS_COLUMNS.reverseOn);
+      if (typeof reverseOn === "number") line["diya-gl:reverseOn"] = excelSerialToDate(reverseOn);
+      lines.push(line);
+      if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Financialaccounts.xlsx");
+    }
+  }
+
   return lines;
 }
 
@@ -1624,11 +1677,18 @@ export async function extractPeriodStartMonth(set, product) {
  * The accounting period the exported postings cover, to the month: the start
  * month comes from the tab order and the year from the postings themselves.
  * Opening balances are brought forward from before the period, so they take no
- * part in it.
+ * part in it. A package with no postings yet, a book just rolled forward,
+ * takes the period its own sheet states, where one is given.
+ * @param {number} startMonthIndex
+ * @param {Array} lines
+ * @param {{start: string, end: string}|null} [statedPeriod] - the period the package's own sheet states
  */
-export function periodCovered(startMonthIndex, lines) {
+export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
   const postings = lines.filter((line) => line.sourceJournalID !== "journal");
-  if (postings.length === 0) throw new Error("No postings to take an accounting period from");
+  if (postings.length === 0) {
+    if (statedPeriod) return statedPeriod;
+    throw new Error("No postings to take an accounting period from");
+  }
 
   let startYear = Infinity;
   for (const line of postings) {
@@ -1661,7 +1721,7 @@ export async function extractLines(set, product, extractionMap) {
   }
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
-  const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines);
+  const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
     await extractPayrollTransactions(set, extractionMap),
@@ -1726,6 +1786,7 @@ export function normaliseLine(line) {
 // than imported, because the writer imports this file.
 const LTD_FRANKED_INVESTMENT_INCOME_CELL = "Q6";
 const LTD_ASSOCIATED_COMPANIES_CELL = "P14";
+const LTD_ACCOUNTS_FRAMEWORK_CELL = "F23";
 
 // VitalTax column I, the same cells app/products/se.js writes from
 // DISALLOWABLE_PERCENT_CELLS. Rows 44 and 49 are absent on purpose: business
@@ -1777,6 +1838,10 @@ const SE_BASIS_PERIOD_CELLS = {
 const SCHEDULE_SBA_CLAIM_ROWS = [115, 116, 117, 118, 119];
 const SCHEDULE_SBA_ENHANCED_MARKER = "F";
 const SE_GOODS_FOR_OWN_USE_CELL = "O50";
+// Business Details!D50, losses brought forward, the cell app/products/se.js
+// writes from LOSSES_BROUGHT_FORWARD_CELL. The template holds 0 there, so
+// only a loss above nil is a figure the book states.
+const SE_LOSSES_BROUGHT_FORWARD_CELL = "D50";
 
 const ENTITY_CELLS = {
   bst: {
@@ -1849,7 +1914,7 @@ const EMPLOYEE_OFFSETS = { surname: 2, forenames: 3, niNumber: 2, payFrequency: 
 // the charges register from row 2, and the board minute is a single
 // resolution in F2 and E4.
 const MEMBER_ROWS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
-const MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G" };
+const MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G", amountUnpaid: "H" };
 const CHARGE_ROWS = [2, 3, 4, 5, 6];
 const CHARGE_COLUMNS = { date: "A", description: "B", valuation: "C", holder: "D", terms: "E", boardMeeting: "F" };
 const BOARD_MINUTE_CELLS = { boardMeetingDate: "F2", amount: "E4" };
@@ -1876,7 +1941,9 @@ const OPENING_BANK_CELLS = { 1200: "G18", 1210: "H18", 1230: "I18", 1220: "J18" 
 const OPENING_SCALAR_CELLS = {
   stock: "E15",
   tradeDebtors: "E16",
+  prepaymentsAccruedIncome: "E17",
   tradeCreditors: "E20",
+  accrualsDeferredIncome: "E27",
   netWagesDue: "E21",
   wageDeductionsDue: "E22",
   dividendsDue: "E23",
@@ -1884,6 +1951,9 @@ const OPENING_SCALAR_CELLS = {
   longTermDebtors: "E28",
   directorsLoan: "E30",
   longTermCreditors: "E31",
+  provisionsForLiabilities: "E36",
+  deferredTax: "E38",
+  shareCapitalNotPaid: "E39",
   shareCapital: "E33",
   retainedEarnings: "E34",
   capitalReserves: "E35",
@@ -2282,6 +2352,27 @@ async function seAccountingPeriodFromSheet(set) {
   return { start, end };
 }
 
+// The Company package's own accounting period: the year end the generator
+// writes on Admin!F21, and the day after the same date a year earlier.
+async function ltdAccountingPeriodFromSheet(set) {
+  const hubZip = await openWorkbook(set, "Financialaccounts.xlsx");
+  const admin = hubZip && (await openSheet(hubZip, "Admin"));
+  const serial = admin ? numberAt(admin.xml, "F21", admin.sharedStrings) : undefined;
+  if (serial === undefined) return null;
+  const end = excelSerialToDate(serial);
+  const [year, month, day] = end.split("-").map(Number);
+  const start = new Date(Date.UTC(year - 1, month - 1, day + 1)).toISOString().slice(0, 10);
+  return { start, end };
+}
+
+// The period a multi-file package's own sheet states, for a package with no
+// sales or purchases to take it from.
+async function statedAccountingPeriod(set, product) {
+  if (product === "se") return seAccountingPeriodFromSheet(set);
+  if (product === "ltd") return ltdAccountingPeriodFromSheet(set);
+  return null;
+}
+
 // The Taxi package's own accounting period. Its end is the box "Date your
 // books or accounts are made up to" (Business Details!N25, a formula on
 // Admin!B17, the 5 April the writer sets for the package's tax year); the
@@ -2423,6 +2514,8 @@ async function registersFrom(companySecretaryZip) {
         throw new Error(`RegisterofMembers ${MEMBER_COLUMNS.nominalValue}${row}: member "${name}" holds shares with no nominal value`);
       const member = { memberID: `M${members.length + 1}`, name, shares, nominalValue };
       assign(member, "acquiredDate", dateAt(xml, `${MEMBER_COLUMNS.acquired}${row}`, sharedStrings));
+      const amountUnpaid = numberAt(xml, `${MEMBER_COLUMNS.amountUnpaid}${row}`, sharedStrings);
+      if (amountUnpaid) member.amountUnpaid = amountUnpaid;
       members.push(member);
     }
     if (members.length > 0) registers.members = members;
@@ -2639,6 +2732,14 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   }
 
   const adminSheet = await openSheet(hubZip, "Admin");
+  // The framework Admin!F23 names; FRS 105, the default, is left unstated.
+  if (
+    product === "ltd" &&
+    adminSheet &&
+    textAt(adminSheet.xml, LTD_ACCOUNTS_FRAMEWORK_CELL, adminSheet.sharedStrings) === "FRS 102 Section 1A"
+  ) {
+    entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
+  }
   const tax = adminSheet ? await taxTablesForPackage(adminSheet.xml, adminSheet.sharedStrings, product, options.readRateData) : {};
 
   // The trader's own disallowable proportion per expense category, entered on
@@ -2701,6 +2802,8 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       if (entitySheet) {
         const basisPeriod = readStated(entitySheet, SE_BASIS_PERIOD_CELLS);
         if (Object.keys(basisPeriod).length > 0) selfEmployment.basisPeriod = basisPeriod;
+        const losses = numberAt(entitySheet.xml, SE_LOSSES_BROUGHT_FORWARD_CELL, entitySheet.sharedStrings);
+        if (losses !== undefined && losses > 0) selfEmployment.lossesBroughtForward = losses;
       }
     }
     if (Object.keys(selfEmployment).length > 0) tax.selfEmployment = selfEmployment;
@@ -2735,8 +2838,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   const period =
     product === "taxi"
       ? await taxiAccountingPeriodFromSheet(set)
-      : (product === "se" && (await seAccountingPeriodFromSheet(set))) || periodCovered(await extractPeriodStartMonth(set, product), lines);
-  const book = bookAsV3({
+      : (product === "se" && (await seAccountingPeriodFromSheet(set))) ||
+        periodCovered(await extractPeriodStartMonth(set, product), lines, await statedAccountingPeriod(set, product));
+  const book = bookAsV4({
     documentInfo: {
       entriesType: "journal",
       language: "en",

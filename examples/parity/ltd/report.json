@@ -4,10 +4,10 @@
   "scenario": "Exported from ltd package",
   "yearEnd": "2028-01-31",
   "provenance": {
-    "formatVersion": "diya-gl/3",
-    "engineVersion": "1.2.107+4cfac8b47",
+    "formatVersion": "diya-gl/4",
+    "engineVersion": "1.2.108+4ef543ea5",
     "taxDataHash": "0e5b6dd83eb2",
-    "templateHash": "f342683e8a8e",
+    "templateHash": "d98551275bb9",
     "templateScorecard": "102730 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -126,6 +126,11 @@
       "key": "cell/Companysecretary.xlsx!RegisterofMembers!G5",
       "unit": "count",
       "value": "15"
+    },
+    {
+      "key": "cell/Companysecretary.xlsx!RegisterofMembers!H1",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Creditcardaccount.xlsx!Jan!A1",
@@ -626,6 +631,21 @@
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K39",
       "unit": "money",
       "value": "29519.25"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!CorporationTax!K41",
+      "unit": "money",
+      "value": "187949.2"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!CorporationTax!K42",
+      "unit": "money",
+      "value": "0.238925726816049"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!CorporationTax!K43",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K5",
@@ -2528,6 +2548,11 @@
       "value": "206535.43"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!E14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E16",
       "unit": "money",
       "value": "11182.25"
@@ -2568,14 +2593,29 @@
       "value": "156876.475"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F24",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F26",
       "unit": "money",
       "value": "365866.475"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F27",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F31",
       "unit": "money",
       "value": "58000"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F32",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F33",
@@ -2591,6 +2631,11 @@
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F39",
       "unit": "money",
       "value": "307866.475"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F5",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F6",
@@ -2761,6 +2806,21 @@
       "key": "cell/Financialaccounts.xlsx!PubNotes!D41",
       "unit": "money",
       "value": "29583.76"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D56",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D57",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D58",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubNotes!D8",
@@ -3108,6 +3168,11 @@
       "value": "11160"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D22",
       "unit": "money",
       "value": "25000"
@@ -3126,6 +3191,11 @@
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D25",
       "unit": "money",
       "value": "500"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D27",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D28",
@@ -3158,6 +3228,16 @@
       "value": "-4500"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D38",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D39",
       "unit": "money",
       "value": "-20000"
@@ -3176,6 +3256,11 @@
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D43",
       "unit": "money",
       "value": "-181062"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D45",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D6",
@@ -3213,6 +3298,11 @@
       "value": "7540"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ22",
       "unit": "money",
       "value": "181215.43"
@@ -3234,6 +3324,11 @@
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ26",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ27",
       "unit": "money",
       "value": "0"
     },
@@ -3278,6 +3373,16 @@
       "value": "-29519.25"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ38",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ39",
       "unit": "money",
       "value": "-13000"
@@ -3288,9 +3393,19 @@
       "value": "-45000"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ45",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ48",
       "unit": "money",
       "value": "15000"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ50",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ66",
@@ -3673,6 +3788,246 @@
       "value": "296"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F18",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F20",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F22",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F23",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F24",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F25",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F26",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F27",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F28",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!F9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G10",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G11",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G12",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G13",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G14",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G15",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G17",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G18",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G20",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G21",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G22",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G23",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G24",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G25",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G26",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G27",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G28",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G4",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G5",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G6",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G7",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G8",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!G9",
+      "unit": "money",
+      "value": "4604"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!WagesInterface!H10",
       "unit": "money",
       "value": "570"
@@ -3791,6 +4146,486 @@
       "key": "cell/Financialaccounts.xlsx!WagesInterface!H9",
       "unit": "money",
       "value": "570"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!I9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M18",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M20",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M22",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M23",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M24",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M25",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M26",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M27",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M28",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!M9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N18",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N20",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N21",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N22",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N23",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N24",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N25",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N26",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N27",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N28",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!N9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!O9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!P9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!WagesInterface!Q9",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Fixedassets.xlsx!FAreconciliation!E11",
@@ -4116,6 +4951,11 @@
       "key": "cell/Fixedassets.xlsx!Schedule!R50",
       "unit": "money",
       "value": "2959.2"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!S1",
+      "unit": "money",
+      "value": "21040.8"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S50",
@@ -14261,6 +15101,14 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Statement ties: accruals and deferred income = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0.01"
+    },
+    {
       "key": "check/Statement ties: called up share capital = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
@@ -14306,6 +15154,14 @@
       "value": "pass",
       "expected": "208990",
       "actual": "208990",
+      "tolerance": "0.01"
+    },
+    {
+      "key": "check/Statement ties: prepayments and accrued income = the trial balance of the accounts that feed it",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "0.01"
     },
     {
@@ -16495,6 +17351,27 @@
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K35"
     },
     {
+      "key": "section/corporation-tax-working-sheet/deferred-tax-provision",
+      "label": "Deferred tax provision",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!CorporationTax!K43"
+    },
+    {
+      "key": "section/corporation-tax-working-sheet/deferred-tax-rate",
+      "label": "Deferred tax: rate",
+      "unit": "money",
+      "value": "0.238925726816049",
+      "source": "cell/Financialaccounts.xlsx!CorporationTax!K42"
+    },
+    {
+      "key": "section/corporation-tax-working-sheet/deferred-tax-timing-difference",
+      "label": "Deferred tax: timing difference",
+      "unit": "money",
+      "value": "187949.2",
+      "source": "cell/Financialaccounts.xlsx!CorporationTax!K41"
+    },
+    {
       "key": "section/corporation-tax-working-sheet/less-capital-allowances",
       "label": "Less: Capital Allowances",
       "unit": "money",
@@ -18146,6 +19023,32 @@
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B29"
     },
     {
+      "key": "section/provisions-for-liabilities-note/deferred-tax",
+      "label": "Deferred tax",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D57"
+    },
+    {
+      "key": "section/provisions-for-liabilities-note/provisions",
+      "label": "Provisions",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D56"
+    },
+    {
+      "key": "section/provisions-for-liabilities-note/provisions-for-liabilities",
+      "label": "Provisions for liabilities",
+      "value": "0"
+    },
+    {
+      "key": "section/published-balance-sheet/accruals-and-deferred-income",
+      "label": "Accruals and deferred income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F32"
+    },
+    {
       "key": "section/published-balance-sheet/bank-overdraft",
       "label": "Bank Overdraft",
       "unit": "money",
@@ -18156,6 +19059,13 @@
       "key": "section/published-balance-sheet/called-up-share-capital",
       "label": "Called up share capital",
       "value": "100"
+    },
+    {
+      "key": "section/published-balance-sheet/called-up-share-capital-not-paid",
+      "label": "Called up share capital not paid",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F5"
     },
     {
       "key": "section/published-balance-sheet/cash-at-bank-and-in-hand",
@@ -18193,6 +19103,13 @@
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E20"
     },
     {
+      "key": "section/published-balance-sheet/debtors-due-after-more-than-one-year",
+      "label": "Debtors due after more than one year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F24"
+    },
+    {
       "key": "section/published-balance-sheet/directors-loan",
       "label": "Directors Loan",
       "unit": "money",
@@ -18226,6 +19143,18 @@
       "unit": "money",
       "value": "58000",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F31"
+    },
+    {
+      "key": "section/published-balance-sheet/prepayments-and-accrued-income",
+      "label": "Prepayments and accrued income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!E14"
+    },
+    {
+      "key": "section/published-balance-sheet/provisions-for-liabilities",
+      "label": "Provisions for liabilities",
+      "value": "0"
     },
     {
       "key": "section/published-balance-sheet/shareholders-funds",
@@ -18275,13 +19204,6 @@
       "unit": "money",
       "value": "151547.941666667",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F44"
-    },
-    {
-      "key": "section/published-p-l/corporation-tax",
-      "label": "Corporation tax",
-      "unit": "money",
-      "value": "29583.76",
-      "source": "cell/Financialaccounts.xlsx!PubP&L!F50"
     },
     {
       "key": "section/published-p-l/cost-of-sales",
@@ -18341,6 +19263,13 @@
       "source": "cell/Financialaccounts.xlsx!PubP&L!F7"
     },
     {
+      "key": "section/published-p-l/tax-on-profit",
+      "label": "Tax on profit",
+      "unit": "money",
+      "value": "29583.76",
+      "source": "cell/Financialaccounts.xlsx!PubP&L!F50"
+    },
+    {
       "key": "section/published-p-l/total-sales-turnover",
       "label": "Total Sales Turnover",
       "unit": "money",
@@ -18383,6 +19312,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ91"
     },
     {
+      "key": "section/trial-balance/final-accruals-deferred-income",
+      "label": "Final: Accruals & Deferred Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ27"
+    },
+    {
       "key": "section/trial-balance/final-bank-current-account",
       "label": "Final: Bank Current Account",
       "unit": "money",
@@ -18404,6 +19340,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ90"
     },
     {
+      "key": "section/trial-balance/final-called-up-share-capital-not-paid",
+      "label": "Final: Called Up Share Capital Not Paid",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ36"
+    },
+    {
       "key": "section/trial-balance/final-cash-account",
       "label": "Final: Cash Account",
       "unit": "money",
@@ -18423,6 +19366,20 @@
       "unit": "money",
       "value": "-45000",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ40"
+    },
+    {
+      "key": "section/trial-balance/final-deferred-tax",
+      "label": "Final: Deferred Tax",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ45"
+    },
+    {
+      "key": "section/trial-balance/final-deferred-tax-charge",
+      "label": "Final: Deferred Tax Charge",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ50"
     },
     {
       "key": "section/trial-balance/final-directors-loan-account",
@@ -18467,6 +19424,20 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ30"
     },
     {
+      "key": "section/trial-balance/final-prepayments-accrued-income",
+      "label": "Final: Prepayments & Accrued Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ21"
+    },
+    {
+      "key": "section/trial-balance/final-provisions-for-liabilities",
+      "label": "Final: Provisions for Liabilities",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ38"
+    },
+    {
       "key": "section/trial-balance/final-trade-debtors",
       "label": "Final: Trade Debtors",
       "unit": "money",
@@ -18509,6 +19480,13 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D12"
     },
     {
+      "key": "section/trial-balance/opening-accruals-deferred-income",
+      "label": "Opening: Accruals & Deferred Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D27"
+    },
+    {
       "key": "section/trial-balance/opening-balances-audit-check",
       "label": "Opening Balances Audit Check",
       "unit": "money",
@@ -18528,6 +19506,13 @@
       "unit": "money",
       "value": "5000",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D23"
+    },
+    {
+      "key": "section/trial-balance/opening-called-up-share-capital-not-paid",
+      "label": "Opening: Called Up Share Capital Not Paid",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D36"
     },
     {
       "key": "section/trial-balance/opening-cash-account",
@@ -18563,6 +19548,13 @@
       "unit": "money",
       "value": "-25000",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D40"
+    },
+    {
+      "key": "section/trial-balance/opening-deferred-tax",
+      "label": "Opening: Deferred Tax",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D45"
     },
     {
       "key": "section/trial-balance/opening-directors-loan-account",
@@ -18626,6 +19618,20 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D30"
+    },
+    {
+      "key": "section/trial-balance/opening-prepayments-accrued-income",
+      "label": "Opening: Prepayments & Accrued Income",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D21"
+    },
+    {
+      "key": "section/trial-balance/opening-provisions-for-liabilities",
+      "label": "Opening: Provisions for Liabilities",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D38"
     },
     {
       "key": "section/trial-balance/opening-revenue-reserve-p-l-account",

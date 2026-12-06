@@ -71,6 +71,20 @@
       "note": "not VAT registered",
       "dir": "brickwork-pro",
       "product": "ltd-nonvat"
+    },
+    {
+      "key": "ltd-brickwork-pro-accruals",
+      "name": "BrickWork Pro Ltd",
+      "note": "a year-end accrual and a prepayment",
+      "dir": "brickwork-pro-accruals",
+      "product": "ltd"
+    },
+    {
+      "key": "ltd-brickwork-pro-payroll",
+      "name": "BrickWork Pro Ltd",
+      "note": "student loan, pension, sick pay",
+      "dir": "brickwork-pro-payroll",
+      "product": "ltd"
     }
   ]
 }

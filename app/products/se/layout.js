@@ -134,6 +134,12 @@ export const ANNUAL_ADJUSTMENT_CELLS = {
 // use" cell (label at N48), read by SE Full!D169 and SE Short!D94.
 export const GOODS_FOR_OWN_USE_CELL = "O50";
 
+// Business Details!D50, the "ENTER: Total losses brought forward from earlier
+// years" cell (label at C48), read by SE Full!O199 (box 74) and SE Short!O94.
+// The sheet computes the loss used this year (D55, =SE Short!O94) and the
+// loss carried forward (O55, =D50-D55+SE Short!O106, box 80) itself.
+export const LOSSES_BROUGHT_FORWARD_CELL = "D50";
+
 // The basis period record behind SA103F boxes 68, 69 and 73.3, on
 // Business Details rows 57 to 75 (verified against the template): D59 box 69
 // (overlap profit brought forward), O59 the 2023-24 transition profit not

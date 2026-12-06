@@ -2216,8 +2216,14 @@
       esc(detail) +
       "</span></td>" +
       entryAmountCell(r) +
-      "</tr>"
+      "</tr>" +
+      (r.addressable && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
     );
+  }
+
+  function isPayrollJournal(journal) {
+    var descriptor = (journalById(journal) || {}).add;
+    return !!(descriptor && descriptor.kind === "payroll");
   }
 
   // A line the edit functions cannot name on its own -- no entry number, or
@@ -2245,6 +2251,191 @@
       '" title="Remove this entry" aria-label="Remove entry ' +
       esc(r.entryNumber) +
       '">&times;</button></td>'
+    );
+  }
+
+  // The pay-run fields in their groups, each control named by attr and
+  // holding values[field.id] where it has one. The add row and a payslip's
+  // change form both render through this.
+  function payRunGroupsHtml(values, attr) {
+    return (
+      '<div class="entry-add-payrun-groups">' +
+      window.DiyaGlEdits.payRunFields
+        .map(function (group) {
+          return (
+            '<fieldset class="entry-add-payrun-group"><legend>' +
+            esc(group.group) +
+            "</legend>" +
+            group.fields
+              .map(function (field) {
+                return payRunFieldHtml(field, values[field.id], attr);
+              })
+              .join("") +
+            "</fieldset>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function payRunFieldHtml(field, current, attr) {
+    var value = current === undefined || current === null ? "" : String(current);
+    var control;
+    if (field.type === "select") {
+      control =
+        "<select " +
+        attr +
+        '="' +
+        field.id +
+        '">' +
+        field.options
+          .map(function (opt) {
+            return '<option value="' + esc(opt.value) + '"' + (value === opt.value ? " selected" : "") + ">" + esc(opt.label) + "</option>";
+          })
+          .join("") +
+        "</select>";
+    } else {
+      var inputMode = field.type === "money" ? "decimal" : field.type === "whole" ? "numeric" : "text";
+      control =
+        "<input " +
+        attr +
+        '="' +
+        field.id +
+        '" inputmode="' +
+        inputMode +
+        '"' +
+        (field.type === "money" ? ' placeholder="0.00"' : "") +
+        (field.type === "letter" ? ' maxlength="1"' : "") +
+        ' value="' +
+        esc(value) +
+        '" />';
+    }
+    return '<label class="entry-add-payrun-field"><span>' + esc(field.label) + "</span>" + control + "</label>";
+  }
+
+  // The pay-run figures a form holds, read through rawOf(fieldId), each one
+  // left blank listed in blanks, or the first one that will not read as its
+  // kind as a problem ending in outcome.
+  function readPayRunFields(rawOf, outcome) {
+    var values = {};
+    var blanks = [];
+    var problem = null;
+    window.DiyaGlEdits.payRunFields.forEach(function (group) {
+      group.fields.forEach(function (field) {
+        var raw = rawOf(field.id).trim();
+        if (problem) return;
+        if (raw === "") {
+          blanks.push(field.id);
+          return;
+        }
+        if (field.type === "money") {
+          var amount = parseAmount(raw);
+          if (amount === null || amount < 0) problem = field.label + " is not an amount of nil or more. " + outcome;
+          else values[field.id] = amount;
+        } else if (field.type === "whole") {
+          var whole = /^\d+$/.test(raw) ? Number(raw) : NaN;
+          if (!(whole >= field.min) || (field.max !== undefined && whole > field.max)) {
+            problem =
+              field.label +
+              " is a whole number from " +
+              field.min +
+              (field.max !== undefined ? " to " + field.max : " up") +
+              ". " +
+              outcome;
+          } else values[field.id] = whole;
+        } else if (field.type === "letter") {
+          var letter = raw.toUpperCase();
+          if (!/^[A-Z]$/.test(letter)) problem = field.label + " is one letter. " + outcome;
+          else values[field.id] = letter;
+        } else {
+          values[field.id] = raw;
+        }
+      });
+    });
+    return { values: values, blanks: blanks, problem: problem };
+  }
+
+  // A payslip's own figures, changed in place under its row: gross pay, tax
+  // and NI, and every pay-run field the add row offers, each holding what
+  // the line carries now. Net pay is not a field; it derives again from the
+  // rest.
+  var PAYSLIP_FIGURES = [
+    { id: "grossPay", label: "Gross pay" },
+    { id: "incomeTax", label: "Income tax" },
+    { id: "employeeNI", label: "Employee NI" },
+    { id: "employerNI", label: "Employer NI" },
+  ];
+
+  function payslipLine(entryNumber) {
+    var lines = state.lines || [];
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].entryNumber === entryNumber) return lines[i];
+    }
+    return null;
+  }
+
+  function payslipValues(line) {
+    var values = {};
+    Object.keys(line).forEach(function (key) {
+      if (key.indexOf("diya-gl:") === 0) values[key.slice(8)] = line[key];
+    });
+    window.DiyaGlEdits.payRunFields.forEach(function (group) {
+      group.fields.forEach(function (field) {
+        if (field.type === "money" && typeof values[field.id] === "number") values[field.id] = values[field.id].toFixed(2);
+      });
+    });
+    PAYSLIP_FIGURES.forEach(function (figure) {
+      values[figure.id] = (Number(values[figure.id]) || 0).toFixed(2);
+    });
+    return values;
+  }
+
+  function payslipChangeRow(r) {
+    var line = payslipLine(r.entryNumber);
+    if (!line || line.sourceJournalID !== "payroll") return "";
+    var values = payslipValues(line);
+    var figures = PAYSLIP_FIGURES.map(function (figure) {
+      return payRunFieldHtml({ id: figure.id, label: figure.label, type: "money" }, values[figure.id], "data-payslip-field");
+    }).join("");
+    var employees = (state.book && state.book.employees) || [];
+    var currentEmployee = line["diya-gl:employeeID"];
+    var holdsCurrent = employees.some(function (e) {
+      return e.employeeID === currentEmployee;
+    });
+    var employeeSelect =
+      '<label class="entry-add-payrun-field"><span>Employee</span><select data-payslip-field="employeeID">' +
+      (holdsCurrent ? "" : '<option value="" selected></option>') +
+      employees
+        .map(function (e) {
+          return (
+            '<option value="' +
+            esc(e.employeeID) +
+            '"' +
+            (e.employeeID === currentEmployee ? " selected" : "") +
+            ">" +
+            esc(e.name) +
+            "</option>"
+          );
+        })
+        .join("") +
+      "</select></label>";
+    return (
+      '<tr class="entry-payslip-row" data-payslip-entry="' +
+      esc(r.entryNumber) +
+      '"><td colspan="5"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
+      esc(r.entryNumber) +
+      "</summary>" +
+      '<div class="entry-add-payrun-groups"><fieldset class="entry-add-payrun-group"><legend>Pay</legend>' +
+      employeeSelect +
+      figures +
+      '<p class="entry-payslip-net">Net pay ' +
+      fmtMoney(Number(line["diya-gl:netPay"]) || 0) +
+      "</p></fieldset></div>" +
+      payRunGroupsHtml(values, "data-payslip-field") +
+      '<button type="button" class="entry-add-btn" data-payslip-save="' +
+      esc(r.entryNumber) +
+      '">Save payslip</button></details></td></tr>'
     );
   }
 
@@ -2331,6 +2522,26 @@
       );
     }
 
+    // A payslip's further pay-run figures, folded away under the row so the
+    // three figures most payslips need stay in line with the others. It
+    // opens already when the draft holds one of them.
+    function payRunHtml() {
+      if (!descriptor || descriptor.kind !== "payroll") return "";
+      var groups = window.DiyaGlEdits.payRunFields;
+      var anyDrafted = groups.some(function (group) {
+        return group.fields.some(function (field) {
+          return draft[field.id] !== undefined && draft[field.id] !== "";
+        });
+      });
+      return (
+        '<details class="entry-add-payrun"' +
+        (anyDrafted ? " open" : "") +
+        "><summary>More pay-run figures</summary>" +
+        payRunGroupsHtml(draft, "data-add-field") +
+        "</details>"
+      );
+    }
+
     // One full-width cell rather than a row of the grid's own columns: the
     // form's controls are wider than the figures above them, and letting
     // them set the column widths would spread the ledger out.
@@ -2371,6 +2582,7 @@
       '" title="Add this ' +
       esc(journal) +
       ' entry">Add</button>' +
+      payRunHtml() +
       "</div></td></tr>"
     );
   }
@@ -2612,6 +2824,55 @@
       });
     });
 
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-payslip-save]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var entryNumber = btn.getAttribute("data-payslip-save");
+        var form = btn.closest(".entry-payslip");
+        var line = payslipLine(entryNumber);
+        if (!line) return;
+        function rawOf(id) {
+          var field = form.querySelector('[data-payslip-field="' + id + '"]');
+          return field ? field.value : "";
+        }
+        var figures = {};
+        for (var i = 0; i < PAYSLIP_FIGURES.length; i++) {
+          var figure = PAYSLIP_FIGURES[i];
+          var raw = rawOf(figure.id).trim();
+          var amount = raw === "" && figure.id !== "grossPay" ? 0 : parseAmount(raw);
+          if (amount === null || amount < 0) {
+            showToast(figure.label + " is not an amount of nil or more. The line is unchanged.");
+            return;
+          }
+          if (amount !== line["diya-gl:" + figure.id]) figures[figure.id] = amount;
+        }
+        var chosenEmployee = rawOf("employeeID");
+        if (chosenEmployee !== "" && chosenEmployee !== line["diya-gl:employeeID"]) figures.employeeID = chosenEmployee;
+        var payRun = readPayRunFields(rawOf, "The line is unchanged.");
+        if (payRun.problem) {
+          showToast(payRun.problem);
+          return;
+        }
+        Object.keys(payRun.values).forEach(function (id) {
+          if (payRun.values[id] !== line["diya-gl:" + id]) figures[id] = payRun.values[id];
+        });
+        payRun.blanks.forEach(function (id) {
+          if (line["diya-gl:" + id] !== undefined) figures[id] = null;
+        });
+        if (!Object.keys(figures).length) {
+          showToast("Nothing on payslip " + entryNumber + " has changed.");
+          return;
+        }
+        state.focusEntry = entryNumber;
+        commit(
+          function () {
+            return window.DiyaGlEdits.changePayslip(state.book, state.lines, entryNumber, figures);
+          },
+          "change payslip " + entryNumber,
+          "Changed payslip " + entryNumber + ".",
+        );
+      });
+    });
+
     var addDraft = yearState().addDraft;
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll(".entry-add-row"), function (row) {
       var journal = row.getAttribute("data-add-journal");
@@ -2712,10 +2973,16 @@
           showToast("That is not an amount. The line is unchanged.");
           return;
         }
+        var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "The line is not added.") : {};
+        if (payRun.problem) {
+          showToast(payRun.problem);
+          return;
+        }
         var entry = readDraft();
         Object.keys(numbers).forEach(function (id) {
           entry[id] = numbers[id];
         });
+        entry.payRun = payRun.values;
         entry.kind = descriptor ? descriptor.kind : undefined;
         entry.journal = journal;
         entry.date = date;
@@ -3025,11 +3292,17 @@
   }
 
   // One offender's line in a check's detail. A check's offenders take one of
-  // five shapes: a ledger line (entryNumber, postingDate, accountMainID, amount;
-  // a schedule row with no date or account leaves those two blank), an employee's
-  // missing month ({ name, month }), an overdrawn month ({ month, closing }), a
-  // band crossing ({ month, milesToDate }), or a bare month ({ month }).
+  // seven shapes: an employee missing identity fields ({ name, missing }), a
+  // tax month's PAYE paid short ({ taxMonth, dueDay, due, paidByDueDay }), a
+  // ledger line (entryNumber, postingDate, accountMainID, amount; a schedule
+  // row with no date or account leaves those two blank), an employee's
+  // missing month ({ name, month }), an overdrawn month ({ month, closing }),
+  // a band crossing ({ month, milesToDate }), or a bare month ({ month }).
   function offenderText(o) {
+    if (o.missing !== undefined) return o.name + " · no " + o.missing.join(", ");
+    if (o.taxMonth !== undefined) {
+      return "Tax month " + o.taxMonth + " · " + fmtMoney(o.paidByDueDay) + " of " + fmtMoney(o.due) + " paid by " + o.dueDay;
+    }
     if (o.entryNumber !== undefined) {
       return [o.entryNumber, o.postingDate, o.accountMainID, fmtMoney(o.amount)]
         .filter(function (part) {

@@ -273,20 +273,35 @@ This repository does not accept contributions.
 
 Copyright (C) 2006-2026 DIY Accounting Limited.
 
-## Format version 3, journal entries and reversal
+## Format version 4, journal entries and reversal
 
-This package writes every book as `diya-gl/3`. A book saved by an earlier version reads as it
-always did, is checked against the schema of the version it was saved as, and then becomes v3:
-each account states its class (`diya-gl:accountClass`) and, for a company, the filed accounts
-concept it feeds (`diya-gl:summaryConcept`), and the posting status words `draft` and `voided`
-read as `proposed` and `cancelled`. No figure changes. An earlier version of this package refuses
-a book saved as v3.
+This package writes every book as `diya-gl/4`. A book saved by an earlier version reads as it
+always did, is checked against the schema of the version it was saved as, and then becomes v4.
+A book saved before v3 first takes v3's changes: each account states its class
+(`diya-gl:accountClass`) and, for a company, the filed accounts concept it feeds
+(`diya-gl:summaryConcept`), and the posting status words `draft` and `voided` read as `proposed`
+and `cancelled`. v4 adds one line field, `diya-gl:reverseOn`. No figure changes. An earlier
+version of this package refuses a book saved as v4.
 
-### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType })`
+### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType, reverseOn? })`
 
 Adds one journal entry: two or more journal lines under one document reference whose debits equal
 their credits to the penny. The reason is required and is written to each line's `detailComment`.
-`entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`.
+`entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`. An accrual
+or prepayment that is to reverse names the day in `reverseOn`, after the entry's date, and every
+line carries it as `diya-gl:reverseOn`.
+
+In a company's book an in-year journal line posts its own debit or credit to its own account, in
+the month of its date, and reaches the trial balance, the profit and loss account and the balance
+sheet. Prepayments and accrued income (1350) and accruals and deferred income (2350) take
+accruals and prepayments. `addJournalEntry` refuses a line on an account a register gives its
+figure: the fixed asset accounts, 5900 and 4006 (the asset schedule), stock 1100 (the stock
+count), the bank accounts, corporation tax 2300 (the computation) and share capital 3000 (the
+share register). Such an entry already in a book is listed apart in the trial balance, and the
+warning `book-journal-account-takes-journals` names it.
+
+A package written from the book carries the same lines on the Journals sheet of
+`Financialaccounts.xlsx`, and the workbook's trial balance takes each in its month.
 
 ### `reverseEntry(book, lines, { entryNumber, reason })`
 
@@ -303,12 +318,16 @@ Runs any line edit and stamps each line it adds or changes with `enteredDate` (t
 `enteredBy` (the author). The books page passes the signed-in account, or "books page"; the MCP
 `edit_lines` tool takes an optional `author`.
 
-### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures? })`
+### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures?, revises? })`
 
 Records a filing in the book's register, `diya-gl:filings`, and returns the new book. `kind` is
-`vat`, `accounts` or `ct600`; a VAT filing's `figures` are `box1` to `box9`. It refuses a second
-filing of the same kind whose period overlaps one already recorded. The MCP `edit_lines` tool takes
-it as a book edit.
+`vat`, `accounts` or `ct600`; a VAT filing's `figures` are `box1` to `box9`, and an accounts
+filing's are the lines of the regime filed, which `accountsFilingFigures(accountsFacts(results),
+"frs105" | "frs102")` gives. It refuses a second filing of the same kind whose period overlaps one
+already recorded, except revised accounts or an amended Company Tax Return for the same period
+whose `revises` (`{ filedDate, reference? }`) names the current filing it revises. `filingsOf`
+answers each period's current filing, and `filingHistoryOf` every filing recorded. The MCP
+`edit_lines` tool takes it as a book edit.
 
 A filing locks the lines it was made from. A VAT filing locks the sales and purchases lines its
 return reads; an accounts filing locks every line dated in its period. Every edit refuses to change
@@ -322,9 +341,9 @@ control account (2200) at the end of the latest filed period to the opening bala
 each filed return, less the payments to HMRC coded RV, within a penny per return. The second runs
 only when the filed returns cover every quarter from the book's first day.
 
-### Validation of a `diya-gl/3` book
+### Validation of a `diya-gl/3` or `diya-gl/4` book
 
-`validateBook` and `validateLines` hold a book marked `diya-gl/3` to two more rules: a Company
+`validateBook` and `validateLines` hold a book marked `diya-gl/3` or `diya-gl/4` to two more rules: a Company
 book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
 the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
@@ -353,3 +372,42 @@ the report, the VAT return and the trial balance read the book without it, and t
 Records the balance a bank statement shows for a bank account at the end of a day, in the book's
 `diya-gl:statementBalances`. In a Company book the warning `book-bank-statement-differs` names each
 statement balance that differs from the books by a penny or more. The MCP `edit_lines` tool offers it.
+
+## Payroll: the pay-run fields, the registers and the payroll accounts
+
+A payroll line may carry the pay-run fields of a Full Payment Submission, each optional and
+refused on any other line: the tax period (`diya-gl:taxMonth` or `diya-gl:taxWeek`,
+`diya-gl:earningsPeriods`), the tax code operated and its basis (`diya-gl:taxCode`,
+`diya-gl:taxCodeBasis`), the NI category letter (`diya-gl:niCategory`), the student and
+postgraduate loans, both pension contributions, salary sacrifice, the seven statutory pay
+fields, payrolled benefits and their Class 1A NI, other deductions, and `diya-gl:yearToDate`, the
+year-to-date figures as filed. Net pay is gross pay less income tax, employee NI, both loans, the
+employee's pension contribution and other deductions. The employees register adds the fields a
+submission needs: the employee's identity (`nationalInsuranceNumber` in HMRC's format,
+`dateOfBirth`, `address` and `gender`), leaving date, student loan plan, postgraduate loan,
+pension, director's NI method and appointment, hours band, irregular payment, starter declaration
+and the tax year to date. The book adds `employerPaymentSummaries`, one item per Employer Payment
+Summary sent. The warning `book-employee-identity-for-rti` names each employee paid through RTI
+(a payroll line names them with its `diya-gl:taxMonth` or `diya-gl:taxWeek`) whose identity is
+incomplete. A book that holds the identity fields carries that personal data in every copy.
+
+Six more warnings read the pay runs: `book-payroll-line-balances` (gross pay is net pay plus every
+deduction), `book-payroll-statutory-within-gross`, `book-payroll-tax-period` (the tax month or week
+the payment date falls in, of the kind the pay frequency uses), `book-payroll-year-to-date-agrees`
+(the filed year to date against the tax year's lines), `book-payroll-register-complete` (the loan
+plan, pension, director's NI method and leaving date a line needs) and `book-payroll-eps-matches`
+(each summary's reclaim, Employment Allowance and CIS suffered against the book).
+
+In a company's book a payroll line debits wages, the employer's NI and Class 1A, and the employer's
+pension (`employers-pension`), and credits PAYE (2400) with income tax, both NI figures, Class 1A
+and both loans, pension contributions due (2170) with both pension contributions, deductions from
+wages due (2160) with other deductions, and net wages (2150) with net pay. Each Employer Payment
+Summary posts its increase over the one before it: statutory pay recovered against PAYE and
+`statutory-pay-recovered`, CIS deductions suffered against PAYE and CIS (2410), and, once a
+summary claims the Employment Allowance, each tax month's employer NI against PAYE until the
+year's allowance is spent. The loans fill the student loan column of the Payslips workbook.
+
+### `changePayrollLine(book, lines, { entryNumber, grossPay?, incomeTax?, employeeNI?, employerNI?, employeeID?, ... })`
+
+Changes one payroll line. It also takes every pay-run field, named without the `diya-gl:` prefix;
+a field named as `null` comes off the line. Net pay is recomputed from what the line ends up with.

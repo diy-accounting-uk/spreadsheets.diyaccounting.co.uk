@@ -69,6 +69,7 @@ export default defineConfig({
         "**/diya-gl-taxi-views.browser.test.js",
         "**/diya-gl-ltd-edits.browser.test.js",
         "**/diya-gl-ltd-warnings.browser.test.js",
+        "**/diya-gl-payroll-form.browser.test.js",
       ],
       workers: 1,
       outputDir: "./target/browser-test-results/",

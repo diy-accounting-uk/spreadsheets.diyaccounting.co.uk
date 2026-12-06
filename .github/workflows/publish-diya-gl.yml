@@ -27,7 +27,31 @@ env:
 
 jobs:
 
+  brew-formula:
+    # Installs and tests the Homebrew tap's formula against this commit's own
+    # diya-gl package, so a package the formula cannot install never reaches npm.
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install and test the tap's formula from the packed tarball
+        run: scripts/brew-formula-test.sh --scratch target/brew-formula
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   publish:
+    needs: brew-formula
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -122,6 +146,28 @@ jobs:
       - name: Publish to npm
         if: ${{ steps.version.outputs.publish == 'true' }}
         run: cd diya-gl && npm publish --provenance --access public
+
+      - name: Print the MacPorts version bump when the port exists upstream
+        if: ${{ steps.version.outputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ! gh api repos/macports/macports-ports/contents/devel/diya-gl/Portfile --silent 2>/dev/null; then
+            echo "No devel/diya-gl port in macports/macports-ports; nothing to bump."
+            exit 0
+          fi
+          URL="https://registry.npmjs.org/@diy-accounting-uk/diya-gl/-/diya-gl-${VERSION}.tgz"
+          if ! curl -sS -f --retry 5 --retry-delay 10 --retry-all-errors -o /tmp/diya-gl.tgz "${URL}"; then
+            echo "The registry tarball ${URL} is not downloadable yet; no bump printed."
+            exit 0
+          fi
+          echo "A pull request to macports/macports-ports devel/diya-gl/Portfile carries:"
+          echo "version             ${VERSION}"
+          echo "revision            0"
+          echo "checksums           rmd160  $(openssl dgst -rmd160 /tmp/diya-gl.tgz | awk '{print $NF}') \\"
+          echo "                    sha256  $(shasum -a 256 /tmp/diya-gl.tgz | awk '{print $1}') \\"
+          echo "                    size    $(stat -c %s /tmp/diya-gl.tgz)"
 
       - name: Notify the homebrew tap of the new release
         if: ${{ steps.version.outputs.publish == 'true' }}

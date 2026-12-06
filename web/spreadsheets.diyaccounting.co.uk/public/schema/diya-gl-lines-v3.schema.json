@@ -82,6 +82,30 @@
       "default": "GBP",
       "description": "gl-muc:amountCurrency — ISO 4217 currency code"
     },
+    "amountOriginalAmount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "gl-muc:amountOriginalAmount — The line's amount in the currency of the transaction, before it is translated into pounds. amount is this times amountOriginalExchangeRate, to the penny."
+    },
+    "amountOriginalCurrency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "gl-muc:amountOriginalCurrency — ISO 4217 code of the transaction's currency"
+    },
+    "amountOriginalExchangeRate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "gl-muc:amountOriginalExchangeRate — Pounds per one unit of amountOriginalCurrency, as used to translate the line"
+    },
+    "amountOriginalExchangeRateDate": {
+      "type": "string",
+      "format": "date",
+      "description": "gl-muc:amountOriginalExchangeRateDate — The day the rate is taken at (ISO 8601)"
+    },
+    "amountOriginalExchangeRateSource": {
+      "type": "string",
+      "description": "gl-muc:amountOriginalExchangeRateSource — Where the rate comes from, e.g. HMRC's monthly exchange rates"
+    },
     "documentType": {
       "type": "string",
       "enum": ["invoice", "credit-note", "receipt", "bank-statement", "journal", "payslip", "mileage-log", "other"],
@@ -197,7 +221,7 @@
     "diya-gl:cisDeduction": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — CIS deduction amount withheld from sub-contractor payment. Purchases lines with CIS sub-contractors only."
+      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
     },
     "diya-gl:hpAgreement": {
       "type": "string",

@@ -14,6 +14,8 @@ import { checkPayroll } from "./payroll.js";
 import { checkAdminFiling } from "./admin-filing.js";
 import { checkStatementTies } from "./statement-ties.js";
 
+export const JOURNALS_IN_PERIOD_CHECK = "Journals: every in-year journal line is dated inside the accounting period";
+
 // A caller that holds the diya-gl book and its lines passes them, so the
 // statement ties can build the trial balance from the lines.
 export function checkCompliance(results, expected, taxData, calculateExpectedTax, packageYearEnd, { book, lines } = {}) {
@@ -44,6 +46,16 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
 
   const pl = results["MnthP&L"];
   if (expected.total_sales !== undefined) check("Total Sales", pl.B9, expected.total_sales);
+
+  // An in-year journal dated outside the accounting period lands on the
+  // month tab of its own calendar month, in the workbook and the calculator
+  // alike, so it is counted in a year it does not belong to.
+  if (expected.journals && expected.period_covered_start && expected.period_covered_end) {
+    const day = (value) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
+    const [start, end] = [day(expected.period_covered_start), day(expected.period_covered_end)];
+    const outside = expected.journals.filter((row) => row.date < start || row.date > end);
+    check(JOURNALS_IN_PERIOD_CHECK, outside.length, 0, 0);
+  }
   if (expected.gross_profit !== undefined) check("Gross Profit", pl.B16, expected.gross_profit);
   if (expected.net_profit !== undefined) check("Net Profit", pl.B45, expected.net_profit);
 
@@ -175,6 +187,10 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     return total;
   };
 
+  // What the year's in-year journals post to one account, debit less credit.
+  const journalDebit = (account) =>
+    (expected.journals || []).filter((row) => row.account === account).reduce((total, row) => total + row.debit - row.credit, 0);
+
   const stock = results.Stock;
   const pubBS = results.PubBalSht;
   const openingStock = expected.stock?.opening ?? expected.opening_stock;
@@ -208,9 +224,11 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       );
     }
   }
+  // The listing names what customers owe on the sales ledger; an in-year
+  // journal on trade debtors (1300) moves the balance sheet line beside it.
   if (expected.closing_debtors && pubBS) {
     const total = expected.closing_debtors.reduce((s, d) => s + d.amount, 0);
-    check("Published balance sheet: trade debtors = closing debtors", pubBS.E11 || 0, total);
+    check("Published balance sheet: trade debtors = closing debtors", pubBS.E11 || 0, total + journalDebit("1300"));
   }
 
   // The same figure again, from the ledger rather than the listing: the
@@ -233,11 +251,11 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     check(
       "Published balance sheet: trade debtors = opening debtors plus invoices less customer receipts and the CIS suffered",
       num(pubBS.E11),
-      broughtForward + invoiced - cisSuffered + netBankPayments("DR"),
+      broughtForward + invoiced - cisSuffered + netBankPayments("DR") + journalDebit("1300"),
     );
   }
 
-  const ctx = { check, checkText, checks, expected, netBankPayments, num, packageYearEnd, pl, rate, results, taxData, text };
+  const ctx = { check, checkText, checks, expected, journalDebit, netBankPayments, num, packageYearEnd, pl, rate, results, taxData, text };
   checkVat(ctx);
   Object.assign(ctx, checkFixedAssets(ctx));
   Object.assign(ctx, checkCompanyRegisters(ctx));

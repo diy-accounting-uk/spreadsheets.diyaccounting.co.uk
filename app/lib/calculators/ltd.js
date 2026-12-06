@@ -54,10 +54,13 @@ import {
   payslipsPeriodStartCell,
   payslipsWagesPaidCell,
   payrollYearStart,
+  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
 import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { registerNominalValue } from "../share-nominal.js";
+import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
+import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -98,6 +101,79 @@ export const PURCHASE_ANALYSIS_COLUMNS = {
 };
 const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
+
+// The trial balance row each analysis column fills, which is the row an
+// in-year journal on that column's account posts to. The fixed asset columns
+// (Sales U, Purchases AI) are the asset schedule's, which takes no journal.
+const SALES_COLUMN_ROWS = { O: 53, P: 54, Q: 55, R: 56, S: 57, T: 81 };
+const PURCHASE_COLUMN_ROWS = {
+  O: 60,
+  P: 61,
+  Q: 62,
+  R: 66,
+  S: 65,
+  T: 68,
+  U: 69,
+  V: 70,
+  W: 71,
+  X: 72,
+  Y: 73,
+  Z: 74,
+  AA: 75,
+  AB: 76,
+  AC: 77,
+  AD: 78,
+  AE: 79,
+  AF: 80,
+  AG: 84,
+  AH: 85,
+  AJ: 90,
+};
+
+// The trial balance row of each account an in-year journal can post to that
+// no sales or purchases column takes: the row that already takes the account,
+// rows 21 and 27 for prepayments and accrued income (1350) and accruals and
+// deferred income (2350), and row 63 for exchange gains and losses (4900),
+// which no workbook feeds. Pension contributions due (2170) shares row 30 with
+// deductions from wages due (2160).
+const BALANCE_SHEET_JOURNAL_ROWS = {
+  1300: 20,
+  1350: 21,
+  2350: 27,
+  2100: 28,
+  2700: 38,
+  2150: 29,
+  2160: 30,
+  2170: 30,
+  3200: 31,
+  2410: 32,
+  2200: 33,
+  2400: 34,
+  1400: 37,
+  2500: 39,
+  2600: 40,
+  3100: 43,
+  3300: 44,
+  4900: 63,
+};
+
+// The last balance sheet row of the trial balance; the profit and loss rows
+// follow it.
+const LAST_BALANCE_SHEET_ROW = 44;
+
+/**
+ * The trial balance row an in-year journal on a Company account posts to, or
+ * undefined for an account no journal row takes.
+ * @param {string} account
+ * @returns {number|undefined}
+ */
+export function journalTrialBalanceRow(account) {
+  const id = String(account);
+  if (BALANCE_SHEET_JOURNAL_ROWS[id] !== undefined) return BALANCE_SHEET_JOURNAL_ROWS[id];
+  if (LTD_SALES_CODE_MAP[id] !== undefined) return SALES_COLUMN_ROWS[SALES_ANALYSIS_COLUMNS[LTD_SALES_CODE_MAP[id]]];
+  if (LTD_PURCHASE_CODE_MAP[id] !== undefined) return PURCHASE_COLUMN_ROWS[PURCHASE_ANALYSIS_COLUMNS[LTD_PURCHASE_CODE_MAP[id]]];
+  return undefined;
+}
 
 // The two ledgers each journal workbook keeps beside its twelve month tabs,
 // for the amounts owed at the year start and the year end.
@@ -265,28 +341,35 @@ const TRIAL_BALANCE_READS = [
   "D15",
   "D19",
   "D20",
+  "D21",
   "D22",
   "D23",
   "D24",
   "D25",
+  "D27",
   "D28",
   "D29",
   "D30",
   "D31",
   "D33",
   "D35",
+  "D36",
+  "D38",
   "D39",
   "D40",
   "D42",
   "D43",
+  "D45",
   "D91",
   "EH35",
   "EJ20",
+  "EJ21",
   "EJ22",
   "EJ23",
   "EJ24",
   "EJ25",
   "EJ26",
+  "EJ27",
   "EJ28",
   "EJ29",
   "EJ30",
@@ -295,9 +378,13 @@ const TRIAL_BALANCE_READS = [
   "EJ33",
   "EJ34",
   "EJ35",
+  "EJ36",
+  "EJ38",
   "EJ39",
   "EJ40",
+  "EJ45",
   "EJ48",
+  "EJ50",
   "EJ66",
   "EJ90",
   "EJ91",
@@ -307,9 +394,9 @@ const TRIAL_BALANCE_READS = [
 // Every trial balance row EJ91 adds up: the balance sheet down to the profit
 // distribution, then the income and expense rows.
 const AUDIT_ROWS = [
-  6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 37, 39, 40, 42, 43, 44, 47, 48,
-  49, 53, 54, 55, 56, 57, 58, 60, 61, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
-  88, 89, 90,
+  6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42,
+  43, 44, 45, 47, 48, 49, 50, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80,
+  81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
 ];
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -423,6 +510,56 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
     }
   }
   return totals;
+}
+
+// ── In-year journals ───────────────────────────────────────────────────────
+
+// Each in-year journal line's debit less credit, by the trial balance row its
+// account takes and the month tab its posting date lands on. An entry sink,
+// where given, is filled in the same shape with the lines behind each figure.
+function journalMonthsByRow(lines, tabs, entries) {
+  const months = {};
+  for (const line of lines || []) {
+    if (!postsAsInYearJournal(line, lines) || isPriorPeriodAdjustment(line)) continue;
+    const row = journalTrialBalanceRow(line.accountMainID);
+    if (row === undefined) {
+      throw new Error(`Line ${line.entryNumber} is a journal on account ${line.accountMainID}, which no trial balance row takes`);
+    }
+    const side = line.debitCreditCode;
+    if (side !== "D" && side !== "C") throw new Error(`Line ${line.entryNumber} is a journal line with neither D nor C`);
+    const index = tabs.indexOf(SHORT_MONTHS[parseDate(line.postingDate).getUTCMonth()]);
+    months[row] ??= zeroMonths();
+    months[row][index] += side === "D" ? line.amount : -line.amount;
+    if (entries) {
+      entries[row] ??= tabs.map(() => new Set());
+      if (line.entryNumber !== undefined) entries[row][index].add(line.entryNumber);
+    }
+  }
+  return months;
+}
+
+// Each prior period adjustment line's debit less credit, by the balance
+// sheet row its account takes. A prior period adjustment restates the
+// opening balances, which are the comparatives the accounts show (FRS 102
+// 10.21, FRS 105 8.16), so it lands in the opening column and reaches the
+// closing balances from there, with no movement in the year. An entry sink,
+// where given, is filled with the lines behind each figure.
+function priorPeriodAdjustmentsByRow(lines, entries) {
+  const rows = {};
+  for (const line of lines || []) {
+    if (!isPriorPeriodAdjustment(line) || !postsAsInYearJournal(line, lines)) continue;
+    const row = journalTrialBalanceRow(line.accountMainID);
+    if (row === undefined || row > LAST_BALANCE_SHEET_ROW) {
+      throw new Error(
+        `Line ${line.entryNumber} is a prior period adjustment on account ${line.accountMainID}, which no opening balance sheet row takes`,
+      );
+    }
+    const side = line.debitCreditCode;
+    if (side !== "D" && side !== "C") throw new Error(`Line ${line.entryNumber} is a journal line with neither D nor C`);
+    rows[row] = (rows[row] || 0) + (side === "D" ? line.amount : -line.amount);
+    if (entries && line.entryNumber !== undefined) (entries[row] ??= new Set()).add(line.entryNumber);
+  }
+  return rows;
 }
 
 // ── Bank workbooks ─────────────────────────────────────────────────────────
@@ -681,8 +818,24 @@ function payrollByTab(entriesByTab, keep = () => true) {
         incomeTax: sums.incomeTax + (entry.incomeTax || 0),
         employeeNI: sums.employeeNI + (entry.employeeNI || 0),
         employerNI: sums.employerNI + (entry.employerNI || 0),
+        studentLoan: sums.studentLoan + (entry.studentLoan || 0),
+        otherDeductions: sums.otherDeductions + (entry.otherDeductions || 0),
+        pensionEmployer: sums.pensionEmployer + (entry.pensionEmployer || 0),
+        class1ANI: sums.class1ANI + (entry.class1ANI || 0),
+        recoverableStatutoryPay:
+          sums.recoverableStatutoryPay + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
       }),
-      { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+      {
+        grossPay: 0,
+        incomeTax: 0,
+        employeeNI: 0,
+        employerNI: 0,
+        studentLoan: 0,
+        otherDeductions: 0,
+        pensionEmployer: 0,
+        class1ANI: 0,
+        recoverableStatutoryPay: 0,
+      },
     );
   }
   return buckets;
@@ -835,7 +988,18 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const payroll = payrollByTab(payrollEntries);
   const employeePayroll = payrollByTab(payrollEntries, (index) => !isDirectorsLine(index));
   const directorPayroll = payrollByTab(payrollEntries, isDirectorsLine);
-  results.WagesInterface = buildWagesInterface(employeePayroll, directorPayroll, tabs);
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at
+  // 109% under Small Employers' Relief and 92% without; the Employer Payment
+  // Summaries set the Employment Allowance used and the CIS deductions
+  // suffered off against PAYE.
+  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  for (const tab of tabs) {
+    const setOffs = (scenario.payroll_set_offs || {})[tab.toLowerCase()] || {};
+    payroll[tab].recovered = payroll[tab].recoverableStatutoryPay * recoveryRate;
+    payroll[tab].employmentAllowance = setOffs.employmentAllowance || 0;
+    payroll[tab].cisSetOff = setOffs.cisSetOff || 0;
+  }
+  results.WagesInterface = buildWagesInterface(payroll, employeePayroll, directorPayroll, tabs);
   const yearStart = payrollYearStart(payrollYearOf(taxData, period));
   results["Payslips.xlsx!Payment"] = buildPayslipsPayment(payroll, yearStart);
   results["Payslips.xlsx!Admin"] = buildPayslipsCalendar(taxData, period, tabs);
@@ -856,18 +1020,18 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employerNI] = payroll[tab].employerNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.employeeNI] = payroll[tab].employeeNI;
     results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.incomeTax] = payroll[tab].incomeTax;
-    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = 0;
+    results[key][PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan] = payroll[tab].studentLoan;
     // Row 1 also totals the month's gross pay, its statutory pay and its
     // other deductions, and row 2 is the directors' block below it.
     link(key, {
-      G1: 0,
+      G1: payroll[tab].recovered,
       M1: payroll[tab].grossPay,
-      Q1: 0,
+      Q1: payroll[tab].otherDeductions,
       M2: directorPayroll[tab].grossPay,
       N2: directorPayroll[tab].incomeTax,
       O2: directorPayroll[tab].employeeNI,
-      P2: 0,
-      Q2: 0,
+      P2: directorPayroll[tab].studentLoan,
+      Q2: directorPayroll[tab].otherDeductions,
       T2: directorPayroll[tab].employerNI,
     });
   }
@@ -889,13 +1053,22 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const boardMeeting = companySecretary["Companysecretary.xlsx!Boardmeeting"] || {};
   const dividendDeclared = boardMeeting.E4 || 0;
   const shareIssue = boardMeeting.E6 || 0;
+  const register = companySecretary["Companysecretary.xlsx!RegisterofMembers"] || {};
+  const shareCapitalNotPaid = register.H1 || 0;
 
   const stock = buildStock(scenario, openingBalance, rate, salesMonthly("O"), purchasesMonthly("O"));
   results.Stock = stock.sheet;
   results.OpenAccounts = buildOpenAccounts(book, scenario, openingBalance);
   link("OpenAccounts", openingFixedAssetCells(openingBalance));
 
+  const journalEntries = attribution ? {} : null;
+  const journals = journalMonthsByRow(lines, tabs, journalEntries);
+  const priorPeriodAdjustmentEntries = attribution ? {} : null;
+  const priorPeriodAdjustments = priorPeriodAdjustmentsByRow(lines, priorPeriodAdjustmentEntries);
+
   const trialBalance = buildTrialBalance({
+    journals,
+    priorPeriodAdjustments,
     openingBalance,
     salesMonthly,
     purchasesMonthly,
@@ -909,12 +1082,20 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     hp,
     dividendDeclared,
     shareIssue,
+    shareCapitalNotPaid,
     smallProfitsRatePercent: admin.P7,
   });
 
   const monthlyPl = buildMonthlyProfitAndLoss(trialBalance, tabs);
   const publishedPl = buildPublishedProfitAndLoss(trialBalance, monthlyPl, admin);
-  const corporationTax = buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts: results.OpenAccounts });
+  const corporationTax = buildCorporationTax({
+    admin,
+    trialBalance,
+    blocks,
+    publishedPl,
+    openAccounts: results.OpenAccounts,
+    accountsFramework: accountsFrameworkLabel(book),
+  });
 
   // The tax charge closes the books: the trial balance's corporation tax rows
   // read it, the published P&L reads those rows back, and the retained profit
@@ -922,7 +1103,13 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   // recalculation takes.
   trialBalance.EJ35 = trialBalance.corporationTaxCreditorBeforeCharge - corporationTax.K35 + trialBalance.EH35;
   trialBalance.EJ47 = corporationTax.K35;
-  publishedPl.F50 = trialBalance.EJ47;
+  // Deferred tax (FRS 102 section 29): the provision CorporationTax K43
+  // closes row 45, and the charge is the provision less the opening (row 50).
+  trialBalance.EH45 = -corporationTax.K43 - trialBalance.D45;
+  trialBalance.EJ45 = trialBalance.D45 + trialBalance.EH45;
+  trialBalance.EH50 = corporationTax.K43 + trialBalance.D45;
+  trialBalance.EJ50 = trialBalance.EH50;
+  publishedPl.F50 = trialBalance.EJ47 + trialBalance.EJ50;
   publishedPl.F51 = publishedPl.F49 - publishedPl.F50;
   publishedPl.F52 = trialBalance.EJ48;
   publishedPl.F54 = publishedPl.F51 - publishedPl.F52;
@@ -960,6 +1147,8 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
       scheduleRows,
       scheduleRowEntries,
       openingBalance,
+      journalEntries,
+      priorPeriodAdjustmentEntries,
     });
   }
 
@@ -1165,7 +1354,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
   }
   sheet.E57 = blocks.allExisting.E;
   sheet.E110 = blocks.allNew.E;
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "V", "W", "X", "Y", "Z"]) {
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z"]) {
     sheet[`${column}1`] = blocks.whole[column];
   }
   // Net book value brought forward is stated for an asset already owned and
@@ -1205,26 +1394,44 @@ function buildHirePurchase(scenario) {
 // from row 17. The sheet works the employees' side out as the month's whole
 // payroll less the month tab's own directors sub-total, so what reaches the
 // P&L's two wages lines depends on which lines belong to a director.
-function buildWagesInterface(employeePayroll, directorPayroll, tabs) {
+// WagesInterface: C gross, D income tax, E employee NI, F other deductions,
+// G net pay, H employer NI and M the loans, from the month tabs; I the
+// statutory pay recovered (the employees' row carries the whole tab's); N
+// the employer's pension; and in the employees' row O the Class 1A NI, P
+// the Employment Allowance used and Q the CIS deductions set off.
+function buildWagesInterface(payroll, employeePayroll, directorPayroll, tabs) {
   const sheet = {};
-  const block = (firstRow, payroll) =>
+  const block = (firstRow, blockPayroll) =>
     tabs.forEach((tab, index) => {
       const row = firstRow + index;
-      sheet[`C${row}`] = payroll[tab].grossPay;
-      sheet[`D${row}`] = payroll[tab].incomeTax;
-      sheet[`E${row}`] = payroll[tab].employeeNI;
-      sheet[`H${row}`] = payroll[tab].employerNI;
+      const month = blockPayroll[tab];
+      sheet[`C${row}`] = month.grossPay;
+      sheet[`D${row}`] = month.incomeTax;
+      sheet[`E${row}`] = month.employeeNI;
+      sheet[`F${row}`] = month.otherDeductions;
+      sheet[`M${row}`] = month.studentLoan;
+      sheet[`G${row}`] = month.grossPay - month.incomeTax - month.employeeNI - month.otherDeductions - month.studentLoan;
+      sheet[`H${row}`] = month.employerNI;
+      sheet[`N${row}`] = month.pensionEmployer;
     });
   block(WAGES_INTERFACE_EMPLOYEE_FIRST_ROW, employeePayroll);
   block(WAGES_INTERFACE_DIRECTOR_FIRST_ROW, directorPayroll);
+  tabs.forEach((tab, index) => {
+    const row = WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index;
+    sheet[`I${row}`] = payroll[tab].recovered;
+    sheet[`O${row}`] = payroll[tab].class1ANI;
+    sheet[`P${row}`] = payroll[tab].employmentAllowance;
+    sheet[`Q${row}`] = payroll[tab].cisSetOff;
+  });
   return sheet;
 }
 
 // The PAYE remittance schedule, one row per tax month from row 4. B is the
 // month end and C the day the payment falls due, both counted off the payroll
 // year's first day. D is the National Insurance due, employer and employee, E
-// the income tax and I the whole amount payable; the statutory pay and student
-// loan columns the total also carries stay nil. A row takes the month tab
+// the income tax and I the whole amount payable: less the statutory pay
+// recovered (F and G, the tab's recovery and compensation) and plus the
+// student loan column (H, the tab's P1). A row takes the month tab
 // named for the calendar month its tax month ends in, so row 4 is April
 // whatever the package's year end.
 function buildPayslipsPayment(payroll, payrollYearOpens) {
@@ -1237,7 +1444,7 @@ function buildPayslipsPayment(payroll, payrollYearOpens) {
     const nationalInsurance = payroll[tab].employerNI + payroll[tab].employeeNI;
     sheet[`D${row}`] = nationalInsurance;
     sheet[`E${row}`] = payroll[tab].incomeTax;
-    sheet[`I${row}`] = nationalInsurance + payroll[tab].incomeTax;
+    sheet[`I${row}`] = nationalInsurance + payroll[tab].incomeTax - payroll[tab].recovered + payroll[tab].studentLoan;
   });
   return sheet;
 }
@@ -1383,6 +1590,8 @@ function buildCompanySecretary(scenario) {
   // register is empty.
   for (const row of REGISTER_MEMBER_ROWS.slice(0, 2)) if (register[`G${row}`] === undefined) register[`G${row}`] = 0;
   register.G1 = sum(REGISTER_MEMBER_ROWS.map((row) => register[`G${row}`] || 0));
+  // H1 sums the amounts still to be paid on the members' shares (H3:H19).
+  register.H1 = sum(members.slice(0, REGISTER_MEMBER_ROWS.length).map((member) => member.amount_unpaid || 0));
 
   // The minute and the charges register are read whether or not a scenario
   // fills them: a company that minuted no dividend still has a sheet, and the
@@ -1548,6 +1757,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.trade_creditors || 0) +
     (openingBalance.net_wages_due || 0) +
     (openingBalance.wage_deductions_due || 0) +
+    (openingBalance.pension_contributions_due || 0) +
     (openingBalance.dividends_due || 0) +
     (openingBalance.corporation_tax || 0) +
     taxAndSocial +
@@ -1601,6 +1811,8 @@ function buildOpenAccounts(book, scenario, openingBalance) {
 // statements read the year.
 function buildTrialBalance(input) {
   const {
+    journals,
+    priorPeriodAdjustments,
     openingBalance,
     salesMonthly,
     purchasesMonthly,
@@ -1614,6 +1826,7 @@ function buildTrialBalance(input) {
     hp,
     dividendDeclared,
     shareIssue,
+    shareCapitalNotPaid,
   } = input;
   const openingCost = openingBalance.fixed_asset_cost || {};
   const openingDepreciation = openingBalance.fixed_asset_depreciation || {};
@@ -1621,6 +1834,7 @@ function buildTrialBalance(input) {
   const payments = (code) => bankCodeMonths(banks, code, "payment", tabs);
   const negated = (values) => values.map((value) => -value);
   const added = (...series) => series[0].map((_, index) => sum(series.map((values) => values[index])));
+  const journal = (row) => sum(journals[row] || []);
 
   const tb = { monthly: {} };
 
@@ -1637,24 +1851,30 @@ function buildTrialBalance(input) {
   tb.D15 = -(openingDepreciation.motor_vehicles || 0);
   tb.D19 = openingBalance.stock || 0;
   tb.D20 = openingBalance.trade_debtors || 0;
+  tb.D21 = openingBalance.prepayments_accrued_income || 0;
   tb.D22 = openingBalance.current_account || 0;
   tb.D23 = openingBalance.savings_account || 0;
   tb.D24 = openingBalance.credit_card || 0;
   tb.D25 = openingBalance.cash || 0;
+  tb.D27 = -(openingBalance.accruals_deferred_income || 0);
   tb.D28 = -(openingBalance.trade_creditors || 0);
   tb.D29 = -(openingBalance.net_wages_due || 0);
-  tb.D30 = -(openingBalance.wage_deductions_due || 0);
+  tb.D30 = -((openingBalance.wage_deductions_due || 0) + (openingBalance.pension_contributions_due || 0));
   tb.D31 = -(openingBalance.dividends_due || 0);
   tb.D32 = -(openingBalance.cis_due || 0);
   tb.D33 = -(openingBalance.vat_due || 0);
   tb.D34 = -(openingBalance.paye_due || 0);
   tb.D35 = -(openingBalance.corporation_tax || 0);
+  tb.D36 = openingBalance.share_capital_not_paid || 0;
   tb.D37 = openingBalance.long_term_debtors || 0;
+  tb.D38 = -(openingBalance.provisions_for_liabilities || 0);
   tb.D39 = -(openingBalance.directors_loan || 0);
   tb.D40 = -(openingBalance.long_term_creditors || 0);
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
+  tb.D45 = -(openingBalance.deferred_tax || 0);
+  for (const [row, adjustment] of Object.entries(priorPeriodAdjustments)) tb[`D${row}`] = (tb[`D${row}`] || 0) + adjustment;
   tb.D91 = sum(
     Object.entries(tb)
       .filter(([key]) => /^D\d+$/.test(key))
@@ -1673,13 +1893,18 @@ function buildTrialBalance(input) {
   monthly[60] = added(purchasesMonthly("O"), negated(stock.movements));
   monthly[61] = purchasesMonthly("P");
   monthly[62] = purchasesMonthly("Q");
-  monthly[64] = tabs.map((tab) => employeePayroll[tab].grossPay);
+  // Exchange gains and losses reach the trial balance by journal alone.
+  monthly[63] = zeroMonths();
+  // The wages rows take the employer's pension, the employees' row less the
+  // statutory pay recovered; the employer NI row takes Class 1A less the
+  // Employment Allowance used.
+  monthly[64] = tabs.map((tab) => employeePayroll[tab].grossPay - payroll[tab].recovered + employeePayroll[tab].pensionEmployer);
   monthly[65] = purchasesMonthly("S");
   monthly[66] = added(
     purchasesMonthly("R"),
-    tabs.map((tab) => directorPayroll[tab].grossPay),
+    tabs.map((tab) => directorPayroll[tab].grossPay + directorPayroll[tab].pensionEmployer),
   );
-  monthly[67] = tabs.map((tab) => payroll[tab].employerNI);
+  monthly[67] = tabs.map((tab) => payroll[tab].employerNI + payroll[tab].class1ANI - payroll[tab].employmentAllowance);
   for (const [row, column] of Object.entries({
     68: "T",
     69: "U",
@@ -1710,6 +1935,8 @@ function buildTrialBalance(input) {
   monthly[89] = payments("X");
   monthly[TRIAL_BALANCE_ENTERTAINMENT_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS.e);
   monthly[19] = stock.movements;
+  // An in-year journal on an income or expense account lands in its month.
+  for (const [row, values] of Object.entries(journals)) if (monthly[row]) monthly[row] = added(monthly[row], values);
   for (const [row, values] of Object.entries(monthly)) tb[`EJ${row}`] = sum(values) + (tb[`D${row}`] || 0);
 
   // Interest received arrives net of the tax deducted at source, and the
@@ -1735,31 +1962,81 @@ function buildTrialBalance(input) {
   tb.EJ17 = -sum(salesMonthly("U")) - lossOnDisposal + (blocks.whole.W - blocks.whole.X);
 
   // Debtors, creditors and the bank.
-  tb.EJ20 = tb.D20 + sum(salesMonthly("F")) - sum(salesMonthly(SALES_CIS_COLUMN)) - sum(receipts("DR"));
+  // Every balance sheet row below adds the year's in-year journals on it.
+  tb.EJ20 = tb.D20 + sum(salesMonthly("F")) - sum(salesMonthly(SALES_CIS_COLUMN)) - sum(receipts("DR")) + journal(20);
+  tb.EJ21 = tb.D21 + journal(21);
   tb.EJ22 = tb.D22 + bankNet(banks["Currentaccount.xlsx"]);
   tb.EJ23 = tb.D23 + bankNet(banks["Savingaccount.xlsx"]);
   tb.EJ24 = tb.D24 + bankNet(banks["Creditcardaccount.xlsx"]);
-  tb.EJ25 = tb.D25 + bankNet(banks["Cashaccount.xlsx"]) + shareIssue;
+  // Called up share capital not paid closes on the register's unpaid total
+  // (EH36 = RegisterofMembers H1 - D36); the cash a share issue brings
+  // falls by the increase (EH25 = Boardmeeting E6 - EH36).
+  tb.EH36 = shareCapitalNotPaid - tb.D36;
+  tb.EJ36 = tb.D36 + tb.EH36;
+  tb.EJ25 = tb.D25 + bankNet(banks["Cashaccount.xlsx"]) + shareIssue - tb.EH36;
   tb.EJ26 = intraTransfers(banks);
-  tb.EJ28 = tb.D28 - sum(purchasesMonthly("F")) + sum(purchasesMonthly(PURCHASES_CIS_COLUMN)) + sum(payments("CR")) + hp.longTermCreditor;
-  tb.EJ29 = tb.D29;
-  tb.EJ30 = tb.D30;
-  tb.EJ31 = tb.D31 + sum(payments("DV")) - dividendDeclared;
+  tb.EJ27 = tb.D27 + journal(27);
+  tb.EJ28 =
+    tb.D28 -
+    sum(purchasesMonthly("F")) +
+    sum(purchasesMonthly(PURCHASES_CIS_COLUMN)) +
+    sum(payments("CR")) +
+    hp.longTermCreditor +
+    journal(28);
+  // Net wages: credited with each month's net pay (WagesInterface G) and
+  // paid by the bank lines coded W.
+  tb.EJ29 =
+    tb.D29 -
+    sum(
+      tabs.map(
+        (tab) =>
+          payroll[tab].grossPay -
+          payroll[tab].incomeTax -
+          payroll[tab].employeeNI -
+          payroll[tab].otherDeductions -
+          payroll[tab].studentLoan,
+      ),
+    ) +
+    sum(payments("W")) +
+    journal(29);
+  // Row 30 takes the other deductions (WagesInterface F) and the employer's
+  // pension (N) and is paid by the bank lines coded PN.
+  tb.EJ30 =
+    tb.D30 - sum(tabs.map((tab) => payroll[tab].otherDeductions + payroll[tab].pensionEmployer)) + sum(payments("PN")) + journal(30);
+  tb.EJ31 = tb.D31 + sum(payments("DV")) - dividendDeclared + journal(31);
   tb.EJ32 =
-    tb.D32 + sum(salesMonthly(SALES_CIS_COLUMN)) - sum(purchasesMonthly(PURCHASES_CIS_COLUMN)) - sum(receipts("RC")) + sum(payments("RC"));
-  tb.EJ33 = tb.D33 - sum(salesMonthly("G")) + sum(purchasesMonthly("G")) - sum(receipts("RV")) + sum(payments("RV"));
-  tb.L34 = -sum(tabs.slice(0, 1).map((tab) => payroll[tab].incomeTax + payroll[tab].employeeNI + payroll[tab].employerNI));
-  tb.EJ34 =
-    tb.D34 + sum(payments("RP")) - sum(tabs.map((tab) => payroll[tab].incomeTax + payroll[tab].employeeNI + payroll[tab].employerNI));
-  tb.EJ37 = tb.D37 - sum(receipts("LDR")) + sum(payments("LDR"));
-  tb.EJ39 = tb.D39 - sum(receipts("DL")) + sum(payments("DL"));
-  tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) - hp.longTermCreditor;
+    tb.D32 +
+    sum(salesMonthly(SALES_CIS_COLUMN)) -
+    sum(purchasesMonthly(PURCHASES_CIS_COLUMN)) -
+    sum(receipts("RC")) +
+    sum(payments("RC")) -
+    sum(tabs.map((tab) => payroll[tab].cisSetOff)) +
+    journal(32);
+  tb.EJ33 = tb.D33 - sum(salesMonthly("G")) + sum(purchasesMonthly("G")) - sum(receipts("RV")) + sum(payments("RV")) + journal(33);
+  // What a month owes HMRC under PAYE: income tax, both NIs, the loans and
+  // Class 1A, less the statutory pay recovered, the Employment Allowance and
+  // the CIS deductions set off.
+  const payeDue = (tab) =>
+    payroll[tab].incomeTax +
+    payroll[tab].employeeNI +
+    payroll[tab].employerNI +
+    payroll[tab].studentLoan +
+    payroll[tab].class1ANI -
+    payroll[tab].recovered -
+    payroll[tab].employmentAllowance -
+    payroll[tab].cisSetOff;
+  tb.L34 = -payeDue(tabs[0]);
+  tb.EJ34 = tb.D34 + sum(payments("RP")) - sum(tabs.map(payeDue)) + journal(34);
+  tb.EJ37 = tb.D37 - sum(receipts("LDR")) + sum(payments("LDR")) + journal(37);
+  tb.EJ38 = tb.D38 + journal(38);
+  tb.EJ39 = tb.D39 - sum(receipts("DL")) + sum(payments("DL")) + journal(39);
+  tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) - hp.longTermCreditor + journal(40);
   tb.EJ42 = tb.D42 - shareIssue;
-  tb.EJ44 = tb.D44;
+  tb.EJ44 = tb.D44 + journal(44);
   tb.EJ48 = dividendDeclared;
 
   tb.corporationTaxCreditorBeforeCharge = tb.D35 + sum(payments("RT"));
-  tb.retainedEarningsBroughtForward = tb.D43;
+  tb.retainedEarningsBroughtForward = tb.D43 + journal(43);
   return tb;
 }
 
@@ -1828,7 +2105,7 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
   }
   setRow(SALES_BAD_DEBT_ROW, tb.monthly[81]);
   pl.B35 = tb.EJ82;
-  pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89;
+  pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89 + tb.EJ63;
   setRow(37, tb.monthly[84]);
   setRow(38, tb.monthly[85]);
   setRow(39, tb.monthly[86]);
@@ -1896,12 +2173,27 @@ function buildPublishedBalanceSheet(tb, admin) {
   // statements quote.
   const revenueReserve = -tb.EJ43;
   const capitalReserve = -tb.EJ44;
+  // Prepayments and accrued income (E14) stand after the current assets and
+  // accruals and deferred income (F32) after the creditors due after more
+  // than one year, as the micro-entity formats place them (Format 1 items D
+  // and J): net current assets take the prepayments in and net assets take
+  // the accruals out.
+  sheet.E14 = tb.EJ21;
+  sheet.F32 = -tb.EJ27 + 0;
   sheet.E13 = sheet.E10 + sheet.E11 + sheet.E12;
   sheet.E20 = sheet.E16 + sheet.E17 + sheet.E18 + sheet.E19;
-  sheet.F22 = sheet.E13 - sheet.E20;
-  sheet.F26 = sheet.F6 + sheet.F22;
+  sheet.F22 = sheet.E13 + sheet.E14 - sheet.E20;
+  // Long-term debtors stand after net current assets (F24 = EJ37) and the
+  // total takes them in (F26 = SUM(F6:F25)).
+  sheet.F24 = tb.EJ37;
+  // Called up share capital not paid stands first (F5 = EJ36, Format 1 item
+  // A) and provisions for liabilities after the total (F27 = -EJ38); the
+  // total takes F5 in (F26 = SUM(F5:F25)) and net assets take F27 out.
+  sheet.F5 = tb.EJ36;
+  sheet.F27 = -(tb.EJ38 + (tb.EJ45 || 0)) + 0;
+  sheet.F26 = sheet.F5 + sheet.F6 + sheet.F22 + sheet.F24;
   sheet.F31 = sheet.E29 + sheet.E30;
-  sheet.F33 = sheet.F26 - sheet.F31;
+  sheet.F33 = sheet.F26 - sheet.F27 - sheet.F31 - sheet.F32;
   sheet.F39 = sheet.F36 + revenueReserve + capitalReserve;
   return sheet;
 }
@@ -1935,6 +2227,10 @@ function buildPublishedNotes(blocks, tb, corporationTax, admin, depreciationRate
   sheet.B31 = depreciationRates.motor;
   sheet.D35 = tb.EJ66;
   sheet.D41 = corporationTax.K35;
+  // Note 6: provisions for liabilities, deferred tax among them.
+  sheet.D56 = -tb.EJ38 + 0;
+  sheet.D57 = -(tb.EJ45 || 0) + 0;
+  sheet.D58 = sheet.D56 + sheet.D57;
   return sheet;
 }
 
@@ -1959,7 +2255,7 @@ function buildDirectorsReport(publishedPl, publishedBalanceSheet, companySecreta
 
 // ── Corporation tax working sheet and CT600 ────────────────────────────────
 
-function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts }) {
+function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts, accountsFramework }) {
   const goodwill = trialBalance.EJ85 > 0 ? trialBalance.EJ85 : 0;
   const depreciation = trialBalance.EJ87 > 0 ? trialBalance.EJ87 : 0;
   const entertainment = trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] > 0 ? trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] : 0;
@@ -2017,7 +2313,24 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   sheet.K37 = trialBalance.EH35;
   sheet.K39 = sheet.K35 - sheet.K37;
   sheet.marginalRelief = charge.marginalRelief;
+  // Deferred tax: the timing difference is the asset schedule's net book
+  // value carried forward less its pool carried forward (Schedule K1 - S1),
+  // at the year's average rate (K35 / K28), or the small profits rate when
+  // there is no taxable profit to average over (FRS 102 29.12, 29.13). The
+  // provision is recognised under FRS 102 Section 1A only, and never as an
+  // asset (29.7).
+  sheet.K41 = blocks.whole.K - blocks.whole.S;
+  sheet.K42 = sheet.K28 > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
+  sheet.K43 = accountsFramework === FRS_102_SECTION_1A_LABEL ? Math.max(0, Math.round(sheet.K41 * sheet.K42 * 100) / 100) : 0;
   return sheet;
+}
+
+// The framework Admin!F23 names (the writer enters it), which the deferred
+// tax provision reads.
+const FRS_102_SECTION_1A_LABEL = "FRS 102 Section 1A";
+const FRS_105_LABEL = "FRS 105";
+export function accountsFrameworkLabel(book) {
+  return book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a" ? FRS_102_SECTION_1A_LABEL : FRS_105_LABEL;
 }
 
 function corporationTaxReads(sheet) {
@@ -2211,7 +2524,15 @@ function scheduleBlockEntries(rows, rowEntries) {
 // purchase agreement, an asset already owned) has none.
 function attributeLtdResults(attribution, context) {
   const { results, scenario, tabs, trialBalance, salesEntries, purchaseEntries, bankEntries } = context;
-  const { payrollEntries, isDirectorsLine, scheduleRows, scheduleRowEntries, openingBalance } = context;
+  const {
+    payrollEntries,
+    isDirectorsLine,
+    scheduleRows,
+    scheduleRowEntries,
+    openingBalance,
+    journalEntries,
+    priorPeriodAdjustmentEntries,
+  } = context;
   const a = attributionWriter(attribution);
   const none = () => new Set();
   const all = (months) => unionOf(...months);
@@ -2234,6 +2555,9 @@ function attributeLtdResults(attribution, context) {
   const payroll = payrollTab();
   const employeePayroll = payrollTab((index) => !isDirectorsLine(index));
   const directorPayroll = payrollTab(isDirectorsLine);
+  const studentLoanEntries = Object.fromEntries(
+    tabs.map((tab) => [tab, entriesOf((payrollEntries[tab] || []).filter((entry) => entry.studentLoan))]),
+  );
 
   const blocks = scheduleBlockEntries(scheduleRows, scheduleRowEntries);
 
@@ -2295,8 +2619,10 @@ function attributeLtdResults(attribution, context) {
       [WAGES_INTERFACE_EMPLOYEE_FIRST_ROW, employeePayroll],
       [WAGES_INTERFACE_DIRECTOR_FIRST_ROW, directorPayroll],
     ]) {
-      for (const column of ["C", "D", "E", "H"]) a.set("WagesInterface", `${column}${firstRow + index}`, sets[tab]);
+      for (const column of ["C", "D", "E", "F", "G", "H", "M", "N"]) a.set("WagesInterface", `${column}${firstRow + index}`, sets[tab]);
     }
+    for (const column of ["I", "O", "P", "Q"])
+      a.set("WagesInterface", `${column}${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, payroll[tab]);
   });
   PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
     const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
@@ -2315,6 +2641,7 @@ function attributeLtdResults(attribution, context) {
       if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [entries[0]]);
     }
     for (const field of ["employerNI", "employeeNI", "incomeTax"]) a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS[field], payroll[tab]);
+    a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan, studentLoanEntries[tab]);
   });
   if (scenario.payroll) {
     const PRINT = `Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`;
@@ -2381,25 +2708,33 @@ function attributeLtdResults(attribution, context) {
     D15: openingDepreciation("motor_vehicles"),
     D19: openingField("stock"),
     D20: openingField("trade_debtors"),
+    D21: openingField("prepayments_accrued_income"),
     D22: openingField("current_account"),
     D23: openingField("savings_account"),
     D24: openingField("credit_card"),
     D25: openingField("cash"),
+    D27: openingField("accruals_deferred_income"),
     D28: openingField("trade_creditors"),
     D29: openingField("net_wages_due"),
-    D30: openingField("wage_deductions_due"),
+    D30: unionOf(openingField("wage_deductions_due"), openingField("pension_contributions_due")),
     D31: openingField("dividends_due"),
     D32: openingField("cis_due"),
     D33: openingField("vat_due"),
     D34: openingField("paye_due"),
     D35: openingField("corporation_tax"),
+    D36: openingField("share_capital_not_paid"),
     D37: openingField("long_term_debtors"),
+    D38: openingField("provisions_for_liabilities"),
     D39: openingField("directors_loan"),
     D40: openingField("long_term_creditors"),
     D42: openingField("share_capital"),
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
+    D45: openingField("deferred_tax"),
   };
+  for (const [row, entries] of Object.entries(priorPeriodAdjustmentEntries)) {
+    openingRows[`D${row}`] = unionOf(openingRows[`D${row}`] ?? new Set(), entries);
+  }
   Object.assign(tb, openingRows);
   tb.D91 = unionOf(...Object.values(openingRows));
   const D = (row) => tb[`D${row}`] ?? none();
@@ -2413,6 +2748,7 @@ function attributeLtdResults(attribution, context) {
   tbMonthly[60] = purchasesMonthly("O").map((entries, index) => unionOf(entries, stockMovements[index]));
   tbMonthly[61] = purchasesMonthly("P");
   tbMonthly[62] = purchasesMonthly("Q");
+  tbMonthly[63] = tabs.map(() => none());
   tbMonthly[64] = tabs.map((tab) => employeePayroll[tab]);
   tbMonthly[65] = purchasesMonthly("S");
   tbMonthly[66] = purchasesMonthly("R").map((entries, index) => unionOf(entries, directorPayroll[tabs[index]]));
@@ -2432,7 +2768,11 @@ function attributeLtdResults(attribution, context) {
   tbMonthly[89] = payments("X");
   tbMonthly[TRIAL_BALANCE_ENTERTAINMENT_ROW] = purchasesMonthly(PURCHASE_ANALYSIS_COLUMNS.e);
   tbMonthly[19] = stockMovements;
+  for (const [row, months] of Object.entries(journalEntries)) {
+    if (tbMonthly[row]) tbMonthly[row] = tbMonthly[row].map((entries, index) => unionOf(entries, months[index]));
+  }
   for (const [row, months] of Object.entries(tbMonthly)) tb[`EJ${row}`] = unionOf(all(months), D(row));
+  const journal = (row) => all(journalEntries[row] || []);
   tb.EH58 = tb.EJ58;
   tb.EH35 = tb.EJ58;
 
@@ -2448,7 +2788,8 @@ function attributeLtdResults(attribution, context) {
   tb.EJ17 = unionOf(all(salesMonthly("U")), lossOnDisposal);
 
   const bankFile = (fileName) => all(bankFileMonths(bankEntries[fileName]));
-  tb.EJ20 = unionOf(D(20), all(salesMonthly("F")), all(salesMonthly(SALES_CIS_COLUMN)), all(receipts("DR")));
+  tb.EJ20 = unionOf(D(20), all(salesMonthly("F")), all(salesMonthly(SALES_CIS_COLUMN)), all(receipts("DR")), journal(20));
+  tb.EJ21 = unionOf(D(21), journal(21));
   tb.EJ22 = unionOf(D(22), bankFile("Currentaccount.xlsx"));
   tb.EJ23 = unionOf(D(23), bankFile("Savingaccount.xlsx"));
   tb.EJ24 = unionOf(D(24), bankFile("Creditcardaccount.xlsx"));
@@ -2460,20 +2801,26 @@ function attributeLtdResults(attribution, context) {
       ),
     ),
   );
-  tb.EJ28 = unionOf(D(28), all(purchasesMonthly("F")), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), all(payments("CR")));
-  tb.EJ29 = D(29);
-  tb.EJ30 = D(30);
-  tb.EJ31 = unionOf(D(31), all(payments("DV")));
+  tb.EJ27 = unionOf(D(27), journal(27));
+  tb.EJ28 = unionOf(D(28), all(purchasesMonthly("F")), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), all(payments("CR")), journal(28));
+  tb.EJ29 = unionOf(D(29), ...tabs.map((tab) => payroll[tab]), all(payments("W")), journal(29));
+  const deductionEntries = tabs.map((tab) =>
+    entriesOf((payrollEntries[tab] || []).filter((entry) => entry.otherDeductions || entry.pensionEmployer)),
+  );
+  tb.EJ30 = unionOf(D(30), ...deductionEntries, all(payments("PN")), journal(30));
+  tb.EJ31 = unionOf(D(31), all(payments("DV")), journal(31));
   const bothSides = (code) => unionOf(all(receipts(code)), all(payments(code)));
-  tb.EJ32 = unionOf(D(32), all(salesMonthly(SALES_CIS_COLUMN)), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), bothSides("RC"));
-  tb.EJ33 = unionOf(D(33), all(salesMonthly("G")), all(purchasesMonthly("G")), bothSides("RV"));
+  tb.EJ32 = unionOf(D(32), all(salesMonthly(SALES_CIS_COLUMN)), all(purchasesMonthly(PURCHASES_CIS_COLUMN)), bothSides("RC"), journal(32));
+  tb.EJ33 = unionOf(D(33), all(salesMonthly("G")), all(purchasesMonthly("G")), bothSides("RV"), journal(33));
   tb.L34 = payroll[tabs[0]];
-  tb.EJ34 = unionOf(D(34), all(payments("RP")), ...tabs.map((tab) => payroll[tab]));
-  tb.EJ37 = unionOf(D(37), bothSides("LDR"));
-  tb.EJ39 = unionOf(D(39), bothSides("DL"));
-  tb.EJ40 = unionOf(D(40), bothSides("LCR"));
+  tb.EJ34 = unionOf(D(34), all(payments("RP")), ...tabs.map((tab) => payroll[tab]), journal(34));
+  tb.EJ37 = unionOf(D(37), bothSides("LDR"), journal(37));
+  tb.EJ36 = D(36);
+  tb.EJ38 = unionOf(D(38), journal(38));
+  tb.EJ39 = unionOf(D(39), bothSides("DL"), journal(39));
+  tb.EJ40 = unionOf(D(40), bothSides("LCR"), journal(40));
   tb.EJ42 = D(42);
-  tb.EJ44 = D(44);
+  tb.EJ44 = unionOf(D(44), journal(44));
   tb.EJ48 = none();
   const corporationTaxCreditorBeforeCharge = unionOf(D(35), all(payments("RT")));
   const EJ = (row) => tb[`EJ${row}`] ?? none();
@@ -2506,7 +2853,7 @@ function attributeLtdResults(attribution, context) {
   }
   setRow(SALES_BAD_DEBT_ROW, tbMonthly[81]);
   a.set(PL, "B35", EJ(82));
-  a.set(PL, "B36", EJ(83), EJ(88), EJ(89));
+  a.set(PL, "B36", EJ(83), EJ(88), EJ(89), EJ(63));
   setRow(37, tbMonthly[84]);
   setRow(38, tbMonthly[85]);
   setRow(39, tbMonthly[86]);
@@ -2550,14 +2897,19 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "K35", charged);
   a.set(CT, "K37", tb.EH35);
   a.set(CT, "K39", a.cells(CT, "K35", "K37"));
+  a.set(CT, "K41", blocks.whole.K, blocks.whole.S);
+  a.set(CT, "K42", a.cells(CT, "K35", "K28"));
+  a.set(CT, "K43", a.cells(CT, "K41", "K42"));
 
   tb.EJ35 = unionOf(corporationTaxCreditorBeforeCharge, a.get(CT, "K35"), tb.EH35);
   tb.EJ47 = a.get(CT, "K35");
-  a.set(PPL, "F50", tb.EJ47);
+  tb.EJ45 = unionOf(D(45), a.get(CT, "K43"));
+  tb.EJ50 = unionOf(D(45), a.get(CT, "K43"));
+  a.set(PPL, "F50", tb.EJ47, tb.EJ50);
   a.set(PPL, "F51", a.cells(PPL, "F49", "F50"));
   a.set(PPL, "F52", tb.EJ48);
   a.set(PPL, "F54", a.cells(PPL, "F51", "F52"));
-  tb.EJ43 = unionOf(D(43), a.get(PPL, "F54"));
+  tb.EJ43 = unionOf(D(43), journal(43), a.get(PPL, "F54"));
   tb.EJ49 = a.get(PPL, "F54");
   tb.EJ91 = unionOf(...AUDIT_ROWS.map(EJ));
   for (const cell of TRIAL_BALANCE_READS) a.set("TrialBalance", cell, tb[cell]);
@@ -2603,10 +2955,15 @@ function attributeLtdResults(attribution, context) {
   a.set(BS, "F36", EJ(42));
   a.set(BS, "E13", a.cells(BS, "E10", "E11", "E12"));
   a.set(BS, "E20", a.cells(BS, "E16", "E17", "E18", "E19"));
-  a.set(BS, "F22", a.cells(BS, "E13", "E20"));
-  a.set(BS, "F26", a.cells(BS, "F6", "F22"));
+  a.set(BS, "E14", EJ(21));
+  a.set(BS, "F32", EJ(27));
+  a.set(BS, "F22", a.cells(BS, "E13", "E14", "E20"));
+  a.set(BS, "F24", EJ(37));
+  a.set(BS, "F5", EJ(36));
+  a.set(BS, "F27", EJ(38), EJ(45));
+  a.set(BS, "F26", a.cells(BS, "F5", "F6", "F22", "F24"));
   a.set(BS, "F31", a.cells(BS, "E29", "E30"));
-  a.set(BS, "F33", a.cells(BS, "F26", "F31"));
+  a.set(BS, "F33", a.cells(BS, "F26", "F27", "F31", "F32"));
   a.set(BS, "F39", a.get(BS, "F36"), EJ(43), EJ(44));
 
   // ── Notes and the directors' report ──
@@ -2630,6 +2987,9 @@ function attributeLtdResults(attribution, context) {
     a.set(NOTES, `G${row}`, a.cells(NOTES, ...noteColumns.map((column) => `${column}${row}`)));
   a.set(NOTES, "D35", EJ(66));
   a.set(NOTES, "D41", a.get(CT, "K35"));
+  a.set(NOTES, "D56", EJ(38));
+  a.set(NOTES, "D57", EJ(45));
+  a.set(NOTES, "D58", a.cells(NOTES, "D56", "D57"));
 
   a.set("Report", "E87", a.get(PPL, "F9"));
   a.set("Report", "D89", a.get(PPL, "F18"), a.get(PPL, "F9"));

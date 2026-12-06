@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import {
   PAYE_SCHEDULE_FIRST_ROW,
   PAYE_SCHEDULE_MONTH_TABS,
@@ -15,7 +16,7 @@ import {
   payslipsPeriodStartCell,
 } from "../../../lib/payslips-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
-import { PAYSLIPS_WEEKLY_ROWS, checkPayeSchedule } from "../../../lib/product-sheets/payslips.js";
+import { PAYSLIPS_WEEKLY_ROWS, checkPayeSchedule, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { excelSerialToUtcDate, formatSerialDate } from "../../../lib/product-sheets/serial-dates.js";
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
@@ -159,6 +160,15 @@ export function checkPayroll(ctx) {
       const tab = SHORT_MONTHS[(((sourceMonth + monthOffset) % 12) + 12) % 12];
       payrollByTab[tab].push(...entries);
     }
+    // What the Employer Payment Summaries set off against PAYE, on the same
+    // shifted tabs.
+    const setOffsByTab = Object.fromEntries(fiscalTabs.map((tab) => [tab, { employmentAllowance: 0, cisSetOff: 0 }]));
+    for (const [monthKey, setOffs] of Object.entries(expected.payroll_set_offs || {})) {
+      const sourceMonth = SHORT_MONTHS.findIndex((m) => m.toLowerCase() === monthKey);
+      const tab = SHORT_MONTHS[(((sourceMonth + monthOffset) % 12) + 12) % 12];
+      setOffsByTab[tab].employmentAllowance += setOffs.employmentAllowance || 0;
+      setOffsByTab[tab].cisSetOff += setOffs.cisSetOff || 0;
+    }
 
     // A month tab gives an employee their line by position: the first entry
     // in the month's block belongs to the first employee on the Employee
@@ -173,8 +183,10 @@ export function checkPayroll(ctx) {
           incomeTax: s.incomeTax + (e.incomeTax || 0),
           employeeNI: s.employeeNI + (e.employeeNI || 0),
           employerNI: s.employerNI + (e.employerNI || 0),
+          pensionEmployer: s.pensionEmployer + (e.pensionEmployer || 0),
+          class1ANI: s.class1ANI + (e.class1ANI || 0),
         }),
-        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0 },
+        { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, pensionEmployer: 0, class1ANI: 0 },
       );
     const employeeList = expected.employees || [];
     const isDirectorsLine = (index) => Boolean(employeeList[index]?.isDirector);
@@ -186,9 +198,17 @@ export function checkPayroll(ctx) {
       const entries = payrollByTab[tab] || [];
       const employeeSums = sumPayroll(entries.filter((entry, index) => !isDirectorsLine(index)));
       const directorSums = sumPayroll(entries.filter((entry, index) => isDirectorsLine(index)));
-      totalEmployeeGross += employeeSums.grossPay;
-      totalDirectorGross += directorSums.grossPay;
-      totalEmployerNI += employeeSums.employerNI + directorSums.employerNI;
+      // The wages rows take the employer's pension, the employees' row less the
+      // tab's statutory pay recovered; employer NI takes Class 1A less the
+      // Employment Allowance used.
+      totalEmployeeGross += employeeSums.grossPay - statutoryPayRecoveredOf(entries, expected) + employeeSums.pensionEmployer;
+      totalDirectorGross += directorSums.grossPay + directorSums.pensionEmployer;
+      totalEmployerNI +=
+        employeeSums.employerNI +
+        directorSums.employerNI +
+        employeeSums.class1ANI +
+        directorSums.class1ANI -
+        setOffsByTab[tab].employmentAllowance;
 
       const wi = results.WagesInterface || {};
       const checkWagesInterfaceRow = (row, block, sums) => {
@@ -206,15 +226,20 @@ export function checkPayroll(ctx) {
       // the accounting period. The row reads the tab's own whole-month totals
       // rather than either side of the split: what the company owes HMRC does
       // not care who was a director. D = NI due (employer + employee), E =
-      // income tax due, I = total amount payable = D + E (F/G/H -- statutory
-      // pay recovered, NIC compensation, student loan -- stay 0 here).
+      // income tax due, I = total amount payable = D + E - F - G + H, where F
+      // and G are the statutory pay recovered and its compensation and H the
+      // student and postgraduate loans.
       const payment = results["Payslips.xlsx!Payment"] || {};
       const row = PAYE_SCHEDULE_FIRST_ROW + PAYE_SCHEDULE_MONTH_TABS.indexOf(tab);
       const monthSums = sumPayroll(entries);
       const niDue = monthSums.employerNI + monthSums.employeeNI;
       check(`Payslips!Payment ${tab} D${row} NI due`, num(payment[`D${row}`]), niDue);
       check(`Payslips!Payment ${tab} E${row} income tax due`, num(payment[`E${row}`]), monthSums.incomeTax);
-      check(`Payslips!Payment ${tab} I${row} total amount payable`, num(payment[`I${row}`]), niDue + monthSums.incomeTax);
+      check(
+        `Payslips!Payment ${tab} I${row} total amount payable`,
+        num(payment[`I${row}`]),
+        niDue + monthSums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, expected),
+      );
 
       // The same figures read off the tab the row is supposed to be reading.
       // The fixture pays several months alike, so a row that has slipped onto
@@ -235,7 +260,8 @@ export function checkPayroll(ctx) {
           num(monthTab[cells.employerNI]) +
             num(monthTab[cells.employeeNI]) +
             num(monthTab[cells.incomeTax]) +
-            num(monthTab[cells.studentLoan]),
+            num(monthTab[cells.studentLoan]) -
+            statutoryPayRecoveredOf(entries, expected),
         );
       }
     });
@@ -416,16 +442,22 @@ export function checkPayroll(ctx) {
     // split between them is the whole point of the directors block. MnthP&L
     // B18 (PAYE Wages + Non-PAYE Employee) reads TrialBalance!O64+O65, where
     // row 64 is the WagesInterface employees block's C-I summed across the
-    // year (I -- statutory pay -- is always 0 here) and row 65 is
+    // year plus the employer's pension (N), and row 65 is
     // Purchases.xlsx's own "w"-coded net total, which this fixture does carry
     // a casual-worker entry for. B19 (Directors Wages) reads
     // TrialBalance!O66, the directors block's C-I plus the "d"-coded
     // purchases net. B20 (Employers NI) reads TrialBalance!O67 = both blocks'
     // H summed across the year. Verified against the template formula chain.
+    // An in-year journal on a wages account (5101 "w", 5100 "d") reaches the
+    // same trial balance row through the Journals sheet: a holiday pay
+    // accrual is one.
     const purchasesNetForCode = (code) => {
       let total = 0;
       for (const transactions of Object.values(expected.purchases || {})) {
         for (const tx of transactions) if (tx.code === code) total += netOfVat(tx.amount, rate);
+      }
+      for (const entry of journalAnalysisAmounts(expected.journals)) {
+        if (entry.ledger === "purchases" && entry.code === code) total += entry.amount;
       }
       return total;
     };
@@ -444,14 +476,23 @@ export function checkPayroll(ctx) {
     // PAYE/NI creditor: TrialBalance row 34's first-fiscal-month movement
     // column (verified against the template: column position L, always the
     // year's first month regardless of year-end) moves by
-    // -(WagesInterface!D+E+H) that month -- income tax, employee NI and
-    // employer NI due to HMRC. Later months' movement also nets HMRC bank
+    // -(WagesInterface!D+E+H+M+O) + I + P + Q that month -- income tax, both
+    // NIs, the loans and Class 1A, less the statutory pay recovered and the
+    // Employment Allowance and CIS deductions set off. Later months' movement also nets HMRC bank
     // payments (RP-coded), which belongs to the bank workstream, so this
     // localises to the payroll-only first month rather than the year-end
     // balance.
     if (results.TrialBalance && fiscalTabs.length > 0) {
       const firstMonthEntries = payrollByTab[fiscalTabs[0]] || [];
-      const firstMonthTax = firstMonthEntries.reduce((s, e) => s + (e.incomeTax || 0) + (e.employeeNI || 0) + (e.employerNI || 0), 0);
+      const firstMonthSetOffs = setOffsByTab[fiscalTabs[0]];
+      const firstMonthTax =
+        firstMonthEntries.reduce(
+          (s, e) => s + (e.incomeTax || 0) + (e.employeeNI || 0) + (e.employerNI || 0) + (e.studentLoan || 0) + (e.class1ANI || 0),
+          0,
+        ) -
+        statutoryPayRecoveredOf(firstMonthEntries, expected) -
+        firstMonthSetOffs.employmentAllowance -
+        firstMonthSetOffs.cisSetOff;
       check(
         "Trial Balance: PAYE/NI creditor first-month movement (L34) = that month's payroll tax due",
         num(results.TrialBalance.L34),

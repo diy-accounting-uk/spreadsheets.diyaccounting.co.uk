@@ -7,7 +7,7 @@
 // new_book tool both build from the charts here.
 
 import { SCHEMA_PRODUCT_NAMES, taxTablesForProduct } from "./xlsx-exporter.js";
-import { bookAsV3 } from "./diya-gl-v3.js";
+import { bookAsV4 } from "./diya-gl-v4.js";
 
 // One chart per product. Each gives every profit and loss row the sales and
 // purchase journals feed an account to post to, worded as the statement's own
@@ -191,5 +191,5 @@ export function buildNewBook({ product, businessName, yearEnd, vatRegistered = f
     accounts,
   };
   if (rateData) book.tax = taxTablesForProduct(rateData, product);
-  return bookAsV3(book);
+  return bookAsV4(book);
 }

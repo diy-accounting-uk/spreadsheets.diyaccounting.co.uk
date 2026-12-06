@@ -68,7 +68,7 @@ Limited companies are required to keep a set of statutory books at Companysecret
 
 ### Previous Year Accounts
 
-As all companies are required to produce a Balance Sheet each year, opening balances need to be entered before live transactions. Enter balance sheet details at Financialaccounts > OpenAccounts in Column E and subtotals in Columns G to O.
+As all companies are required to produce a Balance Sheet each year, opening balances need to be entered before live transactions. Enter balance sheet details at Financialaccounts > OpenAccounts in Column E and subtotals in Columns G to O. Prepayments and accrued income go in E17, pension contributions due in E25, and accruals and deferred income in E27.
 
 ### Opening Fixed Assets
 
@@ -248,6 +248,7 @@ Four account workbooks are provided: Currentaccount, Savingaccount, Creditcardac
 | **DV** | Dividend payment |
 | **DL** | Directors loan payment |
 | **X** | Contra |
+| **PN** | Pension contributions paid to the pension scheme |
 
 Savings, Credit Card, and Cash accounts follow the same pattern with account-specific transfer codes.
 
@@ -321,10 +322,17 @@ The Financialaccounts file contains a WagesInterface for manual entry. The Paysl
 | **C** | Gross Wages (Employees and Directors separately) |
 | **D** | Income Tax deducted |
 | **E** | National Insurance deducted |
-| **F** | Other Deductions |
+| **F** | Other Deductions (the employee's pension and any deduction paid to a third party) |
 | **G** | Net Wages (auto-calculated) |
 | **H** | Employers National Insurance |
-| **I** | Statutory Deductions recoverable from HMRC |
+| **I** | Statutory pay recovered from HMRC |
+| **M** | Student and postgraduate loans deducted |
+| **N** | Employer's pension contributions |
+| **O** | Employer's Class 1A National Insurance |
+| **P** | Employment Allowance used |
+| **Q** | CIS deductions suffered, set off against PAYE |
+
+Loans and Class 1A are paid to HMRC with PAYE. Both pensions are owed to the pension scheme until a payment coded **PN** clears them.
 
 ## Financial Accounts
 
@@ -335,6 +343,14 @@ Cells H4 N4 T4 preset to 0% (disabled). Enter actual stock percentage to enable.
 ### Trial Balance
 
 No entries required. Check Row 91 for zero (audit accuracy check). All data flows automatically from the prime entry worksheets.
+
+### Journals
+
+Enter year-end adjustments on the Journals sheet, one row per account: the date, a reference, the account number, the debit or the credit, the reason, and the date it reverses on if it does. Each entry's debits must equal its credits. The sheet works out the trial balance row and the month, and the trial balance takes each row in that month.
+
+Use account 1350 for a prepayment (an expense paid ahead, such as insurance for next year) and 2350 for an accrual (a cost incurred but not yet invoiced, such as the accountant's fee). For example, an accrued accountancy fee of £1,500 is a debit of 1,500 on 5800 and a credit of 1,500 on 2350. The published balance sheet shows prepayments and accrued income on its own line under current assets, and accruals and deferred income on their own line after the creditors due after more than one year.
+
+The Year column reads "Outside the year" for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to. The table at the right lists every account the sheet accepts.
 
 ### Monthly P&L (MnthP&L)
 

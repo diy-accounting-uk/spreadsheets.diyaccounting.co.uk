@@ -65,7 +65,12 @@ export const CHARGE_REGISTER_COLUMNS = { date: "A", asset: "B", valuation: "C", 
 // creditor the bank's DV payments settle.
 export const REGISTER_MEMBER_ROWS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
-export const REGISTER_MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G" };
+export const REGISTER_MEMBER_COLUMNS = { name: "A", acquired: "C", nominalValue: "F", shares: "G", amountUnpaid: "H" };
+
+// The register's total of the amounts still to be paid on members' shares
+// (=SUM(H3:H19)), which the trial balance reads as called up share capital
+// not paid.
+export const REGISTER_UNPAID_TOTAL = "H1";
 
 export const BOARD_MINUTE_CELLS = { date: "F2", dividendDeclared: "E4" };
 
@@ -115,6 +120,10 @@ export const STOCK_MATERIALS_PERCENT_CELL = "H4";
 // the rates beside it come from the tax data, not the book.
 export const ADMIN_ASSOCIATED_COMPANIES_CELL = "P14";
 
+// The accounts framework the writer enters, which the deferred tax
+// provision (CorporationTax K43) reads.
+export const ADMIN_ACCOUNTS_FRAMEWORK_CELL = "F23";
+
 // ── OpenAccounts layout ────────────────────────────────────────────────────
 // Row 13 takes fixed assets as original cost (G:K) and accumulated
 // depreciation (M:Q), one column per asset class, with net book value in E13.
@@ -158,7 +167,27 @@ export const OPENING_BALANCE_CELLS = {
   share_capital: "E33",
   retained_earnings: "E34",
   capital_reserves: "E35",
+  pension_contributions_due: "E25",
+  prepayments_accrued_income: "E17",
+  accruals_deferred_income: "E27",
+  provisions_for_liabilities: "E36",
+  deferred_tax: "E38",
+  share_capital_not_paid: "E39",
 };
+
+// ── Financialaccounts.xlsx Journals sheet ──────────────────────────────────
+// One row per in-year journal line from row 5 to row 304. Columns H to K
+// are the sheet's own formulas: the trial balance row the account takes
+// (a lookup on the sheet's table in L:M), the month, debit less credit,
+// which each month's journal column of the trial balance sums, and whether
+// the row's date falls outside the year.
+export const JOURNALS_SHEET = "Journals";
+export const JOURNALS_FIRST_ROW = 5;
+export const JOURNALS_LAST_ROW = 304;
+export const JOURNALS_COLUMNS = { date: "A", reference: "B", account: "C", debit: "D", credit: "E", reason: "F", reverseOn: "G" };
+// Column K marks a row dated outside the year ("Outside the year").
+export const JOURNALS_YEAR_COLUMN = "K";
+export const JOURNALS_TABLE_COLUMNS = { account: "L", row: "M" };
 
 export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"];
 

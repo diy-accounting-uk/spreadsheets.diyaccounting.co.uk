@@ -162,7 +162,7 @@ export function resourcePathWithinRoot(path) {
 }
 
 /** The schema versions the engine reads, each a book schema and a lines schema. */
-export const SCHEMA_VERSIONS = ["v2", "v3"];
+export const SCHEMA_VERSIONS = ["v2", "v3", "v4"];
 
 /** Each schema version's book and lines schema, as resource paths. */
 export const SCHEMA_RESOURCES = Object.fromEntries(
@@ -175,14 +175,20 @@ export const SCHEMA_RESOURCES = Object.fromEntries(
   ]),
 );
 
+// The format markers that select a schema version of their own.
+const SCHEMA_VERSION_OF_FORMAT = new Map([
+  ["diya-gl/3", "v3"],
+  ["diya-gl/4", "v4"],
+]);
+
 /**
- * The schema version a book is read against. A book marked "diya-gl/3" reads
- * against v3. Every other book reads against v2: the older engines wrote
- * "diya-gl/1", "diya-gl/2" and "diya-gl-books/1", and some books carry no
- * marker at all.
+ * The schema version a book is read against. A book marked "diya-gl/4" reads
+ * against v4 and one marked "diya-gl/3" against v3. Every other book reads
+ * against v2: the older engines wrote "diya-gl/1", "diya-gl/2" and
+ * "diya-gl-books/1", and some books carry no marker at all.
  * @param {Object} [book] - parsed book.toml
- * @returns {"v2"|"v3"}
+ * @returns {"v2"|"v3"|"v4"}
  */
 export function schemaVersionOf(book) {
-  return book?.documentInfo?.["diya-gl:formatVersion"] === "diya-gl/3" ? "v3" : "v2";
+  return SCHEMA_VERSION_OF_FORMAT.get(book?.documentInfo?.["diya-gl:formatVersion"]) ?? "v2";
 }

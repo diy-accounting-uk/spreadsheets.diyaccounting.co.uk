@@ -65,7 +65,7 @@ describe("new_book", () => {
       expect(result.book.entityInformation.organizationIdentifier).toBe("Lark Lane");
       expect(result.book.entityInformation["diya-gl:product"]).toBe(schemaName);
       expect(result.book.entityInformation["diya-gl:vatRegistered"]).toBe(Boolean(vatRegistered));
-      expect(result.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+      expect(result.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
       expect(result.book.accounts).toEqual(chartWithClasses(product));
       const rateData = parseTOML(readFileSync(resolve(DATA_DIR, `${dataFile}.toml`), "utf8"));
       expect(result.book.tax).toEqual(taxTablesForProduct(rateData, product));

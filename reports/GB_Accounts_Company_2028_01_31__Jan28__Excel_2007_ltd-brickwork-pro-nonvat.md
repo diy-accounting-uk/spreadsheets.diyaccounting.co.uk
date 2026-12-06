@@ -1131,6 +1131,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | **Augmented profits** | -9,046 |
 | **Corporation Tax** | 0 |
 | Tax Outstanding | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: timing difference | 10,800 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: rate | 0.19 |
+| Deferred tax provision | 0 |
 
 ## CT600 as filed
 
@@ -1164,7 +1167,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Administrative Expenses | 37,746 |
 | **Operating Profit** | 1,754 |
 | **Profit Before Tax** | 1,754 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Tax on profit | 0 |
 | **Profit after Tax** | 1,754 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Dividends | 0 |
 | **Retained Profit for the year** | 1,754 |
@@ -1178,16 +1181,21 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 6,700 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 15,000 |
 | Current Assets | 24,200 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Prepayments and accrued income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 1,510 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 726.7 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 3,819.3 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 6,056 |
 | **Net Current Assets** | 18,144 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital not paid | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
 | **Total Assets less CL** | 28,944 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Provisions for liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Accruals and deferred income | 0 |
 | **Net Assets** | 28,944 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | **Shareholders' Funds** | 28,944 |
@@ -1207,6 +1215,14 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | **Net book value** | 10,800 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors emoluments | 12,576 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax for the year | 0 |
+
+## Provisions for Liabilities Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Provisions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax | 0 |
+| **Provisions for liabilities** | 0 |
 
 ## Directors' Report
 
@@ -1244,33 +1260,44 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Acc Depreciation Motor Vehicles | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Stock | 3,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Debtors | 6,600 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Bank Current Account | 20,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Bank Savings Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Credit Card Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Cash Account | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Accruals & Deferred Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Creditors | -1,510 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Dividends Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Vat | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Corporation Tax | -900 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Called Up Share Capital Not Paid | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Directors Loan Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -27,090 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
 | **Opening Balances Audit Check** | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 6,700 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Current Account | -3,819.3 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Savings Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Credit Card Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Cash Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Intra Cash & Bank Transfers | 15,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Accruals & Deferred Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends Creditor | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Called Up Share Capital Not Paid | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Business Entertainment (code e) | 0 |
 | **Audit Accuracy Check** | 0 |
 
@@ -1711,6 +1738,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | K30 | **Augmented profits** | -9046 | gl-cor:amount (ct600.augmentedProfits) |
 | K35 | **Corporation Tax** | 0 | gl-cor:taxAmount (ct600.box430) |
 | K39 | Tax Outstanding | 0 | gl-cor:taxAmount (ct600.box600) |
+| K41 | Deferred tax: timing difference | 10800 | gl-cor:amount (deferredTax.timingDifference) |
+| K42 | Deferred tax: rate | 0.19 | gl-cor:amount (deferredTax.rate) |
+| K43 | Deferred tax provision | 0 | accounts.liabilities.2710 (final) |
 | E5 |  | 46419 |  |
 | H5 |  | 46783 |  |
 | I15 |  | 12000 |  |
@@ -1776,7 +1806,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | F44 | Administrative Expenses | 37746 | gl-cor:amount (pubPL.admin) |
 | F46 | **Operating Profit** | 1754 | gl-cor:amount (pubPL.operating) |
 | F49 | **Profit Before Tax** | 1754 | gl-cor:amount (pubPL.pbt) |
-| F50 | Corporation tax | 0 | gl-cor:taxAmount (pubPL.tax) |
+| F50 | Tax on profit | 0 | gl-cor:taxAmount (pubPL.tax) |
 | F51 | **Profit after Tax** | 1754 | gl-cor:amount (pubPL.pat) |
 | F52 | Dividends | 0 | gl-cor:amount (pubPL.dividends) |
 | F54 | **Retained Profit for the year** | 1754 | gl-cor:amount (pubPL.retained) |
@@ -1796,16 +1826,21 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | E11 | Trade Debtors | 6700 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 15000 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 24200 | gl-cor:amount (pubBS.currentAssets) |
+| E14 | Prepayments and accrued income | 0 | accounts.assets.1350 (pubBS) |
 | E16 | Trade Creditors | 1510 | accounts.liabilities.2100 (pubBS) |
 | E17 | Corporation Tax | 0 | accounts.liabilities.2300 (pubBS) |
 | E18 | Taxation and Social Security | 726.7 | gl-cor:amount (pubBS.taxAndSocial) |
 | E19 | Bank Overdraft | 3819.3 | gl-cor:amount (pubBS.bankOverdraft) |
 | E20 | Current Liabilities | 6056 | gl-cor:amount (pubBS.creditors) |
 | F22 | **Net Current Assets** | 18144 | gl-cor:amount (pubBS.netCurrent) |
+| F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
+| F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
 | F26 | **Total Assets less CL** | 28944 | gl-cor:amount (pubBS.totalAssetsLessCL) |
+| F27 | Provisions for liabilities | 0 | accounts.liabilities.2700 (pubBS) |
 | E29 | Directors Loan | 0 | accounts.liabilities.2500 (pubBS) |
 | E30 | Creditors due after more than one year | 0 | accounts.liabilities.2600 (pubBS) |
 | F31 | Other Creditors | 0 | gl-cor:amount (pubBS.otherCred) |
+| F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
 | F33 | **Net Assets** | 28944 | gl-cor:amount (pubBS.netAssets) |
 | F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
 | F39 | **Shareholders' Funds** | 28944 | gl-cor:amount (pubBS.equity) |
@@ -1826,6 +1861,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | G20 | **Net book value** | 10800 | gl-cor:amount (note1.nbv) |
 | D35 | Directors emoluments | 12576 | gl-cor:amount (note2.emoluments) |
 | D41 | Corporation tax for the year | 0 | gl-cor:taxAmount (note4.ct) |
+| D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
+| D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
+| D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
 | B8 |  | 0 |  |
 | B9 |  | 0 |  |
 | B10 |  | 0 |  |
@@ -1917,33 +1955,44 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | D15 | Opening: Acc Depreciation Motor Vehicles | 0 | accounts.assets.0040 (opening dep) |
 | D19 | Opening: Stock | 3000 | accounts.assets.1100 (opening) |
 | D20 | Opening: Trade Debtors | 6600 | accounts.assets.1300 (opening) |
+| D21 | Opening: Prepayments & Accrued Income | 0 | accounts.assets.1350 (opening) |
 | D22 | Opening: Bank Current Account | 20000 | accounts.assets.1200 (opening) |
 | D23 | Opening: Bank Savings Account | 0 | accounts.assets.1210 (opening) |
 | D24 | Opening: Credit Card Account | 0 | accounts.assets.1230 (opening) |
 | D25 | Opening: Cash Account | 0 | accounts.assets.1220 (opening) |
+| D27 | Opening: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (opening) |
 | D28 | Opening: Trade Creditors | -1510 | accounts.liabilities.2100 (opening) |
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
 | D31 | Opening: Dividends Creditor | 0 | accounts.capital.3200 (opening) |
 | D33 | Opening: Creditor HMRC Vat | 0 | accounts.liabilities.2200 (opening) |
 | D35 | Opening: Creditor HMRC Corporation Tax | -900 | accounts.liabilities.2300 (opening) |
+| D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (opening) |
+| D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
 | D39 | Opening: Directors Loan Account | 0 | accounts.liabilities.2500 (opening) |
 | D40 | Opening: Creditor Long Term | 0 | accounts.liabilities.2600 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
 | D43 | Opening: Revenue Reserve P&L Account | -27090 | accounts.capital.3100 (opening) |
+| D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
 | EJ20 | Final: Trade Debtors | 6700 | accounts.assets.1300 (final) |
+| EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
 | EJ22 | Final: Bank Current Account | -3819.3 | accounts.assets.1200 (final) |
 | EJ23 | Final: Bank Savings Account | 0 | accounts.assets.1210 (final) |
 | EJ24 | Final: Credit Card Account | 0 | accounts.assets.1230 (final) |
 | EJ25 | Final: Cash Account | 0 | accounts.assets.1220 (final) |
 | EJ26 | Final: Intra Cash & Bank Transfers | 15000 | gl-cor:amount (intraTransfers) |
+| EJ27 | Final: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (final) |
 | EJ29 | Final: Net Wages Creditor | 0 | openingBalance.net_wages_due (final) |
 | EJ30 | Final: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due (final) |
 | EJ31 | Final: Dividends Creditor | 0 | accounts.capital.3200 (final) |
+| EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (final) |
+| EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | 0 | accounts.liabilities.2500 (final) |
 | EJ40 | Final: Creditor Long Term | 0 | accounts.liabilities.2600 (final) |
+| EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 0 | gl-cor:amount (dividendsDeclared) |
+| EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
 | EJ90 | Final: Business Entertainment (code e) | 0 | accounts.purchases.5502 (final) |
 | EJ91 | **Audit Accuracy Check** | 0 | gl-cor:amount (trialBalanceCheck) |
 | EJ66 |  | 12576 |  |
@@ -2002,99 +2051,243 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | C4 |  | 1500 |  |
 | D4 |  | 90.5 |  |
 | E4 |  | 36.2 |  |
+| F4 |  | 0 |  |
+| G4 |  | 1373.3 |  |
 | H4 |  | 0 |  |
+| I4 |  | 0 |  |
+| M4 |  | 0 |  |
+| N4 |  | 0 |  |
+| O4 |  | 0 |  |
+| P4 |  | 0 |  |
+| Q4 |  | 0 |  |
 | C5 |  | 1500 |  |
 | D5 |  | 90.5 |  |
 | E5 |  | 36.2 |  |
+| F5 |  | 0 |  |
+| G5 |  | 1373.3 |  |
 | H5 |  | 0 |  |
+| I5 |  | 0 |  |
+| M5 |  | 0 |  |
+| N5 |  | 0 |  |
+| O5 |  | 0 |  |
+| P5 |  | 0 |  |
+| Q5 |  | 0 |  |
 | C6 |  | 1500 |  |
 | D6 |  | 90.5 |  |
 | E6 |  | 36.2 |  |
+| F6 |  | 0 |  |
+| G6 |  | 1373.3 |  |
 | H6 |  | 0 |  |
+| I6 |  | 0 |  |
+| M6 |  | 0 |  |
+| N6 |  | 0 |  |
+| O6 |  | 0 |  |
+| P6 |  | 0 |  |
+| Q6 |  | 0 |  |
 | C7 |  | 1500 |  |
 | D7 |  | 90.5 |  |
 | E7 |  | 36.2 |  |
+| F7 |  | 0 |  |
+| G7 |  | 1373.3 |  |
 | H7 |  | 0 |  |
+| I7 |  | 0 |  |
+| M7 |  | 0 |  |
+| N7 |  | 0 |  |
+| O7 |  | 0 |  |
+| P7 |  | 0 |  |
+| Q7 |  | 0 |  |
 | C8 |  | 1500 |  |
 | D8 |  | 90.5 |  |
 | E8 |  | 36.2 |  |
+| F8 |  | 0 |  |
+| G8 |  | 1373.3 |  |
 | H8 |  | 0 |  |
+| I8 |  | 0 |  |
+| M8 |  | 0 |  |
+| N8 |  | 0 |  |
+| O8 |  | 0 |  |
+| P8 |  | 0 |  |
+| Q8 |  | 0 |  |
 | C9 |  | 1500 |  |
 | D9 |  | 90.5 |  |
 | E9 |  | 36.2 |  |
+| F9 |  | 0 |  |
+| G9 |  | 1373.3 |  |
 | H9 |  | 0 |  |
+| I9 |  | 0 |  |
+| M9 |  | 0 |  |
+| N9 |  | 0 |  |
+| O9 |  | 0 |  |
+| P9 |  | 0 |  |
+| Q9 |  | 0 |  |
 | C10 |  | 1500 |  |
 | D10 |  | 90.5 |  |
 | E10 |  | 36.2 |  |
+| F10 |  | 0 |  |
+| G10 |  | 1373.3 |  |
 | H10 |  | 0 |  |
+| I10 |  | 0 |  |
+| M10 |  | 0 |  |
+| N10 |  | 0 |  |
+| O10 |  | 0 |  |
+| P10 |  | 0 |  |
+| Q10 |  | 0 |  |
 | C11 |  | 1500 |  |
 | D11 |  | 90.5 |  |
 | E11 |  | 36.2 |  |
+| F11 |  | 0 |  |
+| G11 |  | 1373.3 |  |
 | H11 |  | 0 |  |
+| I11 |  | 0 |  |
+| M11 |  | 0 |  |
+| N11 |  | 0 |  |
+| O11 |  | 0 |  |
+| P11 |  | 0 |  |
+| Q11 |  | 0 |  |
 | C12 |  | 1500 |  |
 | D12 |  | 90.5 |  |
 | E12 |  | 36.2 |  |
+| F12 |  | 0 |  |
+| G12 |  | 1373.3 |  |
 | H12 |  | 0 |  |
+| I12 |  | 0 |  |
+| M12 |  | 0 |  |
+| N12 |  | 0 |  |
+| O12 |  | 0 |  |
+| P12 |  | 0 |  |
+| Q12 |  | 0 |  |
 | C13 |  | 1500 |  |
 | D13 |  | 90.5 |  |
 | E13 |  | 36.2 |  |
+| F13 |  | 0 |  |
+| G13 |  | 1373.3 |  |
 | H13 |  | 0 |  |
+| I13 |  | 0 |  |
+| M13 |  | 0 |  |
+| N13 |  | 0 |  |
+| O13 |  | 0 |  |
+| P13 |  | 0 |  |
+| Q13 |  | 0 |  |
 | C14 |  | 1500 |  |
 | D14 |  | 90.5 |  |
 | E14 |  | 36.2 |  |
+| F14 |  | 0 |  |
+| G14 |  | 1373.3 |  |
 | H14 |  | 0 |  |
+| I14 |  | 0 |  |
+| M14 |  | 0 |  |
+| N14 |  | 0 |  |
+| O14 |  | 0 |  |
+| P14 |  | 0 |  |
+| Q14 |  | 0 |  |
 | C15 |  | 1500 |  |
 | D15 |  | 90.5 |  |
 | E15 |  | 36.2 |  |
+| F15 |  | 0 |  |
+| G15 |  | 1373.3 |  |
 | H15 |  | 0 |  |
+| I15 |  | 0 |  |
+| M15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
 | C17 |  | 1048 |  |
 | D17 |  | 0 |  |
 | E17 |  | 0 |  |
+| F17 |  | 0 |  |
+| G17 |  | 1048 |  |
 | H17 |  | 0 |  |
+| M17 |  | 0 |  |
+| N17 |  | 0 |  |
 | C18 |  | 1048 |  |
 | D18 |  | 0 |  |
 | E18 |  | 0 |  |
+| F18 |  | 0 |  |
+| G18 |  | 1048 |  |
 | H18 |  | 0 |  |
+| M18 |  | 0 |  |
+| N18 |  | 0 |  |
 | C19 |  | 1048 |  |
 | D19 |  | 0 |  |
 | E19 |  | 0 |  |
+| F19 |  | 0 |  |
+| G19 |  | 1048 |  |
 | H19 |  | 0 |  |
+| M19 |  | 0 |  |
+| N19 |  | 0 |  |
 | C20 |  | 1048 |  |
 | D20 |  | 0 |  |
 | E20 |  | 0 |  |
+| F20 |  | 0 |  |
+| G20 |  | 1048 |  |
 | H20 |  | 0 |  |
+| M20 |  | 0 |  |
+| N20 |  | 0 |  |
 | C21 |  | 1048 |  |
 | D21 |  | 0 |  |
 | E21 |  | 0 |  |
+| F21 |  | 0 |  |
+| G21 |  | 1048 |  |
 | H21 |  | 0 |  |
+| M21 |  | 0 |  |
+| N21 |  | 0 |  |
 | C22 |  | 1048 |  |
 | D22 |  | 0 |  |
 | E22 |  | 0 |  |
+| F22 |  | 0 |  |
+| G22 |  | 1048 |  |
 | H22 |  | 0 |  |
+| M22 |  | 0 |  |
+| N22 |  | 0 |  |
 | C23 |  | 1048 |  |
 | D23 |  | 0 |  |
 | E23 |  | 0 |  |
+| F23 |  | 0 |  |
+| G23 |  | 1048 |  |
 | H23 |  | 0 |  |
+| M23 |  | 0 |  |
+| N23 |  | 0 |  |
 | C24 |  | 1048 |  |
 | D24 |  | 0 |  |
 | E24 |  | 0 |  |
+| F24 |  | 0 |  |
+| G24 |  | 1048 |  |
 | H24 |  | 0 |  |
+| M24 |  | 0 |  |
+| N24 |  | 0 |  |
 | C25 |  | 1048 |  |
 | D25 |  | 0 |  |
 | E25 |  | 0 |  |
+| F25 |  | 0 |  |
+| G25 |  | 1048 |  |
 | H25 |  | 0 |  |
+| M25 |  | 0 |  |
+| N25 |  | 0 |  |
 | C26 |  | 1048 |  |
 | D26 |  | 0 |  |
 | E26 |  | 0 |  |
+| F26 |  | 0 |  |
+| G26 |  | 1048 |  |
 | H26 |  | 0 |  |
+| M26 |  | 0 |  |
+| N26 |  | 0 |  |
 | C27 |  | 1048 |  |
 | D27 |  | 0 |  |
 | E27 |  | 0 |  |
+| F27 |  | 0 |  |
+| G27 |  | 1048 |  |
 | H27 |  | 0 |  |
+| M27 |  | 0 |  |
+| N27 |  | 0 |  |
 | C28 |  | 1048 |  |
 | D28 |  | 0 |  |
 | E28 |  | 0 |  |
+| F28 |  | 0 |  |
+| G28 |  | 1048 |  |
 | H28 |  | 0 |  |
+| M28 |  | 0 |  |
+| N28 |  | 0 |  |
 
 ### Sales.xlsx!Feb
 
@@ -2621,6 +2814,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | K1 | Total net book value carried forward, disposals removed | 10800 |  |
 | Q1 | Total annual investment allowance claimed | 12000 |  |
 | R1 | Total writing down allowance claimed | 0 |  |
+| S1 |  | 0 |  |
 | V1 | Sale proceeds of the assets sold in the year, net of VAT | 0 |  |
 | W1 | Cost of the assets sold in the year | 0 |  |
 | X1 | Accumulated depreciation on the assets sold in the year | 0 |  |
@@ -3059,6 +3253,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 |------|-----------|-------|-----------------|
 | F1 |  | 1 |  |
 | G1 |  | 100 |  |
+| H1 |  | 0 |  |
 | A3 |  | Mike Brown |  |
 | F3 |  | 1 |  |
 | G3 |  | 100 |  |

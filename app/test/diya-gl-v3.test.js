@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// diya-gl-v3.test.js — a book read as v2 becomes v3 in memory, and every
-// writer writes v3: the marker, each account's class and, for a Company
-// account, its concept, and the GL posting status words.
+// diya-gl-v3.test.js — a book read as v2 takes v3's migration in memory:
+// the marker, each account's class and, for a Company account, its concept,
+// and the GL posting status words; and every writer writes the current
+// format, diya-gl/4, with those classes and concepts.
 
 import { describe, it, expect } from "vitest";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { FORMAT_VERSION_V3, bookAsV3, lineAsV3, migrateToV3, stampV3, withAccountClasses } from "../lib/diya-gl-v3.js";
+import { lineAsV3, migrateToV3, withAccountClasses } from "../lib/diya-gl-v3.js";
+import { FORMAT_VERSION_V4, bookAsV4, stampV4 } from "../lib/diya-gl-v4.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { writeBookJson, writeDiyaGlZip } from "../lib/diya-gl-interchange.js";
@@ -29,9 +31,9 @@ const v2Book = (accounts) => ({
 });
 
 describe("the format a writer stamps", () => {
-  it("is diya-gl/3", () => {
-    expect(PROVENANCE_DATA.formatVersion).toBe(FORMAT_VERSION_V3);
-    expect(FORMAT_VERSION_V3).toBe("diya-gl/3");
+  it("is diya-gl/4", () => {
+    expect(PROVENANCE_DATA.formatVersion).toBe(FORMAT_VERSION_V4);
+    expect(FORMAT_VERSION_V4).toBe("diya-gl/4");
   });
 });
 
@@ -105,25 +107,25 @@ describe("a book saved again", () => {
   const { book, lines } = loadDiyaGlData(FULL_DIR);
   const report = buildFileReportDocument(book, lines, "ltd", productModule("ltd"));
 
-  it("is written as v3 by the zip writer and validates against v3", async () => {
+  it("is written as v4 by the zip writer and validates against v4", async () => {
     const zip = await JSZip.loadAsync(await writeDiyaGlZip({ book, lines, report }));
     const written = parseTOML(await zip.file("book.toml").async("string"));
-    expect(written.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+    expect(written.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
     expect(written.accounts.sales["4000"]["diya-gl:accountClass"]).toBe("income");
     expect(validateBook(written).errors).toEqual([]);
   });
 
-  it("is written as v3 by the JSON writer and validates against v3", () => {
+  it("is written as v4 by the JSON writer and validates against v4", () => {
     const document = JSON.parse(writeBookJson(book, lines));
-    expect(document.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+    expect(document.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
     expect(validateBook(document.book).errors).toEqual([]);
     expect(validateLines(document.lines, document.book).errors).toEqual([]);
   });
 
   it("stamps a book a writer builds without classes", () => {
-    const stamped = stampV3(v2Book({ sales: { 4000: { accountMainDescription: "Sales" } } }));
-    expect(stamped.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+    const stamped = stampV4(v2Book({ sales: { 4000: { accountMainDescription: "Sales" } } }));
+    expect(stamped.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
     expect(stamped.accounts.sales["4000"]["diya-gl:accountClass"]).toBe("income");
-    expect(bookAsV3(v2Book({})).documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/3");
+    expect(bookAsV4(v2Book({})).documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
   });
 });

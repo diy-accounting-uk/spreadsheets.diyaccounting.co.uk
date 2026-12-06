@@ -5,6 +5,7 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -18,6 +19,7 @@ import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
 import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
+import { WAGES_MONTH_ROWS } from "./reads.js";
 import {
   ACCOUNTING_PERIOD_END_CELL,
   ACCOUNTING_PERIOD_START_CELL,
@@ -30,6 +32,7 @@ import {
   DISALLOWABLE_PERCENT_CELLS,
   EXISTING_ASSET_ROWS,
   GOODS_FOR_OWN_USE_CELL,
+  LOSSES_BROUGHT_FORWARD_CELL,
   HP_AGREEMENT_ROWS,
   MONTH_KEYS,
   NEW_CAR_ROWS,
@@ -317,6 +320,10 @@ export function composeWrites(scenario, targetStartYear) {
     hubWrites["Business Details"] = hubWrites["Business Details"] || {};
     hubWrites["Business Details"][GOODS_FOR_OWN_USE_CELL] = ownUse;
   }
+  if (scenario.losses_brought_forward !== undefined) {
+    hubWrites["Business Details"] = hubWrites["Business Details"] || {};
+    hubWrites["Business Details"][LOSSES_BROUGHT_FORWARD_CELL] = scenario.losses_brought_forward;
+  }
   for (const [figures, cells] of [
     [scenario.annual_allowances, ANNUAL_ALLOWANCE_CELLS],
     [scenario.annual_adjustments, ANNUAL_ADJUSTMENT_CELLS],
@@ -376,6 +383,13 @@ export function composeWrites(scenario, targetStartYear) {
       if (!payslipsWrites[sheetName]) payslipsWrites[sheetName] = {};
       const sheet = payslipsWrites[sheetName];
       const blockRow = monthlyPayrollBlockRow(MONTH_KEYS.indexOf(monthKey));
+      // Wagesinterface J takes the month's employer's pension, which the
+      // month tab has no column for; the wages line adds it.
+      const pensionEmployer = entries.reduce((total, entry) => total + (entry.pensionEmployer || 0), 0);
+      if (pensionEmployer) {
+        hubWrites.Wagesinterface ??= {};
+        hubWrites.Wagesinterface[`J${WAGES_MONTH_ROWS[MONTH_KEYS.indexOf(monthKey)]}`] = pensionEmployer;
+      }
       // Write wages paid date from first entry
       if (entries.length > 0) {
         const d = shiftDate(parseDate(entries[0].date));
@@ -393,6 +407,17 @@ export function composeWrites(scenario, targetStartYear) {
         sheet[`N${row}`] = e.incomeTax;
         sheet[`O${row}`] = e.employeeNI;
         sheet[`R${row}`] = e.netPay;
+        // Column P is the block's student loan column, which the month's row 1
+        // totals and the PAYE schedule adds to what HMRC is paid.
+        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
+        // Q is the block's other deductions column: the employee's pension and
+        // any other deduction from net pay. H is the statutory pay inside the
+        // gross, with its kind in G, which the tab's recovery cells read.
+        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
+        if (e.statutoryPayKind) {
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
+        }
         // Column S is a blank spacer in the template (self-closing, no
         // formula, never summed) -- the payslip's own reference goes there,
         // since nothing else on the row reads it; column T is the real

@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// deferred-tax.test.js — BrickWork Pro Ltd's van is written off for tax in
+// the year it is bought and depreciated in the accounts over its life, so
+// its net book value carried forward exceeds its pool carried forward. Under
+// FRS 102 Section 1A that timing difference is a deferred tax liability at
+// the year's average rate (FRS 102 29.6, 29.12, 29.13), provided on 2710 and
+// charged to tax on profit; under FRS 105 nothing is recognised (24.7).
+
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "fs";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+import { parse as parseTOML } from "smol-toml";
+import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
+import { calculateLtdTrialBalance } from "../lib/calculators/ltd.js";
+import { accountsFacts } from "../lib/accounts-facts.js";
+import { trialBalance } from "../lib/book-queries.js";
+import { yearEndPostings } from "../lib/posting-rules.js";
+import { runBookChecks } from "../lib/book-checks.js";
+import { rollForward, rollForwardChecks } from "../lib/diya-gl-roll-forward.js";
+import { validateBook } from "../lib/diya-gl-schema.js";
+import { savePackageZip } from "../lib/product-workbook.js";
+import { readBookSource } from "../lib/diya-gl-interchange.js";
+import { PRODUCTS } from "../lib/products.js";
+import { createMethods } from "../lib/mcp/server.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const example = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
+const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2027.toml"), "utf8"));
+
+const frs102 = {
+  ...example.book,
+  entityInformation: { ...example.book.entityInformation, "diya-gl:accountsFramework": "frs102-section-1a" },
+};
+
+function figures(book, lines) {
+  const taxData = extractTaxDataFromBook(book, "ltd");
+  const scenario = diyaGlToScenario(book, lines, "ltd");
+  const results = calculateFromDiyaGl(book, lines, "ltd", taxData, scenario);
+  const { trialBalance: tb } = calculateLtdTrialBalance(book, lines, taxData, scenario);
+  return { results, tb, taxData, facts: accountsFacts(results) };
+}
+
+async function report(book, lines) {
+  const response = await createMethods()["tools/call"]({ name: "report", arguments: { book, lines } });
+  return response.structuredContent.report;
+}
+
+const round2 = (value) => Math.round(value * 100) / 100;
+const checkOf = (book, lines, id, results) => runBookChecks({ book, lines, results }).results.find((result) => result.id === id);
+
+describe("deferred tax on BrickWork Pro's van", async () => {
+  const micro = figures(example.book, example.lines);
+  const small = figures(frs102, example.lines);
+  const ct = small.results.CorporationTax;
+  const schedule = small.results["Fixedassets.xlsx!Schedule"];
+
+  it("works the timing difference off the asset schedule, and its rate off the year's tax", () => {
+    expect(validateBook(frs102).errors).toEqual([]);
+    expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.S1, 6);
+    expect(ct.K41).toBeGreaterThan(0);
+    expect(ct.K42).toBeCloseTo(ct.K35 / ct.K28, 9);
+    expect(ct.K43).toBe(round2(ct.K41 * ct.K42));
+  });
+
+  it("recognises nothing under FRS 105, and leaves every other figure as it was", () => {
+    expect(micro.results.CorporationTax.K43).toBe(0);
+    expect(micro.tb.EJ45).toBe(0);
+    expect(micro.results["PubP&L"].F50).toBe(micro.tb.EJ47);
+    expect(small.results.CorporationTax.K35).toBe(micro.results.CorporationTax.K35);
+    expect(small.results["PubP&L"].F49).toBe(micro.results["PubP&L"].F49);
+  });
+
+  it("provides it on 2710 and charges it to tax on profit under FRS 102 Section 1A", () => {
+    expect(small.tb.EJ45).toBe(-ct.K43);
+    expect(small.tb.EJ50).toBe(ct.K43);
+    expect(small.results["PubP&L"].F50).toBeCloseTo(ct.K35 + ct.K43, 6);
+    expect(small.results.PubBalSht.F27).toBeCloseTo(ct.K43, 6);
+    expect(small.results.PubBalSht.F33).toBeCloseTo(small.results.PubBalSht.F39, 6);
+    expect(small.results.PubBalSht.F39).toBeCloseTo(micro.results.PubBalSht.F39 - ct.K43, 6);
+    expect(small.results.PubNotes.D57).toBe(ct.K43);
+    expect(Math.abs(small.tb.EJ91)).toBeLessThan(0.005);
+    const { totals } = trialBalance(frs102, example.lines, { yearEndPostings: yearEndPostings(frs102, example.lines, small.taxData) });
+    expect(Math.abs(totals.debit - totals.credit)).toBeLessThan(0.005);
+  });
+
+  it("files the provision as deferred tax inside provisions for liabilities, and the charge inside tax", () => {
+    expect(small.facts.frs102.deferredTax).toMatchObject({ value: ct.K43, concept: "DeferredTaxLiabilities" });
+    expect(small.facts.frs102.provisionsForLiabilities.value).toBeCloseTo(ct.K43, 6);
+    expect(small.facts.frs102.tax.value).toBeCloseTo(ct.K35 + ct.K43, 6);
+  });
+
+  it("opens the next year with the provision and charges only the movement", async () => {
+    const rolled = rollForward(frs102, example.lines, rateData);
+    expect(rolled.book.entityInformation["diya-gl:accountsFramework"]).toBe("frs102-section-1a");
+    expect(rolled.book.openingBalances.deferredTax).toBe(ct.K43);
+    const opening = rolled.lines.filter(
+      (line) => String(line.documentReference).startsWith("OB-") && String(line.accountMainID) === "2710",
+    );
+    expect(opening.map((line) => [line.debitCreditCode, line.amount])).toEqual([["C", ct.K43]]);
+    const checks = rollForwardChecks({
+      priorBook: frs102,
+      priorLines: example.lines,
+      priorReport: await report(frs102, example.lines),
+      rolledBook: rolled.book,
+      rolledReport: await report(rolled.book, rolled.lines),
+      rolledLines: rolled.lines,
+    });
+    expect(checks.find((check) => check.key === "openingJournal.2710")).toEqual({
+      key: "openingJournal.2710",
+      expected: -ct.K43,
+      actual: -ct.K43,
+      result: "pass",
+    });
+    const next = figures(rolled.book, rolled.lines);
+    expect(next.tb.D45).toBe(-ct.K43);
+    expect(next.tb.EJ50).toBeCloseTo(next.results.CorporationTax.K43 - ct.K43, 6);
+  });
+
+  it("writes the framework to the package's Admin sheet and reads it back", async () => {
+    const { zip, filename } = await savePackageZip(frs102, example.lines);
+    const source = await readBookSource(zip, filename, { products: PRODUCTS });
+    expect(source.book.entityInformation["diya-gl:accountsFramework"]).toBe("frs102-section-1a");
+  }, 60000);
+});
+
+describe("book-ltd-deferred-tax-frs105", () => {
+  it("warns on an FRS 105 book that opens with a deferred tax balance, and passes it under FRS 102", () => {
+    const opening = {
+      entryNumber: "OB-DT-1",
+      sourceJournalID: "journal",
+      postingDate: "2025-04-01",
+      accountMainID: "2710",
+      debitCreditCode: "C",
+      amount: 500,
+      documentType: "journal",
+      documentReference: "OB-001",
+      detailComment: "Opening balances",
+    };
+    const lines = [...example.lines, opening];
+    expect(checkOf(example.book, example.lines, "book-ltd-deferred-tax-frs105").result).toBe("pass");
+    const check = checkOf(example.book, lines, "book-ltd-deferred-tax-frs105");
+    expect(check.result).toBe("warn");
+    expect(check.offenders.map((offender) => offender.entryNumber)).toEqual(["OB-DT-1"]);
+    expect(checkOf(frs102, lines, "book-ltd-deferred-tax-frs105").result).toBe("pass");
+  });
+});
+
+describe("book-ltd-deferred-tax-asset-unrecognised", () => {
+  it("names the assets when the pool carried forward exceeds their net book value under FRS 102", () => {
+    const { results } = figures(frs102, example.lines);
+    expect(checkOf(frs102, example.lines, "book-ltd-deferred-tax-asset-unrecognised", results).result).toBe("pass");
+    const below = { ...results, CorporationTax: { ...results.CorporationTax, K41: -1000, K42: 0.19 } };
+    const check = checkOf(frs102, example.lines, "book-ltd-deferred-tax-asset-unrecognised", below);
+    expect(check.result).toBe("warn");
+    expect(check.consequence).toContain("a deferred tax asset of £190.00");
+    expect(check.offenders).toEqual(
+      (frs102.fixedAssets || []).map((asset) => ({ assetID: asset.assetID, description: asset.description })),
+    );
+    expect(checkOf(example.book, example.lines, "book-ltd-deferred-tax-asset-unrecognised", below).result).toBe("pass");
+  });
+});

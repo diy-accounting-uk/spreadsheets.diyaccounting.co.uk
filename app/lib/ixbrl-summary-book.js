@@ -19,7 +19,7 @@ import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { buildOpeningBalance, toV2OpeningBalances } from "./scenario-extractor.js";
 import { FIXED_ASSET_ACCOUNTS, FIXED_ASSET_CLASSES, IxbrlError, natureProfitBeforeTax } from "./ixbrl-accounts.js";
-import { bookAsV3 } from "./diya-gl-v3.js";
+import { bookAsV4 } from "./diya-gl-v4.js";
 
 // The register's class name for each class the accounts note uses.
 const REGISTER_CLASS = {
@@ -423,6 +423,7 @@ function profitAndLossLines(profitAndLoss, { stockMovement, depreciation, tagged
   };
   add("TurnoverRevenue", "sales", "4000", profitAndLoss.turnover, "Turnover");
   add("OtherOperatingIncomeFormat2", "sales", "4003", profitAndLoss.otherOperatingIncome, "Other operating income");
+  add("OtherOperatingIncomeFormat1", "sales", "4003", profitAndLoss.otherOperatingIncomeFormat1, "Other operating income");
   add("OwnWorkCapitalised", "sales", "4003", profitAndLoss.ownWorkCapitalised, "Own work capitalised");
   const costOfSales = profitAndLoss.costOfSales !== undefined ? profitAndLoss.costOfSales : profitAndLoss.rawMaterialsConsumables;
   const costConcept = profitAndLoss.costOfSales !== undefined ? "CostSales" : "RawMaterialsConsumablesUsed";
@@ -433,6 +434,7 @@ function profitAndLossLines(profitAndLoss, { stockMovement, depreciation, tagged
   add("OtherExternalCharges", "purchases", "5001", profitAndLoss.otherExternalCharges, "Other external charges");
   add("StaffCostsEmployeeBenefitsExpense", "purchases", "5101", profitAndLoss.staffCosts, "Staff costs");
   add("InterestPayableSimilarChargesFinanceCosts", "purchases", "5803", profitAndLoss.interestPayable, "Interest payable");
+  add("DistributionCosts", "purchases", "5501", profitAndLoss.distributionCosts, "Distribution costs");
   if (profitAndLoss.administrativeExpenses !== undefined) {
     // The engine works the gain or loss on disposal from the sale, so it comes out of the expenses the file nets it into.
     add(
@@ -704,7 +706,7 @@ async function buildYear(accounts, which, deps) {
     posted = postsFor(derivedTax);
     first = build(flows);
     results = await runEngine(first.book, first.lines, taxData);
-    const worked = results["PubP&L"].F50;
+    const worked = results.CorporationTax.K35;
     if (!derivesProfit || Math.abs(worked - derivedTax) < 0.005) break;
     derivedTax = worked;
   }
@@ -739,9 +741,10 @@ async function buildYear(accounts, which, deps) {
   if (statedProfit !== undefined && Math.abs(publishedPl.F49 - statedProfit) > 1) {
     differences.push(`${label}: the book's profit before tax is ${money(publishedPl.F49)} and the file's ${statedProfit}.`);
   }
-  if (profitAndLoss?.tax !== undefined && Math.abs(publishedPl.F50 - profitAndLoss.tax) > 1) {
+  const corporationTax = finalResults.CorporationTax.K35;
+  if (profitAndLoss?.tax !== undefined && Math.abs(corporationTax - profitAndLoss.tax) > 1) {
     differences.push(
-      `${label}: the book works ${money(publishedPl.F50)} Corporation Tax; the file states ${profitAndLoss.tax}. The accounts filed keep the file's figure.`,
+      `${label}: the book works ${money(corporationTax)} Corporation Tax; the file states ${profitAndLoss.tax}. The accounts filed keep the file's figure.`,
     );
   }
   if (Math.abs(balanceSheet.F33 - closingSheet.equity) > 1) {
@@ -766,9 +769,9 @@ export async function buildIxbrlSummaryBooks(accounts, deps = {}) {
   const current = await buildYear(withPrior, "current", deps);
   const prior = await buildYear(withPrior, "prior", deps);
   return {
-    book: bookAsV3(current.book),
+    book: bookAsV4(current.book),
     lines: current.lines,
-    comparative: { book: bookAsV3(prior.book), lines: prior.lines },
+    comparative: { book: bookAsV4(prior.book), lines: prior.lines },
     differences: [...current.differences, ...prior.differences],
   };
 }

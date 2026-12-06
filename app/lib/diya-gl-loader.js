@@ -33,13 +33,17 @@ import {
   deriveStraddlingEntries,
   signedAmount,
   writtenOffBadDebtsNet,
+  studentLoanOf,
+  payslipFiguresOf,
 } from "./scenario-extractor.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
 import { memberNominalValue, registerNominalValue } from "./share-nominal.js";
-import { migrateToV3 } from "./diya-gl-v3.js";
+import { migrateToV4 } from "./diya-gl-v4.js";
 import { postedLines } from "./posting-status.js";
+import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js";
+import { payrollSetOffsByMonth } from "./posting-rules.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -265,13 +269,13 @@ export function loadDiyaGlData(dataDir, offset) {
  */
 export function parseDiyaGlData(bookToml, linesRaw, offset) {
   const { book, lines } = readDiyaGlFiles(bookToml, linesRaw, offset);
-  return migrateToV3(book, lines);
+  return migrateToV4(book, lines);
 }
 
 /**
  * The two files as they were saved, in the format they were written as, for
  * a caller that validates a book against its own schema version before it
- * becomes v3.
+ * becomes v4.
  * @param {string} bookToml - the contents of book.toml
  * @param {string} linesRaw - the contents of lines.jsonl
  * @param {string} [offset] - ISO 8601 duration offset like "+P3M", "-P1Y"
@@ -414,6 +418,14 @@ export function diyaGlToScenario(book, allLines, product) {
     totalSales = vatRegistered
       ? computeSpreadsheetNetSales(turnoverLines)
       : Math.round(turnoverLines.reduce((sum, l) => sum + signedAmount(l), 0));
+    // A Company's in-year journals on the turnover accounts reach turnover
+    // with no VAT in them.
+    if (product === "ltd") {
+      const journalTurnover = inYearJournalRows(allLines)
+        .filter((row) => TURNOVER_ACCOUNTS.has(row.account))
+        .reduce((sum, row) => sum + row.credit - row.debit, 0);
+      totalSales = Math.round(totalSales + journalTurnover);
+    }
   }
 
   // Compute expense totals by code.
@@ -452,6 +464,10 @@ export function diyaGlToScenario(book, allLines, product) {
   // missing count as zero either way.
   const associatedCompanies = book.tax?.corporationTax?.associatedCompanies;
   if (associatedCompanies) business.associated_companies = associatedCompanies;
+  // The framework the accounts follow; deferred tax is recognised under
+  // FRS 102 Section 1A only. Absent means FRS 105.
+  const accountsFramework = book.entityInformation?.["diya-gl:accountsFramework"];
+  if (accountsFramework) business.accounts_framework = accountsFramework;
   // The exempt distributions the company received. They are never taxed, but
   // they raise augmented profits, which is what the marginal relief limits
   // are tested against, so a book that receives them and cannot say so claims
@@ -516,11 +532,20 @@ export function diyaGlToScenario(book, allLines, product) {
       .filter((l) => purchaseCodeMap[l.accountMainID] === "v")
       .reduce((sum, l) => sum + signedAmount(l), 0);
     const mileageClaim = product === "se" ? calculateMileageAllowance(businessMiles, FIXTURE_CAR_MILEAGE_RATES) : 0;
-    expected.total_motor_net = Math.round(cashMotor / vatDivisor + mileageClaim);
-    expected.total_legal_net = Math.round((byCode.l || 0) / vatDivisor);
-    expected.total_bad_debts_net = writtenOffBadDebtsNet(salesLines, vatDivisor);
+    // A Company's in-year journals reach the same expense lines, with no VAT
+    // in them: a journal on a purchases account adds its debit less credit, and
+    // one on the bad debts account its debit less credit.
+    const journalByCode = { sales: {}, purchases: {} };
     if (product === "ltd") {
-      expected.total_premises_net = Math.round((byCode.r || 0) / vatDivisor);
+      for (const { ledger, code, amount } of journalAnalysisAmounts(inYearJournalRows(allLines))) {
+        journalByCode[ledger][code] = (journalByCode[ledger][code] || 0) + amount;
+      }
+    }
+    expected.total_motor_net = Math.round(cashMotor / vatDivisor + mileageClaim + (journalByCode.purchases.v || 0));
+    expected.total_legal_net = Math.round((byCode.l || 0) / vatDivisor + (journalByCode.purchases.l || 0));
+    expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, vatDivisor) - (journalByCode.sales.o || 0));
+    if (product === "ltd") {
+      expected.total_premises_net = Math.round((byCode.r || 0) / vatDivisor + (journalByCode.purchases.r || 0));
     }
   }
 
@@ -558,8 +583,11 @@ export function diyaGlToScenario(book, allLines, product) {
   // them the calculator adds back only the wholly disallowable pair and
   // charges tax on a larger profit than the package's own sheet does.
   if (book.tax?.selfEmployment) {
-    const { allowances, adjustments, basisPeriod, ...disallowable } = book.tax.selfEmployment;
+    const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = book.tax.selfEmployment;
     if (Object.keys(disallowable).length > 0) scenario.disallowable = disallowable;
+    // Losses from earlier years, a stated figure the writer puts on
+    // Business Details!D50.
+    if (lossesBroughtForward !== undefined) scenario.losses_brought_forward = lossesBroughtForward;
     // The basis period record (SA103F boxes 68, 69 and 73.3): copied
     // verbatim, since every figure in it is a stated amount the writer puts
     // straight onto its Business Details cell.
@@ -641,6 +669,8 @@ export function diyaGlToScenario(book, allLines, product) {
             employeeNI: line["diya-gl:employeeNI"] || 0,
             employerNI: line["diya-gl:employerNI"] || 0,
             netPay: line["diya-gl:netPay"] || 0,
+            ...studentLoanOf(line),
+            ...payslipFiguresOf(line),
             employeeID: line["diya-gl:employeeID"] || "",
             taxCode: taxCodeByEmployee.get(line["diya-gl:employeeID"]) || taxCodeByEmployee.get(line.detailComment) || "",
             accountMainID: line.accountMainID,
@@ -657,6 +687,21 @@ export function diyaGlToScenario(book, allLines, product) {
   if (product === "ltd" || product === "se") {
     const openingBalance = buildOpeningBalance(filteredLines);
     if (Object.keys(openingBalance).length > 0) scenario.opening_balance = openingBalance;
+  }
+
+  // A Company book's in-year journal lines that post, for the workbook's
+  // Journals sheet.
+  if (product === "ltd") {
+    const journals = inYearJournalRows(allLines);
+    if (journals.length > 0) scenario.journals = journals;
+  }
+
+  // The payroll's Employer Payment Summaries: whether the business recovers
+  // statutory pay under Small Employers' Relief and, for a company, what each
+  // month sets off against PAYE.
+  if ((product === "ltd" || product === "se") && (book.employerPaymentSummaries || []).length > 0) {
+    scenario.small_employers_relief = book.employerPaymentSummaries.some((summary) => summary.smallEmployersRelief === true);
+    if (product === "ltd") scenario.payroll_set_offs = payrollSetOffsByMonth(book, allLines);
   }
 
   // The Basic Sole Trader has no opening journal. Its Debtors & Creditors
@@ -785,6 +830,7 @@ export function diyaGlToScenario(book, allLines, product) {
     scenario.members = book.members.map((member) => {
       const entry = { name: member.name, shares: member.shares, nominal_value: memberNominalValue(member, book) };
       if (member.acquiredDate !== undefined) entry.acquired = member.acquiredDate;
+      if (member.amountUnpaid !== undefined) entry.amount_unpaid = member.amountUnpaid;
       return entry;
     });
     registerNominalValue(scenario.members.map((member) => member.nominal_value));

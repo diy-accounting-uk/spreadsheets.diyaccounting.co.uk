@@ -11,7 +11,7 @@
 // stamped by any of the three surfaces carries the same values.
 
 export const PROVENANCE_DATA = {
-  formatVersion: "diya-gl/3",
+  formatVersion: "diya-gl/4",
   engineVersion: "1.2.111+4aca93e74",
   taxDataHash: "0f32f91a3d18",
   reconciledCommit: "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
@@ -25,11 +25,11 @@ export const PROVENANCE_DATA = {
       scorecard: "706 passed, 0 warnings, 0 failed",
     },
     se: {
-      hash: "90de85247c9c",
+      hash: "4ab63d18c61b",
       scorecard: "8189 passed, 0 warnings, 0 failed",
     },
     ltd: {
-      hash: "f342683e8a8e",
+      hash: "d98551275bb9",
       scorecard: "102730 passed, 0 warnings, 0 failed",
     },
   },

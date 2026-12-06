@@ -250,20 +250,26 @@ export const OPENING_FIXED_ASSET_CLASSES = {
 export const OPENING_BALANCE_LINES = {
   1100: { key: "stock", normalSide: "D" },
   1300: { key: "trade_debtors", normalSide: "D" },
+  1350: { key: "prepayments_accrued_income", normalSide: "D" },
   1200: { key: "current_account", normalSide: "D" },
   1210: { key: "savings_account", normalSide: "D" },
   1220: { key: "cash", normalSide: "D" },
   1230: { key: "credit_card", normalSide: "D" },
   1400: { key: "long_term_debtors", normalSide: "D" },
+  1500: { key: "share_capital_not_paid", normalSide: "D" },
   2100: { key: "trade_creditors", normalSide: "C" },
   2150: { key: "net_wages_due", normalSide: "C" },
   2160: { key: "wage_deductions_due", normalSide: "C" },
+  2170: { key: "pension_contributions_due", normalSide: "C" },
   2200: { key: "vat_due", normalSide: "C" },
   2300: { key: "corporation_tax", normalSide: "C" },
+  2350: { key: "accruals_deferred_income", normalSide: "C" },
   2400: { key: "paye_due", normalSide: "C" },
   2410: { key: "cis_due", normalSide: "C" },
   2500: { key: "directors_loan", normalSide: "C" },
   2600: { key: "long_term_creditors", normalSide: "C" },
+  2700: { key: "provisions_for_liabilities", normalSide: "C" },
+  2710: { key: "deferred_tax", normalSide: "C" },
   3000: { key: "share_capital", normalSide: "C" },
   3100: { key: "retained_earnings", normalSide: "C" },
   3200: { key: "dividends_due", normalSide: "C" },
@@ -326,11 +332,17 @@ export function buildOpeningBalance(lines) {
 const OPENING_BALANCE_V2_SCALARS = {
   stock: "stock",
   trade_debtors: "tradeDebtors",
+  prepayments_accrued_income: "prepaymentsAccruedIncome",
   trade_creditors: "tradeCreditors",
+  accruals_deferred_income: "accrualsDeferredIncome",
   long_term_debtors: "longTermDebtors",
   long_term_creditors: "longTermCreditors",
+  share_capital_not_paid: "shareCapitalNotPaid",
+  provisions_for_liabilities: "provisionsForLiabilities",
+  deferred_tax: "deferredTax",
   net_wages_due: "netWagesDue",
   wage_deductions_due: "wageDeductionsDue",
+  pension_contributions_due: "pensionContributionsDue",
   vat_due: "vatDue",
   corporation_tax: "corporationTaxDue",
   paye_due: "payeDue",
@@ -798,6 +810,61 @@ export function fixedAssetAdditions(lines, purchaseCodeMap, capitalCode) {
  * @param {Array} [options.employees] - the book's employees table, for the taxCode lookup
  * @returns {Object} { apr: [...], may: [...], ... }, {} when none present
  */
+/**
+ * A payroll line's loan repayments as the Payslips student loan column takes
+ * them: the student and postgraduate loans together, the template having one
+ * column for both. A line with neither gives no field, so a payslip entry
+ * written before the book carried loans reads the same.
+ * @param {Object} line - a payroll line
+ * @returns {{studentLoan?: number}}
+ */
+export function studentLoanOf(line) {
+  const loans = (line["diya-gl:studentLoan"] || 0) + (line["diya-gl:postgraduateLoan"] || 0);
+  return loans ? { studentLoan: loans } : {};
+}
+
+// The statutory pay kinds the Payslips month tab's kind column (G) takes, by
+// the pay-run field that carries each amount. SSP is paid through the
+// payroll and is not recovered from HMRC; the other six are.
+export const PAYSLIPS_STATUTORY_PAY_KINDS = {
+  "diya-gl:statutorySickPay": "SSP",
+  "diya-gl:statutoryMaternityPay": "SMP",
+  "diya-gl:statutoryPaternityPay": "SPP",
+  "diya-gl:statutoryAdoptionPay": "SAP",
+  "diya-gl:statutorySharedParentalPay": "ShPP",
+  "diya-gl:statutoryParentalBereavementPay": "SPBP",
+  "diya-gl:statutoryNeonatalCarePay": "SNCP",
+};
+
+/**
+ * A payroll line's other Payslips figures: the other deductions column (Q,
+ * the employee's pension and any other deduction from net pay), the
+ * statutory pay in the month (H, with its kind in G), the employer's pension
+ * contribution and Class 1A NI. A line without them gives no field. The
+ * month tab keeps one statutory pay kind a row, so a line paying two kinds
+ * is refused.
+ * @param {Object} line - a payroll line
+ * @returns {{otherDeductions?: number, statutoryPay?: number, statutoryPayKind?: string, pensionEmployer?: number, class1ANI?: number}}
+ */
+export function payslipFiguresOf(line) {
+  const figures = {};
+  const otherDeductions = (line["diya-gl:pensionEmployee"] || 0) + (line["diya-gl:otherDeductions"] || 0);
+  if (otherDeductions) figures.otherDeductions = otherDeductions;
+  const paid = Object.entries(PAYSLIPS_STATUTORY_PAY_KINDS).filter(([field]) => line[field]);
+  if (paid.length > 1) {
+    throw new Error(
+      `Payroll line ${line.entryNumber} pays ${paid.map(([, kind]) => kind).join(" and ")}; a payslip row takes one statutory pay kind`,
+    );
+  }
+  if (paid.length === 1) {
+    figures.statutoryPay = line[paid[0][0]];
+    figures.statutoryPayKind = paid[0][1];
+  }
+  if (line["diya-gl:pensionEmployer"]) figures.pensionEmployer = line["diya-gl:pensionEmployer"];
+  if (line["diya-gl:class1ANI"]) figures.class1ANI = line["diya-gl:class1ANI"];
+  return figures;
+}
+
 export function buildPayroll(lines, { carriesSourceFields = false, employees = [] } = {}) {
   const taxCodeByEmployee = new Map();
   for (const employee of employees) {
@@ -825,6 +892,8 @@ export function buildPayroll(lines, { carriesSourceFields = false, employees = [
           employeeNI: line["diya-gl:employeeNI"],
           employerNI: line["diya-gl:employerNI"],
           netPay: line["diya-gl:netPay"],
+          ...studentLoanOf(line),
+          ...payslipFiguresOf(line),
           reference: line.documentReference,
         };
         if (carriesSourceFields) {
@@ -843,8 +912,9 @@ export function buildPayroll(lines, { carriesSourceFields = false, employees = [
 // withheld from a sub-contractor; on a sale it is the tax a contractor
 // customer withheld from this business. The Ltd and Self Employed journals
 // keep a column for each side (purchases AK and AD, sales V and W). The Basic
-// Sole Trader package has no such column, so its subset carries no deduction,
-// the same way it carries no hire purchase agreement.
+// Sole Trader package keeps the sales side only (SalesMar column J, feeding
+// Income Tax!E12); its fixture subset states no deduction, the same way it
+// carries no hire purchase agreement.
 export const CIS_DEDUCTION_FIELD = "diya-gl:cisDeduction";
 
 // carriesSourceFields keeps the fields a transaction sheet has a column for
@@ -1210,6 +1280,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
         parts.push(`employeeNI = ${e.employeeNI}`);
         parts.push(`employerNI = ${e.employerNI}`);
         parts.push(`netPay = ${e.netPay}`);
+        if (e.studentLoan) parts.push(`studentLoan = ${e.studentLoan}`);
         if (e.reference) parts.push(`reference = "${escapeTomlString(e.reference)}"`);
         if (e.accountMainID) parts.push(`accountMainID = "${escapeTomlString(e.accountMainID)}"`);
         if (e.taxCode) parts.push(`taxCode = "${escapeTomlString(e.taxCode)}"`);

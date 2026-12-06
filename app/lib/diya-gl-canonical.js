@@ -35,7 +35,7 @@ let schemas = null;
  * Supply the schemas rather than have them read from disk. A caller with no
  * file system (the books page) fetches them and calls this before its first
  * canonical write.
- * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}}} versions -
+ * @param {{v2: {book: Object, lines: Object}, v3: {book: Object, lines: Object}, v4: {book: Object, lines: Object}}} versions -
  *   each version's parsed diya-gl-book-<version>.schema.json and diya-gl-lines-<version>.schema.json
  */
 export function useSchemas(versions) {
@@ -168,9 +168,15 @@ export function compareLines(a, b) {
   return 0;
 }
 
+// A line field that is an object (diya-gl:yearToDate) renders its own fields
+// in schema order, each formatted as a top-level field is.
 function jsonScalar(value, propSchema) {
   if (typeof value === "number") return formatNumber(value, propSchema);
   if (typeof value === "boolean") return String(value);
+  if (value !== null && typeof value === "object" && propSchema?.type === "object") {
+    const fields = Object.keys(propSchema.properties || {}).filter((field) => value[field] !== undefined);
+    return `{${fields.map((field) => `${JSON.stringify(field)}:${jsonScalar(value[field], propSchema.properties[field])}`).join(",")}}`;
+  }
   return JSON.stringify(value);
 }
 
@@ -253,6 +259,7 @@ function tomlString(value) {
 }
 
 function tomlScalar(value, propSchema) {
+  if (Array.isArray(value)) return `[${value.map((item) => tomlScalar(item, propSchema?.items || {})).join(", ")}]`;
   if (isDateField(propSchema) || value instanceof Date) return formatDate(value);
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number") return formatNumber(value, propSchema);
@@ -324,6 +331,12 @@ function renderKeyedTable(bookSchema, header, value, objectSchema, lines) {
   lines.push("");
 }
 
+// An array prints as [[key]] blocks when its items are tables, and inline
+// (an employee address's lines) when they are scalars.
+function isTableItem(itemSchema) {
+  return Boolean(itemSchema) && (itemSchema.type === "object" || Boolean(itemSchema.properties));
+}
+
 // A plain object table (documentInfo, entityInformation, stock, tax's own
 // sub-sections, openingBalances' assetClassAmounts): every property in
 // schema order, scalars as `key = value`, a nested object recursed as
@@ -342,7 +355,7 @@ function renderObjectTable(bookSchema, header, value, objectSchema, lines) {
   for (const key of Object.keys(props)) {
     if (value[key] === undefined) continue;
     const propSchema = resolveRef(bookSchema, props[key]);
-    if (propSchema.type === "array") arrayKeys.push(key);
+    if (propSchema.type === "array" && isTableItem(resolveRef(bookSchema, propSchema.items))) arrayKeys.push(key);
     else if (propSchema.type === "object") nestedKeys.push(key);
     else scalarKeys.push(key);
   }

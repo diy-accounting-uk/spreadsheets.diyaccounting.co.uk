@@ -138,7 +138,7 @@
   // Wagesinterface and the PAYE remittance schedule both keep one row per
   // tax month, Apr at row 4 through Mar at row 15.
   var PAYROLL_FIRST_ROW = 4;
-  var WAGES_COLUMNS = { grossPay: "C", incomeTax: "D", employeeNI: "E", employerNI: "H" };
+  var WAGES_COLUMNS = { grossPay: "C", incomeTax: "D", employeeNI: "E", employerNI: "H", pensionEmployer: "J" };
   var PAYE_SCHEDULE_COLUMNS = { monthEnd: "B", dueDate: "C", nationalInsurance: "D", incomeTax: "E", total: "I" };
   // The schedule's first two columns are the tax month end and the day the
   // payment falls due, both dates the payroll calendar hands over as Excel
@@ -1471,7 +1471,7 @@
   // The month totals the hub reads back across the payroll link, one row a
   // tax month.
   function renderWagesInterface(snap, helpers) {
-    var columns = ["grossPay", "incomeTax", "employeeNI", "employerNI"];
+    var columns = ["grossPay", "incomeTax", "employeeNI", "employerNI", "pensionEmployer"];
     var body = snap.months
       .map(function (month, index) {
         var row = PAYROLL_FIRST_ROW + index;
@@ -1500,7 +1500,7 @@
       scrollBox(
         helpers,
         "Payroll month totals",
-        '<table class="register-table"><thead><tr><th>Month</th><th>Gross</th><th>PAYE</th><th>Employee NI</th><th>Employer NI</th></tr></thead><tbody>' +
+        '<table class="register-table"><thead><tr><th>Month</th><th>Gross</th><th>PAYE</th><th>Employee NI</th><th>Employer NI</th><th>Employer pension</th></tr></thead><tbody>' +
           body +
           "</tbody></table>",
       ) +

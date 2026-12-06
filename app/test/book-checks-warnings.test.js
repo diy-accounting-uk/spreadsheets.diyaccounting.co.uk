@@ -21,11 +21,29 @@ const REPO_ROOT = resolve(__dirname, "..", "..");
 const WARNING_IDS = [
   "book-journal-balances",
   "book-journal-has-reason",
-  "book-journal-reaches-no-report",
+  "book-journal-account-takes-journals",
+  "book-journal-reverse-date",
+  "book-journal-reversal-written",
   "book-posting-status-counted",
   "book-currency-not-gbp",
+  "book-original-amount-translates",
+  "book-exchange-rate-has-source",
+  "book-paye-paid-as-due",
+  "book-revision-left-open",
+  "book-employee-identity-for-rti",
+  "book-payroll-line-balances",
+  "book-payroll-statutory-within-gross",
+  "book-payroll-tax-period",
+  "book-payroll-year-to-date-agrees",
+  "book-payroll-register-complete",
+  "book-payroll-eps-matches",
   "book-ltd-vat-code-not-applied",
-  "book-ltd-long-term-debtors-unpublished",
+  "book-ltd-long-term-debtor-credit",
+  "book-ltd-provision-debit-balance",
+  "book-ltd-share-capital-not-paid",
+  "book-ltd-holiday-accrual-reverses",
+  "book-ltd-deferred-tax-frs105",
+  "book-ltd-deferred-tax-asset-unrecognised",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
@@ -113,7 +131,7 @@ describe("book-journal-balances", () => {
         detailComment: "Adjustment",
       },
     );
-    const after = assertOnlyThisWarningWarns(fixture, "book-journal-balances", ["book-journal-reaches-no-report"]);
+    const after = assertOnlyThisWarningWarns(fixture, "book-journal-balances", ["book-journal-account-takes-journals"]);
     expect(offendersOf(after, "book-journal-balances")).toEqual(["TXN-9001", "TXN-9002"]);
   });
 });
@@ -129,21 +147,147 @@ describe("book-journal-has-reason", () => {
   });
 });
 
-describe("book-journal-reaches-no-report", () => {
-  it("warns on an in-year journal line and leaves the opening journal alone", () => {
+function journalEntry(reference, postingDate, legs) {
+  return legs.map(([entryNumber, accountMainID, debitCreditCode, extra], index) => ({
+    entryNumber,
+    lineNumber: index + 1,
+    sourceJournalID: "journal",
+    postingDate,
+    accountMainID,
+    debitCreditCode,
+    amount: 120,
+    documentType: "journal",
+    documentReference: reference,
+    detailComment: "Year-end adjustment",
+    ...extra,
+  }));
+}
+
+// Asserts that, against the base book, only the named warning moves: it
+// warns on the corrupted book and passes on the base, and every other check
+// and warning keeps its result.
+function assertOnlyThisWarningMoves(base, corrupted, id) {
+  const before = run(base);
+  const after = run(corrupted);
+  expect(resultFor(before.results, id).result).toBe("pass");
+  expect(resultFor(after.results, id).result).toBe("warn");
+  for (const result of before.results) {
+    if (result.id === id) continue;
+    expect(resultFor(after.results, result.id).result, result.id).toBe(result.result);
+  }
+  return after;
+}
+
+describe("book-journal-account-takes-journals", () => {
+  it("warns on a journal line on stock, which the stock count owns, and leaves the whole entry out of the figures", () => {
+    const base = fresh();
+    base.lines.push(
+      ...journalEntry("JNL-901", "2025-06-30", [
+        ["TXN-9003", "5000", "D"],
+        ["TXN-9004", "2100", "C"],
+      ]),
+    );
+    const corrupted = fresh();
+    corrupted.lines.push(
+      ...journalEntry("JNL-901", "2025-06-30", [
+        ["TXN-9003", "5000", "D"],
+        ["TXN-9004", "1100", "C"],
+      ]),
+    );
+    const after = assertOnlyThisWarningMoves(base, corrupted, "book-journal-account-takes-journals");
+    expect(offendersOf(after, "book-journal-account-takes-journals")).toEqual(["TXN-9004"]);
+    expect(resultFor(after.results, "book-journal-account-takes-journals").consequence).toContain("account 1100 (the stock count)");
+    expect(after.figures).toEqual(run(fresh()).figures);
+    expect(run(base).figures.TrialBalance.EJ28).toBeCloseTo(run(fresh()).figures.TrialBalance.EJ28 - 120, 6);
+  });
+});
+
+const reversalLegs = [
+  ["TXN-9005-R1", "5800", "C", { "diya-gl:reversesEntry": "TXN-9005" }],
+  ["TXN-9006-R1", "2100", "D", { "diya-gl:reversesEntry": "TXN-9006" }],
+];
+
+describe("book-journal-reverse-date", () => {
+  const legs = (first, second) => [
+    ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": first }],
+    ["TXN-9006", "2100", "C", { "diya-gl:reverseOn": second }],
+  ];
+  const withEntry = (first, second) => {
     const fixture = fresh();
-    fixture.lines.push({
-      entryNumber: "TXN-9003",
-      sourceJournalID: "journal",
-      postingDate: "2025-06-30",
-      accountMainID: "5000",
-      debitCreditCode: "D",
-      amount: 0,
-      documentReference: "JNL-901",
-      detailComment: "Adjustment",
-    });
-    const after = assertOnlyThisWarningWarns(fixture, "book-journal-reaches-no-report");
-    expect(offendersOf(after, "book-journal-reaches-no-report")).toEqual(["TXN-9003"]);
+    fixture.lines.push(...journalEntry("JNL-902", "2025-06-30", legs(first, second)));
+    fixture.lines.push(...journalEntry("JNL-902", "2025-07-01", reversalLegs));
+    return fixture;
+  };
+
+  it("warns on an entry whose lines name different reversal dates", () => {
+    const after = assertOnlyThisWarningMoves(
+      withEntry("2025-07-01", "2025-07-01"),
+      withEntry("2025-07-01", "2025-07-02"),
+      "book-journal-reverse-date",
+    );
+    expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+
+  it("warns on an entry whose reversal date is not after its own date", () => {
+    const after = assertOnlyThisWarningMoves(
+      withEntry("2025-07-01", "2025-07-01"),
+      withEntry("2025-06-30", "2025-06-30"),
+      "book-journal-reverse-date",
+    );
+    expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+
+  it("warns on an entry where one line carries the date and the other does not", () => {
+    const corrupted = withEntry("2025-07-01", "2025-07-01");
+    delete corrupted.lines.find((line) => line.entryNumber === "TXN-9006")["diya-gl:reverseOn"];
+    const after = assertOnlyThisWarningMoves(withEntry("2025-07-01", "2025-07-01"), corrupted, "book-journal-reverse-date");
+    expect(offendersOf(after, "book-journal-reverse-date")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+});
+
+describe("book-ltd-holiday-accrual-reverses", () => {
+  const withAccrual = (reverseOn) => {
+    const fixture = fresh();
+    const extra = reverseOn === undefined ? {} : { "diya-gl:reverseOn": reverseOn };
+    fixture.lines.push(
+      ...journalEntry("JNL-904", "2026-03-31", [
+        ["TXN-9007", "5101", "D", extra],
+        ["TXN-9008", "2350", "C", extra],
+      ]),
+    );
+    return fixture;
+  };
+
+  it("warns on a holiday pay accrual that names no reversal day", () => {
+    const after = assertOnlyThisWarningMoves(withAccrual("2026-04-01"), withAccrual(undefined), "book-ltd-holiday-accrual-reverses");
+    expect(offendersOf(after, "book-ltd-holiday-accrual-reverses")).toEqual(["TXN-9007", "TXN-9008"]);
+  });
+});
+
+describe("book-journal-reversal-written", () => {
+  const legs = (reverseOn) => [
+    ["TXN-9005", "5800", "D", { "diya-gl:reverseOn": reverseOn }],
+    ["TXN-9006", "2100", "C", { "diya-gl:reverseOn": reverseOn }],
+  ];
+  const withEntry = (reverseOn, reversals) => {
+    const fixture = fresh();
+    fixture.lines.push(...journalEntry("JNL-903", "2025-06-30", legs(reverseOn)));
+    fixture.lines.push(...journalEntry("JNL-903", reverseOn, reversals));
+    return fixture;
+  };
+
+  it("warns on the legs of an entry marked to reverse inside the year that no line reverses", () => {
+    const after = assertOnlyThisWarningMoves(
+      withEntry("2025-07-01", reversalLegs),
+      withEntry("2025-07-01", []),
+      "book-journal-reversal-written",
+    );
+    expect(offendersOf(after, "book-journal-reversal-written")).toEqual(["TXN-9005", "TXN-9006"]);
+  });
+
+  it("passes an entry marked to reverse after the year end, which the roll forward reverses", () => {
+    const fixture = withEntry("2026-04-01", []);
+    expect(resultFor(run(fixture).results, "book-journal-reversal-written").result).toBe("pass");
   });
 });
 
@@ -201,26 +345,40 @@ describe("book-ltd-vat-code-not-applied", () => {
   });
 });
 
-describe("book-ltd-long-term-debtors-unpublished", () => {
-  it("warns with the closing figure when the bank lends out under LDR", () => {
+describe("book-ltd-long-term-debtor-credit", () => {
+  const ldr = (entryNumber, debitCreditCode, amount) => ({
+    entryNumber,
+    "sourceJournalID": "bank",
+    "postingDate": "2025-06-30",
+    "accountMainID": "1200",
+    debitCreditCode,
+    amount,
+    "documentReference": `BNK-${entryNumber}`,
+    "detailComment": "Loan to a connected company",
+    "diya-gl:bankCode": "LDR",
+    "diya-gl:bankAccountID": "1200",
+  });
+
+  it("passes a loan made under LDR, which the published balance sheet carries on its debtors after one year line", () => {
     const fixture = fresh();
-    fixture.lines.push({
-      "entryNumber": "TXN-9004",
-      "sourceJournalID": "bank",
-      "postingDate": "2025-06-30",
-      "accountMainID": "1200",
-      "debitCreditCode": "C",
-      "amount": 500,
-      "documentReference": "BNK-LDR-900",
-      "detailComment": "Loan to a connected company",
-      "diya-gl:bankCode": "LDR",
-      "diya-gl:bankAccountID": "1200",
-    });
-    const after = assertOnlyThisWarningWarns(fixture, "book-ltd-long-term-debtors-unpublished");
-    const result = resultFor(after.results, "book-ltd-long-term-debtors-unpublished");
-    expect(result.actual).toBe(500);
-    expect(result.actual).toBe(longTermDebtorsClosing(fixture.lines, "2025-04-01", {}));
-    expect(offendersOf(after, "book-ltd-long-term-debtors-unpublished")).toEqual(["TXN-9004"]);
+    fixture.lines.push(ldr("TXN-9004", "C", 500));
+    const { results, figures } = run(fixture);
+    expect(resultFor(results, "book-ltd-long-term-debtor-credit").result).toBe("pass");
+    expect(figures.PubBalSht.F24).toBe(500);
+    // The loan moves 500 from cash at bank into long-term debtors, so the total keeps its figure.
+    expect(figures.PubBalSht.F26).toBeCloseTo(run(fresh()).figures.PubBalSht.F26, 6);
+    expect(figures.PubBalSht.F33).toBeCloseTo(figures.PubBalSht.F39, 6);
+    expect(longTermDebtorsClosing(fixture.lines, "2025-04-01", {})).toBe(500);
+  });
+
+  it("warns with the closing figure when more comes back under LDR than was lent", () => {
+    const fixture = fresh();
+    fixture.lines.push(ldr("TXN-9004", "C", 500), ldr("TXN-9005", "D", 800));
+    const after = assertOnlyThisWarningWarns(fixture, "book-ltd-long-term-debtor-credit");
+    const result = resultFor(after.results, "book-ltd-long-term-debtor-credit");
+    expect(result.actual).toBe(-300);
+    expect(result.consequence).toContain("close at -£300.00, a credit");
+    expect(offendersOf(after, "book-ltd-long-term-debtor-credit")).toEqual(["TXN-9004", "TXN-9005"]);
   });
 });
 

@@ -162,8 +162,8 @@
     var cash = file === "Cashaccount.xlsx";
     if (direction === "C") {
       var payment = cash
-        ? ["CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL"]
-        : ["CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL", "X"];
+        ? ["CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL", "PN"]
+        : ["CR", "W", "B", "J", "LDR", "LCR", "RP", "RV", "RC", "RT", "DV", "DL", "X", "PN"];
       return transfers.concat(payment);
     }
     var receipt = cash ? ["DR", "K", "LDR", "LCR", "DL"] : ["DR", "K", "LDR", "LCR", "RV", "RC", "DL", "X"];

@@ -54,6 +54,15 @@
     "offenders": []
   },
   {
+    "id": "book-employee-identity-for-rti",
+    "tier": "warning",
+    "label": "Every employee paid through RTI has the identity a Full Payment Submission reports",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-empty-detail",
     "tier": "warning",
     "label": "Every entry names who or what it was with",
@@ -70,6 +79,32 @@
     "actual": 0,
     "consequence": null,
     "offenders": []
+  },
+  {
+    "id": "book-exchange-rate-has-source",
+    "tier": "warning",
+    "label": "Every exchange rate names its source",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-journal-account-takes-journals",
+    "tier": "warning",
+    "label": "Every in-year journal line posts to an account that takes journals",
+    "result": "warn",
+    "actual": 1,
+    "consequence": "A register gives account 1100 (the stock count) its figure for the year, so a journal there would be counted twice; the whole journal entry is left out of the accounts.",
+    "offenders": [
+      {
+        "entryNumber": "JNL-0019",
+        "postingDate": "2028-01-31",
+        "accountMainID": "1100",
+        "detail": "Stock adjustment",
+        "amount": 4000
+      }
+    ]
   },
   {
     "id": "book-journal-balances",
@@ -90,28 +125,22 @@
     "offenders": []
   },
   {
-    "id": "book-journal-reaches-no-report",
+    "id": "book-journal-reversal-written",
     "tier": "warning",
-    "label": "Every journal line after the opening balances reaches a report",
-    "result": "warn",
-    "actual": 2,
-    "consequence": "The reports total sales, purchases, bank and payroll lines and the opening balances, but no in-year journal line, so these lines change no figure in the accounts.",
-    "offenders": [
-      {
-        "entryNumber": "JNL-0019",
-        "postingDate": "2028-01-31",
-        "accountMainID": "1100",
-        "detail": "Stock adjustment",
-        "amount": 4000
-      },
-      {
-        "entryNumber": "JNL-0020",
-        "postingDate": "2028-01-31",
-        "accountMainID": "5000",
-        "detail": "Stock adjustment",
-        "amount": 4000
-      }
-    ]
+    "label": "Every journal entry marked to reverse inside the year has its reversal",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-journal-reverse-date",
+    "tier": "warning",
+    "label": "Every journal entry marked to reverse names one reversal date, after its own date",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
   },
   {
     "id": "book-ltd-bank-code-analysed",
@@ -135,6 +164,24 @@
     "id": "book-ltd-cis-on-subcontractor-line",
     "tier": "warning",
     "label": "Every CIS deduction sits on a sub-contractor purchase",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-deferred-tax-asset-unrecognised",
+    "tier": "warning",
+    "label": "No deferred tax asset is left out of the accounts",
+    "result": "pass",
+    "actual": 187949.2,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-deferred-tax-frs105",
+    "tier": "warning",
+    "label": "An FRS 105 book carries no deferred tax",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -267,6 +314,15 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-holiday-accrual-reverses",
+    "tier": "warning",
+    "label": "Every holiday pay accrual is marked to reverse",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-loan-interest-in-administrative-expenses",
     "tier": "warning",
     "label": "No line is coded as loan interest (5803)",
@@ -305,9 +361,9 @@
     ]
   },
   {
-    "id": "book-ltd-long-term-debtors-unpublished",
+    "id": "book-ltd-long-term-debtor-credit",
     "tier": "warning",
-    "label": "Long-term debtors close at £0.00",
+    "label": "Long-term debtors (1400) close in debit or at nil",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -317,6 +373,24 @@
     "id": "book-ltd-payroll-line-names-employee",
     "tier": "check",
     "label": "Every payroll entry names someone on the payroll",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-provision-debit-balance",
+    "tier": "warning",
+    "label": "Provisions for liabilities (2700) close in credit or at nil",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-share-capital-not-paid",
+    "tier": "warning",
+    "label": "The amounts unpaid on members' shares are within the called up share capital",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -3925,9 +3999,90 @@
     "offenders": []
   },
   {
+    "id": "book-original-amount-translates",
+    "tier": "warning",
+    "label": "Every amount in another currency translates to its amount in pounds at its rate",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-paye-paid-as-due",
+    "tier": "warning",
+    "label": "Each tax month's PAYE is paid to HMRC by its due day",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-eps-matches",
+    "tier": "warning",
+    "label": "Every Employer Payment Summary's figures follow from the book",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-line-balances",
+    "tier": "warning",
+    "label": "Every payslip's gross pay is its net pay plus every deduction",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-register-complete",
+    "tier": "warning",
+    "label": "Every payslip's employee has the register fields the payslip needs",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-statutory-within-gross",
+    "tier": "warning",
+    "label": "Every payslip's statutory pay sits inside its gross pay",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-tax-period",
+    "tier": "warning",
+    "label": "Every payslip run through RTI names the tax period its payment date falls in",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-payroll-year-to-date-agrees",
+    "tier": "warning",
+    "label": "Every payslip's year to date as filed agrees with the tax year's payslips",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-posting-status-counted",
     "tier": "warning",
     "label": "Every entry is posted",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-revision-left-open",
+    "tier": "warning",
+    "label": "No filed accounts period is left open for revision",
     "result": "pass",
     "actual": 0,
     "consequence": null,
