@@ -6,7 +6,7 @@
 // every month, so a period that spans the change tells the customer which two
 // cells to type into to give the earlier months the earlier rate.
 //
-// The recalculation case requires LibreOffice (brew install --cask libreoffice)
+// The recalculation case requires LibreOffice (https://www.libreoffice.org/download/)
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";

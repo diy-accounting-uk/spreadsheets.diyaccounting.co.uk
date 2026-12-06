@@ -13,7 +13,7 @@
 // the pure JS calculator on the same book. Every check the miles carry is
 // corrupted one cached value at a time and asserted to fail on its own.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

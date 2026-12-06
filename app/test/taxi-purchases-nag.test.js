@@ -8,7 +8,7 @@
 // package that coded anything to "f", whether or not the asset was ever
 // registered on the Fixed Assets schedule.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice) for the
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/) for the
 // dynamic no-nag proof; the formula-text assertion runs without it.
 
 import { describe, it, expect, beforeAll } from "vitest";

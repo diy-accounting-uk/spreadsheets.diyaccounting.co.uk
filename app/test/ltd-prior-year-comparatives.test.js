@@ -9,7 +9,7 @@
 // column; a book with comparatives has to publish them, closing stock
 // included.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";

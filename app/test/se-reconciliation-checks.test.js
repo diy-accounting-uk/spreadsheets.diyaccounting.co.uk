@@ -8,7 +8,7 @@
 // (the cached value a formula last wrote is overwritten, the formula left in
 // place) and the same check is asserted to fail against the corrupted read.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, mkdtempSync } from "fs";

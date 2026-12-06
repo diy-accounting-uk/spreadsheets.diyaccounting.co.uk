@@ -110,7 +110,7 @@ describe("ltd Payslips month-tab periods at the template's own year end", () => 
 // tabs directly are real: each one fails on its own when the cell it reads
 // is corrupted, and nothing else moves.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 const SKIP = !hasLibreOffice();
 const describeCalc = SKIP ? describe.skip : describe;

@@ -9,7 +9,7 @@
 // Every expected figure below is hand-computed from the 2025-26 rates, not
 // read back from the sheet.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
