@@ -9,7 +9,7 @@
 // June and proves the s.7A apportionment against a hand computation, with
 // a real LibreOffice recalculation underneath it.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice).
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

@@ -15,7 +15,7 @@
 // Payslips.xlsx via JSZip. Every corruption names the exact set of checks it
 // is expected to flip.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

@@ -11,7 +11,7 @@
 // Also covers the straddling VAT periods, whose entry sheets reach the VAT
 // return without ever touching the books.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

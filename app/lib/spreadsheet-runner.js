@@ -5,7 +5,7 @@
 // LibreOffice headless, and read back computed values.
 //
 // Prerequisites: LibreOffice installed
-//   macOS: brew install --cask libreoffice
+//   macOS: https://www.libreoffice.org/download/
 //   Ubuntu (GitHub Actions): pre-installed on ubuntu-24.04
 
 import JSZip from "jszip";
@@ -31,7 +31,7 @@ function findLibreOffice() {
       // try next
     }
   }
-  throw new Error("LibreOffice not found. Install: brew install --cask libreoffice (macOS) or apt install libreoffice-calc (Linux)");
+  throw new Error("LibreOffice not found. Install: https://www.libreoffice.org/download/ (macOS) or apt install libreoffice-calc (Linux)");
 }
 
 let cachedBinary = null;

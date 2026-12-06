@@ -5,7 +5,7 @@
 // Loads the taxi-scenario-sp-sixty.toml fixture, injects via the product module,
 // and validates P&L, tax, and mileage comparison.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";

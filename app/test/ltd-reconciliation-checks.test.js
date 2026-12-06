@@ -8,7 +8,7 @@
 // overwritten in a copy of that package via JSZip (the formula left in place)
 // and the same check is asserted to fail, with the rest of the book untouched.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

@@ -12,7 +12,7 @@
 // states one puts it on the plant block, rows 36 to 43, which claims the whole
 // cost. A book that states neither is written as it always was.
 //
-// The recalculation cases require LibreOffice (brew install --cask libreoffice)
+// The recalculation cases require LibreOffice (https://www.libreoffice.org/download/)
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";

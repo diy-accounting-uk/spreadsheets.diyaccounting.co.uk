@@ -8,7 +8,7 @@
 // rate each one picks, the marginal relief and the boxes the return files
 // are all read back off a live sheet.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";

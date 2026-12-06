@@ -7,7 +7,7 @@
 // fails when that cell's cached value is corrupted via JSZip, without
 // touching anything else in the recalculated results.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

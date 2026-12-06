@@ -9,7 +9,7 @@
 // agree on that one placement, and LibreOffice's own recalculation keeps the
 // trial balance audit at zero.
 //
-// The LibreOffice block requires LibreOffice installed (brew install --cask libreoffice).
+// The LibreOffice block requires LibreOffice installed (https://www.libreoffice.org/download/).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

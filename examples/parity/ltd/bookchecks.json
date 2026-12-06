@@ -174,7 +174,7 @@
     "tier": "warning",
     "label": "No deferred tax asset is left out of the accounts",
     "result": "pass",
-    "actual": 188350,
+    "actual": 187949.2,
     "consequence": null,
     "offenders": []
   },

@@ -200,7 +200,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!Admin!G6",
       "unit": "rate",
-      "value": "14"
+      "value": "12.33"
     },
     {
       "key": "cell/Financialaccounts.xlsx!Admin!G7",
@@ -210,7 +210,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!Admin!G8",
       "unit": "rate",
-      "value": "14"
+      "value": "12.33"
     },
     {
       "key": "cell/Financialaccounts.xlsx!Admin!K6",
@@ -530,12 +530,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I17",
       "unit": "money",
-      "value": "3360"
+      "value": "2959.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I18",
       "unit": "money",
-      "value": "8140"
+      "value": "8540.8"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I33",
@@ -635,7 +635,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K41",
       "unit": "money",
-      "value": "188350"
+      "value": "187949.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K42",
@@ -4945,22 +4945,22 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!R1",
       "unit": "money",
-      "value": "3360"
+      "value": "2959.2"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!R50",
       "unit": "money",
-      "value": "3360"
+      "value": "2959.2"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S1",
       "unit": "money",
-      "value": "20640"
+      "value": "21040.8"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S50",
       "unit": "money",
-      "value": "20640"
+      "value": "21040.8"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!V1",
@@ -5085,12 +5085,12 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!Y1",
       "unit": "money",
-      "value": "8140"
+      "value": "8540.8"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!Y50",
       "unit": "money",
-      "value": "8140"
+      "value": "8540.8"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!Z1",
@@ -8497,8 +8497,8 @@
       "key": "check/Admin G6: writing down allowance",
       "unit": "verdict",
       "value": "pass",
-      "expected": "14",
-      "actual": "14",
+      "expected": "12.33",
+      "actual": "12.33",
       "tolerance": "0.0001"
     },
     {
@@ -8513,8 +8513,8 @@
       "key": "check/Admin G8: writing down allowance (new assets)",
       "unit": "verdict",
       "value": "pass",
-      "expected": "14",
-      "actual": "14",
+      "expected": "12.33",
+      "actual": "12.33",
       "tolerance": "0.0001"
     },
     {
@@ -8897,8 +8897,8 @@
       "key": "check/CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge",
       "unit": "verdict",
       "value": "pass",
-      "expected": "8140",
-      "actual": "8140",
+      "expected": "8540.8",
+      "actual": "8540.8",
       "tolerance": "1"
     },
     {
@@ -9193,8 +9193,8 @@
       "key": "check/CT: writing down allowances = Schedule writing down allowances",
       "unit": "verdict",
       "value": "pass",
-      "expected": "3360",
-      "actual": "3360",
+      "expected": "2959.2",
+      "actual": "2959.2",
       "tolerance": "1"
     },
     {
@@ -15080,24 +15080,24 @@
       "key": "check/Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped",
       "unit": "verdict",
       "value": "pass",
-      "expected": "3360",
-      "actual": "3360",
+      "expected": "2959.2",
+      "actual": "2959.2",
       "tolerance": "1"
     },
     {
       "key": "check/Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds",
       "unit": "verdict",
       "value": "pass",
-      "expected": "8140",
-      "actual": "8140",
+      "expected": "8540.8",
+      "actual": "8540.8",
       "tolerance": "1"
     },
     {
       "key": "check/Schedule: motor vehicle pool after WDA = opening tax value less WDA",
       "unit": "verdict",
       "value": "pass",
-      "expected": "20640",
-      "actual": "20640",
+      "expected": "21040.8",
+      "actual": "21040.8",
       "tolerance": "1"
     },
     {
@@ -17368,7 +17368,7 @@
       "key": "section/corporation-tax-working-sheet/deferred-tax-timing-difference",
       "label": "Deferred tax: timing difference",
       "unit": "money",
-      "value": "188350",
+      "value": "187949.2",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K41"
     },
     {

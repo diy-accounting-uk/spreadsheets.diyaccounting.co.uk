@@ -342,7 +342,7 @@ describe("a Payslips chain formula the evaluator cannot read", () => {
 
 // The evaluator computes each cached date from the workbook's own formula, so
 // the only honest oracle is the engine those formulas were written for.
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 const SKIP = !hasLibreOffice();
 const describeCalc = SKIP ? describe.skip : describe;
 

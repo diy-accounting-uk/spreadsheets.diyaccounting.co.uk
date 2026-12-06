@@ -12,7 +12,7 @@
 // return without ever touching the books, and the fifth return, whose whole
 // quarter falls past the year end on those sheets.
 //
-// Requires: LibreOffice installed (brew install --cask libreoffice)
+// Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, mkdtempSync, rmSync } from "fs";

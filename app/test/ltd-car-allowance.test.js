@@ -8,7 +8,7 @@
 // written-down value of a car already owned (rows 44 to 48). A van, a lorry, a
 // motorcycle and a hackney carriage are not cars and keep the plant rows.
 //
-// The recalculation case requires LibreOffice (brew install --cask libreoffice)
+// The recalculation case requires LibreOffice (https://www.libreoffice.org/download/)
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";

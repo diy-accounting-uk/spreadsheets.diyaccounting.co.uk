@@ -9,7 +9,7 @@
 // instead is stable on data the first pass has already changed, so it passes
 // whatever the first pass lost.
 //
-// The end-to-end case requires LibreOffice (brew install --cask libreoffice).
+// The end-to-end case requires LibreOffice (https://www.libreoffice.org/download/).
 
 import { describe, it, expect, afterEach } from "vitest";
 import { execFileSync } from "child_process";
