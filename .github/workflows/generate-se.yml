@@ -383,11 +383,12 @@ jobs:
           # The schema copies under web/diya-gl.co.uk/public/schema are generated and
           # gitignored, and the schema description test reads them.
           node scripts/build-diya-gl-bundle.mjs
-          # The files whose committed-output reads stay inside this product, worked out from
-          # the test files themselves. Anything reading a second product's example, or the
-          # committed reports, waits for the push-side test workflow, which runs every file
-          # against a tree where all four products are settled.
-          npx vitest run --project unit-tests $(node scripts/leg-test-files.mjs se)
+          # The files that read this product's own generated output (its example or
+          # packages/) and no other product's, worked out from the test files themselves.
+          # The test job above runs every unit file against the same packages, and the
+          # push-side test workflow runs the LibreOffice files on a tree where all four
+          # products are settled.
+          npx vitest run --project unit-tests $(node scripts/leg-test-files.mjs se --reads-output)
 
   reconcile-extra:
     runs-on: ubuntu-24.04
