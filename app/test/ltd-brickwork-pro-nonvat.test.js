@@ -237,13 +237,19 @@ describe("Ltd Company: the BrickWork Pro twins ask for different VAT rates", () 
     expect(vatRateFor(vat)).toBe(0.2);
   });
 
-  it("zeroes the first month's rate cell for the twin that is not registered", () => {
-    expect(ltdCellWrites(nonVat, 2025, 3)["Sales.xlsx"].Apr.G2).toBe(0);
-    expect(ltdCellWrites(nonVat, 2025, 9)["Sales.xlsx"].Oct.G2).toBe(0);
+  it("zeroes the hub's Admin VAT rate cells for the twin that is not registered, leaving the Sales link alone", () => {
+    for (const yearEndMonth of [3, 9]) {
+      const writes = ltdCellWrites(nonVat, 2025, yearEndMonth);
+      expect(writes["Financialaccounts.xlsx"].Admin).toMatchObject({ M19: 0, M21: 0 });
+      for (const tab of Object.values(writes["Sales.xlsx"])) expect(tab).not.toHaveProperty("G2");
+    }
   });
 
-  it("leaves the rate cell alone for the twin that is registered", () => {
-    expect(ltdCellWrites(vat, 2025, 3)["Sales.xlsx"].Apr).not.toHaveProperty("G2");
+  it("leaves the rate cells alone for the twin that is registered", () => {
+    const writes = ltdCellWrites(vat, 2025, 3);
+    expect(writes["Financialaccounts.xlsx"].Admin).not.toHaveProperty("M19");
+    expect(writes["Financialaccounts.xlsx"].Admin).not.toHaveProperty("M21");
+    expect(writes["Sales.xlsx"].Apr).not.toHaveProperty("G2");
   });
 
   // Two scenarios that report identical accounts cannot be told apart by

@@ -21,7 +21,7 @@ import {
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
-import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
+import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
 import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
@@ -56,7 +56,7 @@ import {
   STOCK_FINAL_COUNT_CELL,
   STOCK_MATERIALS_PERCENT_CELL,
   STRADDLING_COLUMNS,
-  VAT_RATE_CELL,
+  ADMIN_VAT_RATE_CELLS,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
 } from "./layout.js";
 
@@ -254,13 +254,6 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     });
   }
 
-  // A business that is not registered for VAT turns the rate off on the first
-  // month's Sales tab, and the rest of the book follows that cell.
-  if (rate !== VAT_RATE) {
-    const firstTab = getMonthTabNames(yem)[0];
-    writeVatRateCell(salesWrites, firstTab, VAT_RATE_CELL, rate);
-  }
-
   // Business Details (in Financialaccounts.xlsx hub, OpenAccounts sheet).
   // Column E holds the company's own details, the registered office address
   // sits in J3:J6 with the postcode in N6, and the CT603 tax reference in O3.
@@ -297,6 +290,14 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     // The framework the accounts follow, which the deferred tax provision
     // (CorporationTax K43) reads.
     hubWrites.Admin[ADMIN_ACCOUNTS_FRAMEWORK_CELL] = biz.accounts_framework === "frs102-section-1a" ? "FRS 102 Section 1A" : "FRS 105";
+  }
+
+  // A business that is not registered for VAT charges no VAT: the hub's Admin
+  // rate cells hold 0, the first Sales month reads that rate through its link
+  // and the rest of the book follows the Sales chain.
+  if (rate !== VAT_RATE) {
+    if (!hubWrites.Admin) hubWrites.Admin = {};
+    for (const cell of ADMIN_VAT_RATE_CELLS) hubWrites.Admin[cell] = rate * 100;
   }
 
   // Opening balance sheet (OpenAccounts)

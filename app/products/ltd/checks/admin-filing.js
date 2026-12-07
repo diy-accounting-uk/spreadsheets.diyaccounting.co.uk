@@ -23,11 +23,12 @@ export function checkAdminFiling(ctx) {
   //
   // Every downstream figure is arithmetically consistent with whatever rate
   // sits here, so a wrong rate is invisible everywhere else. These compare
-  // the sheet against the tax-year TOML the package was generated from.
+  // the sheet against the tax-year TOML the package was generated from; the
+  // VAT rate is 0 for a business that is not registered.
   const admin = results.Admin;
   if (admin && taxData) {
     for (const [cell, label, fromTaxData] of ADMIN_TAX_DATA_CELLS) {
-      check(`Admin ${cell}: ${label}`, num(admin[cell]), fromTaxData(taxData, excelSerialToUtcDate(num(admin.F21))), 0.0001);
+      check(`Admin ${cell}: ${label}`, num(admin[cell]), fromTaxData(taxData, excelSerialToUtcDate(num(admin.F21)), rate), 0.0001);
     }
 
     // The associated companies count is a business fact, not a tax-year

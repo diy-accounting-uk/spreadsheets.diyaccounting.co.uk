@@ -240,11 +240,15 @@ export const SCHEDULE_NEW_CAR_ROWS = [97, 98, 99, 100, 101];
 export const SCHEDULE_NEW_ASSET_CLASS = "plant";
 
 // Cell G2 of a Sales.xlsx month tab holds the rate the whole book charges.
-// The first month reads Admin!M19, each later month reads the month before
-// it, and every Purchases month reads its own Sales month. Entering 0 there
-// is what the Company guide tells a business that is not registered for VAT
-// to do, and it is the only lever that turns VAT off end to end.
+// The first month reads Financialaccounts Admin!M19 through its link, each
+// later month reads the month before it, and every Purchases month reads its
+// own Sales month.
 export const VAT_RATE_CELL = "G2";
+
+// The standard VAT rate in Financialaccounts Admin, for the year and for a
+// second rate period. A business that is not registered for VAT holds 0 in
+// both, which the Sales chain carries through the book.
+export const ADMIN_VAT_RATE_CELLS = ["M19", "M21"];
 
 // Column each straddling entry sheet takes its data in. The sheets compute
 // VAT and net from the gross figure in the amount column.

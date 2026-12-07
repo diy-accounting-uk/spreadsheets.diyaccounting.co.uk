@@ -868,7 +868,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const tabs = period.tabs;
   const results = {};
 
-  const admin = buildAdmin(taxData, period, scenario.business?.associated_companies ?? 0);
+  const admin = buildAdmin(taxData, period, scenario.business?.associated_companies ?? 0, rate);
   results.Admin = admin;
   link("Admin", { ...linkOnlyCells(adminDateChain(period), admin), N11: admin.B32 });
 
@@ -1188,7 +1188,7 @@ function depreciationRatesOf(taxData) {
  */
 export function ltdScheduleRows(book, taxData, scenario) {
   const rate = scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
-  const admin = buildAdmin(taxData, periodFrom(book), scenario.business?.associated_companies ?? 0);
+  const admin = buildAdmin(taxData, periodFrom(book), scenario.business?.associated_companies ?? 0, rate);
   return buildSchedule(scenario, rate, depreciationRatesOf(taxData), admin.G5, admin.G6);
 }
 
@@ -1227,7 +1227,7 @@ export function calculateLtdCells(book, lines, taxData, scenario) {
 // dates the whole book hangs off. The corporation tax rows split the period
 // at 31 March: L6 is the period start, N6 the earlier of the first financial
 // year's end and the period end, L7 the day after and N7 the period end.
-function buildAdmin(taxData, period, associatedCompanies) {
+function buildAdmin(taxData, period, associatedCompanies, vatRate) {
   const capitalAllowances = taxData.capital_allowances || {};
   const depreciation = taxData.depreciation || {};
   const mileage = taxData.mileage || {};
@@ -1273,8 +1273,8 @@ function buildAdmin(taxData, period, associatedCompanies) {
     O16: mileage.higher_rate_pence,
     N17: mileage.lower_rate_start,
     O17: mileage.lower_rate_pence,
-    M19: Math.round(vat.standard_rate * 100),
-    M21: Math.round(vat.standard_rate * 100),
+    M19: vatRate === 0 ? 0 : Math.round(vat.standard_rate * 100),
+    M21: vatRate === 0 ? 0 : Math.round(vat.standard_rate * 100),
     K6: financialYears.years[0].year,
     K7: financialYears.years[1].year,
     L6: periodStartSerial,

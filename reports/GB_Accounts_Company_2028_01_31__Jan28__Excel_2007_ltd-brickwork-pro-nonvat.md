@@ -930,8 +930,8 @@ Trade: Bricklaying, plastering and general building
 | Admin O16: mileage higher rate pence | 0.55 | 0.55 | 0 | PASS |
 | Admin N17: mileage lower rate start | 10001 | 10001 | 0 | PASS |
 | Admin O17: mileage lower rate pence | 0.25 | 0.25 | 0 | PASS |
-| Admin M19: standard VAT rate | 20 | 20 | 0 | PASS |
-| Admin M21: standard VAT rate (second period) | 20 | 20 | 0 | PASS |
+| Admin M19: standard VAT rate | 0 | 0 | 0 | PASS |
+| Admin M21: standard VAT rate (second period) | 0 | 0 | 0 | PASS |
 | Admin P14: number of associated companies | 0 | 0 | 0 | PASS |
 | Opening accounts: franked investment income = the distributions the scenario received | 0 | 0 | 0 | PASS |
 | Admin: year-end seed = the package's own year end | 46783 | 46783 | 0 | PASS |
@@ -2021,8 +2021,8 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | O16 |  | 0.55 |  |
 | N17 |  | 10001 |  |
 | O17 |  | 0.25 |  |
-| M19 |  | 20 |  |
-| M21 |  | 20 |  |
+| M19 |  | 0 |  |
+| M21 |  | 0 |  |
 | P6 |  | 19 |  |
 | R6 |  | 25 |  |
 | S6 |  | 0.015 |  |

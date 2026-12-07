@@ -158,8 +158,8 @@ export const ADMIN_TAX_DATA_CELLS = [
   ["O16", "mileage higher rate pence", (t) => t.mileage.higher_rate_pence],
   ["N17", "mileage lower rate start", (t) => t.mileage.lower_rate_start],
   ["O17", "mileage lower rate pence", (t) => t.mileage.lower_rate_pence],
-  ["M19", "standard VAT rate", (t) => Math.round(t.vat.standard_rate * 100)],
-  ["M21", "standard VAT rate (second period)", (t) => Math.round(t.vat.standard_rate * 100)],
+  ["M19", "standard VAT rate", (t, yearEnd, rate) => (rate === 0 ? 0 : Math.round(t.vat.standard_rate * 100))],
+  ["M21", "standard VAT rate (second period)", (t, yearEnd, rate) => (rate === 0 ? 0 : Math.round(t.vat.standard_rate * 100))],
 ];
 
 // Depreciation rates the published note quotes, and the Admin cell each one
