@@ -22,6 +22,7 @@ import { generateSpreadsheet, packageNaming, applyYearEndSequence, setFullCalcOn
 import { taxYearFileName } from "./tax-year.js";
 import { applyCellWrites } from "./spreadsheet-runner.js";
 import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader } from "./link-caches.js";
+import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { nodeResourceLoader } from "./app-resources.js";
@@ -251,7 +252,10 @@ async function composeFile(inputs, templateFile) {
   if (!templateFile.endsWith(".xlsx")) return buffer;
 
   buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, yearInfo);
-  if (fileWrites) buffer = await applyCellWrites(buffer, fileWrites);
+  // A write puts a value over a template formula cell, and the template's
+  // calc chain still lists that cell; Excel repairs a workbook whose chain
+  // names a cell without a formula.
+  if (fileWrites) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, fileWrites));
   return setFullCalcOnLoad(buffer);
 }
 

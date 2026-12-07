@@ -12,6 +12,7 @@ import { saveWorkbook, savePackageZip, taxYearFileName, BookFieldError } from ".
 import { nodeResourceLoader } from "../lib/app-resources.js";
 import { generateSpreadsheet, packageNaming } from "../lib/generator.js";
 import { applyCellWrites, buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
+import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { cellWrites } from "../products/bst.js";
 
@@ -25,7 +26,8 @@ const FIXTURES = [
 ];
 
 // The steps the CLI ran before there was a save function: generate the year's
-// workbook from the template, then write the scenario's cells into it. A
+// workbook from the template, then write the scenario's cells into it and
+// drop the calc chain entries of the cells the writes turned into values. A
 // difference here means the two have drifted apart.
 async function workbookTheGeneratePathComposes(book, lines) {
   const productMeta = parseTOML(readFileSync(resolve(APP_DIR, "templates/bst/meta.toml"), "utf8"));
@@ -36,7 +38,7 @@ async function workbookTheGeneratePathComposes(book, lines) {
 
   const templateBuffer = readFileSync(resolve(APP_DIR, "templates/bst", productMeta.template.spreadsheet));
   const generated = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
-  const workbook = await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "bst")));
+  const workbook = await withoutStaleCalcChainEntries(await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "bst"))));
 
   const { xlsxFilename } = packageNaming(productMeta, sharedMeta, new Date(taxData.tax_year.end));
   return { workbook, filename: xlsxFilename };

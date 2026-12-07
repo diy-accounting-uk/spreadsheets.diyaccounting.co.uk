@@ -15,6 +15,8 @@
 // before it. Removing an entry that carries i therefore moves that i onto the
 // next entry when the next entry has none.
 
+import JSZip from "jszip";
+
 import { parseCells } from "./template-formula-map.js";
 
 export const CALC_CHAIN_PART = "xl/calcChain.xml";
@@ -141,6 +143,21 @@ export async function removeStaleCalcChainEntries(zip) {
   const tail = xml.slice(xml.lastIndexOf(walked[walked.length - 1].text) + walked[walked.length - 1].text.length);
   zip.file(CALC_CHAIN_PART, head + kept.map((entry) => entry.to).join("") + tail, { date: part.date });
   return walked.length - kept.length;
+}
+
+/**
+ * A workbook's bytes with every calc chain entry for a cell without a formula
+ * removed: what a writer that puts values over template formula cells hands
+ * back, so that Excel opens the file without repairing it. The bytes come back
+ * unchanged when no entry is stale.
+ *
+ * @param {Uint8Array|Buffer} bytes - an xlsx
+ * @returns {Promise<Uint8Array|Buffer>}
+ */
+export async function withoutStaleCalcChainEntries(bytes) {
+  const zip = await JSZip.loadAsync(bytes);
+  if ((await removeStaleCalcChainEntries(zip)) === 0) return bytes;
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
 }
 
 /**

@@ -36,6 +36,7 @@ import {
   PACKAGE_RIGHTS,
 } from "../lib/generator.js";
 import { applyCellWrites, buildSheetMap, loadSharedStrings, readCellValue } from "../lib/spreadsheet-runner.js";
+import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { cellWrites } from "../products/ltd.js";
 import { monthTabOrder } from "../lib/ltd-layout.js";
@@ -74,7 +75,8 @@ afterAll(() => {
 
 // The steps the CLI runs over one generated package (app/bin/generate.js):
 // the year's rates into the sheets that carry them, the year-end sequence,
-// the scenario's cells, and the recalculate-on-open flag every workbook gets.
+// the scenario's cells (dropping the calc chain entries of the cells they
+// turned into values), and the recalculate-on-open flag every workbook gets.
 // A difference here means the writer and the CLI have drifted apart.
 //
 // The writer (product-workbook.js's composeFiles) also refreshes every
@@ -100,7 +102,7 @@ async function packageTheGeneratePathComposes(book, lines, taxYearName, yearEndM
     else buffer = await applyCoreProperties(buffer);
     if (templateFile.endsWith(".xlsx")) {
       buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, taxData.financial_year);
-      if (writes[templateFile]) buffer = await applyCellWrites(buffer, writes[templateFile]);
+      if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
       buffer = await setFullCalcOnLoad(buffer);
     }
     files.push({ name: templateFile, bytes: buffer });

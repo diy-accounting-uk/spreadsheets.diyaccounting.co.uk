@@ -22,6 +22,7 @@ import JSZip from "jszip";
 import { saveWorkbookFiles, savePackageZip, taxYearFileName } from "../lib/product-workbook.js";
 import { generateSpreadsheet, applyYearEndSequence, setFullCalcOnLoad, applyCoreProperties } from "../lib/generator.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
+import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
 import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader } from "../lib/link-caches.js";
 import { calculateLinkCells } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
@@ -108,7 +109,8 @@ function targetStartYearOf(book) {
 
 // The steps the CLI runs over one generated package (app/bin/generate.js):
 // the year's rates into the sheets that carry them, the year-end sequence,
-// the scenario's cells, and the recalculate-on-open flag every workbook gets.
+// the scenario's cells (dropping the calc chain entries of the cells they
+// turned into values), and the recalculate-on-open flag every workbook gets.
 // A difference here means the writer and the CLI have drifted apart.
 //
 // The writer (product-workbook.js's composeFiles) also refreshes every
@@ -134,7 +136,7 @@ async function packageTheGeneratePathComposes(book, lines, targetStartYear) {
     if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig);
     else buffer = await applyCoreProperties(buffer);
     buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, 0, endDate, taxData.tax_year);
-    if (writes[templateFile]) buffer = await applyCellWrites(buffer, writes[templateFile]);
+    if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
     files.push({ name: templateFile, bytes: await setFullCalcOnLoad(buffer) });
   }
 
