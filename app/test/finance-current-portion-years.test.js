@@ -81,11 +81,13 @@ describe("the second year, rolled forward", () => {
 
   it("works out the hire purchase due within one year of each year end and of the year start", () => {
     const hp = second.results["Fixedassets.xlsx!HPfinance"];
-    // HP-2025-02 has two payments of 355.00 capital left after 31 March 2027
-    // (April and May 2027); HP-2025-01 ends in February 2027.
-    expect(hp.M2).toBeCloseTo(710, 2);
+    // HP-2025-02 has two payments of 350.00 capital left after 31 March 2027
+    // (April and May 2027): the admin charges are in the finance charge, so the
+    // capital is the 7,000.00 financed over twenty payments. HP-2025-01 ends in
+    // February 2027.
+    expect(hp.M2).toBeCloseTo(700, 2);
     expect(hp.N2).toBeCloseTo(first.results["Fixedassets.xlsx!HPfinance"].M2, 2);
-    expect(hp.N2).toBeCloseTo(11520, 2);
+    expect(hp.N2).toBeCloseTo(11350, 2);
   });
 
   it("opens rows 40 and 41 with the first year's closing split, so the previous year's column shows it", () => {
@@ -96,8 +98,8 @@ describe("the second year, rolled forward", () => {
 
   it("closes row 41 with the second year's parts due within one year, and the trial balance still balances", () => {
     const leases = second.results["Fixedassets.xlsx!Leases"];
-    expect(second.tb.EJ41).toBeCloseTo(-(710 + leases.AC15), 2);
-    expect(second.results.PubBalSht.E19).toBeCloseTo(710 + leases.AC15, 2);
+    expect(second.tb.EJ41).toBeCloseTo(-(700 + leases.AC15), 2);
+    expect(second.results.PubBalSht.E19).toBeCloseTo(700 + leases.AC15, 2);
     expect(Math.abs(second.tb.EJ91)).toBeLessThanOrEqual(0.01);
   });
 });

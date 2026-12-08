@@ -114,7 +114,7 @@ describe("accountsFacts", () => {
     const sheet = precision.results.PubBalSht;
     const withinOneYear = -precision.results.TrialBalance.EJ41;
     const { frs102 } = accountsFacts(precision.results);
-    expect(withinOneYear).toBeCloseTo(11520, 2);
+    expect(withinOneYear).toBeCloseTo(11350, 2);
     expect(frs102.otherCreditors).toMatchObject({ value: withinOneYear, concept: "OtherCreditors", member: "WithinOneYear" });
     expect(frs102.bankLoansOverdrafts.value).toBeCloseTo(sheet.E19 - withinOneYear, 2);
     expect(frs102.bankLoansOverdrafts.value).toBeCloseTo(0, 2);
