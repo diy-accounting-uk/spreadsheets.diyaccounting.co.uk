@@ -530,7 +530,7 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
       "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 6000 } },
     });
     const movement = (await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD)).filter(
-      (line) => line.documentReference === "STOCK-2026-03-31",
+      (line) => line.documentReference === "JNL-001",
     );
 
     expect(movement.map((line) => [line.accountMainID, line.debitCreditCode, line.amount, line.postingDate])).toEqual([
@@ -544,7 +544,7 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
       "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 14000 } },
     });
     const movement = (await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD)).filter(
-      (line) => line.documentReference === "STOCK-2026-03-31",
+      (line) => line.documentReference === "JNL-001",
     );
 
     expect(movement.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
@@ -553,18 +553,18 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
     ]);
   });
 
-  it("takes a reference of its own, the next free one when a Journals sheet row carries it", async () => {
+  it("comes back under JNL-001 in any year end, the next free suffix when a Journals sheet row carries it", async () => {
     const dir = await writePackage({
       "Financialaccounts.xlsx": {
         OpenAccounts: openAccounts,
         Stock: { AB30: 6000 },
         Journals: {
           A5: 46112,
-          B5: "STOCK-2026-03-31",
+          B5: "JNL-001",
           C5: "5800",
           D5: 1500,
           A6: 46112,
-          B6: "STOCK-2026-03-31",
+          B6: "JNL-001",
           C6: "2350",
           E6: 1500,
         },
@@ -573,8 +573,21 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
     const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
     const byReference = (reference) => lines.filter((line) => line.documentReference === reference).map((line) => line.accountMainID);
 
-    expect(byReference("STOCK-2026-03-31")).toEqual(["5800", "2350"]);
-    expect(byReference("STOCK-2026-03-31-2")).toEqual(["1100", "5000"]);
+    expect(byReference("JNL-001")).toEqual(["5800", "2350"]);
+    expect(byReference("JNL-001-2")).toEqual(["1100", "5000"]);
+  });
+
+  it("keeps the same reference in a package whose year ends in May", async () => {
+    const dir = await writePackage({
+      "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 6000 } },
+    });
+    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", { start: "2024-06-01", end: "2025-05-31" });
+    const movement = lines.filter((line) => line.postingDate === "2025-05-31");
+
+    expect(movement.map((line) => [line.accountMainID, line.documentReference, line.postingDate])).toEqual([
+      ["1100", "JNL-001", "2025-05-31"],
+      ["5000", "JNL-001", "2025-05-31"],
+    ]);
   });
 
   it("posts nothing where the count matches the opening figure", async () => {
@@ -583,7 +596,7 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
     });
     const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
 
-    expect(lines.some((line) => line.documentReference === "STOCK-2026-03-31")).toBe(false);
+    expect(lines.some((line) => line.documentReference === "JNL-001")).toBe(false);
     expect(lines.map((line) => line.postingDate)).toEqual(["2025-04-01", "2025-04-01"]);
   });
 });

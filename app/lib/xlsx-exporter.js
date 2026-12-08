@@ -1829,10 +1829,11 @@ function keepStockMovementReferenceApart(stockLines, journalsSheetLines) {
   for (const line of stockLines) line.documentReference = `${reference}-${suffix}`;
 }
 
-// The year's stock movement takes a reference of its own, named for the day
-// it posts, because the journal lines sharing a reference are one entry: a
-// Journals sheet row under the same reference would be left out with it.
-const stockMovementReference = (period) => `STOCK-${period.end}`;
+// The year's stock movement's reference: a book's first journal reference, so
+// the movement comes back under the reference a book records it with in any
+// year end. keepStockMovementReferenceApart moves it to the next free suffix
+// when a Journals sheet row already carries it.
+const STOCK_MOVEMENT_REFERENCE = "JNL-001";
 
 // The two sides the year's stock movement posts to: the stock the balance
 // sheet carries, and the cost of sales it is charged against.
@@ -1866,7 +1867,7 @@ async function stockMovementJournal(hubZip, openAccountsXml, sharedStrings, peri
     postingDate: period.end,
     amount: Math.abs(movement),
     documentType: "journal",
-    documentReference: stockMovementReference(period),
+    documentReference: STOCK_MOVEMENT_REFERENCE,
     detailComment: "Stock adjustment",
     taxCode: "OS",
     taxRate: 0,
