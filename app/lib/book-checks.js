@@ -24,7 +24,7 @@ import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { payrollWarnings } from "./book-checks/payroll.js";
-import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine } from "./journal-accounts.js";
+import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
@@ -554,25 +554,57 @@ function journalHasReasonWarning(ctx) {
 
 // An in-year journal line on an account a register gives its figure (the
 // asset schedule, the stock count, a bank workbook, the tax computation, the
-// share register): its entry is left out of the trial balance.
+// share register): its entry is left out of the trial balance. The entry is
+// every journal line sharing its document reference, so a line on any other
+// account under that reference is left out with it, and is named too.
 function journalAccountTakesJournalsWarning(ctx) {
   const offenders = journalLinesOf(ctx).filter(function (line) {
-    return isInYearJournalLine(line) && REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] !== undefined;
+    return journalEntryRegister(line, ctx.lines) !== undefined;
   });
   const registers = Array.from(
     new Set(
       offenders.map(function (line) {
-        return "account " + line.accountMainID + " (" + REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] + ")";
+        const owned = journalEntryRegister(line, ctx.lines);
+        return "account " + owned.account + " (" + owned.register + ")";
       }),
     ),
   ).sort();
+  const pulledApart = new Map();
+  for (const line of offenders) {
+    if (REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] !== undefined) continue;
+    const reference = String(line.documentReference);
+    if (!pulledApart.has(reference)) pulledApart.set(reference, []);
+    pulledApart.get(reference).push(line.entryNumber);
+  }
+  const named = Array.from(pulledApart.keys())
+    .sort()
+    .map(function (reference) {
+      const registerLine = offenders.find(function (line) {
+        return String(line.documentReference) === reference && REGISTER_OWNED_ACCOUNTS[String(line.accountMainID)] !== undefined;
+      });
+      return (
+        " Under " +
+        reference +
+        " (" +
+        registerLine.entryNumber +
+        " on account " +
+        registerLine.accountMainID +
+        "), " +
+        (pulledApart.get(reference).length === 1 ? "the line " : "the lines ") +
+        pulledApart.get(reference).sort().join(", ") +
+        (pulledApart.get(reference).length === 1 ? " is" : " are") +
+        " left out with it."
+      );
+    })
+    .join("");
   return warningResult(
     "book-journal-account-takes-journals",
     "Every in-year journal line posts to an account that takes journals",
     offenders,
     "A register gives " +
       registers.join(", ") +
-      " its figure for the year, so a journal there would be counted twice; the whole journal entry is left out of the accounts.",
+      " its figure for the year, so a journal there would be counted twice; the whole journal entry, every journal line sharing its reference, is left out of the accounts." +
+      named,
   );
 }
 

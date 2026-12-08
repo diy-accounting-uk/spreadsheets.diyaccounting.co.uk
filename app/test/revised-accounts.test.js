@@ -117,9 +117,9 @@ describe("revised accounts", () => {
       revises: ORIGINAL,
     });
     expect(() => changeLineAmount(revised, corrected, { entryNumber: "TXN-REV-1-1", newAmount: 250 })).toThrow(LockedPeriodError);
-    expect(() => addJournalEntry(revised, corrected, { ...correction("TXN-REV-2"), revisesFiling: ORIGINAL })).toThrow(
-      "the accounts filed 2026-06-30, reference CH-0001 have been revised since; a further correction names the current filing",
-    );
+    expect(() =>
+      addJournalEntry(revised, corrected, { ...correction("TXN-REV-2"), documentReference: "JNL-REV-003", revisesFiling: ORIGINAL }),
+    ).toThrow("the accounts filed 2026-06-30, reference CH-0001 have been revised since; a further correction names the current filing");
     const further = addJournalEntry(revised, corrected, {
       ...correction("TXN-REV-2"),
       documentReference: "JNL-REV-002",

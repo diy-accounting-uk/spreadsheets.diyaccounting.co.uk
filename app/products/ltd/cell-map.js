@@ -247,6 +247,7 @@ export const CELL_MAP = [
   ["TrialBalance", "EJ38", "Final: Provisions for Liabilities",       "accounts.liabilities.2700 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ39","Final: Directors Loan Account",             "accounts.liabilities.2500 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ40","Final: Creditor Long Term",                 "accounts.liabilities.2600 (final)",  "Trial Balance", 1],
+  ["TrialBalance", "EJ41","Final: Loans and Finance Leases Within One Year","accounts.liabilities.2610 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ45", "Final: Deferred Tax",                      "accounts.liabilities.2710 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ48","Final: Dividends declared",                 "gl-cor:amount (dividendsDeclared)",  "Trial Balance", 1],
   ["TrialBalance", "EJ50", "Final: Deferred Tax Charge",               "gl-cor:amount (deferredTaxCharge)",  "Trial Balance", 1],

@@ -24,6 +24,7 @@ import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
 import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
+import { leaseAtCommencement } from "../../lib/leases.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
 import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "./reads.js";
@@ -61,7 +62,11 @@ import {
   STOCK_SELLING_PRICE_CELL,
   SCHEDULE_IMPAIRMENT_COLUMN,
   INTANGIBLE_ASSET_ROWS,
+  LEASE_ROWS,
+  LOAN_ROWS,
+  SCHEDULE_NEW_ASSET_CLASS,
 } from "./layout.js";
+import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "../../lib/ltd-layout.js";
 
 export function getMonthTabNames(yearEndMonth) {
   const tabs = [];
@@ -124,8 +129,10 @@ export function writeOpeningBalance(sheet, openingBalance) {
     }
   }
 
+  // Long-term creditors and finance lease liabilities share E31, so a cell
+  // two keys name takes their sum.
   for (const [key, cell] of Object.entries(OPENING_BALANCE_CELLS)) {
-    if (openingBalance[key] !== undefined) sheet[cell] = openingBalance[key];
+    if (openingBalance[key] !== undefined) sheet[cell] = (sheet[cell] || 0) + openingBalance[key];
   }
 
   const cost = openingBalance.fixed_asset_cost || {};
@@ -254,6 +261,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (scenario.purchases) {
     processJournal(scenario.purchases, purchasesWrites, "supplier", "g", (sheet, row, tx) => {
       if (tx.cis_deduction) sheet[`AK${row}`] = tx.cis_deduction;
+      // An exempt line (a loan's arrangement fee) carries no input VAT, so
+      // its VAT cell is nil and the row's net is its gross.
+      if (tx.vat_exempt) sheet[`G${row}`] = 0;
     });
   }
 
@@ -308,6 +318,14 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     if (!hubWrites.OpenAccounts) hubWrites.OpenAccounts = {};
     writeOpeningBalance(hubWrites.OpenAccounts, scenario.opening_balance);
   }
+  // The previous year's profit and loss account (OpenAccounts E43 to E84).
+  if (scenario.prior_year_profit_and_loss) {
+    if (!hubWrites.OpenAccounts) hubWrites.OpenAccounts = {};
+    for (const [key, row] of Object.entries(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS)) {
+      const value = scenario.prior_year_profit_and_loss[key];
+      if (value !== undefined) hubWrites.OpenAccounts[`E${row}`] = value;
+    }
+  }
   if (hubWrites.OpenAccounts) hubWrites.OpenAccounts = inSheetOrder(hubWrites.OpenAccounts);
 
   // In-year journal lines (Journals sheet), one row each, dated on the
@@ -326,7 +344,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       const row = JOURNALS_FIRST_ROW + index;
       sheet[`${JOURNALS_COLUMNS.date}${row}`] = serialOf(journal.date);
       if (journal.reference) sheet[`${JOURNALS_COLUMNS.reference}${row}`] = journal.reference;
-      sheet[`${JOURNALS_COLUMNS.account}${row}`] = Number(journal.account);
+      const account = Number(journal.account);
+      sheet[`${JOURNALS_COLUMNS.account}${row}`] = Number.isNaN(account) ? journal.account : account;
       if (journal.debit) sheet[`${JOURNALS_COLUMNS.debit}${row}`] = journal.debit;
       if (journal.credit) sheet[`${JOURNALS_COLUMNS.credit}${row}`] = journal.credit;
       if (journal.reason) sheet[`${JOURNALS_COLUMNS.reason}${row}`] = journal.reason;
@@ -623,6 +642,16 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
       if (asset.impairment) fa[`${SCHEDULE_IMPAIRMENT_COLUMN}${row}`] = asset.impairment;
+      if (asset.lease_id) {
+        fa[`D${row}`] = asset.lease_id;
+        Object.assign(
+          fa,
+          leasedAssetMarkers(
+            scenario.leases?.find((lease) => lease.id === asset.lease_id),
+            row,
+          ),
+        );
+      }
       existingAssetRowsUsed.push(row);
     }
   }
@@ -658,6 +687,84 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`E${row}`] = netOfVat(tx.amount, rate);
       newAssetRowsUsed.push(row);
     });
+  }
+
+  // A lease on the balance sheet that starts in the year puts its asset on
+  // a new-asset row of its class, after that class's purchases, at the
+  // liability at commencement plus the initial direct costs. Unless the
+  // lease is a long funding lease the lessee claims no capital allowance on
+  // the asset; a long funding lease claims writing-down allowances only. The
+  // row's annual investment allowance rate is nil either way. The
+  // writer places every non-car
+  // purchase in the plant block, so only that class has rows taken before.
+  const leaseAssets = (scenario.leases || []).filter((lease) => lease.commences_in_year && leaseAtCommencement(lease).assetCost > 0);
+  if (leaseAssets.length > 0) {
+    if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
+    const fa = fixedAssetsWrites.Schedule;
+    const usedByClass = { [SCHEDULE_NEW_ASSET_CLASS]: assetPurchases.filter((tx) => tx.asset_class !== "car").length };
+    for (const lease of leaseAssets) {
+      const assetClass = SCHEDULE_ASSET_CLASSES[lease.asset_class] ? lease.asset_class : SCHEDULE_NEW_ASSET_CLASS;
+      const index = usedByClass[assetClass] || 0;
+      const row = SCHEDULE_ASSET_CLASSES[assetClass].newRows[index];
+      if (row === undefined) throw new Error(`Lease ${lease.id} has no free ${assetClass} new-asset row on the Schedule`);
+      usedByClass[assetClass] = index + 1;
+      const d = shiftDate(parseDate(lease.commencement));
+      fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      if (lease.description) fa[`C${row}`] = lease.description;
+      if (lease.id) fa[`D${row}`] = lease.id;
+      fa[`E${row}`] = leaseAtCommencement(lease).assetCost;
+      fa[`P${row}`] = 0;
+      Object.assign(fa, leasedAssetMarkers(lease, row));
+      newAssetRowsUsed.push(row);
+    }
+  }
+
+  // The lease register (Fixedassets.xlsx Leases): one lease a row from row
+  // 4, left to right; the sheet works out the rest.
+  if (scenario.leases?.length > 0) {
+    if (scenario.leases.length > LEASE_ROWS.length) {
+      throw new Error(`cellWrites: ${scenario.leases.length} leases but only ${LEASE_ROWS.length} Leases rows`);
+    }
+    const sheet = {};
+    scenario.leases.forEach((lease, index) => {
+      const row = LEASE_ROWS[index];
+      const d = shiftDate(parseDate(lease.commencement));
+      if (lease.id) sheet[`B${row}`] = lease.id;
+      if (lease.description) sheet[`C${row}`] = lease.description;
+      if (lease.asset_class) sheet[`D${row}`] = lease.asset_class;
+      sheet[`E${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      sheet[`F${row}`] = lease.term_months;
+      sheet[`G${row}`] = lease.payment;
+      sheet[`H${row}`] = lease.payments_a_year;
+      sheet[`I${row}`] = lease.advance ? 1 : 0;
+      sheet[`J${row}`] = lease.rate;
+      if (lease.initial_direct_costs) sheet[`K${row}`] = lease.initial_direct_costs;
+      sheet[`L${row}`] = lease.on_balance_sheet ? 1 : 0;
+      sheet[`AF${row}`] = lease.long_funding ? 1 : 0;
+      sheet[`AG${row}`] = lease.ownership_passes ? 1 : 0;
+    });
+    fixedAssetsWrites.Leases = sheet;
+  }
+  // The loan register (Fixedassets.xlsx Loans): one loan a row from row 4.
+  if (scenario.loans?.length > 0) {
+    if (scenario.loans.length > LOAN_ROWS.length) {
+      throw new Error(`cellWrites: ${scenario.loans.length} loans but only ${LOAN_ROWS.length} Loans rows`);
+    }
+    const sheet = {};
+    scenario.loans.forEach((loan, index) => {
+      const row = LOAN_ROWS[index];
+      const d = shiftDate(parseDate(loan.start));
+      if (loan.id) sheet[`B${row}`] = loan.id;
+      if (loan.lender) sheet[`C${row}`] = loan.lender;
+      sheet[`D${row}`] = loan.principal;
+      if (loan.arrangement_fees) sheet[`E${row}`] = loan.arrangement_fees;
+      sheet[`F${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      sheet[`G${row}`] = loan.term_months;
+      sheet[`H${row}`] = loan.annual_rate;
+      if (loan.repayment) sheet[`I${row}`] = loan.repayment;
+      if (loan.payments_a_year) sheet[`J${row}`] = loan.payments_a_year;
+    });
+    fixedAssetsWrites.Loans = sheet;
   }
 
   // Disposals are the "fs"-coded sales. Each pairs with an asset already on
@@ -845,4 +952,16 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (Object.keys(companysecretaryWrites).length > 0) result["Companysecretary.xlsx"] = companysecretaryWrites;
   if (Object.keys(salesinvoiceWrites).length > 0) result["Salesinvoice.xlsx"] = salesinvoiceWrites;
   return result;
+}
+
+// A leased asset's Schedule markers: AF=1 when the lessee claims no capital
+// allowances (the lease is not a long funding lease), which keeps its pool at
+// nil and its depreciation out of the Corporation Tax add-back; AG holds the
+// lease term when ownership does not pass, so the row depreciates over the
+// shorter of the term and its useful life.
+function leasedAssetMarkers(lease, row) {
+  const markers = {};
+  if (!lease?.long_funding) markers[`AF${row}`] = 1;
+  if (lease && !lease.ownership_passes && lease.term_months > 0) markers[`AG${row}`] = lease.term_months;
+  return markers;
 }

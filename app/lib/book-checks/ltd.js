@@ -20,6 +20,8 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../lt
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { trialBalance } from "../book-queries.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
+import { leaseOnBalanceSheet } from "../leases.js";
+import { loanYears } from "../loans.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -759,6 +761,225 @@ function intangibleRegisterMatchesWarning(ctx) {
   };
 }
 
+function leasesOf(ctx) {
+  return (ctx.book && ctx.book.leases) || [];
+}
+
+// A lease the Leases sheet cannot work out: no term or payment leaves it at
+// nil, and a lease on the balance sheet with no discount rate is discounted
+// at nil, so its liability is the sum of its payments and it bears no
+// interest (FRS 102 20.49, FRS 105 15.11).
+function leaseTermsWarning(ctx) {
+  const offenders = [];
+  for (const lease of leasesOf(ctx)) {
+    const missing = [];
+    if (!(lease.termMonths > 0)) missing.push("term");
+    if (!(lease.payment > 0)) missing.push("payment");
+    if (leaseOnBalanceSheet(ctx.book, lease) && lease.discountRate === undefined) missing.push("discount rate");
+    if (missing.length > 0) offenders.push({ leaseID: lease.leaseID, description: lease.description, missing: missing });
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-lease-terms",
+    tier: "warning",
+    label: "Every lease states its term, payment and discount rate",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.leaseID + " states no " + o.missing.join(", no ") + ".";
+          })
+          .join(" ") + " The Leases sheet works out a nil or undiscounted liability for it."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// A lease on the balance sheet that runs in the year is paid by purchase
+// lines naming it with diya-gl:leaseID. Payments that name no lease stay on
+// leasing charges, beside the interest and capital the Leases sheet takes
+// off them, so the expense is counted twice.
+function leasePaymentsNamedWarning(ctx) {
+  const info = (ctx.book && ctx.book.documentInfo) || {};
+  const start = isoDayOf(info.periodCoveredStart);
+  const end = isoDayOf(info.periodCoveredEnd);
+  const named = new Set(
+    ctx.lines
+      .filter(function (line) {
+        return line.sourceJournalID === "purchases" && line["diya-gl:leaseID"] !== undefined;
+      })
+      .map(function (line) {
+        return line["diya-gl:leaseID"];
+      }),
+  );
+  const offenders = [];
+  for (const lease of leasesOf(ctx)) {
+    if (!leaseOnBalanceSheet(ctx.book, lease) || !(lease.termMonths > 0)) continue;
+    const commencement = isoDayOf(lease.commencementDate);
+    const [year, month, day] = commencement.split("-").map(Number);
+    const ends = new Date(Date.UTC(year, month - 1 + lease.termMonths, day)).toISOString().slice(0, 10);
+    const runsInYear = commencement <= end && ends > start;
+    if (runsInYear && !named.has(lease.leaseID)) offenders.push({ leaseID: lease.leaseID, description: lease.description });
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-lease-payments-named",
+    tier: "warning",
+    label: "Every lease on the balance sheet has its payments named",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.leaseID;
+          })
+          .join(", ") +
+        " runs in the year and no purchase line names it with diya-gl:leaseID. " +
+        "The year end still takes its payments off leasing charges (5701) as interest and capital, so a payment entered without the name is counted twice."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// A finance lease over seven years is most likely a long funding lease
+// (CAA 2001 s.70G, s.70I; BLM20000), where the lessee claims the capital
+// allowances and the depreciation is added back. A lease that is not marked
+// takes no allowances and keeps its depreciation allowable (SP3/91), so an
+// unmarked long lease may state the wrong relief.
+const LONG_FUNDING_TERM_MONTHS = 84;
+function leaseLongFundingWarning(ctx) {
+  const offenders = leasesOf(ctx)
+    .filter(function (lease) {
+      return leaseOnBalanceSheet(ctx.book, lease) && lease.termMonths > LONG_FUNDING_TERM_MONTHS && lease.longFunding !== true;
+    })
+    .map(function (lease) {
+      return { leaseID: lease.leaseID, description: lease.description, termMonths: lease.termMonths };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-lease-long-funding",
+    tier: "warning",
+    label: "Every lease over seven years states whether it is a long funding lease",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.leaseID + " runs " + o.termMonths + " months";
+          })
+          .join(", ") +
+        " and is not marked longFunding. A lease over seven years is usually a long funding lease, where the company claims the capital allowances and adds the depreciation back; unmarked, the computation claims none and allows the depreciation."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// A loan's arrangement fee is exempt from VAT (VATA 1994 Sch 9 Group 5,
+// VATFIN3000). The Purchases sheet and the VAT return take a purchase line
+// naming a loan as exempt whatever its code, so a line coded with VAT states
+// an input VAT the company cannot reclaim, and its amount is the gross fee.
+function loanFeeVatWarning(ctx) {
+  const offenders = ctx.lines
+    .filter(function (line) {
+      if (line.sourceJournalID !== "purchases" || line["diya-gl:loanID"] === undefined) return false;
+      const code = line.taxCode === undefined ? "S" : line.taxCode;
+      return code === "S" || code === "R" || (typeof line.taxRate === "number" && line.taxRate > 0);
+    })
+    .map(function (line) {
+      return { entryNumber: line.entryNumber, loanID: line["diya-gl:loanID"], taxCode: line.taxCode === undefined ? "S" : line.taxCode };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-loan-fee-vat",
+    tier: "warning",
+    label: "Every loan's arrangement fee is posted exempt from VAT",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.entryNumber + " (" + o.loanID + ", coded " + o.taxCode + ")";
+          })
+          .join(", ") +
+        " posts a loan fee with VAT. A loan arrangement fee is exempt, so no input VAT is reclaimed: the workbook and the VAT return take the line's whole amount as the fee."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// A loan at amortised cost takes its interest from its terms, so the bank
+// lines naming it must carry what the terms say: the principal drawn in the
+// year as a long-term creditor receipt (LCR), and the contractual payments
+// due in the year as LCR or interest (J) payments. A loan whose carrying
+// amount falls below nil has paid more than its terms ask.
+function loanMovementsNamedWarning(ctx) {
+  const offenders = [];
+  const differs = function (a, b) {
+    return Math.abs(a - b) >= 0.5;
+  };
+  for (const year of loanYears(ctx.book, ctx.lines)) {
+    const reasons = [];
+    if (differs(year.linesDrawn, year.principalDrawn)) {
+      reasons.push("drawn " + year.linesDrawn.toFixed(2) + " on LCR lines where its terms draw " + year.principalDrawn.toFixed(2));
+    }
+    if (differs(year.linesRepaid, year.due)) {
+      reasons.push("paid " + year.linesRepaid.toFixed(2) + " on LCR and J lines where its terms ask " + year.due.toFixed(2));
+    }
+    if (year.closing < -0.5) reasons.push("ends the year at a carrying amount of " + year.closing.toFixed(2));
+    if (reasons.length > 0) offenders.push({ loanID: year.loan.loanID, lender: year.loan.lender, reasons: reasons });
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-loan-movements-named",
+    tier: "warning",
+    label: "Every loan's bank lines match its terms",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.loanID + " " + o.reasons.join("; ") + ".";
+          })
+          .join(" ") + " The year end charges interest from the terms, so the difference stays on long-term creditors (2600)."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// The previous year a book states ends the day before the book's period
+// starts, so the comparatives the accounts print beside the year are the
+// year just gone.
+function priorYearPeriodWarning(ctx) {
+  const priorYear = ctx.book && ctx.book["diya-gl:priorYear"];
+  const start = ctx.book && ctx.book.documentInfo ? isoDayOf(ctx.book.documentInfo.periodCoveredStart) : "";
+  let expectedEnd = "";
+  if (start) {
+    const day = new Date(start + "T00:00:00Z");
+    day.setUTCDate(day.getUTCDate() - 1);
+    expectedEnd = day.toISOString().slice(0, 10);
+  }
+  const periodEnd = priorYear ? isoDayOf(priorYear.periodEnd) : "";
+  const warn = Boolean(priorYear) && Boolean(expectedEnd) && periodEnd !== expectedEnd;
+  return {
+    id: "book-ltd-prior-year-period",
+    tier: "warning",
+    label: "The previous year ends the day before the book's period starts",
+    result: warn ? "warn" : "pass",
+    actual: periodEnd || null,
+    consequence: warn
+      ? "The previous year ends " +
+        periodEnd +
+        ", and the book's period starts " +
+        start +
+        ", so the previous year should end " +
+        expectedEnd +
+        ". The accounts print the previous year's figures beside this year's as the comparatives."
+      : null,
+    offenders: [],
+  };
+}
+
 // The doubtful debts provision (1310) nets against trade debtors on row 20;
 // a provision larger than the debtors it is made against leaves trade
 // debtors below nil on the balance sheet.
@@ -911,6 +1132,12 @@ export const LTD_WARNINGS = [
   impairmentWithinCarryingAmountWarning,
   goodwillExpensedWarning,
   intangibleRegisterMatchesWarning,
+  leaseTermsWarning,
+  leasePaymentsNamedWarning,
+  leaseLongFundingWarning,
+  loanMovementsNamedWarning,
+  loanFeeVatWarning,
+  priorYearPeriodWarning,
   doubtfulDebtsWithinDebtorsWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,

@@ -115,7 +115,7 @@ describe("account classes", () => {
         for (const name of [placed.concept, placed.dimension, placed.member]) if (name) named.add(name);
       }
     }
-    expect(named.size).toBe(38);
+    expect(named.size).toBe(39);
     expect([...named].filter((name) => !defined.has(name))).toEqual([]);
   });
 });

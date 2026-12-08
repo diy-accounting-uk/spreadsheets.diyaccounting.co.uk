@@ -244,6 +244,8 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset schedule (computer): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Computers |  | PASS |
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 10800 | 10800 | 0 | PASS |
+| Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool | 10800 | 10800 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 112500 | 112500 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -290,7 +292,7 @@ Trade: Bricklaying, plastering and general building
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 0 | 0 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 0 | 0 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 29524.7 | 29524.7 | 0 | PASS |
-| Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts | 0 | 0 | 0 | PASS |
+| Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year | 0 | 0 | 0 | PASS |
 | P&L Feb C4 = Sales.xlsx "a" net | 9750 | 9750 | 0 | PASS |
 | P&L Feb C5 = Sales.xlsx "b" net | 0 | 0 | 0 | PASS |
 | P&L Feb C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -967,7 +969,7 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset note: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
 | Published P&L: operating profit = management P&L operating profit | 18769 | 18769 | 0 | PASS |
 | CT: operating profit = published P&L operating profit | 18769 | 18769 | 0 | PASS |
-| CT: depreciation add-back = P&L depreciation | 1200 | 1200 | 0 | PASS |
+| CT: depreciation add-back = P&L depreciation less that of leased assets without allowances | 1200 | 1200 | 0 | PASS |
 | CT: goodwill add-back = P&L goodwill written off | 0 | 0 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
@@ -1359,6 +1361,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
@@ -1879,7 +1882,14 @@ Journal amounts include VAT at 20%.
 | D3 |  | 46783 |  |
 | B9 |  | 0 |  |
 | B14 |  | 0 |  |
+| B16 |  | 0 |  |
 | B18 |  | 0 |  |
+| B44 |  | 0 |  |
+| B46 |  | 0 |  |
+| B49 |  | 0 |  |
+| B50 |  | 0 |  |
+| B51 |  | 0 |  |
+| B52 |  | 0 |  |
 | B54 |  | 0 |  |
 | E5 |  | 46783 |  |
 
@@ -2071,6 +2081,7 @@ Journal amounts include VAT at 20%.
 | EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | 0 | accounts.liabilities.2500 (final) |
 | EJ40 | Final: Creditor Long Term | 0 | accounts.liabilities.2600 (final) |
+| EJ41 | Final: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (final) |
 | EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 0 | gl-cor:amount (dividendsDeclared) |
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
@@ -2902,6 +2913,8 @@ Journal amounts include VAT at 20%.
 | Y1 | Balancing allowance on the disposals | 0 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
 | AB1 |  | 0 |  |
+| AF1 |  | 0 |  |
+| AG1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 0 |  |
 | E110 | Cost of the assets bought during the year | 12000 |  |
 | E11 |  | 0 |  |
@@ -2986,6 +2999,9 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | E2 |  | 0 |  |
+| M2 |  | 0 |  |
+| M8 |  | 0 |  |
+| M10 |  | 0 |  |
 
 ### Fixedassets.xlsx!Intangibles
 
@@ -3004,6 +3020,25 @@ Journal amounts include VAT at 20%.
 | Q15 |  | 0 |  |
 | R15 |  | 0 |  |
 | S15 |  | 0 |  |
+
+### Fixedassets.xlsx!Leases
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 46419 |  |
+| G1 |  | 46783 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| V15 |  | 0 |  |
+| W15 |  | 0 |  |
+| X15 |  | 0 |  |
+| Y15 |  | 0 |  |
+| Z15 |  | 0 |  |
+| AA15 |  | 0 |  |
+| AB15 |  | 0 |  |
+| AC15 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AE15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 

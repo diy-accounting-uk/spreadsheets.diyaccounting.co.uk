@@ -131,9 +131,10 @@ describeCalc(
       // D40 is the opening balance sheet column, unaffected by the year's
       // hire purchase agreements. E30 is the year-end published figure,
       // which also carries the two agreements' amounts financed (13,000 +
-      // 7,000) through HPfinance!E2 (verified against the template).
+      // 7,000) through HPfinance!E2 (verified against the template), less
+      // the 11,520 of them due within one year (HPfinance M2).
       expect(results.TrialBalance.D40).toBe(-25000);
-      expect(results.PubBalSht.E30).toBe(45000);
+      expect(results.PubBalSht.E30).toBe(33480);
     });
 
     it("carries the directors loan opening credit into the final balance", () => {

@@ -103,7 +103,13 @@ export function checkAdminFiling(ctx) {
     // and one from its month-by-month columns.
     check("Published P&L: operating profit = management P&L operating profit", num(pubPL.F46), num(pl.B43));
     check("CT: operating profit = published P&L operating profit", num(corporationTax.K5), num(pubPL.F46));
-    check("CT: depreciation add-back = P&L depreciation", num(corporationTax.I8), num(pl.B40));
+    // A leased asset whose lessee claims no allowances keeps its depreciation
+    // allowable (SP3/91); the Schedule totals that depreciation in AF1.
+    check(
+      "CT: depreciation add-back = P&L depreciation less that of leased assets without allowances",
+      num(corporationTax.I8),
+      Math.max(0, num(pl.B40) - num(results["Fixedassets.xlsx!Schedule"]?.AF1)),
+    );
     check("CT: goodwill add-back = P&L goodwill written off", num(corporationTax.I7), num(pl.B38));
     // The entertainment add-back is anchored in the journal, not in another
     // cell of the sheet: the trial balance row it reads is the only place the

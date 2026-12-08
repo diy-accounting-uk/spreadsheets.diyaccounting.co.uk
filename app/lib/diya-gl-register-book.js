@@ -321,6 +321,24 @@ function writePeople(book, directors, members) {
   else delete book.entityInformation["diya-gl:companiesHouseName"];
 }
 
+// The previous year a book started from the register states: the filed
+// accounts' average number of employees, and their profit and loss account
+// when the filing carries one. A filing that leaves the profit and loss out
+// leaves the person to enter it.
+function previousYearFromFiling(book, lastAccounts) {
+  const priorYear = book["diya-gl:priorYear"];
+  if (!priorYear) return;
+  if (lastAccounts.profitAndLoss) priorYear.source = "filed";
+  else {
+    priorYear.source = "entered";
+    delete priorYear.profitAndLoss;
+  }
+  const employees = Number(lastAccounts.averageEmployees);
+  if (lastAccounts.averageEmployees !== null && lastAccounts.averageEmployees !== undefined && Number.isFinite(employees)) {
+    priorYear.averageEmployees = employees;
+  } else delete priorYear.averageEmployees;
+}
+
 /**
  * The book of a company's next accounting period from the register's data.
  *
@@ -357,6 +375,7 @@ export async function buildBookFromRegister(
     const yearFiles = await loadTaxYearFilesFor(summary.book, "ltd", resources);
     ({ book, lines } = rollForward(summary.book, summary.lines, rateData, { yearFiles }));
     book.documentInfo.periodCoveredEnd = period.end;
+    previousYearFromFiling(book, lastAccounts);
   } else {
     book = buildNewBook({ product: "ltd", businessName: profile.companyName, yearEnd: period.end, vatRegistered: false }, rateData);
     book.documentInfo.periodCoveredStart = period.start;

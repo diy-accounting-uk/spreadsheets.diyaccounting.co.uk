@@ -101,7 +101,10 @@ function facts(values, concepts) {
  * The intangible assets note's movements come beside them, as
  * `intangibleAssetNote` (costAtStart, additions, disposals,
  * amortisationAtStart, amortisationCharge, amortisationOnDisposals), when the
- * book's register carries any intangible asset in the year.
+ * book's register carries any intangible asset in the year. The previous
+ * year's profit and loss lines come as `priorYear` ({frs105, frs102}, from
+ * the published profit and loss account's column B) when column B holds a
+ * figure, which a book stating the previous year's profit and loss fills.
  * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, intangibleAssetNote?: Object<string, number>}}
  */
 export function accountsFacts(results) {
@@ -194,7 +197,73 @@ export function accountsFacts(results) {
       FRS_102_CONCEPTS,
     ),
     ...intangibleAssetNoteOf(results?.PubNotes || {}),
+    ...priorYearOf(published),
   };
+}
+
+// The previous year's profit and loss lines, from PubP&L column B, which
+// reads the previous year's block on OpenAccounts. A book that states no
+// previous year leaves column B nil, and has none.
+function priorYearOf(published) {
+  const at = (cell) => published[cell] ?? 0;
+  if (["B9", "B16", "B44", "B49", "B50", "B52"].every((cell) => Math.abs(at(cell)) < 0.005)) return {};
+  const turnover = at("B9");
+  const costOfSales = at("B16");
+  const administrativeExpenses = at("B44");
+  const profitBeforeTax = at("B49");
+  const tax = at("B50");
+  const grossProfit = turnover - costOfSales;
+  const operatingProfit = grossProfit - administrativeExpenses;
+  return {
+    priorYear: {
+      frs105: facts({ turnover, profit: profitBeforeTax - tax }, FRS_105_CONCEPTS),
+      frs102: facts(
+        {
+          turnover,
+          costOfSales,
+          grossProfit,
+          administrativeExpenses,
+          operatingProfit,
+          interestReceivable: profitBeforeTax - operatingProfit,
+          profitBeforeTax,
+          tax,
+          profit: profitBeforeTax - tax,
+        },
+        FRS_102_CONCEPTS,
+      ),
+    },
+  };
+}
+
+/**
+ * The average number of people the company employed in the book's year: for
+ * each month of the period, the employees and directors with a payroll line
+ * dated in that month, averaged over the months, to two decimal places.
+ * @param {Object} book - a diya-gl book
+ * @param {Array<Object>} lines - its lines
+ * @returns {number}
+ */
+export function averageEmployees(book, lines) {
+  const isoDay = (value) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
+  const start = isoDay(book.documentInfo.periodCoveredStart);
+  const end = isoDay(book.documentInfo.periodCoveredEnd);
+  const months = [];
+  const [startYear, startMonth] = start.split("-").map(Number);
+  for (let index = 0; ; index++) {
+    const month = new Date(Date.UTC(startYear, startMonth - 1 + index, 1)).toISOString().slice(0, 7);
+    if (month > end.slice(0, 7)) break;
+    months.push(month);
+  }
+  const people = new Map(months.map((month) => [month, new Set()]));
+  for (const line of lines) {
+    if (line.sourceJournalID !== "payroll") continue;
+    const date = isoDay(line.postingDate);
+    if (date < start || date > end) continue;
+    people.get(date.slice(0, 7))?.add(line["diya-gl:employeeID"] || line.detailComment || "");
+  }
+  if (months.length === 0) return 0;
+  const total = [...people.values()].reduce((count, set) => count + set.size, 0);
+  return Math.round((total / months.length) * 100) / 100;
 }
 
 // PubNotes note 5, rows 44 to 50: the movements Submit's intangible assets

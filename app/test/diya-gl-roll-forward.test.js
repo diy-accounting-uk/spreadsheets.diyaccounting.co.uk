@@ -108,6 +108,16 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
       "section/opening-balance-sheet/retained-profit-and-loss-account",
       "section/opening-balance-sheet/accuracy-check",
       "openingJournal.3100",
+      "cell/Financialaccounts.xlsx!PubP&L!B9",
+      "cell/Financialaccounts.xlsx!PubP&L!B16",
+      "cell/Financialaccounts.xlsx!PubP&L!B18",
+      "cell/Financialaccounts.xlsx!PubP&L!B44",
+      "cell/Financialaccounts.xlsx!PubP&L!B46",
+      "cell/Financialaccounts.xlsx!PubP&L!B49",
+      "cell/Financialaccounts.xlsx!PubP&L!B50",
+      "cell/Financialaccounts.xlsx!PubP&L!B51",
+      "cell/Financialaccounts.xlsx!PubP&L!B52",
+      "cell/Financialaccounts.xlsx!PubP&L!B54",
     ]);
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);

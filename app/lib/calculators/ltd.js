@@ -25,7 +25,14 @@
 
 import { toExcelSerial } from "../spreadsheet-runner.js";
 import { vatDueDateSerial } from "../generator.js";
-import { BANK_ACCOUNT_FILES, BANK_LAYOUTS, OPENING_FIXED_ASSET_COLUMNS, isLtdOpeningBankLine, ltdBankPlacement } from "../ltd-layout.js";
+import {
+  BANK_ACCOUNT_FILES,
+  BANK_LAYOUTS,
+  OPENING_FIXED_ASSET_COLUMNS,
+  PRIOR_YEAR_PROFIT_AND_LOSS_ROWS,
+  isLtdOpeningBankLine,
+  ltdBankPlacement,
+} from "../ltd-layout.js";
 import { apportionCorporationTax, financialYearsInPeriod, financialYearNumber, financialYearRatesFor } from "../tax/corporation-tax.js";
 import { calculateCapitalAllowances, mainWritingDownPercent } from "../tax/capital-allowances.js";
 import {
@@ -61,6 +68,8 @@ import { registerOfficers } from "../scenario-loader.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
+import { leaseAfterMonths, leaseAtCommencement, wholeMonthsBetween } from "../leases.js";
+import { withLoanYearEndLines } from "../loans.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -137,25 +146,27 @@ const PURCHASE_COLUMN_ROWS = {
 // which no workbook feeds. Pension contributions due (2170) shares row 30 with
 // deductions from wages due (2160).
 const BALANCE_SHEET_JOURNAL_ROWS = {
-  1300: 20,
-  1310: 20,
-  1350: 21,
-  2350: 27,
-  2100: 28,
-  2700: 38,
-  2150: 29,
-  2160: 30,
-  2170: 30,
-  3200: 31,
-  2410: 32,
-  2200: 33,
-  2400: 34,
-  1400: 37,
-  2500: 39,
-  2600: 40,
-  3100: 43,
-  3300: 44,
-  4900: 63,
+  "1300": 20,
+  "1310": 20,
+  "1350": 21,
+  "2350": 27,
+  "2100": 28,
+  "2700": 38,
+  "2150": 29,
+  "2160": 30,
+  "2170": 30,
+  "3200": 31,
+  "2410": 32,
+  "2200": 33,
+  "2400": 34,
+  "1400": 37,
+  "2500": 39,
+  "2600": 40,
+  "2610": 41,
+  "3100": 43,
+  "3300": 44,
+  "4900": 63,
+  "bank-interest-paid": 82,
 };
 
 // The last balance sheet row of the trial balance; the profit and loss rows
@@ -387,6 +398,7 @@ const TRIAL_BALANCE_READS = [
   "EJ38",
   "EJ39",
   "EJ40",
+  "EJ41",
   "EJ45",
   "EJ48",
   "EJ50",
@@ -400,8 +412,8 @@ const TRIAL_BALANCE_READS = [
 // distribution, then the income and expense rows.
 const AUDIT_ROWS = [
   4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
-  42, 43, 44, 45, 47, 48, 49, 50, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
-  80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
+  41, 42, 43, 44, 45, 47, 48, 49, 50, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78,
+  79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90,
 ];
 
 // ── Small helpers ──────────────────────────────────────────────────────────
@@ -498,7 +510,7 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
   for (const column of Object.values(analysisColumns)) totals[`${column}1`] = 0;
   if (entries) for (const cell of Object.keys(totals)) entries[cell] = new Set();
   for (const transaction of transactions) {
-    const vat = sheetVat(transaction.amount, rate);
+    const vat = transaction.vat_exempt ? 0 : sheetVat(transaction.amount, rate);
     const net = transaction.amount - vat;
     totals.F1 += transaction.amount;
     totals.G1 += vat;
@@ -640,7 +652,7 @@ function bankCodeMonths(banks, code, side, tabs) {
 // A row-entry sink, where given, maps each row to the transactions behind it:
 // `asset`, the purchase that put a new asset on it, and `disposal`, the sale
 // that disposed of it.
-function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePercent, writingDownPercent, rowEntries) {
+function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePercent, writingDownPercent, period, rowEntries) {
   const rows = [];
   const entriesFor = (row) => {
     if (rowEntries && !rowEntries.has(row)) rowEntries.set(row, { asset: new Set(), disposal: new Set() });
@@ -666,6 +678,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
       depreciationBroughtForward: asset.acc_dep || 0,
       taxWrittenDownValue: asset.tax_wdv || 0,
       impairment: asset.impairment || 0,
+      ...leasedAssetTreatment(scenario, asset.lease_id),
     });
   }
 
@@ -697,6 +710,30 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     }
   }
 
+  // A lease that starts in the year puts its asset on a new-asset row of its
+  // class, after the purchases, with no capital allowance: the lessee claims
+  // none on a leased asset. No purchase line brings it, so it carries no entry.
+  for (const leaseRow of buildLeases(scenario, period).rows) {
+    if (!(leaseRow.AD > 0)) continue;
+    const { assetClass } = leaseRow;
+    const newIndex = (usedNewByClass[assetClass] = (usedNewByClass[assetClass] || 0) + 1) - 1;
+    const row = SCHEDULE_CLASSES[assetClass].newRows[newIndex];
+    if (row === undefined) continue;
+    rows.push({
+      assetClass,
+      car: false,
+      row,
+      acquiredInYear: true,
+      leaseID: leaseRow.lease.id,
+      ...leasedAssetTreatment(scenario, leaseRow.lease.id),
+      purchasedOn: serialOf(parseDate(leaseRow.lease.commencement)),
+      description: leaseRow.lease.description,
+      cost: leaseRow.AD,
+      depreciationBroughtForward: 0,
+      taxWrittenDownValue: 0,
+    });
+  }
+
   // A disposal attaches to an asset already on the schedule, assets brought
   // forward first, so the sheet's own disposal formulas resolve that row's
   // cost and accumulated depreciation.
@@ -714,7 +751,11 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
 
   for (const row of rows) {
     // An asset that states its own rate depreciates at it; any other takes its class's rate.
-    const ratePercent = row.depreciationRate ?? depreciationRates[row.assetClass];
+    const statedRate = row.depreciationRate ?? depreciationRates[row.assetClass];
+    // A leased asset whose ownership does not pass depreciates over the
+    // shorter of the lease term and its useful life (FRS 102 20.53, FRS 105
+    // 15.13): column AG holds the term, and H takes the larger rate.
+    const ratePercent = row.leaseTermMonths > 0 ? Math.max(statedRate, 12 / row.leaseTermMonths) : statedRate;
     // An impairment (column AB) comes off the carrying amount first, and the
     // year's depreciation is capped at what is left (I = MIN(E*H, G-AB));
     // accumulated depreciation takes both (J = F+I+AB).
@@ -728,7 +769,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     row.disposalDepreciation = row.disposed ? row.depreciationCarriedForward : 0;
 
     const claimRates = {
-      investmentAllowancePercent: row.acquiredInYear ? investmentAllowancePercent : 0,
+      investmentAllowancePercent: row.acquiredInYear && row.leaseID === undefined ? investmentAllowancePercent : 0,
       writingDownPercent,
     };
     const claim = calculateCapitalAllowances(
@@ -745,13 +786,15 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     );
     row.investmentAllowance = claim.investmentAllowance;
     row.writingDownAllowance = claim.writingDownAllowance;
-    row.poolCarriedForward = row.acquiredInYear
-      ? row.cost > 0
-        ? row.cost - claim.investmentAllowance - claim.writingDownAllowance
-        : 0
-      : row.taxWrittenDownValue > 0
-        ? row.taxWrittenDownValue - claim.writingDownAllowance
-        : 0;
+    row.poolCarriedForward = row.noCapitalAllowance
+      ? 0
+      : row.acquiredInYear
+        ? row.cost > 0
+          ? row.cost - claim.investmentAllowance - claim.writingDownAllowance
+          : 0
+        : row.taxWrittenDownValue > 0
+          ? row.taxWrittenDownValue - claim.writingDownAllowance
+          : 0;
     row.balancingAllowance = claim.balancingAllowance;
     row.balancingCharge = claim.balancingCharge;
   }
@@ -784,6 +827,27 @@ function scheduleTotals(rows) {
     Y: sum(rows.map((row) => row.balancingAllowance)),
     Z: sum(rows.map((row) => row.balancingCharge)),
     AB: sum(rows.map((row) => row.impairment || 0)),
+    // A leased asset the lessee claims no allowances on: its depreciation
+    // (AF1) and net book value (AG1).
+    AF: sum(rows.filter((row) => row.noCapitalAllowance).map((row) => row.depreciationCharge)),
+    AG: sum(rows.filter((row) => row.noCapitalAllowance).map((row) => row.netBookValueCarriedForward)),
+  };
+}
+
+// A leased asset's treatment on the Schedule. A finance lease that is not a
+// long funding lease gets no capital allowances; the lessee's relief follows
+// the accounts, so the depreciation is allowable and not added back (SP3/91,
+// BLM00010). A long funding lease is the exception: the lessee claims the
+// allowances (CAA 2001 s.70A, BLM20000). Unless ownership passes at the end,
+// the asset depreciates over the lease term where that is shorter than its
+// useful life.
+function leasedAssetTreatment(scenario, leaseID) {
+  if (leaseID === undefined) return {};
+  const lease = (scenario.leases || []).find((entry) => entry.id === leaseID);
+  return {
+    leaseID,
+    noCapitalAllowance: !lease?.long_funding,
+    leaseTermMonths: lease && !lease.ownership_passes ? lease.term_months : undefined,
   };
 }
 
@@ -948,7 +1012,8 @@ function payrollMonthStarts() {
 // reconciliation reads, and `linkCells`, the leaf cells a sibling workbook's
 // external link addresses and nothing else does. Both come off the same run,
 // so a cell in each carries the same value.
-function computeLtd(book, lines, taxData, scenario, attribution) {
+function computeLtd(book, bookLines, taxData, scenario, attribution) {
+  const lines = withLoanYearEndLines(book, bookLines);
   const rate = scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
   const linkCells = {};
   const link = (key, cells) => Object.assign((linkCells[key] ||= {}), cells);
@@ -1031,7 +1096,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const depreciationRates = depreciationRatesOf(taxData);
   const openingBalance = scenario.opening_balance || {};
   const scheduleRowEntries = attribution ? new Map() : null;
-  const scheduleRows = buildSchedule(scenario, rate, depreciationRates, admin.G5, admin.G6, scheduleRowEntries);
+  const scheduleRows = buildSchedule(scenario, rate, depreciationRates, admin.G5, admin.G6, period, scheduleRowEntries);
   const blocks = scheduleBlocks(scheduleRows);
   const scheduleSheet = buildScheduleSheet(blocks, openingBalance, depreciationRates);
   // The reconciliation checks pin a disposal's WDA and balancing allowance
@@ -1060,15 +1125,20 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   const salesFixedAssetTotal = sum(salesMonthly("U"));
   link(`Purchases.xlsx!${tabs[11]}`, { AI2: purchasesFixedAssetTotal });
   link(`Sales.xlsx!${tabs[11]}`, { U2: salesFixedAssetTotal });
+  // The lease assets on the new-asset rows came from no purchase, so E11
+  // leaves them out (E11 = SUM(E6:E10) - Leases AD15).
+  const leases = buildLeases(scenario, period);
+  results["Fixedassets.xlsx!Leases"] = leases.sheet;
+  const purchasedNewAssets = blocks.allNew.E - leases.totals.AD;
   results["Fixedassets.xlsx!FAreconciliation"] = {
-    E11: blocks.allNew.E,
+    E11: purchasedNewAssets,
     E13: purchasesFixedAssetTotal,
-    E15: purchasesFixedAssetTotal - blocks.allNew.E,
+    E15: purchasesFixedAssetTotal - purchasedNewAssets,
     K11: blocks.whole.V,
     K13: salesFixedAssetTotal,
     K15: salesFixedAssetTotal - blocks.whole.V,
   };
-  const hp = buildHirePurchase(scenario);
+  const hp = buildHirePurchase(scenario, period.yearEnd);
   results["Fixedassets.xlsx!HPfinance"] = hp.sheet;
   const intangibles = buildIntangibles(scenario, period);
   results["Fixedassets.xlsx!Intangibles"] = intangibles.sheet;
@@ -1168,6 +1238,7 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     directorPayroll,
     blocks,
     intangibles: intangibles.totals,
+    leases: leases.totals,
     stock,
     tabs,
     hp,
@@ -1178,7 +1249,13 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
   });
 
   const monthlyPl = buildMonthlyProfitAndLoss(trialBalance, tabs);
-  const publishedPl = buildPublishedProfitAndLoss(trialBalance, monthlyPl, admin);
+  const publishedPl = buildPublishedProfitAndLoss(
+    trialBalance,
+    monthlyPl,
+    admin,
+    scenario.prior_year_profit_and_loss || {},
+    results.OpenAccounts.E48,
+  );
   const corporationTax = buildCorporationTax({
     admin,
     trialBalance,
@@ -1243,7 +1320,15 @@ function computeLtd(book, lines, taxData, scenario, attribution) {
     });
   }
 
-  const workings = { blocks, intangibles: intangibles.totals, stock, hp, dividendDeclared, corporationTaxCharge: corporationTax.K35 };
+  const workings = {
+    blocks,
+    intangibles: intangibles.totals,
+    leases: { rows: leases.rows, totals: leases.totals },
+    stock,
+    hp,
+    dividendDeclared,
+    corporationTaxCharge: corporationTax.K35,
+  };
   return { results, linkCells, trialBalance, workings };
 }
 
@@ -1280,7 +1365,7 @@ function depreciationRatesOf(taxData) {
 export function ltdScheduleRows(book, taxData, scenario) {
   const rate = scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
   const admin = buildAdmin(taxData, periodFrom(book), scenario.business?.associated_companies ?? 0, rate);
-  return buildSchedule(scenario, rate, depreciationRatesOf(taxData), admin.G5, admin.G6);
+  return buildSchedule(scenario, rate, depreciationRatesOf(taxData), admin.G5, admin.G6, periodFrom(book));
 }
 
 export function calculateLtdResults(book, lines, taxData, scenario, attribution) {
@@ -1447,7 +1532,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
   }
   sheet.E57 = blocks.allExisting.E;
   sheet.E110 = blocks.allNew.E;
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB"]) {
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG"]) {
     sheet[`${column}1`] = blocks.whole[column];
   }
   // Net book value brought forward is stated for an asset already owned and
@@ -1462,7 +1547,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
 // The "New Hire Purchase Agreements" block totals what the agreements
 // financed in E2, and each agreement's row splits its monthly payment into
 // capital and interest.
-function buildHirePurchase(scenario) {
+function buildHirePurchase(scenario, yearEnd) {
   const agreements = (scenario.hp_agreements || []).slice(0, HP_AGREEMENT_ROWS.length);
   const sheet = { E2: sum(agreements.map((agreement) => agreement.amount_financed || 0)) };
   agreements.forEach((agreement, index) => {
@@ -1478,7 +1563,96 @@ function buildHirePurchase(scenario) {
     sheet[`K${row}`] = interest / months;
     sheet[`J${row}`] = sheet[`I${row}`] - sheet[`K${row}`];
   });
-  return { sheet, longTermCreditor: sheet.E2 };
+  // M: each agreement's capital due within the next twelve months, the
+  // monthly capital (J) times the payments still to come after the whole
+  // months since the agreement date, at most twelve; M2 totals them.
+  sheet.M2 = 0;
+  agreements.forEach((agreement, index) => {
+    const row = HP_AGREEMENT_ROWS[index];
+    const months = agreement.months || 0;
+    const financed = agreement.amount_financed || 0;
+    if (months <= 0 || financed <= 0) return;
+    const elapsed = Math.max(0, wholeMonthsBetween(parseDate(agreement.date), yearEnd));
+    sheet[`M${row}`] = sheet[`J${row}`] * Math.min(12, Math.max(0, months - elapsed));
+    sheet.M2 += sheet[`M${row}`];
+  });
+  return { sheet, longTermCreditor: sheet.E2, currentPortion: sheet.M2 };
+}
+
+// ── Leases ─────────────────────────────────────────────────────────────────
+
+// Fixedassets.xlsx Leases: one lease a row, rows 4 to 13, totals on row 15.
+// A lease on the balance sheet is a liability at commencement of the present
+// value of its payments at the lease's own discount rate (FRS 102 20.49, FRS
+// 105 15.10 and 15.11), and an asset of that amount plus the initial direct
+// costs. The liability grows by interest at the constant rate a payment
+// interval and falls by each payment (FRS 102 20.62 and 20.63, FRS 105
+// 15.12); between two payments the interval's interest accrues by the whole
+// months elapsed. The figures at a date count the payments due before the day
+// after it.
+const LEASE_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const LEASE_TOTAL_ROW = 15;
+const LEASE_TOTAL_COLUMNS = ["O", "P", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE"];
+
+function buildLeases(scenario, period) {
+  const leases = scenario.leases || [];
+  if (leases.length > LEASE_ROWS.length) {
+    throw new Error(`The book's register holds ${leases.length} leases; the Leases sheet has ${LEASE_ROWS.length} rows`);
+  }
+  const yearStart = period.start;
+  const dayAfterYearEnd = new Date(period.yearEnd.getTime() + 86400000);
+  const rows = leases.map((lease, index) => {
+    const payment = lease.payment || 0;
+    const { liability: O, assetCost: P } = leaseAtCommencement(lease);
+    const commencement = parseDate(lease.commencement);
+    const Q = O > 0 && commencement.getTime() < yearStart.getTime() ? wholeMonthsBetween(commencement, yearStart) : 0;
+    const R = O > 0 && commencement.getTime() <= period.yearEnd.getTime() ? wholeMonthsBetween(commencement, dayAfterYearEnd) : 0;
+    const atStart = leaseAfterMonths(lease, Q);
+    const atEnd = leaseAfterMonths(lease, R);
+    const aYearLater = R <= 0 ? { paymentsMade: 0, liability: 0 } : leaseAfterMonths(lease, R + 12);
+    const [S, T] = [atStart.paymentsMade, atEnd.paymentsMade];
+    const [V, W, X] = [atStart.liability, atEnd.liability, aYearLater.liability];
+    const inYear = O > 0 && commencement.getTime() >= yearStart.getTime() && commencement.getTime() <= period.yearEnd.getTime();
+    const Y = inYear ? O : 0;
+    const Z = O > 0 ? payment * (T - S) : 0;
+    const AA = W - V - Y + Z;
+    return {
+      row: LEASE_ROWS[index],
+      lease,
+      assetClass: SCHEDULE_CLASSES[lease.asset_class] ? lease.asset_class : SCHEDULE_NEW_ASSET_CLASS,
+      O,
+      P,
+      V,
+      W,
+      X,
+      Y,
+      Z,
+      AA,
+      AB: Z - AA,
+      AC: W - X,
+      AD: Y > 0 ? P : 0,
+      AE: Y > 0 ? lease.initial_direct_costs || 0 : 0,
+    };
+  });
+  const totals = Object.fromEntries(LEASE_TOTAL_COLUMNS.map((column) => [column, sum(rows.map((row) => row[column]))]));
+  const sheet = { E1: serialOf(period.start), G1: serialOf(period.yearEnd) };
+  for (const column of LEASE_TOTAL_COLUMNS) sheet[`${column}${LEASE_TOTAL_ROW}`] = totals[column];
+  return { rows, totals, sheet };
+}
+
+/**
+ * Each lease's figures for the year, beside the register entry it holds: the
+ * liability at commencement (O), the asset's cost (P), the liability at the
+ * year start, the year end and a year later (V, W, X), the amount recognised
+ * in the year (Y), the payments (Z), the interest (AA), the capital repaid
+ * (AB), the part due within one year (AC), and the asset and initial direct
+ * costs the year adds (AD, AE). A lease off the balance sheet is all nil.
+ * @param {Object} book
+ * @param {Object} scenario - diyaGlToScenario's output
+ * @returns {Array<Object>}
+ */
+export function ltdLeaseRows(book, scenario) {
+  return buildLeases(scenario, periodFrom(book)).rows;
 }
 
 // ── Payroll sheets ─────────────────────────────────────────────────────────
@@ -1864,6 +2038,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     taxAndSocial +
     (openingBalance.directors_loan || 0) +
     (openingBalance.long_term_creditors || 0) +
+    (openingBalance.finance_lease_liabilities || 0) +
     (openingBalance.share_capital || 0) +
     (openingBalance.retained_earnings || 0) +
     (openingBalance.capital_reserves || 0);
@@ -1881,7 +2056,6 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     E33: openingBalance.share_capital || 0,
     E34: openingBalance.retained_earnings || 0,
     E37: assets - liabilities,
-    E48: 0,
     // The exempt distributions the company received. The accounts carry no
     // account for them -- they are not income the company is taxed on -- so
     // the figure is entered here, beside the loss brought forward, and the
@@ -1898,6 +2072,13 @@ function buildOpenAccounts(book, scenario, openingBalance) {
   if (business.postcode) sheet.N6 = business.postcode;
   if (business.utr) sheet.O3 = business.utr;
   if (directors[0]?.name) sheet.E5 = directors[0].name;
+  // The previous year's profit and loss account (E43 to E84) is the
+  // writer's to enter. Its closing stock (E48) is this year's opening stock
+  // once any line of the block holds a figure (E48 =
+  // IF(COUNT(E43:E47,E49:E76,E80:E85)=0,0,E15)).
+  const priorYear = scenario.prior_year_profit_and_loss || {};
+  const stated = Object.keys(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS).some((key) => typeof priorYear[key] === "number");
+  sheet.E48 = stated ? sheet.E15 : 0;
   return sheet;
 }
 
@@ -1923,6 +2104,7 @@ function buildTrialBalance(input) {
     directorPayroll,
     blocks,
     intangibles,
+    leases,
     stock,
     tabs,
     hp,
@@ -1975,7 +2157,9 @@ function buildTrialBalance(input) {
   tb.D37 = openingBalance.long_term_debtors || 0;
   tb.D38 = -(openingBalance.provisions_for_liabilities || 0);
   tb.D39 = -(openingBalance.directors_loan || 0);
-  tb.D40 = -(openingBalance.long_term_creditors || 0);
+  // Long-term creditors and finance lease liabilities share row 40
+  // (OpenAccounts E31).
+  tb.D40 = -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0));
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
@@ -2029,7 +2213,11 @@ function buildTrialBalance(input) {
     monthly[row] = purchasesMonthly(column);
   }
   monthly[81] = negated(salesMonthly("T"));
-  monthly[82] = payments("J");
+  // The year's lease payments and initial direct costs leave leasing charges
+  // (row 79) a twelfth a month, and the interest in them reaches interest
+  // payable (row 82) the same way.
+  monthly[79] = monthly[79].map((value) => value - (leases.Z + leases.AE) / 12);
+  monthly[82] = payments("J").map((value) => value + leases.AA / 12);
   monthly[83] = payments("B");
   monthly[84] = purchasesMonthly("AG");
   // Goodwill written off, with the year's amortisation of the intangible
@@ -2068,7 +2256,7 @@ function buildTrialBalance(input) {
     tb[`EJ${row}`] =
       (tb[`D${row}`] || 0) - (block.existing.I + block.newAssets.I + block.existing.AB) + (block.existing.X + block.newAssets.X);
   }
-  tb.EJ16 = sum(purchasesMonthly("AI")) - blocks.allNew.E;
+  tb.EJ16 = sum(purchasesMonthly("AI")) - (blocks.allNew.E - leases.AD);
   tb.EJ17 = -sum(salesMonthly("U")) - lossOnDisposal + (blocks.whole.W - blocks.whole.X) + (intangibles.O - intangibles.P);
   // The intangible register: cost takes the additions and drops the
   // disposals; amortisation takes the charge and drops the disposals' own.
@@ -2146,7 +2334,14 @@ function buildTrialBalance(input) {
   tb.EJ37 = tb.D37 - sum(receipts("LDR")) + sum(payments("LDR")) + journal(37);
   tb.EJ38 = tb.D38 + journal(38);
   tb.EJ39 = tb.D39 - sum(receipts("DL")) + sum(payments("DL")) + journal(39);
-  tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) - hp.longTermCreditor + journal(40);
+  // Row 40 takes the lease liability recognised in the year less the capital
+  // the year's payments repaid; both finance creditors' parts due within one
+  // year then move to row 41.
+  const dueWithinOneYear = hp.currentPortion + leases.AC;
+  tb.EH40 = -hp.longTermCreditor - leases.Y + leases.AB + dueWithinOneYear;
+  tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) + tb.EH40 + journal(40);
+  tb.EH41 = -dueWithinOneYear;
+  tb.EJ41 = tb.EH41 + journal(41);
   tb.EJ42 = tb.D42 - shareIssue;
   tb.EJ44 = tb.D44 + journal(44);
   tb.EJ48 = dividendDeclared;
@@ -2239,16 +2434,73 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
 
 // ── Published statements ───────────────────────────────────────────────────
 
-function buildPublishedProfitAndLoss(tb, pl, admin) {
+// The administrative expense lines, row by row: the trial balance rows
+// column E sums for the year, and the OpenAccounts row column A reads for the
+// year before.
+const PUBLISHED_ADMIN_EXPENSE_ROWS = [
+  [21, [64, 65], 54],
+  [22, [66], 55],
+  [23, [67], 56],
+  [24, [68], 57],
+  [25, [69], 58],
+  [26, [70], 59],
+  [27, [71], 60],
+  [28, [72], 61],
+  [29, [73], 62],
+  [30, [74, 90], 63],
+  [31, [75], 64],
+  [32, [76], 65],
+  [33, [77], 66],
+  [34, [78], 67],
+  [35, [79], 68],
+  [36, [80], 69],
+  [37, [81], 70],
+  [38, [82], 71],
+  [39, [83, 88, 89], 72],
+  [40, [84], 73],
+  [41, [85], 74],
+  [42, [86], 75],
+  [43, [87], 76],
+];
+
+/**
+ * The year's published profit and loss account line by line, keyed as the
+ * next year's diya-gl:priorYear.profitAndLoss names them: PubP&L F7, F8,
+ * E12, E13, F15, the administrative expense lines E21 to E43, F48, F50 and
+ * F52, from the closed trial balance.
+ * @param {Object} tb - calculateLtdTrialBalance's trialBalance
+ * @returns {Object<string, number>}
+ */
+export function ltdProfitAndLossLines(tb) {
+  const at = (cell) => tb[cell] || 0;
+  const openingStock = at("D19");
+  const purchases = at("EJ60") + at("EJ62") - openingStock + at("EJ19");
+  const lines = {
+    salesTurnover: -(at("EJ53") + at("EJ54") + at("EJ55") + at("EJ56")),
+    investmentGrants: -at("EJ57"),
+    openingStock,
+    purchases,
+    subcontractors: at("EJ61"),
+  };
+  const keyOfOpenAccountsRow = Object.fromEntries(Object.entries(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS).map(([key, row]) => [row, key]));
+  for (const [, trialBalanceRows, openAccountsRow] of PUBLISHED_ADMIN_EXPENSE_ROWS) {
+    lines[keyOfOpenAccountsRow[openAccountsRow]] = sum(trialBalanceRows.map((row) => at(`EJ${row}`)));
+  }
+  lines.otherIncome = -at("EJ58");
+  lines.corporationTax = at("EJ47") + at("EJ50");
+  lines.dividends = at("EJ48");
+  for (const key of Object.keys(lines)) lines[key] += 0;
+  return lines;
+}
+
+function buildPublishedProfitAndLoss(tb, pl, admin, priorYear, priorClosingStock) {
   const turnover = -(tb.EJ53 + tb.EJ54 + tb.EJ55 + tb.EJ56);
   const grants = -tb.EJ57;
+  const keyOfRow = Object.fromEntries(Object.entries(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS).map(([key, row]) => [row, key]));
+  const prior = (row) => priorYear[keyOfRow[row]] || 0;
   const sheet = {
     D3: admin.B32,
     E5: admin.B32,
-    B9: 0,
-    B14: 0,
-    B18: 0,
-    B54: 0,
     F7: turnover,
     F8: grants,
     F9: turnover + grants,
@@ -2258,6 +2510,20 @@ function buildPublishedProfitAndLoss(tb, pl, admin) {
   sheet.F18 = sheet.F9 - sheet.F16;
   sheet.F46 = sheet.F18 - sheet.F44;
   sheet.F49 = sheet.F46 - tb.EJ58;
+
+  // The year before, column B's subtotals, from the previous year's block on
+  // OpenAccounts that column A and column B read line by line.
+  sheet.B9 = prior(43) + prior(44);
+  sheet.B14 = prior(46) + prior(47) - (priorClosingStock || 0);
+  sheet.B16 = sheet.B14 + prior(49);
+  sheet.B18 = sheet.B9 - sheet.B16;
+  sheet.B44 = sum(PUBLISHED_ADMIN_EXPENSE_ROWS.map(([, , openAccountsRow]) => prior(openAccountsRow)));
+  sheet.B46 = sheet.B18 - sheet.B44;
+  sheet.B49 = sheet.B46 + prior(80);
+  sheet.B50 = prior(82);
+  sheet.B51 = sheet.B49 - sheet.B50;
+  sheet.B52 = prior(84);
+  sheet.B54 = sheet.B51 - sheet.B52;
   return sheet;
 }
 
@@ -2280,7 +2546,8 @@ function buildPublishedBalanceSheet(tb, admin) {
     // An overdrawn set of statement accounts stands as a creditor instead
     // (E19 = IF(SUM(EJ22:EJ24)<0, -SUM(EJ22:EJ24), 0)), mirroring E12's own
     // test.
-    E19: statementAccounts < 0 ? -statementAccounts : 0,
+    // Row 41's loans and finance leases due within one year join it.
+    E19: (statementAccounts < 0 ? -statementAccounts : 0) - (tb.EJ41 || 0),
     E29: -tb.EJ39,
     E30: -tb.EJ40,
     F36: -tb.EJ42,
@@ -2384,7 +2651,10 @@ function buildDirectorsReport(publishedPl, publishedBalanceSheet, companySecreta
 
 function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts, accountsFramework }) {
   const goodwill = trialBalance.EJ85 > 0 ? trialBalance.EJ85 : 0;
-  const depreciation = trialBalance.EJ87 > 0 ? trialBalance.EJ87 : 0;
+  // The depreciation of a leased asset with no allowances is allowable, so
+  // only the rest is added back.
+  const depreciableCharge = trialBalance.EJ87 - blocks.whole.AF;
+  const depreciation = depreciableCharge > 0 ? depreciableCharge : 0;
   const entertainment = trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] > 0 ? trialBalance[`EJ${TRIAL_BALANCE_ENTERTAINMENT_ROW}`] : 0;
   const netBalancingCharge = blocks.whole.W > 0 ? blocks.whole.Z - blocks.whole.Y : 0;
 
@@ -2446,7 +2716,7 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   // there is no taxable profit to average over (FRS 102 29.12, 29.13). The
   // provision is recognised under FRS 102 Section 1A only, and never as an
   // asset (29.7).
-  sheet.K41 = blocks.whole.K - blocks.whole.S;
+  sheet.K41 = blocks.whole.K - blocks.whole.AG - blocks.whole.S;
   sheet.K42 = sheet.K28 > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
   sheet.K43 = accountsFramework === FRS_102_SECTION_1A_LABEL ? Math.max(0, Math.round(sheet.K41 * sheet.K42 * 100) / 100) : 0;
   return sheet;
@@ -2600,7 +2870,9 @@ function straddlingTotals(scenario, row, rate) {
 // also follow the sale that disposed of it.
 const SCHEDULE_ASSET_ONLY_COLUMNS = new Set(["E", "F", "G", "I", "J", "O"]);
 const SCHEDULE_DISPOSAL_ONLY_COLUMNS = new Set(["V"]);
-const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB"];
+const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG"];
+// Columns that total only the leased assets with no allowances.
+const SCHEDULE_NO_ALLOWANCE_COLUMNS = { AF: "I", AG: "K" };
 
 function rowColumnEntries(rowEntries, row, column) {
   const entries = rowEntries.get(row);
@@ -2613,7 +2885,11 @@ function rowColumnEntries(rowEntries, row, column) {
 // scheduleTotals() and scheduleBlocks(), column by column, over entry sets.
 function scheduleTotalEntries(rows, rowEntries) {
   return Object.fromEntries(
-    SCHEDULE_TOTAL_COLUMNS.map((column) => [column, unionOf(...rows.map((row) => rowColumnEntries(rowEntries, row, column)))]),
+    SCHEDULE_TOTAL_COLUMNS.map((column) => {
+      const source = SCHEDULE_NO_ALLOWANCE_COLUMNS[column];
+      const totalled = source ? rows.filter((row) => row.noCapitalAllowance) : rows;
+      return [column, unionOf(...totalled.map((row) => rowColumnEntries(rowEntries, row, source ?? column)))];
+    }),
   );
 }
 
@@ -2724,7 +3000,7 @@ function attributeLtdResults(attribution, context) {
   }
   a.set(SCHEDULE, "E57", blocks.allExisting.E);
   a.set(SCHEDULE, "E110", blocks.allNew.E);
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB"])
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG"])
     a.set(SCHEDULE, `${column}1`, blocks.whole[column]);
   a.set(SCHEDULE, "G1", blocks.allExisting.G);
   const firstMotorRow = SCHEDULE_CLASSES.motor.existingRows[0];
@@ -2855,7 +3131,7 @@ function attributeLtdResults(attribution, context) {
     D37: openingField("long_term_debtors"),
     D38: openingField("provisions_for_liabilities"),
     D39: openingField("directors_loan"),
-    D40: openingField("long_term_creditors"),
+    D40: unionOf(openingField("long_term_creditors"), openingField("finance_lease_liabilities")),
     D42: openingField("share_capital"),
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
@@ -2952,6 +3228,7 @@ function attributeLtdResults(attribution, context) {
   tb.EJ38 = unionOf(D(38), journal(38));
   tb.EJ39 = unionOf(D(39), bothSides("DL"), journal(39));
   tb.EJ40 = unionOf(D(40), bothSides("LCR"), journal(40));
+  tb.EJ41 = none();
   tb.EJ42 = D(42);
   tb.EJ44 = unionOf(D(44), journal(44));
   tb.EJ48 = none();
@@ -3014,7 +3291,7 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "I17", blocks.allExisting.R);
   a.set(CT, "I18", blocks.whole.W, blocks.whole.Z, blocks.whole.Y);
   a.set(CT, "I7", EJ(85));
-  a.set(CT, "I8", EJ(87));
+  a.set(CT, "I8", EJ(87), blocks.whole.AF);
   a.set(CT, "I9", EJ(TRIAL_BALANCE_ENTERTAINMENT_ROW));
   a.set(CT, "K10", a.cells(CT, "I7", "I8", "I9"));
   a.set(CT, "K12", a.cells(CT, "K5", "K10"));
@@ -3030,7 +3307,7 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "K35", charged);
   a.set(CT, "K37", tb.EH35);
   a.set(CT, "K39", a.cells(CT, "K35", "K37"));
-  a.set(CT, "K41", blocks.whole.K, blocks.whole.S);
+  a.set(CT, "K41", blocks.whole.K, blocks.whole.AG, blocks.whole.S);
   a.set(CT, "K42", a.cells(CT, "K35", "K28"));
   a.set(CT, "K43", a.cells(CT, "K41", "K42"));
 
@@ -3082,7 +3359,7 @@ function attributeLtdResults(attribution, context) {
   a.set(BS, "E16", EJ(28), EJ(29), EJ(30), EJ(31));
   a.set(BS, "E17", EJ(35));
   a.set(BS, "E18", EJ(32), EJ(33), EJ(34));
-  a.set(BS, "E19", ...(statementAccounts < 0 ? [22, 23, 24] : []).map(EJ));
+  a.set(BS, "E19", ...(statementAccounts < 0 ? [22, 23, 24] : []).map(EJ), EJ(41));
   a.set(BS, "E29", EJ(39));
   a.set(BS, "E30", EJ(40));
   a.set(BS, "F36", EJ(42));

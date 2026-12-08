@@ -109,7 +109,14 @@ function lineContribution(line, contributes) {
   };
 }
 
+// A loan's arrangement fee is exempt (VATA 1994 Sch 9 Group 5), whatever
+// code its purchase line carries.
+function isLoanFee(line) {
+  return line.sourceJournalID === "purchases" && line["diya-gl:loanID"] !== undefined;
+}
+
 function taxCodeOf(line) {
+  if (isLoanFee(line)) return "E";
   return line.taxCode ?? "S";
 }
 
@@ -245,8 +252,15 @@ function linesForQuarter(lines, quarterRows) {
   return { sales, purchases };
 }
 
+// What the workbook's Purchases and Sales sheets take from each line: VAT at
+// the standard rate out of every line, except an exempt loan fee, whose VAT
+// cell the writer sets to nil.
 function sumContributions(lines, part) {
-  return lines.reduce((total, line) => total + splitGross(signedAmount(line))[part], 0);
+  return lines.reduce((total, line) => {
+    const gross = signedAmount(line);
+    const split = isLoanFee(line) ? { vat: 0, net: gross } : splitGross(gross);
+    return total + split[part];
+  }, 0);
 }
 
 function sumBox(treated, box) {

@@ -100,6 +100,8 @@ const TAXATION_SOCIAL_SECURITY = concept("TaxationSocialSecurityPayable");
 const CORPORATION_TAX = concept("CorporationTaxPayable");
 const OWED_TO_DIRECTORS = concept("AmountsOwedToDirectors", "AfterOneYear");
 const CREDITORS_AFTER_ONE_YEAR = concept("Creditors", "AfterOneYear");
+const BANK_LOANS_WITHIN_ONE_YEAR = concept("BankBorrowingsOverdrafts", "WithinOneYear");
+const LOANS_WITHIN_ONE_YEAR = "2610";
 const SHARE_CAPITAL = concept("Equity", "ShareCapital");
 const RETAINED_EARNINGS = concept("Equity", "RetainedEarningsAccumulatedLosses");
 const TURNOVER = concept("TurnoverRevenue");
@@ -189,6 +191,8 @@ const COMPANY_PLACEMENTS = {
   },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
+  "2610": { chartTable: "liabilities", frs102: BANK_LOANS_WITHIN_ONE_YEAR, frs105: "creditorsWithinOneYear" },
+  "2620": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
   "3100": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount" },
   "3300": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount", note: CAPITAL_RESERVES_IN_PROFIT_AND_LOSS },
@@ -336,6 +340,9 @@ function build(product, purchaseCodeMap) {
   }
   if (product === "ltd") {
     add(balanceSheetEntry(OPENING_INTANGIBLE_ACCOUNT, "D", "assets"));
+    // Loans and finance leases due within one year take only the year end's
+    // move; the next year opens them back on 2600 and 2620.
+    add(balanceSheetEntry(LOANS_WITHIN_ONE_YEAR, "C", "liabilities", COMPANY_PLACEMENTS[LOANS_WITHIN_ONE_YEAR].frs102));
     for (const [account, { normalSide }] of Object.entries(OPENING_BALANCE_LINES)) {
       const placement = COMPANY_PLACEMENTS[account];
       if (!placement) throw new Error(`Opening balance account ${account} has no Company placement`);

@@ -94,13 +94,20 @@
     "tier": "warning",
     "label": "Every in-year journal line posts to an account that takes journals",
     "result": "warn",
-    "actual": 1,
-    "consequence": "A register gives account 1100 (the stock count) its figure for the year, so a journal there would be counted twice; the whole journal entry is left out of the accounts.",
+    "actual": 2,
+    "consequence": "A register gives account 1100 (the stock count) its figure for the year, so a journal there would be counted twice; the whole journal entry, every journal line sharing its reference, is left out of the accounts. Under STOCK-2028-01-31 (JNL-0019 on account 1100), the line JNL-0020 is left out with it.",
     "offenders": [
       {
         "entryNumber": "JNL-0019",
         "postingDate": "2028-01-31",
         "accountMainID": "1100",
+        "detail": "Stock adjustment",
+        "amount": 4000
+      },
+      {
+        "entryNumber": "JNL-0020",
+        "postingDate": "2028-01-31",
+        "accountMainID": "5000",
         "detail": "Stock adjustment",
         "amount": 4000
       }
@@ -367,6 +374,42 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-lease-long-funding",
+    "tier": "warning",
+    "label": "Every lease over seven years states whether it is a long funding lease",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-lease-payments-named",
+    "tier": "warning",
+    "label": "Every lease on the balance sheet has its payments named",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-lease-terms",
+    "tier": "warning",
+    "label": "Every lease states its term, payment and discount rate",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-loan-fee-vat",
+    "tier": "warning",
+    "label": "Every loan's arrangement fee is posted exempt from VAT",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-loan-interest-in-administrative-expenses",
     "tier": "warning",
     "label": "No line is coded as loan interest (5803)",
@@ -405,6 +448,15 @@
     ]
   },
   {
+    "id": "book-ltd-loan-movements-named",
+    "tier": "warning",
+    "label": "Every loan's bank lines match its terms",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-long-term-debtor-credit",
     "tier": "warning",
     "label": "Long-term debtors (1400) close in debit or at nil",
@@ -419,6 +471,15 @@
     "label": "Every payroll entry names someone on the payroll",
     "result": "pass",
     "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-prior-year-period",
+    "tier": "warning",
+    "label": "The previous year ends the day before the book's period starts",
+    "result": "pass",
+    "actual": null,
     "consequence": null,
     "offenders": []
   },

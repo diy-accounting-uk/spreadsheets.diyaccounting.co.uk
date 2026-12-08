@@ -530,7 +530,7 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
       "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 6000 } },
     });
     const movement = (await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD)).filter(
-      (line) => line.documentReference === "JNL-001",
+      (line) => line.documentReference === "STOCK-2026-03-31",
     );
 
     expect(movement.map((line) => [line.accountMainID, line.debitCreditCode, line.amount, line.postingDate])).toEqual([
@@ -544,7 +544,7 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
       "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 14000 } },
     });
     const movement = (await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD)).filter(
-      (line) => line.documentReference === "JNL-001",
+      (line) => line.documentReference === "STOCK-2026-03-31",
     );
 
     expect(movement.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
@@ -553,13 +553,37 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
     ]);
   });
 
+  it("takes a reference of its own, the next free one when a Journals sheet row carries it", async () => {
+    const dir = await writePackage({
+      "Financialaccounts.xlsx": {
+        OpenAccounts: openAccounts,
+        Stock: { AB30: 6000 },
+        Journals: {
+          A5: 46112,
+          B5: "STOCK-2026-03-31",
+          C5: "5800",
+          D5: 1500,
+          A6: 46112,
+          B6: "STOCK-2026-03-31",
+          C6: "2350",
+          E6: 1500,
+        },
+      },
+    });
+    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
+    const byReference = (reference) => lines.filter((line) => line.documentReference === reference).map((line) => line.accountMainID);
+
+    expect(byReference("STOCK-2026-03-31")).toEqual(["5800", "2350"]);
+    expect(byReference("STOCK-2026-03-31-2")).toEqual(["1100", "5000"]);
+  });
+
   it("posts nothing where the count matches the opening figure", async () => {
     const dir = await writePackage({
       "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 10000 } },
     });
     const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
 
-    expect(lines.some((line) => line.documentReference === "JNL-001")).toBe(false);
+    expect(lines.some((line) => line.documentReference === "STOCK-2026-03-31")).toBe(false);
     expect(lines.map((line) => line.postingDate)).toEqual(["2025-04-01", "2025-04-01"]);
   });
 });

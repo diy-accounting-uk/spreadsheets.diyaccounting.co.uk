@@ -141,7 +141,7 @@ describe("enteredEdit", () => {
 
 describe("addJournalEntry", () => {
   const entry = {
-    documentReference: "JNL-001",
+    documentReference: "JNL-002",
     reason: "Accrue the year's accountancy fee",
     entryType: "adjusting",
     lines: [
@@ -157,7 +157,7 @@ describe("addJournalEntry", () => {
         ...line,
         sourceJournalID: "journal",
         documentType: "journal",
-        documentReference: "JNL-001",
+        documentReference: "JNL-002",
         detailComment: "Accrue the year's accountancy fee",
         entryType: "adjusting",
       })),

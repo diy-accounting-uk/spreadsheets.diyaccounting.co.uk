@@ -327,11 +327,10 @@ export function standardReads() {
 
   // The published P&L's prior-year column (B) and its own period end date,
   // which the report quotes alongside this year's figures. B14 is the prior
-  // year's stock movement, the line OpenAccounts!E48 feeds.
-  add("PubP&L", "B9");
-  add("PubP&L", "B14");
-  add("PubP&L", "B18");
-  add("PubP&L", "B54");
+  // year's stock movement, the line OpenAccounts!E48 feeds. The subtotals
+  // after it are the prior year's lines the filed accounts compare with this
+  // year's, and the roll forward checks them against the year before's own.
+  for (const cell of ["B9", "B14", "B16", "B18", "B44", "B46", "B49", "B50", "B51", "B52", "B54"]) add("PubP&L", cell);
   add("PubP&L", "E5");
 
   // The prior year block's own closing stock line, the one cell in it the
@@ -443,7 +442,27 @@ export function multiFileOptions(yearEndMonth) {
   // sheet's own comparison against the opening balance sheet. Q/R carry the
   // annual investment and writing down allowances, Y/Z the balancing
   // allowance and charge a disposal throws off.
-  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "AB1", "E57", "E110"];
+  const scheduleReads = [
+    "E1",
+    "F1",
+    "G1",
+    "I1",
+    "J1",
+    "K1",
+    "Q1",
+    "R1",
+    "S1",
+    "V1",
+    "W1",
+    "X1",
+    "Y1",
+    "Z1",
+    "AB1",
+    "AF1",
+    "AG1",
+    "E57",
+    "E110",
+  ];
   for (const layout of Object.values(SCHEDULE_ASSET_CLASSES)) {
     for (const totalRow of [layout.existingTotalRow, layout.newTotalRow]) {
       for (const col of ["E", "F", "I", "W", "X"]) scheduleReads.push(`${col}${totalRow}`);
@@ -490,9 +509,11 @@ export function multiFileOptions(yearEndMonth) {
         // Agreements" block (SUM(E8:E26)); I/J/K on rows 8 and 10 are the
         // two scenario agreements' own monthly payment, capital and
         // interest split.
-        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10"],
+        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10"],
         // The intangible register's year (E1 to G1) and its totals row.
         Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15"],
+        // The lease register's year (E1 to G1) and its totals row.
+        Leases: ["E1", "G1", "O15", "P15", "V15", "W15", "X15", "Y15", "Z15", "AA15", "AB15", "AC15", "AD15", "AE15"],
       },
       "Payslips.xlsx": {
         Payment: paymentCells,

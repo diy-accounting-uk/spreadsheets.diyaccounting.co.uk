@@ -5,7 +5,7 @@ import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.j
 import { SCHEDULE_ASSET_CLASSES, SCHEDULE_EXISTING_WRITING_DOWN_PERCENT } from "../layout.js";
 
 export function checkFixedAssets(ctx) {
-  const { check, checkText, num, results, taxData } = ctx;
+  const { check, checkText, expected, num, results, taxData } = ctx;
 
   // ── Fixed assets: the published note against the asset schedule ──────────
   //
@@ -105,6 +105,36 @@ export function checkFixedAssets(ctx) {
   const pubBalSht = results.PubBalSht;
   if (pubBalSht && notes) {
     check("Published balance sheet: fixed assets = fixed asset note net book value", num(pubBalSht.F6), num(notes.G20));
+  }
+
+  // A leased asset whose lessee claims no allowances (a finance lease that is
+  // not a long funding lease, SP3/91) is marked on the Schedule in column AF:
+  // AF1 totals its depreciation and AG1 its net book value. The computation
+  // adds back only the rest of the depreciation, and the deferred tax timing
+  // difference leaves the asset out (the add-back is checked with the other
+  // add-backs). AF1 is anchored in the book's leases:
+  // with no such asset it must be nil.
+  const corporationTax = results.CorporationTax;
+  if (schedule && expected) {
+    const leases = expected.leases || [];
+    const leaseOf = (id) => leases.find((lease) => lease.id === id);
+    const noAllowanceAsset =
+      leases.some((lease) => lease.on_balance_sheet && lease.commences_in_year && !lease.long_funding) ||
+      (expected.opening_fixed_assets || []).some((asset) => asset.lease_id !== undefined && !leaseOf(asset.lease_id)?.long_funding);
+    if (!noAllowanceAsset) {
+      check(
+        "Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil",
+        num(schedule.AF1) + num(schedule.AG1),
+        0,
+      );
+    }
+  }
+  if (schedule && corporationTax) {
+    check(
+      "CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool",
+      num(corporationTax.K41),
+      num(schedule.K1) - num(schedule.AG1) - num(schedule.S1),
+    );
   }
 
   // The share register carries no opening/closing split of its own -- it is

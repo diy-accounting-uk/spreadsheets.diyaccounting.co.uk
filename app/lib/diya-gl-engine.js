@@ -210,7 +210,7 @@ export { payeReport, payeByTaxMonth, taxMonthOf, payeDueDay } from "./paye-repor
 export { accountClasses, accountClassesOfBook } from "./account-classes.js";
 
 // The filed accounts' lines by concept, from the published statements.
-export { accountsFacts } from "./accounts-facts.js";
+export { accountsFacts, averageEmployees } from "./accounts-facts.js";
 
 // Saving it back out as a workbook or the package zip.
 export {

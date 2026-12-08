@@ -14,11 +14,12 @@
 
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
-import { ltdScheduleRows, ltdIntangibleRows } from "./calculators/ltd.js";
+import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfitAndLossLines } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
 import { bstAdditionsWrittenDown } from "./calculators/bst.js";
 import { taxiAdditionsWrittenDown } from "./calculators/taxi.js";
-import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, isLtdOpeningBankLine } from "./ltd-layout.js";
+import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, isLtdOpeningBankLine } from "./ltd-layout.js";
+import { averageEmployees } from "./accounts-facts.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { periodFromYearEnd } from "./diya-gl-new-book.js";
@@ -128,6 +129,18 @@ function ltdFixedAssets(book, linesByEntry, taxData, scenario) {
   const assets = [];
   for (const row of ltdScheduleRows(book, taxData, scenario)) {
     if (row.disposed || !(row.cost > 0)) continue;
+    // A leased asset carries its pool: none for a lease with no allowances,
+    // the claimed balance for a long funding lease.
+    if (row.leaseID !== undefined) {
+      assets.push(
+        carriedAsset(leasedAsset(row, book), {
+          cost: row.cost,
+          accumulatedDepreciation: row.depreciationCarriedForward,
+          taxWrittenDownValue: row.poolCarriedForward,
+        }),
+      );
+      continue;
+    }
     const source = row.acquiredInYear ? assetBoughtBy(row.entryNumber, book, linesByEntry, row.assetClass) : bookAssetOf(row.openingAsset);
     assets.push(
       carriedAsset(source, {
@@ -138,6 +151,22 @@ function ltdFixedAssets(book, linesByEntry, taxData, scenario) {
     );
   }
   return assets;
+}
+
+// The register entry for the asset a lease brought onto the balance sheet in
+// the year: the book's own entry when one names the lease, otherwise one made
+// from the lease.
+function leasedAsset(row, book) {
+  const declared = (book.fixedAssets || []).find((asset) => asset.leaseID === row.leaseID);
+  if (declared) return { ...declared };
+  const lease = (book.leases || []).find((entry) => entry.leaseID === row.leaseID) || {};
+  return {
+    assetID: `FA-${row.leaseID}`,
+    class: ASSET_CLASS_OF_SCHEDULE_CATEGORY[row.assetClass] || "plantMachinery",
+    description: row.description || lease.description || row.leaseID,
+    acquiredDate: isoDay(lease.commencementDate),
+    leaseID: row.leaseID,
+  };
 }
 
 // SE: the same from the Self Employed Schedule's own rows. A row whose
@@ -288,6 +317,8 @@ const ACCOUNT_DESCRIPTIONS = {
   "2410": "CIS liability",
   "2500": "Directors loan account",
   "2600": "Long term creditors",
+  "2610": "Loans and finance leases due within one year",
+  "2620": "Finance lease liabilities",
   "2700": "Provisions for liabilities",
   "2710": "Deferred tax",
   "3000": "Share capital",
@@ -380,7 +411,12 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets
   set("paye_due", -(tb.EJ34 || 0));
   set("corporation_tax", -(tb.EJ35 || 0));
   set("directors_loan", -(tb.EJ39 || 0));
-  set("long_term_creditors", -(tb.EJ40 || 0));
+  // Row 40 holds the long term creditors and the lease liabilities after the
+  // year's move of the parts due within one year to row 41; the next year
+  // opens with each whole, the leases at the Leases sheet's closing liability.
+  const leaseLiability = results["Fixedassets.xlsx!Leases"]?.W15 || 0;
+  set("finance_lease_liabilities", leaseLiability);
+  set("long_term_creditors", -((tb.EJ40 || 0) + (tb.EJ41 || 0)) - leaseLiability);
   set("share_capital_not_paid", tb.EJ36 || 0);
   set("provisions_for_liabilities", -(tb.EJ38 || 0));
   set("deferred_tax", -(tb.EJ45 || 0));
@@ -577,6 +613,34 @@ function ensureAccounts(accounts, codes, product) {
   return chart;
 }
 
+// ── The previous year ──────────────────────────────────────────────────────
+
+// The year rolled from, as the next year's previous year: its published
+// profit and loss lines and its average number of employees, which is the
+// figure filed with its accounts when the book records that filing, and
+// otherwise the average of the people on its payroll month by month.
+function rolledPriorYear(book, lines, taxData, scenario, periodStart, periodEnd) {
+  const { trialBalance: closed } = calculateLtdTrialBalance(book, lines, taxData, scenario);
+  const published = ltdProfitAndLossLines(closed);
+  const profitAndLoss = {};
+  for (const key of Object.keys(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS)) {
+    profitAndLoss[key] = Math.round((published[key] || 0) * 1e6) / 1e6 + 0;
+  }
+  const filed = (book["diya-gl:filings"] || [])
+    .filter(
+      (filing) =>
+        filing.kind === "accounts" && isoDay(filing.periodEnd) === periodEnd && typeof filing.figures?.averageEmployees === "number",
+    )
+    .sort((a, b) => (isoDay(a.filedDate) < isoDay(b.filedDate) ? 1 : -1))[0];
+  return {
+    periodStart,
+    periodEnd,
+    source: "rolled",
+    averageEmployees: filed ? filed.figures.averageEmployees : averageEmployees(book, lines),
+    profitAndLoss,
+  };
+}
+
 function setOrDelete(target, key, value) {
   if (value === undefined) delete target[key];
   else target[key] = value;
@@ -623,6 +687,11 @@ export function rollForward(book, lines, rateData, deps = {}) {
   setOrDelete(rolled, "fixedAssets", fixedAssets.length > 0 ? fixedAssets : undefined);
   const intangibleAssets = product === "ltd" ? rolledIntangibleAssets(book, scenario) : [];
   setOrDelete(rolled, "intangibleAssets", intangibleAssets.length > 0 ? intangibleAssets : undefined);
+  setOrDelete(
+    rolled,
+    "diya-gl:priorYear",
+    product === "ltd" ? rolledPriorYear(book, lines, taxData, scenario, isoDay(book.documentInfo.periodCoveredStart), priorEnd) : undefined,
+  );
 
   let closingStock;
   if (product === "ltd") closingStock = results.PubBalSht?.E10;
@@ -705,7 +774,14 @@ function ltdPairs(prior, rolled, priorLines) {
     [`${OBS}tangible-assets-net-book-value`, at(prior, `${PBS}fixed-assets-nbv`)],
     [`${OBS}stock-at-cost`, at(prior, `${PBS}stock`)],
     [`${OBS}trade-debtors`, at(prior, `${PBS}trade-debtors`)],
-    [`${OBS}cash-and-bank-balances`, at(prior, `${PBS}cash-at-bank-and-in-hand`) - at(prior, `${PBS}bank-overdraft`)],
+    // The published overdraft line (E19) also carries the loans and finance
+    // leases due within one year (TrialBalance row 41, in credit).
+    [
+      `${OBS}cash-and-bank-balances`,
+      at(prior, `${PBS}cash-at-bank-and-in-hand`) -
+        at(prior, `${PBS}bank-overdraft`) -
+        at(prior, `${TB}final-loans-and-finance-leases-within-one-year`),
+    ],
     [
       `${OBS}trade-creditors`,
       at(prior, `${PBS}trade-creditors`) +
@@ -852,6 +928,30 @@ function poolPair(product, prior, priorBook, priorLines, rolledBook) {
  * @param {Array} [params.rolledLines] - the next year's lines; a Company roll given them also checks the retained earnings its opening journal brings forward
  * @returns {Array<{key: string, expected: number, actual: number, result: "pass"|"fail"}>}
  */
+// The previous year's profit and loss account the next year prints in column
+// B, line by line, against the figures the year printed in column F.
+const PRIOR_YEAR_COLUMNS = [
+  ["B9", "F9"],
+  ["B16", "F16"],
+  ["B18", "F18"],
+  ["B44", "F44"],
+  ["B46", "F46"],
+  ["B49", "F49"],
+  ["B50", "F50"],
+  ["B51", "F51"],
+  ["B52", "F52"],
+  ["B54", "F54"],
+];
+
+function priorYearPairs(prior, rolled) {
+  const cell = (address) => `cell/Financialaccounts.xlsx!PubP&L!${address}`;
+  return PRIOR_YEAR_COLUMNS.map(([rolledCell, priorCell]) => [
+    cell(rolledCell),
+    prior.get(cell(priorCell)) ?? 0,
+    rolled.get(cell(rolledCell)) ?? 0,
+  ]);
+}
+
 export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBook, rolledReport, rolledLines }) {
   const product = productOfBook(priorBook);
   const prior = valuesOf(priorReport);
@@ -862,6 +962,7 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
     if (rolledLines) pairs.push(retainedEarningsPair(prior, priorBook, priorLines, rolledLines));
     if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines));
     if (rolledLines) pairs.push(...accrualPairs(priorBook, priorLines, rolledLines));
+    if (rolledBook?.["diya-gl:priorYear"]?.profitAndLoss) pairs.push(...priorYearPairs(prior, rolled));
   } else if (product === "se") pairs = sePairs(prior, rolled);
   else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];

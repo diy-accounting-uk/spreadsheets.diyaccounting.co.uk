@@ -169,6 +169,7 @@ export const OPENING_BALANCE_CELLS = {
   long_term_debtors: "E28",
   directors_loan: "E30",
   long_term_creditors: "E31",
+  finance_lease_liabilities: "E31",
   share_capital: "E33",
   retained_earnings: "E34",
   capital_reserves: "E35",
@@ -217,11 +218,39 @@ export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"
 // the van capital-allowance formulas. An asset the book marks as a car goes to
 // the cars rows below instead.
 export const SCHEDULE_ASSET_CLASSES = {
-  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
-  plant: { existingRows: [14, 15, 16, 17, 18, 19, 20, 21], existingTotalRow: 22, newTotalRow: 75, noteColumn: "C", rateCell: "H13" },
-  fixtures: { existingRows: [25, 26, 27, 28, 29], existingTotalRow: 30, newTotalRow: 83, noteColumn: "D", rateCell: "H24" },
-  computer: { existingRows: [33, 34, 35, 36, 37, 38, 39, 40], existingTotalRow: 41, newTotalRow: 94, noteColumn: "E", rateCell: "H32" },
-  motor: { existingRows: [50, 51, 52, 53, 54], existingTotalRow: 55, newTotalRow: 108, noteColumn: "F", rateCell: "H43" },
+  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newRows: [60, 61, 62, 63], newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
+  plant: {
+    existingRows: [14, 15, 16, 17, 18, 19, 20, 21],
+    existingTotalRow: 22,
+    newRows: [67, 68, 69, 70, 71, 72, 73, 74],
+    newTotalRow: 75,
+    noteColumn: "C",
+    rateCell: "H13",
+  },
+  fixtures: {
+    existingRows: [25, 26, 27, 28, 29],
+    existingTotalRow: 30,
+    newRows: [78, 79, 80, 81, 82],
+    newTotalRow: 83,
+    noteColumn: "D",
+    rateCell: "H24",
+  },
+  computer: {
+    existingRows: [33, 34, 35, 36, 37, 38, 39, 40],
+    existingTotalRow: 41,
+    newRows: [86, 87, 88, 89, 90, 91, 92, 93],
+    newTotalRow: 94,
+    noteColumn: "E",
+    rateCell: "H32",
+  },
+  motor: {
+    existingRows: [50, 51, 52, 53, 54],
+    existingTotalRow: 55,
+    newRows: [103, 104, 105, 106, 107],
+    newTotalRow: 108,
+    noteColumn: "F",
+    rateCell: "H43",
+  },
 };
 
 // The Schedule's writing-down allowance rate (R4, applied to every asset
@@ -241,6 +270,12 @@ export const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71, 72, 73, 74];
 // The impairment loss in the year on an asset brought forward (Schedule
 // column AB, past the sheet's own columns to AA).
 export const SCHEDULE_IMPAIRMENT_COLUMN = "AB";
+
+// The lease register's rows on Fixedassets.xlsx Leases.
+export const LEASE_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+// The loan register's rows on Fixedassets.xlsx Loans.
+export const LOAN_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 // The intangible asset register's rows on Fixedassets.xlsx Intangibles.
 export const INTANGIBLE_ASSET_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];

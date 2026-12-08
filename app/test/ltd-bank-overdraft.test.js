@@ -21,7 +21,8 @@ import * as ltd from "../products/ltd.js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-nonvat"));
 const PAYMENT = 100000;
-const OVERDRAFT_CHECK = "Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts";
+const OVERDRAFT_CHECK =
+  "Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year";
 const CASH_AT_BANK_CHECK = "Published balance sheet: cash at bank = Trial Balance bank account aggregate";
 const BALANCE_CHECK = "Published balance sheet: net assets (F33) = shareholders' funds (F39)";
 

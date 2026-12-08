@@ -297,6 +297,16 @@ const CHECK_DESCRIPTIONS = {
     "Every purchase on goodwill written off (5802) names an intangible asset on the register, so its cost is capitalised and amortised.",
   "book-ltd-intangible-register-matches":
     "Each intangible asset the register acquires in the year is paid for by 5802 purchases naming it, to the penny, and no purchase names an asset the register lacks.",
+  "book-ltd-lease-terms": "Every lease states a term and a payment, and every lease on the balance sheet a discount rate.",
+  "book-ltd-lease-payments-named":
+    "Every lease on the balance sheet that runs in the year is paid by purchase lines naming it with diya-gl:leaseID.",
+  "book-ltd-lease-long-funding":
+    "Every lease on the balance sheet that runs over seven years is marked longFunding; an unmarked one claims no capital allowances.",
+  "book-ltd-loan-movements-named":
+    "Every loan's bank lines naming it with diya-gl:loanID draw its principal and pay what its terms ask in the year.",
+  "book-ltd-loan-fee-vat":
+    "Every purchase line naming a loan with diya-gl:loanID is coded exempt (E): a loan arrangement fee carries no VAT.",
+  "book-ltd-prior-year-period": "The previous year the book states (diya-gl:priorYear) ends the day before the book's period starts.",
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":
     "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",
