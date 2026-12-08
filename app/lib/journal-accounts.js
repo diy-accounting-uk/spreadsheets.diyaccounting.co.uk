@@ -8,7 +8,7 @@
 // Some accounts take their year's figure from a register instead, and a
 // journal on one of them would be counted twice or read by nothing: the
 // fixed asset accounts and the fixed asset purchases and sales accounts
-// (the asset schedule), stock (the stock count), the bank accounts (each
+// (the asset schedule), intangible assets (the intangible asset register), stock (the stock count), the bank accounts (each
 // closes from its own bank workbook), corporation tax (the tax computation)
 // and share capital (the share register). A journal line on one of those is
 // listed apart, naming the register, and so is every other line of its entry
@@ -30,6 +30,7 @@ export const REGISTER_OWNED_ACCOUNTS = {
   "0040": FIXED_ASSET_SCHEDULE,
   "5900": FIXED_ASSET_SCHEDULE,
   "4006": FIXED_ASSET_SCHEDULE,
+  "0050": "the intangible asset register",
   "1100": "the stock count",
   "1200": "the bank workbook",
   "1210": "the bank workbook",

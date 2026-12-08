@@ -14,7 +14,7 @@
 
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
-import { ltdScheduleRows } from "./calculators/ltd.js";
+import { ltdScheduleRows, ltdIntangibleRows } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
 import { bstAdditionsWrittenDown } from "./calculators/bst.js";
 import { taxiAdditionsWrittenDown } from "./calculators/taxi.js";
@@ -112,7 +112,8 @@ function assetBoughtBy(entryNumber, book, linesByEntry, scheduleCategory) {
 }
 
 function carriedAsset(asset, { cost, accumulatedDepreciation, taxWrittenDownValue }) {
-  const { disposedDate, disposalProceeds, ...kept } = asset;
+  // The year's impairment is in the accumulated depreciation carried.
+  const { disposedDate, disposalProceeds, impairment, ...kept } = asset;
   const carried = { ...kept, cost: roundPence(cost) };
   if (accumulatedDepreciation !== undefined) carried.accumulatedDepreciation = roundPence(accumulatedDepreciation);
   else delete carried.accumulatedDepreciation;
@@ -170,6 +171,21 @@ function soleTraderFixedAssets(book, linesByEntry, additions) {
   });
   const held = (book.fixedAssets || []).filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate).map((asset) => ({ ...asset }));
   return [...held, ...assets];
+}
+
+// The Company intangible asset register carried into the next year: each
+// asset held at the year end with the amortisation the year's charge brings
+// it to. An asset disposed of in the year drops out.
+function rolledIntangibleAssets(book, scenario) {
+  return ltdIntangibleRows(book, scenario)
+    .filter((row) => !row.asset.disposed)
+    .map((row) => {
+      const source = (book.intangibleAssets || []).find((asset) => asset.assetID === row.asset.id) || {};
+      const { disposedDate, disposalProceeds, ...kept } = source;
+      const carried = { ...kept, accumulatedAmortisation: roundPence(row.Q) };
+      if (carried.accumulatedAmortisation === 0) delete carried.accumulatedAmortisation;
+      return carried;
+    });
 }
 
 // ── Company bank balances ──────────────────────────────────────────────────
@@ -250,6 +266,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "0020": "Fixtures and fittings",
   "0030": "Computer equipment",
   "0040": "Motor vehicles",
+  "0050": "Intangible assets",
   "1100": "Stock",
   "1200": "Current account",
   "1210": "Savings account",
@@ -257,6 +274,7 @@ const ACCOUNT_DESCRIPTIONS = {
   "1230": "Credit card account",
   "1300": "Trade debtors",
   "1350": "Prepayments and accrued income",
+  "1310": "Doubtful debts provision",
   "1400": "Long term debtors",
   "1500": "Called up share capital not paid",
   "2100": "Trade creditors",
@@ -324,15 +342,15 @@ function bankEntries(bankBalances) {
 // The Company's opening journal: every balance sheet account the trial
 // balance closes with, the fixed assets per class from the register, and the
 // retained profit as the figure that balances it.
-// The closing balance of each account the trial balance takes from the
-// book's postings alone, debit less credit: the two accrual accounts, which
-// no published read carries.
+// The closing balance of an account from the book's postings alone, debit
+// less credit: for the two accrual accounts, which no published read carries,
+// and for an account that shares its trial balance row with another.
 function postedClosing(book, lines, account) {
   const row = trialBalance(book, lines).accounts.find((entry) => entry.account === account);
   return row ? row.debit - row.credit : 0;
 }
 
-function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening }) {
+function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets, periodStart, priorOpening }) {
   const tb = results.TrialBalance || {};
   const pub = results.PubBalSht || {};
   const balances = {};
@@ -340,8 +358,13 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     if (Math.abs(value) >= PENNY) balances[key] = roundPence(value);
   };
   set("stock", pub.E10 || 0);
-  set("trade_debtors", tb.EJ20 || 0);
+  // Row 20 carries trade debtors net of the doubtful debts provision (1310),
+  // so the provision comes from its own account's balance and the debtors
+  // are the row plus it.
+  const doubtfulDebts = -postedClosing(book, lines, "1310");
+  set("trade_debtors", (tb.EJ20 || 0) + doubtfulDebts);
   set("prepayments_accrued_income", postedClosing(book, lines, "1350"));
+  set("doubtful_debts_provision", doubtfulDebts);
   const bankBalances = ltdBankClosings(tb, lines, periodStart);
   for (const [account, balance] of Object.entries(bankBalances)) set(OPENING_BALANCE_LINES[account].key, balance);
   set("long_term_debtors", longTermDebtorsClosing(lines, periodStart, priorOpening));
@@ -380,6 +403,16 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
         ...journalLine(account, depreciationByClass[account], "C", `${ACCOUNT_DESCRIPTIONS[account]} accumulated depreciation`),
       });
     }
+  }
+  // The intangible assets open on account 0050: the cost the register
+  // carries as a debit, its accumulated amortisation as a credit.
+  const intangibleCost = intangibleAssets.reduce((total, asset) => total + asset.cost, 0);
+  const intangibleAmortisation = intangibleAssets.reduce((total, asset) => total + (asset.accumulatedAmortisation || 0), 0);
+  if (Math.abs(intangibleCost) >= PENNY) {
+    entries.push({ journal: "journal", ...journalLine("0050", intangibleCost, "D", "Intangible assets cost") });
+  }
+  if (Math.abs(intangibleAmortisation) >= PENNY) {
+    entries.push({ journal: "journal", ...journalLine("0050", intangibleAmortisation, "C", "Intangible assets accumulated amortisation") });
   }
   for (const [key, balance] of Object.entries(balances)) {
     const account = ACCOUNT_OF_OPENING_KEY[key];
@@ -588,6 +621,8 @@ export function rollForward(book, lines, rateData, deps = {}) {
   else if (product === "bst") fixedAssets = soleTraderFixedAssets(book, linesByEntry, bstAdditionsWrittenDown(scenario, taxData));
   else fixedAssets = soleTraderFixedAssets(book, linesByEntry, taxiAdditionsWrittenDown(scenario, taxData));
   setOrDelete(rolled, "fixedAssets", fixedAssets.length > 0 ? fixedAssets : undefined);
+  const intangibleAssets = product === "ltd" ? rolledIntangibleAssets(book, scenario) : [];
+  setOrDelete(rolled, "intangibleAssets", intangibleAssets.length > 0 ? intangibleAssets : undefined);
 
   let closingStock;
   if (product === "ltd") closingStock = results.PubBalSht?.E10;
@@ -604,7 +639,15 @@ export function rollForward(book, lines, rateData, deps = {}) {
   let rolledLines = [];
   if (product === "ltd") {
     const priorOpening = buildOpeningBalance(lines.filter(isOpeningBalanceLine));
-    const { entries, bankBalances } = ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart: priorStart, priorOpening });
+    const { entries, bankBalances } = ltdOpeningEntries({
+      book,
+      results,
+      lines,
+      fixedAssets,
+      intangibleAssets,
+      periodStart: priorStart,
+      priorOpening,
+    });
     const reversals = reversalsFallingIn(book, lines, period);
     rolledLines = [...linesFrom(entries, period.start), ...reversals];
     rolled.accounts = ensureAccounts(
@@ -699,18 +742,20 @@ function retainedEarningsPair(prior, priorBook, priorLines, rolledLines) {
 }
 
 // The opening balances of called up share capital not paid (1500, trial
-// balance row 36), provisions for liabilities (2700, row 38) and deferred
-// tax (2710, row 45) against the year's closing rows, debit less credit,
-// for each that either side holds.
+// balance row 36), provisions for liabilities (2700, row 38), deferred tax
+// (2710, row 45) and intangible assets (0050, rows 4 and 5, cost less
+// amortisation) against the year's closing rows, debit less credit, for each
+// that either side holds.
 function registerAccountPairs(prior, rolledLines) {
   return [
-    ["1500", "EJ36"],
-    ["2700", "EJ38"],
-    ["2710", "EJ45"],
+    ["1500", ["EJ36"]],
+    ["2700", ["EJ38"]],
+    ["2710", ["EJ45"]],
+    ["0050", ["EJ4", "EJ5"]],
   ]
-    .map(([account, cell]) => [
+    .map(([account, cells]) => [
       `openingJournal.${account}`,
-      prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0,
+      cells.reduce((total, cell) => total + (prior.get(`cell/Financialaccounts.xlsx!TrialBalance!${cell}`) ?? 0), 0),
       openingOn(rolledLines, account),
     ])
     .filter(([, expected, actual]) => Math.abs(expected) >= PENNY || Math.abs(actual) >= PENNY);

@@ -305,6 +305,15 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-doubtful-debts-within-debtors",
+    "tier": "warning",
+    "label": "The doubtful debts provision is within trade debtors",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-fixed-asset-rows-fit-schedule",
     "tier": "check",
     "label": "Every asset, disposal and hire purchase agreement has a row on the Fixed Assets Schedule",
@@ -314,9 +323,44 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-goodwill-expensed",
+    "tier": "warning",
+    "label": "Every goodwill purchase is on the intangible asset register",
+    "result": "warn",
+    "actual": 1,
+    "consequence": "A purchase on 5802 names no intangible asset on the register, so its cost is written off in the year it is bought. Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20).",
+    "offenders": [
+      {
+        "entryNumber": "PUR-0104",
+        "postingDate": "2027-05-01",
+        "accountMainID": "5802",
+        "detail": "J. Smith Consulting",
+        "amount": 3000
+      }
+    ]
+  },
+  {
     "id": "book-ltd-holiday-accrual-reverses",
     "tier": "warning",
     "label": "Every holiday pay accrual is marked to reverse",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-impairment-within-carrying-amount",
+    "tier": "warning",
+    "label": "No impairment exceeds the asset's carrying amount before it",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-intangible-register-matches",
+    "tier": "warning",
+    "label": "The intangible asset register agrees with the goodwill purchases",
     "result": "pass",
     "actual": 0,
     "consequence": null,

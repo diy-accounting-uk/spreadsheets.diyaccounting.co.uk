@@ -1203,6 +1203,8 @@ with their transfers.
 - `fixedAssets`: each asset still held carries its cost, accumulated depreciation and tax
   written-down value. An asset bought in the year joins the register; one disposed of
   leaves it.
+- `intangibleAssets`: each asset still held carries its cost, with the year's amortisation
+  added to its accumulated amortisation; one disposed of leaves the register.
 - `hpAgreements`: a Company's balance owed opens on long term creditors (account 2600), so
   the agreements leave the register; a Self Employed book keeps those still running.
 - `openingBalances`: restated from the new opening entries.
@@ -1211,7 +1213,7 @@ with their transfers.
 
 | Product | Opening lines |
 |---------|---------------|
-| CompanyAccounts | The opening journal (`documentReference` `OB-001`): fixed asset cost and depreciation per class, stock, debtors, each bank account, every creditor and tax owed, share capital and reserves, with retained earnings as the balancing figure. Plus a `BC` bank line per bank account. An unmatched transfer between two bank accounts opens on the account that missed its leg. |
+| CompanyAccounts | The opening journal (`documentReference` `OB-001`): fixed asset cost and depreciation per class, intangible asset cost and amortisation (0050), stock, debtors, each bank account, every creditor and tax owed, share capital and reserves, with retained earnings as the balancing figure. Plus a `BC` bank line per bank account. An unmatched transfer between two bank accounts opens on the account that missed its leg. |
 | SelfEmployed | A `BC` bank line per bank account. |
 | BasicSoleTrader | None: the opening debtors, creditors and stock are on `openingBalances` and `stock`. |
 | TaxiDriver | None. |
@@ -1354,6 +1356,36 @@ nothing is recognised (24.7). A book states the opening provision in `openingBal
 `deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
 a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
 nil, which the accounts leave out.
+
+An asset brought forward states the impairment loss recognised in the year as
+`fixedAssets[].impairment` (FRS 105 22.5, FRS 102 27.6). The Schedule takes it in column AB: it
+comes off the carrying amount first, the year's depreciation is capped at what is left
+(I = MIN(E×H, G−AB)), and accumulated depreciation takes both (J = F+I+AB); the trial balance's
+depreciation charge (row 87) and the class's accumulated depreciation (rows 11 to 15) carry it, and
+the published fixed asset note's charge for the year includes it. The roll forward carries it in
+the accumulated depreciation. A doubtful debts provision is a journal from bad and doubtful debts
+(4005) to 1310, which nets against trade debtors on trial balance row 20; a book states its
+opening as `openingBalances.doubtfulDebtsProvision`. The warnings
+`book-ltd-impairment-within-carrying-amount` and `book-ltd-doubtful-debts-within-debtors` name an
+impairment beyond the carrying amount and a provision beyond the debtors.
+
+A Company book lists its goodwill and other intangible assets in `intangibleAssets`, one entry
+each with `assetID`, `description`, `kind` (`goodwill` or `other`), `cost`,
+`accumulatedAmortisation` brought forward, `acquiredDate`, `usefulLifeYears`, `disposedDate` and
+`disposalProceeds`. The Fixedassets.xlsx Intangibles sheet takes ten. Each is amortised on a
+straight line over its useful life from the month it is acquired, ten years when `usefulLifeYears`
+is absent (FRS 105 13.15, FRS 102 18.20), and never below nil. The cost sits on intangible assets
+(0050, trial balance row 4), the accumulated amortisation on row 5, and the charge on row 85 with
+goodwill written off (5802), inside administrative expenses ("Amortisation of intangible assets
+and goodwill", PubP&L line 41). The balance sheet shows the net book value on PubBalSht line 8
+inside fixed assets, and PubNotes note 5 the cost and amortisation movements. A purchase line on
+5802 that names a register entry with `diya-gl:assetID` is its cost: the year's additions leave
+row 85 and reach row 4. A disposal takes the cost and amortisation out; the proceeds are a sale on
+4006, and the loss on disposal reaches row 86. A book states the opening cost and amortisation in
+`openingBalances` as `intangibleAssetCost` and `intangibleAssetAmortisation` (OpenAccounts L13
+and R13), which the opening journal carries as account 0050 debit and credit. The warnings
+`book-ltd-goodwill-expensed` and `book-ltd-intangible-register-matches` name a 5802 purchase that
+names no register entry, and a register addition its 5802 purchases do not pay for to the penny.
 
 A Company book's closing stock stands at the lower of cost and estimated selling price less costs
 to complete and sell (Schedule 1 paragraphs 23 and 24, FRS 105 10.3, FRS 102 13.4). The book states

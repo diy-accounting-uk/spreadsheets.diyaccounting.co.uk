@@ -243,6 +243,10 @@ export const OPENING_FIXED_ASSET_CLASSES = {
   "0040": "motor_vehicles",
 };
 
+// The intangible assets account: cost is its debit, accumulated amortisation
+// its credit, as the tangible classes above.
+export const OPENING_INTANGIBLE_ACCOUNT = "0050";
+
 // Every other account that can carry an opening balance, the scenario key it
 // becomes, and the side it sits on. The opening balance sheet takes each
 // figure as a positive number and applies the sign itself, so a balance on
@@ -250,6 +254,7 @@ export const OPENING_FIXED_ASSET_CLASSES = {
 export const OPENING_BALANCE_LINES = {
   1100: { key: "stock", normalSide: "D" },
   1300: { key: "trade_debtors", normalSide: "D" },
+  1310: { key: "doubtful_debts_provision", normalSide: "C" },
   1350: { key: "prepayments_accrued_income", normalSide: "D" },
   1200: { key: "current_account", normalSide: "D" },
   1210: { key: "savings_account", normalSide: "D" },
@@ -301,6 +306,12 @@ export function buildOpeningBalance(lines) {
   };
 
   for (const line of lines.filter(isOpeningBalanceLine)) {
+    if (String(line.accountMainID) === OPENING_INTANGIBLE_ACCOUNT) {
+      const key = line.debitCreditCode === "D" ? "intangible_cost" : "intangible_amortisation";
+      balance[key] = (balance[key] || 0) + line.amount;
+      addEntry(entries, key, line);
+      continue;
+    }
     const assetClass = OPENING_FIXED_ASSET_CLASSES[line.accountMainID];
     if (assetClass) {
       const band = line.debitCreditCode === "D" ? cost : depreciation;
@@ -333,6 +344,9 @@ const OPENING_BALANCE_V2_SCALARS = {
   stock: "stock",
   trade_debtors: "tradeDebtors",
   prepayments_accrued_income: "prepaymentsAccruedIncome",
+  doubtful_debts_provision: "doubtfulDebtsProvision",
+  intangible_cost: "intangibleAssetCost",
+  intangible_amortisation: "intangibleAssetAmortisation",
   trade_creditors: "tradeCreditors",
   accruals_deferred_income: "accrualsDeferredIncome",
   long_term_debtors: "longTermDebtors",

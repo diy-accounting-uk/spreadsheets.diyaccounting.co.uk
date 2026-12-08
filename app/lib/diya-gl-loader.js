@@ -154,6 +154,20 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
   }
 }
 
+// A Company sale on 4006 naming an intangible register asset with
+// diya-gl:assetID is that asset's disposal proceeds. The Intangibles sheet
+// takes the disposal, so the Schedule pairs the sale with no tangible asset.
+function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
+  const intangible = new Set((intangibleAssets || []).map((asset) => asset.assetID));
+  if (intangible.size === 0) return;
+  const naming = new Set(lines.filter((line) => intangible.has(line["diya-gl:assetID"])).map((line) => line.entryNumber));
+  for (const transactions of Object.values(salesByMonth || {})) {
+    for (const transaction of transactions) {
+      if (transaction.code === "fs" && naming.has(entryOf(transaction))) transaction.intangible_disposal = true;
+    }
+  }
+}
+
 // A Company purchase line whose fixedAssets entry states its own depreciation
 // rate depreciates at that rate, on its entry's class block of the Schedule,
 // as an asset brought forward with a rate of its own does. A purchase whose
@@ -384,6 +398,7 @@ export function diyaGlToScenario(book, allLines, product) {
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
+  if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
@@ -735,6 +750,7 @@ export function diyaGlToScenario(book, allLines, product) {
         const opening = { category, description: asset.description, cost: asset.cost, acc_dep: asset.accumulatedDepreciation };
         if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
         if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
+        if (asset.impairment !== undefined) opening.impairment = asset.impairment;
         if (asset.capitalAllowancePool === "special") opening.pool = "special";
         if (asset.car) opening.car = true;
         // A single asset pool is a fact the book states, never one the loader
@@ -767,6 +783,18 @@ export function diyaGlToScenario(book, allLines, product) {
         return opening;
       });
     if (openingFixedAssets.length > 0) scenario.opening_fixed_assets = openingFixedAssets;
+  }
+
+  // The intangible asset register (Fixedassets.xlsx Intangibles, Ltd only).
+  if (product === "ltd" && book.intangibleAssets?.length > 0) {
+    scenario.intangible_assets = book.intangibleAssets.map((asset) => {
+      const entry = { id: asset.assetID, description: asset.description, kind: asset.kind, acquired: asset.acquiredDate, cost: asset.cost };
+      entry.acc_amort = asset.accumulatedAmortisation || 0;
+      if (asset.usefulLifeYears !== undefined) entry.life = asset.usefulLifeYears;
+      if (asset.disposedDate) entry.disposed = asset.disposedDate;
+      if (asset.disposalProceeds !== undefined) entry.proceeds = asset.disposalProceeds;
+      return entry;
+    });
   }
 
   // Hire purchase agreements (Fixedassets.xlsx HPfinance sheet, SE and Ltd).

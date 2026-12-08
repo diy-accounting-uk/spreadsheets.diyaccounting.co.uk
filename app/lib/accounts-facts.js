@@ -45,6 +45,7 @@ const FRS_102_CONCEPTS = {
   calledUpShareCapitalNotPaid: FRS_105_LINES.calledUpShareCapitalNotPaid,
   provisionsForLiabilities: FRS_105_LINES.provisionsForLiabilities,
   deferredTax: concept("DeferredTaxLiabilities"),
+  intangibleAssets: concept("IntangibleAssets"),
   prepayments: concept("PrepaymentsAccruedIncome"),
   otherDebtors: concept("OtherDebtors"),
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
@@ -97,7 +98,11 @@ function facts(values, concepts) {
  * the year, by line, each with the concept it is filed under, from the
  * engine's published balance sheet and profit and loss account.
  * @param {Object} results - calculateFromDiyaGl output for a Company book
- * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>}}
+ * The intangible assets note's movements come beside them, as
+ * `intangibleAssetNote` (costAtStart, additions, disposals,
+ * amortisationAtStart, amortisationCharge, amortisationOnDisposals), when the
+ * book's register carries any intangible asset in the year.
+ * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, intangibleAssetNote?: Object<string, number>}}
  */
 export function accountsFacts(results) {
   const sheet = results?.PubBalSht;
@@ -117,6 +122,10 @@ export function accountsFacts(results) {
   const calledUpShareCapitalNotPaid = at(sheet, "F5");
   const provisionsForLiabilities = at(sheet, "F27");
   const deferredTax = -at(results?.TrialBalance || {}, "EJ45") + 0;
+  // Intangible assets (PubBalSht F8) stand beside the tangible (F6) inside
+  // fixed assets.
+  const intangibleAssets = at(sheet, "F8");
+  const fixedAssets = at(sheet, "F6") + intangibleAssets;
 
   const turnover = at(published, "F9");
   const costOfSales = at(published, "F16");
@@ -130,7 +139,7 @@ export function accountsFacts(results) {
     frs105: facts(
       {
         calledUpShareCapitalNotPaid,
-        fixedAssets: at(sheet, "F6"),
+        fixedAssets,
         currentAssets: at(sheet, "E13") + owedByDirectors + debtorsAfterOneYear,
         prepaymentsAccruedIncome: prepayments,
         creditorsWithinOneYear: at(sheet, "E20"),
@@ -149,7 +158,8 @@ export function accountsFacts(results) {
     frs102: facts(
       {
         calledUpShareCapitalNotPaid,
-        fixedAssets: at(sheet, "F6"),
+        fixedAssets,
+        intangibleAssets,
         stocks: at(sheet, "E10"),
         debtors: at(sheet, "E11") + owedByDirectors + prepayments + debtorsAfterOneYear,
         tradeDebtors: at(sheet, "E11"),
@@ -183,5 +193,20 @@ export function accountsFacts(results) {
       },
       FRS_102_CONCEPTS,
     ),
+    ...intangibleAssetNoteOf(results?.PubNotes || {}),
   };
+}
+
+// PubNotes note 5, rows 44 to 50: the movements Submit's intangible assets
+// note takes (INTANGIBLE_ASSET_FIELDS), when any is not nil.
+function intangibleAssetNoteOf(notes) {
+  const note = {
+    costAtStart: notes.D44 ?? 0,
+    additions: notes.D45 ?? 0,
+    disposals: notes.D46 ?? 0,
+    amortisationAtStart: notes.D48 ?? 0,
+    amortisationCharge: notes.D49 ?? 0,
+    amortisationOnDisposals: notes.D50 ?? 0,
+  };
+  return Object.values(note).some((value) => Math.abs(value) >= 0.005) ? { intangibleAssetNote: note } : {};
 }

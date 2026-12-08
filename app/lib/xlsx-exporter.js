@@ -1155,8 +1155,11 @@ const OA_JOURNAL_MAP = [
   { cell: "P13", accountMainID: "0030", dc: "C", comment: "Computer equipment accumulated depreciation" },
   { cell: "K13", accountMainID: "0040", dc: "D", comment: "Motor vehicle cost" },
   { cell: "Q13", accountMainID: "0040", dc: "C", comment: "Motor vehicle accumulated depreciation" },
+  { cell: "L13", accountMainID: "0050", dc: "D", comment: "Intangible assets cost" },
+  { cell: "R13", accountMainID: "0050", dc: "C", comment: "Intangible assets accumulated amortisation" },
   { cell: "E15", accountMainID: "1100", dc: "D", comment: "Opening stock" },
   { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
+  { cell: "E40", accountMainID: "1310", dc: "C", comment: "Doubtful debts provision" },
   { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
   { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
   { cell: "E39", accountMainID: "1500", dc: "D", comment: "Called up share capital not paid" },
@@ -1220,6 +1223,9 @@ const SCHEDULE_DISPOSAL_COLUMNS = { disposedDate: "U", disposalProceeds: "V" };
 // Column AB, "S" on a row whose tax written-down value sits in the special
 // rate pool (the Self Employed Schedule's AC column, SA103F box 51).
 const SCHEDULE_SPECIAL_RATE_POOL_MARKER = { column: "AB", value: "S" };
+// The Company Schedule's own column AB: the impairment loss in the year on an
+// asset brought forward.
+const LTD_SCHEDULE_IMPAIRMENT_COLUMN = "AB";
 // The single asset pool marker beside it, and the private use share the car
 // rows carry in column M. The Company Schedule has neither column, so its
 // register never sets either field.
@@ -1348,6 +1354,11 @@ async function fixedAssetRegisterFrom(set, product) {
       assign(asset, "depreciationRate", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.depreciationRate}${row}`, sharedStrings));
       assign(asset, "disposedDate", dateAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposedDate}${row}`, sharedStrings));
       assign(asset, "disposalProceeds", numberAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposalProceeds}${row}`, sharedStrings));
+      // The Company Schedule's column AB is the impairment in the year.
+      if (product === "ltd") {
+        const impairment = numberAt(xml, `${LTD_SCHEDULE_IMPAIRMENT_COLUMN}${row}`, sharedStrings);
+        if (impairment > 0) asset.impairment = impairment;
+      }
       const disposed = asset.disposedDate !== undefined || asset.disposalProceeds !== undefined;
       assets.push({ asset, disposed });
     }
@@ -1394,6 +1405,42 @@ const HP_FINANCE_COLUMNS = {
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - se or ltd; the single-file templates have no HP sheet
  */
+// Fixedassets.xlsx Intangibles: one intangible asset a row, rows 4 to 13. B id,
+// C description, D kind, E acquired, F useful life in years (blank is ten), G
+// cost, H amortisation brought forward, I disposed, J proceeds.
+const INTANGIBLE_REGISTER_ROWS = [4, 13];
+
+/**
+ * The intangible asset register the Company Fixedassets.xlsx Intangibles
+ * sheet carries, one entry per row with a cost.
+ * @param {Object} set - the populated package's workbooks
+ * @param {string} product - the product id; only ltd has the sheet
+ */
+async function intangibleAssetRegisterFrom(set, product) {
+  if (product !== "ltd") return [];
+  const zip = await openWorkbook(set, "Fixedassets.xlsx");
+  const sheet = zip ? await openSheet(zip, "Intangibles") : null;
+  if (!sheet) return [];
+  const { xml, sharedStrings } = sheet;
+  const assets = [];
+  for (let row = INTANGIBLE_REGISTER_ROWS[0]; row <= INTANGIBLE_REGISTER_ROWS[1]; row++) {
+    const cost = numberAt(xml, `G${row}`, sharedStrings);
+    if (cost === undefined || cost === 0) continue;
+    const asset = {};
+    asset.assetID = textAt(xml, `B${row}`, sharedStrings) ?? `IA-${String(assets.length + 1).padStart(4, "0")}`;
+    assign(asset, "description", textAt(xml, `C${row}`, sharedStrings));
+    assign(asset, "kind", textAt(xml, `D${row}`, sharedStrings));
+    asset.cost = cost;
+    assign(asset, "accumulatedAmortisation", numberAt(xml, `H${row}`, sharedStrings));
+    assign(asset, "acquiredDate", dateAt(xml, `E${row}`, sharedStrings));
+    assign(asset, "usefulLifeYears", numberAt(xml, `F${row}`, sharedStrings));
+    assign(asset, "disposedDate", dateAt(xml, `I${row}`, sharedStrings));
+    assign(asset, "disposalProceeds", numberAt(xml, `J${row}`, sharedStrings));
+    assets.push(asset);
+  }
+  return assets;
+}
+
 async function hpAgreementsFrom(set, product) {
   const extent = HP_FINANCE_ROWS[product];
   if (!extent) return [];
@@ -1942,6 +1989,7 @@ const OPENING_SCALAR_CELLS = {
   stock: "E15",
   tradeDebtors: "E16",
   prepaymentsAccruedIncome: "E17",
+  doubtfulDebtsProvision: "E40",
   tradeCreditors: "E20",
   accrualsDeferredIncome: "E27",
   netWagesDue: "E21",
@@ -1960,6 +2008,8 @@ const OPENING_SCALAR_CELLS = {
   payeDue: "G26",
   vatDue: "H26",
   cisDue: "I26",
+  intangibleAssetCost: "L13",
+  intangibleAssetAmortisation: "R13",
 };
 
 // Where the stock figures are entered. Every cell named here is one the
@@ -2894,6 +2944,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
 
   const fixedAssets = await fixedAssetRegisterFrom(set, product);
   if (fixedAssets.length > 0) book.fixedAssets = fixedAssets;
+
+  const intangibleAssets = await intangibleAssetRegisterFrom(set, product);
+  if (intangibleAssets.length > 0) book.intangibleAssets = intangibleAssets;
 
   const hpAgreements = await hpAgreementsFrom(set, product);
   if (hpAgreements.length > 0) book.hpAgreements = hpAgreements;

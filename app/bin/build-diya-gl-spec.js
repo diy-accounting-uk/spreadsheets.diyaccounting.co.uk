@@ -291,6 +291,12 @@ const CHECK_DESCRIPTIONS = {
   "book-payroll-eps-matches":
     "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
+  "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
+  "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
+  "book-ltd-goodwill-expensed":
+    "Every purchase on goodwill written off (5802) names an intangible asset on the register, so its cost is capitalised and amortised.",
+  "book-ltd-intangible-register-matches":
+    "Each intangible asset the register acquires in the year is paid for by 5802 purchases naming it, to the penny, and no purchase names an asset the register lacks.",
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":
     "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",

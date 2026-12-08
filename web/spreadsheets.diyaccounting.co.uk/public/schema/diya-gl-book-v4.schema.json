@@ -556,6 +556,10 @@
         "accrualsDeferredIncome": {
           "type": "number"
         },
+        "doubtfulDebtsProvision": {
+          "type": "number",
+          "minimum": 0
+        },
         "longTermDebtors": {
           "type": "number"
         },
@@ -619,6 +623,16 @@
         },
         "capitalReserves": {
           "type": "number"
+        },
+        "intangibleAssetCost": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The cost of the intangible assets held at the opening balance sheet date (account 0050, debit; OpenAccounts L13)."
+        },
+        "intangibleAssetAmortisation": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The accumulated amortisation of the intangible assets held at the opening balance sheet date (account 0050, credit; OpenAccounts R13)."
         }
       }
     },
@@ -742,9 +756,63 @@
             "type": "string",
             "format": "date"
           },
+          "impairment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 The impairment loss recognised in the year on an asset brought forward (FRS 105 22.5, FRS 102 27.6). The year's depreciation is capped at the carrying amount left after it, and accumulated depreciation takes both."
+          },
           "disposalProceeds": {
             "type": "number",
             "minimum": 0
+          }
+        }
+      }
+    },
+    "intangibleAssets": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company intangible asset register: goodwill and other intangible assets held at the opening balance sheet date or bought in the year, one entry each (Fixedassets.xlsx Intangibles, ten rows). Each is amortised on a straight line over its useful life from the month it is acquired, ten years when the life cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20). A purchase line on 5802 that names an entry with diya-gl:assetID is its cost; one naming no entry stays an expense in the year. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["assetID", "cost", "acquiredDate"],
+        "additionalProperties": false,
+        "properties": {
+          "assetID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:assetID on the 5802 purchase lines that buy this asset."
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["goodwill", "other"]
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "accumulatedAmortisation": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The amortisation brought forward at the opening balance sheet date, for an asset already held."
+          },
+          "acquiredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "usefulLifeYears": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The useful life the asset is amortised over, in years. Absent means ten."
+          },
+          "disposedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "disposalProceeds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "What the disposal raised, which a sale line on 4006 also records."
           }
         }
       }

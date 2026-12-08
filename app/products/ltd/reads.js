@@ -443,12 +443,13 @@ export function multiFileOptions(yearEndMonth) {
   // sheet's own comparison against the opening balance sheet. Q/R carry the
   // annual investment and writing down allowances, Y/Z the balancing
   // allowance and charge a disposal throws off.
-  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "E57", "E110"];
+  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "AB1", "E57", "E110"];
   for (const layout of Object.values(SCHEDULE_ASSET_CLASSES)) {
     for (const totalRow of [layout.existingTotalRow, layout.newTotalRow]) {
       for (const col of ["E", "F", "I", "W", "X"]) scheduleReads.push(`${col}${totalRow}`);
     }
     scheduleReads.push(`B${layout.existingTotalRow}`);
+    scheduleReads.push(`AB${layout.existingTotalRow}`);
     scheduleReads.push(layout.rateCell);
   }
   // Row 50 is the first "Motor Vehicles - Vans & Lorries" row, where a
@@ -490,6 +491,8 @@ export function multiFileOptions(yearEndMonth) {
         // two scenario agreements' own monthly payment, capital and
         // interest split.
         HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10"],
+        // The intangible register's year (E1 to G1) and its totals row.
+        Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15"],
       },
       "Payslips.xlsx": {
         Payment: paymentCells,

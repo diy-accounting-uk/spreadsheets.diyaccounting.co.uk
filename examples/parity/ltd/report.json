@@ -2643,6 +2643,11 @@
       "value": "208990"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!PubBalSht!F8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!PubNotes!A11",
       "unit": "date",
       "value": "46783"
@@ -2806,6 +2811,51 @@
       "key": "cell/Financialaccounts.xlsx!PubNotes!D41",
       "unit": "money",
       "value": "29583.76"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D45",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D46",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D47",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D48",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D49",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D50",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D51",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!PubNotes!D52",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubNotes!D56",
@@ -3248,6 +3298,11 @@
       "value": "-20000"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D40",
       "unit": "money",
       "value": "-25000"
@@ -3264,6 +3319,11 @@
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D45",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D5",
       "unit": "money",
       "value": "0"
     },
@@ -3393,6 +3453,11 @@
       "value": "-13000"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ40",
       "unit": "money",
       "value": "-45000"
@@ -3406,6 +3471,11 @@
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ48",
       "unit": "money",
       "value": "15000"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ5",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ50",
@@ -4696,6 +4766,101 @@
       "key": "cell/Fixedassets.xlsx!HPfinance!K8",
       "unit": "money",
       "value": "90"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!E1",
+      "unit": "money",
+      "value": "46419"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!G1",
+      "unit": "money",
+      "value": "46783"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!G15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!H15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!J15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!K15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!L15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!N15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!O15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!P15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!Q15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!R15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Intangibles!S15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB22",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB30",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB41",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Schedule!AB55",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!B11",
@@ -17634,6 +17799,69 @@
       "source": "cell/Financialaccounts.xlsx!PubNotes!G11"
     },
     {
+      "key": "section/intangible-assets-note/additions",
+      "label": "Additions",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D45"
+    },
+    {
+      "key": "section/intangible-assets-note/amortisation-at-end-of-year",
+      "label": "Amortisation at end of year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D51"
+    },
+    {
+      "key": "section/intangible-assets-note/amortisation-at-start-of-year",
+      "label": "Amortisation at start of year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D48"
+    },
+    {
+      "key": "section/intangible-assets-note/charge-for-the-year",
+      "label": "Charge for the year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D49"
+    },
+    {
+      "key": "section/intangible-assets-note/cost-at-end-of-year",
+      "label": "Cost at end of year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D47"
+    },
+    {
+      "key": "section/intangible-assets-note/cost-at-start-of-year",
+      "label": "Cost at start of year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D44"
+    },
+    {
+      "key": "section/intangible-assets-note/disposals",
+      "label": "Disposals",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D46"
+    },
+    {
+      "key": "section/intangible-assets-note/net-book-value",
+      "label": "Net book value",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D52"
+    },
+    {
+      "key": "section/intangible-assets-note/on-disposals",
+      "label": "On disposals",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubNotes!D50"
+    },
+    {
       "key": "section/journal-category-vat-netting/advertising-promotion-entertainment-purchases-a/downstream",
       "label": "Advertising, Promotion & Entertainment (purchases a): Figure there",
       "unit": "money",
@@ -19129,6 +19357,13 @@
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F6"
     },
     {
+      "key": "section/published-balance-sheet/intangible-assets-nbv",
+      "label": "Intangible assets (NBV)",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!PubBalSht!F8"
+    },
+    {
       "key": "section/published-balance-sheet/net-assets",
       "label": "Net Assets",
       "unit": "money",
@@ -19415,6 +19650,20 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ48"
     },
     {
+      "key": "section/trial-balance/final-intangible-assets-amortisation",
+      "label": "Final: Intangible Assets Amortisation",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ5"
+    },
+    {
+      "key": "section/trial-balance/final-intangible-assets-cost",
+      "label": "Final: Intangible Assets Cost",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ4"
+    },
+    {
       "key": "section/trial-balance/final-intra-cash-bank-transfers",
       "label": "Final: Intra Cash & Bank Transfers",
       "unit": "money",
@@ -19616,6 +19865,20 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D7"
+    },
+    {
+      "key": "section/trial-balance/opening-intangible-assets-amortisation",
+      "label": "Opening: Intangible Assets Amortisation",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D5"
+    },
+    {
+      "key": "section/trial-balance/opening-intangible-assets-cost",
+      "label": "Opening: Intangible Assets Cost",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D4"
     },
     {
       "key": "section/trial-balance/opening-net-wages-creditor",

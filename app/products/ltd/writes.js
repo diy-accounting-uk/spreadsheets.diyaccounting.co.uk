@@ -59,6 +59,8 @@ import {
   ADMIN_VAT_RATE_CELLS,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
   STOCK_SELLING_PRICE_CELL,
+  SCHEDULE_IMPAIRMENT_COLUMN,
+  INTANGIBLE_ASSET_ROWS,
 } from "./layout.js";
 
 export function getMonthTabNames(yearEndMonth) {
@@ -620,6 +622,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // so an asset sold in the year without one leaves the whole capital
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
+      if (asset.impairment) fa[`${SCHEDULE_IMPAIRMENT_COLUMN}${row}`] = asset.impairment;
       existingAssetRowsUsed.push(row);
     }
   }
@@ -661,11 +664,12 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // the Schedule, in declaration order, so the sheet's disposal formulas
   // resolve the right asset's cost and accumulated depreciation. Assets
   // brought forward come first; a scenario that lists none still has this
-  // year's purchases to dispose of.
+  // year's purchases to dispose of. The sale of an intangible asset is the
+  // Intangibles sheet's, and pairs with no Schedule row.
   const assetDisposals = [];
   if (scenario.sales) {
     for (const transactions of Object.values(scenario.sales)) {
-      for (const tx of transactions) if (tx.code === "fs") assetDisposals.push(tx);
+      for (const tx of transactions) if (tx.code === "fs" && !tx.intangible_disposal) assetDisposals.push(tx);
     }
   }
   if (assetDisposals.length > 0) {
@@ -713,6 +717,35 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       hp[`L${row}`] = agreement.supplier;
     });
     if (Object.keys(hpFinanceWrites).length > 0) fixedAssetsWrites.HPfinance = hpFinanceWrites;
+  }
+
+  // The intangible asset register (Fixedassets.xlsx Intangibles): one asset
+  // a row from row 4, left to right. A blank useful life is ten years on the
+  // sheet, so the writer states the life only when the register does.
+  if (scenario.intangible_assets?.length > 0) {
+    if (scenario.intangible_assets.length > INTANGIBLE_ASSET_ROWS.length) {
+      throw new Error(
+        `cellWrites: ${scenario.intangible_assets.length} intangible assets but only ${INTANGIBLE_ASSET_ROWS.length} Intangibles rows`,
+      );
+    }
+    const sheet = {};
+    const serial = (iso) => {
+      const d = shiftDate(parseDate(iso));
+      return toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    };
+    scenario.intangible_assets.forEach((asset, index) => {
+      const row = INTANGIBLE_ASSET_ROWS[index];
+      if (asset.id) sheet[`B${row}`] = asset.id;
+      if (asset.description) sheet[`C${row}`] = asset.description;
+      if (asset.kind) sheet[`D${row}`] = asset.kind;
+      sheet[`E${row}`] = serial(asset.acquired);
+      if (asset.life !== undefined) sheet[`F${row}`] = asset.life;
+      sheet[`G${row}`] = asset.cost;
+      if (asset.acc_amort) sheet[`H${row}`] = asset.acc_amort;
+      if (asset.disposed) sheet[`I${row}`] = serial(asset.disposed);
+      if (asset.proceeds) sheet[`J${row}`] = asset.proceeds;
+    });
+    fixedAssetsWrites.Intangibles = sheet;
   }
 
   // Bank entries — one workbook per bank account, receipts and payments on

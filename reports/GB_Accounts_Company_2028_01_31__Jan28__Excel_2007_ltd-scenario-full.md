@@ -1313,6 +1313,7 @@ Journal amounts include VAT at 20%.
 | | Amount |
 |---|------:|
 | Fixed Assets (NBV) | 208,990 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Intangible assets (NBV) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock | 6,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 7,540 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 192,995.43 |
@@ -1360,6 +1361,20 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax | 0 |
 | **Provisions for liabilities** | 0 |
 
+## Intangible Assets Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Additions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at end of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Charge for the year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;On disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at end of year | 0 |
+| **Net book value** | 0 |
+
 ## Directors' Report
 
 | | Amount |
@@ -1385,6 +1400,8 @@ Journal amounts include VAT at 20%.
 
 | | Amount |
 |---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Land & Property | 200,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Plant & Machinery | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Fixtures & Fittings | 0 |
@@ -1417,6 +1434,8 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -181,062 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
 | **Opening Balances Audit Check** | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 7,540 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Current Account | 181,215.43 |
@@ -1966,6 +1985,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 208990 | gl-cor:amount (pubBS.fixedAssets) |
+| F8 | Intangible assets (NBV) | 0 | accounts.assets.0050 (pubBS) |
 | E10 | Stock | 6000 | accounts.assets.1100 (pubBS) |
 | E11 | Trade Debtors | 7540 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 192995.43 | gl-cor:amount (pubBS.bankCash) |
@@ -2008,6 +2028,15 @@ Journal amounts include VAT at 20%.
 | D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
 | D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
 | D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
+| D44 | Cost at start of year | 0 | accounts.assets.0050 (note5.costAtStart) |
+| D45 | Additions | 0 | accounts.assets.0050 (note5.additions) |
+| D46 | Disposals | 0 | accounts.assets.0050 (note5.disposals) |
+| D47 | Cost at end of year | 0 | accounts.assets.0050 (note5.costAtEnd) |
+| D48 | Amortisation at start of year | 0 | accounts.assets.0050-amortisation (note5.atStart) |
+| D49 | Charge for the year | 0 | accounts.assets.0050-amortisation (note5.charge) |
+| D50 | On disposals | 0 | accounts.assets.0050-amortisation (note5.disposals) |
+| D51 | Amortisation at end of year | 0 | accounts.assets.0050-amortisation (note5.atEnd) |
+| D52 | **Net book value** | 0 | gl-cor:amount (note5.netBookValue) |
 | B8 |  | 200000 |  |
 | B9 |  | 0 |  |
 | B10 |  | 0 |  |
@@ -2089,6 +2118,8 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
+| D4 | Opening: Intangible Assets Cost | 0 | accounts.assets.0050 (opening cost) |
+| D5 | Opening: Intangible Assets Amortisation | 0 | accounts.assets.0050 (opening amortisation) |
 | D6 | Opening: Fixed Asset Land & Property | 200000 | accounts.assets (opening cost) |
 | D7 | Opening: Fixed Asset Plant & Machinery | 0 | accounts.assets.0010 (opening cost) |
 | D8 | Opening: Fixed Asset Fixtures & Fittings | 0 | accounts.assets.0020 (opening cost) |
@@ -2121,6 +2152,8 @@ Journal amounts include VAT at 20%.
 | D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.3100 (opening) |
 | D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
+| EJ4 | Final: Intangible Assets Cost | 0 | accounts.assets.0050 (final) |
+| EJ5 | Final: Intangible Assets Amortisation | 0 | accounts.assets.0050-amortisation (final) |
 | EJ20 | Final: Trade Debtors | 7540 | accounts.assets.1300 (final) |
 | EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
 | EJ22 | Final: Bank Current Account | 181215.43 | accounts.assets.1200 (final) |
@@ -2966,6 +2999,7 @@ Journal amounts include VAT at 20%.
 | X1 | Accumulated depreciation on the assets sold in the year | 17328 |  |
 | Y1 | Balancing allowance on the disposals | 8540.8 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
+| AB1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 233000 |  |
 | E110 | Cost of the assets bought during the year | 52500 |  |
 | E11 |  | 200000 |  |
@@ -2979,6 +3013,7 @@ Journal amounts include VAT at 20%.
 | W64 |  | 0 |  |
 | X64 |  | 0 |  |
 | B11 |  | Existing Land & Property |  |
+| AB11 |  | 0 |  |
 | H7 |  | 0 |  |
 | E22 |  | 0 |  |
 | F22 |  | 0 |  |
@@ -2991,6 +3026,7 @@ Journal amounts include VAT at 20%.
 | W75 |  | 0 |  |
 | X75 |  | 0 |  |
 | B22 |  | Existing Plant & Machinery |  |
+| AB22 |  | 0 |  |
 | H13 |  | 0.1 |  |
 | E30 |  | 0 |  |
 | F30 |  | 0 |  |
@@ -3003,6 +3039,7 @@ Journal amounts include VAT at 20%.
 | W83 |  | 0 |  |
 | X83 |  | 0 |  |
 | B30 |  | Existing Fixtures & Fittings |  |
+| AB30 |  | 0 |  |
 | H24 |  | 0.2 |  |
 | E41 |  | 3000 |  |
 | F41 |  | 270 |  |
@@ -3015,6 +3052,7 @@ Journal amounts include VAT at 20%.
 | W94 |  | 0 |  |
 | X94 |  | 0 |  |
 | B41 |  | Existing Computers |  |
+| AB41 |  | 0 |  |
 | H32 |  | 0.33 |  |
 | E55 |  | 30000 |  |
 | F55 |  | 9828 |  |
@@ -3027,6 +3065,7 @@ Journal amounts include VAT at 20%.
 | W108 |  | 0 |  |
 | X108 |  | 0 |  |
 | B55 |  | Existing Motor Vehicles |  |
+| AB55 |  | 0 |  |
 | H43 |  | 0.25 |  |
 | O50 |  | 24000 |  |
 | V50 |  | 12500 |  |
@@ -3056,6 +3095,24 @@ Journal amounts include VAT at 20%.
 | I10 |  | 405 |  |
 | J10 |  | 355 |  |
 | K10 |  | 50 |  |
+
+### Fixedassets.xlsx!Intangibles
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 46419 |  |
+| G1 |  | 46783 |  |
+| G15 |  | 0 |  |
+| H15 |  | 0 |  |
+| J15 |  | 0 |  |
+| K15 |  | 0 |  |
+| L15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
+| R15 |  | 0 |  |
+| S15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 

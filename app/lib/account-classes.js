@@ -37,6 +37,7 @@ import {
   SE_BANK_ACCOUNTS,
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
+  OPENING_INTANGIBLE_ACCOUNT,
   resolveBstPurchaseCodeMap,
 } from "./scenario-extractor.js";
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
@@ -107,6 +108,7 @@ const ADMINISTRATIVE_EXPENSES = concept("AdministrativeExpenses");
 const INTEREST_RECEIVABLE = concept("OtherInterestReceivableSimilarIncomeFinanceIncome");
 const TAX_CHARGE = concept("TaxTaxCreditOnProfitOrLossOnOrdinaryActivities");
 const DEFERRED_TAX = concept("DeferredTaxLiabilities");
+const INTANGIBLE_ASSETS = concept("IntangibleAssets");
 
 const DIRECTORS_LOAN_ALWAYS_LONG_TERM =
   "The published balance sheet shows the directors' loan account in creditors due after more than one year whatever its terms";
@@ -130,8 +132,16 @@ const COMPANY_PLACEMENTS = {
   "0020-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
   "0030-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
   "0040-depreciation": { accountClass: "asset", normalSide: "C", frs102: PPE, frs105: "fixedAssets" },
+  "0050": { chartTable: "assets", frs102: INTANGIBLE_ASSETS, frs105: "fixedAssets" },
+  "0050-amortisation": { accountClass: "asset", normalSide: "C", frs102: INTANGIBLE_ASSETS, frs105: "fixedAssets" },
   "1100": { chartTable: "assets", frs102: STOCK, frs105: "currentAssets" },
   "1300": { chartTable: "assets", frs102: DEBTORS, frs105: "currentAssets" },
+  "1310": {
+    chartTable: "assets",
+    frs102: DEBTORS,
+    frs105: "currentAssets",
+    note: "The doubtful debts provision nets against trade debtors on TrialBalance row 20 (PubBalSht E11)",
+  },
   "1350": { chartTable: "assets", frs102: PREPAYMENTS_ACCRUED_INCOME, frs105: "prepaymentsAccruedIncome" },
   "1400": { chartTable: "assets", frs102: DEBTORS_AFTER_ONE_YEAR, frs105: "currentAssets" },
   "1500": { chartTable: "assets", frs102: FRS_105_LINES.calledUpShareCapitalNotPaid, frs105: "calledUpShareCapitalNotPaid" },
@@ -254,6 +264,7 @@ const COMPANY_PLACEMENTS = {
   "bank-contra-paid": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "loss-on-disposal": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "otherCharges" },
   "depreciation": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
+  "amortisation": { accountClass: "expense", normalSide: "D", frs102: ADMINISTRATIVE_EXPENSES, frs105: "depreciation" },
   "corporation-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
   "deferred-tax-charge": { accountClass: "expense", normalSide: "D", frs102: TAX_CHARGE, frs105: "tax" },
 };
@@ -324,6 +335,7 @@ function build(product, purchaseCodeMap) {
     for (const account of Object.keys(OPENING_FIXED_ASSET_CLASSES)) add(balanceSheetEntry(account, "D", "assets"));
   }
   if (product === "ltd") {
+    add(balanceSheetEntry(OPENING_INTANGIBLE_ACCOUNT, "D", "assets"));
     for (const [account, { normalSide }] of Object.entries(OPENING_BALANCE_LINES)) {
       const placement = COMPANY_PLACEMENTS[account];
       if (!placement) throw new Error(`Opening balance account ${account} has no Company placement`);

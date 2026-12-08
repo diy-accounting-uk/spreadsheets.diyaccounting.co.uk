@@ -33,6 +33,8 @@ const ROW_OF_ACCOUNT = {
   "0020-depreciation": 13,
   "0030-depreciation": 14,
   "0040-depreciation": 15,
+  "0050": 4,
+  "0050-amortisation": 5,
   "5900": 16,
   "4006": 17,
   "1100": 19,

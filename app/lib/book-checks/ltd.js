@@ -242,7 +242,15 @@ export const LTD_CHECK_SPECS = [
       const assets = (ctx.book && ctx.book.fixedAssets) || [];
       const agreements = (ctx.book && ctx.book.hpAgreements) || [];
       const assetPurchases = linesCoded(ctx.lines, "purchases", purchaseCodeOf, ASSET_PURCHASE_CODE);
-      const assetSales = linesCoded(ctx.lines, "sales", salesCodeOf, ASSET_SALE_CODE);
+      // The sale of an intangible register asset is the Intangibles sheet's.
+      const intangible = new Set(
+        intangibleAssetsOf(ctx).map(function (asset) {
+          return asset.assetID;
+        }),
+      );
+      const assetSales = linesCoded(ctx.lines, "sales", salesCodeOf, ASSET_SALE_CODE).filter(function (line) {
+        return !intangible.has(line["diya-gl:assetID"]);
+      });
       const offenders = assetPurchases.slice(SCHEDULE_NEW_ASSET_ROWS.length);
 
       const seenInClass = {};
@@ -619,6 +627,168 @@ function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
   };
 }
 
+// An impairment can take an asset's carrying amount down to nil and no
+// further (FRS 105 22.5, FRS 102 27.6): one larger than the cost less the
+// depreciation brought forward leaves a negative net book value.
+function impairmentWithinCarryingAmountWarning(ctx) {
+  const assets = (ctx.book && ctx.book.fixedAssets) || [];
+  const offenders = assets
+    .filter(function (asset) {
+      const carrying = (asset.cost || 0) - (asset.accumulatedDepreciation || 0);
+      return (asset.impairment || 0) - carrying >= PENNY;
+    })
+    .map(function (asset) {
+      return {
+        assetID: asset.assetID,
+        description: asset.description,
+        impairment: asset.impairment,
+        carryingAmount: Math.round(((asset.cost || 0) - (asset.accumulatedDepreciation || 0)) * 100) / 100,
+      };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-impairment-within-carrying-amount",
+    tier: "warning",
+    label: "No impairment exceeds the asset's carrying amount before it",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              o.assetID +
+              " is impaired by " +
+              formatMoney(o.impairment) +
+              " against a carrying amount of " +
+              formatMoney(o.carryingAmount) +
+              "."
+            );
+          })
+          .join(" ") + " The schedule's net book value goes below nil."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// Goodwill written off (5802). A purchase line on it that names an entry of
+// the intangible asset register with diya-gl:assetID is capitalised; the
+// register's cost reaches the balance sheet and is amortised. One naming no
+// register asset stays an expense in the year it is bought.
+const GOODWILL_WRITTEN_OFF = "5802";
+
+function goodwillPurchaseLines(ctx) {
+  return ctx.lines.filter(function (line) {
+    return line.sourceJournalID === "purchases" && String(line.accountMainID) === GOODWILL_WRITTEN_OFF;
+  });
+}
+
+// A TOML date parses to a Date, a JSON one stays a string.
+function isoDayOf(value) {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : String(value || "").slice(0, 10);
+}
+
+function intangibleAssetsOf(ctx) {
+  return (ctx.book && ctx.book.intangibleAssets) || [];
+}
+
+function goodwillExpensedWarning(ctx) {
+  const registered = new Set(
+    intangibleAssetsOf(ctx).map(function (asset) {
+      return asset.assetID;
+    }),
+  );
+  const offenders = goodwillPurchaseLines(ctx).filter(function (line) {
+    return !registered.has(line["diya-gl:assetID"]);
+  });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-goodwill-expensed",
+    tier: "warning",
+    label: "Every goodwill purchase is on the intangible asset register",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? "A purchase on 5802 names no intangible asset on the register, so its cost is written off in the year it is bought. " +
+        "Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20)."
+      : null,
+    offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
+  };
+}
+
+// Each intangible asset the register acquires in the year is paid for by
+// purchase lines on 5802 naming it, to the penny; a line naming an asset
+// the register lacks finds nothing to capitalise.
+function intangibleRegisterMatchesWarning(ctx) {
+  const start = ctx.book && ctx.book.documentInfo ? isoDayOf(ctx.book.documentInfo.periodCoveredStart) : "";
+  const purchased = {};
+  for (const line of goodwillPurchaseLines(ctx)) {
+    const assetID = line["diya-gl:assetID"];
+    if (!assetID) continue;
+    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -line.amount : line.amount);
+  }
+  const offenders = [];
+  const registered = new Set();
+  for (const asset of intangibleAssetsOf(ctx)) {
+    registered.add(asset.assetID);
+    const acquiredInYear = isoDayOf(asset.acquiredDate) >= start;
+    const paid = purchased[asset.assetID] || 0;
+    if (acquiredInYear && Math.abs((asset.cost || 0) - paid) >= PENNY) {
+      offenders.push({ assetID: asset.assetID, description: asset.description, cost: asset.cost, purchased: Math.round(paid * 100) / 100 });
+    }
+  }
+  for (const assetID of Object.keys(purchased).sort()) {
+    if (!registered.has(assetID)) offenders.push({ assetID: assetID, cost: 0, purchased: Math.round(purchased[assetID] * 100) / 100 });
+  }
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-intangible-register-matches",
+    tier: "warning",
+    label: "The intangible asset register agrees with the goodwill purchases",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return (
+              o.assetID + " costs " + formatMoney(o.cost) + " on the register and " + formatMoney(o.purchased) + " in purchases on 5802."
+            );
+          })
+          .join(" ") + " The capitalised cost and the expense in the year move apart by the difference."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// The doubtful debts provision (1310) nets against trade debtors on row 20;
+// a provision larger than the debtors it is made against leaves trade
+// debtors below nil on the balance sheet.
+function doubtfulDebtsWithinDebtorsWarning(ctx, taxData, results) {
+  const provisionLines = ctx.lines.filter(function (line) {
+    return String(line.accountMainID) === "1310" && (isOpeningBalanceLine(line) || postsAsInYearJournal(line, ctx.lines));
+  });
+  const provision = -provisionLines.reduce(function (total, line) {
+    return total + (line.debitCreditCode === "D" ? line.amount : -line.amount);
+  }, 0);
+  const netDebtors =
+    results && results.TrialBalance && typeof results.TrialBalance.EJ20 === "number" ? results.TrialBalance.EJ20 : undefined;
+  const warn = provision >= PENNY && netDebtors !== undefined && netDebtors <= -PENNY;
+  return {
+    id: "book-ltd-doubtful-debts-within-debtors",
+    tier: "warning",
+    label: "The doubtful debts provision is within trade debtors",
+    result: warn ? "warn" : "pass",
+    actual: Math.round(provision * 100) / 100,
+    consequence: warn
+      ? "The doubtful debts provision of " +
+        formatMoney(provision) +
+        " exceeds the trade debtors it is made against, leaving trade debtors at " +
+        formatMoney(netDebtors) +
+        "."
+      : null,
+    offenders: warn ? provisionLines.slice().sort(byEntryNumber).map(offenderOf) : [],
+  };
+}
+
 function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   const trialBalance = results && results.TrialBalance;
   if (!trialBalance || typeof trialBalance.EJ39 !== "number") {
@@ -738,6 +908,10 @@ export const LTD_WARNINGS = [
   holidayAccrualReversesWarning,
   deferredTaxFrs105Warning,
   deferredTaxAssetUnrecognisedWarning,
+  impairmentWithinCarryingAmountWarning,
+  goodwillExpensedWarning,
+  intangibleRegisterMatchesWarning,
+  doubtfulDebtsWithinDebtorsWarning,
   directorsLoanAlwaysLongTermWarning,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
