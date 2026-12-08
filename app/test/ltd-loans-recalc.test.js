@@ -45,7 +45,10 @@ const LOAN = {
   paymentFrequency: "monthly",
 };
 const INSTALMENT = 443.21;
-const DUE_WITHIN_ONE_YEAR = 4999.58;
+const DUE_WITHIN_ONE_YEAR = 5151.79;
+// The part due after one year, 291.00, less the 0.04 the eleven instalments,
+// rounded to the penny, pay over the schedule.
+const AFTER_ONE_YEAR = 290.96;
 
 function bankLine(entryNumber, postingDate, side, amount) {
   return {
@@ -153,7 +156,7 @@ describeCalc(
     it("takes the loan's journals from the Journals sheet to row 41 and the balance sheet", () => {
       expect(workbook.TrialBalance.EJ41 - base.TrialBalance.EJ41).toBeCloseTo(-DUE_WITHIN_ONE_YEAR, 2);
       expect(workbook.PubBalSht.E19 - base.PubBalSht.E19).toBeCloseTo(DUE_WITHIN_ONE_YEAR, 2);
-      expect(workbook.PubBalSht.E30 - base.PubBalSht.E30).toBeCloseTo(INSTALMENT, 1);
+      expect(workbook.PubBalSht.E30 - base.PubBalSht.E30).toBeCloseTo(AFTER_ONE_YEAR, 1);
       expect(workbook.PubBalSht.F33).toBeCloseTo(workbook.PubBalSht.F39, 2);
       expect(Math.abs(workbook.TrialBalance.EJ91)).toBeLessThanOrEqual(0.01);
     });

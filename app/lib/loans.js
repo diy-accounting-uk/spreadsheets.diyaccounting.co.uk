@@ -127,11 +127,56 @@ export function loanAt(loan, framework, day) {
 }
 
 /**
+ * A loan's contractual balance at the start of a day: the principal grown at
+ * the contractual rate and reduced by each payment dated before the day,
+ * with no fees and no effective-interest adjustment. `owed` carries the
+ * interest accrued since the last payment, by whole months; `afterPayments`
+ * is the balance just after that payment.
+ * @param {Object} loan - one of book.loans
+ * @param {Date} day - the day, at its start
+ * @returns {{ owed: number, afterPayments: number }}
+ */
+export function contractualBalanceAt(loan, day) {
+  const drawn = dayOf(loan.startDate);
+  if (!(day > drawn)) return { owed: 0, afterPayments: 0 };
+  const { interval, rate, payments } = contractualPayments(loan);
+  let made = 0;
+  while (made < payments.length && monthsAfter(drawn, (made + 1) * interval) < day) made++;
+  if (made >= payments.length) return { owed: 0, afterPayments: 0 };
+  let balance = loan.principal || 0;
+  for (let index = 0; index < made; index++) balance = balance * (1 + rate) - payments[index];
+  const accrued = (balance * rate * Math.max(0, wholeMonthsBetween(drawn, day) - made * interval)) / interval;
+  return { owed: balance + accrued, afterPayments: balance };
+}
+
+/**
+ * The part of a loan the lender can require within twelve months of the
+ * balance sheet date (Companies Act 2006 small companies regulations,
+ * Schedule 1 paragraph 85): the principal the payments due in those twelve
+ * months repay, with the interest accrued at the date that the first of
+ * them pays. It is the contractual balance owed the day after the year end
+ * less the balance just after the last payment due within the twelve
+ * months, never below nil nor above the carrying amount. The fee not yet
+ * spread (FRS 105) and the effective-interest adjustment (FRS 102 Section
+ * 1A) stay with the part due after one year.
+ * @param {Object} loan - one of book.loans
+ * @param {Date} dayAfterEnd - the day after the balance sheet date
+ * @param {number} carryingAmount - the loan's carrying amount at that day
+ * @returns {number}
+ */
+export function dueWithinOneYear(loan, dayAfterEnd, carryingAmount) {
+  const { owed } = contractualBalanceAt(loan, dayAfterEnd);
+  const { afterPayments } = contractualBalanceAt(loan, monthsAfter(dayAfterEnd, 12));
+  return Math.min(Math.max(0, carryingAmount), Math.max(0, owed - afterPayments));
+}
+
+/**
  * Each loan's figures for the year: the carrying amount at the year start
  * and end (opening, closing), what was drawn net of fees, the contractual
  * payments due, the interest charge, the part due within one year, and the
  * lines naming the loan: drawn (receipts on LCR), repaid (payments on LCR
- * and J), interest paid (J) and fees (purchase lines).
+ * and J), interest paid (J), fees (purchase lines) and what those fees post
+ * to their expense accounts.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @returns {Array<Object>}
@@ -149,7 +194,6 @@ export function loanYears(book, lines) {
     const drawn = dayOf(loan.startDate);
     const opening = loanAt(loan, framework, start);
     const closing = loanAt(loan, framework, dayAfterEnd);
-    const aYearLater = loanAt(loan, framework, monthsAfter(dayAfterEnd, 12));
     const drawnInYear = drawn >= start && drawn <= end;
     const fees = drawnInYear ? loan.arrangementFees || 0 : 0;
     const receivedInYear = drawnInYear ? (loan.principal || 0) - fees : 0;
@@ -175,13 +219,20 @@ export function loanYears(book, lines) {
       fees,
       due,
       interest,
-      dueWithinOneYear: Math.max(0, closing.carryingAmount - aYearLater.carryingAmount),
+      dueWithinOneYear: dueWithinOneYear(loan, dayAfterEnd, closing.carryingAmount),
       linesDrawn: bank("LCR", "D"),
       linesRepaid: bank("LCR", "C") + bank("J", "C"),
       interestPaid: bank("J", "C") - bank("J", "D"),
       feeLines,
+      feesOnLines: feeLines.reduce((total, line) => total + feeAmount(line), 0),
     };
   });
+}
+
+// What a fee's purchase line posts to its expense account: the whole of it,
+// as the fee is exempt from VAT.
+function feeAmount(line) {
+  return line.documentType === "credit-note" ? -line.amount : line.amount;
 }
 
 function journalLine(loanID, index, date, account, side, amount, reason) {
@@ -205,8 +256,8 @@ function journalLine(loanID, index, date, account, side, amount, reason) {
  * of the year: a purchase line's arrangement fee moved from its expense
  * account onto 2600; the interest charge less the interest paid on bank code
  * J, debited to interest payable (TrialBalance row 82) and credited to 2600;
- * and the part of the carrying amount due within one year moved from 2600 to
- * 2610. Each pair balances.
+ * and the part the lender can require within twelve months (dueWithinOneYear)
+ * moved from 2600 to 2610. Each pair balances.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @returns {Array<Object>} journal lines
@@ -227,8 +278,7 @@ export function loanYearEndLines(book, lines) {
     for (const fee of year.feeLines) {
       // The fee is exempt from VAT (VATA 1994 Sch 9 Group 5), so the
       // Purchases sheet posts it gross.
-      const amount = fee.documentType === "credit-note" ? -fee.amount : fee.amount;
-      pair(LONG_TERM_CREDITORS, String(fee.accountMainID), amount, `${id}: arrangement fee to the loan's carrying amount`);
+      pair(LONG_TERM_CREDITORS, String(fee.accountMainID), feeAmount(fee), `${id}: arrangement fee to the loan's carrying amount`);
     }
     pair(INTEREST_PAYABLE, LONG_TERM_CREDITORS, year.interest - year.interestPaid, `${id}: interest charge less interest paid`);
     pair(LONG_TERM_CREDITORS, LOANS_WITHIN_ONE_YEAR, year.dueWithinOneYear, `${id}: due within one year`);

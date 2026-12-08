@@ -911,8 +911,11 @@ function loanFeeVatWarning(ctx) {
 // A loan at amortised cost takes its interest from its terms, so the bank
 // lines naming it must carry what the terms say: the principal drawn in the
 // year as a long-term creditor receipt (LCR), and the contractual payments
-// due in the year as LCR or interest (J) payments. A loan whose carrying
-// amount falls below nil has paid more than its terms ask.
+// due in the year as LCR or interest (J) payments, and the purchase lines
+// naming it the arrangement fees its terms charge in the year it is drawn.
+// The year end moves those lines onto the loan's carrying amount, which
+// takes its fees from the terms. A loan whose carrying amount falls below
+// nil has paid more than its terms ask.
 function loanMovementsNamedWarning(ctx) {
   const offenders = [];
   const differs = function (a, b) {
@@ -925,6 +928,9 @@ function loanMovementsNamedWarning(ctx) {
     }
     if (differs(year.linesRepaid, year.due)) {
       reasons.push("paid " + year.linesRepaid.toFixed(2) + " on LCR and J lines where its terms ask " + year.due.toFixed(2));
+    }
+    if (differs(year.feesOnLines, year.fees)) {
+      reasons.push("charged " + year.feesOnLines.toFixed(2) + " in fees on purchase lines where its terms charge " + year.fees.toFixed(2));
     }
     if (year.closing < -0.5) reasons.push("ends the year at a carrying amount of " + year.closing.toFixed(2));
     if (reasons.length > 0) offenders.push({ loanID: year.loan.loanID, lender: year.loan.lender, reasons: reasons });
@@ -1049,9 +1055,17 @@ function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   };
 }
 
+// A purchase line naming a loan of the register is that loan's arrangement
+// fee, which the year end moves off its expense account onto the loan.
 function loanInterestInAdministrativeExpensesWarning(ctx) {
+  const registered = new Set(
+    (ctx.book?.loans || []).map(function (loan) {
+      return loan.loanID;
+    }),
+  );
   const offenders = ctx.lines
     .filter(function (line) {
+      if (line.sourceJournalID === "purchases" && registered.has(line["diya-gl:loanID"])) return false;
       return String(line.accountMainID) === "5803";
     })
     .sort(byEntryNumber);

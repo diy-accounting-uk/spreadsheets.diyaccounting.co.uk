@@ -1004,9 +1004,13 @@ whatever code the line carries; a fee coded with VAT warns. The Fixedassets work
 holds the register, one loan a row, and reads back into `loans[]`. At the year end the loan register writes journals on the Journals sheet,
 referenced `YE-LOAN-<loanID>` and dated the last day of the year: the fee from its expense account
 onto 2600, the interest charge less the interest paid on J lines from bank interest paid (row 82)
-onto 2600, and the part of the carrying amount due within one year from 2600 to 2610. A package
-read back with its Loans sheet leaves these journals out, and the book rebuilds them from the
-register.
+onto 2600, and the part due within one year from 2600 to 2610. That part is what the lender can
+require within twelve months of the balance sheet date (Companies Act 2006 small companies
+regulations, Schedule 1 paragraph 85): the principal the payments of those twelve months repay,
+with the interest accrued at the date, never more than the carrying amount. The fee not yet
+spread (FRS 105) and the effective-interest adjustment (FRS 102 Section 1A) stay with the part due
+after one year. A package read back with its Loans sheet leaves these journals out, and the book
+rebuilds them from the register.
 
 ---
 

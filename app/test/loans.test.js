@@ -6,14 +6,18 @@
 // years, repaid by 24 level monthly instalments in arrears, and pays a 300.00
 // arrangement fee, exempt from VAT. The figures below are worked by hand:
 // the instalment is 10,000 x 0.005 / (1 - 1.005^-24) = 443.21; the
-// contractual balance after eleven instalments is 5,149.58, and the twelfth,
+// contractual balance after eleven instalments is 5,564.96, and the twelfth,
 // due on 1 April 2026, is still owed at 31 March 2026 with its month's
 // interest, 5,592.79. Under FRS 105 the fee is spread over 24 months, so the
 // loan stands at 5,592.79 - 150.00 = 5,442.79 and the year's interest is the
 // contractual 468.05 plus 150.00 of fee; under FRS 102 Section 1A the 9,700.00
 // received grows at the effective rate, 9.0144% a year, to 5,510.84 with
-// 686.11 of interest. Either way the last instalment, 443.21, is all that
-// falls due after more than a year.
+// 686.11 of interest. Either way the lender can require 5,151.79 within
+// twelve months: the 5,592.79 owed less the 441.00 left after the
+// twenty-third instalment, due on 1 March 2027. The rest of the carrying
+// amount, 291.00 under FRS 105 (441.00 less the 150.00 of fee not yet
+// spread) and 359.06 under FRS 102 Section 1A, falls due after more than a
+// year.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -33,7 +37,15 @@ import { vatReturnFromResults } from "../lib/derivations/vat-return.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { PRODUCTS } from "../lib/products.js";
-import { contractualPayments, effectiveRate, loanYears, loanYearEndLines, withLoanYearEndLines } from "../lib/loans.js";
+import {
+  contractualPayments,
+  dueWithinOneYear,
+  effectiveRate,
+  loanAt,
+  loanYears,
+  loanYearEndLines,
+  withLoanYearEndLines,
+} from "../lib/loans.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
@@ -52,8 +64,11 @@ const LOAN = {
 };
 const INSTALMENT = 443.21;
 const CONTRACTUAL_INTEREST = 468.05;
-const FRS105 = { interest: 618.05, closing: 5442.79, dueWithinOneYear: 4999.58 };
-const FRS102 = { interest: 686.11, closing: 5510.84, dueWithinOneYear: 5067.64 };
+const FRS105 = { interest: 618.05, closing: 5442.79, dueWithinOneYear: 5151.79, afterOneYear: 291.0 };
+// The eleven instalments, rounded to the penny, pay 0.04 more than the
+// schedule, which leaves the part due after one year that much lower.
+const OVERPAID = 0.04;
+const FRS102 = { interest: 686.11, closing: 5510.84, dueWithinOneYear: 5151.79, afterOneYear: 359.06 };
 
 function bankLine(entryNumber, postingDate, side, amount, code = "LCR") {
   return {
@@ -143,7 +158,7 @@ describe("the loan arithmetic", () => {
     expect(year.interest).toBeCloseTo(FRS105.interest, 2);
     expect(year.interest - 150).toBeCloseTo(CONTRACTUAL_INTEREST, 2);
     expect(year.dueWithinOneYear).toBeCloseTo(FRS105.dueWithinOneYear, 2);
-    expect(year.closing - year.dueWithinOneYear).toBeCloseTo(INSTALMENT, 2);
+    expect(year.closing - year.dueWithinOneYear).toBeCloseTo(FRS105.afterOneYear, 2);
   });
 
   it("stands at amortised cost under FRS 102 Section 1A: the amount received grown at the effective rate", () => {
@@ -151,7 +166,7 @@ describe("the loan arithmetic", () => {
     expect(year.closing).toBeCloseTo(FRS102.closing, 2);
     expect(year.interest).toBeCloseTo(FRS102.interest, 2);
     expect(year.dueWithinOneYear).toBeCloseTo(FRS102.dueWithinOneYear, 2);
-    expect(year.closing - year.dueWithinOneYear).toBeCloseTo(INSTALMENT, 2);
+    expect(year.closing - year.dueWithinOneYear).toBeCloseTo(FRS102.afterOneYear, 2);
   });
 
   it("charges the whole of the interest and the fee over the two years under either framework", () => {
@@ -196,6 +211,146 @@ describe("the loan arithmetic", () => {
   });
 });
 
+// One loan of each repayment, carried at the start of 1 April 2026, worked
+// by hand from an explicit schedule. Amortising: 12,000.00 at 5% over 36
+// monthly instalments from 1 July 2025, 600.00 of fees; eight instalments
+// paid and the ninth's month accrued. Interest-only: 20,000.00 at 8% paid
+// quarterly over five years from 1 October 2024, 400.00 of fees; under
+// FRS 105 the principal with the quarter's 400.00 accrued, less the fees
+// not spread after 18 of 60 months, 280.00, is 20,120.00. Bullet: 5,000.00
+// at 10% compounded annually over three years from 1 January 2025, 150.00
+// of fees; 5,500.00 after the first year, 5,637.50 with three months more,
+// less 87.50 of fees not spread, is 5,550.00. Under FRS 102 Section 1A each
+// effective rate is the one that discounts the payments to the principal
+// less the fees.
+describe("carrying amounts worked by hand", () => {
+  const day = new Date("2026-04-01T00:00:00Z");
+  for (const [loan, frs105, frs102] of [
+    [
+      {
+        loanID: "AM",
+        principal: 12000,
+        arrangementFees: 600,
+        startDate: "2025-07-01",
+        termMonths: 36,
+        annualRate: 0.05,
+        repayment: "amortising",
+        paymentFrequency: "monthly",
+      },
+      9075.89,
+      9173.95,
+    ],
+    [
+      {
+        loanID: "IO",
+        principal: 20000,
+        arrangementFees: 400,
+        startDate: "2024-10-01",
+        termMonths: 60,
+        annualRate: 0.08,
+        repayment: "interest-only",
+        paymentFrequency: "quarterly",
+      },
+      20120.0,
+      20102.89,
+    ],
+    [
+      {
+        loanID: "BU",
+        principal: 5000,
+        arrangementFees: 150,
+        startDate: "2025-01-01",
+        termMonths: 36,
+        annualRate: 0.1,
+        repayment: "bullet",
+        paymentFrequency: "annually",
+      },
+      5550.0,
+      5539.3,
+    ],
+  ]) {
+    it(`carries the ${loan.repayment} loan at ${frs105.toFixed(2)} under FRS 105 and ${frs102.toFixed(2)} under FRS 102 Section 1A`, () => {
+      expect(loanAt(loan, "frs105", day).carryingAmount).toBeCloseTo(frs105, 2);
+      expect(loanAt(loan, "frs102-section-1a", day).carryingAmount).toBeCloseTo(frs102, 2);
+    });
+  }
+});
+
+// The part of each loan the lender can require within twelve months of 31
+// March 2026, worked by hand from the contractual schedule; it is the same
+// under either framework, as the fee not yet spread and the
+// effective-interest adjustment stay with the part due after one year.
+// Amortising: the instalments of April 2026 to March 2027 repay 9,486.37 -
+// 5,555.61 = 3,930.76 of principal, and the first pays the 39.53 of interest
+// accrued at the year end: 3,970.29. Interest-only: no principal falls due,
+// and the quarter's interest accrued at the year end, paid on 1 April 2026,
+// is 400.00. Bullet: nothing falls due before January 2028. The same bullet
+// drawn a year earlier falls due on 1 January 2027, so all of it does.
+describe("the part due within one year worked by hand", () => {
+  const day = new Date("2026-04-01T00:00:00Z");
+  for (const [loan, due] of [
+    [
+      {
+        loanID: "AM",
+        principal: 12000,
+        arrangementFees: 600,
+        startDate: "2025-07-01",
+        termMonths: 36,
+        annualRate: 0.05,
+        repayment: "amortising",
+        paymentFrequency: "monthly",
+      },
+      3970.29,
+    ],
+    [
+      {
+        loanID: "IO",
+        principal: 20000,
+        arrangementFees: 400,
+        startDate: "2024-10-01",
+        termMonths: 60,
+        annualRate: 0.08,
+        repayment: "interest-only",
+        paymentFrequency: "quarterly",
+      },
+      400.0,
+    ],
+    [
+      {
+        loanID: "BU",
+        principal: 5000,
+        arrangementFees: 150,
+        startDate: "2025-01-01",
+        termMonths: 36,
+        annualRate: 0.1,
+        repayment: "bullet",
+        paymentFrequency: "annually",
+      },
+      0,
+    ],
+    [
+      {
+        loanID: "BU-LAST",
+        principal: 5000,
+        arrangementFees: 150,
+        startDate: "2024-01-01",
+        termMonths: 36,
+        annualRate: 0.1,
+        repayment: "bullet",
+        paymentFrequency: "annually",
+      },
+      "carrying",
+    ],
+  ]) {
+    for (const framework of ["frs105", "frs102-section-1a"]) {
+      it(`${loan.loanID} under ${framework}: ${due === "carrying" ? "the whole carrying amount" : due.toFixed(2)}`, () => {
+        const carrying = loanAt(loan, framework, day).carryingAmount;
+        expect(dueWithinOneYear(loan, day, carrying)).toBeCloseTo(due === "carrying" ? carrying : due, 2);
+      });
+    }
+  }
+});
+
 describe("Precision Code Ltd with the bank loan", () => {
   const base = figures(example.book, example.lines);
   const loaned = figures(bookWith(), lines);
@@ -208,15 +363,13 @@ describe("Precision Code Ltd with the bank loan", () => {
 
   it("puts the part due within one year on row 41 and the rest on row 40, and the trial balance still balances", () => {
     expect(loaned.tb.EJ41 - base.tb.EJ41).toBeCloseTo(-FRS105.dueWithinOneYear, 2);
-    // The instalments were rounded to the penny: eleven of them overpay the
-    // schedule by 0.04, and the journals round to the penny.
-    expect(loaned.tb.EJ40 - base.tb.EJ40).toBeCloseTo(-INSTALMENT, 1);
+    expect(loaned.tb.EJ40 - base.tb.EJ40).toBeCloseTo(-(FRS105.afterOneYear - OVERPAID), 1);
     expect(Math.abs(loaned.tb.EJ91)).toBeLessThanOrEqual(0.01);
   });
 
   it("shows the loan within one year on E19 and after one year on E30", () => {
     expect(loaned.results.PubBalSht.E19 - base.results.PubBalSht.E19).toBeCloseTo(FRS105.dueWithinOneYear, 2);
-    expect(loaned.results.PubBalSht.E30 - base.results.PubBalSht.E30).toBeCloseTo(INSTALMENT, 1);
+    expect(loaned.results.PubBalSht.E30 - base.results.PubBalSht.E30).toBeCloseTo(FRS105.afterOneYear - OVERPAID, 1);
     expect(loaned.results.PubBalSht.F33).toBeCloseTo(loaned.results.PubBalSht.F39, 2);
   });
 
@@ -237,7 +390,7 @@ describe("Precision Code Ltd with the bank loan", () => {
       return found ? found.debit - found.credit : 0;
     };
     expect(balanceOf(balances, "2610") - balanceOf(baseBalances, "2610")).toBeCloseTo(-FRS105.dueWithinOneYear, 2);
-    expect(balanceOf(balances, "2600") - balanceOf(baseBalances, "2600")).toBeCloseTo(-INSTALMENT, 1);
+    expect(balanceOf(balances, "2600") - balanceOf(baseBalances, "2600")).toBeCloseTo(-(FRS105.afterOneYear - OVERPAID), 1);
     expect(balanceOf(balances, "bank-interest-paid") - balanceOf(baseBalances, "bank-interest-paid")).toBeCloseTo(FRS105.interest, 2);
     expect(balanceOf(balances, "5803") - balanceOf(baseBalances, "5803")).toBeCloseTo(0, 2);
   });
@@ -251,6 +404,12 @@ describe("Precision Code Ltd with the bank loan", () => {
     expect(validateLines([{ ...loanLines()[0], "diya-gl:loanID": "LN-NONE" }], v4).errors.join(" ")).toMatch(
       /diya-gl:loanID "LN-NONE" does not match any loans\[\]\.loanID/,
     );
+  });
+
+  it("counts none of the arrangement fee as loan interest in administrative expenses", () => {
+    const id = "book-ltd-loan-interest-in-administrative-expenses";
+    expect(checkOf(book, lines, id).actual).toBeCloseTo(checkOf(example.book, example.lines, id).actual, 2);
+    expect(checkOf(book, lines, id).offenders.map((offender) => offender.entryNumber)).not.toContain("TXN-9101");
   });
 
   it("carries the loan into the next year, whose interest starts from the year's closing amount", () => {
@@ -277,6 +436,13 @@ describe("book-ltd-loan-movements-named", () => {
     const result = checkOf(book, short, "book-ltd-loan-movements-named");
     expect(result.result).toBe("warn");
     expect(result.consequence).toMatch(/drawn 9000\.00 on LCR lines where its terms draw 10000\.00/);
+  });
+
+  it("warns when the purchase lines charge a fee its terms do not", () => {
+    const dearer = lines.map((line) => (line.entryNumber === "TXN-9101" ? { ...line, amount: 400 } : line));
+    const result = checkOf(book, dearer, "book-ltd-loan-movements-named");
+    expect(result.result).toBe("warn");
+    expect(result.consequence).toMatch(/charged 400\.00 in fees on purchase lines where its terms charge 300\.00/);
   });
 
   it("passes a book with no loans", () => {
