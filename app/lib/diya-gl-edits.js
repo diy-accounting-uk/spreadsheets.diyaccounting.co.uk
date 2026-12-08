@@ -537,6 +537,12 @@ export function addJournalEntry(book, lines, params) {
     throw new Error(`addJournalEntry refuses ${documentReference}: an OB- reference is the opening journal, which the roll forward writes`);
   }
   if (!Array.isArray(entryLines) || entryLines.length < 2) throw new Error("addJournalEntry needs two or more lines");
+  const carrier = (lines || []).find((line) => line.sourceJournalID === "journal" && line.documentReference === documentReference);
+  if (carrier) {
+    throw new Error(
+      `addJournalEntry refuses ${documentReference}: journal line ${carrier.entryNumber} already carries it, and the journal lines sharing a reference are one entry`,
+    );
+  }
   if (reverseOn !== undefined) {
     if (!isValidIsoDate(reverseOn))
       throw new Error(`addJournalEntry expects reverseOn as a valid ISO 8601 date (YYYY-MM-DD), got "${reverseOn}"`);

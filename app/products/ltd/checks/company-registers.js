@@ -279,10 +279,22 @@ export function checkCompanyRegisters(ctx) {
           drawnDown += tx.direction === "in" ? tx.amount : -tx.amount;
         }
       }
+      // The lease liabilities share the line: the opening balance, plus what
+      // the year recognised less the capital repaid (Leases Y15 and AB15).
+      // The parts of both due within one year (HPfinance M2, Leases AC15)
+      // stand among the creditors within one year instead.
+      const leases = results["Fixedassets.xlsx!Leases"];
+      const leaseLiabilities = (expected.opening_balance.finance_lease_liabilities || 0) + num(leases?.Y15) - num(leases?.AB15);
+      const dueWithinOneYear = num(hp?.M2) + num(leases?.AC15);
+      // The journals on 2600 move it too: the loans' arrangement fees and
+      // interest, and their parts due within one year.
+      const journalled = (expected.journals || [])
+        .filter((journal) => String(journal.account) === "2600")
+        .reduce((total, journal) => total + (journal.credit || 0) - (journal.debit || 0), 0);
       check(
-        "Published balance sheet: creditors due after more than one year = the secured loan plus hire purchase agreements",
+        "Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year",
         longTermCreditors,
-        expected.opening_balance.long_term_creditors + drawnDown + hpAmountFinanced,
+        expected.opening_balance.long_term_creditors + drawnDown + hpAmountFinanced + leaseLiabilities - dueWithinOneYear + journalled,
       );
     }
 

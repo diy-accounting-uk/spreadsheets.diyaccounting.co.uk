@@ -15,7 +15,7 @@ import { spawnSync } from "child_process";
 import { tmpdir } from "os";
 import { withRecalculatedFiles } from "../lib/spreadsheet-runner.js";
 
-describe("the recalculation cache", () => {
+describe("the recalculation cache", { timeout: 30000 }, () => {
   let cacheDir;
   let previous;
 

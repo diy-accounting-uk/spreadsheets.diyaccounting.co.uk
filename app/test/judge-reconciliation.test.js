@@ -206,12 +206,12 @@ describe("parseReport", () => {
 
   it("reads the status line and the compliance check rows", () => {
     expect(parsed.status).toBe("RECONCILES");
-    expect(checkCounts(parsed)).toEqual({ passed: 1036, warnings: 0, failed: 0 });
+    expect(checkCounts(parsed)).toEqual({ passed: 1038, warnings: 0, failed: 0 });
   });
 
   it("indexes each section by its row label, indentation and bold stripped", () => {
     expect(value(parsed, "Published Balance Sheet", "Net Assets")).toBe(47516.89);
-    expect(value(parsed, "Published Balance Sheet", "Stock at cost")).toBe(2500);
+    expect(value(parsed, "Published Balance Sheet", "Stock")).toBe(2500);
   });
 
   it("reads the amount column of the three-column bridge table", () => {
@@ -251,7 +251,7 @@ describe("buildIndicators for the Limited Company", () => {
   const text = indicatorText("ltd", "ltdVat", { vatRegistered: true });
 
   it("states the run status and the check counts", () => {
-    expect(text).toContain("Deterministic run: RECONCILES. Checks: 1036 passed, 0 warnings, 0 failed.");
+    expect(text).toContain("Deterministic run: RECONCILES. Checks: 1038 passed, 0 warnings, 0 failed.");
     expect(text).not.toContain("Warned:");
   });
 

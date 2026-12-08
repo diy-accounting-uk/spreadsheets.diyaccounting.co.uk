@@ -181,7 +181,20 @@ export const ACCOUNTING_PERIOD_END_CELL = "N32";
 // same workbook) independently sums the New-asset rows and compares the
 // total against Purchases.xlsx's and Sales.xlsx's own fa/fs-coded column
 // totals -- the workbook's own note-vs-schedule tie-out.
-export const EXISTING_ASSET_ROWS = { motor: [38, 39, 40, 41, 42], computer: [30, 31, 32, 33, 34] };
+// The existing-asset blocks, one per class: Land & Property (rows 8 to 10,
+// which carry no capital allowance columns), Plant & Machinery, Fixtures &
+// Fittings, Computers and the cars costing over the Admin limit.
+export const EXISTING_ASSET_ROWS = {
+  land: [8, 9, 10],
+  plant: [14, 15, 16, 17, 18],
+  fixtures: [22, 23, 24, 25, 26],
+  computer: [30, 31, 32, 33, 34],
+  motor: [38, 39, 40, 41, 42],
+};
+// The block the Schedule has no capital allowance columns on.
+export const NO_CAPITAL_ALLOWANCE_CATEGORY = "land";
+// The order an in-year disposal pairs with the existing asset rows in.
+export const DISPOSAL_CATEGORY_ORDER = ["motor", "computer", "plant", "fixtures", "land"];
 
 export const NEW_PLANT_ROWS = [67, 68, 69, 70, 71];
 

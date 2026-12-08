@@ -269,6 +269,8 @@ Trade: IT consultancy and software development
 | Fixed asset schedule (computer): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Computers |  | PASS |
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 208990 | 208990 | 0 | PASS |
+| Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool | 187949.2 | 187949.2 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 341283.333333333 | 341283.333333333 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -302,8 +304,8 @@ Trade: IT consultancy and software development
 | Board minute: meeting date = the scenario's board meeting | 46783 | 46783 | 0 | PASS |
 | Published P&L: dividends appropriated = the dividend the board declared | 15000 | 15000 | 0 | PASS |
 | Trial Balance: dividends creditor = opening plus declared less paid | 0 | 0 | 0 | PASS |
-| Published balance sheet: creditors due after more than one year = the secured loan plus hire purchase agreements | 45000 | 45000 | 0 | PASS |
-| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 45000 |  | PASS |
+| Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year | 33650 | 33650 | 0 | PASS |
+| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 33650 |  | PASS |
 | Trial Balance: trade creditors = opening plus purchases, less creditor payments, CIS withheld and the amounts financed | 11182.25 | 11182.25 | 0 | PASS |
 | Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP | 0 | 0 | 0 | PASS |
 | Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV | 8957.459999999992 | 8957.45500000003 | -0.004999999961000867 | PASS |
@@ -319,8 +321,10 @@ Trade: IT consultancy and software development
 | P&L: loss on disposal = Schedule cost less depreciation less proceeds | 172 | 172 | 0 | PASS |
 | HP: first agreement monthly payment = the amount financed with charges over its term | 750 | 750 | 0 | PASS |
 | HP: first agreement capital and interest split sums to the monthly payment | 750 | 750 | 0 | PASS |
+| HP: first agreement capital repayments over its term = the amount financed | 13000 | 13000 | 0 | PASS |
 | HP: second agreement monthly payment computes | 405 | 405 | 0 | PASS |
 | HP: second agreement capital and interest split sums to the monthly payment | 405 | 405 | 0 | PASS |
+| HP: second agreement capital repayments over its term = the amount financed | 7000 | 7000 | 0 | PASS |
 | HP: long term creditors = the agreements' amounts financed | 20000 | 20000 | 0 | PASS |
 | P&L: HP interest and charges reach the Bank Charges line (B36) | 3935 | 3935 | 0 | PASS |
 | Currentaccount.xlsx: closing balance = opening + receipts - payments | 181215.43 | 181215.43 | 0 | PASS |
@@ -332,7 +336,7 @@ Trade: IT consultancy and software development
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 480 | 480 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 1025 | 1025 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 192995.43 | 192995.43 | 0 | PASS |
-| Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts | 0 | 0 | 0 | PASS |
+| Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year | 11350 | 11350 | 0 | PASS |
 | P&L Feb C4 = Sales.xlsx "a" net | 25333.33 | 25333.3333333333 | +0.0033333332976326346 | PASS |
 | P&L Feb C5 = Sales.xlsx "b" net | 1800 | 1800 | 0 | PASS |
 | P&L Feb C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -1023,8 +1027,8 @@ Trade: IT consultancy and software development
 | Fixed asset note: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
 | Published P&L: operating profit = management P&L operating profit | 170948.725 | 170948.725 | 0 | PASS |
 | CT: operating profit = published P&L operating profit | 170948.725 | 170948.725 | 0 | PASS |
-| CT: depreciation add-back = P&L depreciation | 13740 | 13740 | 0 | PASS |
-| CT: goodwill add-back = P&L goodwill written off | 2500 | 2500 | 0 | PASS |
+| CT: depreciation add-back = P&L depreciation less that of leased assets without allowances | 13740 | 13740 | 0 | PASS |
+| CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles | 2500 | 2500 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 291.6666666666667 | 291.666666666667 | +3.410605131648481e-13 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 291.6666666666667 | 291.666666666667 | +3.410605131648481e-13 | PASS |
 | CT: add-backs = depreciation + goodwill + entertainment | 16531.666666666668 | 16531.6666666667 | +3.2741809263825417e-11 | PASS |
@@ -1313,7 +1317,8 @@ Journal amounts include VAT at 20%.
 | | Amount |
 |---|------:|
 | Fixed Assets (NBV) | 208,990 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Stock at cost | 6,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Intangible assets (NBV) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Stock | 6,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 7,540 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 192,995.43 |
 | Current Assets | 206,535.43 |
@@ -1321,16 +1326,16 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 11,182.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 29,519.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 8,957.46 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 49,658.96 |
-| **Net Current Assets** | 156,876.48 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 11,350 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 61,008.96 |
+| **Net Current Assets** | 145,526.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital not paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
-| **Total Assets less CL** | 365,866.48 |
+| **Total Assets less CL** | 354,516.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Provisions for liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 45,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 58,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 33,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 46,650 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accruals and deferred income | 0 |
 | **Net Assets** | 307,866.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
@@ -1360,6 +1365,20 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax | 0 |
 | **Provisions for liabilities** | 0 |
 
+## Intangible Assets Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Additions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at end of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Charge for the year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;On disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at end of year | 0 |
+| **Net book value** | 0 |
+
 ## Directors' Report
 
 | | Amount |
@@ -1379,11 +1398,14 @@ Journal amounts include VAT at 20%.
 | Closing Stock (physical count) | 6,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Closing Stock (calculated) | 6,102 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock loss adjustment | -102 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Write-down to estimated selling price | 0 |
 
 ## Trial Balance
 
 | | Amount |
 |---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Land & Property | 200,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Plant & Machinery | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Fixtures & Fittings | 0 |
@@ -1412,10 +1434,13 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Directors Loan Account | -20,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | -25,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -181,062 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
 | **Opening Balances Audit Check** | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 7,540 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Current Account | 181,215.43 |
@@ -1430,7 +1455,8 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Called Up Share Capital Not Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | -13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -45,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -33,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans and Finance Leases Within One Year | -11,350 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 15,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
@@ -1956,7 +1982,14 @@ Journal amounts include VAT at 20%.
 | D3 |  | 46783 |  |
 | B9 |  | 0 |  |
 | B14 |  | 0 |  |
+| B16 |  | 0 |  |
 | B18 |  | 0 |  |
+| B44 |  | 0 |  |
+| B46 |  | 0 |  |
+| B49 |  | 0 |  |
+| B50 |  | 0 |  |
+| B51 |  | 0 |  |
+| B52 |  | 0 |  |
 | B54 |  | 0 |  |
 | E5 |  | 46783 |  |
 
@@ -1965,7 +1998,8 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 208990 | gl-cor:amount (pubBS.fixedAssets) |
-| E10 | Stock at cost | 6000 | accounts.assets.1100 (pubBS) |
+| F8 | Intangible assets (NBV) | 0 | accounts.assets.0050 (pubBS) |
+| E10 | Stock | 6000 | accounts.assets.1100 (pubBS) |
 | E11 | Trade Debtors | 7540 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 192995.43 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 206535.43 | gl-cor:amount (pubBS.currentAssets) |
@@ -1973,16 +2007,16 @@ Journal amounts include VAT at 20%.
 | E16 | Trade Creditors | 11182.25 | accounts.liabilities.2100 (pubBS) |
 | E17 | Corporation Tax | 29519.25 | accounts.liabilities.2300 (pubBS) |
 | E18 | Taxation and Social Security | 8957.45500000003 | gl-cor:amount (pubBS.taxAndSocial) |
-| E19 | Bank Overdraft | 0 | gl-cor:amount (pubBS.bankOverdraft) |
-| E20 | Current Liabilities | 49658.955 | gl-cor:amount (pubBS.creditors) |
-| F22 | **Net Current Assets** | 156876.475 | gl-cor:amount (pubBS.netCurrent) |
+| E19 | Bank Overdraft | 11350 | gl-cor:amount (pubBS.bankOverdraft) |
+| E20 | Current Liabilities | 61008.955 | gl-cor:amount (pubBS.creditors) |
+| F22 | **Net Current Assets** | 145526.475 | gl-cor:amount (pubBS.netCurrent) |
 | F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
 | F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
-| F26 | **Total Assets less CL** | 365866.475 | gl-cor:amount (pubBS.totalAssetsLessCL) |
+| F26 | **Total Assets less CL** | 354516.475 | gl-cor:amount (pubBS.totalAssetsLessCL) |
 | F27 | Provisions for liabilities | 0 | accounts.liabilities.2700 (pubBS) |
 | E29 | Directors Loan | 13000 | accounts.liabilities.2500 (pubBS) |
-| E30 | Creditors due after more than one year | 45000 | accounts.liabilities.2600 (pubBS) |
-| F31 | Other Creditors | 58000 | gl-cor:amount (pubBS.otherCred) |
+| E30 | Creditors due after more than one year | 33650 | accounts.liabilities.2600 (pubBS) |
+| F31 | Other Creditors | 46650 | gl-cor:amount (pubBS.otherCred) |
 | F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
 | F33 | **Net Assets** | 307866.475 | gl-cor:amount (pubBS.netAssets) |
 | F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
@@ -2007,6 +2041,15 @@ Journal amounts include VAT at 20%.
 | D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
 | D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
 | D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
+| D44 | Cost at start of year | 0 | accounts.assets.0050 (note5.costAtStart) |
+| D45 | Additions | 0 | accounts.assets.0050 (note5.additions) |
+| D46 | Disposals | 0 | accounts.assets.0050 (note5.disposals) |
+| D47 | Cost at end of year | 0 | accounts.assets.0050 (note5.costAtEnd) |
+| D48 | Amortisation at start of year | 0 | accounts.assets.0050-amortisation (note5.atStart) |
+| D49 | Charge for the year | 0 | accounts.assets.0050-amortisation (note5.charge) |
+| D50 | On disposals | 0 | accounts.assets.0050-amortisation (note5.disposals) |
+| D51 | Amortisation at end of year | 0 | accounts.assets.0050-amortisation (note5.atEnd) |
+| D52 | **Net book value** | 0 | gl-cor:amount (note5.netBookValue) |
 | B8 |  | 200000 |  |
 | B9 |  | 0 |  |
 | B10 |  | 0 |  |
@@ -2082,11 +2125,14 @@ Journal amounts include VAT at 20%.
 | AB30 | Closing Stock (physical count) | 6000 | accounts.assets.1100 (closing) |
 | D30 | Closing Stock (calculated) | 6102.00000000002 | accounts.assets.1100 (calculated) |
 | Z30 | Stock loss adjustment | -102.000000000015 | accounts.assets.1100 (lossAdjustment) |
+| Z32 | Write-down to estimated selling price | 0 | accounts.assets.1100 (writeDown) |
 
 ### TrialBalance
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
+| D4 | Opening: Intangible Assets Cost | 0 | accounts.assets.0050 (opening cost) |
+| D5 | Opening: Intangible Assets Amortisation | 0 | accounts.assets.0050 (opening amortisation) |
 | D6 | Opening: Fixed Asset Land & Property | 200000 | accounts.assets (opening cost) |
 | D7 | Opening: Fixed Asset Plant & Machinery | 0 | accounts.assets.0010 (opening cost) |
 | D8 | Opening: Fixed Asset Fixtures & Fittings | 0 | accounts.assets.0020 (opening cost) |
@@ -2115,10 +2161,13 @@ Journal amounts include VAT at 20%.
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
 | D39 | Opening: Directors Loan Account | -20000 | accounts.liabilities.2500 (opening) |
 | D40 | Opening: Creditor Long Term | -25000 | accounts.liabilities.2600 (opening) |
+| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
 | D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.3100 (opening) |
 | D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
+| EJ4 | Final: Intangible Assets Cost | 0 | accounts.assets.0050 (final) |
+| EJ5 | Final: Intangible Assets Amortisation | 0 | accounts.assets.0050-amortisation (final) |
 | EJ20 | Final: Trade Debtors | 7540 | accounts.assets.1300 (final) |
 | EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
 | EJ22 | Final: Bank Current Account | 181215.43 | accounts.assets.1200 (final) |
@@ -2133,7 +2182,8 @@ Journal amounts include VAT at 20%.
 | EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (final) |
 | EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.2500 (final) |
-| EJ40 | Final: Creditor Long Term | -45000 | accounts.liabilities.2600 (final) |
+| EJ40 | Final: Creditor Long Term | -33650 | accounts.liabilities.2600 (final) |
+| EJ41 | Final: Loans and Finance Leases Within One Year | -11350 | accounts.liabilities.2610 (final) |
 | EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 15000 | gl-cor:amount (dividendsDeclared) |
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
@@ -2964,6 +3014,9 @@ Journal amounts include VAT at 20%.
 | X1 | Accumulated depreciation on the assets sold in the year | 17328 |  |
 | Y1 | Balancing allowance on the disposals | 8540.8 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
+| AB1 |  | 0 |  |
+| AF1 |  | 0 |  |
+| AG1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 233000 |  |
 | E110 | Cost of the assets bought during the year | 52500 |  |
 | E11 |  | 200000 |  |
@@ -2977,6 +3030,7 @@ Journal amounts include VAT at 20%.
 | W64 |  | 0 |  |
 | X64 |  | 0 |  |
 | B11 |  | Existing Land & Property |  |
+| AB11 |  | 0 |  |
 | H7 |  | 0 |  |
 | E22 |  | 0 |  |
 | F22 |  | 0 |  |
@@ -2989,6 +3043,7 @@ Journal amounts include VAT at 20%.
 | W75 |  | 0 |  |
 | X75 |  | 0 |  |
 | B22 |  | Existing Plant & Machinery |  |
+| AB22 |  | 0 |  |
 | H13 |  | 0.1 |  |
 | E30 |  | 0 |  |
 | F30 |  | 0 |  |
@@ -3001,6 +3056,7 @@ Journal amounts include VAT at 20%.
 | W83 |  | 0 |  |
 | X83 |  | 0 |  |
 | B30 |  | Existing Fixtures & Fittings |  |
+| AB30 |  | 0 |  |
 | H24 |  | 0.2 |  |
 | E41 |  | 3000 |  |
 | F41 |  | 270 |  |
@@ -3013,6 +3069,7 @@ Journal amounts include VAT at 20%.
 | W94 |  | 0 |  |
 | X94 |  | 0 |  |
 | B41 |  | Existing Computers |  |
+| AB41 |  | 0 |  |
 | H32 |  | 0.33 |  |
 | E55 |  | 30000 |  |
 | F55 |  | 9828 |  |
@@ -3025,6 +3082,7 @@ Journal amounts include VAT at 20%.
 | W108 |  | 0 |  |
 | X108 |  | 0 |  |
 | B55 |  | Existing Motor Vehicles |  |
+| AB55 |  | 0 |  |
 | H43 |  | 0.25 |  |
 | O50 |  | 24000 |  |
 | V50 |  | 12500 |  |
@@ -3049,11 +3107,68 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | E2 |  | 20000 |  |
 | I8 |  | 750 |  |
-| J8 |  | 660 |  |
-| K8 |  | 90 |  |
+| J8 |  | 650 |  |
+| K8 |  | 100 |  |
 | I10 |  | 405 |  |
-| J10 |  | 355 |  |
-| K10 |  | 50 |  |
+| J10 |  | 350 |  |
+| K10 |  | 55 |  |
+| M2 |  | 11350 |  |
+| M8 |  | 7150 |  |
+| M10 |  | 4200 |  |
+| N2 |  | 0 |  |
+| N8 |  | 0 |  |
+| N10 |  | 0 |  |
+
+### Fixedassets.xlsx!Intangibles
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 46419 |  |
+| G1 |  | 46783 |  |
+| G15 |  | 0 |  |
+| H15 |  | 0 |  |
+| J15 |  | 0 |  |
+| K15 |  | 0 |  |
+| L15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
+| R15 |  | 0 |  |
+| S15 |  | 0 |  |
+| T15 |  | 0 |  |
+
+### Fixedassets.xlsx!Leases
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 46419 |  |
+| G1 |  | 46783 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| V15 |  | 0 |  |
+| W15 |  | 0 |  |
+| X15 |  | 0 |  |
+| Y15 |  | 0 |  |
+| Z15 |  | 0 |  |
+| AA15 |  | 0 |  |
+| AB15 |  | 0 |  |
+| AC15 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AE15 |  | 0 |  |
+| AH15 |  | 0 |  |
+| AI15 |  | 0 |  |
+| AJ15 |  | 0 |  |
+| AK15 |  | 0 |  |
+| AL15 |  | 0 |  |
+| AM15 |  | 0 |  |
+| AN15 |  | 0 |  |
+| AO15 |  | 0 |  |
+| AP15 |  | 0 |  |
+| AQ15 |  | 0 |  |
+| AR15 |  | 0 |  |
+| AS15 |  | 0 |  |
+| AT15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 

@@ -593,6 +593,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:cisDeduction`       | CIS deduction: withheld by this business (purchase) or from it (sale) | .jsonl    |
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
+| `diya-gl:leaseID`            | The `leases[]` entry a purchase line pays    | .jsonl    |
 | `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
 | `taxPointDate`               | VAT tax point if different from postingDate  | .jsonl    |
 
@@ -961,6 +962,70 @@ moves the outstanding balance to creditors falling due after more than one year.
 
 This purchase of £15,600 is financed through hire purchase agreement HP-2025-01.
 
+At the year end the part of the balance due within one year moves from 2600 to 2610, loans
+and finance leases due within one year (TrialBalance row 41).
+
+### 5.12 Lease Fields (Company Accounts)
+
+`book.toml` `leases[]` holds one entry a lease, keyed by `leaseID`, and the Fixedassets
+workbook's Leases sheet works each one out. Under `frs105`, and under `frs102-section-1a` for a
+period beginning before 1 January 2026, a lease whose `classification` is `finance` is on the
+balance sheet (FRS 105 15.6, 15.10). Under `frs102-section-1a` for a period beginning on or after
+1 January 2026 every lease is, unless it states an `exemption` (FRS 102 20.45, 20.5). The rest
+stay an expense on 5701.
+
+A lease on the balance sheet is a liability on 2620 at the present value of its payments at
+`discountRate`. In the year it commences, its asset joins the Schedule as a new asset of its
+`assetClass` at that liability plus `initialDirectCosts`. It depreciates at the class rate, or
+over the lease term where that is shorter, unless `ownershipPasses` is true (FRS 102 20.53,
+FRS 105 15.13). A lease that is not a long funding lease claims no capital allowance: the
+depreciation and the finance charge are allowable, so the Corporation Tax computation adds back
+no depreciation on the asset (SP3/91, BLM00010). A lease marked `longFunding` claims the
+allowances and its depreciation is added back (BLM20000); a lease over seven years that is not
+marked warns. A brought-forward leased asset names its lease in `fixedAssets[].leaseID`. The purchase lines that pay it carry `diya-gl:leaseID` and post to
+5701; each payment leaves 5701 in the month it falls due, and at the year end the year's payments
+reach interest (bank interest paid, row 82) and capital (2620), and the part due within one year
+moves from 2620 to 2610.
+
+A lease or a hire purchase agreement's payment is made by a date when it falls due on or before
+that date. A lease in advance pays at `commencementDate` and each payment interval after it, one in
+arrears each interval after it; a hire purchase agreement pays monthly in arrears from its
+`startDate`. A payment falls due on the start's day of the month, or on the last day of a shorter
+month. The liability grows by interest for the whole months from the last payment to the day after
+the date. Each year works out the part due within one year at its end and, for a lease or agreement
+that began before it, at its start: the year opens with that part on 2610 (TrialBalance row 41),
+so the previous year's column shows the split the previous year closed with. A hire purchase
+agreement still running at the year end rolls forward into `hpAgreements[]`, and only an agreement
+made in the year moves its amount financed onto 2600.
+
+### 5.13 Loan Fields (Company Accounts)
+
+`book.toml` `loans[]` holds one entry a loan the company has taken, keyed by `loanID`. Each loan
+stands at amortised cost. Under `frs102-section-1a` the amount received less `arrangementFees`
+grows at the effective interest rate, the rate that discounts the contractual payments to that
+amount, and falls by each payment (FRS 102 11.15, 11.16). Under `frs105` the `principal` grows at
+`annualRate` and falls by each payment, and the fees are spread on a straight line over
+`termMonths` (FRS 105 9.14(b), 9.15). Payments fall due in arrears, each `paymentFrequency`
+interval after `startDate`, as `repayment` sets them: level instalments (`amortising`), the
+interest each time and the principal with the last (`interest-only`), or everything at the end
+(`bullet`).
+
+The bank line that draws the loan is a receipt coded LCR, the lines that repay it are payments
+coded LCR or J, and the purchase line that pays the fee posts to its expense account; each carries
+`diya-gl:loanID`. The fee is exempt from VAT (VATA 1994 Sch 9 Group 5, VATFIN3000): the Purchases
+sheet takes it gross with a nil VAT cell, it never reaches box 4, and box 7 takes its whole amount,
+whatever code the line carries; a fee coded with VAT warns. The Fixedassets workbook's Loans sheet
+holds the register, one loan a row, and reads back into `loans[]`. At the year end the loan register writes journals on the Journals sheet,
+referenced `YE-LOAN-<loanID>` and dated the last day of the year: the fee from its expense account
+onto 2600, the interest charge less the interest paid on J lines from bank interest paid (row 82)
+onto 2600, and the part due within one year from 2600 to 2610. That part is what the lender can
+require within twelve months of the balance sheet date (Companies Act 2006 small companies
+regulations, Schedule 1 paragraph 85): the principal the payments of those twelve months repay,
+with the interest accrued at the date, never more than the carrying amount. The fee not yet
+spread (FRS 105) and the effective-interest adjustment (FRS 102 Section 1A) stay with the part due
+after one year. A package read back with its Loans sheet leaves these journals out, and the book
+rebuilds them from the register.
+
 ---
 
 ## 6. Product Profiles and Schema Subsets
@@ -1013,6 +1078,7 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
+| `diya-gl:leaseID`            |   |   |   | ✓ |
 | **Registers, v2 (diya-gl:)** | | | | |
 | `diya-gl:vatPeriodEnd`       |   | ✓ |   | ✓ |
 | `diya-gl:assetID`            | ✓ | ✓ | ✓ | ✓ |
@@ -1150,6 +1216,12 @@ fields, v3 is v2.
 | `employees[]` | the register fields of 5.7 | National Insurance number, date of birth, address, gender, leaving date, loans, pension, director's NI method and appointment, hours band, irregular payment, starter declaration, the tax year to date |
 | book | `employerPaymentSummaries[]` | each Employer Payment Summary sent (5.7) |
 | `openingBalances` | `pensionContributionsDue` | the opening balance of pension contributions due (2170) |
+| book | `leases[]` | the Company lease register (5.12) |
+| `fixedAssets[]` | `leaseID` | the lease a leased asset came from |
+| `openingBalances` | `financeLeaseLiabilities` | the opening lease liabilities (2620) |
+| line | `diya-gl:leaseID` | on a purchase line, the lease it pays (5.12) |
+| book | `loans[]` | the Company loan register (5.13) |
+| line | `diya-gl:loanID` | on a bank or purchase line, the loan it draws, repays or pays a fee on (5.13) |
 | line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
 | line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
 
@@ -1199,19 +1271,29 @@ with their transfers.
   adjustments stated by hand for the old year do not.
 - `debtors` and `creditors`: the closing listings become the opening ones.
 - `dividends`: cleared. A dividend declared and not paid opens as a creditor.
-- `stock`: `openingValue` takes the closing value.
+- `stock`: `openingValue` takes the closing value, after any write-down to the selling price; `closingSellingPrice` is not carried.
 - `fixedAssets`: each asset still held carries its cost, accumulated depreciation and tax
   written-down value. An asset bought in the year joins the register; one disposed of
   leaves it.
+- `intangibleAssets`: each asset still held carries its cost, with the year's amortisation
+  added to its accumulated amortisation; one disposed of leaves the register.
+- `diya-gl:priorYear`: a Company's year rolled from becomes the previous year: its period,
+  `source` `rolled`, its published profit and loss lines in `profitAndLoss`, and its average
+  number of employees (the figure filed with its accounts when `diya-gl:filings` records it,
+  otherwise the people on its payroll averaged month by month). The roll forward's own check
+  ties the new year's PubP&L column B to the old year's column F.
 - `hpAgreements`: a Company's balance owed opens on long term creditors (account 2600), so
   the agreements leave the register; a Self Employed book keeps those still running.
+- `leases`: each lease carries. Its liability opens on 2620 at the Leases sheet's closing
+  figure, the part due within one year folded back in; a leased asset carries in
+  `fixedAssets` with its `leaseID` and no tax written-down value.
 - `openingBalances`: restated from the new opening entries.
 
 `lines.jsonl` holds only the opening entries, dated the first day of the new year:
 
 | Product | Opening lines |
 |---------|---------------|
-| CompanyAccounts | The opening journal (`documentReference` `OB-001`): fixed asset cost and depreciation per class, stock, debtors, each bank account, every creditor and tax owed, share capital and reserves, with retained earnings as the balancing figure. Plus a `BC` bank line per bank account. An unmatched transfer between two bank accounts opens on the account that missed its leg. |
+| CompanyAccounts | The opening journal (`documentReference` `OB-001`): fixed asset cost and depreciation per class, intangible asset cost and amortisation (0050), stock, debtors, each bank account, every creditor and tax owed, share capital and reserves, with retained earnings as the balancing figure. Plus a `BC` bank line per bank account. An unmatched transfer between two bank accounts opens on the account that missed its leg. |
 | SelfEmployed | A `BC` bank line per bank account. |
 | BasicSoleTrader | None: the opening debtors, creditors and stock are on `openingBalances` and `stock`. |
 | TaxiDriver | None. |
@@ -1354,6 +1436,65 @@ nothing is recognised (24.7). A book states the opening provision in `openingBal
 `deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
 a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
 nil, which the accounts leave out.
+
+An asset brought forward states the impairment loss recognised in the year as
+`fixedAssets[].impairment` (FRS 105 22.5, FRS 102 27.6). The Schedule takes it in column AB: it
+comes off the carrying amount first, the year's depreciation is capped at what is left
+(I = MIN(E×H, G−AB)), and accumulated depreciation takes both (J = F+I+AB); the trial balance's
+depreciation charge (row 87) and the class's accumulated depreciation (rows 11 to 15) carry it, and
+the published fixed asset note's charge for the year includes it. The roll forward carries it in
+the accumulated depreciation. A doubtful debts provision is a journal from bad and doubtful debts
+(4005) to 1310, which nets against trade debtors on trial balance row 20; a book states its
+opening as `openingBalances.doubtfulDebtsProvision`. The warnings
+`book-ltd-impairment-within-carrying-amount` and `book-ltd-doubtful-debts-within-debtors` name an
+impairment beyond the carrying amount and a provision beyond the debtors.
+
+A Company book lists its goodwill and other intangible assets in `intangibleAssets`, one entry
+each with `assetID`, `description`, `kind` (`goodwill` or `other`), `cost`,
+`accumulatedAmortisation` brought forward, `acquiredDate`, `usefulLifeYears`, `disposedDate` and
+`disposalProceeds`. The Fixedassets.xlsx Intangibles sheet takes ten. Each is amortised on a
+straight line over its useful life from the month it is acquired, ten years when `usefulLifeYears`
+is absent (FRS 105 13.15, FRS 102 18.20), and never below nil. The cost sits on intangible assets
+(0050, trial balance row 4), the accumulated amortisation on row 5, and the charge on row 85 with
+goodwill written off (5802), inside administrative expenses ("Amortisation of intangible assets
+and goodwill", PubP&L line 41). The balance sheet shows the net book value on PubBalSht line 8
+inside fixed assets, and PubNotes note 5 the cost and amortisation movements. A purchase line on
+5802 that names a register entry with `diya-gl:assetID` is its cost: the year's additions leave
+row 85 and reach row 4. A disposal takes the cost and amortisation out; the proceeds are a sale on
+4006, and the loss on disposal reaches row 86. A book states the opening cost and amortisation in
+`openingBalances` as `intangibleAssetCost` and `intangibleAssetAmortisation` (OpenAccounts L13
+and R13), which the opening journal carries as account 0050 debit and credit. The warnings
+`book-ltd-goodwill-expensed` and `book-ltd-intangible-register-matches` name a 5802 purchase that
+names no register entry, and a register addition its 5802 purchases do not pay for to the penny.
+
+The Corporation Tax computation adds back only goodwill's amortisation (CorporationTax I7, row 85
+less Intangibles T15). An entry of `kind` `other`, such as a trademark, software or a licence the
+company bought, is relieved as its amortisation is debited in the accounts (CTA 2009 Part 8,
+sections 726 to 732), so Intangibles column T carries its charge out of the add-back. Mark
+customer-related intangibles acquired with a business as `goodwill`, which Part 8 treats with it;
+an entry with no `kind` is taken as goodwill. The warning `book-ltd-goodwill-relief-may-apply`
+names goodwill acquired on or after 1 April 2019, which may get relief at 6.5% a year with
+qualifying intellectual property (sections 879I onwards); the package does not claim it.
+
+A Company book states the previous year in `diya-gl:priorYear`: `periodStart`, `periodEnd`,
+`source` (`rolled`, `filed` or `entered`), `averageEmployees`, and `profitAndLoss`, one key
+per line of the previous year's block on OpenAccounts (rows 43 to 84): `salesTurnover`,
+`investmentGrants`, `openingStock`, `purchases`, `subcontractors`, the administrative expense
+lines from `wagesAndSalaries` to `depreciation`, `otherIncome`, `corporationTax` and
+`dividends`. The published profit and loss account prints them in column B beside the year's own
+(Companies Act 2006 Schedule 1 paragraph 7, FRS 105 3.7, FRS 102 1A.10). The block's closing stock
+is the year's opening stock. `accountsFacts` returns the previous year's lines of both standards
+as `priorYear`, and `averageEmployees(book, lines)` gives the year's own average. The warning
+`book-ltd-prior-year-period` names a previous year that does not end the day before the book's
+period starts.
+
+A Company book's closing stock stands at the lower of cost and estimated selling price less costs
+to complete and sell (Schedule 1 paragraphs 23 and 24, FRS 105 10.3, FRS 102 13.4). The book states
+the price as `stock.closingSellingPrice`; when it is below the closing value, the Stock sheet writes
+the stock down to it (Z32, entered in AB32), the write-down joins the year-end stock adjustment
+(Z30) and reaches cost of sales, and the balance sheet shows the written-down figure (PubBalSht E10,
+"Stock"). The warning `book-stock-selling-price-without-count` names a price stated with no closing
+count or value to test.
 
 Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
 a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred

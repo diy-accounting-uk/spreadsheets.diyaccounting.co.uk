@@ -556,6 +556,10 @@
         "accrualsDeferredIncome": {
           "type": "number"
         },
+        "doubtfulDebtsProvision": {
+          "type": "number",
+          "minimum": 0
+        },
         "longTermDebtors": {
           "type": "number"
         },
@@ -610,6 +614,11 @@
         "longTermCreditors": {
           "type": "number"
         },
+        "financeLeaseLiabilities": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The lease liabilities at the opening balance sheet date, on 2620 (Company only)."
+        },
         "shareCapital": {
           "type": "number",
           "minimum": 0
@@ -619,6 +628,16 @@
         },
         "capitalReserves": {
           "type": "number"
+        },
+        "intangibleAssetCost": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The cost of the intangible assets held at the opening balance sheet date (account 0050, debit; OpenAccounts L13)."
+        },
+        "intangibleAssetAmortisation": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The accumulated amortisation of the intangible assets held at the opening balance sheet date (account 0050, credit; OpenAccounts R13)."
         }
       }
     },
@@ -647,6 +666,11 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "closingSellingPrice": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The estimated selling price less costs to complete and sell of the closing stock as counted. When it is below the closing value, stock stands at it (Schedule 1 paragraphs 23 and 24; FRS 105 10.3; FRS 102 13.4)."
         }
       }
     },
@@ -675,6 +699,10 @@
           "assetID": {
             "type": "string",
             "description": "Identifier matched by diya-gl:assetID on the lines that buy or dispose of this asset."
+          },
+          "leaseID": {
+            "type": "string",
+            "description": "diya-gl: extension \u2014 The leases[] entry whose right-of-use or finance lease asset this is. A leased asset claims no capital allowance, so it carries no tax written-down value, unless its lease is a long funding lease."
           },
           "class": {
             "type": "string",
@@ -737,9 +765,347 @@
             "type": "string",
             "format": "date"
           },
+          "impairment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "diya-gl: extension \u2014 The impairment loss recognised in the year on an asset brought forward (FRS 105 22.5, FRS 102 27.6). The year's depreciation is capped at the carrying amount left after it, and accumulated depreciation takes both."
+          },
           "disposalProceeds": {
             "type": "number",
             "minimum": 0
+          }
+        }
+      }
+    },
+    "intangibleAssets": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company intangible asset register: goodwill and other intangible assets held at the opening balance sheet date or bought in the year, one entry each (Fixedassets.xlsx Intangibles, ten rows). Each is amortised on a straight line over its useful life from the month it is acquired, ten years when the life cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20). A purchase line on 5802 that names an entry with diya-gl:assetID is its cost; one naming no entry stays an expense in the year. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["assetID", "cost", "acquiredDate"],
+        "additionalProperties": false,
+        "properties": {
+          "assetID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:assetID on the 5802 purchase lines that buy this asset."
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["goodwill", "other"]
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "accumulatedAmortisation": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The amortisation brought forward at the opening balance sheet date, for an asset already held."
+          },
+          "acquiredDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "usefulLifeYears": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The useful life the asset is amortised over, in years. Absent means ten."
+          },
+          "disposedDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "disposalProceeds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "What the disposal raised, which a sale line on 4006 also records."
+          }
+        }
+      }
+    },
+    "leases": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company lease register, one entry a lease (Fixedassets.xlsx Leases, ten rows). Under FRS 105 a finance lease is an asset and a liability at the present value of its payments (15.10, 15.11); under FRS 102 Section 1A every lease is, unless it takes the short-term or low-value exemption (20.45, 20.5). The asset costs the liability at commencement plus the initial direct costs and is depreciated at its class's rate. Each payment splits into interest at the constant rate on the liability and capital (20.63, 15.12). A lease off the balance sheet stays an expense on 5701. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["leaseID", "commencementDate", "termMonths", "payment", "paymentFrequency"],
+        "additionalProperties": false,
+        "properties": {
+          "leaseID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:leaseID on the purchase lines that pay the lease."
+          },
+          "description": {
+            "type": "string"
+          },
+          "assetClass": {
+            "type": "string",
+            "enum": ["landBuildings", "plantMachinery", "fixturesFittings", "computerTechnology", "motorVehicles"],
+            "description": "The Schedule class the leased asset joins. Absent means plant and machinery."
+          },
+          "commencementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "payment": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Each payment, net of VAT."
+          },
+          "paymentFrequency": {
+            "type": "string",
+            "enum": ["monthly", "quarterly", "annually"]
+          },
+          "paymentTiming": {
+            "type": "string",
+            "enum": ["advance", "arrears"],
+            "description": "Absent means arrears."
+          },
+          "discountRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The yearly rate the payments are discounted at: the rate implicit in the lease, or else the lessee's incremental borrowing rate, as a fraction (0.06 for 6%)."
+          },
+          "initialDirectCosts": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Costs of setting up the lease, paid on a purchase line on 5701, added to the asset's cost in the year the lease commences."
+          },
+          "classification": {
+            "type": "string",
+            "enum": ["finance", "operating"],
+            "description": "FRS 105 15.6: a finance lease is on the balance sheet, an operating lease is not. Read under frs105."
+          },
+          "exemption": {
+            "type": "string",
+            "enum": ["short-term", "low-value"],
+            "description": "FRS 102 20.5: a lease the company keeps off the balance sheet. Read under frs102-section-1a."
+          },
+          "longFunding": {
+            "type": "boolean",
+            "description": "A long funding lease (CAA 2001 s.70G, BLM20000): the lessee claims the capital allowances and the depreciation is added back. Absent means false: the lessee claims no allowances and the depreciation and finance charge are allowable (SP3/91, BLM00010). Fixedassets.xlsx Leases column AF."
+          },
+          "ownershipPasses": {
+            "type": "boolean",
+            "description": "Ownership of the asset is reasonably certain to pass to the company at the end of the lease (FRS 102 20.53, FRS 105 15.13): the asset depreciates over its useful life. Absent means false: it depreciates over the shorter of the lease term and its useful life. Fixedassets.xlsx Leases column AG."
+          }
+        }
+      }
+    },
+    "loans": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The Company loan register, one entry a loan the company has taken. Each loan stands at amortised cost: under FRS 102 Section 1A the amount received less the arrangement fees grows at the effective interest rate and falls by each payment (11.15, 11.16); under FRS 105 the principal grows at the contractual rate and falls by each payment, with the fees spread on a straight line over the term (9.14(b), 9.15). The year end writes the loan's journals: the fee onto the loan, the interest charge less the interest paid onto the loan, and the part due within one year from 2600 to 2610. Company only.",
+      "items": {
+        "type": "object",
+        "required": ["loanID", "principal", "startDate", "termMonths", "annualRate"],
+        "additionalProperties": false,
+        "properties": {
+          "loanID": {
+            "type": "string",
+            "description": "Identifier matched by diya-gl:loanID on the bank lines that draw and repay the loan and the purchase line that pays its arrangement fee."
+          },
+          "lender": {
+            "type": "string"
+          },
+          "principal": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The amount drawn, received on a bank line coded LCR naming the loan."
+          },
+          "arrangementFees": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Fees paid to take the loan out, on a purchase line naming the loan. A loan arrangement fee is exempt from VAT (VATA 1994 Sch 9 Group 5, VATFIN3000), so the line is coded E and its whole amount is the fee. The year end moves them onto the loan's carrying amount. Fixedassets.xlsx Loans column E."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the loan is drawn. Payments fall due each payment interval after it."
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "annualRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The contractual yearly interest rate, as a fraction (0.06 for 6%)."
+          },
+          "repayment": {
+            "type": "string",
+            "enum": ["amortising", "interest-only", "bullet"],
+            "description": "amortising: level payments of capital and interest. interest-only: the interest each payment, the principal with the last. bullet: one payment at the end of the principal and the interest compounded on it. Absent means amortising."
+          },
+          "paymentFrequency": {
+            "type": "string",
+            "enum": ["monthly", "quarterly", "annually"],
+            "description": "Absent means monthly. Payments are made in arrears."
+          }
+        }
+      }
+    },
+    "diya-gl:priorYear": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 The previous year, which a Company's accounts compare this year with (Companies Act 2006 Schedule 1 paragraph 7, FRS 105 3.7, FRS 102 1A.10): its period, where its figures came from, its average number of employees, and its profit and loss account line by line as the previous year's block on OpenAccounts holds it (rows 43 to 84), which the published profit and loss account's column B reads. A roll forward writes it from the year rolled; a book started from the register takes the filed figures. The block's closing stock is this year's opening stock. Company only.",
+      "required": ["periodStart", "periodEnd", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "periodStart": {
+          "type": "string",
+          "format": "date",
+          "description": "First day of the previous year (ISO 8601)."
+        },
+        "periodEnd": {
+          "type": "string",
+          "format": "date",
+          "description": "Last day of the previous year, the day before this book's period starts (ISO 8601)."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["rolled", "filed", "entered"],
+          "description": "Where the figures came from: rolled from the previous year's book, read from the filed accounts, or entered by the person."
+        },
+        "averageEmployees": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The average number of employees in the previous year, directors included."
+        },
+        "profitAndLoss": {
+          "type": "object",
+          "description": "The previous year's profit and loss account, each line positive as the published profit and loss account prints it.",
+          "additionalProperties": false,
+          "properties": {
+            "salesTurnover": {
+              "type": "number",
+              "description": "Sales turnover (OpenAccounts E43)."
+            },
+            "investmentGrants": {
+              "type": "number",
+              "description": "Investment grants received (E44)."
+            },
+            "openingStock": {
+              "type": "number",
+              "description": "Opening stock (E46)."
+            },
+            "purchases": {
+              "type": "number",
+              "description": "Purchases (E47)."
+            },
+            "subcontractors": {
+              "type": "number",
+              "description": "Subcontractors (E49)."
+            },
+            "wagesAndSalaries": {
+              "type": "number",
+              "description": "Wages and salaries (E54)."
+            },
+            "directorsWages": {
+              "type": "number",
+              "description": "Directors' wages (E55)."
+            },
+            "nationalInsurance": {
+              "type": "number",
+              "description": "National Insurance (E56)."
+            },
+            "premisesRentRates": {
+              "type": "number",
+              "description": "Premises rent and rates (E57)."
+            },
+            "premisesLightHeating": {
+              "type": "number",
+              "description": "Premises light and heating (E58)."
+            },
+            "distributionTransportCosts": {
+              "type": "number",
+              "description": "Distribution and transport costs (E59)."
+            },
+            "equipmentToolsPlantHire": {
+              "type": "number",
+              "description": "Equipment, tools and plant hire (E60)."
+            },
+            "repairsMaintenance": {
+              "type": "number",
+              "description": "Repairs and maintenance (E61)."
+            },
+            "consumableMaterials": {
+              "type": "number",
+              "description": "Consumable materials (E62)."
+            },
+            "advertisingPromotion": {
+              "type": "number",
+              "description": "Advertising, promotion and entertainment (E63)."
+            },
+            "telephonePostageStationery": {
+              "type": "number",
+              "description": "Telephone, postage and stationery (E64)."
+            },
+            "travelHotelExpenses": {
+              "type": "number",
+              "description": "Travel and hotel expenses (E65)."
+            },
+            "motorVehicleExpenses": {
+              "type": "number",
+              "description": "Motor vehicle expenses (E66)."
+            },
+            "insuranceCosts": {
+              "type": "number",
+              "description": "Insurance costs (E67)."
+            },
+            "leasingCharges": {
+              "type": "number",
+              "description": "Leasing charges (E68)."
+            },
+            "legalProfessionalFees": {
+              "type": "number",
+              "description": "Legal and professional fees (E69)."
+            },
+            "badDebtsWrittenOff": {
+              "type": "number",
+              "description": "Bad and doubtful debts (E70)."
+            },
+            "bankInterestPaid": {
+              "type": "number",
+              "description": "Bank interest paid (E71)."
+            },
+            "bankCharges": {
+              "type": "number",
+              "description": "Bank charges and exchange differences (E72)."
+            },
+            "charitableDonations": {
+              "type": "number",
+              "description": "Charitable donations (E73)."
+            },
+            "goodwillWrittenOff": {
+              "type": "number",
+              "description": "Amortisation of intangible assets and goodwill (E74)."
+            },
+            "lossOnDisposalOfAssets": {
+              "type": "number",
+              "description": "Loss on disposal of assets (E75)."
+            },
+            "depreciation": {
+              "type": "number",
+              "description": "Depreciation (E76)."
+            },
+            "otherIncome": {
+              "type": "number",
+              "description": "Other income (E80)."
+            },
+            "corporationTax": {
+              "type": "number",
+              "description": "Tax on profit (E82)."
+            },
+            "dividends": {
+              "type": "number",
+              "description": "Dividends (E84)."
+            }
           }
         }
       }

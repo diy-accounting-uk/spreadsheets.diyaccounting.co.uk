@@ -105,7 +105,14 @@ describeCalc(
       expect(corruptedValue).toBe(-1782472);
 
       const corruptedResults = { ...results, TrialBalance: { ...results.TrialBalance, EJ91: corruptedValue } };
-      const corruptedChecks = ltdCheckCompliance(corruptedResults, scenario.expected, taxData, calculateExpectedTax);
+      // The scenario's metadata says the book is not registered for VAT,
+      // which the Admin VAT rate checks read.
+      const corruptedChecks = ltdCheckCompliance(
+        corruptedResults,
+        { ...scenario.expected, metadata: scenario.metadata },
+        taxData,
+        calculateExpectedTax,
+      );
       const check = corruptedChecks.find((c) => c.name === CHECK_NAME);
 
       expect(check).toBeDefined();

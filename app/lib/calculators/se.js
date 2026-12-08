@@ -14,10 +14,19 @@
 // so both engines start from the same figures and only the arithmetic between
 // them is under test.
 
-import { MONTH_SHEETS, extractTaxYearStart } from "../scenario-loader.js";
+import { MONTH_SHEETS, extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { taxYearFileName } from "../tax-year.js";
-import { standardReads, multiFileOptions, SE_YEAR_END_MONTH, SBA_CLAIM_ROWS, NEW_CAR_ROWS } from "../../products/se.js";
+import {
+  standardReads,
+  multiFileOptions,
+  SE_YEAR_END_MONTH,
+  SBA_CLAIM_ROWS,
+  NEW_CAR_ROWS,
+  EXISTING_ASSET_ROWS,
+  NO_CAPITAL_ALLOWANCE_CATEGORY,
+  DISPOSAL_CATEGORY_ORDER,
+} from "../../products/se.js";
 import { generateAdminDates, seVatPaymentDueDate, generatePayslipsCalendar } from "../generator.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
@@ -39,6 +48,10 @@ import {
   payeTaxMonthDates,
   payrollYearStart,
   PAYSLIP_PRINT_CELLS,
+  PAYSLIP_PRINT_DEFAULT_BLOCK_ROW,
+  PAYSLIP_PRINT_DEFAULT_HEADING,
+  PAYSLIP_PRINT_DEFAULT_PERIOD,
+  PAYSLIP_PRINT_DEFAULT_TAB,
   PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER,
   PAYSLIP_PRINT_MONTHLY_HEADING,
   PAYSLIP_PRINT_PERIOD,
@@ -49,6 +62,8 @@ import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_ZERO_FILLED_COLUMNS,
   payslipsMonthEntryRows,
+  payslipsStartDate,
+  payrollRecordOpened,
   payslipsWagesPaidCell,
   STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
@@ -113,10 +128,16 @@ const COMPANY_TAX_PAYMENT_CODES = new Set(["RV", "RC", "RT"]);
 
 // The Schedule rows each kind of asset lands on, and the Admin depreciation
 // rate the block's own header cell reads.
-const EXISTING_ASSET_BLOCKS = {
-  computer: { rows: [30, 31, 32, 33, 34], rateKey: "computer_equipment" },
-  motor: { rows: [38, 39, 40, 41, 42], rateKey: "motor_vehicles" },
+const DEPRECIATION_RATE_KEY = {
+  land: "land_and_property",
+  plant: "plant_and_machinery",
+  fixtures: "fixtures_and_fittings",
+  computer: "computer_equipment",
+  motor: "motor_vehicles",
 };
+const EXISTING_ASSET_BLOCKS = Object.fromEntries(
+  Object.entries(EXISTING_ASSET_ROWS).map(([category, rows]) => [category, { rows, rateKey: DEPRECIATION_RATE_KEY[category] }]),
+);
 const NEW_PLANT_ROW_COUNT = 5;
 
 // The sample carriage charge cellWrites puts on the invoice's Invoice
@@ -384,14 +405,26 @@ const PAYSLIP_PRINT_BLANK_CELLS = ["M8", "G14", "H14", "I14", "M14", "G16", "H16
 // 3, with the wages-paid date above them. A row the scenario has no employee
 // for keeps the three columns the template ships as a literal zero and stays
 // blank in the other five, which is what the workbook itself carries there.
-function buildPayslipsMonthTab(monthIndex, entries, paidOn) {
+// A row the writer leaves unwritten keeps the template's own name formula,
+// =IF(E51=" "," ",IF(Employee!F$24>E$49," ",IF(Employee!F$26<E$49," ",
+// Employee!D$15))): the employee in that block's surname once their first
+// payroll month (F24, from the start date the writer puts on the Employee
+// sheet) has come. The writer puts no leaving date there, so F26 stays " "
+// and never ends the run; a weekly employee's E is blank on a monthly block.
+function rosteredNames(monthIndex, rostered) {
+  return rostered.map((employee) => (employee && employee.firstMonth <= monthIndex + 1 ? employee.surname : SHEET_BLANK));
+}
+
+function buildPayslipsMonthTab(monthIndex, entries, paidOn, rostered = []) {
   const sheet = {};
   const columns = PAYSLIPS_ENTRY_COLUMNS;
+  const names = rosteredNames(monthIndex, rostered);
   payslipsMonthEntryRows(monthIndex).forEach((row, index) => {
     const entry = entries[index];
     if (!entry) {
       for (const column of PAYSLIPS_ZERO_FILLED_COLUMNS) sheet[`${column}${row}`] = 0;
       for (const column of PAYSLIPS_BLANK_COLUMNS) sheet[`${column}${row}`] = SHEET_BLANK;
+      sheet[`${columns.name}${row}`] = names[index] ?? SHEET_BLANK;
       return;
     }
     sheet[`${columns.name}${row}`] = entry.name || SHEET_BLANK;
@@ -513,6 +546,7 @@ function scheduleRow({
   privateUse = 0,
   disposal,
   newCar = false,
+  capitalAllowances = true,
 }) {
   const written = cost > 0;
   const isNewAsset = aiaRate !== undefined || newCar;
@@ -578,6 +612,9 @@ function scheduleRow({
     row.Y = disposal.proceeds < row.S ? (row.S - disposal.proceeds) * businessShare : SHEET_BLANK;
     row.Z = disposal.proceeds > row.S ? (disposal.proceeds - row.S) * businessShare : SHEET_BLANK;
   }
+  // The Land & Property rows hold no capital allowance formula at all.
+  if (!capitalAllowances)
+    for (const column of ["O", "Q", "R", "S", "Y", "Z", "AC", "AE", "AF", "AG", "AH", "AI"]) row[column] = SHEET_BLANK;
   return row;
 }
 
@@ -673,11 +710,14 @@ function buildSchedule(scenario, taxData, rate, entries) {
 
   // The writer fills each category's rows in declaration order and pairs a
   // disposal with the existing asset row it disposes of, motor rows first.
-  const assetsByCategory = { motor: [], computer: [] };
+  const assetsByCategory = Object.fromEntries(Object.keys(EXISTING_ASSET_BLOCKS).map((category) => [category, []]));
   for (const asset of scenario.opening_fixed_assets || []) {
     if (assetsByCategory[asset.category]) assetsByCategory[asset.category].push(asset);
   }
-  const disposalOrder = [...assetsByCategory.motor, ...assetsByCategory.computer];
+  const seatedByCategory = Object.fromEntries(
+    Object.entries(assetsByCategory).map(([category, assets]) => [category, assets.slice(0, EXISTING_ASSET_BLOCKS[category].rows.length)]),
+  );
+  const disposalOrder = DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]);
   const disposalByAsset = new Map();
   disposals.forEach((disposal, index) => {
     if (disposalOrder[index]) disposalByAsset.set(disposalOrder[index], disposal);
@@ -692,11 +732,12 @@ function buildSchedule(scenario, taxData, rate, entries) {
   // the same figures here.
   const motorRowCells = {};
   for (const [category, block] of Object.entries(EXISTING_ASSET_BLOCKS)) {
-    assetsByCategory[category].slice(0, block.rows.length).forEach((asset, index) => {
+    seatedByCategory[category].forEach((asset, index) => {
       const row = scheduleRow({
         cost: asset.cost,
         accDep: asset.acc_dep || 0,
         taxWdv: asset.tax_wdv,
+        capitalAllowances: category !== NO_CAPITAL_ALLOWANCE_CATEGORY,
         depRate: depreciation[block.rateKey] ?? 0,
         wdaRate,
         specialRate,
@@ -971,6 +1012,26 @@ function buildAdmin(taxData, dateSerials) {
   cells.F27 = taxData.vat.standard_rate;
   return cells;
 }
+
+// Each Employee sheet block the writer fills, as the month tabs see it: the
+// surname it writes in D15 and the first payroll month the sheet's F24 looks
+// up for the start date it writes in D24, the tax month that date falls in
+// (6th to 5th, counted from the payroll year's 6 April). A block with no
+// start date, or a weekly employee, never shows on a monthly block.
+function rosteredEmployees(scenario, startYear, monthOffset) {
+  if (!startYear) return [];
+  const yearStart = payrollYearStart(startYear);
+  const opened = payrollRecordOpened(scenario.payroll, parseDate);
+  return (scenario.employees || []).slice(0, PAYSLIP_EMPLOYEE_BLOCKS).map((employee) => {
+    if (!employee.startDate || !employee.name || employee.payFrequency === "weekly") return undefined;
+    const joined = parseDate(employee.startDate);
+    const onSheet = payslipsStartDate(joined, opened, shiftMonths(joined, monthOffset), yearStart);
+    const firstMonth =
+      (onSheet.getUTCFullYear() - yearStart.getUTCFullYear()) * 12 + (onSheet.getUTCMonth() - 3) + (onSheet.getUTCDate() >= 6 ? 1 : 0);
+    return { surname: employee.name.split(" ").slice(-1)[0], firstMonth };
+  });
+}
+const PAYSLIP_EMPLOYEE_BLOCKS = 5;
 
 // ── The payroll calendar ───────────────────────────────────────────────────
 
@@ -1700,7 +1761,16 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     ...buildSalesInvoice(scenario, rate, taxData),
     "Payslips.xlsx!Payment": payment,
     "Payslips.xlsx!Admin": buildPayrollCalendar(startYear, dateSerials[4]),
-    [`Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`]: buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario.payroll || {}, paidOn),
+    // The writer points F3 and F4 at a real month only when the book has
+    // payroll to print, so a book with none keeps the sheet's shipped default.
+    [`Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`]: scenario.payroll
+      ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario.payroll, paidOn)
+      : {
+          [PAYSLIP_PRINT_CELLS.tab]: PAYSLIP_PRINT_DEFAULT_TAB,
+          [PAYSLIP_PRINT_CELLS.blockRow]: PAYSLIP_PRINT_DEFAULT_BLOCK_ROW,
+          [PAYSLIP_PRINT_CELLS.heading]: PAYSLIP_PRINT_DEFAULT_HEADING,
+          [PAYSLIP_PRINT_CELLS.periodNumber]: PAYSLIP_PRINT_DEFAULT_PERIOD,
+        },
     ...bankMonthTabs("Bank.xlsx", bank),
     ...bankMonthTabs("Cash.xlsx", cash),
     "Sales.xlsx!OpeningDebtors": { G1: ledgerTotal(scenario.opening_debtors), H2: rate * 100 },
@@ -1711,9 +1781,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: rate * 100 },
   };
 
+  const rostered = rosteredEmployees(scenario, startYear, monthOffset);
   for (const monthIndex of PAYSLIPS_DIRECTLY_READ_MONTH_INDEXES) {
     const tab = MONTH_SHEETS[MONTH_KEYS[monthIndex]];
-    results[`Payslips.xlsx!${tab}`] = buildPayslipsMonthTab(monthIndex, scenario.payroll?.[MONTH_KEYS[monthIndex]] || [], paidOn);
+    results[`Payslips.xlsx!${tab}`] = buildPayslipsMonthTab(monthIndex, scenario.payroll?.[MONTH_KEYS[monthIndex]] || [], paidOn, rostered);
   }
 
   // Every month tab carries its own whole-month totals on row 1, which is

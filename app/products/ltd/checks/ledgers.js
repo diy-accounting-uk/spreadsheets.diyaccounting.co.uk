@@ -41,10 +41,12 @@ export function checkLedgers(ctx) {
   // rows below need the pair: what the sub-contractor is owed is the invoice
   // less the tax withheld from it.
   let invoiced = 0;
+  let invoicedExempt = 0;
   let cisWithheld = 0;
   for (const transactions of Object.values(expected.purchases || {})) {
     for (const tx of transactions) {
       invoiced += tx.amount;
+      if (tx.vat_exempt) invoicedExempt += tx.amount;
       cisWithheld += tx.cis_deduction || 0;
     }
   }
@@ -115,7 +117,11 @@ export function checkLedgers(ctx) {
     check(
       "Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV",
       -num(finalBalances.EJ33),
-      (expected.opening_balance?.vat_due || 0) + vatOn(salesGross) - vatOn(invoiced) - netBankPayments("RV") - journalDebit("2200"),
+      (expected.opening_balance?.vat_due || 0) +
+        vatOn(salesGross) -
+        vatOn(invoiced - invoicedExempt) -
+        netBankPayments("RV") -
+        journalDebit("2200"),
     );
   }
 
@@ -224,6 +230,13 @@ export function checkLedgers(ctx) {
         (agreement1.amount_financed + agreement1.admin_charges + agreement1.total_interest) / agreement1.months,
       );
       check("HP: first agreement capital and interest split sums to the monthly payment", num(hp.J8) + num(hp.K8), num(hp.I8));
+      // The capital column repays what the long term creditor holds, the
+      // amount financed alone; the admin charges go with the interest.
+      check(
+        "HP: first agreement capital repayments over its term = the amount financed",
+        num(hp.J8) * agreement1.months,
+        agreement1.amount_financed,
+      );
     }
     if (agreement2) {
       check(
@@ -232,6 +245,11 @@ export function checkLedgers(ctx) {
         (agreement2.amount_financed + agreement2.admin_charges + agreement2.total_interest) / agreement2.months,
       );
       check("HP: second agreement capital and interest split sums to the monthly payment", num(hp.J10) + num(hp.K10), num(hp.I10));
+      check(
+        "HP: second agreement capital repayments over its term = the amount financed",
+        num(hp.J10) * agreement2.months,
+        agreement2.amount_financed,
+      );
     }
     check(
       "HP: long term creditors = the agreements' amounts financed",
@@ -332,13 +350,22 @@ export function checkLedgers(ctx) {
       const sumFirstThree = num(tb.EJ22) + num(tb.EJ23) + num(tb.EJ24);
       const expectedE12 = Math.max(sumFirstThree, 0) + num(tb.EJ25) + num(tb.EJ26);
       check("Published balance sheet: cash at bank = Trial Balance bank account aggregate", num(pubBalSht?.E12), expectedE12);
-      // E19 "Bank Overdraft" carries the same three accounts when they are
-      // overdrawn (E19 = IF(SUM(EJ22:EJ24)<0, -SUM(EJ22:EJ24), 0)), so an
-      // overdraft leaves current assets and stands among the creditors.
+      // E19 "Bank loans, overdrafts and finance leases" carries the same
+      // three accounts when they are overdrawn (IF(SUM(EJ22:EJ24)<0,
+      // -SUM(EJ22:EJ24), 0)), so an overdraft leaves current assets and
+      // stands among the creditors, and TrialBalance row 41's hire purchase
+      // and lease liabilities due within one year (HPfinance M2, Leases AC15),
+      // with the journals on 2610, which carry the loans' parts due within
+      // one year.
+      const loansDueWithinOneYear = (expected.journals || [])
+        .filter((journal) => String(journal.account) === "2610")
+        .reduce((total, journal) => total + (journal.credit || 0) - (journal.debit || 0), 0);
+      const dueWithinOneYear =
+        num(results["Fixedassets.xlsx!HPfinance"]?.M2) + num(results["Fixedassets.xlsx!Leases"]?.AC15) + loansDueWithinOneYear;
       check(
-        "Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts",
+        "Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year",
         num(pubBalSht?.E19),
-        sumFirstThree < 0 ? -sumFirstThree : 0,
+        (sumFirstThree < 0 ? -sumFirstThree : 0) + dueWithinOneYear,
       );
     }
   }
@@ -359,10 +386,13 @@ export function checkLedgers(ctx) {
   const targetStartMonth = SHORT_MONTHS.indexOf(fiscalTabs[0]);
   const monthOffset = (targetStartMonth - ((expected.period_start_month || 4) - 1) + 12) % 12;
   const tabOf = (date) => SHORT_MONTHS[shiftMonths(parseDate(date), monthOffset).getUTCMonth()];
-  const shiftedMonthlyBuckets = (journal) => {
+  // Each month's gross by code, VAT-bearing lines apart from exempt ones: an
+  // exempt line reaches the analysis columns gross.
+  const shiftedMonthlyBuckets = (journal, exempt = false) => {
     const buckets = Object.fromEntries(fiscalTabs.map((tab) => [tab, {}]));
     for (const txs of Object.values(journal)) {
       for (const tx of txs) {
+        if (Boolean(tx.vat_exempt) !== exempt) continue;
         const bucket = buckets[tabOf(tx.date)];
         bucket[tx.code] = (bucket[tx.code] || 0) + tx.amount;
       }
@@ -396,12 +426,26 @@ export function checkLedgers(ctx) {
       );
     });
   }
+  // Each month's leasing charges give up the payments and initial direct
+  // costs made that month on the leases on the balance sheet (Leases AI15 to
+  // AT15), which the year end moves to interest, capital and the asset.
+  const leaseSheet = results["Fixedassets.xlsx!Leases"];
+  const LEASE_MONTH_CELLS = ["AI15", "AJ15", "AK15", "AL15", "AM15", "AN15", "AO15", "AP15", "AQ15", "AR15", "AS15", "AT15"];
+  const leaseMoveIn = (monthIndex) => num(leaseSheet?.[LEASE_MONTH_CELLS[monthIndex]]);
+  // Each month's goodwill written off takes a twelfth of the year's
+  // amortisation and gives up a twelfth of the intangible assets bought,
+  // which move to cost (Intangibles N15 and L15).
+  const intangibleSheet = results["Fixedassets.xlsx!Intangibles"];
+  const monthlyIntangibleMove = (num(intangibleSheet?.N15) - num(intangibleSheet?.L15)) / 12;
   if (expected.purchases) {
     const buckets = shiftedMonthlyBuckets(expected.purchases);
+    const exemptBuckets = shiftedMonthlyBuckets(expected.purchases, true);
     fiscalTabs.forEach((tab, i) => {
       const col = MONTH_COLS[i];
       for (const [code, row] of Object.entries(PURCHASES_MONTHLY_TIE_ROWS)) {
-        let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + journalAt(tab, "purchases", [code]);
+        let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + (exemptBuckets[tab][code] || 0) + journalAt(tab, "purchases", [code]);
+        if (code === "f") expectedNet -= leaseMoveIn(i);
+        if (code === "z") expectedNet += monthlyIntangibleMove;
         if (code === "a") {
           expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) + journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
           check(`P&L ${tab} ${col}${row} = Purchases.xlsx "a" and "e" net`, num(pl[`${col}${row}`]), expectedNet);
@@ -441,7 +485,9 @@ export function checkLedgers(ctx) {
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.directorsWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.employeeWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.assetPurchases]) +
-            journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]),
+            journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]) -
+            leaseMoveIn(i) +
+            monthlyIntangibleMove,
         );
       }
     });

@@ -108,6 +108,16 @@ describe("roll_forward on BrickWork Pro Ltd", async () => {
       "section/opening-balance-sheet/retained-profit-and-loss-account",
       "section/opening-balance-sheet/accuracy-check",
       "openingJournal.3100",
+      "cell/Financialaccounts.xlsx!PubP&L!B9",
+      "cell/Financialaccounts.xlsx!PubP&L!B16",
+      "cell/Financialaccounts.xlsx!PubP&L!B18",
+      "cell/Financialaccounts.xlsx!PubP&L!B44",
+      "cell/Financialaccounts.xlsx!PubP&L!B46",
+      "cell/Financialaccounts.xlsx!PubP&L!B49",
+      "cell/Financialaccounts.xlsx!PubP&L!B50",
+      "cell/Financialaccounts.xlsx!PubP&L!B51",
+      "cell/Financialaccounts.xlsx!PubP&L!B52",
+      "cell/Financialaccounts.xlsx!PubP&L!B54",
     ]);
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);
@@ -172,10 +182,10 @@ describe("roll_forward on Precision Code Ltd", async () => {
   const prior = example("precision-code-ltd/full");
   const rolled = await callTool("roll_forward", prior);
 
-  it("clears the dividends, carries the loans and hire purchase owed on long term creditors, and passes every check", () => {
+  it("clears the dividends, carries the loans and hire purchase owed on long term creditors and the agreements still running, and passes every check", () => {
     expect(prior.book.dividends.length).toBeGreaterThan(0);
     expect(rolled.book.dividends).toBeUndefined();
-    expect(rolled.book.hpAgreements).toBeUndefined();
+    expect(rolled.book.hpAgreements.map((agreement) => agreement.agreementID)).toEqual(["HP-2025-01", "HP-2025-02"]);
     expect(lineOn(rolled.lines, "2600")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 45000 })]);
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);

@@ -6,7 +6,7 @@
 // ajv, validates each book against the version its own diya-gl:formatVersion
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
-// every diya-gl:hpAgreement, diya-gl:assetID and diya-gl:memberID names an
+// every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID and diya-gl:loanID names an
 // entry on the matching book.toml register.
 
 import Ajv2020 from "ajv/dist/2020.js";
@@ -266,8 +266,8 @@ function declaredIDs(entries, idField) {
  * Validate a book's lines.jsonl entries against the published lines schema
  * of the book's own version (schemaVersionOf), then against the book: every
  * accountMainID has to name a declared account, and every
- * diya-gl:hpAgreement / diya-gl:assetID / diya-gl:memberID has to name an
- * entry on the book's own hpAgreements / fixedAssets / members register. A register the book does
+ * diya-gl:hpAgreement / diya-gl:assetID / diya-gl:memberID / diya-gl:leaseID / diya-gl:loanID has to name an
+ * entry on the book's own hpAgreements / fixedAssets / members / leases / loans register. A register the book does
  * not declare is not checked, because a product subset with no such
  * register carries no lines that could name one either.
  * @param {Array} lines - parsed lines.jsonl entries
@@ -282,6 +282,8 @@ export function validateLines(lines, book) {
   const hpAgreementIDs = book?.hpAgreements ? declaredIDs(book.hpAgreements, "agreementID") : null;
   const assetIDs = book?.fixedAssets ? declaredIDs(book.fixedAssets, "assetID") : null;
   const memberIDs = book?.members ? declaredIDs(book.members, "memberID") : null;
+  const leaseIDs = book?.leases ? declaredIDs(book.leases, "leaseID") : null;
+  const loanIDs = book?.loans ? declaredIDs(book.loans, "loanID") : null;
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
@@ -301,6 +303,12 @@ export function validateLines(lines, book) {
     }
     if (memberIDs && line["diya-gl:memberID"] !== undefined && !memberIDs.has(line["diya-gl:memberID"])) {
       errors.push(`${label}: diya-gl:memberID "${line["diya-gl:memberID"]}" does not match any members[].memberID in book.toml`);
+    }
+    if (leaseIDs && line["diya-gl:leaseID"] !== undefined && !leaseIDs.has(line["diya-gl:leaseID"])) {
+      errors.push(`${label}: diya-gl:leaseID "${line["diya-gl:leaseID"]}" does not match any leases[].leaseID in book.toml`);
+    }
+    if (loanIDs && line["diya-gl:loanID"] !== undefined && !loanIDs.has(line["diya-gl:loanID"])) {
+      errors.push(`${label}: diya-gl:loanID "${line["diya-gl:loanID"]}" does not match any loans[].loanID in book.toml`);
     }
   });
 

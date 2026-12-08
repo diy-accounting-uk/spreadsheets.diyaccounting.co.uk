@@ -6,7 +6,7 @@ import { journalAnalysisAmounts } from "../../lib/journal-accounts.js";
 import { statutoryPayRecoveredOf } from "../../lib/product-sheets/payslips.js";
 import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
-import { netOfVat, sheetNetOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
+import { netOfVat, sheetNetOfVat, transactionVatRate, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { buildCategoryNetting, buildProfitBridge } from "../../lib/report-generator.js";
 import { CELL_MAP, TAX_SHEET } from "./cell-map.js";
 import { VAT_RATE_CELL } from "./layout.js";
@@ -246,8 +246,8 @@ export function journalTotalsByCode(journal, rate, defaultCode) {
     for (const tx of transactions) {
       const code = tx.code || defaultCode;
       gross[code] = (gross[code] || 0) + tx.amount;
-      net[code] = (net[code] || 0) + sheetNetOfVat(tx.amount, rate);
-      scheduleNet[code] = (scheduleNet[code] || 0) + netOfVat(tx.amount, rate);
+      net[code] = (net[code] || 0) + sheetNetOfVat(tx.amount, transactionVatRate(tx, rate));
+      scheduleNet[code] = (scheduleNet[code] || 0) + netOfVat(tx.amount, transactionVatRate(tx, rate));
       entries[code] = unionOf(entries[code], [entryOf(tx)]);
     }
   }
@@ -279,6 +279,16 @@ export function categoryNetting(results, scenario) {
     side.net[row.code] = (side.net[row.code] || 0) + row.amount;
     side.entries[row.code] = unionOf(side.entries[row.code], [entryOf(row)]);
   }
+  // The year end takes the lease payments and initial direct costs of the
+  // leases on the balance sheet off leasing charges (Leases Z15 and AE15).
+  const leases = results["Fixedassets.xlsx!Leases"];
+  const leaseMove = num(leases?.Z15) + num(leases?.AE15);
+  if (leaseMove !== 0) purchases.net.f = (purchases.net.f || 0) - leaseMove;
+  // It also moves the intangible assets bought from goodwill written off to
+  // cost and charges the year's amortisation there (Intangibles L15 and N15).
+  const intangibles = results["Fixedassets.xlsx!Intangibles"];
+  const intangibleMove = num(intangibles?.N15) - num(intangibles?.L15);
+  if (intangibleMove !== 0) purchases.net.z = (purchases.net.z || 0) + intangibleMove;
   const rows = [];
 
   const plRow = (journal, side, code, row, sign = 1) => {

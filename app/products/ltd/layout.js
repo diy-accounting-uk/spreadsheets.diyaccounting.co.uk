@@ -107,6 +107,11 @@ export const STOCK_FINAL_CALCULATED_CELL = "D30";
 
 export const STOCK_FINAL_COUNT_CELL = "AB30";
 
+// The estimated selling price less costs to complete and sell of the stock
+// counted (AB32), and the write-down to it when it is below the count (Z32).
+export const STOCK_SELLING_PRICE_CELL = "AB32";
+export const STOCK_WRITE_DOWN_CELL = "Z32";
+
 export const STOCK_FINAL_ADJUSTMENT_CELL = "Z30";
 
 // The share of a product's net sales value that is direct materials. The
@@ -164,12 +169,16 @@ export const OPENING_BALANCE_CELLS = {
   long_term_debtors: "E28",
   directors_loan: "E30",
   long_term_creditors: "E31",
+  finance_lease_liabilities: "E31",
   share_capital: "E33",
   retained_earnings: "E34",
   capital_reserves: "E35",
   pension_contributions_due: "E25",
   prepayments_accrued_income: "E17",
   accruals_deferred_income: "E27",
+  doubtful_debts_provision: "E40",
+  intangible_cost: "L13",
+  intangible_amortisation: "R13",
   provisions_for_liabilities: "E36",
   deferred_tax: "E38",
   share_capital_not_paid: "E39",
@@ -209,11 +218,39 @@ export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"
 // the van capital-allowance formulas. An asset the book marks as a car goes to
 // the cars rows below instead.
 export const SCHEDULE_ASSET_CLASSES = {
-  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
-  plant: { existingRows: [14, 15, 16, 17, 18, 19, 20, 21], existingTotalRow: 22, newTotalRow: 75, noteColumn: "C", rateCell: "H13" },
-  fixtures: { existingRows: [25, 26, 27, 28, 29], existingTotalRow: 30, newTotalRow: 83, noteColumn: "D", rateCell: "H24" },
-  computer: { existingRows: [33, 34, 35, 36, 37, 38, 39, 40], existingTotalRow: 41, newTotalRow: 94, noteColumn: "E", rateCell: "H32" },
-  motor: { existingRows: [50, 51, 52, 53, 54], existingTotalRow: 55, newTotalRow: 108, noteColumn: "F", rateCell: "H43" },
+  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newRows: [60, 61, 62, 63], newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
+  plant: {
+    existingRows: [14, 15, 16, 17, 18, 19, 20, 21],
+    existingTotalRow: 22,
+    newRows: [67, 68, 69, 70, 71, 72, 73, 74],
+    newTotalRow: 75,
+    noteColumn: "C",
+    rateCell: "H13",
+  },
+  fixtures: {
+    existingRows: [25, 26, 27, 28, 29],
+    existingTotalRow: 30,
+    newRows: [78, 79, 80, 81, 82],
+    newTotalRow: 83,
+    noteColumn: "D",
+    rateCell: "H24",
+  },
+  computer: {
+    existingRows: [33, 34, 35, 36, 37, 38, 39, 40],
+    existingTotalRow: 41,
+    newRows: [86, 87, 88, 89, 90, 91, 92, 93],
+    newTotalRow: 94,
+    noteColumn: "E",
+    rateCell: "H32",
+  },
+  motor: {
+    existingRows: [50, 51, 52, 53, 54],
+    existingTotalRow: 55,
+    newRows: [103, 104, 105, 106, 107],
+    newTotalRow: 108,
+    noteColumn: "F",
+    rateCell: "H43",
+  },
 };
 
 // The Schedule's writing-down allowance rate (R4, applied to every asset
@@ -223,12 +260,23 @@ export const SCHEDULE_ASSET_CLASSES = {
 // motor assets through Admin!E11/G11 has been removed from the template.
 export const SCHEDULE_EXISTING_WRITING_DOWN_PERCENT = (taxData, yearEnd) => mainWritingDownPercentForYearEnd(taxData, yearEnd) / 100;
 
-// An asset bought in the year lands on the New Plant & Machinery rows. A
-// scenario purchase carries a code letter and an amount, and names an asset
-// class only when it is a car, so any single block is as faithful as another
-// for the rest; the note's per-class rows and its total both stay anchored to
-// what was posted to Purchases.xlsx.
-export const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71, 72, 73, 74];
+// Schedule column AH, "Own depreciation rate": a rate an asset states for
+// itself. Every asset row's H takes it in place of the class block's rate,
+// and a lease term's rate still wins over it when that is the larger.
+export const SCHEDULE_OWN_RATE_COLUMN = "AH";
+
+// The impairment loss in the year on an asset brought forward (Schedule
+// column AB, past the sheet's own columns to AA).
+export const SCHEDULE_IMPAIRMENT_COLUMN = "AB";
+
+// The lease register's rows on Fixedassets.xlsx Leases.
+export const LEASE_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+// The loan register's rows on Fixedassets.xlsx Loans.
+export const LOAN_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+// The intangible asset register's rows on Fixedassets.xlsx Intangibles.
+export const INTANGIBLE_ASSET_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 // The Motor Vehicles - Cars rows, which claim writing down allowance at the
 // main rate and never the annual investment allowance: cars owned before the
@@ -237,14 +285,21 @@ export const SCHEDULE_CAR_EXISTING_ROWS = [44, 45, 46, 47, 48];
 
 export const SCHEDULE_NEW_CAR_ROWS = [97, 98, 99, 100, 101];
 
+// An asset bought in the year lands on the New Plant & Machinery rows unless
+// its fixed asset names a class with a rate of its own, which puts it on that
+// class's new-asset rows; a car goes to the new-car rows.
 export const SCHEDULE_NEW_ASSET_CLASS = "plant";
 
 // Cell G2 of a Sales.xlsx month tab holds the rate the whole book charges.
-// The first month reads Admin!M19, each later month reads the month before
-// it, and every Purchases month reads its own Sales month. Entering 0 there
-// is what the Company guide tells a business that is not registered for VAT
-// to do, and it is the only lever that turns VAT off end to end.
+// The first month reads Financialaccounts Admin!M19 through its link, each
+// later month reads the month before it, and every Purchases month reads its
+// own Sales month.
 export const VAT_RATE_CELL = "G2";
+
+// The standard VAT rate in Financialaccounts Admin, for the year and for a
+// second rate period. A business that is not registered for VAT holds 0 in
+// both, which the Sales chain carries through the book.
+export const ADMIN_VAT_RATE_CELLS = ["M19", "M21"];
 
 // Column each straddling entry sheet takes its data in. The sheets compute
 // VAT and net from the gross figure in the amount column.

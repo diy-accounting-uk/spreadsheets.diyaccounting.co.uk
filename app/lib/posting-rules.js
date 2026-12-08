@@ -57,6 +57,7 @@ import {
   LTD_SALES_CODE_MAP,
   OPENING_BALANCE_LINES,
   OPENING_FIXED_ASSET_CLASSES,
+  OPENING_INTANGIBLE_ACCOUNT,
   CIS_DEDUCTION_FIELD,
   isStraddlingLine,
   signedAmount,
@@ -66,6 +67,7 @@ import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
 import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
+import { LOAN_JOURNAL_REFERENCE_PREFIX, loanYearEndLines } from "./loans.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -78,6 +80,7 @@ export const POSTING_ACCOUNTS = {
   "0020-depreciation": "Accumulated depreciation, fixtures and fittings",
   "0030-depreciation": "Accumulated depreciation, computers",
   "0040-depreciation": "Accumulated depreciation, motor vehicles",
+  "0050-amortisation": "Accumulated amortisation, intangible assets",
   "bank-transfers": "Transfers between the bank accounts",
   "interest-received": "Interest received",
   "bank-interest-paid": "Bank interest paid",
@@ -92,6 +95,7 @@ export const POSTING_ACCOUNTS = {
   "statutory-pay-recovered": "Statutory pay recovered",
   "stock-movement": "Stock movement",
   "depreciation": "Depreciation",
+  "amortisation": "Amortisation of intangible assets",
   "loss-on-disposal": "Loss on disposal of fixed assets",
   "corporation-tax-charge": "Corporation tax charge",
   "deferred-tax-charge": "Deferred tax charge",
@@ -111,8 +115,13 @@ const DIVIDENDS_CREDITOR = "3200";
 const STOCK = "1100";
 const LONG_TERM_DEBTORS = "1400";
 const LONG_TERM_CREDITORS = "2600";
+const LOANS_WITHIN_ONE_YEAR = "2610";
+const FINANCE_LEASE_LIABILITIES = "2620";
+const LEASING_CHARGES = "5701";
 const FIXED_ASSET_PURCHASES = "5900";
 const FIXED_ASSET_SALES = "4006";
+const INTANGIBLE_ASSETS = "0050";
+const GOODWILL_WRITTEN_OFF = "5802";
 const EXCHANGE_DIFFERENCES = "4900";
 const POUNDS_STERLING = "GBP";
 
@@ -256,7 +265,9 @@ function purchasePostings(book, line) {
   if (LTD_PURCHASE_CODE_MAP[line.accountMainID] === undefined) {
     throw new Error(`${lineName(line)} is a purchase on account ${line.accountMainID}, which no Purchases analysis column takes`);
   }
-  const rate = vatRateOf(book);
+  // A loan's arrangement fee is exempt from VAT, so the Purchases sheet
+  // takes it gross whatever its code.
+  const rate = line["diya-gl:loanID"] !== undefined ? 0 : vatRateOf(book);
   const gross = signedAmount(line);
   const vat = (gross * rate) / (1 + rate);
   const cis = line[CIS_DEDUCTION_FIELD] || 0;
@@ -328,6 +339,11 @@ function openingPostings(line) {
     return side === "D"
       ? [{ account, debit: line.amount, credit: 0 }]
       : [{ account: `${account}-depreciation`, debit: 0, credit: line.amount }];
+  }
+  if (account === OPENING_INTANGIBLE_ACCOUNT) {
+    return side === "D"
+      ? [{ account, debit: line.amount, credit: 0 }]
+      : [{ account: `${account}-amortisation`, debit: 0, credit: line.amount }];
   }
   if (!OPENING_BALANCE_LINES[account]) {
     throw new Error(`${lineName(line)} is an opening journal line on account ${account}, which has no opening balance sheet row`);
@@ -408,7 +424,7 @@ export function yearEndPostings(book, lines, taxData) {
   assertCompany(book);
   const scenario = diyaGlToScenario(book, lines, "ltd");
   const { trialBalance, workings } = calculateLtdTrialBalance(book, lines, taxData, scenario);
-  const { blocks, stock, hp, dividendDeclared, corporationTaxCharge } = workings;
+  const { blocks, intangibles, stock, hp, leases, dividendDeclared, corporationTaxCharge } = workings;
   const date = isoDay(book.documentInfo?.periodCoveredEnd);
   const entries = [];
   const entry = (register, description, signedByAccount) => {
@@ -418,16 +434,24 @@ export function yearEndPostings(book, lines, taxData) {
   };
 
   const classes = Object.entries(SCHEDULE_CLASS_ACCOUNTS);
+  const leaseCostOfClass = (className) =>
+    leases.rows.filter((row) => row.AD > 0 && row.assetClass === className).reduce((total, row) => total + row.AD, 0);
   // TrialBalance EH6:EH10 and EH16: the cost of the assets bought in the year
   // moves from the purchases account to each class's cost.
+  // The leased assets among them came from no purchase; their cost is the
+  // Leases sheet's, below.
   entry("fixedAssets", "Fixed assets bought in the year, to cost", [
-    ...classes.map(([className, account]) => [account, blocks[className].newAssets.E]),
-    [FIXED_ASSET_PURCHASES, -blocks.allNew.E],
+    ...classes.map(([className, account]) => [account, blocks[className].newAssets.E - leaseCostOfClass(className)]),
+    [FIXED_ASSET_PURCHASES, -(blocks.allNew.E - leases.totals.AD)],
   ]);
   // M87 and EH11:EH15 (the year's charge on Schedule column I).
-  entry("fixedAssets", "Depreciation for the year", [
-    ["depreciation", blocks.whole.I],
-    ...classes.map(([className, account]) => [`${account}-depreciation`, -(blocks[className].existing.I + blocks[className].newAssets.I)]),
+  // The year's impairment (Schedule AB) posts with the depreciation.
+  entry("fixedAssets", "Depreciation and impairment for the year", [
+    ["depreciation", blocks.whole.I + blocks.whole.AB],
+    ...classes.map(([className, account]) => [
+      `${account}-depreciation`,
+      -(blocks[className].existing.I + blocks[className].newAssets.I + blocks[className].existing.AB),
+    ]),
   ]);
   // EH6:EH17 and M86: a disposal takes out its cost (W) and its accumulated
   // depreciation (X) and sets the proceeds (V) against the sale account;
@@ -437,6 +461,25 @@ export function yearEndPostings(book, lines, taxData) {
     ...classes.map(([className, account]) => [`${account}-depreciation`, blocks[className].existing.X + blocks[className].newAssets.X]),
     ["loss-on-disposal", blocks.whole.W - blocks.whole.X - blocks.whole.V],
     ...classes.map(([className, account]) => [account, -(blocks[className].existing.W + blocks[className].newAssets.W)]),
+  ]);
+  // EH4 and M85: the intangible register's additions move from goodwill
+  // written off (5802), where the purchases that bought them landed, to cost.
+  entry("intangibleAssets", "Intangible assets bought in the year, to cost", [
+    [INTANGIBLE_ASSETS, intangibles.L],
+    [GOODWILL_WRITTEN_OFF, -intangibles.L],
+  ]);
+  // M85 and EH5: the year's amortisation (Intangibles N15).
+  entry("intangibleAssets", "Amortisation of intangible assets for the year", [
+    ["amortisation", intangibles.N],
+    [`${INTANGIBLE_ASSETS}-amortisation`, -intangibles.N],
+  ]);
+  // EH4, EH5, EH17 and M86: a disposal takes out its cost and amortisation and
+  // sets the proceeds against the sale account; the rest is the loss.
+  entry("intangibleAssets", "Intangible assets disposed of", [
+    [FIXED_ASSET_SALES, intangibles.J],
+    [`${INTANGIBLE_ASSETS}-amortisation`, intangibles.P],
+    ["loss-on-disposal", intangibles.S],
+    [INTANGIBLE_ASSETS, -intangibles.O],
   ]);
   // M19 and M60: the stock sheet's movement for the year, count included.
   const stockMovement = stock.movements.reduce((total, value) => total + value, 0);
@@ -449,6 +492,40 @@ export function yearEndPostings(book, lines, taxData) {
     [TRADE_CREDITORS, hp.longTermCreditor],
     [LONG_TERM_CREDITORS, -hp.longTermCreditor],
   ]);
+  // EH16 and EH40: a lease on the balance sheet that starts in the year puts
+  // its asset at cost, the liability at commencement (Leases Y) plus the
+  // initial direct costs (AE), which leave leasing charges, where their
+  // purchase line landed.
+  entry("leases", "Leased assets recognised in the year", [
+    ...classes.map(([className, account]) => [account, leaseCostOfClass(className)]),
+    [FINANCE_LEASE_LIABILITIES, -leases.totals.Y],
+    [LEASING_CHARGES, -leases.totals.AE],
+  ]);
+  // Rows 79, 82 and 40: the year's lease payments (Z) leave leasing charges,
+  // as the finance charge (AA) and the capital repaid (AB).
+  entry("leases", "Lease payments as finance charge and capital", [
+    [LEASING_CHARGES, -leases.totals.Z],
+    ["bank-interest-paid", leases.totals.AA],
+    [FINANCE_LEASE_LIABILITIES, leases.totals.AB],
+  ]);
+  // EH40 and EH41: the hire purchase and lease liabilities due within one
+  // year move to creditors within one year.
+  entry("leases", "Loans and finance leases due within one year", [
+    [LONG_TERM_CREDITORS, hp.currentPortion],
+    [FINANCE_LEASE_LIABILITIES, leases.totals.AC],
+    [LOANS_WITHIN_ONE_YEAR, -(hp.currentPortion + leases.totals.AC)],
+  ]);
+  // Rows 40, 41 and 82: each loan at amortised cost, its arrangement fee on
+  // the carrying amount, the interest charge less the interest paid, and the
+  // part due within one year (the loan register's year-end journals).
+  if (!lines.some((line) => String(line.documentReference ?? "").startsWith(LOAN_JOURNAL_REFERENCE_PREFIX))) {
+    const byAccount = new Map();
+    for (const line of loanYearEndLines(book, lines)) {
+      const signed = line.debitCreditCode === "D" ? line.amount : -line.amount;
+      byAccount.set(line.accountMainID, (byAccount.get(line.accountMainID) || 0) + signed);
+    }
+    entry("loans", "Loans at amortised cost", [...byAccount]);
+  }
   // EH31 and EH48: the dividend the board minuted.
   entry("dividends", "Dividends declared", [
     ["dividends-declared", dividendDeclared],

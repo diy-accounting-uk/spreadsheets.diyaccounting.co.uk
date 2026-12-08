@@ -8,7 +8,10 @@
 //
 // The figures are the published sheets' own, unrounded, with the
 // presentation rules a filing applies on top of them. An overdrawn set of
-// statement accounts is already a creditor on the sheet (PubBalSht E19). An
+// statement accounts is already a creditor on the sheet (PubBalSht E19).
+// E19 also carries the finance leases and hire purchase due within one year
+// (TrialBalance row 41), which the filed accounts show as other creditors,
+// so the bank loans and overdrafts keep E19 less row 41. An
 // overdrawn directors' loan account is not: the sheet leaves it a negative
 // creditor due after more than one year (E29), and the filed accounts show
 // it as a current asset (FRS 105) or a debtor (FRS 102), so the creditors
@@ -45,6 +48,7 @@ const FRS_102_CONCEPTS = {
   calledUpShareCapitalNotPaid: FRS_105_LINES.calledUpShareCapitalNotPaid,
   provisionsForLiabilities: FRS_105_LINES.provisionsForLiabilities,
   deferredTax: concept("DeferredTaxLiabilities"),
+  intangibleAssets: concept("IntangibleAssets"),
   prepayments: concept("PrepaymentsAccruedIncome"),
   otherDebtors: concept("OtherDebtors"),
   amountsOwedByDirectors: OWED_BY_DIRECTORS,
@@ -97,7 +101,14 @@ function facts(values, concepts) {
  * the year, by line, each with the concept it is filed under, from the
  * engine's published balance sheet and profit and loss account.
  * @param {Object} results - calculateFromDiyaGl output for a Company book
- * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>}}
+ * The intangible assets note's movements come beside them, as
+ * `intangibleAssetNote` (costAtStart, additions, disposals,
+ * amortisationAtStart, amortisationCharge, amortisationOnDisposals), when the
+ * book's register carries any intangible asset in the year. The previous
+ * year's profit and loss lines come as `priorYear` ({frs105, frs102}, from
+ * the published profit and loss account's column B) when column B holds a
+ * figure, which a book stating the previous year's profit and loss fills.
+ * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, intangibleAssetNote?: Object<string, number>}}
  */
 export function accountsFacts(results) {
   const sheet = results?.PubBalSht;
@@ -117,6 +128,11 @@ export function accountsFacts(results) {
   const calledUpShareCapitalNotPaid = at(sheet, "F5");
   const provisionsForLiabilities = at(sheet, "F27");
   const deferredTax = -at(results?.TrialBalance || {}, "EJ45") + 0;
+  const leasesAndHirePurchaseWithinOneYear = -at(results?.TrialBalance || {}, "EJ41") + 0;
+  // Intangible assets (PubBalSht F8) stand beside the tangible (F6) inside
+  // fixed assets.
+  const intangibleAssets = at(sheet, "F8");
+  const fixedAssets = at(sheet, "F6") + intangibleAssets;
 
   const turnover = at(published, "F9");
   const costOfSales = at(published, "F16");
@@ -130,7 +146,7 @@ export function accountsFacts(results) {
     frs105: facts(
       {
         calledUpShareCapitalNotPaid,
-        fixedAssets: at(sheet, "F6"),
+        fixedAssets,
         currentAssets: at(sheet, "E13") + owedByDirectors + debtorsAfterOneYear,
         prepaymentsAccruedIncome: prepayments,
         creditorsWithinOneYear: at(sheet, "E20"),
@@ -149,7 +165,8 @@ export function accountsFacts(results) {
     frs102: facts(
       {
         calledUpShareCapitalNotPaid,
-        fixedAssets: at(sheet, "F6"),
+        fixedAssets,
+        intangibleAssets,
         stocks: at(sheet, "E10"),
         debtors: at(sheet, "E11") + owedByDirectors + prepayments + debtorsAfterOneYear,
         tradeDebtors: at(sheet, "E11"),
@@ -158,11 +175,11 @@ export function accountsFacts(results) {
         otherDebtors: 0,
         amountsOwedByDirectors: owedByDirectors,
         cashAtBank: at(sheet, "E12"),
-        bankLoansOverdrafts: at(sheet, "E19"),
+        bankLoansOverdrafts: at(sheet, "E19") - leasesAndHirePurchaseWithinOneYear,
         tradeCreditors: at(sheet, "E16"),
         corporationTax: at(sheet, "E17"),
         taxationSocialSecurity: at(sheet, "E18"),
-        otherCreditors: 0,
+        otherCreditors: leasesAndHirePurchaseWithinOneYear,
         accruals,
         creditorsAfterOneYear,
         provisionsForLiabilities,
@@ -183,5 +200,86 @@ export function accountsFacts(results) {
       },
       FRS_102_CONCEPTS,
     ),
+    ...intangibleAssetNoteOf(results?.PubNotes || {}),
+    ...priorYearOf(published),
   };
+}
+
+// The previous year's profit and loss lines, from PubP&L column B, which
+// reads the previous year's block on OpenAccounts. A book that states no
+// previous year leaves column B nil, and has none.
+function priorYearOf(published) {
+  const at = (cell) => published[cell] ?? 0;
+  if (["B9", "B16", "B44", "B49", "B50", "B52"].every((cell) => Math.abs(at(cell)) < 0.005)) return {};
+  const turnover = at("B9");
+  const costOfSales = at("B16");
+  const administrativeExpenses = at("B44");
+  const profitBeforeTax = at("B49");
+  const tax = at("B50");
+  const grossProfit = turnover - costOfSales;
+  const operatingProfit = grossProfit - administrativeExpenses;
+  return {
+    priorYear: {
+      frs105: facts({ turnover, profit: profitBeforeTax - tax }, FRS_105_CONCEPTS),
+      frs102: facts(
+        {
+          turnover,
+          costOfSales,
+          grossProfit,
+          administrativeExpenses,
+          operatingProfit,
+          interestReceivable: profitBeforeTax - operatingProfit,
+          profitBeforeTax,
+          tax,
+          profit: profitBeforeTax - tax,
+        },
+        FRS_102_CONCEPTS,
+      ),
+    },
+  };
+}
+
+/**
+ * The average number of people the company employed in the book's year: for
+ * each month of the period, the employees and directors with a payroll line
+ * dated in that month, averaged over the months, to two decimal places.
+ * @param {Object} book - a diya-gl book
+ * @param {Array<Object>} lines - its lines
+ * @returns {number}
+ */
+export function averageEmployees(book, lines) {
+  const isoDay = (value) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
+  const start = isoDay(book.documentInfo.periodCoveredStart);
+  const end = isoDay(book.documentInfo.periodCoveredEnd);
+  const months = [];
+  const [startYear, startMonth] = start.split("-").map(Number);
+  for (let index = 0; ; index++) {
+    const month = new Date(Date.UTC(startYear, startMonth - 1 + index, 1)).toISOString().slice(0, 7);
+    if (month > end.slice(0, 7)) break;
+    months.push(month);
+  }
+  const people = new Map(months.map((month) => [month, new Set()]));
+  for (const line of lines) {
+    if (line.sourceJournalID !== "payroll") continue;
+    const date = isoDay(line.postingDate);
+    if (date < start || date > end) continue;
+    people.get(date.slice(0, 7))?.add(line["diya-gl:employeeID"] || line.detailComment || "");
+  }
+  if (months.length === 0) return 0;
+  const total = [...people.values()].reduce((count, set) => count + set.size, 0);
+  return Math.round((total / months.length) * 100) / 100;
+}
+
+// PubNotes note 5, rows 44 to 50: the movements Submit's intangible assets
+// note takes (INTANGIBLE_ASSET_FIELDS), when any is not nil.
+function intangibleAssetNoteOf(notes) {
+  const note = {
+    costAtStart: notes.D44 ?? 0,
+    additions: notes.D45 ?? 0,
+    disposals: notes.D46 ?? 0,
+    amortisationAtStart: notes.D48 ?? 0,
+    amortisationCharge: notes.D49 ?? 0,
+    amortisationOnDisposals: notes.D50 ?? 0,
+  };
+  return Object.values(note).some((value) => Math.abs(value) >= 0.005) ? { intangibleAssetNote: note } : {};
 }

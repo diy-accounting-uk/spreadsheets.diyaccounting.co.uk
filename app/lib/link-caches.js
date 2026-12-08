@@ -423,3 +423,64 @@ export function classifyLinkCell({ hubCache, leafValue, engineValue }, canonical
   const engine = canonical(engineValue);
   return { stale: hub !== leaf && hub !== engine, drift: leaf !== engine };
 }
+
+const EXTERNAL_LINK_PART_PATTERN = /^xl\/externalLinks\/(externalLink\d+\.xml)$/;
+const ALTERNATE_URLS_PATTERN = /<xxl21:alternateUrls\b[^>]*?(?:\/>|>[\s\S]*?<\/xxl21:alternateUrls>)/g;
+const ABSOLUTE_PATH_PATTERN =
+  /<mc:AlternateContent\b[^>]*>(?:(?!<\/mc:AlternateContent>)[\s\S])*?<x15ac:absPath\b[\s\S]*?<\/mc:AlternateContent>/g;
+
+/**
+ * Remove every absolute path a workbook carries for the machine it was last
+ * saved on: each external link's alternate URL (xxl21:alternateUrls) with the
+ * relationship it names, and the workbook's own x15ac:absPath. An external
+ * link keeps its relative target, which is the one that resolves beside the
+ * sibling workbook. Returns the number of elements removed; the zip changes
+ * only when that is above zero.
+ *
+ * @param {Object} zip - a JSZip of an xlsx
+ * @returns {Promise<number>}
+ */
+export async function removeAbsolutePaths(zip) {
+  let removed = 0;
+  for (const path of Object.keys(zip.files)) {
+    const match = path.match(EXTERNAL_LINK_PART_PATTERN);
+    if (!match) continue;
+    const xml = await zip.file(path).async("string");
+    const elements = xml.match(ALTERNATE_URLS_PATTERN);
+    if (!elements) continue;
+    const ids = new Set(elements.flatMap((element) => [...element.matchAll(/r:id="([^"]+)"/g)].map((m) => m[1])));
+    zip.file(path, xml.replace(ALTERNATE_URLS_PATTERN, ""), { date: zip.file(path).date, createFolders: false });
+    removed += elements.length;
+
+    const relsPath = `xl/externalLinks/_rels/${match[1]}.rels`;
+    const rels = zip.file(relsPath);
+    if (!rels || ids.size === 0) continue;
+    const relsXml = await rels.async("string");
+    const kept = relsXml.replace(/<Relationship\s[^>]*\/>/g, (rel) => (ids.has(rel.match(/\sId="([^"]+)"/)?.[1]) ? "" : rel));
+    if (kept !== relsXml) zip.file(relsPath, kept, { date: rels.date, createFolders: false });
+  }
+
+  const workbook = zip.file("xl/workbook.xml");
+  if (workbook) {
+    const xml = await workbook.async("string");
+    const elements = xml.match(ABSOLUTE_PATH_PATTERN);
+    if (elements) {
+      zip.file("xl/workbook.xml", xml.replace(ABSOLUTE_PATH_PATTERN, ""), { date: workbook.date, createFolders: false });
+      removed += elements.length;
+    }
+  }
+  return removed;
+}
+
+/**
+ * A workbook's bytes without the absolute paths removeAbsolutePaths removes;
+ * the same bytes back when it carries none.
+ *
+ * @param {Uint8Array|Buffer} bytes - an xlsx
+ * @returns {Promise<Uint8Array|Buffer>}
+ */
+export async function withoutAbsolutePaths(bytes) {
+  const zip = await JSZip.loadAsync(bytes);
+  if ((await removeAbsolutePaths(zip)) === 0) return bytes;
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
+}

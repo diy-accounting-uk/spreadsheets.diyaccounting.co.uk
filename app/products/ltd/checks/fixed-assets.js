@@ -5,7 +5,7 @@ import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.j
 import { SCHEDULE_ASSET_CLASSES, SCHEDULE_EXISTING_WRITING_DOWN_PERCENT } from "../layout.js";
 
 export function checkFixedAssets(ctx) {
-  const { check, checkText, num, results, taxData } = ctx;
+  const { check, checkText, expected, num, results, taxData } = ctx;
 
   // ── Fixed assets: the published note against the asset schedule ──────────
   //
@@ -64,7 +64,7 @@ export function checkFixedAssets(ctx) {
       check(`Fixed asset note (${className}): disposals at cost = Schedule`, noteRow(10), both("W"));
       check(`Fixed asset note (${className}): cost carried forward`, noteRow(11), noteRow(8) + noteRow(9) - noteRow(10));
       check(`Fixed asset note (${className}): depreciation brought forward = Schedule`, noteRow(14), num(schedule[`F${existing}`]));
-      check(`Fixed asset note (${className}): charge for the year = Schedule`, noteRow(15), both("I"));
+      check(`Fixed asset note (${className}): charge for the year = Schedule`, noteRow(15), both("I") + num(schedule[`AB${existing}`]));
       check(`Fixed asset note (${className}): depreciation on disposals = Schedule`, noteRow(16), both("X"));
       check(`Fixed asset note (${className}): depreciation carried forward`, noteRow(17), noteRow(14) + noteRow(15) - noteRow(16));
       check(`Fixed asset note (${className}): net book value = cost less depreciation`, noteRow(20), noteRow(11) - noteRow(17));
@@ -72,7 +72,11 @@ export function checkFixedAssets(ctx) {
 
     check("Fixed asset note: total cost brought forward = Schedule existing assets", num(notes.G8), num(schedule.E57));
     check("Fixed asset note: total additions = Schedule new assets", num(notes.G9), num(schedule.E110));
-    check("Fixed asset note: total charge for the year = Schedule", num(notes.G15), num(schedule.I1));
+    const impairment = Object.values(SCHEDULE_ASSET_CLASSES).reduce(
+      (total, layout) => total + num(schedule[`AB${layout.existingTotalRow}`]),
+      0,
+    );
+    check("Fixed asset note: total charge for the year = Schedule", num(notes.G15), num(schedule.I1) + impairment);
     check("Fixed asset note: total disposals at cost = Schedule", num(notes.G10), num(schedule.W1));
     check("Fixed asset note: total depreciation on disposals = Schedule", num(notes.G16), num(schedule.X1));
     check(
@@ -105,6 +109,36 @@ export function checkFixedAssets(ctx) {
   const pubBalSht = results.PubBalSht;
   if (pubBalSht && notes) {
     check("Published balance sheet: fixed assets = fixed asset note net book value", num(pubBalSht.F6), num(notes.G20));
+  }
+
+  // A leased asset whose lessee claims no allowances (a finance lease that is
+  // not a long funding lease, SP3/91) is marked on the Schedule in column AF:
+  // AF1 totals its depreciation and AG1 its net book value. The computation
+  // adds back only the rest of the depreciation, and the deferred tax timing
+  // difference leaves the asset out (the add-back is checked with the other
+  // add-backs). AF1 is anchored in the book's leases:
+  // with no such asset it must be nil.
+  const corporationTax = results.CorporationTax;
+  if (schedule && expected) {
+    const leases = expected.leases || [];
+    const leaseOf = (id) => leases.find((lease) => lease.id === id);
+    const noAllowanceAsset =
+      leases.some((lease) => lease.on_balance_sheet && lease.commences_in_year && !lease.long_funding) ||
+      (expected.opening_fixed_assets || []).some((asset) => asset.lease_id !== undefined && !leaseOf(asset.lease_id)?.long_funding);
+    if (!noAllowanceAsset) {
+      check(
+        "Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil",
+        num(schedule.AF1) + num(schedule.AG1),
+        0,
+      );
+    }
+  }
+  if (schedule && corporationTax) {
+    check(
+      "CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool",
+      num(corporationTax.K41),
+      num(schedule.K1) - num(schedule.AG1) - num(schedule.S1),
+    );
   }
 
   // The share register carries no opening/closing split of its own -- it is

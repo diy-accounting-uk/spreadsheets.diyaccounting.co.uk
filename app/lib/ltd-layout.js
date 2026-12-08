@@ -195,4 +195,43 @@ const OPENING_FIXED_ASSET_COLUMNS = {
   motor_vehicles: { cost: "K", depreciation: "Q" },
 };
 
+// The previous year's profit and loss account on OpenAccounts, column E, one
+// entry per labelled row of the block at rows 41 to 85, keyed as the book's
+// diya-gl:priorYear.profitAndLoss names them. PubP&L columns A and B read
+// these cells. The block's closing stock (E48) is a formula: it takes this
+// year's opening stock (E15) once any cell of the block holds a figure.
+export const PRIOR_YEAR_PROFIT_AND_LOSS_ROWS = {
+  salesTurnover: 43,
+  investmentGrants: 44,
+  openingStock: 46,
+  purchases: 47,
+  subcontractors: 49,
+  wagesAndSalaries: 54,
+  directorsWages: 55,
+  nationalInsurance: 56,
+  premisesRentRates: 57,
+  premisesLightHeating: 58,
+  distributionTransportCosts: 59,
+  equipmentToolsPlantHire: 60,
+  repairsMaintenance: 61,
+  consumableMaterials: 62,
+  advertisingPromotion: 63,
+  telephonePostageStationery: 64,
+  travelHotelExpenses: 65,
+  motorVehicleExpenses: 66,
+  insuranceCosts: 67,
+  leasingCharges: 68,
+  legalProfessionalFees: 69,
+  badDebtsWrittenOff: 70,
+  bankInterestPaid: 71,
+  bankCharges: 72,
+  charitableDonations: 73,
+  goodwillWrittenOff: 74,
+  lossOnDisposalOfAssets: 75,
+  depreciation: 76,
+  otherIncome: 80,
+  corporationTax: 82,
+  dividends: 84,
+};
+
 export { BANK_ACCOUNT_FILES, BANK_LAYOUTS, BANK_TRANSFER_CODES, BANK_TRANSFER_COLUMN_ORDER, bankLayout, OPENING_FIXED_ASSET_COLUMNS };

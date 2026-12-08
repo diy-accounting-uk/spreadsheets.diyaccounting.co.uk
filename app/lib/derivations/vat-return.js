@@ -17,6 +17,7 @@ import { isStraddlingLine, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, signedAmou
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
+import { isLoanFeeLine } from "../loans.js";
 
 const INTERFACE_SHEET = "Vatreturns.xlsx!Vatinterface";
 const MONTHS_IN_QUARTER = 3;
@@ -110,6 +111,7 @@ function lineContribution(line, contributes) {
 }
 
 function taxCodeOf(line) {
+  if (isLoanFeeLine(line)) return "E";
   return line.taxCode ?? "S";
 }
 
@@ -245,8 +247,15 @@ function linesForQuarter(lines, quarterRows) {
   return { sales, purchases };
 }
 
+// What the workbook's Purchases and Sales sheets take from each line: VAT at
+// the standard rate out of every line, except an exempt loan fee, whose VAT
+// cell the writer sets to nil.
 function sumContributions(lines, part) {
-  return lines.reduce((total, line) => total + splitGross(signedAmount(line))[part], 0);
+  return lines.reduce((total, line) => {
+    const gross = signedAmount(line);
+    const split = isLoanFeeLine(line) ? { vat: 0, net: gross } : splitGross(gross);
+    return total + split[part];
+  }, 0);
 }
 
 function sumBox(treated, box) {

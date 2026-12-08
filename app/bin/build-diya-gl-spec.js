@@ -273,6 +273,7 @@ const CHECK_DESCRIPTIONS = {
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",
   "book-exchange-rate-has-source": "Every exchange rate names the source it was taken from.",
+  "book-stock-selling-price-without-count": "A closing stock selling price comes with the closing count or value it tests.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
@@ -290,6 +291,24 @@ const CHECK_DESCRIPTIONS = {
   "book-payroll-eps-matches":
     "Every Employer Payment Summary reclaims 92% of the statutory pay paid (100% and 9% under Small Employers' Relief), uses no more Employment Allowance than the allowance or the year's employer NI, and claims no more CIS suffered than the sales withheld.",
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
+  "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
+  "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
+  "book-ltd-goodwill-expensed":
+    "Every purchase on goodwill written off (5802) names an intangible asset on the register, so its cost is capitalised and amortised.",
+  "book-ltd-intangible-register-matches":
+    "Each intangible asset the register acquires in the year is paid for by 5802 purchases naming it, to the penny, and no purchase names an asset the register lacks.",
+  "book-ltd-goodwill-relief-may-apply":
+    "No goodwill on the intangible asset register was acquired on or after 1 April 2019, when the 6.5% relief for goodwill bought with qualifying intellectual property may apply.",
+  "book-ltd-lease-terms": "Every lease states a term and a payment, and every lease on the balance sheet a discount rate.",
+  "book-ltd-lease-payments-named":
+    "Every lease on the balance sheet that runs in the year is paid by purchase lines naming it with diya-gl:leaseID.",
+  "book-ltd-lease-long-funding":
+    "Every lease on the balance sheet that runs over seven years is marked longFunding; an unmarked one claims no capital allowances.",
+  "book-ltd-loan-movements-named":
+    "Every loan's bank lines naming it with diya-gl:loanID draw its principal and pay what its terms ask in the year.",
+  "book-ltd-loan-fee-vat":
+    "Every purchase line naming a loan with diya-gl:loanID is coded exempt (E): a loan arrangement fee carries no VAT.",
+  "book-ltd-prior-year-period": "The previous year the book states (diya-gl:priorYear) ends the day before the book's period starts.",
   "book-ltd-deferred-tax-frs105": "An FRS 105 book carries no deferred tax balance (FRS 105 24.7).",
   "book-ltd-deferred-tax-asset-unrecognised":
     "No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.",

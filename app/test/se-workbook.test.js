@@ -22,7 +22,8 @@ import JSZip from "jszip";
 import { saveWorkbookFiles, savePackageZip, taxYearFileName } from "../lib/product-workbook.js";
 import { generateSpreadsheet, applyYearEndSequence, setFullCalcOnLoad, applyCoreProperties } from "../lib/generator.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
-import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader } from "../lib/link-caches.js";
+import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
+import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePaths } from "../lib/link-caches.js";
 import { calculateLinkCells } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { extractBookFromFile } from "../bin/export.js";
@@ -108,7 +109,8 @@ function targetStartYearOf(book) {
 
 // The steps the CLI runs over one generated package (app/bin/generate.js):
 // the year's rates into the sheets that carry them, the year-end sequence,
-// the scenario's cells, and the recalculate-on-open flag every workbook gets.
+// the scenario's cells (dropping the calc chain entries of the cells they
+// turned into values), and the recalculate-on-open flag every workbook gets.
 // A difference here means the writer and the CLI have drifted apart.
 //
 // The writer (product-workbook.js's composeFiles) also refreshes every
@@ -134,8 +136,8 @@ async function packageTheGeneratePathComposes(book, lines, targetStartYear) {
     if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig);
     else buffer = await applyCoreProperties(buffer);
     buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, 0, endDate, taxData.tax_year);
-    if (writes[templateFile]) buffer = await applyCellWrites(buffer, writes[templateFile]);
-    files.push({ name: templateFile, bytes: await setFullCalcOnLoad(buffer) });
+    if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
+    files.push({ name: templateFile, bytes: await withoutAbsolutePaths(await setFullCalcOnLoad(buffer)) });
   }
 
   const reader = resultsReader(calculateLinkCells(book, lines, "se", taxData, scenario));
@@ -299,17 +301,36 @@ describe("an entry none of the nine workbooks has a cell for", () => {
     expect(Buffer.compare(workbookNamed(withThree.files, "Sales.xlsx"), workbookNamed(withFour.files, "Sales.xlsx"))).not.toBe(0);
   }, 600000);
 
-  it("leaves out an asset brought forward whose class has no block on the Schedule", async () => {
-    const asset = { assetID: "SE-FA-9", class: "plantMachinery", description: "Lathe", cost: 5000, accumulatedDepreciation: 400 };
-    const { skips, unmoved } = await savedWith(ADVANCED, ({ book, lines }) => ({
-      book: { ...book, fixedAssets: [...book.fixedAssets, asset] },
-      lines,
-    }));
+  it("seats an asset brought forward of every class on that class's own block of the Schedule", () => {
+    const { book, lines } = bookAt(ADVANCED);
+    const added = [
+      { assetID: "SE-FA-L", class: "landBuildings", description: "Yard", cost: 40000, accumulatedDepreciation: 0 },
+      {
+        assetID: "SE-FA-P",
+        class: "plantMachinery",
+        description: "Lathe",
+        cost: 5000,
+        accumulatedDepreciation: 400,
+        taxWrittenDownValue: 3000,
+      },
+      { assetID: "SE-FA-F", class: "fixturesFittings", description: "Shelving", cost: 1200, accumulatedDepreciation: 240 },
+    ];
+    const scenario = diyaGlToScenario({ ...book, fixedAssets: [...book.fixedAssets, ...added] }, lines, "se");
 
-    expect(skips).toHaveLength(1);
-    expect(skips[0]).toMatchObject({ kind: "openingFixedAsset", code: "plant", amount: 5000 });
-    expect(unmoved).toHaveLength(9);
-  }, 600000);
+    expect(writerSkips(scenario)).toEqual([]);
+    const schedule = cellWrites(scenario)["Fixedassets.xlsx"].Schedule;
+    expect([schedule.C8, schedule.E8, schedule.F8, schedule.O8]).toEqual(["Yard", 40000, undefined, undefined]);
+    expect([schedule.C14, schedule.E14, schedule.F14, schedule.O14]).toEqual(["Lathe", 5000, 400, 3000]);
+    expect([schedule.C22, schedule.E22, schedule.F22]).toEqual(["Shelving", 1200, 240]);
+  });
+
+  it("refuses a tax written-down value on land, which claims no capital allowance", () => {
+    const { book, lines } = bookAt(ADVANCED);
+    const land = { assetID: "SE-FA-L", class: "landBuildings", description: "Yard", cost: 40000, taxWrittenDownValue: 40000 };
+    expect(() => diyaGlToScenario({ ...book, fixedAssets: [...book.fixedAssets, land] }, lines, "se")).toThrow(
+      /claims no capital allowance/,
+    );
+  });
 
   it("leaves out an asset brought forward past its own block", async () => {
     const spare = (index) => ({

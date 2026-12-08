@@ -286,7 +286,8 @@ version of this package refuses a book saved as v4.
 ### `addJournalEntry(book, lines, { lines, documentReference, reason, entryType, reverseOn? })`
 
 Adds one journal entry: two or more journal lines under one document reference whose debits equal
-their credits to the penny. The reason is required and is written to each line's `detailComment`.
+their credits to the penny. The journal lines sharing a reference are one entry, so it refuses a
+reference a journal line of the book already carries. The reason is required and is written to each line's `detailComment`.
 `entryType` is one of `standard`, `adjusting`, `recurring`, `reclassifying` or `other`. An accrual
 or prepayment that is to reverse names the day in `reverseOn`, after the entry's date, and every
 line carries it as `diya-gl:reverseOn`.

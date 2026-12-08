@@ -244,6 +244,8 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset schedule (computer): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Computers |  | PASS |
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 10800 | 10800 | 0 | PASS |
+| Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool | 10800 | 10800 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 75000 | 75000 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -290,7 +292,7 @@ Trade: Bricklaying, plastering and general building
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 0 | 0 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 0 | 0 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 15000 | 15000 | 0 | PASS |
-| Published balance sheet: bank overdraft = overdrawn Trial Balance statement accounts | 3819.3 | 3819.3 | 0 | PASS |
+| Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year | 3819.3 | 3819.3 | 0 | PASS |
 | P&L Feb C4 = Sales.xlsx "a" net | 6500 | 6500 | 0 | PASS |
 | P&L Feb C5 = Sales.xlsx "b" net | 0 | 0 | 0 | PASS |
 | P&L Feb C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -930,8 +932,8 @@ Trade: Bricklaying, plastering and general building
 | Admin O16: mileage higher rate pence | 0.55 | 0.55 | 0 | PASS |
 | Admin N17: mileage lower rate start | 10001 | 10001 | 0 | PASS |
 | Admin O17: mileage lower rate pence | 0.25 | 0.25 | 0 | PASS |
-| Admin M19: standard VAT rate | 20 | 20 | 0 | PASS |
-| Admin M21: standard VAT rate (second period) | 20 | 20 | 0 | PASS |
+| Admin M19: standard VAT rate | 0 | 0 | 0 | PASS |
+| Admin M21: standard VAT rate (second period) | 0 | 0 | 0 | PASS |
 | Admin P14: number of associated companies | 0 | 0 | 0 | PASS |
 | Opening accounts: franked investment income = the distributions the scenario received | 0 | 0 | 0 | PASS |
 | Admin: year-end seed = the package's own year end | 46783 | 46783 | 0 | PASS |
@@ -967,8 +969,8 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset note: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
 | Published P&L: operating profit = management P&L operating profit | 1754 | 1754 | 0 | PASS |
 | CT: operating profit = published P&L operating profit | 1754 | 1754 | 0 | PASS |
-| CT: depreciation add-back = P&L depreciation | 1200 | 1200 | 0 | PASS |
-| CT: goodwill add-back = P&L goodwill written off | 0 | 0 | 0 | PASS |
+| CT: depreciation add-back = P&L depreciation less that of leased assets without allowances | 1200 | 1200 | 0 | PASS |
+| CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles | 0 | 0 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | CT: add-backs = depreciation + goodwill + entertainment | 1200 | 1200 | 0 | PASS |
@@ -1177,7 +1179,8 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | | Amount |
 |---|------:|
 | Fixed Assets (NBV) | 10,800 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Stock at cost | 2,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Intangible assets (NBV) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Stock | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 6,700 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 15,000 |
 | Current Assets | 24,200 |
@@ -1224,6 +1227,20 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax | 0 |
 | **Provisions for liabilities** | 0 |
 
+## Intangible Assets Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Additions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at end of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Charge for the year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;On disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at end of year | 0 |
+| **Net book value** | 0 |
+
 ## Directors' Report
 
 | | Amount |
@@ -1243,11 +1260,14 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | Closing Stock (physical count) | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Closing Stock (calculated) | 3,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock loss adjustment | -500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Write-down to estimated selling price | 0 |
 
 ## Trial Balance
 
 | | Amount |
 |---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Land & Property | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Plant & Machinery | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Fixtures & Fittings | 0 |
@@ -1276,10 +1296,13 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Directors Loan Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -27,090 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
 | **Opening Balances Audit Check** | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 6,700 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Current Account | -3,819.3 |
@@ -1295,6 +1318,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
@@ -1813,7 +1837,14 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | D3 |  | 46783 |  |
 | B9 |  | 0 |  |
 | B14 |  | 0 |  |
+| B16 |  | 0 |  |
 | B18 |  | 0 |  |
+| B44 |  | 0 |  |
+| B46 |  | 0 |  |
+| B49 |  | 0 |  |
+| B50 |  | 0 |  |
+| B51 |  | 0 |  |
+| B52 |  | 0 |  |
 | B54 |  | 0 |  |
 | E5 |  | 46783 |  |
 
@@ -1822,7 +1853,8 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 10800 | gl-cor:amount (pubBS.fixedAssets) |
-| E10 | Stock at cost | 2500 | accounts.assets.1100 (pubBS) |
+| F8 | Intangible assets (NBV) | 0 | accounts.assets.0050 (pubBS) |
+| E10 | Stock | 2500 | accounts.assets.1100 (pubBS) |
 | E11 | Trade Debtors | 6700 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 15000 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 24200 | gl-cor:amount (pubBS.currentAssets) |
@@ -1864,6 +1896,15 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
 | D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
 | D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
+| D44 | Cost at start of year | 0 | accounts.assets.0050 (note5.costAtStart) |
+| D45 | Additions | 0 | accounts.assets.0050 (note5.additions) |
+| D46 | Disposals | 0 | accounts.assets.0050 (note5.disposals) |
+| D47 | Cost at end of year | 0 | accounts.assets.0050 (note5.costAtEnd) |
+| D48 | Amortisation at start of year | 0 | accounts.assets.0050-amortisation (note5.atStart) |
+| D49 | Charge for the year | 0 | accounts.assets.0050-amortisation (note5.charge) |
+| D50 | On disposals | 0 | accounts.assets.0050-amortisation (note5.disposals) |
+| D51 | Amortisation at end of year | 0 | accounts.assets.0050-amortisation (note5.atEnd) |
+| D52 | **Net book value** | 0 | gl-cor:amount (note5.netBookValue) |
 | B8 |  | 0 |  |
 | B9 |  | 0 |  |
 | B10 |  | 0 |  |
@@ -1938,11 +1979,14 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | AB30 | Closing Stock (physical count) | 2500 | accounts.assets.1100 (closing) |
 | D30 | Closing Stock (calculated) | 3000 | accounts.assets.1100 (calculated) |
 | Z30 | Stock loss adjustment | -500 | accounts.assets.1100 (lossAdjustment) |
+| Z32 | Write-down to estimated selling price | 0 | accounts.assets.1100 (writeDown) |
 
 ### TrialBalance
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
+| D4 | Opening: Intangible Assets Cost | 0 | accounts.assets.0050 (opening cost) |
+| D5 | Opening: Intangible Assets Amortisation | 0 | accounts.assets.0050 (opening amortisation) |
 | D6 | Opening: Fixed Asset Land & Property | 0 | accounts.assets (opening cost) |
 | D7 | Opening: Fixed Asset Plant & Machinery | 0 | accounts.assets.0010 (opening cost) |
 | D8 | Opening: Fixed Asset Fixtures & Fittings | 0 | accounts.assets.0020 (opening cost) |
@@ -1971,10 +2015,13 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
 | D39 | Opening: Directors Loan Account | 0 | accounts.liabilities.2500 (opening) |
 | D40 | Opening: Creditor Long Term | 0 | accounts.liabilities.2600 (opening) |
+| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
 | D43 | Opening: Revenue Reserve P&L Account | -27090 | accounts.capital.3100 (opening) |
 | D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
+| EJ4 | Final: Intangible Assets Cost | 0 | accounts.assets.0050 (final) |
+| EJ5 | Final: Intangible Assets Amortisation | 0 | accounts.assets.0050-amortisation (final) |
 | EJ20 | Final: Trade Debtors | 6700 | accounts.assets.1300 (final) |
 | EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
 | EJ22 | Final: Bank Current Account | -3819.3 | accounts.assets.1200 (final) |
@@ -1990,6 +2037,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | 0 | accounts.liabilities.2500 (final) |
 | EJ40 | Final: Creditor Long Term | 0 | accounts.liabilities.2600 (final) |
+| EJ41 | Final: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (final) |
 | EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 0 | gl-cor:amount (dividendsDeclared) |
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
@@ -2021,8 +2069,8 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | O16 |  | 0.55 |  |
 | N17 |  | 10001 |  |
 | O17 |  | 0.25 |  |
-| M19 |  | 20 |  |
-| M21 |  | 20 |  |
+| M19 |  | 0 |  |
+| M21 |  | 0 |  |
 | P6 |  | 19 |  |
 | R6 |  | 25 |  |
 | S6 |  | 0.015 |  |
@@ -2820,6 +2868,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | X1 | Accumulated depreciation on the assets sold in the year | 0 |  |
 | Y1 | Balancing allowance on the disposals | 0 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
+| AB1 |  | 0 |  |
+| AF1 |  | 0 |  |
+| AG1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 0 |  |
 | E110 | Cost of the assets bought during the year | 12000 |  |
 | E11 |  | 0 |  |
@@ -2833,6 +2884,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | W64 |  | 0 |  |
 | X64 |  | 0 |  |
 | B11 |  | Existing Land & Property |  |
+| AB11 |  | 0 |  |
 | H7 |  | 0 |  |
 | E22 |  | 0 |  |
 | F22 |  | 0 |  |
@@ -2845,6 +2897,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | W75 |  | 0 |  |
 | X75 |  | 0 |  |
 | B22 |  | Existing Plant & Machinery |  |
+| AB22 |  | 0 |  |
 | H13 |  | 0.1 |  |
 | E30 |  | 0 |  |
 | F30 |  | 0 |  |
@@ -2857,6 +2910,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | W83 |  | 0 |  |
 | X83 |  | 0 |  |
 | B30 |  | Existing Fixtures & Fittings |  |
+| AB30 |  | 0 |  |
 | H24 |  | 0.2 |  |
 | E41 |  | 0 |  |
 | F41 |  | 0 |  |
@@ -2869,6 +2923,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | W94 |  | 0 |  |
 | X94 |  | 0 |  |
 | B41 |  | Existing Computers |  |
+| AB41 |  | 0 |  |
 | H32 |  | 0.33 |  |
 | E55 |  | 0 |  |
 | F55 |  | 0 |  |
@@ -2881,6 +2936,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | W108 |  | 0 |  |
 | X108 |  | 0 |  |
 | B55 |  | Existing Motor Vehicles |  |
+| AB55 |  | 0 |  |
 | H43 |  | 0.25 |  |
 
 ### Fixedassets.xlsx!FAreconciliation
@@ -2899,6 +2955,63 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | E2 |  | 0 |  |
+| M2 |  | 0 |  |
+| M8 |  | 0 |  |
+| M10 |  | 0 |  |
+| N2 |  | 0 |  |
+| N8 |  | 0 |  |
+| N10 |  | 0 |  |
+
+### Fixedassets.xlsx!Intangibles
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 46419 |  |
+| G1 |  | 46783 |  |
+| G15 |  | 0 |  |
+| H15 |  | 0 |  |
+| J15 |  | 0 |  |
+| K15 |  | 0 |  |
+| L15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
+| R15 |  | 0 |  |
+| S15 |  | 0 |  |
+| T15 |  | 0 |  |
+
+### Fixedassets.xlsx!Leases
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 46419 |  |
+| G1 |  | 46783 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| V15 |  | 0 |  |
+| W15 |  | 0 |  |
+| X15 |  | 0 |  |
+| Y15 |  | 0 |  |
+| Z15 |  | 0 |  |
+| AA15 |  | 0 |  |
+| AB15 |  | 0 |  |
+| AC15 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AE15 |  | 0 |  |
+| AH15 |  | 0 |  |
+| AI15 |  | 0 |  |
+| AJ15 |  | 0 |  |
+| AK15 |  | 0 |  |
+| AL15 |  | 0 |  |
+| AM15 |  | 0 |  |
+| AN15 |  | 0 |  |
+| AO15 |  | 0 |  |
+| AP15 |  | 0 |  |
+| AQ15 |  | 0 |  |
+| AR15 |  | 0 |  |
+| AS15 |  | 0 |  |
+| AT15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 

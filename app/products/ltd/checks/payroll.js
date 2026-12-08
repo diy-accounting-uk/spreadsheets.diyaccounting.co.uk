@@ -18,7 +18,7 @@ import {
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { PAYSLIPS_WEEKLY_ROWS, checkPayeSchedule, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { excelSerialToUtcDate, formatSerialDate } from "../../../lib/product-sheets/serial-dates.js";
-import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
 import { PAYSLIPS_CALENDAR_ANCHOR_CELL, SHORT_MONTHS } from "../layout.js";
@@ -454,7 +454,7 @@ export function checkPayroll(ctx) {
     const purchasesNetForCode = (code) => {
       let total = 0;
       for (const transactions of Object.values(expected.purchases || {})) {
-        for (const tx of transactions) if (tx.code === code) total += netOfVat(tx.amount, rate);
+        for (const tx of transactions) if (tx.code === code) total += netOfVat(tx.amount, transactionVatRate(tx, rate));
       }
       for (const entry of journalAnalysisAmounts(expected.journals)) {
         if (entry.ledger === "purchases" && entry.code === code) total += entry.amount;

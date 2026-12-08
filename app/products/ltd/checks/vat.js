@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { checkVatChain } from "../../../lib/product-sheets/vat-chain.js";
-import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { VAT_RATE_CELL } from "../layout.js";
 import { LTD_VAT_LAYOUT, fiscalMonthTabs } from "../reads.js";
 
@@ -37,7 +37,7 @@ export function checkVat(ctx) {
     const journalVat = (journal) => {
       let total = 0;
       for (const transactions of Object.values(journal || {})) {
-        for (const tx of transactions) total += tx.amount - netOfVat(tx.amount, rate);
+        for (const tx of transactions) total += tx.amount - netOfVat(tx.amount, transactionVatRate(tx, rate));
       }
       return total;
     };

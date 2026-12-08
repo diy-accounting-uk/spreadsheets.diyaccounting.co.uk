@@ -553,6 +553,43 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
     ]);
   });
 
+  it("comes back under JNL-001 in any year end, the next free suffix when a Journals sheet row carries it", async () => {
+    const dir = await writePackage({
+      "Financialaccounts.xlsx": {
+        OpenAccounts: openAccounts,
+        Stock: { AB30: 6000 },
+        Journals: {
+          A5: 46112,
+          B5: "JNL-001",
+          C5: "5800",
+          D5: 1500,
+          A6: 46112,
+          B6: "JNL-001",
+          C6: "2350",
+          E6: 1500,
+        },
+      },
+    });
+    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
+    const byReference = (reference) => lines.filter((line) => line.documentReference === reference).map((line) => line.accountMainID);
+
+    expect(byReference("JNL-001")).toEqual(["5800", "2350"]);
+    expect(byReference("JNL-001-2")).toEqual(["1100", "5000"]);
+  });
+
+  it("keeps the same reference in a package whose year ends in May", async () => {
+    const dir = await writePackage({
+      "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 6000 } },
+    });
+    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", { start: "2024-06-01", end: "2025-05-31" });
+    const movement = lines.filter((line) => line.postingDate === "2025-05-31");
+
+    expect(movement.map((line) => [line.accountMainID, line.documentReference, line.postingDate])).toEqual([
+      ["1100", "JNL-001", "2025-05-31"],
+      ["5000", "JNL-001", "2025-05-31"],
+    ]);
+  });
+
   it("posts nothing where the count matches the opening figure", async () => {
     const dir = await writePackage({
       "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 10000 } },
@@ -1648,7 +1685,7 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
     };
   }
 
-  it("reads an asset's purchase date, depreciation rate and disposal back off its own row", async () => {
+  it("reads an asset's purchase date and disposal back off its own row, and no rate of its own where H reads the class rate", async () => {
     const dir = await ltdPackageWithFixedAssets({ Schedule: scheduleWithVan() });
     const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
     expect(book.fixedAssets).toEqual([
@@ -1660,11 +1697,26 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
         accumulatedDepreciation: 9828,
         taxWrittenDownValue: 24000,
         acquiredDate: "2022-01-01",
-        depreciationRate: 0.25,
         disposedDate: "2025-04-30",
         disposalProceeds: 12500,
       },
     ]);
+  });
+
+  it("reads the rate an asset states in column AH as its own depreciation rate", async () => {
+    const dir = await ltdPackageWithFixedAssets({
+      Schedule: scheduleWithVan({ AH50: 0.4, H50: { formula: "IF(ISNUMBER(AH50),AH50,H$43)", value: 0.4 } }),
+    });
+    const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
+    expect(book.fixedAssets[0].depreciationRate).toBe(0.4);
+  });
+
+  it("leaves the rate off a leased asset whose H takes the lease term's rate", async () => {
+    const dir = await ltdPackageWithFixedAssets({
+      Schedule: scheduleWithVan({ AG50: 24, H50: { formula: "IF(N(AG50)>0,MAX(H$43,12/AG50),H$43)", value: 0.5 } }),
+    });
+    const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
+    expect("depreciationRate" in book.fixedAssets[0]).toBe(false);
   });
 
   it("breaks only the disposal proceeds a corrupted cell carries", async () => {
@@ -1688,7 +1740,6 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
     const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
     expect("disposedDate" in book.fixedAssets[0]).toBe(false);
     expect("disposalProceeds" in book.fixedAssets[0]).toBe(false);
-    expect(book.fixedAssets[0].depreciationRate).toBe(0.25);
   });
 });
 

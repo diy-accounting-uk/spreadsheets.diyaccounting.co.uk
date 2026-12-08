@@ -40,6 +40,7 @@ const SHARED_IDS = [
   "book-payroll-year-to-date-agrees",
   "book-payroll-register-complete",
   "book-payroll-eps-matches",
+  "book-stock-selling-price-without-count",
 ];
 const LTD_IDS = [
   "book-ltd-bank-line-has-side",
@@ -64,6 +65,17 @@ const COMPANY_WARNING_IDS = [
   "book-ltd-holiday-accrual-reverses",
   "book-ltd-deferred-tax-frs105",
   "book-ltd-deferred-tax-asset-unrecognised",
+  "book-ltd-impairment-within-carrying-amount",
+  "book-ltd-goodwill-expensed",
+  "book-ltd-intangible-register-matches",
+  "book-ltd-goodwill-relief-may-apply",
+  "book-ltd-lease-terms",
+  "book-ltd-lease-payments-named",
+  "book-ltd-lease-long-funding",
+  "book-ltd-loan-movements-named",
+  "book-ltd-loan-fee-vat",
+  "book-ltd-prior-year-period",
+  "book-ltd-doubtful-debts-within-debtors",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-vat-filed-return-changed",
@@ -94,7 +106,7 @@ const FULL = loadLtd("examples/precision-code-ltd/full");
 // Read as they stand, not as they are hoped to be.
 
 describe("the Ltd example books", () => {
-  it("Precision Code Ltd runs forty-seven rules: every check passes", () => {
+  it("Precision Code Ltd runs fifty-nine rules: every check passes", () => {
     const { results, summary } = runBookChecks(clone(FULL));
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
@@ -119,28 +131,30 @@ describe("the Ltd example books", () => {
     expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
     expect(resultFor(results, "book-duplicate-entries").actual).toBe(0);
 
-    // Precision Code Ltd's own books also trip four of the report-only
+    // Precision Code Ltd's own books also trip five of the report-only
     // Company warnings: its stock journal, its VAT-exempt and outside-scope
-    // purchases, its directors' loan and its loan interest.
+    // purchases, its directors' loan, its loan interest and its goodwill
+    // purchase written off with no register entry.
     for (const id of [
       "book-journal-account-takes-journals",
       "book-ltd-vat-code-not-applied",
       "book-ltd-directors-loan-always-long-term",
       "book-ltd-loan-interest-in-administrative-expenses",
+      "book-ltd-goodwill-expensed",
     ]) {
       expect(resultFor(results, id).result, id).toBe("warn");
     }
-    expect(summary).toEqual({ pass: 42, warn: 5, fail: 0 });
+    expect(summary).toEqual({ pass: 53, warn: 6, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other forty-six rules pass", () => {
+  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other fifty-eight rules pass", () => {
     const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-nonvat"));
     const transfers = resultFor(results, "book-ltd-transfer-has-counter-leg");
     expect(transfers.result).toBe("warn");
     expect(transfers.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0167"]);
     for (const id of ALL_IDS.filter((id) => id !== "book-ltd-transfer-has-counter-leg"))
       expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 46, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 58, warn: 1, fail: 0 });
   });
 
   it("BrickWork Pro (Company, VAT): every rule but the shared VAT threshold passes", () => {
@@ -384,6 +398,63 @@ describe("the bank code rule and the writer agree", () => {
   });
 });
 
+// ============================== the writer behind the Schedule rows rule ==============================
+
+describe("the Schedule rows rule and the writer agree", () => {
+  const RULE = "book-ltd-fixed-asset-rows-fit-schedule";
+
+  // Asset purchases, each linked to its own fixed asset of the class given,
+  // at a rate of its own where one is given.
+  function withAssetPurchases(fixture, assetClass, count, depreciationRate) {
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+      const assetID = `ROWS-${assetClass}-${i}`;
+      const entryNumber = `ROWS-FA-${assetClass}-${i}`;
+      fixture.book.fixedAssets.push({
+        assetID,
+        class: assetClass,
+        description: `${assetClass} ${i}`,
+        cost: 1000.0 + i,
+        ...(depreciationRate === undefined ? {} : { depreciationRate }),
+      });
+      fixture.lines.push({
+        entryNumber,
+        "sourceJournalID": "purchases",
+        "postingDate": "2025-10-1" + i,
+        "accountMainID": "5900",
+        "amount": 1200.0 + i,
+        "detailComment": "Toolshed Ltd",
+        "taxCode": "S",
+        "taxRate": 0.2,
+        "diya-gl:assetID": assetID,
+      });
+      entries.push(entryNumber);
+    }
+    return entries;
+  }
+
+  it("names the rated purchase past its class's new-asset rows, where the writer throws", () => {
+    const fixture = baseline();
+    const entries = withAssetPurchases(fixture, "fixturesFittings", 6, 0.2);
+    const result = resultFor(runBookChecks(fixture).results, RULE);
+    expect(result.result).toBe("fail");
+    expect(result.offenders.map((offender) => offender.entryNumber)).toEqual([entries[5]]);
+
+    const scenario = diyaGlToScenario(fixture.book, fixture.lines, "ltd");
+    expect(() => ltdProduct.cellWrites(scenario, 2025, 3)).toThrow("new-asset rows for that class");
+  });
+
+  it("passes rated purchases spread over two classes that fit, which the writer writes", () => {
+    const fixture = baseline();
+    withAssetPurchases(fixture, "computerTechnology", 3, 0.5);
+    withAssetPurchases(fixture, "plantMachinery", 3);
+    expect(resultFor(runBookChecks(fixture).results, RULE).result).toBe("pass");
+
+    const scenario = diyaGlToScenario(fixture.book, fixture.lines, "ltd");
+    expect(() => ltdProduct.cellWrites(scenario, 2025, 3)).not.toThrow();
+  });
+});
+
 // ============================== bookchecks.json ==============================
 
 describe("bookChecksJson over a Company book", () => {
@@ -393,7 +464,7 @@ describe("bookChecksJson over a Company book", () => {
     expect(bookChecksJson(runBookChecks(reversed).results)).toBe(bookChecksJson(runBookChecks(fixture).results));
   });
 
-  it("lists the forty ids in id order", () => {
+  it("lists the fifty-nine ids in id order", () => {
     const parsed = JSON.parse(bookChecksJson(runBookChecks(baseline()).results));
     expect(parsed.map((r) => r.id)).toEqual(ALL_IDS.slice().sort());
   });

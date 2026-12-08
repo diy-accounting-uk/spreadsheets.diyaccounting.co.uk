@@ -359,8 +359,9 @@ describe("setCharges", () => {
     boardMeetingDate: "2023-08-25",
   };
   // The register values the van at 30,000, and the balance sheet's creditor
-  // falling due after more than one year is 45,000 -- the charge plus the
-  // 20,000 the two hire purchase agreements finance.
+  // falling due after more than one year is 33,650 -- the 25,000 charge plus
+  // the 20,000 the two hire purchase agreements finance, less the 11,350 of
+  // them due within one year.
   const revalued = setCharges(book, lines, { charges: [{ ...CHARGE, valuation: 42000 }] });
   const after = runReport(revalued, lines);
   const moved = movedFigures(base.document, after.document);
@@ -374,7 +375,7 @@ describe("setCharges", () => {
   });
 
   it("fails the charges register check once the valuation falls short of the secured creditor", () => {
-    const undervalued = setCharges(book, lines, { charges: [{ ...CHARGE, valuation: 20000 }] });
+    const undervalued = setCharges(book, lines, { charges: [{ ...CHARGE, valuation: 10000 }] });
     const undervaluedReport = runReport(undervalued, lines);
     expect(failingCheckNames(undervaluedReport.checks)).toEqual([
       "Charges register: the balance sheet carries a creditor falling due after more than one year",

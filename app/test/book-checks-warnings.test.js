@@ -37,6 +37,7 @@ const WARNING_IDS = [
   "book-payroll-year-to-date-agrees",
   "book-payroll-register-complete",
   "book-payroll-eps-matches",
+  "book-stock-selling-price-without-count",
   "book-ltd-vat-code-not-applied",
   "book-ltd-long-term-debtor-credit",
   "book-ltd-provision-debit-balance",
@@ -44,6 +45,17 @@ const WARNING_IDS = [
   "book-ltd-holiday-accrual-reverses",
   "book-ltd-deferred-tax-frs105",
   "book-ltd-deferred-tax-asset-unrecognised",
+  "book-ltd-impairment-within-carrying-amount",
+  "book-ltd-goodwill-expensed",
+  "book-ltd-intangible-register-matches",
+  "book-ltd-goodwill-relief-may-apply",
+  "book-ltd-lease-terms",
+  "book-ltd-lease-payments-named",
+  "book-ltd-lease-long-funding",
+  "book-ltd-loan-movements-named",
+  "book-ltd-loan-fee-vat",
+  "book-ltd-prior-year-period",
+  "book-ltd-doubtful-debts-within-debtors",
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
@@ -195,8 +207,10 @@ describe("book-journal-account-takes-journals", () => {
       ]),
     );
     const after = assertOnlyThisWarningMoves(base, corrupted, "book-journal-account-takes-journals");
-    expect(offendersOf(after, "book-journal-account-takes-journals")).toEqual(["TXN-9004"]);
-    expect(resultFor(after.results, "book-journal-account-takes-journals").consequence).toContain("account 1100 (the stock count)");
+    expect(offendersOf(after, "book-journal-account-takes-journals")).toEqual(["TXN-9003", "TXN-9004"]);
+    const consequence = resultFor(after.results, "book-journal-account-takes-journals").consequence;
+    expect(consequence).toContain("account 1100 (the stock count)");
+    expect(consequence).toContain("Under JNL-901 (TXN-9004 on account 1100), the line TXN-9003 is left out with it.");
     expect(after.figures).toEqual(run(fresh()).figures);
     expect(run(base).figures.TrialBalance.EJ28).toBeCloseTo(run(fresh()).figures.TrialBalance.EJ28 - 120, 6);
   });

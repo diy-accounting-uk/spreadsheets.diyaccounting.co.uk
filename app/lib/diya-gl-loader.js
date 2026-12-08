@@ -44,6 +44,8 @@ import { migrateToV4 } from "./diya-gl-v4.js";
 import { postedLines } from "./posting-status.js";
 import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js";
 import { payrollSetOffsByMonth } from "./posting-rules.js";
+import { leaseOnBalanceSheet } from "./leases.js";
+import { withLoanYearEndLines } from "./loans.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -154,6 +156,20 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
   }
 }
 
+// A Company sale on 4006 naming an intangible register asset with
+// diya-gl:assetID is that asset's disposal proceeds. The Intangibles sheet
+// takes the disposal, so the Schedule pairs the sale with no tangible asset.
+function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
+  const intangible = new Set((intangibleAssets || []).map((asset) => asset.assetID));
+  if (intangible.size === 0) return;
+  const naming = new Set(lines.filter((line) => intangible.has(line["diya-gl:assetID"])).map((line) => line.entryNumber));
+  for (const transactions of Object.values(salesByMonth || {})) {
+    for (const transaction of transactions) {
+      if (transaction.code === "fs" && naming.has(entryOf(transaction))) transaction.intangible_disposal = true;
+    }
+  }
+}
+
 // A Company purchase line whose fixedAssets entry states its own depreciation
 // rate depreciates at that rate, on its entry's class block of the Schedule,
 // as an asset brought forward with a rate of its own does. A purchase whose
@@ -176,6 +192,17 @@ function markRatedPurchases(purchasesByMonth, lines, fixedAssets) {
       transaction.asset_category = category;
       transaction.depreciation_rate = asset.depreciationRate;
     }
+  }
+}
+
+// A loan's arrangement fee is exempt from VAT (VATA 1994 Sch 9 Group 5,
+// VATFIN3000), whatever tax code its purchase line carries: the Purchases
+// sheet takes it gross with no input VAT.
+function markExemptLoanFees(purchasesByMonth, lines) {
+  const fees = new Set(lines.filter((line) => line["diya-gl:loanID"] !== undefined).map((line) => line.entryNumber));
+  if (fees.size === 0) return;
+  for (const transactions of Object.values(purchasesByMonth)) {
+    for (const transaction of transactions) if (fees.has(entryOf(transaction))) transaction.vat_exempt = true;
   }
 }
 
@@ -298,6 +325,13 @@ export function readDiyaGlFiles(bookToml, linesRaw, offset) {
     for (const key of ["periodCoveredStart", "periodCoveredEnd"]) {
       if (info[key]) info[key] = new Date(shiftDate(new Date(info[key]).toISOString().slice(0, 10), parsed));
     }
+    // So do the dates the registers count months from.
+    const registerDates = { hpAgreements: "startDate", leases: "commencementDate", loans: "startDate" };
+    for (const [register, key] of Object.entries(registerDates)) {
+      for (const entry of book[register] || []) {
+        if (entry[key]) entry[key] = shiftDate(new Date(entry[key]).toISOString().slice(0, 10), parsed);
+      }
+    }
   }
 
   return { book, lines };
@@ -324,7 +358,9 @@ export const PURCHASE_CODE_MAPS = {
  * @param {string} product - 'bst' | 'taxi' | 'se' | 'ltd'
  * @returns {Object} scenario object
  */
-export function diyaGlToScenario(book, allLines, product) {
+export function diyaGlToScenario(book, bookLines, product) {
+  // A Company book's loans add the year end's amortised cost journals.
+  const allLines = product === "ltd" ? withLoanYearEndLines(book, bookLines) : bookLines;
   // A proposed or cancelled line stays in the book and reaches no figure.
   const lines = postedLines(allLines);
   const filter = PRODUCT_FILTERS[product];
@@ -384,6 +420,8 @@ export function diyaGlToScenario(book, allLines, product) {
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
+  if (product === "ltd") markExemptLoanFees(grouped.purchases, filteredLines);
+  if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
@@ -578,6 +616,7 @@ export function diyaGlToScenario(book, allLines, product) {
   if (book.stock) {
     scenario.stock = { opening: book.stock.openingValue, closing: book.stock.closingValue };
     if (book.stock.materialsPercent !== undefined) scenario.stock.materials_percent = book.stock.materialsPercent;
+    if (book.stock.closingSellingPrice !== undefined) scenario.stock.closing_selling_price = book.stock.closingSellingPrice;
   }
   // The disallowable proportions the SA103F boxes are computed from. Without
   // them the calculator adds back only the wholly disallowable pair and
@@ -732,8 +771,17 @@ export function diyaGlToScenario(book, allLines, product) {
           throw new Error(`Fixed asset ${asset.assetID} declares class "${asset.class}", which the Schedule has no category for`);
         }
         const opening = { category, description: asset.description, cost: asset.cost, acc_dep: asset.accumulatedDepreciation };
+        // Land claims no capital allowance, and the Self Employed Schedule's
+        // Land & Property rows carry no allowance column to hold one.
+        if (product === "se" && category === "land" && asset.taxWrittenDownValue > 0) {
+          throw new Error(
+            `Fixed asset ${asset.assetID} states a tax written-down value on class "landBuildings", which claims no capital allowance`,
+          );
+        }
         if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
         if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
+        if (asset.impairment !== undefined) opening.impairment = asset.impairment;
+        if (asset.leaseID !== undefined) opening.lease_id = asset.leaseID;
         if (asset.capitalAllowancePool === "special") opening.pool = "special";
         if (asset.car) opening.car = true;
         // A single asset pool is a fact the book states, never one the loader
@@ -766,6 +814,67 @@ export function diyaGlToScenario(book, allLines, product) {
         return opening;
       });
     if (openingFixedAssets.length > 0) scenario.opening_fixed_assets = openingFixedAssets;
+  }
+
+  // The lease register (Fixedassets.xlsx Leases, Ltd only), each lease on the
+  // balance sheet or off it as leaseOnBalanceSheet decides.
+  if (product === "ltd" && book.leases?.length > 0) {
+    const paymentsAYear = { monthly: 12, quarterly: 4, annually: 1 };
+    const { periodCoveredStart, periodCoveredEnd } = book.documentInfo || {};
+    const day = (date) => (date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? "").slice(0, 10));
+    const inYear = (date) => day(date) >= day(periodCoveredStart) && day(date) <= day(periodCoveredEnd);
+    scenario.leases = book.leases.map((lease) => ({
+      id: lease.leaseID,
+      description: lease.description,
+      asset_class: ASSET_CLASS_TO_CATEGORY[lease.assetClass] ?? lease.assetClass,
+      commencement: day(lease.commencementDate),
+      term_months: lease.termMonths,
+      payment: lease.payment,
+      payments_a_year: paymentsAYear[lease.paymentFrequency] ?? 0,
+      advance: lease.paymentTiming === "advance",
+      rate: lease.discountRate ?? 0,
+      initial_direct_costs: lease.initialDirectCosts ?? 0,
+      on_balance_sheet: leaseOnBalanceSheet(book, lease),
+      commences_in_year: inYear(lease.commencementDate),
+      long_funding: lease.longFunding === true,
+      ownership_passes: lease.ownershipPasses === true,
+    }));
+  }
+
+  // The loan register (Fixedassets.xlsx Loans, Ltd only). Its year-end
+  // journals reach the Journals sheet with the book's other journals.
+  if (product === "ltd" && book.loans?.length > 0) {
+    const day = (date) => (date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? "").slice(0, 10));
+    const paymentsAYear = { monthly: 12, quarterly: 4, annually: 1 };
+    scenario.loans = book.loans.map((loan) => ({
+      id: loan.loanID,
+      lender: loan.lender,
+      principal: loan.principal,
+      arrangement_fees: loan.arrangementFees ?? 0,
+      start: day(loan.startDate),
+      term_months: loan.termMonths,
+      annual_rate: loan.annualRate,
+      repayment: loan.repayment,
+      payments_a_year: paymentsAYear[loan.paymentFrequency],
+    }));
+  }
+
+  // The intangible asset register (Fixedassets.xlsx Intangibles, Ltd only).
+  if (product === "ltd" && book.intangibleAssets?.length > 0) {
+    scenario.intangible_assets = book.intangibleAssets.map((asset) => {
+      const entry = { id: asset.assetID, description: asset.description, kind: asset.kind, acquired: asset.acquiredDate, cost: asset.cost };
+      entry.acc_amort = asset.accumulatedAmortisation || 0;
+      if (asset.usefulLifeYears !== undefined) entry.life = asset.usefulLifeYears;
+      if (asset.disposedDate) entry.disposed = asset.disposedDate;
+      if (asset.disposalProceeds !== undefined) entry.proceeds = asset.disposalProceeds;
+      return entry;
+    });
+  }
+
+  // The previous year's profit and loss account (OpenAccounts E43 to E84, Ltd only).
+  const priorYearProfitAndLoss = book["diya-gl:priorYear"]?.profitAndLoss;
+  if (product === "ltd" && priorYearProfitAndLoss && Object.keys(priorYearProfitAndLoss).length > 0) {
+    scenario.prior_year_profit_and_loss = { ...priorYearProfitAndLoss };
   }
 
   // Hire purchase agreements (Fixedassets.xlsx HPfinance sheet, SE and Ltd).

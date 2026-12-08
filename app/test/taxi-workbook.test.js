@@ -11,6 +11,8 @@ import { parse as parseTOML } from "smol-toml";
 import { saveWorkbook, savePackageZip, taxYearFileName } from "../lib/product-workbook.js";
 import { generateSpreadsheet, packageNaming } from "../lib/generator.js";
 import { applyCellWrites, buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
+import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
+import { withoutAbsolutePaths } from "../lib/link-caches.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { cellWrites, TaxiDateOffGridError } from "../products/taxi.js";
 
@@ -24,7 +26,8 @@ const FIXTURES = [
 ];
 
 // The steps the CLI ran before there was a save function: generate the year's
-// workbook from the template, then write the scenario's cells into it. No
+// workbook from the template, then write the scenario's cells into it,
+// dropping the calc chain entries of the cells they turned into values. No
 // target year is passed -- the Taxi writer takes its grid from the scenario's
 // own dates, matching saveWorkbook's own call.
 async function workbookTheGeneratePathComposes(book, lines) {
@@ -36,7 +39,9 @@ async function workbookTheGeneratePathComposes(book, lines) {
 
   const templateBuffer = readFileSync(resolve(APP_DIR, "templates/taxi", productMeta.template.spreadsheet));
   const generated = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
-  const workbook = await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "taxi")));
+  const workbook = await withoutAbsolutePaths(
+    await withoutStaleCalcChainEntries(await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "taxi")))),
+  );
 
   const { xlsxFilename } = packageNaming(productMeta, sharedMeta, new Date(taxData.tax_year.end));
   return { workbook, filename: xlsxFilename };

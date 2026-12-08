@@ -199,13 +199,17 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     check("Stock: opening carried in from the opening balance sheet", stock.D6 || 0, openingStock);
   }
   if (closingStock !== undefined && stock) {
+    // A selling price below the count writes the stock down to it: the lower
+    // of cost and estimated selling price.
+    const sellingPrice = expected.stock?.closing_selling_price;
+    const writeDown = sellingPrice !== undefined && sellingPrice < closingStock ? closingStock - sellingPrice : 0;
     check("Stock: physical count at the year end", stock[STOCK_FINAL_COUNT_CELL] || 0, closingStock);
     check(
       "Stock: loss adjustment = count - calculated",
       stock[STOCK_FINAL_ADJUSTMENT_CELL] || 0,
-      (stock[STOCK_FINAL_COUNT_CELL] || 0) - (stock[STOCK_FINAL_CALCULATED_CELL] || 0),
+      (stock[STOCK_FINAL_COUNT_CELL] || 0) - (stock[STOCK_FINAL_CALCULATED_CELL] || 0) - writeDown,
     );
-    if (pubBS) check("Published balance sheet: stock = year-end stock", pubBS.E10 || 0, closingStock);
+    if (pubBS) check("Published balance sheet: stock = year-end stock", pubBS.E10 || 0, closingStock - writeDown);
 
     // What the sheet works the year-end stock out to be, before anyone counts
     // it: the opening figure, plus the materials bought in the year, less the

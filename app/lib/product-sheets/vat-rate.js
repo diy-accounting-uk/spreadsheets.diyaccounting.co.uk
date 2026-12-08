@@ -25,3 +25,10 @@ export function netOfVat(gross, rate = VAT_RATE) {
 export function sheetNetOfVat(gross, rate) {
   return gross - (gross * rate) / (1 + rate);
 }
+
+// A journal transaction's rate on the sheet: nil for an exempt line (a loan's
+// arrangement fee, whose VAT cell the writer sets to nil), the book's rate
+// otherwise.
+export function transactionVatRate(tx, rate) {
+  return tx.vat_exempt ? 0 : rate;
+}

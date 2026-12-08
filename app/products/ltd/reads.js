@@ -38,6 +38,8 @@ import {
 } from "./layout.js";
 import { getMonthTabNames, payrollMonthStarts } from "./writes.js";
 
+const LEASE_MONTH_TOTALS = [..."IJKLMNOPQRST"].map((letter) => `A${letter}15`);
+
 // Month tab order (matching the scenario key order) and the MnthP&L column
 // each month occupies — verified against the template (C = month 1 .. N =
 // month 12).
@@ -158,8 +160,8 @@ export const ADMIN_TAX_DATA_CELLS = [
   ["O16", "mileage higher rate pence", (t) => t.mileage.higher_rate_pence],
   ["N17", "mileage lower rate start", (t) => t.mileage.lower_rate_start],
   ["O17", "mileage lower rate pence", (t) => t.mileage.lower_rate_pence],
-  ["M19", "standard VAT rate", (t) => Math.round(t.vat.standard_rate * 100)],
-  ["M21", "standard VAT rate (second period)", (t) => Math.round(t.vat.standard_rate * 100)],
+  ["M19", "standard VAT rate", (t, yearEnd, rate) => (rate === 0 ? 0 : Math.round(t.vat.standard_rate * 100))],
+  ["M21", "standard VAT rate (second period)", (t, yearEnd, rate) => (rate === 0 ? 0 : Math.round(t.vat.standard_rate * 100))],
 ];
 
 // Depreciation rates the published note quotes, and the Admin cell each one
@@ -327,11 +329,10 @@ export function standardReads() {
 
   // The published P&L's prior-year column (B) and its own period end date,
   // which the report quotes alongside this year's figures. B14 is the prior
-  // year's stock movement, the line OpenAccounts!E48 feeds.
-  add("PubP&L", "B9");
-  add("PubP&L", "B14");
-  add("PubP&L", "B18");
-  add("PubP&L", "B54");
+  // year's stock movement, the line OpenAccounts!E48 feeds. The subtotals
+  // after it are the prior year's lines the filed accounts compare with this
+  // year's, and the roll forward checks them against the year before's own.
+  for (const cell of ["B9", "B14", "B16", "B18", "B44", "B46", "B49", "B50", "B51", "B52", "B54"]) add("PubP&L", cell);
   add("PubP&L", "E5");
 
   // The prior year block's own closing stock line, the one cell in it the
@@ -443,12 +444,33 @@ export function multiFileOptions(yearEndMonth) {
   // sheet's own comparison against the opening balance sheet. Q/R carry the
   // annual investment and writing down allowances, Y/Z the balancing
   // allowance and charge a disposal throws off.
-  const scheduleReads = ["E1", "F1", "G1", "I1", "J1", "K1", "Q1", "R1", "S1", "V1", "W1", "X1", "Y1", "Z1", "E57", "E110"];
+  const scheduleReads = [
+    "E1",
+    "F1",
+    "G1",
+    "I1",
+    "J1",
+    "K1",
+    "Q1",
+    "R1",
+    "S1",
+    "V1",
+    "W1",
+    "X1",
+    "Y1",
+    "Z1",
+    "AB1",
+    "AF1",
+    "AG1",
+    "E57",
+    "E110",
+  ];
   for (const layout of Object.values(SCHEDULE_ASSET_CLASSES)) {
     for (const totalRow of [layout.existingTotalRow, layout.newTotalRow]) {
       for (const col of ["E", "F", "I", "W", "X"]) scheduleReads.push(`${col}${totalRow}`);
     }
     scheduleReads.push(`B${layout.existingTotalRow}`);
+    scheduleReads.push(`AB${layout.existingTotalRow}`);
     scheduleReads.push(layout.rateCell);
   }
   // Row 50 is the first "Motor Vehicles - Vans & Lorries" row, where a
@@ -485,11 +507,20 @@ export function multiFileOptions(yearEndMonth) {
         // E13/K13 read the ledgers' annual fixed asset totals across the
         // two leaf-to-leaf links, E15/K15 are the difference it prints.
         FAreconciliation: ["E11", "E13", "E15", "K11", "K13", "K15"],
-        // E2 is the long-term-creditors total for the "New Hire Purchase
-        // Agreements" block (SUM(E8:E26)); I/J/K on rows 8 and 10 are the
-        // two scenario agreements' own monthly payment, capital and
-        // interest split.
-        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10"],
+        // E2 is the amount financed by the agreements dated in the year, which
+        // the trial balance takes onto long-term creditors; I/J/K on rows 8
+        // and 10 are the two scenario agreements' own monthly payment,
+        // capital and finance charge split; M is the capital due within one
+        // year of the year end and N within one year of the year start.
+        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10", "N2", "N8", "N10"],
+        // The intangible register's year (E1 to G1) and its totals row.
+        Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15", "T15"],
+        // The lease register's year (E1 to G1) and its totals row, with the
+        // part due within one year at the year start (AH) and the payments
+        // made in each month of the year (AI to AT).
+        Leases: ["E1", "G1", "O15", "P15", "V15", "W15", "X15", "Y15", "Z15", "AA15", "AB15", "AC15", "AD15", "AE15", "AH15"].concat(
+          LEASE_MONTH_TOTALS,
+        ),
       },
       "Payslips.xlsx": {
         Payment: paymentCells,

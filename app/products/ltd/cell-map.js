@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { STOCK_FINAL_ADJUSTMENT_CELL, STOCK_FINAL_CALCULATED_CELL, STOCK_FINAL_COUNT_CELL } from "./layout.js";
+import { STOCK_FINAL_ADJUSTMENT_CELL, STOCK_FINAL_CALCULATED_CELL, STOCK_FINAL_COUNT_CELL, STOCK_WRITE_DOWN_CELL } from "./layout.js";
 
 // ── Standard reads for reconciliation ──────────────────────────────────────
 // Reads from Financialaccounts.xlsx after cross-file recalculation.
@@ -130,7 +130,8 @@ export const CELL_MAP = [
   ["PubP&L", "F54", "**Retained Profit for the year**", "gl-cor:amount (pubPL.retained)", "Published P&L", 0],
   // ── Published Balance Sheet (columns A/B are last year, E/F this year) ──
   ["PubBalSht", "F6",  "Fixed Assets (NBV)",       "gl-cor:amount (pubBS.fixedAssets)",  "Published Balance Sheet", 0],
-  ["PubBalSht", "E10", "Stock at cost",            "accounts.assets.1100 (pubBS)",       "Published Balance Sheet", 1],
+  ["PubBalSht", "F8",  "Intangible assets (NBV)",  "accounts.assets.0050 (pubBS)",       "Published Balance Sheet", 1],
+  ["PubBalSht", "E10", "Stock",            "accounts.assets.1100 (pubBS)",       "Published Balance Sheet", 1],
   ["PubBalSht", "E11", "Trade Debtors",            "accounts.assets.1300 (pubBS)",       "Published Balance Sheet", 1],
   ["PubBalSht", "E12", "Cash at bank and in hand", "gl-cor:amount (pubBS.bankCash)",     "Published Balance Sheet", 1],
   ["PubBalSht", "E13", "Current Assets",           "gl-cor:amount (pubBS.currentAssets)","Published Balance Sheet", 0],
@@ -167,6 +168,15 @@ export const CELL_MAP = [
   ["PubNotes", "D56", "Provisions",                  "accounts.liabilities.2700 (note6)",  "Provisions for Liabilities Note", 1],
   ["PubNotes", "D57", "Deferred tax",                "accounts.liabilities.2710 (note6)",  "Provisions for Liabilities Note", 1],
   ["PubNotes", "D58", "**Provisions for liabilities**", "gl-cor:amount (note6.total)",       "Provisions for Liabilities Note", 0],
+  ["PubNotes", "D44", "Cost at start of year",          "accounts.assets.0050 (note5.costAtStart)",          "Intangible Assets Note", 1],
+  ["PubNotes", "D45", "Additions",                      "accounts.assets.0050 (note5.additions)",            "Intangible Assets Note", 1],
+  ["PubNotes", "D46", "Disposals",                      "accounts.assets.0050 (note5.disposals)",            "Intangible Assets Note", 1],
+  ["PubNotes", "D47", "Cost at end of year",            "accounts.assets.0050 (note5.costAtEnd)",            "Intangible Assets Note", 1],
+  ["PubNotes", "D48", "Amortisation at start of year",  "accounts.assets.0050-amortisation (note5.atStart)", "Intangible Assets Note", 1],
+  ["PubNotes", "D49", "Charge for the year",            "accounts.assets.0050-amortisation (note5.charge)",  "Intangible Assets Note", 1],
+  ["PubNotes", "D50", "On disposals",                   "accounts.assets.0050-amortisation (note5.disposals)", "Intangible Assets Note", 1],
+  ["PubNotes", "D51", "Amortisation at end of year",    "accounts.assets.0050-amortisation (note5.atEnd)",   "Intangible Assets Note", 1],
+  ["PubNotes", "D52", "**Net book value**",             "gl-cor:amount (note5.netBookValue)",                "Intangible Assets Note", 0],
   // ── Directors' report (Report) — the filed narrative's own figures. Every
   // one is a formula reading somewhere else in the book, so the section
   // states what the report tells Companies House beside what the accounts
@@ -182,9 +192,12 @@ export const CELL_MAP = [
   ["Stock", STOCK_FINAL_COUNT_CELL,      "Closing Stock (physical count)", "accounts.assets.1100 (closing)",           "Stock", 0],
   ["Stock", STOCK_FINAL_CALCULATED_CELL, "Closing Stock (calculated)",     "accounts.assets.1100 (calculated)",        "Stock", 1],
   ["Stock", STOCK_FINAL_ADJUSTMENT_CELL, "Stock loss adjustment",          "accounts.assets.1100 (lossAdjustment)",    "Stock", 1],
+  ["Stock", STOCK_WRITE_DOWN_CELL,       "Write-down to estimated selling price", "accounts.assets.1100 (writeDown)",     "Stock", 1],
   // ── Trial Balance ──
   // Column D is the opening column, fed cell by cell from OpenAccounts.
   // Column EJ is the final balance: opening plus every in-year movement.
+  ["TrialBalance", "D4",  "Opening: Intangible Assets Cost",           "accounts.assets.0050 (opening cost)", "Trial Balance", 1],
+  ["TrialBalance", "D5",  "Opening: Intangible Assets Amortisation",   "accounts.assets.0050 (opening amortisation)", "Trial Balance", 1],
   ["TrialBalance", "D6",  "Opening: Fixed Asset Land & Property",      "accounts.assets (opening cost)",     "Trial Balance", 1],
   ["TrialBalance", "D7",  "Opening: Fixed Asset Plant & Machinery",    "accounts.assets.0010 (opening cost)","Trial Balance", 1],
   ["TrialBalance", "D8",  "Opening: Fixed Asset Fixtures & Fittings",  "accounts.assets.0020 (opening cost)","Trial Balance", 1],
@@ -213,10 +226,13 @@ export const CELL_MAP = [
   ["TrialBalance", "D38", "Opening: Provisions for Liabilities",       "accounts.liabilities.2700 (opening)","Trial Balance", 1],
   ["TrialBalance", "D39", "Opening: Directors Loan Account",           "accounts.liabilities.2500 (opening)","Trial Balance", 1],
   ["TrialBalance", "D40", "Opening: Creditor Long Term",               "accounts.liabilities.2600 (opening)","Trial Balance", 1],
+  ["TrialBalance", "D41", "Opening: Loans and Finance Leases Within One Year","accounts.liabilities.2610 (opening)","Trial Balance", 1],
   ["TrialBalance", "D42", "Opening: Share Capital",                    "accounts.capital.3000 (opening)",    "Trial Balance", 1],
   ["TrialBalance", "D43", "Opening: Revenue Reserve P&L Account",      "accounts.capital.3100 (opening)",    "Trial Balance", 1],
   ["TrialBalance", "D45", "Opening: Deferred Tax",                     "accounts.liabilities.2710 (opening)","Trial Balance", 1],
   ["TrialBalance", "D91", "**Opening Balances Audit Check**",          "gl-cor:amount (openingColumnCheck)", "Trial Balance", 0],
+  ["TrialBalance", "EJ4", "Final: Intangible Assets Cost",             "accounts.assets.0050 (final)",       "Trial Balance", 1],
+  ["TrialBalance", "EJ5", "Final: Intangible Assets Amortisation",     "accounts.assets.0050-amortisation (final)", "Trial Balance", 1],
   ["TrialBalance", "EJ20", "Final: Trade Debtors",                     "accounts.assets.1300 (final)",       "Trial Balance", 1],
   ["TrialBalance", "EJ21", "Final: Prepayments & Accrued Income",      "accounts.assets.1350 (final)",       "Trial Balance", 1],
   ["TrialBalance", "EJ22", "Final: Bank Current Account",              "accounts.assets.1200 (final)",       "Trial Balance", 1],
@@ -232,6 +248,7 @@ export const CELL_MAP = [
   ["TrialBalance", "EJ38", "Final: Provisions for Liabilities",       "accounts.liabilities.2700 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ39","Final: Directors Loan Account",             "accounts.liabilities.2500 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ40","Final: Creditor Long Term",                 "accounts.liabilities.2600 (final)",  "Trial Balance", 1],
+  ["TrialBalance", "EJ41","Final: Loans and Finance Leases Within One Year","accounts.liabilities.2610 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ45", "Final: Deferred Tax",                      "accounts.liabilities.2710 (final)",  "Trial Balance", 1],
   ["TrialBalance", "EJ48","Final: Dividends declared",                 "gl-cor:amount (dividendsDeclared)",  "Trial Balance", 1],
   ["TrialBalance", "EJ50", "Final: Deferred Tax Charge",               "gl-cor:amount (deferredTaxCharge)",  "Trial Balance", 1],

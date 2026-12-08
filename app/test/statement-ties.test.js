@@ -15,6 +15,7 @@ import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { accountsFacts } from "../lib/accounts-facts.js";
+import { accountClasses } from "../lib/account-classes.js";
 import { addBankLine } from "../lib/diya-gl-edits.js";
 import { changePayrollLine } from "../lib/diya-gl-edits-ltd.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
@@ -100,17 +101,24 @@ describe("accountsFacts", () => {
       sheet.E12,
       sheet.E16,
     ]);
-    expect([value("corporationTax"), value("taxationSocialSecurity"), value("bankLoansOverdrafts")]).toEqual([
-      sheet.E17,
-      sheet.E18,
-      sheet.E19,
-    ]);
+    expect([value("corporationTax"), value("taxationSocialSecurity")]).toEqual([sheet.E17, sheet.E18]);
     expect(value("amountsOwedToDirectors")).toBe(sheet.E29);
     expect(value("grossProfit")).toBe(published.F9 - published.F16);
     expect(value("operatingProfit")).toBe(value("grossProfit") - published.F44);
     expect(value("interestReceivable")).toBe(published.F49 - value("operatingProfit"));
     expect(value("profit")).toBe(published.F49 - published.F50);
     expect(frs102.tradeCreditors).toMatchObject({ concept: "TradeCreditorsTradePayables", member: "WithinOneYear" });
+  });
+
+  it("files the hire purchase and finance leases due within one year as other creditors, and the bank loans and overdrafts without them", () => {
+    const sheet = precision.results.PubBalSht;
+    const withinOneYear = -precision.results.TrialBalance.EJ41;
+    const { frs102 } = accountsFacts(precision.results);
+    expect(withinOneYear).toBeCloseTo(11350, 2);
+    expect(frs102.otherCreditors).toMatchObject({ value: withinOneYear, concept: "OtherCreditors", member: "WithinOneYear" });
+    expect(frs102.bankLoansOverdrafts.value).toBeCloseTo(sheet.E19 - withinOneYear, 2);
+    expect(frs102.bankLoansOverdrafts.value).toBeCloseTo(0, 2);
+    expect(accountClasses("ltd").get("2610").frs102).toMatchObject({ concept: "OtherCreditors", member: "WithinOneYear" });
   });
 
   it("shows an overdrawn directors' loan account as a current asset and a debtor, not a negative creditor", () => {

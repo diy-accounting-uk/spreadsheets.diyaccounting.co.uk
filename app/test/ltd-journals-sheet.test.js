@@ -19,6 +19,7 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { journalTrialBalanceRow } from "../lib/calculators/ltd.js";
 import { REGISTER_OWNED_ACCOUNTS, inYearJournalRows } from "../lib/journal-accounts.js";
+import { LOAN_JOURNAL_ACCOUNTS } from "../lib/loans.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
@@ -73,10 +74,12 @@ const formulaAt = (xml, ref) => {
 
 // Every account an in-year journal can post to: the balance sheet accounts
 // the calculator gives a journal row and the analysed income and expense
-// accounts, less those a register owns.
+// accounts, less those a register owns, and the accounts the loan register's
+// own year-end journals post to.
 function journalAccounts() {
   const candidates = [
     "1300",
+    "1310",
     "1350",
     "1400",
     "2100",
@@ -93,9 +96,10 @@ function journalAccounts() {
     "3200",
     "3300",
   ];
-  return [...candidates, ...Object.keys(LTD_SALES_CODE_MAP), ...Object.keys(LTD_PURCHASE_CODE_MAP)].filter(
+  const open = [...candidates, ...Object.keys(LTD_SALES_CODE_MAP), ...Object.keys(LTD_PURCHASE_CODE_MAP)].filter(
     (account) => REGISTER_OWNED_ACCOUNTS[account] === undefined,
   );
+  return [...new Set([...open, ...LOAN_JOURNAL_ACCOUNTS])];
 }
 
 describe("the Journals sheet of Financialaccounts.xlsx", () => {

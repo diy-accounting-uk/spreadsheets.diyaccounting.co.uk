@@ -21,7 +21,8 @@ import { parse as parseTOML } from "smol-toml";
 import { generateSpreadsheet, packageNaming, applyYearEndSequence, setFullCalcOnLoad, applyCoreProperties } from "./generator.js";
 import { taxYearFileName } from "./tax-year.js";
 import { applyCellWrites } from "./spreadsheet-runner.js";
-import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader } from "./link-caches.js";
+import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePaths } from "./link-caches.js";
+import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { nodeResourceLoader } from "./app-resources.js";
@@ -251,8 +252,13 @@ async function composeFile(inputs, templateFile) {
   if (!templateFile.endsWith(".xlsx")) return buffer;
 
   buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, yearInfo);
-  if (fileWrites) buffer = await applyCellWrites(buffer, fileWrites);
-  return setFullCalcOnLoad(buffer);
+  // A write puts a value over a template formula cell, and the template's
+  // calc chain still lists that cell; Excel repairs a workbook whose chain
+  // names a cell without a formula.
+  if (fileWrites) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, fileWrites));
+  // A template can carry the folder it was last saved in on its author's
+  // machine, which names nothing on the machine that opens the written file.
+  return withoutAbsolutePaths(await setFullCalcOnLoad(buffer));
 }
 
 // Every workbook of the package, then every link-bearing one with its caches

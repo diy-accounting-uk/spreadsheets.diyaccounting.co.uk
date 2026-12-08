@@ -178,7 +178,7 @@ describe("a journal on an account a register owns", () => {
       results: withJournals.results,
     }).results.find((result) => result.id === "book-journal-account-takes-journals");
     expect(warning.result).toBe("warn");
-    expect(warning.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-9102"]);
+    expect(warning.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-9101", "TXN-9102"]);
   });
 
   it("is refused by addJournalEntry, and the same entry on trade creditors is written", () => {

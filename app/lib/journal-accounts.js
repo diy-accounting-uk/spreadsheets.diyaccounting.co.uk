@@ -8,7 +8,7 @@
 // Some accounts take their year's figure from a register instead, and a
 // journal on one of them would be counted twice or read by nothing: the
 // fixed asset accounts and the fixed asset purchases and sales accounts
-// (the asset schedule), stock (the stock count), the bank accounts (each
+// (the asset schedule), intangible assets (the intangible asset register), stock (the stock count), the bank accounts (each
 // closes from its own bank workbook), corporation tax (the tax computation)
 // and share capital (the share register). A journal line on one of those is
 // listed apart, naming the register, and so is every other line of its entry
@@ -18,6 +18,7 @@
 import { isOpeningBalanceLine, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { tagEntry } from "./entry-attribution.js";
+import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 
 const FIXED_ASSET_SCHEDULE = "the fixed asset schedule";
 
@@ -30,6 +31,7 @@ export const REGISTER_OWNED_ACCOUNTS = {
   "0040": FIXED_ASSET_SCHEDULE,
   "5900": FIXED_ASSET_SCHEDULE,
   "4006": FIXED_ASSET_SCHEDULE,
+  "0050": "the intangible asset register",
   "1100": "the stock count",
   "1200": "the bank workbook",
   "1210": "the bank workbook",
@@ -37,6 +39,8 @@ export const REGISTER_OWNED_ACCOUNTS = {
   "1230": "the bank workbook",
   "2300": "the corporation tax computation",
   "2710": "the corporation tax computation",
+  "2620": "the lease register",
+  "2610": "the lease, hire purchase and loan registers",
   "3000": "the share register",
   "1500": "the share register",
 };
@@ -65,13 +69,15 @@ export function isPriorPeriodAdjustment(line) {
 /**
  * The register that owns the account of an in-year journal line, or of
  * another line of its entry, with that account; undefined when the line is
- * not an in-year journal line or every account of its entry takes journals.
+ * not an in-year journal line, is one of the loan register's own year-end
+ * journals, or every account of its entry takes journals.
  * @param {Object} line
  * @param {Array} lines - every line of the book, for the line's entry
  * @returns {{account: string, register: string}|undefined}
  */
 export function journalEntryRegister(line, lines) {
   if (!isInYearJournalLine(line)) return undefined;
+  if (String(line.documentReference ?? "").startsWith(LOAN_JOURNAL_REFERENCE_PREFIX)) return undefined;
   const own = String(line.accountMainID);
   if (REGISTER_OWNED_ACCOUNTS[own]) return { account: own, register: REGISTER_OWNED_ACCOUNTS[own] };
   const reference = line.documentReference;

@@ -18,8 +18,10 @@ import {
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
+import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
+import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
-import { ltdBankEntryOfRow } from "./ltd-layout.js";
+import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
 import { JOURNALS_COLUMNS, JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW, JOURNALS_SHEET } from "../products/ltd/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
@@ -861,6 +863,12 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       if (description) line.lineItemComment = description;
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
+      // A Company row whose VAT cell is a nil value in place of the sheet's
+      // formula is exempt: the writer marks a loan's arrangement fee so.
+      if (product === "ltd" && !hasCellFormula(xml, `G${row}`) && numberAt(xml, `G${row}`, purchasesStrings) === 0) {
+        line.taxCode = "E";
+        line.taxRate = 0;
+      }
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Purchases.xlsx");
     }
@@ -1155,8 +1163,11 @@ const OA_JOURNAL_MAP = [
   { cell: "P13", accountMainID: "0030", dc: "C", comment: "Computer equipment accumulated depreciation" },
   { cell: "K13", accountMainID: "0040", dc: "D", comment: "Motor vehicle cost" },
   { cell: "Q13", accountMainID: "0040", dc: "C", comment: "Motor vehicle accumulated depreciation" },
+  { cell: "L13", accountMainID: "0050", dc: "D", comment: "Intangible assets cost" },
+  { cell: "R13", accountMainID: "0050", dc: "C", comment: "Intangible assets accumulated amortisation" },
   { cell: "E15", accountMainID: "1100", dc: "D", comment: "Opening stock" },
   { cell: "E16", accountMainID: "1300", dc: "D", comment: "Trade debtors" },
+  { cell: "E40", accountMainID: "1310", dc: "C", comment: "Doubtful debts provision" },
   { cell: "E17", accountMainID: "1350", dc: "D", comment: "Prepayments and accrued income" },
   { cell: "E28", accountMainID: "1400", dc: "D", comment: "Long term debtors" },
   { cell: "E39", accountMainID: "1500", dc: "D", comment: "Called up share capital not paid" },
@@ -1190,6 +1201,9 @@ const OA_JOURNAL_MAP = [
 // brought forward, U and V=the date and proceeds of an in-year disposal.
 const SCHEDULE_EXISTING_ASSET_ROWS = {
   se: [
+    { assetClass: "landBuildings", accountMainID: "0000", rows: [8, 9, 10] },
+    { assetClass: "plantMachinery", accountMainID: "0010", rows: [14, 15, 16, 17, 18] },
+    { assetClass: "fixturesFittings", accountMainID: "0020", rows: [22, 23, 24, 25, 26] },
     { assetClass: "computerTechnology", accountMainID: "0030", rows: [30, 31, 32, 33, 34] },
     { assetClass: "motorVehicles", accountMainID: "0040", rows: [38, 39, 40, 41, 42] },
   ],
@@ -1205,21 +1219,28 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
 
 // The Schedule heads its own columns in rows 1 and 2: B "Date Asset
 // Purchased", C "Asset Description", E "Original Cost", F "Accumulated
-// Depreciation", H "Deprn Rate %" (each asset row reads its class block's own
-// rate cell), O "Written Down TAX Value", U "Date Asset Sold" and V "Sales
-// Value Assets Sold".
+// Depreciation", O "Written Down TAX Value", U "Date Asset Sold" and V "Sales
+// Value Assets Sold". H "Deprn Rate %" is a formula on every asset row, the
+// rate the row depreciates at, so it is never read back as the asset's own.
 const SCHEDULE_ASSET_COLUMNS = {
   acquiredDate: "B",
   description: "C",
   cost: "E",
   accumulatedDepreciation: "F",
-  depreciationRate: "H",
   taxWrittenDownValue: "O",
 };
+// The Company Schedule's column AH, "Own depreciation rate": the rate an asset
+// states for itself, which H takes in place of its class block's rate (and
+// against which a lease term's rate still wins when it is the larger).
+const LTD_SCHEDULE_OWN_RATE_COLUMN = "AH";
+const LTD_SCHEDULE_LEASE_COLUMN = "D";
 const SCHEDULE_DISPOSAL_COLUMNS = { disposedDate: "U", disposalProceeds: "V" };
 // Column AB, "S" on a row whose tax written-down value sits in the special
 // rate pool (the Self Employed Schedule's AC column, SA103F box 51).
 const SCHEDULE_SPECIAL_RATE_POOL_MARKER = { column: "AB", value: "S" };
+// The Company Schedule's own column AB: the impairment loss in the year on an
+// asset brought forward.
+const LTD_SCHEDULE_IMPAIRMENT_COLUMN = "AB";
 // The single asset pool marker beside it, and the private use share the car
 // rows carry in column M. The Company Schedule has neither column, so its
 // register never sets either field.
@@ -1345,9 +1366,16 @@ async function fixedAssetRegisterFrom(set, product) {
       assign(asset, "accumulatedDepreciation", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.accumulatedDepreciation}${row}`, sharedStrings));
       assign(asset, "taxWrittenDownValue", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.taxWrittenDownValue}${row}`, sharedStrings));
       assign(asset, "acquiredDate", dateAt(xml, `${SCHEDULE_ASSET_COLUMNS.acquiredDate}${row}`, sharedStrings));
-      assign(asset, "depreciationRate", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.depreciationRate}${row}`, sharedStrings));
       assign(asset, "disposedDate", dateAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposedDate}${row}`, sharedStrings));
       assign(asset, "disposalProceeds", numberAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposalProceeds}${row}`, sharedStrings));
+      // The Company Schedule's column AB is the impairment in the year.
+      if (product === "ltd") {
+        const impairment = numberAt(xml, `${LTD_SCHEDULE_IMPAIRMENT_COLUMN}${row}`, sharedStrings);
+        if (impairment > 0) asset.impairment = impairment;
+        // Column D names the lease a leased asset came from.
+        assign(asset, "leaseID", textAt(xml, `${LTD_SCHEDULE_LEASE_COLUMN}${row}`, sharedStrings));
+        assign(asset, "depreciationRate", numberAt(xml, `${LTD_SCHEDULE_OWN_RATE_COLUMN}${row}`, sharedStrings));
+      }
       const disposed = asset.disposedDate !== undefined || asset.disposalProceeds !== undefined;
       assets.push({ asset, disposed });
     }
@@ -1394,6 +1422,163 @@ const HP_FINANCE_COLUMNS = {
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - se or ltd; the single-file templates have no HP sheet
  */
+// Fixedassets.xlsx Intangibles: one intangible asset a row, rows 4 to 13. B id,
+// C description, D kind, E acquired, F useful life in years (blank is ten), G
+// cost, H amortisation brought forward, I disposed, J proceeds.
+const INTANGIBLE_REGISTER_ROWS = [4, 13];
+
+/**
+ * The intangible asset register the Company Fixedassets.xlsx Intangibles
+ * sheet carries, one entry per row with a cost.
+ * @param {Object} set - the populated package's workbooks
+ * @param {string} product - the product id; only ltd has the sheet
+ */
+async function intangibleAssetRegisterFrom(set, product) {
+  if (product !== "ltd") return [];
+  const zip = await openWorkbook(set, "Fixedassets.xlsx");
+  const sheet = zip ? await openSheet(zip, "Intangibles") : null;
+  if (!sheet) return [];
+  const { xml, sharedStrings } = sheet;
+  const assets = [];
+  for (let row = INTANGIBLE_REGISTER_ROWS[0]; row <= INTANGIBLE_REGISTER_ROWS[1]; row++) {
+    const cost = numberAt(xml, `G${row}`, sharedStrings);
+    if (cost === undefined || cost === 0) continue;
+    const asset = {};
+    asset.assetID = textAt(xml, `B${row}`, sharedStrings) ?? `IA-${String(assets.length + 1).padStart(4, "0")}`;
+    assign(asset, "description", textAt(xml, `C${row}`, sharedStrings));
+    assign(asset, "kind", textAt(xml, `D${row}`, sharedStrings));
+    asset.cost = cost;
+    assign(asset, "accumulatedAmortisation", numberAt(xml, `H${row}`, sharedStrings));
+    assign(asset, "acquiredDate", dateAt(xml, `E${row}`, sharedStrings));
+    assign(asset, "usefulLifeYears", numberAt(xml, `F${row}`, sharedStrings));
+    assign(asset, "disposedDate", dateAt(xml, `I${row}`, sharedStrings));
+    assign(asset, "disposalProceeds", numberAt(xml, `J${row}`, sharedStrings));
+    assets.push(asset);
+  }
+  return assets;
+}
+
+// Fixedassets.xlsx Loans: one loan a row, rows 4 to 13. B id, C lender, D
+// principal, E arrangement fees, F start date, G term in months, H annual
+// rate, I repayment, J payments a year.
+const LOAN_REGISTER_ROWS = [4, 13];
+const LOAN_REPAYMENTS = new Set(["amortising", "interest-only", "bullet"]);
+
+/**
+ * The loan register the Company Fixedassets.xlsx Loans sheet carries, one
+ * entry per row with a principal.
+ * @param {Object} set - the populated package's workbooks
+ * @param {string} product - the product id; only ltd has the sheet
+ */
+async function loanRegisterFrom(set, product) {
+  if (product !== "ltd") return [];
+  const zip = await openWorkbook(set, "Fixedassets.xlsx");
+  const sheet = zip ? await openSheet(zip, "Loans") : null;
+  if (!sheet) return [];
+  const { xml, sharedStrings } = sheet;
+  const loans = [];
+  for (let row = LOAN_REGISTER_ROWS[0]; row <= LOAN_REGISTER_ROWS[1]; row++) {
+    const principal = numberAt(xml, `D${row}`, sharedStrings);
+    if (principal === undefined || principal === 0) continue;
+    const loan = { loanID: textAt(xml, `B${row}`, sharedStrings) ?? `LN-${String(loans.length + 1).padStart(4, "0")}` };
+    assign(loan, "lender", textAt(xml, `C${row}`, sharedStrings));
+    loan.principal = principal;
+    const fees = numberAt(xml, `E${row}`, sharedStrings);
+    if (fees > 0) loan.arrangementFees = fees;
+    assign(loan, "startDate", dateAt(xml, `F${row}`, sharedStrings));
+    loan.termMonths = numberAt(xml, `G${row}`, sharedStrings) ?? 0;
+    loan.annualRate = numberAt(xml, `H${row}`, sharedStrings) ?? 0;
+    const repayment = textAt(xml, `I${row}`, sharedStrings);
+    if (LOAN_REPAYMENTS.has(repayment)) loan.repayment = repayment;
+    const frequency = LEASE_FREQUENCY_OF_PAYMENTS[numberAt(xml, `J${row}`, sharedStrings)];
+    if (frequency) loan.paymentFrequency = frequency;
+    loans.push(loan);
+  }
+  return loans;
+}
+
+// Fixedassets.xlsx Leases: one lease a row, rows 4 to 13. B id, C
+// description, D Schedule class, E commencement, F term in months, G payment,
+// H payments a year, I 1 in advance, J yearly rate, K initial direct costs, L
+// 1 on the balance sheet.
+const LEASE_REGISTER_ROWS = [4, 13];
+const LEASE_FREQUENCY_OF_PAYMENTS = { 12: "monthly", 4: "quarterly", 1: "annually" };
+const BOOK_CLASS_OF_SCHEDULE_CLASS = {
+  land: "landBuildings",
+  plant: "plantMachinery",
+  fixtures: "fixturesFittings",
+  computer: "computerTechnology",
+  motor: "motorVehicles",
+};
+
+/**
+ * The lease register the Company Fixedassets.xlsx Leases sheet carries, one
+ * entry per row with a payment. A lease the sheet keeps off the balance sheet
+ * reads back as an operating lease, or as a low-value exemption where the
+ * amended FRS 102 puts every lease on the balance sheet; either keeps it off.
+ * @param {Object} set - the populated package's workbooks
+ * @param {string} product - the product id; only ltd has the sheet
+ * @param {boolean} everyLeaseOn - whether every lease is on the balance sheet unless exempt (everyLeaseOnBalanceSheet)
+ */
+async function leaseRegisterFrom(set, product, everyLeaseOn) {
+  if (product !== "ltd") return [];
+  const zip = await openWorkbook(set, "Fixedassets.xlsx");
+  const sheet = zip ? await openSheet(zip, "Leases") : null;
+  if (!sheet) return [];
+  const { xml, sharedStrings } = sheet;
+  const leases = [];
+  for (let row = LEASE_REGISTER_ROWS[0]; row <= LEASE_REGISTER_ROWS[1]; row++) {
+    const payment = numberAt(xml, `G${row}`, sharedStrings);
+    if (payment === undefined || payment === 0) continue;
+    const lease = { leaseID: textAt(xml, `B${row}`, sharedStrings) ?? `LS-${String(leases.length + 1).padStart(4, "0")}` };
+    assign(lease, "description", textAt(xml, `C${row}`, sharedStrings));
+    assign(lease, "assetClass", BOOK_CLASS_OF_SCHEDULE_CLASS[textAt(xml, `D${row}`, sharedStrings)]);
+    assign(lease, "commencementDate", dateAt(xml, `E${row}`, sharedStrings));
+    lease.termMonths = numberAt(xml, `F${row}`, sharedStrings) ?? 0;
+    lease.payment = payment;
+    lease.paymentFrequency = LEASE_FREQUENCY_OF_PAYMENTS[numberAt(xml, `H${row}`, sharedStrings)] ?? "monthly";
+    lease.paymentTiming = numberAt(xml, `I${row}`, sharedStrings) === 1 ? "advance" : "arrears";
+    assign(lease, "discountRate", numberAt(xml, `J${row}`, sharedStrings));
+    assign(lease, "initialDirectCosts", numberAt(xml, `K${row}`, sharedStrings));
+    const onBalanceSheet = numberAt(xml, `L${row}`, sharedStrings) === 1;
+    if (everyLeaseOn) {
+      if (!onBalanceSheet) lease.exemption = "low-value";
+    } else lease.classification = onBalanceSheet ? "finance" : "operating";
+    if (numberAt(xml, `AF${row}`, sharedStrings) === 1) lease.longFunding = true;
+    if (numberAt(xml, `AG${row}`, sharedStrings) === 1) lease.ownershipPasses = true;
+    leases.push(lease);
+  }
+  return leases;
+}
+
+// The lease liabilities at the year start, the part of OpenAccounts E31 that
+// is 2620 rather than 2600: each lease row's figure the Leases sheet works out
+// in V, from its own inputs, so a package saved without a recalculation reads
+// the same.
+async function openingLeaseLiability(set, periodStart) {
+  const zip = await openWorkbook(set, "Fixedassets.xlsx");
+  const sheet = zip ? await openSheet(zip, "Leases") : null;
+  if (!sheet) return 0;
+  const { xml, sharedStrings } = sheet;
+  const yearStart = new Date(`${String(periodStart).slice(0, 10)}T00:00:00Z`);
+  let total = 0;
+  for (let row = LEASE_REGISTER_ROWS[0]; row <= LEASE_REGISTER_ROWS[1]; row++) {
+    const commencement = dateAt(xml, `E${row}`, sharedStrings);
+    if (!commencement) continue;
+    const lease = {
+      payment: numberAt(xml, `G${row}`, sharedStrings) || 0,
+      payments_a_year: numberAt(xml, `H${row}`, sharedStrings) || 0,
+      advance: numberAt(xml, `I${row}`, sharedStrings) === 1,
+      rate: numberAt(xml, `J${row}`, sharedStrings) || 0,
+      term_months: numberAt(xml, `F${row}`, sharedStrings) || 0,
+      on_balance_sheet: numberAt(xml, `L${row}`, sharedStrings) === 1,
+    };
+    const start = new Date(`${commencement}T00:00:00Z`);
+    if (start.getTime() < yearStart.getTime()) total += leaseAt(lease, start, new Date(yearStart.getTime() - 86400000)).liability;
+  }
+  return Math.round(total * 100) / 100;
+}
+
 async function hpAgreementsFrom(set, product) {
   const extent = HP_FINANCE_ROWS[product];
   if (!extent) return [];
@@ -1548,6 +1733,25 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     }
   }
 
+  // OpenAccounts E31 holds the long term creditors and the lease liabilities
+  // together; the Leases sheet's liability at the year start is 2620's part.
+  const leaseOpening = await openingLeaseLiability(set, period.start);
+  const longTerm = lines.find((line) => line.accountMainID === "2600" && line.documentReference === "OB-001");
+  if (leaseOpening > 0 && longTerm) {
+    const rest = (longTerm.debitCreditCode === "C" ? longTerm.amount : -longTerm.amount) - leaseOpening;
+    lines.push({
+      ...longTerm,
+      accountMainID: "2620",
+      amount: leaseOpening,
+      debitCreditCode: "C",
+      lineItemComment: "Finance lease liabilities",
+      lineNumber: lineNum++,
+      entryNumber: nextEntryNumber("journal"),
+    });
+    if (Math.abs(rest) < 0.005) lines.splice(lines.indexOf(longTerm), 1);
+    else Object.assign(longTerm, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
+  }
+
   // The stock movement is one figure derived from two cells on two
   // different sheets of the hub -- there is no single row that produced it
   // the way an ordinary transaction row does. Its "stock" line gets a real,
@@ -1560,8 +1764,11 @@ export async function extractJournalEntries(set, product, period, extractionMap)
   const { col: closingCol, row: closingRow } = splitCellRef(STOCK_CELLS.ltd.closingValue);
   const stockLineRegion = { sheet: STOCK_CELLS.ltd.sheet, sourceJournalID: "journal", columns: { amount: closingCol } };
   const stockMovementLines = await stockMovementJournal(zip, xml, sharedStrings, period);
+  const recordedStockLines = [];
+  const journalsSheetLines = [];
   stockMovementLines.forEach((line, index) => {
     const recorded = { ...line, lineNumber: lineNum++, entryNumber: nextEntryNumber("journal") };
+    recordedStockLines.push(recorded);
     lines.push(recorded);
     if (extractionMap && index === 0)
       extractionMap.recordLine(recorded, stockLineRegion, closingRow, lines.length - 1, "Financialaccounts.xlsx");
@@ -1570,10 +1777,14 @@ export async function extractJournalEntries(set, product, period, extractionMap)
   const journalsSheet = await openSheet(zip, JOURNALS_SHEET);
   if (journalsSheet) {
     const region = { sheet: JOURNALS_SHEET, sourceJournalID: "journal", columns: JOURNALS_COLUMNS };
+    // A loan's year-end journals are worked out from the Loans register, so
+    // with the register read back they are left for the book to rebuild.
+    const rebuildsLoanJournals = (await loanRegisterFrom(set, product)).length > 0;
     for (let row = JOURNALS_FIRST_ROW; row <= JOURNALS_LAST_ROW; row++) {
       const at = (column) => readCellValue(journalsSheet.xml, `${column}${row}`, journalsSheet.sharedStrings);
       const account = at(JOURNALS_COLUMNS.account);
       if (account === null || account === "") continue;
+      if (rebuildsLoanJournals && String(at(JOURNALS_COLUMNS.reference) ?? "").startsWith(LOAN_JOURNAL_REFERENCE_PREFIX)) continue;
       const debit = Number(at(JOURNALS_COLUMNS.debit) || 0);
       const credit = Number(at(JOURNALS_COLUMNS.credit) || 0);
       const date = at(JOURNALS_COLUMNS.date);
@@ -1597,12 +1808,32 @@ export async function extractJournalEntries(set, product, period, extractionMap)
       const reverseOn = at(JOURNALS_COLUMNS.reverseOn);
       if (typeof reverseOn === "number") line["diya-gl:reverseOn"] = excelSerialToDate(reverseOn);
       lines.push(line);
+      journalsSheetLines.push(line);
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Financialaccounts.xlsx");
     }
   }
+  keepStockMovementReferenceApart(recordedStockLines, journalsSheetLines);
 
   return lines;
 }
+
+// A Journals sheet row that already carries the stock movement's reference
+// keeps it; the stock movement's lines take the next free suffix.
+function keepStockMovementReferenceApart(stockLines, journalsSheetLines) {
+  if (stockLines.length === 0) return;
+  const reference = stockLines[0].documentReference;
+  const taken = new Set(journalsSheetLines.map((line) => line.documentReference));
+  if (!taken.has(reference)) return;
+  let suffix = 2;
+  while (taken.has(`${reference}-${suffix}`)) suffix++;
+  for (const line of stockLines) line.documentReference = `${reference}-${suffix}`;
+}
+
+// The year's stock movement's reference: a book's first journal reference, so
+// the movement comes back under the reference a book records it with in any
+// year end. keepStockMovementReferenceApart moves it to the next free suffix
+// when a Journals sheet row already carries it.
+const STOCK_MOVEMENT_REFERENCE = "JNL-001";
 
 // The two sides the year's stock movement posts to: the stock the balance
 // sheet carries, and the cost of sales it is charged against.
@@ -1636,7 +1867,7 @@ async function stockMovementJournal(hubZip, openAccountsXml, sharedStrings, peri
     postingDate: period.end,
     amount: Math.abs(movement),
     documentType: "journal",
-    documentReference: "JNL-001",
+    documentReference: STOCK_MOVEMENT_REFERENCE,
     detailComment: "Stock adjustment",
     taxCode: "OS",
     taxRate: 0,
@@ -1721,12 +1952,27 @@ export async function extractLines(set, product, extractionMap) {
   }
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
+  await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
     await extractPayrollTransactions(set, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
+}
+
+// The Purchases sheet has no column for the loan a fee pays, so an exempt
+// purchase is matched to the register's loan whose arrangement fee it equals,
+// the earliest such purchase to each loan.
+async function nameLoanFees(lines, loans) {
+  const unpaid = loans.filter((loan) => loan.arrangementFees > 0);
+  for (const line of lines) {
+    if (line.sourceJournalID !== "purchases" || line.taxCode !== "E") continue;
+    const index = unpaid.findIndex((loan) => Math.abs(loan.arrangementFees - line.amount) < 0.005);
+    if (index < 0) continue;
+    line["diya-gl:loanID"] = unpaid[index].loanID;
+    unpaid.splice(index, 1);
+  }
 }
 
 /**
@@ -1942,6 +2188,7 @@ const OPENING_SCALAR_CELLS = {
   stock: "E15",
   tradeDebtors: "E16",
   prepaymentsAccruedIncome: "E17",
+  doubtfulDebtsProvision: "E40",
   tradeCreditors: "E20",
   accrualsDeferredIncome: "E27",
   netWagesDue: "E21",
@@ -1960,6 +2207,8 @@ const OPENING_SCALAR_CELLS = {
   payeDue: "G26",
   vatDue: "H26",
   cisDue: "I26",
+  intangibleAssetCost: "L13",
+  intangibleAssetAmortisation: "R13",
 };
 
 // Where the stock figures are entered. Every cell named here is one the
@@ -1971,7 +2220,7 @@ export const STOCK_CELLS = {
   bst: { sheet: "PurchasesStock", openingValue: "D5", closingValue: "D30" },
   taxi: null,
   se: { sheet: "StockControl", openingValue: "AB6", closingValue: "AB30" },
-  ltd: { sheet: "Stock", closingValue: "AB30", materialsPercent: "H4" },
+  ltd: { sheet: "Stock", closingValue: "AB30", materialsPercent: "H4", closingSellingPrice: "AB32" },
 };
 
 // The book schema's own name for each product, which is not the short name
@@ -2398,7 +2647,30 @@ function assign(target, key, value) {
   if (value !== undefined && value !== "" && value !== 0) target[key] = value;
 }
 
-async function openingBalancesFrom(hubZip) {
+// The previous year's profit and loss account a package holds on
+// OpenAccounts (E43 to E84), as the book's diya-gl:priorYear, ending the day
+// before the package's period starts. A package states no source for it, so
+// the book calls it entered.
+async function priorYearFrom(hubZip, periodStart) {
+  const sheet = await openSheet(hubZip, "OpenAccounts");
+  if (!sheet) return undefined;
+  const { xml, sharedStrings } = sheet;
+  const profitAndLoss = {};
+  for (const [key, row] of Object.entries(PRIOR_YEAR_PROFIT_AND_LOSS_ROWS)) {
+    const value = numberAt(xml, `E${row}`, sharedStrings);
+    if (value !== undefined) profitAndLoss[key] = value;
+  }
+  if (Object.keys(profitAndLoss).length === 0) return undefined;
+  const [year, month, day] = String(periodStart).slice(0, 10).split("-").map(Number);
+  return {
+    periodStart: new Date(Date.UTC(year - 1, month - 1, day)).toISOString().slice(0, 10),
+    periodEnd: new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10),
+    source: "entered",
+    profitAndLoss,
+  };
+}
+
+async function openingBalancesFrom(hubZip, leaseOpening = 0) {
   const sheet = await openSheet(hubZip, "OpenAccounts");
   if (!sheet) return undefined;
   const { xml, sharedStrings } = sheet;
@@ -2418,6 +2690,12 @@ async function openingBalancesFrom(hubZip) {
   if (Object.keys(bankAccounts).length > 0) balances.bankAccounts = bankAccounts;
 
   for (const [field, cell] of Object.entries(OPENING_SCALAR_CELLS)) assign(balances, field, numberAt(xml, cell, sharedStrings));
+  if (leaseOpening > 0) {
+    balances.financeLeaseLiabilities = leaseOpening;
+    const rest = (balances.longTermCreditors || 0) - leaseOpening;
+    if (Math.abs(rest) < 0.005) delete balances.longTermCreditors;
+    else balances.longTermCreditors = rest;
+  }
 
   return Object.keys(balances).length > 0 ? balances : undefined;
 }
@@ -2895,12 +3173,28 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   const fixedAssets = await fixedAssetRegisterFrom(set, product);
   if (fixedAssets.length > 0) book.fixedAssets = fixedAssets;
 
+  const intangibleAssets = await intangibleAssetRegisterFrom(set, product);
+  if (intangibleAssets.length > 0) book.intangibleAssets = intangibleAssets;
+
   const hpAgreements = await hpAgreementsFrom(set, product);
   if (hpAgreements.length > 0) book.hpAgreements = hpAgreements;
 
+  const leases = await leaseRegisterFrom(
+    set,
+    product,
+    everyLeaseOnBalanceSheet({ entityInformation, documentInfo: { periodCoveredStart: period.start } }),
+  );
+  if (leases.length > 0) book.leases = leases;
+
+  const loans = await loanRegisterFrom(set, product);
+  if (loans.length > 0) book.loans = loans;
+
   if (product === "ltd") {
-    const openingBalances = await openingBalancesFrom(hubZip);
+    const openingBalances = await openingBalancesFrom(hubZip, await openingLeaseLiability(set, period.start));
     if (openingBalances) book.openingBalances = openingBalances;
+
+    const priorYear = await priorYearFrom(hubZip, book.documentInfo.periodCoveredStart);
+    if (priorYear) book["diya-gl:priorYear"] = priorYear;
 
     const companySecretaryZip = await openWorkbook(set, "Companysecretary.xlsx");
     if (companySecretaryZip) Object.assign(book, await registersFrom(companySecretaryZip));

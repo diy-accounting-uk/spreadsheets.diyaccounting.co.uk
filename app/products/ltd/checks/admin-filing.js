@@ -23,11 +23,12 @@ export function checkAdminFiling(ctx) {
   //
   // Every downstream figure is arithmetically consistent with whatever rate
   // sits here, so a wrong rate is invisible everywhere else. These compare
-  // the sheet against the tax-year TOML the package was generated from.
+  // the sheet against the tax-year TOML the package was generated from; the
+  // VAT rate is 0 for a business that is not registered.
   const admin = results.Admin;
   if (admin && taxData) {
     for (const [cell, label, fromTaxData] of ADMIN_TAX_DATA_CELLS) {
-      check(`Admin ${cell}: ${label}`, num(admin[cell]), fromTaxData(taxData, excelSerialToUtcDate(num(admin.F21))), 0.0001);
+      check(`Admin ${cell}: ${label}`, num(admin[cell]), fromTaxData(taxData, excelSerialToUtcDate(num(admin.F21)), rate), 0.0001);
     }
 
     // The associated companies count is a business fact, not a tax-year
@@ -102,8 +103,18 @@ export function checkAdminFiling(ctx) {
     // and one from its month-by-month columns.
     check("Published P&L: operating profit = management P&L operating profit", num(pubPL.F46), num(pl.B43));
     check("CT: operating profit = published P&L operating profit", num(corporationTax.K5), num(pubPL.F46));
-    check("CT: depreciation add-back = P&L depreciation", num(corporationTax.I8), num(pl.B40));
-    check("CT: goodwill add-back = P&L goodwill written off", num(corporationTax.I7), num(pl.B38));
+    // A leased asset whose lessee claims no allowances keeps its depreciation
+    // allowable (SP3/91); the Schedule totals that depreciation in AF1.
+    check(
+      "CT: depreciation add-back = P&L depreciation less that of leased assets without allowances",
+      num(corporationTax.I8),
+      Math.max(0, num(pl.B40) - num(results["Fixedassets.xlsx!Schedule"]?.AF1)),
+    );
+    check(
+      "CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles",
+      num(corporationTax.I7),
+      Math.max(0, num(pl.B38) - num(results["Fixedassets.xlsx!Intangibles"]?.T15)),
+    );
     // The entertainment add-back is anchored in the journal, not in another
     // cell of the sheet: the trial balance row it reads is the only place the
     // figure exists on the hub, so the scenario's own "e"-coded purchases are
