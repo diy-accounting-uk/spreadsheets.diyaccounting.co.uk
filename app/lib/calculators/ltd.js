@@ -1546,7 +1546,10 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
 
 // The "New Hire Purchase Agreements" block totals what the agreements
 // financed in E2, and each agreement's row splits its monthly payment into
-// capital and interest.
+// the capital that repays the amount financed and the finance charge. The
+// admin charges are a finance cost spread over the term with the interest
+// (FRS 102 11.15 to 11.20, the effective interest method), so the capital
+// repaid over the term is the amount financed the creditor holds.
 function buildHirePurchase(scenario, yearEnd) {
   const agreements = (scenario.hp_agreements || []).slice(0, HP_AGREEMENT_ROWS.length);
   const sheet = { E2: sum(agreements.map((agreement) => agreement.amount_financed || 0)) };
@@ -1557,10 +1560,10 @@ function buildHirePurchase(scenario, yearEnd) {
     if (months <= 0 || financed <= 0) return;
     const interest = agreement.total_interest || 0;
     const adminCharges = agreement.admin_charges || 0;
-    // The whole monthly payment, the interest inside it, and the capital that
-    // is left: I = (E + F + G) / H, K = G / H, J = I - K.
+    // The whole monthly payment, the finance charge inside it, and the
+    // capital that is left: I = (E + F + G) / H, K = (F + G) / H, J = I - K.
     sheet[`I${row}`] = (financed + adminCharges + interest) / months;
-    sheet[`K${row}`] = interest / months;
+    sheet[`K${row}`] = (adminCharges + interest) / months;
     sheet[`J${row}`] = sheet[`I${row}`] - sheet[`K${row}`];
   });
   // M: each agreement's capital due within the next twelve months, the

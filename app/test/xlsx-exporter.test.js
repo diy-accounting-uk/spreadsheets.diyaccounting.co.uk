@@ -1672,7 +1672,7 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
     };
   }
 
-  it("reads an asset's purchase date, depreciation rate and disposal back off its own row", async () => {
+  it("reads an asset's purchase date and disposal back off its own row, and no rate of its own where H reads the class rate", async () => {
     const dir = await ltdPackageWithFixedAssets({ Schedule: scheduleWithVan() });
     const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
     expect(book.fixedAssets).toEqual([
@@ -1684,11 +1684,26 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
         accumulatedDepreciation: 9828,
         taxWrittenDownValue: 24000,
         acquiredDate: "2022-01-01",
-        depreciationRate: 0.25,
         disposedDate: "2025-04-30",
         disposalProceeds: 12500,
       },
     ]);
+  });
+
+  it("reads the rate an asset states in column AH as its own depreciation rate", async () => {
+    const dir = await ltdPackageWithFixedAssets({
+      Schedule: scheduleWithVan({ AH50: 0.4, H50: { formula: "IF(ISNUMBER(AH50),AH50,H$43)", value: 0.4 } }),
+    });
+    const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
+    expect(book.fixedAssets[0].depreciationRate).toBe(0.4);
+  });
+
+  it("leaves the rate off a leased asset whose H takes the lease term's rate", async () => {
+    const dir = await ltdPackageWithFixedAssets({
+      Schedule: scheduleWithVan({ AG50: 24, H50: { formula: "IF(N(AG50)>0,MAX(H$43,12/AG50),H$43)", value: 0.5 } }),
+    });
+    const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
+    expect("depreciationRate" in book.fixedAssets[0]).toBe(false);
   });
 
   it("breaks only the disposal proceeds a corrupted cell carries", async () => {
@@ -1712,7 +1727,6 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
     const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);
     expect("disposedDate" in book.fixedAssets[0]).toBe(false);
     expect("disposalProceeds" in book.fixedAssets[0]).toBe(false);
-    expect(book.fixedAssets[0].depreciationRate).toBe(0.25);
   });
 });
 

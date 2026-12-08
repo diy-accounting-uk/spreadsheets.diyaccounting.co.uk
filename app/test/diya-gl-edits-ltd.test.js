@@ -359,8 +359,8 @@ describe("setCharges", () => {
     boardMeetingDate: "2023-08-25",
   };
   // The register values the van at 30,000, and the balance sheet's creditor
-  // falling due after more than one year is 33,480 -- the 25,000 charge plus
-  // the 20,000 the two hire purchase agreements finance, less the 11,520 of
+  // falling due after more than one year is 33,650 -- the 25,000 charge plus
+  // the 20,000 the two hire purchase agreements finance, less the 11,350 of
   // them due within one year.
   const revalued = setCharges(book, lines, { charges: [{ ...CHARGE, valuation: 42000 }] });
   const after = runReport(revalued, lines);

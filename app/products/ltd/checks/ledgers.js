@@ -230,6 +230,13 @@ export function checkLedgers(ctx) {
         (agreement1.amount_financed + agreement1.admin_charges + agreement1.total_interest) / agreement1.months,
       );
       check("HP: first agreement capital and interest split sums to the monthly payment", num(hp.J8) + num(hp.K8), num(hp.I8));
+      // The capital column repays what the long term creditor holds, the
+      // amount financed alone; the admin charges go with the interest.
+      check(
+        "HP: first agreement capital repayments over its term = the amount financed",
+        num(hp.J8) * agreement1.months,
+        agreement1.amount_financed,
+      );
     }
     if (agreement2) {
       check(
@@ -238,6 +245,11 @@ export function checkLedgers(ctx) {
         (agreement2.amount_financed + agreement2.admin_charges + agreement2.total_interest) / agreement2.months,
       );
       check("HP: second agreement capital and interest split sums to the monthly payment", num(hp.J10) + num(hp.K10), num(hp.I10));
+      check(
+        "HP: second agreement capital repayments over its term = the amount financed",
+        num(hp.J10) * agreement2.months,
+        agreement2.amount_financed,
+      );
     }
     check(
       "HP: long term creditors = the agreements' amounts financed",

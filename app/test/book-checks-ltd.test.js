@@ -397,6 +397,63 @@ describe("the bank code rule and the writer agree", () => {
   });
 });
 
+// ============================== the writer behind the Schedule rows rule ==============================
+
+describe("the Schedule rows rule and the writer agree", () => {
+  const RULE = "book-ltd-fixed-asset-rows-fit-schedule";
+
+  // Asset purchases, each linked to its own fixed asset of the class given,
+  // at a rate of its own where one is given.
+  function withAssetPurchases(fixture, assetClass, count, depreciationRate) {
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+      const assetID = `ROWS-${assetClass}-${i}`;
+      const entryNumber = `ROWS-FA-${assetClass}-${i}`;
+      fixture.book.fixedAssets.push({
+        assetID,
+        class: assetClass,
+        description: `${assetClass} ${i}`,
+        cost: 1000.0 + i,
+        ...(depreciationRate === undefined ? {} : { depreciationRate }),
+      });
+      fixture.lines.push({
+        entryNumber,
+        "sourceJournalID": "purchases",
+        "postingDate": "2025-10-1" + i,
+        "accountMainID": "5900",
+        "amount": 1200.0 + i,
+        "detailComment": "Toolshed Ltd",
+        "taxCode": "S",
+        "taxRate": 0.2,
+        "diya-gl:assetID": assetID,
+      });
+      entries.push(entryNumber);
+    }
+    return entries;
+  }
+
+  it("names the rated purchase past its class's new-asset rows, where the writer throws", () => {
+    const fixture = baseline();
+    const entries = withAssetPurchases(fixture, "fixturesFittings", 6, 0.2);
+    const result = resultFor(runBookChecks(fixture).results, RULE);
+    expect(result.result).toBe("fail");
+    expect(result.offenders.map((offender) => offender.entryNumber)).toEqual([entries[5]]);
+
+    const scenario = diyaGlToScenario(fixture.book, fixture.lines, "ltd");
+    expect(() => ltdProduct.cellWrites(scenario, 2025, 3)).toThrow("new-asset rows for that class");
+  });
+
+  it("passes rated purchases spread over two classes that fit, which the writer writes", () => {
+    const fixture = baseline();
+    withAssetPurchases(fixture, "computerTechnology", 3, 0.5);
+    withAssetPurchases(fixture, "plantMachinery", 3);
+    expect(resultFor(runBookChecks(fixture).results, RULE).result).toBe("pass");
+
+    const scenario = diyaGlToScenario(fixture.book, fixture.lines, "ltd");
+    expect(() => ltdProduct.cellWrites(scenario, 2025, 3)).not.toThrow();
+  });
+});
+
 // ============================== bookchecks.json ==============================
 
 describe("bookChecksJson over a Company book", () => {

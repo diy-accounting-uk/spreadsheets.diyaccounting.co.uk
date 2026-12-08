@@ -20,7 +20,13 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../lt
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { trialBalance } from "../book-queries.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
-import { leaseOnBalanceSheet } from "../leases.js";
+import { leaseOnBalanceSheet, leaseAtCommencement } from "../leases.js";
+import {
+  SCHEDULE_ASSET_CLASSES,
+  SCHEDULE_CAR_EXISTING_ROWS,
+  SCHEDULE_NEW_CAR_ROWS,
+  SCHEDULE_NEW_ASSET_CLASS,
+} from "../../products/ltd/layout.js";
 import { loanYears } from "../loans.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
@@ -32,20 +38,18 @@ const TRANSFER_SIBLING_ACCOUNTS = Object.fromEntries(
   }),
 );
 
-// The Fixed Assets Schedule's rows for assets already owned, one block per
-// class, keyed by the class name a book declares (app/products/ltd.js
-// SCHEDULE_ASSET_CLASSES, reached through the loader's class-to-category
-// map). Assets bought in the year land on the New Plant & Machinery block
-// instead, whatever they are, so that block has one row list of its own.
-const SCHEDULE_EXISTING_ASSET_ROWS = {
-  landBuildings: [8, 9, 10],
-  plantMachinery: [14, 15, 16, 17, 18, 19, 20, 21],
-  fixturesFittings: [25, 26, 27, 28, 29],
-  computerTechnology: [33, 34, 35, 36, 37, 38, 39, 40],
-  motorVehicles: [50, 51, 52, 53, 54],
+// The Fixed Assets Schedule's rows, one block per class for assets brought
+// forward and one for assets bought in the year (app/products/ltd/layout.js),
+// keyed by the class a book declares through the loader's class-to-category
+// map. Cars have blocks of their own in both halves.
+const SCHEDULE_CATEGORY_OF_CLASS = {
+  landBuildings: "land",
+  plantMachinery: "plant",
+  fixturesFittings: "fixtures",
+  computerTechnology: "computer",
+  motorVehicles: "motor",
 };
-
-const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71, 72, 73, 74];
+const SCHEDULE_CAR_BLOCK = "car";
 
 // HPfinance takes two agreements: row 8, the New block's working master,
 // and row 10, the first row the sheet's #REF! repair fixes.
@@ -253,22 +257,75 @@ export const LTD_CHECK_SPECS = [
       const assetSales = linesCoded(ctx.lines, "sales", salesCodeOf, ASSET_SALE_CODE).filter(function (line) {
         return !intangible.has(line["diya-gl:assetID"]);
       });
-      const offenders = assetPurchases.slice(SCHEDULE_NEW_ASSET_ROWS.length);
+      const offenders = [];
+      const assetsByID = new Map(
+        assets.map(function (asset) {
+          return [asset.assetID, asset];
+        }),
+      );
+      const purchased = new Set(
+        assetPurchases
+          .map(function (line) {
+            return line["diya-gl:assetID"];
+          })
+          .filter(Boolean),
+      );
 
-      const seenInClass = {};
+      // Assets brought forward, on their class's block or the cars' block. An
+      // asset a purchase line claims was bought in the year instead.
+      const existingUsed = {};
+      let existingPlaced = 0;
       for (const asset of assets) {
-        const rows = SCHEDULE_EXISTING_ASSET_ROWS[asset.class] || [];
-        const index = seenInClass[asset.class] || 0;
-        seenInClass[asset.class] = index + 1;
+        if (purchased.has(asset.assetID)) continue;
+        const category = SCHEDULE_CATEGORY_OF_CLASS[asset.class];
+        const block = asset.car ? SCHEDULE_CAR_BLOCK : category;
+        const rows = asset.car ? SCHEDULE_CAR_EXISTING_ROWS : category ? SCHEDULE_ASSET_CLASSES[category].existingRows : [];
+        const index = existingUsed[block] || 0;
+        existingUsed[block] = index + 1;
         if (index >= rows.length) {
           offenders.push(scheduleOffender(asset.assetID, "", asset.description || String(asset.class), asset.cost));
+        } else {
+          existingPlaced++;
+        }
+      }
+
+      // Assets bought in the year, as the writer places them: a car on the
+      // new-car rows, an asset stating a rate of its own on its class's
+      // new-asset rows, any other on the New Plant & Machinery rows.
+      const newUsed = {};
+      let newPlaced = 0;
+      for (const line of assetPurchases) {
+        const asset = assetsByID.get(line["diya-gl:assetID"]);
+        let block = SCHEDULE_NEW_ASSET_CLASS;
+        if (asset && asset.car) block = SCHEDULE_CAR_BLOCK;
+        else if (asset && asset.depreciationRate !== undefined && SCHEDULE_CATEGORY_OF_CLASS[asset.class]) {
+          block = SCHEDULE_CATEGORY_OF_CLASS[asset.class];
+        }
+        const rows = block === SCHEDULE_CAR_BLOCK ? SCHEDULE_NEW_CAR_ROWS : SCHEDULE_ASSET_CLASSES[block].newRows;
+        const index = newUsed[block] || 0;
+        newUsed[block] = index + 1;
+        if (index >= rows.length) offenders.push(line);
+        else newPlaced++;
+      }
+
+      // A lease on the balance sheet that starts in the year takes the next
+      // new-asset row of its class, after that class's purchases.
+      for (const lease of leasesCommencingOnBalanceSheet(ctx)) {
+        const category = SCHEDULE_ASSET_CLASSES[SCHEDULE_CATEGORY_OF_CLASS[lease.assetClass]]
+          ? SCHEDULE_CATEGORY_OF_CLASS[lease.assetClass]
+          : SCHEDULE_NEW_ASSET_CLASS;
+        const index = newUsed[category] || 0;
+        newUsed[category] = index + 1;
+        if (index >= SCHEDULE_ASSET_CLASSES[category].newRows.length) {
+          offenders.push(scheduleOffender(lease.leaseID, lease.commencementDate, lease.description || "", lease.payment));
+        } else {
+          newPlaced++;
         }
       }
 
       // A disposal attaches to an asset already on the Schedule: the ones
-      // brought forward, then the ones bought in the year.
-      const disposalRows = assets.length + Math.min(assetPurchases.length, SCHEDULE_NEW_ASSET_ROWS.length);
-      for (const line of assetSales.slice(disposalRows)) offenders.push(line);
+      // brought forward, then the ones bought or leased in the year.
+      for (const line of assetSales.slice(existingPlaced + newPlaced)) offenders.push(line);
 
       for (const agreement of agreements.slice(HP_AGREEMENT_ROWS.length)) {
         offenders.push(
@@ -279,9 +336,9 @@ export const LTD_CHECK_SPECS = [
     },
     consequence: function () {
       return (
-        "The Schedule has " +
-        SCHEDULE_NEW_ASSET_ROWS.length +
-        " rows for assets bought in the year, a fixed block per class for assets brought forward, one disposal per asset row and " +
+        "The Schedule has a fixed block of rows per class, and one for cars, for assets brought forward and again for assets bought in the year. " +
+        "An asset bought in the year takes the New Plant & Machinery rows unless it is a car or states a depreciation rate of its own, and a lease " +
+        "starting in the year takes the next row of its class. Each asset row takes one disposal, and HPfinance has " +
         HP_AGREEMENT_ROWS.length +
         " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all."
       );
@@ -687,6 +744,27 @@ function goodwillPurchaseLines(ctx) {
 // A TOML date parses to a Date, a JSON one stays a string.
 function isoDayOf(value) {
   return value instanceof Date ? value.toISOString().slice(0, 10) : String(value || "").slice(0, 10);
+}
+
+// The book's leases the writer puts an asset on the Schedule for: on the
+// balance sheet, starting in the year, with an asset cost at commencement.
+const LEASE_PAYMENTS_A_YEAR = { monthly: 12, quarterly: 4, annually: 1 };
+function leasesCommencingOnBalanceSheet(ctx) {
+  const book = ctx.book || {};
+  return (book.leases || []).filter(function (lease) {
+    const commencement = String(lease.commencementDate || "").slice(0, 10);
+    if (!(commencement >= ctx.period.start && commencement <= ctx.period.end)) return false;
+    const atCommencement = leaseAtCommencement({
+      payments_a_year: LEASE_PAYMENTS_A_YEAR[lease.paymentFrequency] || 0,
+      payment: lease.payment,
+      rate: lease.discountRate || 0,
+      term_months: lease.termMonths,
+      advance: lease.paymentTiming === "advance",
+      on_balance_sheet: leaseOnBalanceSheet(book, lease),
+      initial_direct_costs: lease.initialDirectCosts || 0,
+    });
+    return atCommencement.assetCost > 0;
+  });
 }
 
 function intangibleAssetsOf(ctx) {

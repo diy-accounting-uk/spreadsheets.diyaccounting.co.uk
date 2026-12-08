@@ -51,7 +51,6 @@ import {
   REGISTER_MEMBER_ROWS,
   SCHEDULE_ASSET_CLASSES,
   SCHEDULE_CAR_EXISTING_ROWS,
-  SCHEDULE_NEW_ASSET_ROWS,
   SCHEDULE_NEW_CAR_ROWS,
   SHORT_MONTHS,
   STOCK_FINAL_COUNT_CELL,
@@ -65,6 +64,7 @@ import {
   LEASE_ROWS,
   LOAN_ROWS,
   SCHEDULE_NEW_ASSET_CLASS,
+  SCHEDULE_OWN_RATE_COLUMN,
 } from "./layout.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "../../lib/ltd-layout.js";
 
@@ -642,6 +642,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // allowance block, and every figure downstream of it, in error.
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
       if (asset.impairment) fa[`${SCHEDULE_IMPAIRMENT_COLUMN}${row}`] = asset.impairment;
+      if (asset.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = asset.depreciation_rate;
       if (asset.lease_id) {
         fa[`D${row}`] = asset.lease_id;
         Object.assign(
@@ -666,25 +667,41 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       for (const tx of transactions) if (tx.code === "fa") assetPurchases.push(tx);
     }
   }
+  // A purchase goes to the new-asset rows of the class its fixed asset
+  // names, where the loader has put one on it, and to the New Plant &
+  // Machinery rows otherwise; a car goes to the new-car rows. A rate the
+  // asset states for itself goes in column AH, which the row's H takes in
+  // place of the class rate.
   const newAssetRowsUsed = [];
+  const usedNewRowsByClass = {};
   if (assetPurchases.length > 0) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
-    const carPurchases = assetPurchases.filter((tx) => tx.asset_class === "car");
-    const otherPurchases = assetPurchases.filter((tx) => tx.asset_class !== "car");
-    if (otherPurchases.length > SCHEDULE_NEW_ASSET_ROWS.length) {
-      throw new Error(`${otherPurchases.length} "fa" purchases exceed the ${SCHEDULE_NEW_ASSET_ROWS.length} Schedule new-asset rows`);
-    }
-    if (carPurchases.length > SCHEDULE_NEW_CAR_ROWS.length) {
-      throw new Error(`${carPurchases.length} car purchases exceed the ${SCHEDULE_NEW_CAR_ROWS.length} Schedule new-car rows`);
-    }
+    let carIndex = 0;
     assetPurchases.forEach((tx) => {
-      const row =
-        tx.asset_class === "car" ? SCHEDULE_NEW_CAR_ROWS[carPurchases.indexOf(tx)] : SCHEDULE_NEW_ASSET_ROWS[otherPurchases.indexOf(tx)];
+      let row;
+      if (tx.asset_class === "car") {
+        row = SCHEDULE_NEW_CAR_ROWS[carIndex++];
+        if (row === undefined)
+          throw new Error(`${carIndex} car purchases exceed the ${SCHEDULE_NEW_CAR_ROWS.length} Schedule new-car rows`);
+      } else {
+        const assetClass = tx.asset_category ?? SCHEDULE_NEW_ASSET_CLASS;
+        const layout = SCHEDULE_ASSET_CLASSES[assetClass];
+        if (!layout) throw new Error(`An "fa" purchase names asset class "${assetClass}", which the Schedule has no block for`);
+        const index = usedNewRowsByClass[assetClass] || 0;
+        row = layout.newRows[index];
+        if (row === undefined) {
+          throw new Error(
+            `${index + 1} "fa" ${assetClass} purchases exceed the Schedule's ${layout.newRows.length} new-asset rows for that class`,
+          );
+        }
+        usedNewRowsByClass[assetClass] = index + 1;
+      }
       const d = shiftDate(parseDate(tx.date));
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
       fa[`E${row}`] = netOfVat(tx.amount, rate);
+      if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
       newAssetRowsUsed.push(row);
     });
   }
@@ -694,14 +711,13 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // liability at commencement plus the initial direct costs. Unless the
   // lease is a long funding lease the lessee claims no capital allowance on
   // the asset; a long funding lease claims writing-down allowances only. The
-  // row's annual investment allowance rate is nil either way. The
-  // writer places every non-car
-  // purchase in the plant block, so only that class has rows taken before.
+  // row's annual investment allowance rate is nil either way. The rows
+  // the purchases above took in each class come first.
   const leaseAssets = (scenario.leases || []).filter((lease) => lease.commences_in_year && leaseAtCommencement(lease).assetCost > 0);
   if (leaseAssets.length > 0) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
-    const usedByClass = { [SCHEDULE_NEW_ASSET_CLASS]: assetPurchases.filter((tx) => tx.asset_class !== "car").length };
+    const usedByClass = { ...usedNewRowsByClass };
     for (const lease of leaseAssets) {
       const assetClass = SCHEDULE_ASSET_CLASSES[lease.asset_class] ? lease.asset_class : SCHEDULE_NEW_ASSET_CLASS;
       const index = usedByClass[assetClass] || 0;

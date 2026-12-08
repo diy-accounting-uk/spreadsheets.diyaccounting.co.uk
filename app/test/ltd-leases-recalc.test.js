@@ -107,10 +107,10 @@ describeCalc(
       expect(leases.W15).toBeCloseTo(1113.47, 2);
       expect(leases.AA15).toBeCloseTo(95.45, 2);
       expect(leases.AC15).toBeCloseTo(534.7, 2);
-      expect(workbook["Fixedassets.xlsx!HPfinance"].M2).toBeCloseTo(11520, 2);
-      expect(workbook.TrialBalance.EJ41).toBeCloseTo(-(11520 + 534.7), 2);
-      expect(workbook.PubBalSht.E19).toBeCloseTo(11520 + 534.7, 2);
-      expect(workbook.PubBalSht.E30).toBeCloseTo(33480 + 1113.47 - 534.7, 2);
+      expect(workbook["Fixedassets.xlsx!HPfinance"].M2).toBeCloseTo(11350, 2);
+      expect(workbook.TrialBalance.EJ41).toBeCloseTo(-(11350 + 534.7), 2);
+      expect(workbook.PubBalSht.E19).toBeCloseTo(11350 + 534.7, 2);
+      expect(workbook.PubBalSht.E30).toBeCloseTo(33650 + 1113.47 - 534.7, 2);
       expect(workbook.PubBalSht.F33).toBeCloseTo(workbook.PubBalSht.F39, 2);
       expect(Math.abs(workbook.TrialBalance.EJ91)).toBeLessThanOrEqual(0.01);
     });

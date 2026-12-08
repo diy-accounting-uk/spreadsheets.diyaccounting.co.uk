@@ -1344,10 +1344,10 @@ describeCalc(
       expect(charges.C2).toBe(30000);
       // 25,000 secured bank loan plus the two hire purchase agreements'
       // amounts financed (13,000 + 7,000), which reach the same TrialBalance
-      // row through HPfinance!E2, less the 11,520 of the agreements due
+      // row through HPfinance!E2, less the 11,350 of the agreements due
       // within one year (HPfinance M2), which stands in PubBalSht E19.
-      expect(results.PubBalSht.E30).toBe(33480);
-      expect(results.PubBalSht.E19).toBe(11520);
+      expect(results.PubBalSht.E30).toBe(33650);
+      expect(results.PubBalSht.E19).toBe(11350);
     });
 
     it("fails the charge coverage when the directors valuation is corrupted via JSZip", async () => {

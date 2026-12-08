@@ -304,8 +304,8 @@ Trade: IT consultancy and software development
 | Board minute: meeting date = the scenario's board meeting | 46783 | 46783 | 0 | PASS |
 | Published P&L: dividends appropriated = the dividend the board declared | 15000 | 15000 | 0 | PASS |
 | Trial Balance: dividends creditor = opening plus declared less paid | 0 | 0 | 0 | PASS |
-| Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year | 33480 | 33480 | 0 | PASS |
-| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 33480 |  | PASS |
+| Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year | 33650 | 33650 | 0 | PASS |
+| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 33650 |  | PASS |
 | Trial Balance: trade creditors = opening plus purchases, less creditor payments, CIS withheld and the amounts financed | 11182.25 | 11182.25 | 0 | PASS |
 | Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP | 0 | 0 | 0 | PASS |
 | Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV | 8957.459999999992 | 8957.45500000003 | -0.004999999961000867 | PASS |
@@ -321,8 +321,10 @@ Trade: IT consultancy and software development
 | P&L: loss on disposal = Schedule cost less depreciation less proceeds | 172 | 172 | 0 | PASS |
 | HP: first agreement monthly payment = the amount financed with charges over its term | 750 | 750 | 0 | PASS |
 | HP: first agreement capital and interest split sums to the monthly payment | 750 | 750 | 0 | PASS |
+| HP: first agreement capital repayments over its term = the amount financed | 13000 | 13000 | 0 | PASS |
 | HP: second agreement monthly payment computes | 405 | 405 | 0 | PASS |
 | HP: second agreement capital and interest split sums to the monthly payment | 405 | 405 | 0 | PASS |
+| HP: second agreement capital repayments over its term = the amount financed | 7000 | 7000 | 0 | PASS |
 | HP: long term creditors = the agreements' amounts financed | 20000 | 20000 | 0 | PASS |
 | P&L: HP interest and charges reach the Bank Charges line (B36) | 3935 | 3935 | 0 | PASS |
 | Currentaccount.xlsx: closing balance = opening + receipts - payments | 181215.43 | 181215.43 | 0 | PASS |
@@ -334,7 +336,7 @@ Trade: IT consultancy and software development
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 480 | 480 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 1025 | 1025 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 192995.43 | 192995.43 | 0 | PASS |
-| Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year | 11520 | 11520 | 0 | PASS |
+| Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year | 11350 | 11350 | 0 | PASS |
 | P&L Feb C4 = Sales.xlsx "a" net | 25333.33 | 25333.3333333333 | +0.0033333332976326346 | PASS |
 | P&L Feb C5 = Sales.xlsx "b" net | 1800 | 1800 | 0 | PASS |
 | P&L Feb C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -1324,16 +1326,16 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 11,182.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 29,519.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 8,957.46 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 11,520 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 61,178.96 |
-| **Net Current Assets** | 145,356.48 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 11,350 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 61,008.96 |
+| **Net Current Assets** | 145,526.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital not paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
-| **Total Assets less CL** | 354,346.48 |
+| **Total Assets less CL** | 354,516.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Provisions for liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 33,480 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 46,480 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 33,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 46,650 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Accruals and deferred income | 0 |
 | **Net Assets** | 307,866.48 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
@@ -1452,8 +1454,8 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Called Up Share Capital Not Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | -13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -33,480 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans and Finance Leases Within One Year | -11,520 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -33,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans and Finance Leases Within One Year | -11,350 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 15,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
@@ -2004,16 +2006,16 @@ Journal amounts include VAT at 20%.
 | E16 | Trade Creditors | 11182.25 | accounts.liabilities.2100 (pubBS) |
 | E17 | Corporation Tax | 29519.25 | accounts.liabilities.2300 (pubBS) |
 | E18 | Taxation and Social Security | 8957.45500000003 | gl-cor:amount (pubBS.taxAndSocial) |
-| E19 | Bank Overdraft | 11520 | gl-cor:amount (pubBS.bankOverdraft) |
-| E20 | Current Liabilities | 61178.955 | gl-cor:amount (pubBS.creditors) |
-| F22 | **Net Current Assets** | 145356.475 | gl-cor:amount (pubBS.netCurrent) |
+| E19 | Bank Overdraft | 11350 | gl-cor:amount (pubBS.bankOverdraft) |
+| E20 | Current Liabilities | 61008.955 | gl-cor:amount (pubBS.creditors) |
+| F22 | **Net Current Assets** | 145526.475 | gl-cor:amount (pubBS.netCurrent) |
 | F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
 | F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
-| F26 | **Total Assets less CL** | 354346.475 | gl-cor:amount (pubBS.totalAssetsLessCL) |
+| F26 | **Total Assets less CL** | 354516.475 | gl-cor:amount (pubBS.totalAssetsLessCL) |
 | F27 | Provisions for liabilities | 0 | accounts.liabilities.2700 (pubBS) |
 | E29 | Directors Loan | 13000 | accounts.liabilities.2500 (pubBS) |
-| E30 | Creditors due after more than one year | 33480 | accounts.liabilities.2600 (pubBS) |
-| F31 | Other Creditors | 46480 | gl-cor:amount (pubBS.otherCred) |
+| E30 | Creditors due after more than one year | 33650 | accounts.liabilities.2600 (pubBS) |
+| F31 | Other Creditors | 46650 | gl-cor:amount (pubBS.otherCred) |
 | F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
 | F33 | **Net Assets** | 307866.475 | gl-cor:amount (pubBS.netAssets) |
 | F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
@@ -2178,8 +2180,8 @@ Journal amounts include VAT at 20%.
 | EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (final) |
 | EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.2500 (final) |
-| EJ40 | Final: Creditor Long Term | -33480 | accounts.liabilities.2600 (final) |
-| EJ41 | Final: Loans and Finance Leases Within One Year | -11520 | accounts.liabilities.2610 (final) |
+| EJ40 | Final: Creditor Long Term | -33650 | accounts.liabilities.2600 (final) |
+| EJ41 | Final: Loans and Finance Leases Within One Year | -11350 | accounts.liabilities.2610 (final) |
 | EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 15000 | gl-cor:amount (dividendsDeclared) |
 | EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
@@ -3103,14 +3105,14 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | E2 |  | 20000 |  |
 | I8 |  | 750 |  |
-| J8 |  | 660 |  |
-| K8 |  | 90 |  |
+| J8 |  | 650 |  |
+| K8 |  | 100 |  |
 | I10 |  | 405 |  |
-| J10 |  | 355 |  |
-| K10 |  | 50 |  |
-| M2 |  | 11520 |  |
-| M8 |  | 7260 |  |
-| M10 |  | 4260 |  |
+| J10 |  | 350 |  |
+| K10 |  | 55 |  |
+| M2 |  | 11350 |  |
+| M8 |  | 7150 |  |
+| M10 |  | 4200 |  |
 
 ### Fixedassets.xlsx!Intangibles
 

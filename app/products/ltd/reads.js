@@ -508,7 +508,7 @@ export function multiFileOptions(yearEndMonth) {
         // E2 is the long-term-creditors total for the "New Hire Purchase
         // Agreements" block (SUM(E8:E26)); I/J/K on rows 8 and 10 are the
         // two scenario agreements' own monthly payment, capital and
-        // interest split.
+        // finance charge split.
         HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10"],
         // The intangible register's year (E1 to G1) and its totals row.
         Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15"],

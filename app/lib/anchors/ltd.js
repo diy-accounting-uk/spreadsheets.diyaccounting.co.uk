@@ -36,7 +36,7 @@ import {
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
   OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL,
   SCHEDULE_ASSET_CLASSES,
-  SCHEDULE_NEW_ASSET_ROWS,
+  SCHEDULE_OWN_RATE_COLUMN,
   CHARGE_REGISTER_ROWS,
   CHARGE_REGISTER_COLUMNS,
   REGISTER_MEMBER_ROWS,
@@ -517,11 +517,12 @@ function isPayslipsInputCell(sheet, monthTabs, cellRef) {
 // Ltd's own disposalRows chain existing rows before new ones, so a disposal
 // can land on either set (unlike SE, where a disposal only ever targets an
 // existing row). A new purchase takes its date/supplier/cost (B, C, E) on a
-// SCHEDULE_NEW_ASSET_ROWS row, plus U/V for the same reason.
+// new-asset row of its class, plus U/V for the same reason. Either kind of
+// asset takes the rate it states for itself in AH.
 const EXISTING_SCHEDULE_ROWS = new Set(Object.values(SCHEDULE_ASSET_CLASSES).flatMap((cls) => cls.existingRows));
-const NEW_SCHEDULE_ROWS = new Set(SCHEDULE_NEW_ASSET_ROWS);
-const EXISTING_SCHEDULE_COLUMNS = ["C", "E", "F", "O", "U", "V"];
-const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", "U", "V"];
+const NEW_SCHEDULE_ROWS = new Set(Object.values(SCHEDULE_ASSET_CLASSES).flatMap((cls) => cls.newRows));
+const EXISTING_SCHEDULE_COLUMNS = ["C", "E", "F", "O", "U", "V", SCHEDULE_OWN_RATE_COLUMN];
+const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", "U", "V", SCHEDULE_OWN_RATE_COLUMN];
 // HPfinance keeps only two rows for scenario hire-purchase agreements (row 8,
 // the "New" block's own working master, and row 10, the first #REF!-repaired
 // row) -- restated here rather than exported, since app/products/ltd.js

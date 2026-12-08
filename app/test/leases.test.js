@@ -129,15 +129,15 @@ describe("a finance lease in the year it commences", () => {
   });
 
   it("puts the part due within one year on row 41 and the rest on row 40, and the trial balance still balances", () => {
-    expect(base.tb.EJ41).toBeCloseTo(-11520, 2);
+    expect(base.tb.EJ41).toBeCloseTo(-11350, 2);
     expect(leased.tb.EJ41 - base.tb.EJ41).toBeCloseTo(-DUE_WITHIN_ONE_YEAR, 2);
     expect(leased.tb.EJ40 - base.tb.EJ40).toBeCloseTo(-(AT_YEAR_END - DUE_WITHIN_ONE_YEAR), 2);
     expect(Math.abs(leased.tb.EJ91)).toBeLessThanOrEqual(0.01);
   });
 
   it("shows bank loans and finance leases within one year on E19 and the rest after one year on E30", () => {
-    expect(leased.results.PubBalSht.E19).toBeCloseTo(11520 + DUE_WITHIN_ONE_YEAR, 2);
-    expect(leased.results.PubBalSht.E30).toBeCloseTo(33480 + AT_YEAR_END - DUE_WITHIN_ONE_YEAR, 2);
+    expect(leased.results.PubBalSht.E19).toBeCloseTo(11350 + DUE_WITHIN_ONE_YEAR, 2);
+    expect(leased.results.PubBalSht.E30).toBeCloseTo(33650 + AT_YEAR_END - DUE_WITHIN_ONE_YEAR, 2);
     expect(leased.results.PubBalSht.F33).toBeCloseTo(leased.results.PubBalSht.F39, 2);
   });
 
@@ -149,7 +149,7 @@ describe("a finance lease in the year it commences", () => {
       return found ? found.debit - found.credit : 0;
     };
     expect(balanceOf("2620")).toBeCloseTo(-(AT_YEAR_END - DUE_WITHIN_ONE_YEAR), 2);
-    expect(balanceOf("2610")).toBeCloseTo(-(11520 + DUE_WITHIN_ONE_YEAR), 2);
+    expect(balanceOf("2610")).toBeCloseTo(-(11350 + DUE_WITHIN_ONE_YEAR), 2);
     expect(balanceOf("5701")).toBeCloseTo(0, 2);
   });
 

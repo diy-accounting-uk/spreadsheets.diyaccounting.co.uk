@@ -260,12 +260,10 @@ export const SCHEDULE_ASSET_CLASSES = {
 // motor assets through Admin!E11/G11 has been removed from the template.
 export const SCHEDULE_EXISTING_WRITING_DOWN_PERCENT = (taxData, yearEnd) => mainWritingDownPercentForYearEnd(taxData, yearEnd) / 100;
 
-// An asset bought in the year lands on the New Plant & Machinery rows. A
-// scenario purchase carries a code letter and an amount, and names an asset
-// class only when it is a car, so any single block is as faithful as another
-// for the rest; the note's per-class rows and its total both stay anchored to
-// what was posted to Purchases.xlsx.
-export const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71, 72, 73, 74];
+// Schedule column AH, "Own depreciation rate": a rate an asset states for
+// itself. Every asset row's H takes it in place of the class block's rate,
+// and a lease term's rate still wins over it when that is the larger.
+export const SCHEDULE_OWN_RATE_COLUMN = "AH";
 
 // The impairment loss in the year on an asset brought forward (Schedule
 // column AB, past the sheet's own columns to AA).
@@ -287,6 +285,9 @@ export const SCHEDULE_CAR_EXISTING_ROWS = [44, 45, 46, 47, 48];
 
 export const SCHEDULE_NEW_CAR_ROWS = [97, 98, 99, 100, 101];
 
+// An asset bought in the year lands on the New Plant & Machinery rows unless
+// its fixed asset names a class with a rate of its own, which puts it on that
+// class's new-asset rows; a car goes to the new-car rows.
 export const SCHEDULE_NEW_ASSET_CLASS = "plant";
 
 // Cell G2 of a Sales.xlsx month tab holds the rate the whole book charges.

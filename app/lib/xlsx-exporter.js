@@ -1216,17 +1216,20 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
 
 // The Schedule heads its own columns in rows 1 and 2: B "Date Asset
 // Purchased", C "Asset Description", E "Original Cost", F "Accumulated
-// Depreciation", H "Deprn Rate %" (each asset row reads its class block's own
-// rate cell), O "Written Down TAX Value", U "Date Asset Sold" and V "Sales
-// Value Assets Sold".
+// Depreciation", O "Written Down TAX Value", U "Date Asset Sold" and V "Sales
+// Value Assets Sold". H "Deprn Rate %" is a formula on every asset row, the
+// rate the row depreciates at, so it is never read back as the asset's own.
 const SCHEDULE_ASSET_COLUMNS = {
   acquiredDate: "B",
   description: "C",
   cost: "E",
   accumulatedDepreciation: "F",
-  depreciationRate: "H",
   taxWrittenDownValue: "O",
 };
+// The Company Schedule's column AH, "Own depreciation rate": the rate an asset
+// states for itself, which H takes in place of its class block's rate (and
+// against which a lease term's rate still wins when it is the larger).
+const LTD_SCHEDULE_OWN_RATE_COLUMN = "AH";
 const LTD_SCHEDULE_LEASE_COLUMN = "D";
 const SCHEDULE_DISPOSAL_COLUMNS = { disposedDate: "U", disposalProceeds: "V" };
 // Column AB, "S" on a row whose tax written-down value sits in the special
@@ -1360,7 +1363,6 @@ async function fixedAssetRegisterFrom(set, product) {
       assign(asset, "accumulatedDepreciation", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.accumulatedDepreciation}${row}`, sharedStrings));
       assign(asset, "taxWrittenDownValue", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.taxWrittenDownValue}${row}`, sharedStrings));
       assign(asset, "acquiredDate", dateAt(xml, `${SCHEDULE_ASSET_COLUMNS.acquiredDate}${row}`, sharedStrings));
-      assign(asset, "depreciationRate", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.depreciationRate}${row}`, sharedStrings));
       assign(asset, "disposedDate", dateAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposedDate}${row}`, sharedStrings));
       assign(asset, "disposalProceeds", numberAt(xml, `${SCHEDULE_DISPOSAL_COLUMNS.disposalProceeds}${row}`, sharedStrings));
       // The Company Schedule's column AB is the impairment in the year.
@@ -1369,6 +1371,7 @@ async function fixedAssetRegisterFrom(set, product) {
         if (impairment > 0) asset.impairment = impairment;
         // Column D names the lease a leased asset came from.
         assign(asset, "leaseID", textAt(xml, `${LTD_SCHEDULE_LEASE_COLUMN}${row}`, sharedStrings));
+        assign(asset, "depreciationRate", numberAt(xml, `${LTD_SCHEDULE_OWN_RATE_COLUMN}${row}`, sharedStrings));
       }
       const disposed = asset.disposedDate !== undefined || asset.disposalProceeds !== undefined;
       assets.push({ asset, disposed });

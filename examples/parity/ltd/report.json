@@ -2570,12 +2570,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E19",
       "unit": "money",
-      "value": "11520"
+      "value": "11350"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E20",
       "unit": "money",
-      "value": "61178.955"
+      "value": "61008.955"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E29",
@@ -2585,12 +2585,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E30",
       "unit": "money",
-      "value": "33480"
+      "value": "33650"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F22",
       "unit": "money",
-      "value": "145356.475"
+      "value": "145526.475"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F24",
@@ -2600,7 +2600,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F26",
       "unit": "money",
-      "value": "354346.475"
+      "value": "354516.475"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F27",
@@ -2610,7 +2610,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F31",
       "unit": "money",
-      "value": "46480"
+      "value": "46650"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F32",
@@ -3495,12 +3495,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ40",
       "unit": "money",
-      "value": "-33480"
+      "value": "-33650"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ41",
       "unit": "money",
-      "value": "-11520"
+      "value": "-11350"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ45",
@@ -4790,37 +4790,37 @@
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!J10",
       "unit": "money",
-      "value": "355"
+      "value": "350"
     },
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!J8",
       "unit": "money",
-      "value": "660"
+      "value": "650"
     },
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!K10",
       "unit": "money",
-      "value": "50"
+      "value": "55"
     },
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!K8",
       "unit": "money",
-      "value": "90"
+      "value": "100"
     },
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!M10",
       "unit": "money",
-      "value": "4260"
+      "value": "4200"
     },
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!M2",
       "unit": "money",
-      "value": "11520"
+      "value": "11350"
     },
     {
       "key": "cell/Fixedassets.xlsx!HPfinance!M8",
       "unit": "money",
-      "value": "7260"
+      "value": "7150"
     },
     {
       "key": "cell/Fixedassets.xlsx!Intangibles!E1",
@@ -9739,7 +9739,7 @@
       "unit": "verdict",
       "value": "pass",
       "expected": "more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance",
-      "actual": "33480"
+      "actual": "33650"
     },
     {
       "key": "check/Creditcardaccount.xlsx: closing balance = opening + receipts - payments",
@@ -10554,6 +10554,14 @@
       "tolerance": "1"
     },
     {
+      "key": "check/HP: first agreement capital repayments over its term = the amount financed",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "13000",
+      "actual": "13000",
+      "tolerance": "1"
+    },
+    {
       "key": "check/HP: first agreement monthly payment = the amount financed with charges over its term",
       "unit": "verdict",
       "value": "pass",
@@ -10575,6 +10583,14 @@
       "value": "pass",
       "expected": "405",
       "actual": "405",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/HP: second agreement capital repayments over its term = the amount financed",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "7000",
+      "actual": "7000",
       "tolerance": "1"
     },
     {
@@ -14996,8 +15012,8 @@
       "key": "check/Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year",
       "unit": "verdict",
       "value": "pass",
-      "expected": "11520",
-      "actual": "11520",
+      "expected": "11350",
+      "actual": "11350",
       "tolerance": "1"
     },
     {
@@ -15012,8 +15028,8 @@
       "key": "check/Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year",
       "unit": "verdict",
       "value": "pass",
-      "expected": "33480",
-      "actual": "33480",
+      "expected": "33650",
+      "actual": "33650",
       "tolerance": "1"
     },
     {
@@ -15449,16 +15465,16 @@
       "key": "check/Statement ties: creditors due after more than one year = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
-      "expected": "46480",
-      "actual": "46480",
+      "expected": "46650",
+      "actual": "46650",
       "tolerance": "0.01"
     },
     {
       "key": "check/Statement ties: creditors due within one year = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
-      "expected": "61178.9556",
-      "actual": "61178.955",
+      "expected": "61008.9556",
+      "actual": "61008.955",
       "tolerance": "0.01"
     },
     {
@@ -19436,7 +19452,7 @@
       "key": "section/published-balance-sheet/bank-overdraft",
       "label": "Bank Overdraft",
       "unit": "money",
-      "value": "11520",
+      "value": "11350",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E19"
     },
     {
@@ -19469,7 +19485,7 @@
       "key": "section/published-balance-sheet/creditors-due-after-more-than-one-year",
       "label": "Creditors due after more than one year",
       "unit": "money",
-      "value": "33480",
+      "value": "33650",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E30"
     },
     {
@@ -19483,7 +19499,7 @@
       "key": "section/published-balance-sheet/current-liabilities",
       "label": "Current Liabilities",
       "unit": "money",
-      "value": "61178.955",
+      "value": "61008.955",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E20"
     },
     {
@@ -19525,14 +19541,14 @@
       "key": "section/published-balance-sheet/net-current-assets",
       "label": "Net Current Assets",
       "unit": "money",
-      "value": "145356.475",
+      "value": "145526.475",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F22"
     },
     {
       "key": "section/published-balance-sheet/other-creditors",
       "label": "Other Creditors",
       "unit": "money",
-      "value": "46480",
+      "value": "46650",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F31"
     },
     {
@@ -19572,7 +19588,7 @@
       "key": "section/published-balance-sheet/total-assets-less-cl",
       "label": "Total Assets less CL",
       "unit": "money",
-      "value": "354346.475",
+      "value": "354516.475",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F26"
     },
     {
@@ -19762,7 +19778,7 @@
       "key": "section/trial-balance/final-creditor-long-term",
       "label": "Final: Creditor Long Term",
       "unit": "money",
-      "value": "-33480",
+      "value": "-33650",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ40"
     },
     {
@@ -19825,7 +19841,7 @@
       "key": "section/trial-balance/final-loans-and-finance-leases-within-one-year",
       "label": "Final: Loans and Finance Leases Within One Year",
       "unit": "money",
-      "value": "-11520",
+      "value": "-11350",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ41"
     },
     {
