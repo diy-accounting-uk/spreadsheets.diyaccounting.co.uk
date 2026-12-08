@@ -37,6 +37,7 @@ const WARNING_IDS = [
   "book-payroll-year-to-date-agrees",
   "book-payroll-register-complete",
   "book-payroll-eps-matches",
+  "book-stock-selling-price-without-count",
   "book-ltd-vat-code-not-applied",
   "book-ltd-long-term-debtor-credit",
   "book-ltd-provision-debit-balance",

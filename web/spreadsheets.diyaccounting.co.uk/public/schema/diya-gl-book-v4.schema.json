@@ -647,6 +647,11 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "closingSellingPrice": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The estimated selling price less costs to complete and sell of the closing stock as counted. When it is below the closing value, stock stands at it (Schedule 1 paragraphs 23 and 24; FRS 105 10.3; FRS 102 13.4)."
         }
       }
     },

@@ -31,6 +31,7 @@ import {
   STRADDLING_COLUMNS,
   STOCK_MATERIALS_PERCENT_CELL,
   STOCK_FINAL_COUNT_CELL,
+  STOCK_SELLING_PRICE_CELL,
   ADMIN_ASSOCIATED_COMPANIES_CELL,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
   OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL,
@@ -659,7 +660,8 @@ export function isLtdInputCell(file, sheet, cellRef, monthTabs = monthTabOrder(3
       return isSalesinvoiceInputCell(sheet, cellRef);
     case "Financialaccounts.xlsx":
       if (sheet === "OpenAccounts") return isOpenAccountsInputCell(cellRef);
-      if (sheet === "Stock") return cellRef === STOCK_MATERIALS_PERCENT_CELL || cellRef === STOCK_FINAL_COUNT_CELL;
+      if (sheet === "Stock")
+        return cellRef === STOCK_MATERIALS_PERCENT_CELL || cellRef === STOCK_FINAL_COUNT_CELL || cellRef === STOCK_SELLING_PRICE_CELL;
       if (sheet === "Admin") return cellRef === ADMIN_ASSOCIATED_COMPANIES_CELL || cellRef === ADMIN_ACCOUNTS_FRAMEWORK_CELL;
       if (sheet === JOURNALS_SHEET) return isJournalsInputCell(cellRef);
       if (sheet === "WagesInterface") return isWagesInterfaceInputCell(cellRef);

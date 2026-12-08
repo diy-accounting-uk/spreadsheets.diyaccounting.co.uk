@@ -827,6 +827,27 @@ function employeeIdentityForRtiWarning(ctx) {
   };
 }
 
+// A closing stock selling price tests the closing stock as counted; a book
+// that states the price and no closing count or value has nothing for it to
+// test, and the stock stands at whatever the sheet works out.
+function stockSellingPriceWithoutCountWarning(ctx) {
+  const stock = (ctx.book && ctx.book.stock) || {};
+  const warn = stock.closingSellingPrice !== undefined && stock.closingCount === undefined && stock.closingValue === undefined;
+  return {
+    id: "book-stock-selling-price-without-count",
+    tier: "warning",
+    label: "A closing stock selling price has a closing count to test",
+    result: warn ? "warn" : "pass",
+    actual: warn ? stock.closingSellingPrice : 0,
+    consequence: warn
+      ? "The book states a closing stock selling price of " +
+        stock.closingSellingPrice.toFixed(2) +
+        " and no closing count or value, so the lower of cost and selling price has no cost to compare."
+      : null,
+    offenders: [],
+  };
+}
+
 function runWarnings(ctx, taxData, results) {
   const shared = [
     vatWarning(ctx, taxData),
@@ -843,6 +864,7 @@ function runWarnings(ctx, taxData, results) {
     employeeIdentityForRtiWarning(ctx),
     ...payrollWarnings(ctx),
     currencyNotGbpWarning(ctx),
+    stockSellingPriceWithoutCountWarning(ctx),
   ]
     .concat(
       isCompanyBook(ctx)

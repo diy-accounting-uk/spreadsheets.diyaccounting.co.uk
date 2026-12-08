@@ -1199,7 +1199,7 @@ with their transfers.
   adjustments stated by hand for the old year do not.
 - `debtors` and `creditors`: the closing listings become the opening ones.
 - `dividends`: cleared. A dividend declared and not paid opens as a creditor.
-- `stock`: `openingValue` takes the closing value.
+- `stock`: `openingValue` takes the closing value, after any write-down to the selling price; `closingSellingPrice` is not carried.
 - `fixedAssets`: each asset still held carries its cost, accumulated depreciation and tax
   written-down value. An asset bought in the year joins the register; one disposed of
   leaves it.
@@ -1354,6 +1354,14 @@ nothing is recognised (24.7). A book states the opening provision in `openingBal
 `deferredTax`. The warning `book-ltd-deferred-tax-frs105` names an FRS 105 book that opens with
 a deferred tax balance, and `book-ltd-deferred-tax-asset-unrecognised` a timing difference below
 nil, which the accounts leave out.
+
+A Company book's closing stock stands at the lower of cost and estimated selling price less costs
+to complete and sell (Schedule 1 paragraphs 23 and 24, FRS 105 10.3, FRS 102 13.4). The book states
+the price as `stock.closingSellingPrice`; when it is below the closing value, the Stock sheet writes
+the stock down to it (Z32, entered in AB32), the write-down joins the year-end stock adjustment
+(Z30) and reaches cost of sales, and the balance sheet shows the written-down figure (PubBalSht E10,
+"Stock"). The warning `book-stock-selling-price-without-count` names a price stated with no closing
+count or value to test.
 
 Holiday pay earned and not yet taken at the year end is an accrual (FRS 105 23.5, FRS 102 28.6):
 a journal debiting wages (5101) or directors' wages (5100) and crediting accruals and deferred

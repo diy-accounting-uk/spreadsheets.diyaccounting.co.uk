@@ -1971,7 +1971,7 @@ export const STOCK_CELLS = {
   bst: { sheet: "PurchasesStock", openingValue: "D5", closingValue: "D30" },
   taxi: null,
   se: { sheet: "StockControl", openingValue: "AB6", closingValue: "AB30" },
-  ltd: { sheet: "Stock", closingValue: "AB30", materialsPercent: "H4" },
+  ltd: { sheet: "Stock", closingValue: "AB30", materialsPercent: "H4", closingSellingPrice: "AB32" },
 };
 
 // The book schema's own name for each product, which is not the short name

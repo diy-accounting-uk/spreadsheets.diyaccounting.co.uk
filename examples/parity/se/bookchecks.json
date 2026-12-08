@@ -261,6 +261,15 @@
     "offenders": []
   },
   {
+    "id": "book-stock-selling-price-without-count",
+    "tier": "warning",
+    "label": "A closing stock selling price has a closing count to test",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-vat-threshold",
     "tier": "warning",
     "label": "Turnover for the year is £353,483.33 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",

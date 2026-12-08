@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 275 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 276 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -287,6 +287,7 @@
             <tr><td><code>stock.openingCount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>stock.closingCount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>stock.materialsPercent</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>stock.closingSellingPrice</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The estimated selling price less costs to complete and sell of the closing stock as counted. When it is below the closing value, stock stands at it (Schedule 1 paragraphs 23 and 24; FRS 105 10.3; FRS 102 13.4).</td><td>optional</td></tr>
             <tr><td><code>debtors</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Named trade debtors at the opening or closing balance sheet date.</td><td>optional</td></tr>
             <tr><td><code>debtors[].counterparty</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
             <tr><td><code>debtors[].invoice</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
@@ -641,11 +642,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 58 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 59 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 45 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 46 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -676,6 +677,7 @@
             <tr><td><code>book-payroll-year-to-date-agrees</code></td><td>Every year to date filed on a payroll entry is the register's tax year to date plus the employee's entries of the tax year up to that one.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-posting-status-counted</code></td><td>Every entry is posted; a proposed or cancelled entry is left out of every total.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-revision-left-open</code></td><td>No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-stock-selling-price-without-count</code></td><td>A closing stock selling price comes with the closing count or value it tests.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-vat-threshold</code></td><td>Turnover for the year against the VAT registration threshold for that year.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-bank-account-has-workbook</code></td><td>Every bank entry is on an account the package keeps a workbook for.</td><td>check</td><td>Self Employed</td></tr>
             <tr><td><code>book-bank-code-analysed</code></td><td>Every bank entry is coded to a column its workbook analyses.</td><td>check</td><td>Self Employed</td></tr>

@@ -273,6 +273,7 @@ const CHECK_DESCRIPTIONS = {
   "book-currency-not-gbp": "Every entry is in pounds sterling; another currency is added into the totals as pounds.",
   "book-original-amount-translates": "Every amount in another currency is its original amount times its exchange rate, to the penny.",
   "book-exchange-rate-has-source": "Every exchange rate names the source it was taken from.",
+  "book-stock-selling-price-without-count": "A closing stock selling price comes with the closing count or value it tests.",
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",

@@ -211,7 +211,7 @@ describe("parseReport", () => {
 
   it("indexes each section by its row label, indentation and bold stripped", () => {
     expect(value(parsed, "Published Balance Sheet", "Net Assets")).toBe(47516.89);
-    expect(value(parsed, "Published Balance Sheet", "Stock at cost")).toBe(2500);
+    expect(value(parsed, "Published Balance Sheet", "Stock")).toBe(2500);
   });
 
   it("reads the amount column of the three-column bridge table", () => {

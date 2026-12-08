@@ -1719,11 +1719,17 @@ function buildStock(scenario, openingBalance, rate, productASalesMonthly, materi
   const movements = materialsBoughtMonthly.map((bought, index) => (active ? bought - materialsPercent * productASalesMonthly[index] : 0));
   const calculated = opening + sum(movements);
   const count = scenario.stock?.closing ?? calculated;
-  const adjustment = count === calculated ? 0 : count - calculated;
+  // Stock stands at the lower of cost and estimated selling price less costs
+  // to complete and sell (Schedule 1 paragraphs 23 and 24, FRS 105 10.3,
+  // FRS 102 13.4): a price below the count writes it down (Z32), and the
+  // write-down joins the year-end adjustment (Z30).
+  const sellingPrice = scenario.stock?.closing_selling_price;
+  const writeDown = sellingPrice !== undefined && sellingPrice < count ? count - sellingPrice : 0;
+  const adjustment = (count === calculated ? 0 : count - calculated) - writeDown;
   movements[movements.length - 1] += adjustment;
 
   return {
-    sheet: { D6: opening, D30: calculated, AB30: count, Z30: adjustment },
+    sheet: { D6: opening, D30: calculated, AB30: count, Z30: adjustment, Z32: writeDown },
     opening,
     closing: opening + sum(movements),
     movements,

@@ -1177,7 +1177,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | | Amount |
 |---|------:|
 | Fixed Assets (NBV) | 10,800 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Stock at cost | 2,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Stock | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 6,700 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 15,000 |
 | Current Assets | 24,200 |
@@ -1243,6 +1243,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | Closing Stock (physical count) | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Closing Stock (calculated) | 3,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock loss adjustment | -500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Write-down to estimated selling price | 0 |
 
 ## Trial Balance
 
@@ -1822,7 +1823,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 10800 | gl-cor:amount (pubBS.fixedAssets) |
-| E10 | Stock at cost | 2500 | accounts.assets.1100 (pubBS) |
+| E10 | Stock | 2500 | accounts.assets.1100 (pubBS) |
 | E11 | Trade Debtors | 6700 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 15000 | gl-cor:amount (pubBS.bankCash) |
 | E13 | Current Assets | 24200 | gl-cor:amount (pubBS.currentAssets) |
@@ -1938,6 +1939,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | AB30 | Closing Stock (physical count) | 2500 | accounts.assets.1100 (closing) |
 | D30 | Closing Stock (calculated) | 3000 | accounts.assets.1100 (calculated) |
 | Z30 | Stock loss adjustment | -500 | accounts.assets.1100 (lossAdjustment) |
+| Z32 | Write-down to estimated selling price | 0 | accounts.assets.1100 (writeDown) |
 
 ### TrialBalance
 

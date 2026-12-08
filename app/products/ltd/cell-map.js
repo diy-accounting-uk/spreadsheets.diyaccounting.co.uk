@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { STOCK_FINAL_ADJUSTMENT_CELL, STOCK_FINAL_CALCULATED_CELL, STOCK_FINAL_COUNT_CELL } from "./layout.js";
+import { STOCK_FINAL_ADJUSTMENT_CELL, STOCK_FINAL_CALCULATED_CELL, STOCK_FINAL_COUNT_CELL, STOCK_WRITE_DOWN_CELL } from "./layout.js";
 
 // ── Standard reads for reconciliation ──────────────────────────────────────
 // Reads from Financialaccounts.xlsx after cross-file recalculation.
@@ -130,7 +130,7 @@ export const CELL_MAP = [
   ["PubP&L", "F54", "**Retained Profit for the year**", "gl-cor:amount (pubPL.retained)", "Published P&L", 0],
   // ── Published Balance Sheet (columns A/B are last year, E/F this year) ──
   ["PubBalSht", "F6",  "Fixed Assets (NBV)",       "gl-cor:amount (pubBS.fixedAssets)",  "Published Balance Sheet", 0],
-  ["PubBalSht", "E10", "Stock at cost",            "accounts.assets.1100 (pubBS)",       "Published Balance Sheet", 1],
+  ["PubBalSht", "E10", "Stock",            "accounts.assets.1100 (pubBS)",       "Published Balance Sheet", 1],
   ["PubBalSht", "E11", "Trade Debtors",            "accounts.assets.1300 (pubBS)",       "Published Balance Sheet", 1],
   ["PubBalSht", "E12", "Cash at bank and in hand", "gl-cor:amount (pubBS.bankCash)",     "Published Balance Sheet", 1],
   ["PubBalSht", "E13", "Current Assets",           "gl-cor:amount (pubBS.currentAssets)","Published Balance Sheet", 0],
@@ -182,6 +182,7 @@ export const CELL_MAP = [
   ["Stock", STOCK_FINAL_COUNT_CELL,      "Closing Stock (physical count)", "accounts.assets.1100 (closing)",           "Stock", 0],
   ["Stock", STOCK_FINAL_CALCULATED_CELL, "Closing Stock (calculated)",     "accounts.assets.1100 (calculated)",        "Stock", 1],
   ["Stock", STOCK_FINAL_ADJUSTMENT_CELL, "Stock loss adjustment",          "accounts.assets.1100 (lossAdjustment)",    "Stock", 1],
+  ["Stock", STOCK_WRITE_DOWN_CELL,       "Write-down to estimated selling price", "accounts.assets.1100 (writeDown)",     "Stock", 1],
   // ── Trial Balance ──
   // Column D is the opening column, fed cell by cell from OpenAccounts.
   // Column EJ is the final balance: opening plus every in-year movement.

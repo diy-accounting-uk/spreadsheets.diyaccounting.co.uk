@@ -578,6 +578,7 @@ export function diyaGlToScenario(book, allLines, product) {
   if (book.stock) {
     scenario.stock = { opening: book.stock.openingValue, closing: book.stock.closingValue };
     if (book.stock.materialsPercent !== undefined) scenario.stock.materials_percent = book.stock.materialsPercent;
+    if (book.stock.closingSellingPrice !== undefined) scenario.stock.closing_selling_price = book.stock.closingSellingPrice;
   }
   // The disallowable proportions the SA103F boxes are computed from. Without
   // them the calculator adds back only the wholly disallowable pair and

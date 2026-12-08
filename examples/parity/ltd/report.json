@@ -5,8 +5,8 @@
   "yearEnd": "2028-01-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.108+4ef543ea5",
-    "taxDataHash": "0e5b6dd83eb2",
+    "engineVersion": "1.2.112+3d590ef04",
+    "taxDataHash": "0f32f91a3d18",
     "templateHash": "d98551275bb9",
     "templateScorecard": "102730 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
@@ -3126,6 +3126,11 @@
       "key": "cell/Financialaccounts.xlsx!Stock!Z30",
       "unit": "money",
       "value": "-102"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!Stock!Z32",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D10",
@@ -19164,8 +19169,8 @@
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F39"
     },
     {
-      "key": "section/published-balance-sheet/stock-at-cost",
-      "label": "Stock at cost",
+      "key": "section/published-balance-sheet/stock",
+      "label": "Stock",
       "unit": "money",
       "value": "6000",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E10"
@@ -19303,6 +19308,13 @@
       "unit": "money",
       "value": "-102",
       "source": "cell/Financialaccounts.xlsx!Stock!Z30"
+    },
+    {
+      "key": "section/stock/write-down-to-estimated-selling-price",
+      "label": "Write-down to estimated selling price",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!Stock!Z32"
     },
     {
       "key": "section/trial-balance/audit-accuracy-check",
