@@ -1201,6 +1201,9 @@ const OA_JOURNAL_MAP = [
 // brought forward, U and V=the date and proceeds of an in-year disposal.
 const SCHEDULE_EXISTING_ASSET_ROWS = {
   se: [
+    { assetClass: "landBuildings", accountMainID: "0000", rows: [8, 9, 10] },
+    { assetClass: "plantMachinery", accountMainID: "0010", rows: [14, 15, 16, 17, 18] },
+    { assetClass: "fixturesFittings", accountMainID: "0020", rows: [22, 23, 24, 25, 26] },
     { assetClass: "computerTechnology", accountMainID: "0030", rows: [30, 31, 32, 33, 34] },
     { assetClass: "motorVehicles", accountMainID: "0040", rows: [38, 39, 40, 41, 42] },
   ],

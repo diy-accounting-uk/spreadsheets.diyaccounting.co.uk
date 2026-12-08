@@ -301,17 +301,36 @@ describe("an entry none of the nine workbooks has a cell for", () => {
     expect(Buffer.compare(workbookNamed(withThree.files, "Sales.xlsx"), workbookNamed(withFour.files, "Sales.xlsx"))).not.toBe(0);
   }, 600000);
 
-  it("leaves out an asset brought forward whose class has no block on the Schedule", async () => {
-    const asset = { assetID: "SE-FA-9", class: "plantMachinery", description: "Lathe", cost: 5000, accumulatedDepreciation: 400 };
-    const { skips, unmoved } = await savedWith(ADVANCED, ({ book, lines }) => ({
-      book: { ...book, fixedAssets: [...book.fixedAssets, asset] },
-      lines,
-    }));
+  it("seats an asset brought forward of every class on that class's own block of the Schedule", () => {
+    const { book, lines } = bookAt(ADVANCED);
+    const added = [
+      { assetID: "SE-FA-L", class: "landBuildings", description: "Yard", cost: 40000, accumulatedDepreciation: 0 },
+      {
+        assetID: "SE-FA-P",
+        class: "plantMachinery",
+        description: "Lathe",
+        cost: 5000,
+        accumulatedDepreciation: 400,
+        taxWrittenDownValue: 3000,
+      },
+      { assetID: "SE-FA-F", class: "fixturesFittings", description: "Shelving", cost: 1200, accumulatedDepreciation: 240 },
+    ];
+    const scenario = diyaGlToScenario({ ...book, fixedAssets: [...book.fixedAssets, ...added] }, lines, "se");
 
-    expect(skips).toHaveLength(1);
-    expect(skips[0]).toMatchObject({ kind: "openingFixedAsset", code: "plant", amount: 5000 });
-    expect(unmoved).toHaveLength(9);
-  }, 600000);
+    expect(writerSkips(scenario)).toEqual([]);
+    const schedule = cellWrites(scenario)["Fixedassets.xlsx"].Schedule;
+    expect([schedule.C8, schedule.E8, schedule.F8, schedule.O8]).toEqual(["Yard", 40000, undefined, undefined]);
+    expect([schedule.C14, schedule.E14, schedule.F14, schedule.O14]).toEqual(["Lathe", 5000, 400, 3000]);
+    expect([schedule.C22, schedule.E22, schedule.F22]).toEqual(["Shelving", 1200, 240]);
+  });
+
+  it("refuses a tax written-down value on land, which claims no capital allowance", () => {
+    const { book, lines } = bookAt(ADVANCED);
+    const land = { assetID: "SE-FA-L", class: "landBuildings", description: "Yard", cost: 40000, taxWrittenDownValue: 40000 };
+    expect(() => diyaGlToScenario({ ...book, fixedAssets: [...book.fixedAssets, land] }, lines, "se")).toThrow(
+      /claims no capital allowance/,
+    );
+  });
 
   it("leaves out an asset brought forward past its own block", async () => {
     const spare = (index) => ({

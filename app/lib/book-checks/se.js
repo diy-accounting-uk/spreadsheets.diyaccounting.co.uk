@@ -62,11 +62,16 @@ const OPENING_BALANCE_CODE = "BC";
 
 // The Fixed Assets Schedule's rows for assets already owned, keyed by the
 // category the loader's own class-to-category map turns a book's declared
-// class into. The Self Employed Schedule carries a motor block and a
-// computer block and nothing else, so an asset of any other class has no
-// row on it (app/products/se.js EXISTING_ASSET_ROWS). Assets bought in the
-// year land on the New Plant & Machinery block whatever they are.
-const SCHEDULE_EXISTING_ASSET_ROWS = { motor: [38, 39, 40, 41, 42], computer: [30, 31, 32, 33, 34] };
+// class into: one block per class, as app/products/se/layout.js
+// EXISTING_ASSET_ROWS. Assets bought in the year land on the New Plant &
+// Machinery block whatever they are.
+const SCHEDULE_EXISTING_ASSET_ROWS = {
+  land: [8, 9, 10],
+  plant: [14, 15, 16, 17, 18],
+  fixtures: [22, 23, 24, 25, 26],
+  computer: [30, 31, 32, 33, 34],
+  motor: [38, 39, 40, 41, 42],
+};
 const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71];
 const HP_AGREEMENT_ROWS = [8, 10];
 
@@ -432,9 +437,11 @@ export const SE_CHECK_SPECS = [
       return (
         "The Schedule has " +
         SCHEDULE_NEW_ASSET_ROWS.length +
-        " rows for assets bought in the year, a motor block and a computer block of " +
-        SCHEDULE_EXISTING_ASSET_ROWS.motor.length +
-        " rows each for the assets brought forward, one disposal per asset row, and " +
+        " rows for assets bought in the year, a block for each class of asset brought forward (" +
+        Object.entries(SCHEDULE_EXISTING_ASSET_ROWS)
+          .map(([category, rows]) => rows.length + " " + category)
+          .join(", ") +
+        "), one disposal per asset row, and " +
         HP_AGREEMENT_ROWS.length +
         " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all."
       );

@@ -30,6 +30,7 @@ import {
   BASIS_PERIOD_CELLS,
   BUSINESS_DESCRIPTION_CELL,
   DISALLOWABLE_PERCENT_CELLS,
+  DISPOSAL_CATEGORY_ORDER,
   EXISTING_ASSET_ROWS,
   GOODS_FOR_OWN_USE_CELL,
   LOSSES_BROUGHT_FORWARD_CELL,
@@ -436,12 +437,12 @@ export function composeWrites(scenario, targetStartYear) {
   }
 
   const fixedAssetsWrites = {};
-  const existingAssetRowsUsed = { motor: [], computer: [] };
+  const existingAssetRowsUsed = Object.fromEntries(Object.keys(EXISTING_ASSET_ROWS).map((category) => [category, []]));
 
   if (scenario.opening_fixed_assets) {
     fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
-    const nextRow = { motor: 0, computer: 0 };
+    const nextRow = Object.fromEntries(Object.keys(EXISTING_ASSET_ROWS).map((category) => [category, 0]));
     for (const asset of scenario.opening_fixed_assets) {
       const rows = EXISTING_ASSET_ROWS[asset.category];
       const assetEntry = { code: asset.category, amount: asset.cost };
@@ -535,7 +536,7 @@ export function composeWrites(scenario, targetStartYear) {
   if (fsDisposals.length > 0) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
-    const disposalRows = [...existingAssetRowsUsed.motor, ...existingAssetRowsUsed.computer];
+    const disposalRows = DISPOSAL_CATEGORY_ORDER.flatMap((category) => existingAssetRowsUsed[category]);
     for (const tx of fsDisposals.slice(disposalRows.length)) {
       const why = `${disposalRows.length} asset(s) brought forward have a row for a disposal to be written on`;
       skips.push(skipped("assetDisposal", tx, why));

@@ -161,4 +161,37 @@ describe("the roll forward of a year-end accrual and prepayment", async () => {
     });
     expect(broken.find((check) => check.key === "openingJournal.2350").result).toBe("fail");
   });
+
+  it("opens on a balanced opening balance sheet, with the prepayment and the accruals on their own rows and the reversals in the year", async () => {
+    const accuracyCheck = async (someLines) =>
+      Number(
+        (await report(rolled.book, someLines)).values.find((entry) => entry.key === "section/opening-balance-sheet/accuracy-check").value,
+      );
+    const opening = (await report(rolled.book, rolled.lines)).values;
+    expect(await accuracyCheck(rolled.lines)).toBe(0);
+    expect(Number(opening.find((entry) => entry.key === "cell/Financialaccounts.xlsx!TrialBalance!EJ91").value)).toBe(0);
+    // The reversals' profit and loss legs (5101 C600, 5700 D900, 5800
+    // C1,500) stay in the new year's trading: a 1,200.00 credit, the
+    // accruals less the prepayment.
+    const legs = reversals.filter((line) => ["5101", "5700", "5800"].includes(line.accountMainID));
+    expect(legs.reduce((total, line) => total + (line.debitCreditCode === "C" ? line.amount : -line.amount), 0)).toBe(
+      accruedInAll - prepaid,
+    );
+
+    const checks = rollForwardChecks({
+      priorBook: book,
+      priorLines: lines,
+      priorReport: await report(book, lines),
+      rolledBook: rolled.book,
+      rolledReport: await report(rolled.book, rolled.lines),
+      rolledLines: rolled.lines,
+    });
+    expect(checks.filter((check) => check.result === "fail")).toEqual([]);
+
+    // Without the accruals' opening line the sheet is out by exactly them.
+    const withoutAccruals = rolled.lines.filter(
+      (line) => !(String(line.documentReference).startsWith("OB-") && line.accountMainID === "2350"),
+    );
+    expect(await accuracyCheck(withoutAccruals)).toBe(accruedInAll);
+  });
 });

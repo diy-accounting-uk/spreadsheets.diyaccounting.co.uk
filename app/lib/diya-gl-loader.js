@@ -771,6 +771,13 @@ export function diyaGlToScenario(book, bookLines, product) {
           throw new Error(`Fixed asset ${asset.assetID} declares class "${asset.class}", which the Schedule has no category for`);
         }
         const opening = { category, description: asset.description, cost: asset.cost, acc_dep: asset.accumulatedDepreciation };
+        // Land claims no capital allowance, and the Self Employed Schedule's
+        // Land & Property rows carry no allowance column to hold one.
+        if (product === "se" && category === "land" && asset.taxWrittenDownValue > 0) {
+          throw new Error(
+            `Fixed asset ${asset.assetID} states a tax written-down value on class "landBuildings", which claims no capital allowance`,
+          );
+        }
         if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
         if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
         if (asset.impairment !== undefined) opening.impairment = asset.impairment;

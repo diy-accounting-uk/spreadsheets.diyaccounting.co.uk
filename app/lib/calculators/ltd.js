@@ -2061,6 +2061,9 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.cash || 0);
   const taxAndSocial = (openingBalance.paye_due || 0) + (openingBalance.vat_due || 0) + (openingBalance.cis_due || 0);
 
+  // E37, the sheet's accuracy check, nets every row the opening sheet holds:
+  // =E13+E15+E16+E17+E18-E20-E21-E22-E23-E24-E25-E26-E27+E28-E30-E31-E33
+  //  -E34-E35+E39-E36-E38-E40+L13-R13.
   const assets =
     cost -
     depreciation +
@@ -2068,8 +2071,10 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.intangible_amortisation || 0) +
     (openingBalance.stock || 0) +
     (openingBalance.trade_debtors || 0) +
+    (openingBalance.prepayments_accrued_income || 0) +
     bank +
-    (openingBalance.long_term_debtors || 0);
+    (openingBalance.long_term_debtors || 0) +
+    (openingBalance.share_capital_not_paid || 0);
   const liabilities =
     (openingBalance.trade_creditors || 0) +
     (openingBalance.net_wages_due || 0) +
@@ -2078,12 +2083,16 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.dividends_due || 0) +
     (openingBalance.corporation_tax || 0) +
     taxAndSocial +
+    (openingBalance.accruals_deferred_income || 0) +
     (openingBalance.directors_loan || 0) +
     (openingBalance.long_term_creditors || 0) +
     (openingBalance.finance_lease_liabilities || 0) +
     (openingBalance.share_capital || 0) +
     (openingBalance.retained_earnings || 0) +
-    (openingBalance.capital_reserves || 0);
+    (openingBalance.capital_reserves || 0) +
+    (openingBalance.provisions_for_liabilities || 0) +
+    (openingBalance.deferred_tax || 0) +
+    (openingBalance.doubtful_debts_provision || 0);
 
   const sheet = {
     E2: business.name || entity.organizationIdentifier || "",
