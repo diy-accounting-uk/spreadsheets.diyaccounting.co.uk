@@ -232,6 +232,7 @@
   "cell/Fixedassets.xlsx!Intangibles!Q15": "Intangible asset register detail cells; the balance sheet shows the net book value (PubBalSht F8).",
   "cell/Fixedassets.xlsx!Intangibles!R15": "Intangible asset register detail cells; the balance sheet shows the net book value (PubBalSht F8).",
   "cell/Fixedassets.xlsx!Intangibles!S15": "Intangible asset register detail cells; the balance sheet shows the net book value (PubBalSht F8).",
+  "cell/Fixedassets.xlsx!Intangibles!T15": "Amortisation of intangibles other than goodwill, which the Corporation Tax computation leaves out of the goodwill add-back (CorporationTax I7).",
   "cell/Fixedassets.xlsx!Leases!AA15": "Lease register detail cells; the balance sheet shows the liabilities (PubBalSht E19, E30) and the schedule the assets.",
   "cell/Fixedassets.xlsx!Leases!AB15": "Lease register detail cells; the balance sheet shows the liabilities (PubBalSht E19, E30) and the schedule the assets.",
   "cell/Fixedassets.xlsx!Leases!AC15": "Lease register detail cells; the balance sheet shows the liabilities (PubBalSht E19, E30) and the schedule the assets.",

@@ -17,6 +17,7 @@ import { isStraddlingLine, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, signedAmou
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
+import { isLoanFeeLine } from "../loans.js";
 
 const INTERFACE_SHEET = "Vatreturns.xlsx!Vatinterface";
 const MONTHS_IN_QUARTER = 3;
@@ -109,14 +110,8 @@ function lineContribution(line, contributes) {
   };
 }
 
-// A loan's arrangement fee is exempt (VATA 1994 Sch 9 Group 5), whatever
-// code its purchase line carries.
-function isLoanFee(line) {
-  return line.sourceJournalID === "purchases" && line["diya-gl:loanID"] !== undefined;
-}
-
 function taxCodeOf(line) {
-  if (isLoanFee(line)) return "E";
+  if (isLoanFeeLine(line)) return "E";
   return line.taxCode ?? "S";
 }
 
@@ -258,7 +253,7 @@ function linesForQuarter(lines, quarterRows) {
 function sumContributions(lines, part) {
   return lines.reduce((total, line) => {
     const gross = signedAmount(line);
-    const split = isLoanFee(line) ? { vat: 0, net: gross } : splitGross(gross);
+    const split = isLoanFeeLine(line) ? { vat: 0, net: gross } : splitGross(gross);
     return total + split[part];
   }, 0);
 }

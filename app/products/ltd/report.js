@@ -284,6 +284,11 @@ export function categoryNetting(results, scenario) {
   const leases = results["Fixedassets.xlsx!Leases"];
   const leaseMove = num(leases?.Z15) + num(leases?.AE15);
   if (leaseMove !== 0) purchases.net.f = (purchases.net.f || 0) - leaseMove;
+  // It also moves the intangible assets bought from goodwill written off to
+  // cost and charges the year's amortisation there (Intangibles L15 and N15).
+  const intangibles = results["Fixedassets.xlsx!Intangibles"];
+  const intangibleMove = num(intangibles?.N15) - num(intangibles?.L15);
+  if (intangibleMove !== 0) purchases.net.z = (purchases.net.z || 0) + intangibleMove;
   const rows = [];
 
   const plRow = (journal, side, code, row, sign = 1) => {

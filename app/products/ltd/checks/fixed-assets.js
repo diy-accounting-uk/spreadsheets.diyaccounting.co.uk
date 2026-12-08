@@ -64,7 +64,7 @@ export function checkFixedAssets(ctx) {
       check(`Fixed asset note (${className}): disposals at cost = Schedule`, noteRow(10), both("W"));
       check(`Fixed asset note (${className}): cost carried forward`, noteRow(11), noteRow(8) + noteRow(9) - noteRow(10));
       check(`Fixed asset note (${className}): depreciation brought forward = Schedule`, noteRow(14), num(schedule[`F${existing}`]));
-      check(`Fixed asset note (${className}): charge for the year = Schedule`, noteRow(15), both("I"));
+      check(`Fixed asset note (${className}): charge for the year = Schedule`, noteRow(15), both("I") + num(schedule[`AB${existing}`]));
       check(`Fixed asset note (${className}): depreciation on disposals = Schedule`, noteRow(16), both("X"));
       check(`Fixed asset note (${className}): depreciation carried forward`, noteRow(17), noteRow(14) + noteRow(15) - noteRow(16));
       check(`Fixed asset note (${className}): net book value = cost less depreciation`, noteRow(20), noteRow(11) - noteRow(17));
@@ -72,7 +72,11 @@ export function checkFixedAssets(ctx) {
 
     check("Fixed asset note: total cost brought forward = Schedule existing assets", num(notes.G8), num(schedule.E57));
     check("Fixed asset note: total additions = Schedule new assets", num(notes.G9), num(schedule.E110));
-    check("Fixed asset note: total charge for the year = Schedule", num(notes.G15), num(schedule.I1));
+    const impairment = Object.values(SCHEDULE_ASSET_CLASSES).reduce(
+      (total, layout) => total + num(schedule[`AB${layout.existingTotalRow}`]),
+      0,
+    );
+    check("Fixed asset note: total charge for the year = Schedule", num(notes.G15), num(schedule.I1) + impairment);
     check("Fixed asset note: total disposals at cost = Schedule", num(notes.G10), num(schedule.W1));
     check("Fixed asset note: total depreciation on disposals = Schedule", num(notes.G16), num(schedule.X1));
     check(

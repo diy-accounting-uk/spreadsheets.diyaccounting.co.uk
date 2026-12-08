@@ -68,6 +68,7 @@ const COMPANY_WARNING_IDS = [
   "book-ltd-impairment-within-carrying-amount",
   "book-ltd-goodwill-expensed",
   "book-ltd-intangible-register-matches",
+  "book-ltd-goodwill-relief-may-apply",
   "book-ltd-lease-terms",
   "book-ltd-lease-payments-named",
   "book-ltd-lease-long-funding",
@@ -105,7 +106,7 @@ const FULL = loadLtd("examples/precision-code-ltd/full");
 // Read as they stand, not as they are hoped to be.
 
 describe("the Ltd example books", () => {
-  it("Precision Code Ltd runs fifty-eight rules: every check passes", () => {
+  it("Precision Code Ltd runs fifty-nine rules: every check passes", () => {
     const { results, summary } = runBookChecks(clone(FULL));
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
@@ -143,17 +144,17 @@ describe("the Ltd example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("warn");
     }
-    expect(summary).toEqual({ pass: 52, warn: 6, fail: 0 });
+    expect(summary).toEqual({ pass: 53, warn: 6, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other fifty-seven rules pass", () => {
+  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other fifty-eight rules pass", () => {
     const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-nonvat"));
     const transfers = resultFor(results, "book-ltd-transfer-has-counter-leg");
     expect(transfers.result).toBe("warn");
     expect(transfers.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0167"]);
     for (const id of ALL_IDS.filter((id) => id !== "book-ltd-transfer-has-counter-leg"))
       expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 57, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 58, warn: 1, fail: 0 });
   });
 
   it("BrickWork Pro (Company, VAT): every rule but the shared VAT threshold passes", () => {
@@ -463,7 +464,7 @@ describe("bookChecksJson over a Company book", () => {
     expect(bookChecksJson(runBookChecks(reversed).results)).toBe(bookChecksJson(runBookChecks(fixture).results));
   });
 
-  it("lists the fifty-eight ids in id order", () => {
+  it("lists the fifty-nine ids in id order", () => {
     const parsed = JSON.parse(bookChecksJson(runBookChecks(baseline()).results));
     expect(parsed.map((r) => r.id)).toEqual(ALL_IDS.slice().sort());
   });

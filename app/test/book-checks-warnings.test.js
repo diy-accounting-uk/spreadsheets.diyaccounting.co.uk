@@ -48,6 +48,7 @@ const WARNING_IDS = [
   "book-ltd-impairment-within-carrying-amount",
   "book-ltd-goodwill-expensed",
   "book-ltd-intangible-register-matches",
+  "book-ltd-goodwill-relief-may-apply",
   "book-ltd-lease-terms",
   "book-ltd-lease-payments-named",
   "book-ltd-lease-long-funding",

@@ -878,7 +878,7 @@ function scheduleBlocks(rows) {
 const INTANGIBLE_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const INTANGIBLE_TOTAL_ROW = 15;
 const INTANGIBLE_DEFAULT_LIFE_YEARS = 10;
-const INTANGIBLE_TOTAL_COLUMNS = ["G", "H", "J", "K", "L", "N", "O", "P", "Q", "R", "S"];
+const INTANGIBLE_TOTAL_COLUMNS = ["G", "H", "J", "K", "L", "N", "O", "P", "Q", "R", "S", "T"];
 
 function monthIndexOf(date) {
   return date.getUTCFullYear() * 12 + date.getUTCMonth();
@@ -923,6 +923,10 @@ function buildIntangibles(scenario, period) {
       Q: carriedForward,
       R: cost - disposalCost - carriedForward,
       S: isDisposed ? cost - broughtForward - charge - (asset.proceeds || 0) : 0,
+      // Amortisation of an intangible other than goodwill is relieved as it is
+      // debited (CTA 2009 Part 8), so the tax computation does not add it
+      // back. An asset whose kind is not marked is taken as goodwill.
+      T: asset.kind === "other" ? charge : 0,
     };
   });
   const totals = Object.fromEntries(INTANGIBLE_TOTAL_COLUMNS.map((column) => [column, sum(rows.map((row) => row[column]))]));
@@ -1264,6 +1268,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
     publishedPl,
     openAccounts: results.OpenAccounts,
     accountsFramework: accountsFrameworkLabel(book),
+    intangibles: intangibles.totals,
   });
 
   // The tax charge closes the books: the trial balance's corporation tax rows
@@ -2690,8 +2695,11 @@ function buildDirectorsReport(publishedPl, publishedBalanceSheet, companySecreta
 
 // ── Corporation tax working sheet and CT600 ────────────────────────────────
 
-function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts, accountsFramework }) {
-  const goodwill = trialBalance.EJ85 > 0 ? trialBalance.EJ85 : 0;
+function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAccounts, accountsFramework, intangibles }) {
+  // Row 85 carries all intangible amortisation; only goodwill's is added
+  // back (Intangibles T15 holds the rest).
+  const goodwillCharge = trialBalance.EJ85 - intangibles.T;
+  const goodwill = goodwillCharge > 0 ? goodwillCharge : 0;
   // The depreciation of a leased asset with no allowances is allowable, so
   // only the rest is added back.
   const depreciableCharge = trialBalance.EJ87 - blocks.whole.AF;

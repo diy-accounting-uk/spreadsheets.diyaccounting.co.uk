@@ -514,7 +514,7 @@ export function multiFileOptions(yearEndMonth) {
         // year of the year end and N within one year of the year start.
         HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10", "N2", "N8", "N10"],
         // The intangible register's year (E1 to G1) and its totals row.
-        Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15"],
+        Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15", "T15"],
         // The lease register's year (E1 to G1) and its totals row, with the
         // part due within one year at the year start (AH) and the payments
         // made in each month of the year (AI to AT).

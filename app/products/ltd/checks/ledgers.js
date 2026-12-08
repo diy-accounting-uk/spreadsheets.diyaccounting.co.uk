@@ -432,6 +432,11 @@ export function checkLedgers(ctx) {
   const leaseSheet = results["Fixedassets.xlsx!Leases"];
   const LEASE_MONTH_CELLS = ["AI15", "AJ15", "AK15", "AL15", "AM15", "AN15", "AO15", "AP15", "AQ15", "AR15", "AS15", "AT15"];
   const leaseMoveIn = (monthIndex) => num(leaseSheet?.[LEASE_MONTH_CELLS[monthIndex]]);
+  // Each month's goodwill written off takes a twelfth of the year's
+  // amortisation and gives up a twelfth of the intangible assets bought,
+  // which move to cost (Intangibles N15 and L15).
+  const intangibleSheet = results["Fixedassets.xlsx!Intangibles"];
+  const monthlyIntangibleMove = (num(intangibleSheet?.N15) - num(intangibleSheet?.L15)) / 12;
   if (expected.purchases) {
     const buckets = shiftedMonthlyBuckets(expected.purchases);
     const exemptBuckets = shiftedMonthlyBuckets(expected.purchases, true);
@@ -440,6 +445,7 @@ export function checkLedgers(ctx) {
       for (const [code, row] of Object.entries(PURCHASES_MONTHLY_TIE_ROWS)) {
         let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + (exemptBuckets[tab][code] || 0) + journalAt(tab, "purchases", [code]);
         if (code === "f") expectedNet -= leaseMoveIn(i);
+        if (code === "z") expectedNet += monthlyIntangibleMove;
         if (code === "a") {
           expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) + journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
           check(`P&L ${tab} ${col}${row} = Purchases.xlsx "a" and "e" net`, num(pl[`${col}${row}`]), expectedNet);
@@ -480,7 +486,8 @@ export function checkLedgers(ctx) {
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.employeeWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.assetPurchases]) +
             journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]) -
-            leaseMoveIn(i),
+            leaseMoveIn(i) +
+            monthlyIntangibleMove,
         );
       }
     });

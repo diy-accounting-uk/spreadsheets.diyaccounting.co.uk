@@ -297,6 +297,8 @@ const CHECK_DESCRIPTIONS = {
     "Every purchase on goodwill written off (5802) names an intangible asset on the register, so its cost is capitalised and amortised.",
   "book-ltd-intangible-register-matches":
     "Each intangible asset the register acquires in the year is paid for by 5802 purchases naming it, to the penny, and no purchase names an asset the register lacks.",
+  "book-ltd-goodwill-relief-may-apply":
+    "No goodwill on the intangible asset register was acquired on or after 1 April 2019, when the 6.5% relief for goodwill bought with qualifying intellectual property may apply.",
   "book-ltd-lease-terms": "Every lease states a term and a payment, and every lease on the balance sheet a discount rate.",
   "book-ltd-lease-payments-named":
     "Every lease on the balance sheet that runs in the year is paid by purchase lines naming it with diya-gl:leaseID.",

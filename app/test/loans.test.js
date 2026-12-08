@@ -421,6 +421,17 @@ describe("Precision Code Ltd with the bank loan", () => {
   });
 });
 
+describe("book-ltd-vat-code-not-applied on a loan's fee", () => {
+  const book = bookWith();
+
+  it("leaves out the fee, which the package takes as exempt whatever its code", () => {
+    const id = "book-ltd-vat-code-not-applied";
+    const offenders = (bookLines) => checkOf(book, bookLines, id).offenders.map((offender) => offender.entryNumber);
+    expect(offenders(lines)).not.toContain("TXN-9101");
+    expect(offenders(lines)).toEqual(offenders(example.lines));
+  });
+});
+
 describe("book-ltd-loan-movements-named", () => {
   const book = bookWith();
 

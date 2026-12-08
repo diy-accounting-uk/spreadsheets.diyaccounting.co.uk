@@ -1467,6 +1467,15 @@ and R13), which the opening journal carries as account 0050 debit and credit. Th
 `book-ltd-goodwill-expensed` and `book-ltd-intangible-register-matches` name a 5802 purchase that
 names no register entry, and a register addition its 5802 purchases do not pay for to the penny.
 
+The Corporation Tax computation adds back only goodwill's amortisation (CorporationTax I7, row 85
+less Intangibles T15). An entry of `kind` `other`, such as a trademark, software or a licence the
+company bought, is relieved as its amortisation is debited in the accounts (CTA 2009 Part 8,
+sections 726 to 732), so Intangibles column T carries its charge out of the add-back. Mark
+customer-related intangibles acquired with a business as `goodwill`, which Part 8 treats with it;
+an entry with no `kind` is taken as goodwill. The warning `book-ltd-goodwill-relief-may-apply`
+names goodwill acquired on or after 1 April 2019, which may get relief at 6.5% a year with
+qualifying intellectual property (sections 879I onwards); the package does not claim it.
+
 A Company book states the previous year in `diya-gl:priorYear`: `periodStart`, `periodEnd`,
 `source` (`rolled`, `filed` or `entered`), `averageEmployees`, and `profitAndLoss`, one key
 per line of the previous year's block on OpenAccounts (rows 43 to 84): `salesTurnover`,

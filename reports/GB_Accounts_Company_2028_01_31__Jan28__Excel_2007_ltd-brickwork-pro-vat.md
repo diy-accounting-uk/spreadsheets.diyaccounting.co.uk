@@ -970,7 +970,7 @@ Trade: Bricklaying, plastering and general building
 | Published P&L: operating profit = management P&L operating profit | 18769 | 18769 | 0 | PASS |
 | CT: operating profit = published P&L operating profit | 18769 | 18769 | 0 | PASS |
 | CT: depreciation add-back = P&L depreciation less that of leased assets without allowances | 1200 | 1200 | 0 | PASS |
-| CT: goodwill add-back = P&L goodwill written off | 0 | 0 | 0 | PASS |
+| CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles | 0 | 0 | 0 | PASS |
 | CT: entertainment add-back = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | Trial balance: business entertainment = Purchases.xlsx "e" net | 0 | 0 | 0 | PASS |
 | CT: add-backs = depreciation + goodwill + entertainment | 1200 | 1200 | 0 | PASS |
@@ -3025,6 +3025,7 @@ Journal amounts include VAT at 20%.
 | Q15 |  | 0 |  |
 | R15 |  | 0 |  |
 | S15 |  | 0 |  |
+| T15 |  | 0 |  |
 
 ### Fixedassets.xlsx!Leases
 

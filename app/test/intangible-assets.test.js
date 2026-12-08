@@ -169,7 +169,10 @@ describe("Precision Code with the goodwill capitalised and the licence brought f
   it("shows the net book value on balance sheet line 8, inside fixed assets", () => {
     const pub = after.results.PubBalSht;
     expect(pub.F8).toBeCloseTo(4200 - 600 - charge, 6);
-    expect(pub.F26 - base.results.PubBalSht.F26).toBeCloseTo(pub.F8, 6);
+    // Net assets move by the intangibles and by the tax the licence's
+    // amortisation saves.
+    const taxSaved = base.results["PubP&L"].F50 - after.results["PubP&L"].F50;
+    expect(pub.F26 - base.results.PubBalSht.F26).toBeCloseTo(pub.F8 + taxSaved, 6);
   });
 
   it("fills note 5 with the cost and amortisation movements", () => {
@@ -316,5 +319,48 @@ describe("book-ltd-intangible-register-matches", () => {
     const check = checkOf(bookWith([LICENCE]), linesWith(), "book-ltd-intangible-register-matches");
     expect(check.result).toBe("warn");
     expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, cost: 0, purchased: 3000 }]);
+  });
+});
+
+describe("the Corporation Tax add-back for intangible assets", () => {
+  // The goodwill purchase standard rated, so its 2,500.00 net is the cost
+  // and row 85 holds the two charges alone: goodwill 187.50, licence 400.00.
+  const netGoodwill = { ...GOODWILL, cost: 2500 };
+  const standardRatedLines = () =>
+    linesWith().map((line) => (line.entryNumber === GOODWILL_ENTRY ? { ...line, taxCode: "S", taxRate: 0.2 } : line));
+  const taxSheet = (assets) => figures(bookWith(assets), standardRatedLines()).results;
+
+  it("adds back goodwill's 187.50 and leaves out the licence's 400.00, which is relieved as debited", () => {
+    const results = taxSheet([netGoodwill, LICENCE]);
+    expect(results["MnthP&L"].B38).toBeCloseTo(587.5, 6);
+    expect(results["Fixedassets.xlsx!Intangibles"].T15).toBeCloseTo(400, 6);
+    expect(results.CorporationTax.I7).toBeCloseTo(187.5, 6);
+  });
+
+  it("adds the licence's 400.00 back when it is marked goodwill or not marked at all", () => {
+    const { kind: _kind, ...unmarked } = LICENCE;
+    expect(taxSheet([netGoodwill, { ...LICENCE, kind: "goodwill" }]).CorporationTax.I7).toBeCloseTo(587.5, 6);
+    expect(taxSheet([netGoodwill, unmarked]).CorporationTax.I7).toBeCloseTo(587.5, 6);
+  });
+});
+
+describe("book-ltd-goodwill-relief-may-apply", () => {
+  it("warns on goodwill acquired on or after 1 April 2019 and names it", () => {
+    const check = checkOf(bookWith(), linesWith(), "book-ltd-goodwill-relief-may-apply");
+    expect(check.result).toBe("warn");
+    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, acquiredDate: "2025-07-01" }]);
+  });
+
+  it("passes goodwill acquired before 1 April 2019 and an intangible that is not goodwill", () => {
+    const older = { ...GOODWILL, acquiredDate: "2019-03-31" };
+    expect(checkOf(bookWith([older, LICENCE]), linesWith(), "book-ltd-goodwill-relief-may-apply").result).toBe("pass");
+    expect(checkOf(bookWith([{ ...GOODWILL, kind: "other" }, LICENCE]), linesWith(), "book-ltd-goodwill-relief-may-apply").result).toBe(
+      "pass",
+    );
+  });
+
+  it("warns on an entry whose kind is not marked, which the add-back takes as goodwill", () => {
+    const { kind: _kind, ...unmarked } = GOODWILL;
+    expect(checkOf(bookWith([unmarked, LICENCE]), linesWith(), "book-ltd-goodwill-relief-may-apply").result).toBe("warn");
   });
 });

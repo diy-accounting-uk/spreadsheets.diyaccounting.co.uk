@@ -19,6 +19,18 @@ export const LOAN_JOURNAL_ACCOUNTS = [LONG_TERM_CREDITORS, LOANS_WITHIN_ONE_YEAR
 const PAYMENTS_A_YEAR = { monthly: 12, quarterly: 4, annually: 1 };
 const PENNY = 0.005;
 
+/**
+ * Whether a line is a loan's arrangement fee: a purchase line naming a loan.
+ * The fee is exempt from VAT (VATA 1994 Sch 9 Group 5) whatever code the line
+ * carries, so the Purchases sheet takes it gross and the VAT return treats it
+ * as exempt.
+ * @param {Object} line
+ * @returns {boolean}
+ */
+export function isLoanFeeLine(line) {
+  return line.sourceJournalID === "purchases" && line["diya-gl:loanID"] !== undefined;
+}
+
 /** The reference the year end's loan journals carry, which marks them as the engine's own. */
 export const LOAN_JOURNAL_REFERENCE_PREFIX = "YE-LOAN-";
 

@@ -110,7 +110,11 @@ export function checkAdminFiling(ctx) {
       num(corporationTax.I8),
       Math.max(0, num(pl.B40) - num(results["Fixedassets.xlsx!Schedule"]?.AF1)),
     );
-    check("CT: goodwill add-back = P&L goodwill written off", num(corporationTax.I7), num(pl.B38));
+    check(
+      "CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles",
+      num(corporationTax.I7),
+      Math.max(0, num(pl.B38) - num(results["Fixedassets.xlsx!Intangibles"]?.T15)),
+    );
     // The entertainment add-back is anchored in the journal, not in another
     // cell of the sheet: the trial balance row it reads is the only place the
     // figure exists on the hub, so the scenario's own "e"-coded purchases are

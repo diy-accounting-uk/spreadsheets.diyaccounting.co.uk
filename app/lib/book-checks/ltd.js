@@ -27,7 +27,7 @@ import {
   SCHEDULE_NEW_CAR_ROWS,
   SCHEDULE_NEW_ASSET_CLASS,
 } from "../../products/ltd/layout.js";
-import { loanYears } from "../loans.js";
+import { isLoanFeeLine, loanYears } from "../loans.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -466,6 +466,8 @@ function vatCodeNotAppliedWarning(ctx) {
     ? ctx.lines
         .filter(function (line) {
           if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return false;
+          // The package takes a loan's fee as exempt, whatever its code.
+          if (isLoanFeeLine(line)) return false;
           const rateSet = line.taxRate !== undefined && line.taxRate !== null;
           return line.taxCode !== "S" || (rateSet && Math.abs(line.taxRate - STANDARD_VAT_RATE) > 1e-9);
         })
@@ -792,6 +794,40 @@ function goodwillExpensedWarning(ctx) {
         "Goodwill and other intangible assets are capitalised and amortised over their useful life, ten years when it cannot be estimated reliably (FRS 105 13.15, FRS 102 18.20)."
       : null,
     offenders: offenders.slice().sort(byEntryNumber).map(offenderOf),
+  };
+}
+
+// Goodwill bought on or after 1 April 2019 with qualifying intellectual
+// property can be relieved at 6.5% a year (CTA 2009 sections 879I onwards).
+// The package adds back all of goodwill's amortisation and models no such
+// relief. An entry whose kind is not marked is taken as goodwill.
+const GOODWILL_RELIEF_FROM = "2019-04-01";
+
+function goodwillReliefMayApplyWarning(ctx) {
+  const offenders = intangibleAssetsOf(ctx)
+    .filter(function (asset) {
+      return asset.kind !== "other" && isoDayOf(asset.acquiredDate) >= GOODWILL_RELIEF_FROM;
+    })
+    .map(function (asset) {
+      return { assetID: asset.assetID, description: asset.description, acquiredDate: isoDayOf(asset.acquiredDate) };
+    });
+  const warn = offenders.length > 0;
+  return {
+    id: "book-ltd-goodwill-relief-may-apply",
+    tier: "warning",
+    label: "No goodwill on the register was acquired on or after 1 April 2019",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders
+          .map(function (o) {
+            return o.assetID + " is goodwill acquired on " + o.acquiredDate + ".";
+          })
+          .join(" ") +
+        " Goodwill acquired on or after 1 April 2019 with qualifying intellectual property can get relief at 6.5% a year (CTA 2009 sections 879I onwards). " +
+        "The Corporation Tax computation adds back all of goodwill's amortisation and claims no such relief, so take advice on whether it applies."
+      : null,
+    offenders: offenders,
   };
 }
 
@@ -1224,6 +1260,7 @@ export const LTD_WARNINGS = [
   impairmentWithinCarryingAmountWarning,
   goodwillExpensedWarning,
   intangibleRegisterMatchesWarning,
+  goodwillReliefMayApplyWarning,
   leaseTermsWarning,
   leasePaymentsNamedWarning,
   leaseLongFundingWarning,
