@@ -809,10 +809,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     if (openingFixedAssets.length > 0) scenario.opening_fixed_assets = openingFixedAssets;
   }
 
-  // The lease register (Fixedassets.xlsx Leases, Ltd only). Under FRS 105 a
-  // lease is on the balance sheet when it is a finance lease (15.6, 15.10);
-  // under FRS 102 Section 1A every lease is, unless the company takes the
-  // short-term or low-value exemption for it (20.45, 20.5).
+  // The lease register (Fixedassets.xlsx Leases, Ltd only), each lease on the
+  // balance sheet or off it as leaseOnBalanceSheet decides.
   if (product === "ltd" && book.leases?.length > 0) {
     const paymentsAYear = { monthly: 12, quarterly: 4, annually: 1 };
     const { periodCoveredStart, periodCoveredEnd } = book.documentInfo || {};

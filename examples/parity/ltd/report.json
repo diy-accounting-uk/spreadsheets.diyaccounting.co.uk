@@ -3343,6 +3343,11 @@
       "value": "-25000"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D41",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D42",
       "unit": "money",
       "value": "-100"
@@ -4823,6 +4828,21 @@
       "value": "7150"
     },
     {
+      "key": "cell/Fixedassets.xlsx!HPfinance!N10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!HPfinance!N2",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!HPfinance!N8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Intangibles!E1",
       "unit": "money",
       "value": "46419"
@@ -4909,6 +4929,71 @@
     },
     {
       "key": "cell/Fixedassets.xlsx!Leases!AE15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AH15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AI15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AJ15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AK15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AL15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AM15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AN15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AO15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AP15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AQ15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AR15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AS15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixedassets.xlsx!Leases!AT15",
       "unit": "money",
       "value": "0"
     },
@@ -20053,6 +20138,13 @@
       "unit": "money",
       "value": "0",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D4"
+    },
+    {
+      "key": "section/trial-balance/opening-loans-and-finance-leases-within-one-year",
+      "label": "Opening: Loans and Finance Leases Within One Year",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D41"
     },
     {
       "key": "section/trial-balance/opening-net-wages-creditor",

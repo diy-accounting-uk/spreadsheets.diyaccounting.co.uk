@@ -6,7 +6,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
-import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { loadDiyaGlData, parseDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { MONTH_ORDER } from "../lib/scenario-extractor.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -34,6 +34,19 @@ describe("loadDiyaGlData", () => {
     // entries the periods either side of the year are returned on, and one
     // for the client entertaining invoice.
     expect(lines.length).toBe(736);
+  });
+
+  it("moves the hire purchase agreements and the leases with the period when it shifts the dates", () => {
+    const { book } = loadDiyaGlData(FULL_DATA, "+P22M");
+    expect(book.documentInfo.periodCoveredEnd.toISOString().slice(0, 10)).toBe("2028-01-31");
+    expect(book.hpAgreements.map((agreement) => agreement.startDate)).toEqual(["2027-04-01", "2027-07-01"]);
+    const leased = parseDiyaGlData(
+      readFileSync(resolve(FULL_DATA, "book.toml"), "utf8") +
+        '\n[[leases]]\nleaseID = "LS-PRINTER"\ncommencementDate = 2025-04-10\ntermMonths = 36\npayment = 150.0\n',
+      readFileSync(resolve(FULL_DATA, "lines.jsonl"), "utf8"),
+      "+P3M",
+    );
+    expect(leased.book.leases[0].commencementDate).toBe("2025-07-10");
   });
 });
 

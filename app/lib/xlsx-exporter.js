@@ -18,7 +18,7 @@ import {
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { accountClassesOfBook } from "./account-classes.js";
-import { leaseAfterMonths, wholeMonthsBetween } from "./leases.js";
+import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
@@ -1511,13 +1511,13 @@ const BOOK_CLASS_OF_SCHEDULE_CLASS = {
 /**
  * The lease register the Company Fixedassets.xlsx Leases sheet carries, one
  * entry per row with a payment. A lease the sheet keeps off the balance sheet
- * reads back as an operating lease under FRS 105 and as a low-value exemption
- * under FRS 102 Section 1A, either of which keeps it off.
+ * reads back as an operating lease, or as a low-value exemption where the
+ * amended FRS 102 puts every lease on the balance sheet; either keeps it off.
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - the product id; only ltd has the sheet
- * @param {boolean} frs102 - whether the package's accounts follow FRS 102 Section 1A
+ * @param {boolean} everyLeaseOn - whether every lease is on the balance sheet unless exempt (everyLeaseOnBalanceSheet)
  */
-async function leaseRegisterFrom(set, product, frs102) {
+async function leaseRegisterFrom(set, product, everyLeaseOn) {
   if (product !== "ltd") return [];
   const zip = await openWorkbook(set, "Fixedassets.xlsx");
   const sheet = zip ? await openSheet(zip, "Leases") : null;
@@ -1538,7 +1538,7 @@ async function leaseRegisterFrom(set, product, frs102) {
     assign(lease, "discountRate", numberAt(xml, `J${row}`, sharedStrings));
     assign(lease, "initialDirectCosts", numberAt(xml, `K${row}`, sharedStrings));
     const onBalanceSheet = numberAt(xml, `L${row}`, sharedStrings) === 1;
-    if (frs102) {
+    if (everyLeaseOn) {
       if (!onBalanceSheet) lease.exemption = "low-value";
     } else lease.classification = onBalanceSheet ? "finance" : "operating";
     if (numberAt(xml, `AF${row}`, sharedStrings) === 1) lease.longFunding = true;
@@ -1571,7 +1571,7 @@ async function openingLeaseLiability(set, periodStart) {
       on_balance_sheet: numberAt(xml, `L${row}`, sharedStrings) === 1,
     };
     const start = new Date(`${commencement}T00:00:00Z`);
-    if (start.getTime() < yearStart.getTime()) total += leaseAfterMonths(lease, wholeMonthsBetween(start, yearStart)).liability;
+    if (start.getTime() < yearStart.getTime()) total += leaseAt(lease, start, new Date(yearStart.getTime() - 86400000)).liability;
   }
   return Math.round(total * 100) / 100;
 }
@@ -3175,7 +3175,11 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   const hpAgreements = await hpAgreementsFrom(set, product);
   if (hpAgreements.length > 0) book.hpAgreements = hpAgreements;
 
-  const leases = await leaseRegisterFrom(set, product, entityInformation["diya-gl:accountsFramework"] === "frs102-section-1a");
+  const leases = await leaseRegisterFrom(
+    set,
+    product,
+    everyLeaseOnBalanceSheet({ entityInformation, documentInfo: { periodCoveredStart: period.start } }),
+  );
   if (leases.length > 0) book.leases = leases;
 
   const loans = await loanRegisterFrom(set, product);

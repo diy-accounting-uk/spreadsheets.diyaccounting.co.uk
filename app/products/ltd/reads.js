@@ -38,6 +38,8 @@ import {
 } from "./layout.js";
 import { getMonthTabNames, payrollMonthStarts } from "./writes.js";
 
+const LEASE_MONTH_TOTALS = [..."IJKLMNOPQRST"].map((letter) => `A${letter}15`);
+
 // Month tab order (matching the scenario key order) and the MnthP&L column
 // each month occupies — verified against the template (C = month 1 .. N =
 // month 12).
@@ -505,15 +507,20 @@ export function multiFileOptions(yearEndMonth) {
         // E13/K13 read the ledgers' annual fixed asset totals across the
         // two leaf-to-leaf links, E15/K15 are the difference it prints.
         FAreconciliation: ["E11", "E13", "E15", "K11", "K13", "K15"],
-        // E2 is the long-term-creditors total for the "New Hire Purchase
-        // Agreements" block (SUM(E8:E26)); I/J/K on rows 8 and 10 are the
-        // two scenario agreements' own monthly payment, capital and
-        // finance charge split.
-        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10"],
+        // E2 is the amount financed by the agreements dated in the year, which
+        // the trial balance takes onto long-term creditors; I/J/K on rows 8
+        // and 10 are the two scenario agreements' own monthly payment,
+        // capital and finance charge split; M is the capital due within one
+        // year of the year end and N within one year of the year start.
+        HPfinance: ["E2", "I8", "J8", "K8", "I10", "J10", "K10", "M2", "M8", "M10", "N2", "N8", "N10"],
         // The intangible register's year (E1 to G1) and its totals row.
         Intangibles: ["E1", "G1", "G15", "H15", "J15", "K15", "L15", "N15", "O15", "P15", "Q15", "R15", "S15"],
-        // The lease register's year (E1 to G1) and its totals row.
-        Leases: ["E1", "G1", "O15", "P15", "V15", "W15", "X15", "Y15", "Z15", "AA15", "AB15", "AC15", "AD15", "AE15"],
+        // The lease register's year (E1 to G1) and its totals row, with the
+        // part due within one year at the year start (AH) and the payments
+        // made in each month of the year (AI to AT).
+        Leases: ["E1", "G1", "O15", "P15", "V15", "W15", "X15", "Y15", "Z15", "AA15", "AB15", "AC15", "AD15", "AE15", "AH15"].concat(
+          LEASE_MONTH_TOTALS,
+        ),
       },
       "Payslips.xlsx": {
         Payment: paymentCells,

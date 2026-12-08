@@ -100,7 +100,7 @@ const TAXATION_SOCIAL_SECURITY = concept("TaxationSocialSecurityPayable");
 const CORPORATION_TAX = concept("CorporationTaxPayable");
 const OWED_TO_DIRECTORS = concept("AmountsOwedToDirectors", "AfterOneYear");
 const CREDITORS_AFTER_ONE_YEAR = concept("Creditors", "AfterOneYear");
-const BANK_LOANS_WITHIN_ONE_YEAR = concept("BankBorrowingsOverdrafts", "WithinOneYear");
+const OTHER_CREDITORS_WITHIN_ONE_YEAR = concept("OtherCreditors", "WithinOneYear");
 const LOANS_WITHIN_ONE_YEAR = "2610";
 const SHARE_CAPITAL = concept("Equity", "ShareCapital");
 const RETAINED_EARNINGS = concept("Equity", "RetainedEarningsAccumulatedLosses");
@@ -191,7 +191,7 @@ const COMPANY_PLACEMENTS = {
   },
   "2500": { chartTable: "liabilities", frs102: OWED_TO_DIRECTORS, frs105: "creditorsAfterOneYear", note: DIRECTORS_LOAN_ALWAYS_LONG_TERM },
   "2600": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
-  "2610": { chartTable: "liabilities", frs102: BANK_LOANS_WITHIN_ONE_YEAR, frs105: "creditorsWithinOneYear" },
+  "2610": { chartTable: "liabilities", frs102: OTHER_CREDITORS_WITHIN_ONE_YEAR, frs105: "creditorsWithinOneYear" },
   "2620": { chartTable: "liabilities", frs102: CREDITORS_AFTER_ONE_YEAR, frs105: "creditorsAfterOneYear" },
   "3000": { chartTable: "capital", frs102: SHARE_CAPITAL, frs105: "calledUpShareCapital" },
   "3100": { chartTable: "capital", frs102: RETAINED_EARNINGS, frs105: "profitAndLossAccount" },

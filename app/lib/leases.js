@@ -37,17 +37,36 @@ export function leaseAtCommencement(lease) {
   return { liability, assetCost: liability > 0 ? liability + (lease.initial_direct_costs || 0) : 0 };
 }
 
+// FRS 102 Section 20 as amended in 2024 puts every lease on the lessee's
+// balance sheet for accounting periods beginning on or after 1 January 2026;
+// an earlier period keeps the finance and operating split.
+const FRS_102_LEASES_ON_BALANCE_SHEET_FROM = "2026-01-01";
+
 /**
- * Whether a book's lease is on the balance sheet. Under FRS 105 a finance
- * lease is (15.6, 15.10); under FRS 102 Section 1A every lease is, unless the
- * company takes the short-term or low-value exemption for it (20.45, 20.5).
- * @param {Object} book - a Company book, for its accounts framework
+ * Whether a Company book's leases follow the amended FRS 102 Section 20, which
+ * puts every lease on the balance sheet unless the company takes the
+ * short-term or low-value exemption for it (20.45, 20.5).
+ * @param {Object} book - a Company book, for its accounts framework and period start
+ * @returns {boolean}
+ */
+export function everyLeaseOnBalanceSheet(book) {
+  if (book?.entityInformation?.["diya-gl:accountsFramework"] !== "frs102-section-1a") return false;
+  const start = book?.documentInfo?.periodCoveredStart;
+  const day = start instanceof Date ? start.toISOString().slice(0, 10) : String(start ?? "").slice(0, 10);
+  return day >= FRS_102_LEASES_ON_BALANCE_SHEET_FROM;
+}
+
+/**
+ * Whether a book's lease is on the balance sheet. Under FRS 105, and under
+ * FRS 102 for a period beginning before 1 January 2026, a finance lease is
+ * (FRS 105 15.6, 15.10); under the amended FRS 102 every lease is, unless
+ * the company takes the short-term or low-value exemption for it.
+ * @param {Object} book - a Company book, for its accounts framework and period start
  * @param {Object} lease - one of book.leases
  * @returns {boolean}
  */
 export function leaseOnBalanceSheet(book, lease) {
-  const frs102 = book?.entityInformation?.["diya-gl:accountsFramework"] === "frs102-section-1a";
-  return frs102 ? !lease.exemption : lease.classification === "finance";
+  return everyLeaseOnBalanceSheet(book) ? !lease.exemption : lease.classification === "finance";
 }
 
 /**
@@ -67,28 +86,62 @@ export function wholeMonthsBetween(from, to) {
 }
 
 /**
- * A lease's payments made and liability a number of whole months after
- * commencement, as the Leases sheet works them out (columns S to X). The
- * payments counted are those due before that point; the liability is the
- * payments left discounted at the rate a payment interval, grown by the
- * months since the last payment at the same rate (FRS 102 20.62 and 20.63,
- * FRS 105 15.12). Nil for a lease off the balance sheet or not yet begun.
+ * The calendar months from a start date to a date, for counting the payments
+ * due by that date: a month counts once the date reaches the start's day of
+ * the month, or the last day of its own month, so a payment due on the 31st
+ * falls due on the 28th in February. Negative before the start.
+ * @param {Date} from
+ * @param {Date} to
+ * @returns {number}
+ */
+export function paymentMonthsBetween(from, to) {
+  const lastDayOfMonth = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() + 1, 0)).getUTCDate() === to.getUTCDate();
+  return (
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 +
+    to.getUTCMonth() -
+    from.getUTCMonth() -
+    (to.getUTCDate() < from.getUTCDate() && !lastDayOfMonth ? 1 : 0)
+  );
+}
+
+/**
+ * A lease's payments made and liability, as the Leases sheet works them out
+ * (columns S to X). The payments made are those due on or before the date:
+ * in advance one at commencement and one each payment interval after, in
+ * arrears one each interval after commencement, counted by
+ * paymentMonthsBetween. The liability is the payments left discounted at the
+ * rate a payment interval, grown by the whole months from the last payment
+ * (or commencement) to the day after the date at the same rate (FRS 102 20.62
+ * and 20.63, FRS 105 15.12). Nil for a lease off the balance sheet or not yet
+ * begun.
  * @param {Object} lease - one of diyaGlToScenario's scenario.leases
- * @param {number} months - whole months since commencement
+ * @param {number} accrualMonths - whole months from commencement to the day after the date
+ * @param {number} paymentMonths - paymentMonthsBetween(commencement, date)
  * @returns {{ paymentsMade: number, liability: number }}
  */
-export function leaseAfterMonths(lease, months) {
+export function leaseAfterMonths(lease, accrualMonths, paymentMonths) {
   const perYear = lease.payments_a_year || 0;
   const { liability: atCommencement } = leaseAtCommencement(lease);
-  if (atCommencement === 0 || months <= 0) return { paymentsMade: 0, liability: 0 };
+  if (atCommencement === 0 || paymentMonths < 0) return { paymentsMade: 0, liability: 0 };
   const advance = lease.advance ? 1 : 0;
   const rate = (lease.rate || 0) / perYear;
   const payments = ((lease.term_months || 0) * perYear) / 12;
   const interval = 12 / perYear;
-  const due = Math.ceil(months / interval);
-  const paymentsMade = advance ? Math.min(payments, due) : Math.min(payments, Math.max(0, due - 1));
+  const paymentsMade = Math.min(payments, Math.floor(paymentMonths / interval) + advance);
   const liability =
     presentValue(rate, payments - paymentsMade, -(lease.payment || 0)) *
-    (1 + (rate * (months - (paymentsMade - advance) * interval)) / interval);
+    (1 + (rate * (accrualMonths - (paymentsMade - advance) * interval)) / interval);
   return { paymentsMade, liability };
+}
+
+/**
+ * A lease's payments made and liability at the end of a day.
+ * @param {Object} lease - one of diyaGlToScenario's scenario.leases
+ * @param {Date} commencement
+ * @param {Date} date
+ * @returns {{ paymentsMade: number, liability: number }}
+ */
+export function leaseAt(lease, commencement, date) {
+  const dayAfter = new Date(date.getTime() + 86400000);
+  return leaseAfterMonths(lease, wholeMonthsBetween(commencement, dayAfter), paymentMonthsBetween(commencement, date));
 }

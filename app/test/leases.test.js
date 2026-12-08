@@ -22,7 +22,7 @@ import { trialBalance } from "../lib/book-queries.js";
 import { yearEndPostings } from "../lib/posting-rules.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
-import { presentValue, leaseAtCommencement } from "../lib/leases.js";
+import { presentValue, leaseAtCommencement, everyLeaseOnBalanceSheet } from "../lib/leases.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { PRODUCTS } from "../lib/products.js";
@@ -86,16 +86,31 @@ describe("the lease arithmetic", () => {
     expect(leaseAtCommencement(operating.leases[0])).toEqual({ liability: 0, assetCost: 0 });
   });
 
-  it("follows FRS 102 Section 1A: every lease is on unless it takes an exemption", () => {
+  it("follows the amended FRS 102 from a period beginning on 1 January 2026: every lease is on unless it takes an exemption", () => {
+    const frs102 = (lease, periodCoveredStart) => ({
+      ...bookWith([lease]),
+      documentInfo: { ...example.book.documentInfo, periodCoveredStart },
+      entityInformation: { ...example.book.entityInformation, "diya-gl:accountsFramework": "frs102-section-1a" },
+    });
+    const onBalanceSheet = (book) => diyaGlToScenario(book, linesWith(), "ltd").leases[0].on_balance_sheet;
+    const { classification, ...unclassified } = PRINTER;
+    expect(onBalanceSheet(frs102(unclassified, "2026-01-01"))).toBe(true);
+    expect(onBalanceSheet(frs102({ ...unclassified, exemption: "low-value" }, "2026-01-01"))).toBe(false);
+    expect(onBalanceSheet(frs102({ ...PRINTER, classification: "operating" }, "2026-04-01"))).toBe(true);
+  });
+
+  it("keeps an FRS 102 operating lease off the balance sheet for a period beginning before 1 January 2026", () => {
     const frs102 = (lease) => ({
       ...bookWith([lease]),
       entityInformation: { ...example.book.entityInformation, "diya-gl:accountsFramework": "frs102-section-1a" },
     });
-    const { classification, ...unclassified } = PRINTER;
-    expect(diyaGlToScenario(frs102(unclassified), linesWith(), "ltd").leases[0].on_balance_sheet).toBe(true);
-    expect(diyaGlToScenario(frs102({ ...unclassified, exemption: "low-value" }), linesWith(), "ltd").leases[0].on_balance_sheet).toBe(
-      false,
-    );
+    const periodStart = example.book.documentInfo.periodCoveredStart;
+    expect(periodStart instanceof Date ? periodStart.toISOString().slice(0, 10) : periodStart).toBe("2025-04-01");
+    const operating = frs102({ ...PRINTER, classification: "operating" });
+    expect(everyLeaseOnBalanceSheet(operating)).toBe(false);
+    expect(diyaGlToScenario(operating, linesWith(), "ltd").leases[0].on_balance_sheet).toBe(false);
+    expect(diyaGlToScenario(frs102(PRINTER), linesWith(), "ltd").leases[0].on_balance_sheet).toBe(true);
+    expect(checkOf(operating, linesWith(null), "book-ltd-lease-payments-named").result).toBe("pass");
   });
 });
 
@@ -307,5 +322,15 @@ describe("the lease register in the package", () => {
     const { zip, filename } = await savePackageZip(rolled.book, rolled.lines);
     const source = await readBookSource(zip, filename, { products: PRODUCTS });
     expect(source.book.leases).toEqual([flagged]);
+  }, 180000);
+
+  it("reads an FRS 102 operating lease of a period beginning before 1 January 2026 back as an operating lease", async () => {
+    const book = {
+      ...bookWith([{ ...PRINTER, classification: "operating" }]),
+      entityInformation: { ...example.book.entityInformation, "diya-gl:accountsFramework": "frs102-section-1a" },
+    };
+    const { zip, filename } = await savePackageZip(book, linesWith(null));
+    const source = await readBookSource(zip, filename, { products: PRODUCTS });
+    expect(source.book.leases).toEqual([{ ...PRINTER, classification: "operating" }]);
   }, 180000);
 });

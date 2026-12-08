@@ -68,7 +68,7 @@ import { registerOfficers } from "../scenario-loader.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
-import { leaseAfterMonths, leaseAtCommencement, wholeMonthsBetween } from "../leases.js";
+import { leaseAt, leaseAtCommencement, paymentMonthsBetween } from "../leases.js";
 import { withLoanYearEndLines } from "../loans.js";
 import { attributionWriter, entriesOf, entryOf, fieldEntriesOf, unionOf } from "../entry-attribution.js";
 
@@ -371,6 +371,7 @@ const TRIAL_BALANCE_READS = [
   "D38",
   "D39",
   "D40",
+  "D41",
   "D42",
   "D43",
   "D45",
@@ -1138,7 +1139,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
     K13: salesFixedAssetTotal,
     K15: salesFixedAssetTotal - blocks.whole.V,
   };
-  const hp = buildHirePurchase(scenario, period.yearEnd);
+  const hp = buildHirePurchase(scenario, period);
   results["Fixedassets.xlsx!HPfinance"] = hp.sheet;
   const intangibles = buildIntangibles(scenario, period);
   results["Fixedassets.xlsx!Intangibles"] = intangibles.sheet;
@@ -1550,9 +1551,16 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
 // admin charges are a finance cost spread over the term with the interest
 // (FRS 102 11.15 to 11.20, the effective interest method), so the capital
 // repaid over the term is the amount financed the creditor holds.
-function buildHirePurchase(scenario, yearEnd) {
+function buildHirePurchase(scenario, period) {
   const agreements = (scenario.hp_agreements || []).slice(0, HP_AGREEMENT_ROWS.length);
-  const sheet = { E2: sum(agreements.map((agreement) => agreement.amount_financed || 0)) };
+  const dayBeforeYearStart = new Date(period.start.getTime() - DAY);
+  const inYear = (agreement) => {
+    const date = parseDate(agreement.date).getTime();
+    return date >= period.start.getTime() && date <= period.yearEnd.getTime();
+  };
+  // E2: the amount financed by the agreements made in the year; an agreement
+  // brought forward is already on the long-term creditors.
+  const sheet = { E2: sum(agreements.filter(inYear).map((agreement) => agreement.amount_financed || 0)) };
   agreements.forEach((agreement, index) => {
     const row = HP_AGREEMENT_ROWS[index];
     const months = agreement.months || 0;
@@ -1566,20 +1574,27 @@ function buildHirePurchase(scenario, yearEnd) {
     sheet[`K${row}`] = (adminCharges + interest) / months;
     sheet[`J${row}`] = sheet[`I${row}`] - sheet[`K${row}`];
   });
-  // M: each agreement's capital due within the next twelve months, the
-  // monthly capital (J) times the payments still to come after the whole
-  // months since the agreement date, at most twelve; M2 totals them.
+  // M and N: each agreement's capital due within the twelve months after the
+  // year end (M) and after the year start (N), the monthly capital (J) times
+  // the payments still to come, at most twelve. The payments are monthly in
+  // arrears from the agreement date, counted by paymentMonthsBetween as the
+  // Leases sheet counts them. N counts only an agreement made before the
+  // year. M2 and N2 total them.
   sheet.M2 = 0;
+  sheet.N2 = 0;
   agreements.forEach((agreement, index) => {
     const row = HP_AGREEMENT_ROWS[index];
     const months = agreement.months || 0;
     const financed = agreement.amount_financed || 0;
     if (months <= 0 || financed <= 0) return;
-    const elapsed = Math.max(0, wholeMonthsBetween(parseDate(agreement.date), yearEnd));
-    sheet[`M${row}`] = sheet[`J${row}`] * Math.min(12, Math.max(0, months - elapsed));
+    const date = parseDate(agreement.date);
+    const dueWithinAYear = (to) => sheet[`J${row}`] * Math.min(12, Math.max(0, months - Math.max(0, paymentMonthsBetween(date, to))));
+    sheet[`M${row}`] = dueWithinAYear(period.yearEnd);
+    sheet[`N${row}`] = date.getTime() < period.start.getTime() ? dueWithinAYear(dayBeforeYearStart) : 0;
     sheet.M2 += sheet[`M${row}`];
+    sheet.N2 += sheet[`N${row}`];
   });
-  return { sheet, longTermCreditor: sheet.E2, currentPortion: sheet.M2 };
+  return { sheet, longTermCreditor: sheet.E2, currentPortion: sheet.M2, openingCurrentPortion: sheet.N2 };
 }
 
 // ── Leases ─────────────────────────────────────────────────────────────────
@@ -1595,7 +1610,9 @@ function buildHirePurchase(scenario, yearEnd) {
 // after it.
 const LEASE_ROWS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const LEASE_TOTAL_ROW = 15;
-const LEASE_TOTAL_COLUMNS = ["O", "P", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE"];
+const LEASE_MONTH_COLUMNS = ["AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT"];
+const LEASE_TOTAL_COLUMNS = ["O", "P", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AH", ...LEASE_MONTH_COLUMNS];
+const DAY = 86400000;
 
 function buildLeases(scenario, period) {
   const leases = scenario.leases || [];
@@ -1603,22 +1620,37 @@ function buildLeases(scenario, period) {
     throw new Error(`The book's register holds ${leases.length} leases; the Leases sheet has ${LEASE_ROWS.length} rows`);
   }
   const yearStart = period.start;
-  const dayAfterYearEnd = new Date(period.yearEnd.getTime() + 86400000);
+  const dayBeforeYearStart = new Date(yearStart.getTime() - DAY);
+  const yearEnd = period.yearEnd;
+  const aYearAfterYearEnd = new Date(Date.UTC(yearEnd.getUTCFullYear() + 1, yearEnd.getUTCMonth() + 1, 0));
+  const monthEnds = [
+    dayBeforeYearStart,
+    ...LEASE_MONTH_COLUMNS.map((_, k) => new Date(Date.UTC(yearStart.getUTCFullYear(), yearStart.getUTCMonth() + k + 1, 0))),
+  ];
   const rows = leases.map((lease, index) => {
     const payment = lease.payment || 0;
     const { liability: O, assetCost: P } = leaseAtCommencement(lease);
     const commencement = parseDate(lease.commencement);
-    const Q = O > 0 && commencement.getTime() < yearStart.getTime() ? wholeMonthsBetween(commencement, yearStart) : 0;
-    const R = O > 0 && commencement.getTime() <= period.yearEnd.getTime() ? wholeMonthsBetween(commencement, dayAfterYearEnd) : 0;
-    const atStart = leaseAfterMonths(lease, Q);
-    const atEnd = leaseAfterMonths(lease, R);
-    const aYearLater = R <= 0 ? { paymentsMade: 0, liability: 0 } : leaseAfterMonths(lease, R + 12);
+    const at = (date) => leaseAt(lease, commencement, date);
+    const atStart = at(dayBeforeYearStart);
+    const atEnd = at(yearEnd);
+    const aYearLater = commencement.getTime() > yearEnd.getTime() ? { paymentsMade: 0, liability: 0 } : at(aYearAfterYearEnd);
     const [S, T] = [atStart.paymentsMade, atEnd.paymentsMade];
     const [V, W, X] = [atStart.liability, atEnd.liability, aYearLater.liability];
-    const inYear = O > 0 && commencement.getTime() >= yearStart.getTime() && commencement.getTime() <= period.yearEnd.getTime();
+    const inYear = O > 0 && commencement.getTime() >= yearStart.getTime() && commencement.getTime() <= yearEnd.getTime();
     const Y = inYear ? O : 0;
     const Z = O > 0 ? payment * (T - S) : 0;
     const AA = W - V - Y + Z;
+    const AE = Y > 0 ? lease.initial_direct_costs || 0 : 0;
+    // The payments falling due in each month of the year, and the initial
+    // direct costs in the month the lease commences.
+    const paidByMonthEnd = monthEnds.map((date) => (O > 0 ? at(date).paymentsMade : 0));
+    const months = Object.fromEntries(
+      LEASE_MONTH_COLUMNS.map((column, k) => {
+        const commencesInMonth = commencement.getTime() > monthEnds[k].getTime() && commencement.getTime() <= monthEnds[k + 1].getTime();
+        return [column, payment * (paidByMonthEnd[k + 1] - paidByMonthEnd[k]) + (AE > 0 && commencesInMonth ? AE : 0)];
+      }),
+    );
     return {
       row: LEASE_ROWS[index],
       lease,
@@ -1634,7 +1666,9 @@ function buildLeases(scenario, period) {
       AB: Z - AA,
       AC: W - X,
       AD: Y > 0 ? P : 0,
-      AE: Y > 0 ? lease.initial_direct_costs || 0 : 0,
+      AE,
+      AH: O > 0 && commencement.getTime() < yearStart.getTime() ? V - W : 0,
+      ...months,
     };
   });
   const totals = Object.fromEntries(LEASE_TOTAL_COLUMNS.map((column) => [column, sum(rows.map((row) => row[column]))]));
@@ -2161,8 +2195,11 @@ function buildTrialBalance(input) {
   tb.D38 = -(openingBalance.provisions_for_liabilities || 0);
   tb.D39 = -(openingBalance.directors_loan || 0);
   // Long-term creditors and finance lease liabilities share row 40
-  // (OpenAccounts E31).
-  tb.D40 = -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0));
+  // (OpenAccounts E31), less the hire purchase and leases due within one
+  // year at the year start, which open on row 41.
+  const openingDueWithinOneYear = hp.openingCurrentPortion + leases.AH;
+  tb.D40 = -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0)) + openingDueWithinOneYear;
+  tb.D41 = -openingDueWithinOneYear;
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
@@ -2216,10 +2253,11 @@ function buildTrialBalance(input) {
     monthly[row] = purchasesMonthly(column);
   }
   monthly[81] = negated(salesMonthly("T"));
-  // The year's lease payments and initial direct costs leave leasing charges
-  // (row 79) a twelfth a month, and the interest in them reaches interest
-  // payable (row 82) the same way.
-  monthly[79] = monthly[79].map((value) => value - (leases.Z + leases.AE) / 12);
+  // Each lease payment and the initial direct costs leave leasing charges
+  // (row 79) in the month they fall due (Leases AI to AT), and the interest
+  // in the year's payments reaches interest payable (row 82) a twelfth a
+  // month.
+  monthly[79] = monthly[79].map((value, month) => value - leases[LEASE_MONTH_COLUMNS[month]]);
   monthly[82] = payments("J").map((value) => value + leases.AA / 12);
   monthly[83] = payments("B");
   monthly[84] = purchasesMonthly("AG");
@@ -2338,13 +2376,13 @@ function buildTrialBalance(input) {
   tb.EJ38 = tb.D38 + journal(38);
   tb.EJ39 = tb.D39 - sum(receipts("DL")) + sum(payments("DL")) + journal(39);
   // Row 40 takes the lease liability recognised in the year less the capital
-  // the year's payments repaid; both finance creditors' parts due within one
-  // year then move to row 41.
+  // the year's payments repaid; the parts due within one year at the year
+  // start come back from row 41 and those at the year end move to it.
   const dueWithinOneYear = hp.currentPortion + leases.AC;
-  tb.EH40 = -hp.longTermCreditor - leases.Y + leases.AB + dueWithinOneYear;
+  tb.EH40 = -hp.longTermCreditor - leases.Y + leases.AB + dueWithinOneYear - openingDueWithinOneYear;
   tb.EJ40 = tb.D40 - sum(receipts("LCR")) + sum(payments("LCR")) + tb.EH40 + journal(40);
-  tb.EH41 = -dueWithinOneYear;
-  tb.EJ41 = tb.EH41 + journal(41);
+  tb.EH41 = openingDueWithinOneYear - dueWithinOneYear;
+  tb.EJ41 = tb.D41 + tb.EH41 + journal(41);
   tb.EJ42 = tb.D42 - shareIssue;
   tb.EJ44 = tb.D44 + journal(44);
   tb.EJ48 = dividendDeclared;

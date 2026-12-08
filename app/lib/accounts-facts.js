@@ -8,7 +8,10 @@
 //
 // The figures are the published sheets' own, unrounded, with the
 // presentation rules a filing applies on top of them. An overdrawn set of
-// statement accounts is already a creditor on the sheet (PubBalSht E19). An
+// statement accounts is already a creditor on the sheet (PubBalSht E19).
+// E19 also carries the finance leases and hire purchase due within one year
+// (TrialBalance row 41), which the filed accounts show as other creditors,
+// so the bank loans and overdrafts keep E19 less row 41. An
 // overdrawn directors' loan account is not: the sheet leaves it a negative
 // creditor due after more than one year (E29), and the filed accounts show
 // it as a current asset (FRS 105) or a debtor (FRS 102), so the creditors
@@ -125,6 +128,7 @@ export function accountsFacts(results) {
   const calledUpShareCapitalNotPaid = at(sheet, "F5");
   const provisionsForLiabilities = at(sheet, "F27");
   const deferredTax = -at(results?.TrialBalance || {}, "EJ45") + 0;
+  const leasesAndHirePurchaseWithinOneYear = -at(results?.TrialBalance || {}, "EJ41") + 0;
   // Intangible assets (PubBalSht F8) stand beside the tangible (F6) inside
   // fixed assets.
   const intangibleAssets = at(sheet, "F8");
@@ -171,11 +175,11 @@ export function accountsFacts(results) {
         otherDebtors: 0,
         amountsOwedByDirectors: owedByDirectors,
         cashAtBank: at(sheet, "E12"),
-        bankLoansOverdrafts: at(sheet, "E19"),
+        bankLoansOverdrafts: at(sheet, "E19") - leasesAndHirePurchaseWithinOneYear,
         tradeCreditors: at(sheet, "E16"),
         corporationTax: at(sheet, "E17"),
         taxationSocialSecurity: at(sheet, "E18"),
-        otherCreditors: 0,
+        otherCreditors: leasesAndHirePurchaseWithinOneYear,
         accruals,
         creditorsAfterOneYear,
         provisionsForLiabilities,

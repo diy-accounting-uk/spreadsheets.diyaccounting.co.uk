@@ -968,9 +968,11 @@ and finance leases due within one year (TrialBalance row 41).
 ### 5.12 Lease Fields (Company Accounts)
 
 `book.toml` `leases[]` holds one entry a lease, keyed by `leaseID`, and the Fixedassets
-workbook's Leases sheet works each one out. Under `frs105` a lease whose `classification` is
-`finance` is on the balance sheet (FRS 105 15.6, 15.10); under `frs102-section-1a` every lease
-is, unless it states an `exemption` (FRS 102 20.45, 20.5). The rest stay an expense on 5701.
+workbook's Leases sheet works each one out. Under `frs105`, and under `frs102-section-1a` for a
+period beginning before 1 January 2026, a lease whose `classification` is `finance` is on the
+balance sheet (FRS 105 15.6, 15.10). Under `frs102-section-1a` for a period beginning on or after
+1 January 2026 every lease is, unless it states an `exemption` (FRS 102 20.45, 20.5). The rest
+stay an expense on 5701.
 
 A lease on the balance sheet is a liability on 2620 at the present value of its payments at
 `discountRate`. In the year it commences, its asset joins the Schedule as a new asset of its
@@ -981,8 +983,20 @@ depreciation and the finance charge are allowable, so the Corporation Tax comput
 no depreciation on the asset (SP3/91, BLM00010). A lease marked `longFunding` claims the
 allowances and its depreciation is added back (BLM20000); a lease over seven years that is not
 marked warns. A brought-forward leased asset names its lease in `fixedAssets[].leaseID`. The purchase lines that pay it carry `diya-gl:leaseID` and post to
-5701; at the year end the payments leave 5701 as interest (bank interest paid, row 82) and
-capital (2620), and the part due within one year moves from 2620 to 2610.
+5701; each payment leaves 5701 in the month it falls due, and at the year end the year's payments
+reach interest (bank interest paid, row 82) and capital (2620), and the part due within one year
+moves from 2620 to 2610.
+
+A lease or a hire purchase agreement's payment is made by a date when it falls due on or before
+that date. A lease in advance pays at `commencementDate` and each payment interval after it, one in
+arrears each interval after it; a hire purchase agreement pays monthly in arrears from its
+`startDate`. A payment falls due on the start's day of the month, or on the last day of a shorter
+month. The liability grows by interest for the whole months from the last payment to the day after
+the date. Each year works out the part due within one year at its end and, for a lease or agreement
+that began before it, at its start: the year opens with that part on 2610 (TrialBalance row 41),
+so the previous year's column shows the split the previous year closed with. A hire purchase
+agreement still running at the year end rolls forward into `hpAgreements[]`, and only an agreement
+made in the year moves its amount financed onto 2600.
 
 ### 5.13 Loan Fields (Company Accounts)
 

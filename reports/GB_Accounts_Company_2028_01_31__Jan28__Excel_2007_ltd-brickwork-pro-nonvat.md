@@ -1296,6 +1296,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Directors Loan Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -27,090 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
@@ -2014,6 +2015,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
 | D39 | Opening: Directors Loan Account | 0 | accounts.liabilities.2500 (opening) |
 | D40 | Opening: Creditor Long Term | 0 | accounts.liabilities.2600 (opening) |
+| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
 | D43 | Opening: Revenue Reserve P&L Account | -27090 | accounts.capital.3100 (opening) |
 | D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
@@ -2956,6 +2958,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | M2 |  | 0 |  |
 | M8 |  | 0 |  |
 | M10 |  | 0 |  |
+| N2 |  | 0 |  |
+| N8 |  | 0 |  |
+| N10 |  | 0 |  |
 
 ### Fixedassets.xlsx!Intangibles
 
@@ -2993,6 +2998,19 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | AC15 |  | 0 |  |
 | AD15 |  | 0 |  |
 | AE15 |  | 0 |  |
+| AH15 |  | 0 |  |
+| AI15 |  | 0 |  |
+| AJ15 |  | 0 |  |
+| AK15 |  | 0 |  |
+| AL15 |  | 0 |  |
+| AM15 |  | 0 |  |
+| AN15 |  | 0 |  |
+| AO15 |  | 0 |  |
+| AP15 |  | 0 |  |
+| AQ15 |  | 0 |  |
+| AR15 |  | 0 |  |
+| AS15 |  | 0 |  |
+| AT15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 

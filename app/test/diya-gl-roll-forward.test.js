@@ -182,10 +182,10 @@ describe("roll_forward on Precision Code Ltd", async () => {
   const prior = example("precision-code-ltd/full");
   const rolled = await callTool("roll_forward", prior);
 
-  it("clears the dividends, carries the loans and hire purchase owed on long term creditors, and passes every check", () => {
+  it("clears the dividends, carries the loans and hire purchase owed on long term creditors and the agreements still running, and passes every check", () => {
     expect(prior.book.dividends.length).toBeGreaterThan(0);
     expect(rolled.book.dividends).toBeUndefined();
-    expect(rolled.book.hpAgreements).toBeUndefined();
+    expect(rolled.book.hpAgreements.map((agreement) => agreement.agreementID)).toEqual(["HP-2025-01", "HP-2025-02"]);
     expect(lineOn(rolled.lines, "2600")).toEqual([expect.objectContaining({ debitCreditCode: "C", amount: 45000 })]);
     expect(failing(rolled.rollChecks)).toEqual([]);
     expect(rolled.bookChecks.summary.fail).toBe(0);

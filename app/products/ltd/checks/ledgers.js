@@ -426,11 +426,12 @@ export function checkLedgers(ctx) {
       );
     });
   }
-  // Each month's leasing charges give up a twelfth of the year's payments and
-  // initial direct costs on the leases on the balance sheet (Leases Z15 and
-  // AE15), which the year end moves to interest, capital and the asset.
+  // Each month's leasing charges give up the payments and initial direct
+  // costs made that month on the leases on the balance sheet (Leases AI15 to
+  // AT15), which the year end moves to interest, capital and the asset.
   const leaseSheet = results["Fixedassets.xlsx!Leases"];
-  const monthlyLeaseMove = (num(leaseSheet?.Z15) + num(leaseSheet?.AE15)) / 12;
+  const LEASE_MONTH_CELLS = ["AI15", "AJ15", "AK15", "AL15", "AM15", "AN15", "AO15", "AP15", "AQ15", "AR15", "AS15", "AT15"];
+  const leaseMoveIn = (monthIndex) => num(leaseSheet?.[LEASE_MONTH_CELLS[monthIndex]]);
   if (expected.purchases) {
     const buckets = shiftedMonthlyBuckets(expected.purchases);
     const exemptBuckets = shiftedMonthlyBuckets(expected.purchases, true);
@@ -438,7 +439,7 @@ export function checkLedgers(ctx) {
       const col = MONTH_COLS[i];
       for (const [code, row] of Object.entries(PURCHASES_MONTHLY_TIE_ROWS)) {
         let expectedNet = netOfVat(buckets[tab][code] || 0, rate) + (exemptBuckets[tab][code] || 0) + journalAt(tab, "purchases", [code]);
-        if (code === "f") expectedNet -= monthlyLeaseMove;
+        if (code === "f") expectedNet -= leaseMoveIn(i);
         if (code === "a") {
           expectedNet += netOfVat(buckets[tab][ENTERTAINMENT_CODE] || 0, rate) + journalAt(tab, "purchases", [ENTERTAINMENT_CODE]);
           check(`P&L ${tab} ${col}${row} = Purchases.xlsx "a" and "e" net`, num(pl[`${col}${row}`]), expectedNet);
@@ -479,7 +480,7 @@ export function checkLedgers(ctx) {
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.employeeWages]) -
             num(purchasesMonth[PURCHASES_MONTH_TOTAL_CELLS.assetPurchases]) +
             journalAt(tab, "purchases", [...Object.keys(PURCHASES_MONTHLY_TIE_ROWS), ENTERTAINMENT_CODE]) -
-            monthlyLeaseMove,
+            leaseMoveIn(i),
         );
       }
     });

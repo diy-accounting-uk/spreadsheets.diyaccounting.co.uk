@@ -549,13 +549,12 @@ function rolledLedger(entries) {
   return carried.length > 0 ? carried : undefined;
 }
 
-// Hire purchase on a Company book reaches the balance sheet as the amount
-// financed moving from trade to long term creditors in the year the agreement
-// is listed, so a listed agreement would move it again; the balance carries
-// on the long term creditors line instead. A Self Employed book keeps the
-// agreements still running into the next year.
-function rolledHireAgreements(book, product, startDate) {
-  if (product === "ltd" || !book.hpAgreements) return undefined;
+// The hire purchase agreements still running into the next year. A Company
+// book's HPfinance sheet takes the amount financed onto the long-term
+// creditors only for an agreement made in the year, so one brought forward
+// adds its parts due within one year and nothing more.
+function rolledHireAgreements(book, startDate) {
+  if (!book.hpAgreements) return undefined;
   const running = book.hpAgreements.filter((agreement) => {
     const [year, month, day] = isoDay(agreement.startDate).split("-").map(Number);
     const ends = new Date(Date.UTC(year, month - 1 + agreement.termMonths, day));
@@ -677,7 +676,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   delete rolled.dividends;
   setOrDelete(rolled, "debtors", rolledLedger(book.debtors));
   setOrDelete(rolled, "creditors", rolledLedger(book.creditors));
-  setOrDelete(rolled, "hpAgreements", rolledHireAgreements(book, product, period.start));
+  setOrDelete(rolled, "hpAgreements", rolledHireAgreements(book, period.start));
 
   let fixedAssets;
   if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);

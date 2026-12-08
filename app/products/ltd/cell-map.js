@@ -226,6 +226,7 @@ export const CELL_MAP = [
   ["TrialBalance", "D38", "Opening: Provisions for Liabilities",       "accounts.liabilities.2700 (opening)","Trial Balance", 1],
   ["TrialBalance", "D39", "Opening: Directors Loan Account",           "accounts.liabilities.2500 (opening)","Trial Balance", 1],
   ["TrialBalance", "D40", "Opening: Creditor Long Term",               "accounts.liabilities.2600 (opening)","Trial Balance", 1],
+  ["TrialBalance", "D41", "Opening: Loans and Finance Leases Within One Year","accounts.liabilities.2610 (opening)","Trial Balance", 1],
   ["TrialBalance", "D42", "Opening: Share Capital",                    "accounts.capital.3000 (opening)",    "Trial Balance", 1],
   ["TrialBalance", "D43", "Opening: Revenue Reserve P&L Account",      "accounts.capital.3100 (opening)",    "Trial Balance", 1],
   ["TrialBalance", "D45", "Opening: Deferred Tax",                     "accounts.liabilities.2710 (opening)","Trial Balance", 1],

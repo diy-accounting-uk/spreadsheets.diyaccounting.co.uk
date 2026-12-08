@@ -9,7 +9,9 @@
 // across the cross-file link, and the published balance sheet splits them
 // between E19 and E30. The calculator matches the workbook on every cell it
 // works out, and a corrupted cached figure flips exactly the checks that read
-// it.
+// it. Rolled forward a year, the published balance sheet's previous year's
+// column splits the lease and hire purchase as the calculator closed the
+// first year, which the first case ties to the workbook.
 //
 // Requires: LibreOffice installed (brew install --cask libreoffice).
 
@@ -19,7 +21,9 @@ import { resolve, dirname, join } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
+import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { rollForward } from "../lib/diya-gl-roll-forward.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { resolveInputs } from "../lib/product-workbook.js";
 import { runMultiFileSpreadsheet, hasLibreOffice, buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
@@ -65,36 +69,44 @@ async function corruptedCachedValue(dir, fileName, sheetName, cellRef, value) {
   return readCellValue(await reloaded.file(sheetPath).async("string"), cellRef, await loadSharedStrings(reloaded));
 }
 
+async function recalculate(book, lines, extraReads = {}) {
+  const inputs = await resolveInputs(book, lines, {});
+  const fileBuffers = {};
+  for (const templateFile of inputs.templateFiles) {
+    const templateBuffer = readFileSync(resolve(LTD_DIR, templateFile));
+    const sheetsConfig = inputs.productMeta.sheets?.[templateFile.replace(/\.(xlsx|docx)$/, "").toLowerCase()];
+    fileBuffers[templateFile] =
+      sheetsConfig && Object.keys(sheetsConfig).length > 0
+        ? await generateSpreadsheet(templateBuffer, inputs.taxData, sheetsConfig)
+        : templateBuffer;
+  }
+  const reads = standardReads();
+  for (const [sheet, cells] of Object.entries(extraReads)) reads[sheet] = [...new Set([...(reads[sheet] || []), ...cells])];
+  const dir = mkdtempSync(join(tmpdir(), "ltd-leases-recalc-"));
+  const workbook = await runMultiFileSpreadsheet(fileBuffers, inputs.writes, reads, "Financialaccounts.xlsx", {
+    ...multiFileOptions(inputs.yearEndMonth),
+    saveRecalculatedTo: dir,
+  });
+  const engine = calculateFromDiyaGl(book, lines, "ltd", inputs.taxData, inputs.scenario);
+  return { inputs, workbook, engine, dir };
+}
+
+const example = loadDiyaGlData(BOOK_DIR);
+const leasedBook = { ...example.book, leases: [PRINTER] };
+const leasedLines = example.lines.map((line) =>
+  String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
+);
+
 describeCalc(
   "a Company book with a finance lease, recalculated by LibreOffice",
   () => {
-    const example = loadDiyaGlData(BOOK_DIR);
-    const book = { ...example.book, leases: [PRINTER] };
-    const lines = example.lines.map((line) =>
-      String(line.accountMainID) === "5701" ? { ...line, "diya-gl:leaseID": PRINTER.leaseID } : line,
-    );
     let inputs;
     let engine;
     let workbook;
     let dir;
 
     beforeAll(async () => {
-      inputs = await resolveInputs(book, lines, {});
-      const fileBuffers = {};
-      for (const templateFile of inputs.templateFiles) {
-        const templateBuffer = readFileSync(resolve(LTD_DIR, templateFile));
-        const sheetsConfig = inputs.productMeta.sheets?.[templateFile.replace(/\.(xlsx|docx)$/, "").toLowerCase()];
-        fileBuffers[templateFile] =
-          sheetsConfig && Object.keys(sheetsConfig).length > 0
-            ? await generateSpreadsheet(templateBuffer, inputs.taxData, sheetsConfig)
-            : templateBuffer;
-      }
-      dir = mkdtempSync(join(tmpdir(), "ltd-leases-recalc-"));
-      workbook = await runMultiFileSpreadsheet(fileBuffers, inputs.writes, standardReads(), "Financialaccounts.xlsx", {
-        ...multiFileOptions(inputs.yearEndMonth),
-        saveRecalculatedTo: dir,
-      });
-      engine = calculateFromDiyaGl(book, lines, "ltd", inputs.taxData, inputs.scenario);
+      ({ inputs, workbook, engine, dir } = await recalculate(leasedBook, leasedLines));
     }, 600000);
 
     afterAll(() => {
@@ -131,6 +143,43 @@ describeCalc(
         "Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year",
         "Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year",
       ]);
+    });
+  },
+  600000,
+);
+
+describeCalc(
+  "the same book rolled forward a year, recalculated by LibreOffice",
+  () => {
+    const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2027.toml"), "utf8"));
+    const rolled = rollForward(leasedBook, leasedLines, rateData);
+    let first;
+    let second;
+
+    beforeAll(async () => {
+      const inputs = await resolveInputs(leasedBook, leasedLines, {});
+      first = calculateFromDiyaGl(leasedBook, leasedLines, "ltd", inputs.taxData, inputs.scenario);
+      second = await recalculate(rolled.book, rolled.lines, { PubBalSht: ["A19", "A30"] });
+    }, 600000);
+
+    afterAll(() => {
+      if (second?.dir) rmSync(second.dir, { recursive: true, force: true });
+    });
+
+    it("opens with the first year's part of the lease and hire purchase due within one year", () => {
+      expect(second.workbook["Fixedassets.xlsx!HPfinance"].N2).toBeCloseTo(first["Fixedassets.xlsx!HPfinance"].M2, 2);
+      expect(second.workbook["Fixedassets.xlsx!Leases"].AH15).toBeCloseTo(first["Fixedassets.xlsx!Leases"].AC15, 2);
+      expect(second.workbook["Fixedassets.xlsx!HPfinance"].E2).toBe(0);
+    });
+
+    it("prints the first year's creditor lines in the previous year's column of the balance sheet", () => {
+      expect(second.workbook.PubBalSht.A19).toBeCloseTo(first.PubBalSht.E19, 2);
+      expect(second.workbook.PubBalSht.A30).toBeCloseTo(first.PubBalSht.E30, 2);
+    });
+
+    it("matches the calculator on every cell it works out", () => {
+      expect(failing(checkAgainstBook(second.workbook, second.engine))).toEqual([]);
+      expect(Math.abs(second.workbook.TrialBalance.EJ91)).toBeLessThanOrEqual(0.01);
     });
   },
   600000,
