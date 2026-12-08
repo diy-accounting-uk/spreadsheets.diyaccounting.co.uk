@@ -23,7 +23,7 @@ import { saveWorkbookFiles, savePackageZip, taxYearFileName } from "../lib/produ
 import { generateSpreadsheet, applyYearEndSequence, setFullCalcOnLoad, applyCoreProperties } from "../lib/generator.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
-import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader } from "../lib/link-caches.js";
+import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePaths } from "../lib/link-caches.js";
 import { calculateLinkCells } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { extractBookFromFile } from "../bin/export.js";
@@ -137,7 +137,7 @@ async function packageTheGeneratePathComposes(book, lines, targetStartYear) {
     else buffer = await applyCoreProperties(buffer);
     buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, 0, endDate, taxData.tax_year);
     if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
-    files.push({ name: templateFile, bytes: await setFullCalcOnLoad(buffer) });
+    files.push({ name: templateFile, bytes: await withoutAbsolutePaths(await setFullCalcOnLoad(buffer)) });
   }
 
   const reader = resultsReader(calculateLinkCells(book, lines, "se", taxData, scenario));

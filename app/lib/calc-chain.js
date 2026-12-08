@@ -141,7 +141,7 @@ export async function removeStaleCalcChainEntries(zip) {
   }
   const head = xml.slice(0, xml.indexOf(walked[0].text));
   const tail = xml.slice(xml.lastIndexOf(walked[walked.length - 1].text) + walked[walked.length - 1].text.length);
-  zip.file(CALC_CHAIN_PART, head + kept.map((entry) => entry.to).join("") + tail, { date: part.date });
+  zip.file(CALC_CHAIN_PART, head + kept.map((entry) => entry.to).join("") + tail, { date: part.date, createFolders: false });
   return walked.length - kept.length;
 }
 

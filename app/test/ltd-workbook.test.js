@@ -40,7 +40,7 @@ import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { cellWrites } from "../products/ltd.js";
 import { monthTabOrder } from "../lib/ltd-layout.js";
-import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader } from "../lib/link-caches.js";
+import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePaths } from "../lib/link-caches.js";
 import { calculateLinkCells } from "../lib/diya-gl-calculator.js";
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -103,7 +103,7 @@ async function packageTheGeneratePathComposes(book, lines, taxYearName, yearEndM
     if (templateFile.endsWith(".xlsx")) {
       buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, taxData.financial_year);
       if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
-      buffer = await setFullCalcOnLoad(buffer);
+      buffer = await withoutAbsolutePaths(await setFullCalcOnLoad(buffer));
     }
     files.push({ name: templateFile, bytes: buffer });
   }

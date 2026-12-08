@@ -13,6 +13,7 @@ import { nodeResourceLoader } from "../lib/app-resources.js";
 import { generateSpreadsheet, packageNaming } from "../lib/generator.js";
 import { applyCellWrites, buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
 import { withoutStaleCalcChainEntries } from "../lib/calc-chain.js";
+import { withoutAbsolutePaths } from "../lib/link-caches.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { cellWrites } from "../products/bst.js";
 
@@ -38,7 +39,9 @@ async function workbookTheGeneratePathComposes(book, lines) {
 
   const templateBuffer = readFileSync(resolve(APP_DIR, "templates/bst", productMeta.template.spreadsheet));
   const generated = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
-  const workbook = await withoutStaleCalcChainEntries(await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "bst"))));
+  const workbook = await withoutAbsolutePaths(
+    await withoutStaleCalcChainEntries(await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "bst")))),
+  );
 
   const { xlsxFilename } = packageNaming(productMeta, sharedMeta, new Date(taxData.tax_year.end));
   return { workbook, filename: xlsxFilename };
