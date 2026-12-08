@@ -1434,6 +1434,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Directors Loan Account | -20,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | -25,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -181,062 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
@@ -2160,6 +2161,7 @@ Journal amounts include VAT at 20%.
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
 | D39 | Opening: Directors Loan Account | -20000 | accounts.liabilities.2500 (opening) |
 | D40 | Opening: Creditor Long Term | -25000 | accounts.liabilities.2600 (opening) |
+| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
 | D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.3100 (opening) |
 | D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
@@ -3113,6 +3115,9 @@ Journal amounts include VAT at 20%.
 | M2 |  | 11350 |  |
 | M8 |  | 7150 |  |
 | M10 |  | 4200 |  |
+| N2 |  | 0 |  |
+| N8 |  | 0 |  |
+| N10 |  | 0 |  |
 
 ### Fixedassets.xlsx!Intangibles
 
@@ -3150,6 +3155,19 @@ Journal amounts include VAT at 20%.
 | AC15 |  | 0 |  |
 | AD15 |  | 0 |  |
 | AE15 |  | 0 |  |
+| AH15 |  | 0 |  |
+| AI15 |  | 0 |  |
+| AJ15 |  | 0 |  |
+| AK15 |  | 0 |  |
+| AL15 |  | 0 |  |
+| AM15 |  | 0 |  |
+| AN15 |  | 0 |  |
+| AO15 |  | 0 |  |
+| AP15 |  | 0 |  |
+| AQ15 |  | 0 |  |
+| AR15 |  | 0 |  |
+| AS15 |  | 0 |  |
+| AT15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 
