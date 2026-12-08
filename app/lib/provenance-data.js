@@ -17,15 +17,15 @@ export const PROVENANCE_DATA = {
   reconciledCommit: "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
   templates: {
     bst: {
-      hash: "908dcdb3675e",
+      hash: "be7f5ad48325",
       scorecard: "818 passed, 0 warnings, 0 failed",
     },
     taxi: {
-      hash: "6b9ab550fe85",
+      hash: "d7683186f411",
       scorecard: "706 passed, 0 warnings, 0 failed",
     },
     se: {
-      hash: "4ab63d18c61b",
+      hash: "da2aa1f8b08a",
       scorecard: "8189 passed, 0 warnings, 0 failed",
     },
     ltd: {

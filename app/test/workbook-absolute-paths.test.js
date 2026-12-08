@@ -5,8 +5,8 @@
 // link's alternate URL (xxl21:alternateUrls, with a relationship to the
 // absolute path) and the workbook's own x15ac:absPath. Neither resolves on
 // the machine that opens a written file, and an external link's relative
-// target is the one that finds its sibling. The Company templates carry
-// neither, and the writer removes both from whatever template it is given.
+// target is the one that finds its sibling. No product's template carries
+// either, and the writer removes both from whatever template it is given.
 
 import { describe, it, expect, beforeAll } from "vitest";
 import JSZip from "jszip";
@@ -19,8 +19,9 @@ import { removeAbsolutePaths } from "../lib/link-caches.js";
 import { savePackageZip, saveWorkbookFiles } from "../lib/product-workbook.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LTD_TEMPLATES = join(ROOT, "app", "templates", "ltd");
-const SE_TEMPLATES = join(ROOT, "app", "templates", "se");
+const TEMPLATES = join(ROOT, "app", "templates");
+const PRODUCTS = ["bst", "ltd", "se", "taxi"];
+const AUTHORS_FOLDER = "/Users/author/Accounts/Self Employed/";
 
 // What an absolute path looks like in a part: an alternate URL element, an
 // absPath, or an external relationship whose target is rooted.
@@ -52,15 +53,60 @@ function bookAt(dir) {
   return loadDiyaGlData(resolve(ROOT, dir));
 }
 
-describe("the Company templates", () => {
-  for (const name of readdirSync(LTD_TEMPLATES)
-    .filter((file) => file.endsWith(".xlsx"))
-    .sort()) {
-    it(`${name} carries no absolute path`, async () => {
-      expect(await absolutePathsIn(await JSZip.loadAsync(readFileSync(join(LTD_TEMPLATES, name))))).toEqual([]);
-    });
+describe("the templates of every product", () => {
+  it("are the products' template folders", () => {
+    expect(
+      readdirSync(TEMPLATES, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort(),
+    ).toEqual(PRODUCTS);
+  });
+
+  for (const product of PRODUCTS) {
+    for (const name of readdirSync(join(TEMPLATES, product))
+      .filter((file) => file.endsWith(".xlsx"))
+      .sort()) {
+      it(`${product}/${name} carries no absolute path`, async () => {
+        const zip = await JSZip.loadAsync(readFileSync(join(TEMPLATES, product, name)));
+        expect(await absolutePathsIn(zip)).toEqual([]);
+      });
+    }
   }
 });
+
+// The Self Employed Bank template with the two forms its author's Excel wrote
+// when it saved: the alternate URL of its link to Financialaccounts, with the
+// relationship to the absolute path, and the workbook's absPath.
+async function bankWithAuthorsPaths() {
+  const zip = await JSZip.loadAsync(readFileSync(join(TEMPLATES, "se", "Bank.xlsx")));
+  const linkPath = "xl/externalLinks/externalLink1.xml";
+  const relsPath = "xl/externalLinks/_rels/externalLink1.xml.rels";
+  const link = await zip.file(linkPath).async("string");
+  zip.file(
+    linkPath,
+    link
+      .replace("<externalLink ", '<externalLink xmlns:xxl21="http://schemas.microsoft.com/office/spreadsheetml/2021/extlinks2021" ')
+      .replace(/(<externalBook\b[^>]*>)/, '$1<xxl21:alternateUrls><xxl21:absoluteUrl r:id="rId2"/></xxl21:alternateUrls>'),
+  );
+  const rels = await zip.file(relsPath).async("string");
+  zip.file(
+    relsPath,
+    rels.replace(
+      "<Relationship ",
+      `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath" Target="${encodeURI(AUTHORS_FOLDER)}Financialaccounts.xlsx" TargetMode="External"/><Relationship `,
+    ),
+  );
+  const workbook = await zip.file("xl/workbook.xml").async("string");
+  zip.file(
+    "xl/workbook.xml",
+    workbook.replace(
+      /(<workbookPr\b[^>]*\/>)/,
+      `$1<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="x15"><x15ac:absPath url="${AUTHORS_FOLDER}" xmlns:x15ac="http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"/></mc:Choice></mc:AlternateContent>`,
+    ),
+  );
+  return zip;
+}
 
 describe("a Company package written from a book", () => {
   let zip;
@@ -85,11 +131,8 @@ describe("a Company package written from a book", () => {
   });
 });
 
-describe("a Self Employed package, whose templates still carry their authors' paths", () => {
-  it("is written without them", async () => {
-    const template = await JSZip.loadAsync(readFileSync(join(SE_TEMPLATES, "Bank.xlsx")));
-    expect(await absolutePathsIn(template)).not.toEqual([]);
-
+describe("a Self Employed package written from a book", () => {
+  it("holds no workbook part with an absolute path", async () => {
     const { book, lines } = bookAt("examples/brickwork-pro/se-vat");
     const found = [];
     for (const { name, bytes } of (await saveWorkbookFiles(book, lines)).files) {
@@ -101,12 +144,17 @@ describe("a Self Employed package, whose templates still carry their authors' pa
 
 describe("removeAbsolutePaths", () => {
   it("removes an alternate URL with its relationship and the absPath, and keeps the relative target", async () => {
-    const zip = await JSZip.loadAsync(readFileSync(join(SE_TEMPLATES, "Bank.xlsx")));
+    const zip = await bankWithAuthorsPaths();
+    expect(await absolutePathsIn(zip)).toEqual([
+      "xl/workbook.xml: absPath",
+      "xl/externalLinks/externalLink1.xml: alternateUrls",
+      `xl/externalLinks/_rels/externalLink1.xml.rels: ${encodeURI(AUTHORS_FOLDER)}Financialaccounts.xlsx`,
+    ]);
     const relsPath = "xl/externalLinks/_rels/externalLink1.xml.rels";
     const before = await zip.file(relsPath).async("string");
     expect(before).toMatch(/Id="rId2"[^>]*TargetMode="External"/);
 
-    expect(await removeAbsolutePaths(zip)).toBeGreaterThan(1);
+    expect(await removeAbsolutePaths(zip)).toBe(2);
     expect(await absolutePathsIn(zip)).toEqual([]);
     const after = await zip.file(relsPath).async("string");
     expect(after).not.toContain('Id="rId2"');
@@ -115,7 +163,7 @@ describe("removeAbsolutePaths", () => {
   });
 
   it("leaves a workbook without absolute paths unchanged", async () => {
-    const zip = await JSZip.loadAsync(readFileSync(join(LTD_TEMPLATES, "Sales.xlsx")));
+    const zip = await JSZip.loadAsync(readFileSync(join(TEMPLATES, "ltd", "Sales.xlsx")));
     expect(await removeAbsolutePaths(zip)).toBe(0);
   });
 });
