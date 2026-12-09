@@ -18,6 +18,7 @@ import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { IxbrlError } from "../lib/ixbrl-reader.js";
 import { context, ixbrlDocument, money, words, xbrlInstance } from "./helpers/ixbrl-document.js";
+import { accountsFacts } from "../lib/accounts-facts.js";
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), "fixtures", "ixbrl");
 const fixture = (name) => readFileSync(resolve(FIXTURES, name));
@@ -992,16 +993,69 @@ describe("a file with provisions for liabilities", () => {
     }),
   );
 
-  it("posts the provisions with the creditors after one year, so each year's book has the file's net assets", async () => {
+  it("posts the provisions to the provisions and the creditors after one year apart, so each year's book has the file's net assets", async () => {
     const source = await readBookSource(bytes, "x");
     expect(source.accounts.balanceSheet.currentYear).toMatchObject({ creditorsAfterOneYear: 1700, provisionsForLiabilities: 300 });
-    for (const [book, lines, afterOneYear, netAssets] of [
-      [source.book, source.lines, 2000, 3000],
-      [source.comparative.book, source.comparative.lines, 1700, 2300],
+    for (const [book, lines, afterOneYear, provisions, netAssets] of [
+      [source.book, source.lines, 1700, 300, 3000],
+      [source.comparative.book, source.comparative.lines, 1500, 200, 2300],
     ]) {
       const sheet = (await resultsOf(book, lines)).PubBalSht;
       expect(Math.abs(sheet.F31 - afterOneYear)).toBeLessThan(0.01);
+      expect(Math.abs(sheet.F27 - provisions)).toBeLessThan(0.01);
       expect(Math.abs(sheet.F33 - netAssets)).toBeLessThan(0.01);
+    }
+    const opening = source.lines.filter((line) => line.documentReference === "OB-001");
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2700", debitCreditCode: "C", amount: 200 }));
+    expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "2600", debitCreditCode: "C", amount: 1500 }));
+    const made = source.lines.filter((line) => line.documentReference === "IXBRL-ProvisionsForLiabilitiesBalanceSheetSubtotal");
+    expect(made).toEqual([
+      expect.objectContaining({ accountMainID: "2100", debitCreditCode: "D", amount: 100 }),
+      expect.objectContaining({ accountMainID: "2700", debitCreditCode: "C", amount: 100 }),
+    ]);
+  });
+});
+
+describe("a micro-entity file with a provision and no creditors after one year", () => {
+  const bytes = new TextEncoder().encode(
+    ixbrlDocument({
+      contexts: [
+        context("CY", { start: "2024-04-01", end: "2025-03-31" }),
+        context("PY", { start: "2023-04-01", end: "2024-03-31" }),
+        context("CY_END", { instant: "2025-03-31" }),
+        context("PY_END", { instant: "2024-03-31" }),
+        context("STANDARDS", {
+          start: "2024-04-01",
+          end: "2025-03-31",
+          members: [["uk-bus:AccountingStandardsDimension", "uk-bus:Micro-entities"]],
+        }),
+      ].join(""),
+      hidden: words("uk-bus:AccountingStandardsApplied", "STANDARDS", "", 'format="ixt2:nocontent"'),
+      body: [
+        words("uk-bus:StartDateForPeriodCoveredByReport", "CY_END", "2024-04-01"),
+        words("uk-bus:EndDateForPeriodCoveredByReport", "CY_END", "2025-03-31"),
+        money("core:CurrentAssets", "CY_END", "4,000"),
+        money("core:CurrentAssets", "PY_END", "3,000"),
+        money("core:ProvisionsForLiabilitiesBalanceSheetSubtotal", "CY_END", "300"),
+        money("core:ProvisionsForLiabilitiesBalanceSheetSubtotal", "PY_END", "300"),
+        money("core:NetAssetsLiabilities", "CY_END", "3,700"),
+        money("core:NetAssetsLiabilities", "PY_END", "2,700"),
+        money("core:Equity", "CY_END", "3,700"),
+        money("core:Equity", "PY_END", "2,700"),
+      ].join(""),
+    }),
+  );
+
+  it("derives provisions of 300 and no creditors after one year in each year's book", async () => {
+    const source = await readBookSource(bytes, "x");
+    for (const [book, lines, netAssets] of [
+      [source.book, source.lines, 3700],
+      [source.comparative.book, source.comparative.lines, 2700],
+    ]) {
+      const { frs105 } = accountsFacts(await resultsOf(book, lines));
+      expect(frs105.provisionsForLiabilities.value).toBeCloseTo(300, 2);
+      expect(frs105.creditorsAfterOneYear.value).toBeCloseTo(0, 2);
+      expect(frs105.capitalAndReserves.value).toBeCloseTo(netAssets, 2);
     }
   });
 });
