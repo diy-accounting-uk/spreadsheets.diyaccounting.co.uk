@@ -176,7 +176,7 @@ async function main() {
     const dataDirOut = resolve(resolvedOutputDir, "data");
     mkdirSync(dataDirOut, { recursive: true });
     writeFileSync(resolve(dataDirOut, "book.toml"), canonicalBookToml(book));
-    writeFileSync(resolve(dataDirOut, "lines.jsonl"), canonicalLinesJsonl(lines));
+    writeFileSync(resolve(dataDirOut, "lines.jsonl"), canonicalLinesJsonl(lines, book));
     console.log(`  Written: data/book.toml, data/lines.jsonl (${lines.length} lines)`);
 
     console.log(`\n${Object.keys(sectionReports).length} report files written to ${resolvedOutputDir}`);

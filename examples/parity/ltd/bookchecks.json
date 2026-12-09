@@ -27,6 +27,15 @@
     "offenders": []
   },
   {
+    "id": "book-control-accounts-at-zero",
+    "tier": "warning",
+    "label": "The clearing accounts and suspense stand at zero at the year end",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-currency-not-gbp",
     "tier": "warning",
     "label": "Every entry is in pounds sterling",
@@ -90,6 +99,15 @@
     "offenders": []
   },
   {
+    "id": "book-history-sequence",
+    "tier": "check",
+    "label": "The book's history counts its events in order, each made no earlier than the one before",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-journal-account-takes-journals",
     "tier": "warning",
     "label": "Every in-year journal line posts to an account that takes journals",
@@ -144,6 +162,15 @@
     "id": "book-journal-reverse-date",
     "tier": "warning",
     "label": "Every journal entry marked to reverse names one reversal date, after its own date",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-large-unapproved",
+    "tier": "warning",
+    "label": "Every journal entry and payment at or above the approval threshold is approved",
     "result": "pass",
     "actual": 0,
     "consequence": null,

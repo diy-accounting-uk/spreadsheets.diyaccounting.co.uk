@@ -144,6 +144,42 @@
     "offenders": []
   },
   {
+    "id": "book-history-sequence",
+    "tier": "check",
+    "label": "The book's history counts its events in order, each made no earlier than the one before",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-large-unapproved",
+    "tier": "warning",
+    "label": "Every journal entry and payment at or above the approval threshold is approved",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-llp-accrual-basis",
+    "tier": "warning",
+    "label": "An LLP keeps its books on the accruals basis",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-llp-designated-members",
+    "tier": "warning",
+    "label": "An LLP has two or more designated members",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-missing-document-reference",
     "tier": "warning",
     "label": "Every sale names its invoice or receipt",
@@ -165,6 +201,42 @@
     "id": "book-original-amount-translates",
     "tier": "warning",
     "label": "Every amount in another currency translates to its amount in pounds at its rate",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-partner-has-utr",
+    "tier": "warning",
+    "label": "Every partner has a Unique Taxpayer Reference",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-partnership-drawings-name-partner",
+    "tier": "check",
+    "label": "Every drawings or capital line names the partner it belongs to",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-partnership-shares-total-100",
+    "tier": "warning",
+    "label": "The profit shares of the partners present on each day total 100",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-partnership-two-partners",
+    "tier": "warning",
+    "label": "A partnership or LLP has two or more partners on every day of the period",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -255,6 +327,15 @@
     "id": "book-revision-left-open",
     "tier": "warning",
     "label": "No filed accounts period is left open for revision",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-sa800-tax-year-known",
+    "tier": "warning",
+    "label": "The SA800 box map carries the tax year the period ends in",
     "result": "pass",
     "actual": 0,
     "consequence": null,

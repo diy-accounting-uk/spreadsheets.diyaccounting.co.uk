@@ -341,7 +341,7 @@ for (const fixture of FIXTURES) {
     });
 
     it("removes a sale of Y: profit and turnover both fall by Y", () => {
-      const edited = removeLine(book, lines, { entryNumber: fixture.removeSaleLine.entryNumber });
+      const edited = removeLine(book, lines, { entryNumber: fixture.removeSaleLine.entryNumber, reason: "Entered in error" });
       const after = runReport(book, edited);
 
       expect(valueAt(after.document, "cell/Profit & Loss Acc!C4") - valueAt(base.document, "cell/Profit & Loss Acc!C4")).toBe(
@@ -358,7 +358,7 @@ for (const fixture of FIXTURES) {
     });
 
     it("removes a purchase of Z: profit rises by Z, turnover is unchanged", () => {
-      const edited = removeLine(book, lines, { entryNumber: fixture.removePurchaseLine.entryNumber });
+      const edited = removeLine(book, lines, { entryNumber: fixture.removePurchaseLine.entryNumber, reason: "Entered in error" });
       const after = runReport(book, edited);
 
       expect(valueAt(after.document, "cell/Profit & Loss Acc!C4")).toBe(valueAt(base.document, "cell/Profit & Loss Acc!C4"));
@@ -437,7 +437,7 @@ for (const fixture of FIXTURES) {
 
     it("removes a non-existent line: throws a named error", () => {
       expect(() => {
-        removeLine(book, lines, { entryNumber: "NO-SUCH-LINE" });
+        removeLine(book, lines, { entryNumber: "NO-SUCH-LINE", reason: "Entered in error" });
       }).toThrow("No line carries entryNumber NO-SUCH-LINE");
     });
   });

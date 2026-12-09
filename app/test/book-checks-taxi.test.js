@@ -18,6 +18,7 @@ const SHARED_IDS = [
   "book-dates-in-period",
   "book-accounts-in-chart",
   "book-amounts-whole-pence",
+  "book-history-sequence",
   "book-vat-threshold",
   "book-duplicate-entries",
   "book-empty-detail",
@@ -30,6 +31,7 @@ const SHARED_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-revision-left-open",
+  "book-large-unapproved",
   "book-employee-identity-for-rti",
   "book-payroll-line-balances",
   "book-payroll-statutory-within-gross",
@@ -61,7 +63,7 @@ describe("the three Taxi example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData });
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 25, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 
   it("Kestrel Executive Cars: all three Taxi rules pass; the shared VAT threshold is the book's only warning", () => {
@@ -70,7 +72,7 @@ describe("the three Taxi example books", () => {
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
     expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
-    expect(summary).toEqual({ pass: 24, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: crosses the higher-rate mileage band in October and every fare day carries its miles", () => {
@@ -85,7 +87,7 @@ describe("the three Taxi example books", () => {
     expect(milesBand.result).toBe("warn");
     expect(milesBand.offenders).toEqual([{ month: "2025-10", milesToDate: 11662 }]);
 
-    expect(summary).toEqual({ pass: 24, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
   });
 });
 

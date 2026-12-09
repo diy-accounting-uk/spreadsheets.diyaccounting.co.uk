@@ -9,17 +9,6 @@
 // (diya-gl:matchRules) a bank line meets. The edits that store a match or a
 // rule are in diya-gl-edits.js. Nothing here reads or writes a file.
 
-/** The one list of cost kinds a rule and a match name. */
-export const COST_KINDS = [
-  "Stock and materials",
-  "Tools and equipment",
-  "Travel and fuel",
-  "Phone and internet",
-  "Premises",
-  "Professional fees",
-  "Something else",
-];
-
 export const MATCH_FIELD = "diya-gl:settlesEntry";
 export const MATCH_RULES_FIELD = "diya-gl:matchRules";
 

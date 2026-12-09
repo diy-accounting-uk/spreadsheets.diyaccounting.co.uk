@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 391 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 468 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -137,6 +137,7 @@
             <tr><td><code>entityInformation.taxRegistrationNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>HMRC Unique Taxpayer Reference (UTR)</td><td>optional</td></tr>
             <tr><td><code>entityInformation.taxAuthorityIdentifier</code></td><td>string</td><td><code>gl-cor:taxAuthority</code></td><td>Tax authority identifier</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:product</code></td><td>string, one of 7</td><td><em>diya-gl extension</em></td><td>DIY Accounting product identifier. Determines which schema subset is active.</td><td>optional</td></tr>
+            <tr><td><code>entityInformation.diya-gl:businessStructure</code></td><td>string, one of 3</td><td><em>diya-gl extension</em></td><td>A Self Employed book's business: a sole trader (the default when absent), a partnership or a limited liability partnership. A partnership or LLP book keeps the partners[] register.</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:accountsFramework</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>A Company book's accounts framework: frs105 (the micro-entity standard, the default when absent) or frs102-section-1a. Deferred tax is recognised under FRS 102 Section 1A only.</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:vatRegistered</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Whether the business is VAT registered</td><td>optional</td></tr>
             <tr><td><code>entityInformation.diya-gl:basisOfAccounting</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>Accounting basis. Cash for sole traders, accrual for companies.</td><td>optional</td></tr>
@@ -421,6 +422,22 @@
             <tr><td><code>members[].nominalValue</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Nominal value per share, in pounds. Required on every member of a book whose diya-gl:formatVersion is diya-gl/2 or later; a book that predates it, or carries no format marker, reads as 1. The members sheet carries one nominal value, so every member of a book states the same figure.</td><td>optional</td></tr>
             <tr><td><code>members[].acquiredDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>members[].amountUnpaid</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Pounds still to be paid on the member's shares. The members' total is the company's called up share capital not paid (account 1500).</td><td>optional</td></tr>
+            <tr><td><code>partners</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The partners of a partnership, or the members of an LLP (a Self Employed book whose diya-gl:businessStructure is partnership or llp). A DL bank line names its partner in diya-gl:partnerID.</td><td>optional</td></tr>
+            <tr><td><code>partners[].partnerID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Identifier matched by diya-gl:partnerID on the partner's drawings and capital lines.</td><td>required</td></tr>
+            <tr><td><code>partners[].name</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>partners[].profitShare</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The partner's percentage of the profit left after salaries and interest on capital.</td><td>required</td></tr>
+            <tr><td><code>partners[].salary</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The partner's prior share of the profit for the whole period, in pounds.</td><td>optional</td></tr>
+            <tr><td><code>partners[].interestOnCapitalRate</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Percent a year paid on capitalOpening as a prior share of the profit.</td><td>optional</td></tr>
+            <tr><td><code>partners[].capitalOpening</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The capital account at the start of the period, in pounds.</td><td>optional</td></tr>
+            <tr><td><code>partners[].currentOpening</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The current account at the start of the period, in pounds; negative when the partner owes the business.</td><td>optional</td></tr>
+            <tr><td><code>partners[].appointedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the partner joined, when inside the period.</td><td>optional</td></tr>
+            <tr><td><code>partners[].ceasedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the partner left, when inside the period.</td><td>optional</td></tr>
+            <tr><td><code>partners[].utr</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The partner's own Unique Taxpayer Reference.</td><td>optional</td></tr>
+            <tr><td><code>partners[].nino</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The partner's National Insurance number (format: AB123456C).</td><td>optional</td></tr>
+            <tr><td><code>partners[].addressLine</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The partner's address, for the Partnership Statement.</td><td>optional</td></tr>
+            <tr><td><code>partners[].postcode</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The partner's postcode, for the Partnership Statement.</td><td>optional</td></tr>
+            <tr><td><code>partners[].designatedMember</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>An LLP's designated member.</td><td>optional</td></tr>
+            <tr><td><code>partners[].capitalClass</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>An LLP member's capital: debt (loans and other debts due to members, the default) or equity (members' other interests).</td><td>optional</td></tr>
             <tr><td><code>charges</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Charges and debentures registered over the company's assets (Company Accounts only). Each secures a creditor falling due after more than one year.</td><td>optional</td></tr>
             <tr><td><code>charges[].chargeDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>charges[].description</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The charged asset, as it reads on the register (e.g. 'Motor vehicles, being the company's delivery van').</td><td>optional</td></tr>
@@ -438,7 +455,7 @@
             <tr><td><code>diya-gl:filings[].revises</code></td><td>table</td><td><em>diya-gl extension</em></td><td>Set on revised accounts or an amended Company Tax Return: the filing of the same kind and period that this one revises, named by its filed date and, when it had one, its reference.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:filings[].revises.filedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The filed date of the filing revised (ISO 8601).</td><td>required</td></tr>
             <tr><td><code>diya-gl:filings[].revises.reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The reference of the filing revised.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:statementBalances</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The balances the bank's own statements show, keyed by the account code declared in accounts.bank.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:statementBalances</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The balances the bank's own statements show, keyed by the account code declared in accounts.bank, or bank in a book with no bank journal.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:paymentTerms</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The days after an invoice that a sale or purchase with no due date of its own is due. Absent, each is 30 days, the period the Late Payment of Commercial Debts (Interest) Act 1998 sets when none is agreed.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:paymentTerms.salesDays</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>Days after a sale's postingDate that the customer is to pay.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:paymentTerms.purchasesDays</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>Days after a purchase's postingDate that the business is to pay.</td><td>optional</td></tr>
@@ -560,6 +577,42 @@
             <tr><td><code>tax.dividends.basicRate</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>tax.dividends.higherRate</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>tax.dividends.additionalRate</code></td><td>number</td><td>&mdash;</td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The bank reconciliations signed off, one for each account and month: the statement balance, the book's balance, the open items between them, who signed it off and when. Signing off closes the month.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].account</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The bank account: one the chart declares under accounts.bank, or bank for a book with no bank journal.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].date</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The month's last day, the statement's day.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].statementBalance</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The balance the statement shows.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].ledgerBalance</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The book's balance of the account at the day.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].openItems</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The lines the statement had not cleared by the day, with the money each moves (in positive, out negative).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].openItems[].entryNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].openItems[].amount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].signedOffBy</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:bankReconciliations[].signedOffDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:periodCloses</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The periods the owner has closed. A close locks every line dated in it, as a filing locks its period, until it is reopened; the history keeps each close and reopen.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:periodCloses[].periodStart</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The first day the close covers (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:periodCloses[].periodEnd</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The last day the close covers (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:periodCloses[].closedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the period was closed (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:periodCloses[].reason</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Why the period was closed.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:controls</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The book's own controls over its entries.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:controls.approvalThreshold</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount at and above which a journal entry (its total debits) or a bank payment needs an approval mark (diya-gl:approvedBy on its lines). Absent, no entry needs one.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The book's audit history: one event for each change to the book or its lines, oldest first, each with when, who, through what, the edit and its reason, and the fields before and after. The engine appends an event for every edit it records; the last table of book.toml, so a new event adds to the end of the file.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].seq</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The event's number: the one before it plus one.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].at</code></td><td>string</td><td><em>diya-gl extension</em></td><td>When the change was made, as an ISO 8601 UTC date and time.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].by</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Who made the change: a name, or a role such as account owner or practice.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].via</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Where the change was made: books-page, mcp, cli, or hosted: and the connector's client kind.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].op</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The edit: the engine edit's name (addSaleLine, setDividend, closePeriod), restore for an undo, or the books page's name for the change.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].tool</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The MCP tool the change came through.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].reason</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Why the change was made. Required for a reversal, a removed line, a period close and a reopen.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].lines</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The lines the change touched. added: the line is in lines.jsonl; changed: the changed fields before and after; removed: the whole line in before. enteredBy and enteredDate are left out, because at and by record them.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].lines[].entryNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].lines[].change</code></td><td>string, one of 3</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].lines[].before</code></td><td>table</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].lines[].after</code></td><td>table</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].book</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The book fields the change touched, each by its JSON Pointer path, with its value before and after; an absent value is left out. The history itself and the provenance stamps are left out.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].book[].path</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
+            <tr><td><code>diya-gl:history[].book[].before</code></td><td></td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].book[].after</code></td><td></td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].restoredVersion</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The saved version of the book an undo restored.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:history[].undoes</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The seq of the event an undo from the history put back.</td><td>optional</td></tr>
             </tbody>
           </table>
         </div>
@@ -679,6 +732,27 @@
             <tr><td><code>diya-gl:projectID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml projects[] id this line's income, cost or staff time belongs to: a grant-funded project or a research and development claim. Any journal's line may carry it.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:loanID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml loans[] id a line moves: a bank line coded LCR drawing or repaying it, a bank line coded J paying its interest, or the purchase line paying its arrangement fee.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:memberID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml members[] id a dividend payment line settles.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:partnerID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml partners[] id of a DL bank line's partner: money out (C) is drawings, money in (D) is capital introduced.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead</code></td><td>table</td><td><em>diya-gl extension</em></td><td>A purchase read from a receipt photo: the cost kind read, how sure the reader was of each field it filled, who or what read it, and the fields the person corrected when confirming. The line stays proposed until the person confirms it.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.costKind</code></td><td>string, one of 7</td><td><em>diya-gl extension</em></td><td>The kind of cost, in the one list of words the pages and the assistant share.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence</code></td><td>table</td><td><em>diya-gl extension</em></td><td>How sure the reader was of each field it filled, from 0 to 1.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence.postingDate</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence.amount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence.taxAmount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence.detailComment</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence.documentReference</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.confidence.costKind</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.readBy</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Who or what read the receipt.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:receiptRead.corrected</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The fields the person corrected when confirming the line.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:documents</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The source documents attached to the line: an invoice, a receipt photo, a statement. Each file is kept beside the book under documents/.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:documents[].file</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Where the file is kept beside the book: documents/, the first twelve characters of its SHA-256, a dash and its name.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:documents[].sha256</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The SHA-256 of the file's bytes, in hex.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:documents[].size</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The file's size in bytes.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:documents[].mediaType</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The file's media type, such as application/pdf or image/jpeg.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:documents[].name</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The file's own name when it was attached.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:documents[].kind</code></td><td>string, one of 5</td><td><em>diya-gl extension</em></td><td>What the document is.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:documents[].attachedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the document was attached.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:clearedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day of the bank statement that shows the line's money: a line dated on or before a reconciliation's day and not cleared by then is an open item.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:reversesEntry</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The entryNumber of the entry this line reverses.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:settlesEntry</code></td><td>table</td><td><em>diya-gl extension</em></td><td>On a bank line: the sales or purchase lines the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines; a payment (C) settles purchase lines. The entries' amounts add up to the bank line's amount.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:settlesEntry.state</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>suggested: the engine or a rule proposed the match and the person has not yet agreed it. confirmed: the person agreed it, and the entries it names are paid by this amount.</td><td>required</td></tr>
@@ -692,6 +766,9 @@
             <tr><td><code>diya-gl:revisesFiling.filedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
             <tr><td><code>diya-gl:revisesFiling.reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>diya-gl:priorPeriodAdjustment</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>On a journal line dated the book's first day: the line corrects a material error in an earlier period's filed accounts, and restates the opening balances, which are the comparatives (FRS 102 10.21, FRS 105 8.16).</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:approvedBy</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Who approved the line, or the journal entry it is one line of. A change to the line's figures removes the approval.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:approvedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the line was approved (ISO 8601).</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:workings</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The calculation behind a journal line, such as how a year-end accrual or depreciation charge was worked out.</td><td>optional</td></tr>
             </tbody>
           </table>
         </div>
@@ -759,11 +836,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 74 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 84 book checks below run over the data itself.
       </p>
       <p>
-        A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 13 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 61 of them are warnings. Which rules a book runs
+        A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 15 of the rules are checks. A
+        <strong>warning</strong> passes or warns and never blocks a save; 69 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -777,12 +854,14 @@
             <tr><td><code>book-accounts-in-chart</code></td><td>Every entry reaches an account the book's chart of accounts declares.</td><td>check</td><td>all</td></tr>
             <tr><td><code>book-amounts-whole-pence</code></td><td>Every amount is a whole number of pence.</td><td>check</td><td>all</td></tr>
             <tr><td><code>book-dates-in-period</code></td><td>Every entry is dated inside the accounting period the book declares.</td><td>check</td><td>all</td></tr>
+            <tr><td><code>book-history-sequence</code></td><td>The book's history counts its events 1, 2, 3 with no gap or repeat, each made no earlier than the one before.</td><td>check</td><td>all</td></tr>
             <tr><td><code>book-currency-not-gbp</code></td><td>Every entry is in pounds sterling; another currency is added into the totals as pounds.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-duplicate-entries</code></td><td>No two entries share the same journal, date, amount and detail without being each other's two sides.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-employee-identity-for-rti</code></td><td>Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-empty-detail</code></td><td>Every entry names who or what it was with.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-empty-month</code></td><td>Every month between the first and last entry has at least one entry.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-exchange-rate-has-source</code></td><td>Every exchange rate names the source it was taken from.</td><td>warning</td><td>all</td></tr>
+            <tr><td><code>book-large-unapproved</code></td><td>With an approval threshold set, every journal entry whose debits reach it, and every bank payment that reaches it, carries an approval.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-negative-amount</code></td><td>Every sale and purchase amount is zero or more.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-original-amount-translates</code></td><td>Every amount in another currency is its original amount times its exchange rate, to the penny.</td><td>warning</td><td>all</td></tr>
             <tr><td><code>book-paye-paid-as-due</code></td><td>Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.</td><td>warning</td><td>all</td></tr>
@@ -805,16 +884,20 @@
             <tr><td><code>book-ltd-fixed-asset-rows-fit-schedule</code></td><td>Every asset, disposal and hire purchase agreement has a row on the fixed asset schedule.</td><td>check</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-payroll-line-names-employee</code></td><td>Every payroll entry names someone on the payroll.</td><td>check</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-straddling-line-has-vat-period</code></td><td>Every sale and purchase dated outside the period names the VAT return period it belongs to.</td><td>check</td><td>Limited Company</td></tr>
+            <tr><td><code>book-partnership-drawings-name-partner</code></td><td>Every drawings or capital line of a partnership or LLP names the partner it belongs to.</td><td>check</td><td>Self Employed</td></tr>
             <tr><td><code>book-payslip-names-employee</code></td><td>Every payslip names someone the book employs.</td><td>check</td><td>Self Employed</td></tr>
             <tr><td><code>book-bank-overdrawn</code></td><td>The bank book closes every month at zero or more.</td><td>warning</td><td>Self Employed</td></tr>
             <tr><td><code>book-bank-statement-differs</code></td><td>Every bank statement balance agrees with the account's balance in the books at the end of that day.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-cash-never-overdrawn</code></td><td>The cash book closes every month at zero or more.</td><td>warning</td><td>Self Employed</td></tr>
+            <tr><td><code>book-control-accounts-at-zero</code></td><td>A Company's clearing accounts (net wages, wage deductions) and any suspense account stand at zero at the year end.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-employee-paid-every-month</code></td><td>Every employee is paid in each month between their first and last payslip.</td><td>warning</td><td>Self Employed</td></tr>
             <tr><td><code>book-journal-account-takes-journals</code></td><td>Every in-year journal line posts to an account that takes journals, not one a register gives its figure.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-balances</code></td><td>Every journal entry has debits equal to credits.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-has-reason</code></td><td>Every journal line gives a reason.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-reversal-written</code></td><td>Every journal entry marked to reverse on a day inside the book's period has its reversal.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-journal-reverse-date</code></td><td>Every journal entry marked to reverse names one reversal date, after the entry's own date.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-llp-accrual-basis</code></td><td>An LLP keeps its books on the accruals basis (ITTOIA 2005 s25B).</td><td>warning</td><td>Self Employed</td></tr>
+            <tr><td><code>book-llp-designated-members</code></td><td>An LLP has two or more designated members (LLP Act 2000 s8).</td><td>warning</td><td>Self Employed</td></tr>
             <tr><td><code>book-ltd-cis-on-subcontractor-line</code></td><td>Every CIS deduction sits on a sub-contractor purchase.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-deferred-tax-asset-unrecognised</code></td><td>No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-deferred-tax-frs105</code></td><td>An FRS 105 book carries no deferred tax balance (FRS 105 24.7).</td><td>warning</td><td>Limited Company</td></tr>
@@ -843,6 +926,10 @@
             <tr><td><code>book-ltd-transfer-has-counter-leg</code></td><td>Every transfer between the company's own accounts appears on both of them.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-vat-code-not-applied</code></td><td>Every sale and purchase of a VAT-registered company is standard rated at 20%.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-missing-document-reference</code></td><td>Every sale names its invoice or receipt.</td><td>warning</td><td>Basic Sole Trader, Self Employed, Limited Company</td></tr>
+            <tr><td><code>book-partner-has-utr</code></td><td>Every partner of a partnership or LLP has a Unique Taxpayer Reference.</td><td>warning</td><td>Self Employed</td></tr>
+            <tr><td><code>book-partnership-shares-total-100</code></td><td>The profit shares of the partners present on each day total 100.</td><td>warning</td><td>Self Employed</td></tr>
+            <tr><td><code>book-partnership-two-partners</code></td><td>A partnership or LLP has two or more partners on every day of the period.</td><td>warning</td><td>Self Employed</td></tr>
+            <tr><td><code>book-sa800-tax-year-known</code></td><td>The SA800 box map carries the tax year a partnership's period ends in.</td><td>warning</td><td>Self Employed</td></tr>
             <tr><td><code>book-taxi-fare-miles</code></td><td>Every fare day that carries miles elsewhere carries its own.</td><td>warning</td><td>Taxi Driver</td></tr>
             <tr><td><code>book-taxi-miles-band</code></td><td>Business miles stay inside the higher-rate mileage band.</td><td>warning</td><td>Taxi Driver</td></tr>
             <tr><td><code>book-taxi-vehicle-register</code></td><td>Every vehicle bought is on the fixed asset register.</td><td>warning</td><td>Taxi Driver</td></tr>

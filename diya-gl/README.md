@@ -40,13 +40,14 @@ diya-gl write-workbook --data my-book --output-dir out
 diya-gl link my-book
 diya-gl new-book --product se --name "Lark Lane" --year-end 2027-04-05 --output-dir lark-lane
 diya-gl roll-forward --data my-book --output-dir next-year
+diya-gl edit my-book --edit removeLine --params '{"entryNumber":"TXN-0014"}' --by "Sam Ledger" --reason "Invoice raised twice"
 diya-gl view my-book
 diya-gl mcp
 ```
 
 Each subcommand is also its own command, if you only want one on your `PATH`:
 `diya-gl-recalc`, `diya-gl-read-workbook`, `diya-gl-write-workbook`, `diya-gl-link`, `diya-gl-new-book`,
-`diya-gl-roll-forward`, `diya-gl-view`, `diya-gl-mcp`.
+`diya-gl-roll-forward`, `diya-gl-edit`, `diya-gl-view`, `diya-gl-mcp`.
 
 - **recalc** takes a diya-gl book (`--data`) or a populated workbook (`--source-dir`,
   `--mode saved|recalculate`) and writes `report.json`: every figure, report section and
@@ -77,6 +78,31 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   year printed, and exits 1 when one disagrees. It answers: how do I start next year's book,
   what do I bring forward from last year, and does my opening balance sheet agree with last
   year's closing one?
+- **edit** makes one named edit (`--edit`, any edit `edit_lines` takes, with its `--params` as
+  JSON) to a book folder holding `book.toml` and `lines.jsonl`, and writes both back. The edit is
+  recorded in the book's history with `--by`, which is required, the route `cli` and `--reason`,
+  which `removeLine`, `reverseEntry`, `closePeriod` and `reopenPeriod` need. In a git folder,
+  commit the two files after each edit with the event's reason as the message, so the commit and
+  the event tell the same story. A change made to the files by hand writes no event; git records
+  it. It answers: how do I change a line from the command line, and how is it recorded who
+  changed my book and why?
+- **attach** copies a source document (`--file`) beside a book folder under `documents/`, named
+  by the first twelve characters of its SHA-256 and its own name, and lists it on the line
+  (`--entry`) in `diya-gl:documents`, recorded in the history with `--by`. `--kind` is invoice,
+  receipt, statement, contract or other. `--list` prints the documents by entry and names any
+  file the folder is missing or holds with other bytes, exiting 1 when one is. It answers: how do
+  I keep a receipt with its entry, and which entries have their documents?
+- **history** moves a book's saved versions between the one versions file an account gives and
+  takes (downloaded from and uploaded to the Submit records page) and this computer, with no
+  sign-in. `history export <versions file> --to <dir> --git` makes a new git repository with one
+  commit for each version, its saver as the author, its time as the date and the reasons of its
+  history events as the message; without `--git` it writes the book as the latest version and
+  every version under `.diya-gl-history/`. `history import <dir> --out <versions file>` reads either
+  back (`--git` for a repository), the same bytes for a book nobody changed; a folder changed by
+  hand since its last version gets one more version, saved by `--by`. `history record <dir> --by
+  <name>` keeps a folder's current book as its next version in `.diya-gl-history/`. It answers:
+  how do I keep my book's versions in git, and how do I move a book and its history between my
+  account and my computer?
 - **view** takes the same book sources as **link**, serves the full diya-gl pages on
   `127.0.0.1` (`--port <number>`, default a free port) and opens the book in your default
   browser (`--no-open` prints the address only). The pages are not in this package: the local
@@ -86,10 +112,16 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   another site. The book stays in the browser (the part of the address after `#` is never sent
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
   spreadsheets.diyaccounting.co.uk the first time a page action needs one.
-- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with seventeen tools:
-  `extract_book`, `new_book` (the empty book **new-book** writes), `new_book_from_register`
+- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-one tools:
+  `extract_book`, `new_book` (the empty book **new-book** writes; a Self Employed book can be a
+  partnership's or an LLP's, whose `report` adds the SA800 figures, the partnership statement and
+  the partners' accounts), `new_book_from_register`
   (a company's next book from what Companies House holds), `roll_forward` (the next year
-  **roll-forward** writes), `report`, `edit_lines`, `save_workbook`, and ten that read every
+  **roll-forward** writes), `report`, `edit_lines` (each edit recorded in the book's history), `save_workbook`, `history`
+  (who changed what, when and why, and the year-end adjustments with their workings),
+  `attach_document` (a source document attached to a line and kept under `documents/`),
+  `documents` (the documents listed by entry), `reconciliation` (each bank account against its
+  statement with its open items, a Company's VAT control account and control accounts), and ten that read every
   detail of the loaded book: `lines` (filter and group every transaction, e.g. best customer or
   spend on fuel in June), `chart` (the accounts and the report rows each feeds), `book` (the
   business, period, tax settings and registers), `checks` (every book check with the
@@ -325,6 +357,41 @@ line under any code but DR or CR, a purchase of a fixed asset, and a payroll lin
 Runs any line edit and stamps each line it adds or changes with `enteredDate` (today) and
 `enteredBy` (the author). The books page passes the signed-in account, or "books page"; the MCP
 `edit_lines` tool takes an optional `author`.
+
+### `recordedEdit(edit, book, lines, params, { by, via, reason?, tool?, at? })`
+
+Runs any edit, line or book, and records it as one event at the end of the book's history,
+`diya-gl:history`: `seq`, `at` (UTC), `by`, `via` (`books-page`, `mcp`, `cli` or
+`hosted:<client>`), `op` (the edit's name), `tool`, `reason`, and the lines added, changed or
+removed and the book fields changed, before and after. A line edit's lines are stamped as
+`enteredEdit` stamps them. `recordChange({ before, after, op, by, via, ... })` records a change
+made some other way, such as an undo (`op` `restore`). `historyOf(book, { from, to, entryNumber,
+op })` reads the events back; the MCP `history` tool gives them, or with `kind` `adjustments`
+`yearEndAdjustments(book, lines)`: each adjusting journal entry with its workings and approval.
+
+`removeLine` needs a reason and keeps the record: a posted line is reversed and stays, and only a
+proposed line, or one with no opposite form such as a payroll line, is taken out.
+`closePeriod(book, lines, { periodStart, periodEnd, closedDate, reason })` locks a period's lines
+as a filing does, until `reopenPeriod`. `approveEntry(book, lines, { entryNumber, approver })`
+marks a line or its whole journal entry approved; a change to its figures takes the mark off, and
+the book check `book-large-unapproved` warns on a journal entry or payment at or above
+`diya-gl:controls.approvalThreshold` with no mark. `setEntryWorkings` and `addJournalEntry`'s
+`workings` keep the calculation behind an adjustment.
+`lastChange(book)` names the change Undo would put back, and `undoLastChange(book, lines, { by,
+via })` puts it back from the history alone and records the undo; `edit_lines` runs it as the
+edit `undoLastChange`, and `history` with `kind` `last` gives the change.
+`addReceiptLine` adds a purchase read from a receipt photo, proposed, with its cost kind and a
+confidence for each field read, and `confirmReceiptLine` posts it with the person's corrections.
+`attachDocument(book, lines, { entryNumber, document })` lists a source document on a line in
+`diya-gl:documents`, `detachDocument` takes it off, and `documentsByEntry(lines)` lists them by
+entry (`app/lib/diya-gl-documents.js`). `documentFromBytes`, `readDocumentFiles`,
+`writeDocumentFiles` and `verifyDocuments` in `app/lib/diya-gl-documents-files.js` build the
+reference from the file's bytes and keep the files under `documents/` beside the book.
+`bankReconciliation(book, lines, { account, date, statementBalance })` sets a bank account against
+its statement with the open items between them; `markCleared` marks the lines a statement shows,
+and `signOffBankReconciliation` records a month's reconciliation and closes the month.
+`vatControlAccount` and `controlAccounts` read a Company's VAT account and control accounts
+(`app/lib/diya-gl-reconcile.js`).
 
 ### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures?, revises? })`
 

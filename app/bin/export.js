@@ -252,7 +252,7 @@ function writeDiyaGlData(outputDir, book, lines) {
   }
 
   mkdirSync(outputDir, { recursive: true });
-  writeFileSync(resolve(outputDir, "lines.jsonl"), canonicalLinesJsonl(lines));
+  writeFileSync(resolve(outputDir, "lines.jsonl"), canonicalLinesJsonl(lines, stamped));
   writeFileSync(resolve(outputDir, "book.toml"), canonicalBookToml(stamped));
 
   console.log(`  lines.jsonl: ${lines.length} entries`);

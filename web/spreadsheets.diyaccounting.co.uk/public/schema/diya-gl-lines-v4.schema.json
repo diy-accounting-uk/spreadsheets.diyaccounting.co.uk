@@ -467,6 +467,81 @@
       "type": "string",
       "description": "diya-gl: extension — The book.toml members[] id a dividend payment line settles."
     },
+    "diya-gl:partnerID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml partners[] id of a DL bank line's partner: money out (C) is drawings, money in (D) is capital introduced."
+    },
+    "diya-gl:receiptRead": {
+      "type": "object",
+      "description": "diya-gl: extension — A purchase read from a receipt photo: the cost kind read, how sure the reader was of each field it filled, who or what read it, and the fields the person corrected when confirming. The line stays proposed until the person confirms it.",
+      "required": ["costKind", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "costKind": {
+          "type": "string",
+          "enum": [
+            "Stock and materials",
+            "Tools and equipment",
+            "Travel and fuel",
+            "Phone and internet",
+            "Premises",
+            "Professional fees",
+            "Something else"
+          ],
+          "description": "The kind of cost, in the one list of words the pages and the assistant share."
+        },
+        "confidence": {
+          "type": "object",
+          "description": "How sure the reader was of each field it filled, from 0 to 1.",
+          "additionalProperties": false,
+          "properties": {
+            "postingDate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "amount": { "type": "number", "minimum": 0, "maximum": 1 },
+            "taxAmount": { "type": "number", "minimum": 0, "maximum": 1 },
+            "detailComment": { "type": "number", "minimum": 0, "maximum": 1 },
+            "documentReference": { "type": "number", "minimum": 0, "maximum": 1 },
+            "costKind": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "readBy": { "type": "string", "description": "Who or what read the receipt." },
+        "corrected": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The fields the person corrected when confirming the line."
+        }
+      }
+    },
+    "diya-gl:documents": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The source documents attached to the line: an invoice, a receipt photo, a statement. Each file is kept beside the book under documents/.",
+      "items": {
+        "type": "object",
+        "required": ["file", "sha256", "size", "mediaType", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^documents/[0-9a-f]{12}-[A-Za-z0-9_][A-Za-z0-9._-]*$",
+            "description": "Where the file is kept beside the book: documents/, the first twelve characters of its SHA-256, a dash and its name."
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the file's bytes, in hex." },
+          "size": { "type": "integer", "minimum": 0, "description": "The file's size in bytes." },
+          "mediaType": { "type": "string", "description": "The file's media type, such as application/pdf or image/jpeg." },
+          "name": { "type": "string", "description": "The file's own name when it was attached." },
+          "kind": {
+            "type": "string",
+            "enum": ["invoice", "receipt", "statement", "contract", "other"],
+            "description": "What the document is."
+          },
+          "attachedDate": { "type": "string", "format": "date", "description": "The day the document was attached." }
+        }
+      }
+    },
+    "diya-gl:clearedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension \u2014 The day of the bank statement that shows the line's money: a line dated on or before a reconciliation's day and not cleared by then is an open item."
+    },
     "diya-gl:reversesEntry": {
       "type": "string",
       "description": "diya-gl: extension — The entryNumber of the entry this line reverses."
@@ -534,6 +609,20 @@
     "diya-gl:priorPeriodAdjustment": {
       "type": "boolean",
       "description": "diya-gl: extension — On a journal line dated the book's first day: the line corrects a material error in an earlier period's filed accounts, and restates the opening balances, which are the comparatives (FRS 102 10.21, FRS 105 8.16)."
+    },
+    "diya-gl:approvedBy": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — Who approved the line, or the journal entry it is one line of. A change to the line's figures removes the approval."
+    },
+    "diya-gl:approvedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — The day the line was approved (ISO 8601)."
+    },
+    "diya-gl:workings": {
+      "type": "string",
+      "description": "diya-gl: extension — The calculation behind a journal line, such as how a year-end accrual or depreciation charge was worked out."
     }
   }
 }

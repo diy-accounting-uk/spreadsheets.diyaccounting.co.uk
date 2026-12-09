@@ -163,6 +163,8 @@ export {
   addJournalEntry,
   reverseEntry,
   enteredEdit,
+  approveEntry,
+  setEntryWorkings,
 } from "./diya-gl-edits.js";
 export { changePayrollLine } from "./diya-gl-edits-ltd.js";
 
@@ -175,7 +177,15 @@ export {
   lockingFiling,
   firstOpenDayFor,
   LockedPeriodError,
+  closePeriod,
+  reopenPeriod,
+  periodClosesOf,
+  locksOf,
 } from "./diya-gl-filings.js";
+
+// The book's audit history: an event for every recorded change, and the
+// year-end adjustments with their workings and approvals.
+export { recordChange, recordedEdit, historyOf, yearEndAdjustments, HISTORY_FIELD, REASON_REQUIRED_OPS } from "./diya-gl-history.js";
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.

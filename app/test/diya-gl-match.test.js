@@ -16,7 +16,8 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { migrateToV4 } from "../lib/diya-gl-v4.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { setMatch, confirmMatch, clearMatch, setMatchRule, removeMatchRule } from "../lib/diya-gl-edits.js";
-import { suggestMatches, openEntries, unmatchedBankLines, matchingRules, COST_KINDS } from "../lib/diya-gl-match.js";
+import { suggestMatches, openEntries, unmatchedBankLines, matchingRules } from "../lib/diya-gl-match.js";
+import { COST_KINDS } from "../lib/diya-gl-cost-kinds.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

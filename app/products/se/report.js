@@ -9,6 +9,15 @@ import { netOfVat, sheetNetOfVat, vatRateFor } from "../../lib/product-sheets/va
 import { buildCategoryNetting, buildProfitBridge } from "../../lib/report-generator.js";
 import { parseDate } from "../../lib/scenario-loader.js";
 import { FIXTURE_CAR_MILEAGE_RATES, calculateMileageAllowance } from "../../lib/tax/mileage.js";
+import {
+  MEMBERS_INTERESTS,
+  PARTNERSHIP_STATEMENT,
+  PARTNERS_ACCOUNTS,
+  SA800_TRADING,
+  sa800BoxMap,
+  sa800TaxYear,
+  sa800TaxYears,
+} from "../../lib/calculators/partnership.js";
 import { CELL_MAP, FORECAST_SHEET, TAX_SHEET } from "./cell-map.js";
 import { ACCOUNTING_PERIOD_END_CELL, ACCOUNTING_PERIOD_START_CELL, MONTH_KEYS, SE_VAT_LAYOUT, VAT_RATE_CELL } from "./layout.js";
 import {
@@ -42,12 +51,184 @@ export function reportSections(results) {
     const rows = sectionMap.get(section);
     if (rows) rows.unshift(...captions.map((label) => ({ label, value: "" })));
   }
-  const sections = [...sectionMap.entries()].map(([title, rows]) => ({ title, rows }));
+  const partnership = Boolean(results[SA800_TRADING]);
+  const sections = [...sectionMap.entries()]
+    .filter(([title]) => !(partnership && PERSONAL_TAX_SECTIONS.has(title)))
+    .map(([title, rows]) => ({ title, rows }));
+  if (partnership) sections.push(...partnershipSections(results));
   const fixedAssets = fixedAssetSection(results);
   if (fixedAssets) sections.push(fixedAssets);
   const vat = vatSection(results, SE_VAT_LAYOUT);
   if (vat) sections.push(vat);
   return sections;
+}
+
+// A partnership's personal tax is on each partner's own return, so its
+// report drops the sole trader's return pages and their tax calculation.
+const PERSONAL_TAX_SECTIONS = new Set(["Self Assessment (SA103S)", "Self Assessment (SA103F)", "Income Tax Calculation"]);
+
+const PARTNERS_ACCOUNT_ROWS = [
+  ["openingCapital", "Capital account brought forward"],
+  ["openingCurrent", "Current account brought forward"],
+  ["salary", "Salary"],
+  ["interest", "Interest on capital"],
+  ["share", "Share of the remaining profit"],
+  ["profit", "Share of the profit"],
+  ["introduced", "Capital introduced"],
+  ["drawings", "Drawings"],
+  ["closingCapital", "Capital account carried forward"],
+  ["closingCurrent", "Current account carried forward"],
+];
+
+const MEMBERS_INTEREST_ROWS = [
+  ["opening", "Members' interests brought forward"],
+  ["remuneration", "Remuneration charged as an expense"],
+  ["introduced", "Capital introduced"],
+  ["drawings", "Drawings"],
+  ["loans", "Loans and other debts due to members"],
+  ["otherInterests", "Members' other interests"],
+  ["dueFromMembers", "Amounts due from members, in debtors"],
+  ["closing", "Total members' interests carried forward"],
+];
+
+const STATEMENT_PARTNER_ROWS = [
+  ["6", "Box 6: name and address"],
+  ["7", "Box 7: date appointed"],
+  ["8", "Box 8: UTR"],
+  ["9", "Box 9: date ceased"],
+  ["10", "Box 10: National Insurance number"],
+  ["11", "Box 11: share of the profit"],
+  ["11A", "Box 11A: share of the adjustment for a change of accounting practice"],
+  ["12", "Box 12: share of the loss"],
+  ["24", "Box 24: share of the CIS deductions"],
+  ["24A", "Box 24A: share of other tax taken off trading income"],
+];
+
+function valueOf(value) {
+  return typeof value === "number" ? fmt(value) : String(value ?? "");
+}
+
+function partnerIDsOf(sheet) {
+  return [
+    ...new Set(
+      Object.keys(sheet)
+        .filter((key) => key.includes(":"))
+        .map((key) => key.split(":")[0]),
+    ),
+  ];
+}
+
+/**
+ * The SA800 trading page, the partnership statement with a block for each
+ * partner, the partners' accounts and, for an LLP, the members' interests.
+ * @param {Object} results - calculateSeResults of a partnership or LLP book
+ * @returns {Array<{title: string, rows: Array}>}
+ */
+export function partnershipSections(results) {
+  const trading = results[SA800_TRADING];
+  const statement = results[PARTNERSHIP_STATEMENT];
+  const accounts = results[PARTNERS_ACCOUNTS];
+  const cell = (sheet, key) => [`${sheet}!${key}`];
+  const taxYear = sa800TaxYear(trading["3.5"]);
+  const boxMap = sa800BoxMap(taxYear) ?? sa800BoxMap(sa800TaxYears().at(-1));
+  const tradingRows = Object.keys(trading)
+    .sort((a, b) => boxOrder(a) - boxOrder(b))
+    .map((id) => ({
+      label: `Box ${id}: ${boxMap.boxes[id]?.label ?? id}`,
+      value: valueOf(trading[id]),
+      indent: 1,
+      cells: cell(SA800_TRADING, id),
+    }));
+  tradingRows.unshift({ label: "Tax year of the SA800", value: taxYear, indent: 1 });
+  const sections = [{ title: "Partnership Tax Return (SA800), trading", rows: tradingRows }];
+
+  const statementRows = [
+    { label: "Box 1: start of the period", value: valueOf(statement["1"]), indent: 1, cells: cell(PARTNERSHIP_STATEMENT, "1") },
+    { label: "Box 2: end of the period", value: valueOf(statement["2"]), indent: 1, cells: cell(PARTNERSHIP_STATEMENT, "2") },
+    { label: "Box 3: nature of trade", value: valueOf(statement["3"]), indent: 1, cells: cell(PARTNERSHIP_STATEMENT, "3") },
+    { label: "Box 11: the partnership's profit", value: valueOf(statement["11"]), indent: 1, cells: cell(PARTNERSHIP_STATEMENT, "11") },
+    {
+      label: "Box 11A: adjustment for a change of accounting practice",
+      value: valueOf(statement["11A"]),
+      indent: 1,
+      cells: cell(PARTNERSHIP_STATEMENT, "11A"),
+    },
+    { label: "Box 12: the partnership's loss", value: valueOf(statement["12"]), indent: 1, cells: cell(PARTNERSHIP_STATEMENT, "12") },
+    { label: "Box 24: CIS deductions", value: valueOf(statement["24"]), indent: 1, cells: cell(PARTNERSHIP_STATEMENT, "24") },
+    {
+      label: "Box 24A: other tax taken off trading income",
+      value: valueOf(statement["24A"]),
+      indent: 1,
+      cells: cell(PARTNERSHIP_STATEMENT, "24A"),
+    },
+  ];
+  for (const id of partnerIDsOf(statement)) {
+    statementRows.push({ label: `**Partner ${id}**`, value: "", indent: 0 });
+    for (const [box, label] of STATEMENT_PARTNER_ROWS) {
+      statementRows.push({
+        label,
+        value: valueOf(statement[`${id}:${box}`]),
+        indent: 1,
+        cells: cell(PARTNERSHIP_STATEMENT, `${id}:${box}`),
+      });
+    }
+  }
+  sections.push({ title: "Partnership Statement (SA800 pages 6 and 7)", rows: statementRows });
+
+  const accountRows = [];
+  for (const id of partnerIDsOf(accounts)) {
+    accountRows.push({ label: `**Partner ${id}**`, value: "", indent: 0 });
+    for (const [field, label] of PARTNERS_ACCOUNT_ROWS) {
+      accountRows.push({ label, value: valueOf(accounts[`${id}:${field}`]), indent: 1, cells: cell(PARTNERS_ACCOUNTS, `${id}:${field}`) });
+    }
+  }
+  sections.push({ title: "Partners' Accounts", rows: accountRows });
+
+  const members = results[MEMBERS_INTERESTS];
+  if (members) {
+    const rows = [
+      {
+        label: "Profit before members' remuneration and profit shares",
+        value: valueOf(members.profitBeforeRemuneration),
+        indent: 1,
+        cells: cell(MEMBERS_INTERESTS, "profitBeforeRemuneration"),
+      },
+      {
+        label: "Members' remuneration charged as an expense",
+        value: valueOf(members.remunerationCharged),
+        indent: 1,
+        cells: cell(MEMBERS_INTERESTS, "remunerationCharged"),
+      },
+      {
+        label: "Profit available for discretionary division among members",
+        value: valueOf(members.profitForDivision),
+        indent: 1,
+        cells: cell(MEMBERS_INTERESTS, "profitForDivision"),
+      },
+      {
+        label: "Designated members",
+        value: valueOf(members.designatedMembers),
+        indent: 1,
+        cells: cell(MEMBERS_INTERESTS, "designatedMembers"),
+      },
+    ];
+    for (const id of ["", ...partnerIDsOf(members)]) {
+      rows.push({ label: id ? `**Member ${id}**` : "**All members**", value: "", indent: 0 });
+      for (const [field, label] of MEMBERS_INTEREST_ROWS) {
+        const key = id ? `${id}:${field}` : field;
+        rows.push({ label, value: valueOf(members[key]), indent: 1, cells: cell(MEMBERS_INTERESTS, key) });
+      }
+    }
+    sections.push({ title: "Members' Interests", rows });
+  }
+  return sections;
+}
+
+// SA800 box ids sort by page, then box number, then letter: 3.13A after 3.13
+// and 3.111 after 3.97.
+function boxOrder(id) {
+  const [, page, box, letter] = id.match(/^(\d+)\.(\d+)([A-Z]?)$/) ?? [null, "0", "0", ""];
+  return Number(page) * 100000 + Number(box) * 100 + (letter ? letter.charCodeAt(0) - 64 : 0);
 }
 
 // The year's asset movement, laid out the way a fixed asset note lays it out.

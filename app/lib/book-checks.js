@@ -792,6 +792,95 @@ function revisionLeftOpenWarning(ctx) {
   };
 }
 
+// The history counts its events 1, 2, 3 with no gap, in the order they were
+// made: a gap, a repeat or a time earlier than the event before means an
+// event was taken out, added out of turn or edited by hand.
+function historySequenceCheck(ctx) {
+  const events = (ctx.book && ctx.book["diya-gl:history"]) || [];
+  const offenders = [];
+  events.forEach(function (event, index) {
+    const expected = index + 1;
+    const previous = events[index - 1];
+    if (event.seq !== expected) {
+      offenders.push({ seq: event.seq, at: event.at, op: event.op, problem: "seq " + event.seq + " where " + expected + " is next" });
+    } else if (previous && String(event.at) < String(previous.at)) {
+      offenders.push({
+        seq: event.seq,
+        at: event.at,
+        op: event.op,
+        problem: "made at " + event.at + ", before event " + previous.seq + " at " + previous.at,
+      });
+    }
+  });
+  const fail = offenders.length > 0;
+  return {
+    id: "book-history-sequence",
+    tier: "check",
+    label: "The book's history counts its events in order, each made no earlier than the one before",
+    result: fail ? "fail" : "pass",
+    actual: offenders.length,
+    consequence: fail
+      ? offenders
+          .map(function (o) {
+            return "Event " + o.seq + " (" + o.op + "): " + o.problem + ".";
+          })
+          .join(" ") +
+        " An event was taken out, added out of turn or changed by hand, so the history no longer shows every change in the order it was made."
+      : null,
+    offenders: offenders,
+  };
+}
+
+// With an approval threshold set, each journal entry whose debits reach it
+// and each bank payment that reaches it carries an approval mark. The opening
+// journal (an OB- reference) is the roll forward's, not an entry anyone made.
+function largeUnapprovedWarning(ctx) {
+  const controls = (ctx.book && ctx.book["diya-gl:controls"]) || {};
+  const threshold = controls.approvalThreshold;
+  if (typeof threshold !== "number") return warningResult("book-large-unapproved", LARGE_UNAPPROVED_LABEL, [], null);
+  const thresholdPence = Math.round(threshold * 100);
+  const unapproved = function (line) {
+    return line["diya-gl:approvedBy"] === undefined;
+  };
+  const posted = ctx.lines.filter(isPosted);
+  const entries = new Map();
+  for (const line of posted) {
+    if (line.sourceJournalID !== "journal") continue;
+    const key = String(line.documentReference || "");
+    if (key.startsWith("OB-")) continue;
+    if (!entries.has(key)) entries.set(key, []);
+    entries.get(key).push(line);
+  }
+  let offenders = [];
+  for (const entry of entries.values()) {
+    const debits = entry.reduce(function (sum, line) {
+      return line.debitCreditCode === "D" ? sum + Math.round(Number(line.amount) * 100) : sum;
+    }, 0);
+    if (debits >= thresholdPence && entry.some(unapproved)) offenders = offenders.concat(entry);
+  }
+  for (const line of posted) {
+    if (
+      line.sourceJournalID === "bank" &&
+      line.debitCreditCode === "C" &&
+      Math.round(Number(line.amount) * 100) >= thresholdPence &&
+      unapproved(line)
+    ) {
+      offenders.push(line);
+    }
+  }
+  return warningResult(
+    "book-large-unapproved",
+    LARGE_UNAPPROVED_LABEL,
+    offenders,
+    offenders.length +
+      (offenders.length === 1 ? " line of a journal entry or payment" : " lines of journal entries or payments") +
+      " at or above the approval threshold of " +
+      threshold.toFixed(2) +
+      " carry no approval. Approve each with approveEntry once someone other than its author has checked it.",
+  );
+}
+const LARGE_UNAPPROVED_LABEL = "Every journal entry and payment at or above the approval threshold is approved";
+
 // What a Full Payment Submission reports of each employee's identity, by the
 // employees register field that holds it.
 const RTI_IDENTITY_FIELDS = [
@@ -893,6 +982,7 @@ function runWarnings(ctx, taxData, results) {
     exchangeRateHasSourceWarning(ctx),
     payePaidAsDueWarning(ctx),
     revisionLeftOpenWarning(ctx),
+    largeUnapprovedWarning(ctx),
     employeeIdentityForRtiWarning(ctx),
     ...payrollWarnings(ctx),
     currencyNotGbpWarning(ctx),
@@ -937,7 +1027,7 @@ function runWarnings(ctx, taxData, results) {
  */
 export function runBookChecks({ book, lines, taxData, results }) {
   const ctx = contextOf(book, lines);
-  const checkResults = runChecks(ctx).concat(runWarnings(ctx, taxData, results));
+  const checkResults = runChecks(ctx).concat([historySequenceCheck(ctx)], runWarnings(ctx, taxData, results));
   const summary = { pass: 0, warn: 0, fail: 0 };
   for (const result of checkResults) summary[result.result]++;
   return { results: checkResults, summary: summary };

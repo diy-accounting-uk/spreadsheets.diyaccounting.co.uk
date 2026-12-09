@@ -219,7 +219,9 @@ describe("edit_lines: the Ltd-only edits", () => {
     });
 
     expect(valueAt(result.report, key)).toBe(grossPayBefore + raise);
-    expect(result.book).toEqual(book); // a line edit leaves the book as it was
+    const { "diya-gl:history": history, ...bookWithoutHistory } = result.book;
+    expect(bookWithoutHistory).toEqual(book); // a line edit leaves the book as it was, but for its history
+    expect(history.map((event) => event.op)).toEqual(["changePayrollLine"]);
 
     const moved = result.movedFigures.find((entry) => entry.key === key);
     expect(moved).toBeDefined();

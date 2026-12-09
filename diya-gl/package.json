@@ -19,6 +19,9 @@
     "diya-gl-link": "bin/diya-gl-link.js",
     "diya-gl-new-book": "bin/diya-gl-new-book.js",
     "diya-gl-roll-forward": "bin/diya-gl-roll-forward.js",
+    "diya-gl-edit": "bin/diya-gl-edit.js",
+    "diya-gl-attach": "bin/diya-gl-attach.js",
+    "diya-gl-history": "bin/diya-gl-history.js",
     "diya-gl-view": "bin/diya-gl-view.js",
     "diya-gl-mcp": "bin/diya-gl-mcp.js"
   },

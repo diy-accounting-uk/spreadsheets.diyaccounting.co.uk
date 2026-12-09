@@ -132,7 +132,7 @@ describe("the lock a filing puts on its lines", () => {
       /refuses TXN-\d+: it is locked by the VAT return for 2025-04-01 to 2025-06-30 filed 2026-02-01, reference FB-2025-06-30; reverse it with reverseEntry dated 2025-07-01 or later/;
     const entryNumber = locked.entryNumber;
     expect(() => changeLineAmount(book, lines, { entryNumber, newAmount: 1 })).toThrow(named);
-    expect(() => removeLine(book, lines, { entryNumber })).toThrow(named);
+    expect(() => removeLine(book, lines, { entryNumber, reason: "Entered in error" })).toThrow(named);
     expect(() => changeLineDetail(book, lines, { entryNumber, detailComment: "Someone else" })).toThrow(named);
     expect(() => changeLinePostingDate(book, lines, { entryNumber, newPostingDate: "2025-08-01" })).toThrow(named);
     try {

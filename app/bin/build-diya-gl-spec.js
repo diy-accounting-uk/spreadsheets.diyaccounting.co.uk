@@ -257,6 +257,13 @@ const CHECK_DESCRIPTIONS = {
   "book-cash-never-overdrawn": "The cash book closes every month at zero or more.",
   "book-bank-overdrawn": "The bank book closes every month at zero or more.",
   "book-employee-paid-every-month": "Every employee is paid in each month between their first and last payslip.",
+  "book-partnership-drawings-name-partner": "Every drawings or capital line of a partnership or LLP names the partner it belongs to.",
+  "book-partnership-two-partners": "A partnership or LLP has two or more partners on every day of the period.",
+  "book-partnership-shares-total-100": "The profit shares of the partners present on each day total 100.",
+  "book-llp-designated-members": "An LLP has two or more designated members (LLP Act 2000 s8).",
+  "book-llp-accrual-basis": "An LLP keeps its books on the accruals basis (ITTOIA 2005 s25B).",
+  "book-partner-has-utr": "Every partner of a partnership or LLP has a Unique Taxpayer Reference.",
+  "book-sa800-tax-year-known": "The SA800 box map carries the tax year a partnership's period ends in.",
   "book-taxi-fare-miles": "Every fare day that carries miles elsewhere carries its own.",
   "book-taxi-vehicle-register": "Every vehicle bought is on the fixed asset register.",
   "book-taxi-miles-band": "Business miles stay inside the higher-rate mileage band.",
@@ -277,6 +284,9 @@ const CHECK_DESCRIPTIONS = {
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
+  "book-history-sequence": "The book's history counts its events 1, 2, 3 with no gap or repeat, each made no earlier than the one before.",
+  "book-large-unapproved":
+    "With an approval threshold set, every journal entry whose debits reach it, and every bank payment that reaches it, carries an approval.",
   "book-employee-identity-for-rti":
     "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
   "book-payroll-line-balances":
@@ -334,6 +344,8 @@ const CHECK_DESCRIPTIONS = {
   "book-vat-control-differs-from-filed":
     "The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.",
   "book-bank-statement-differs": "Every bank statement balance agrees with the account's balance in the books at the end of that day.",
+  "book-control-accounts-at-zero":
+    "A Company's clearing accounts (net wages, wage deductions) and any suspense account stand at zero at the year end.",
 };
 
 // One example book per product, taken in path order so the same book is read

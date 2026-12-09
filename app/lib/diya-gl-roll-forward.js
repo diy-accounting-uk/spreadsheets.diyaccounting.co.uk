@@ -14,6 +14,7 @@
 
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
+import { PARTNERS_ACCOUNTS, isPartnershipBook } from "./calculators/partnership.js";
 import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfitAndLossLines } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
 import { bstAdditionsWrittenDown } from "./calculators/bst.js";
@@ -681,6 +682,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   setOrDelete(rolled, "debtors", rolledLedger(book.debtors));
   setOrDelete(rolled, "creditors", rolledLedger(book.creditors));
   setOrDelete(rolled, "hpAgreements", rolledHireAgreements(book, period.start));
+  if (isPartnershipBook(book)) rolled.partners = rolledPartners(book, results);
 
   let fixedAssets;
   if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);
@@ -752,6 +754,20 @@ export function rollForward(book, lines, rateData, deps = {}) {
   }
 
   return migrateToV4(withDayDates(rolled), rolledLines);
+}
+
+// Each partner still in the business at the year end opens the next year on
+// their closing capital and current accounts; a partner who left is dropped.
+function rolledPartners(book, results) {
+  const priorEnd = isoDay(book.documentInfo.periodCoveredEnd);
+  const accounts = results[PARTNERS_ACCOUNTS] || {};
+  return (book.partners || [])
+    .filter((partner) => !partner.ceasedDate || isoDay(partner.ceasedDate) > priorEnd)
+    .map((partner) => ({
+      ...partner,
+      capitalOpening: roundPence(accounts[`${partner.partnerID}:closingCapital`] ?? partner.capitalOpening ?? 0),
+      currentOpening: roundPence(accounts[`${partner.partnerID}:closingCurrent`] ?? partner.currentOpening ?? 0),
+    }));
 }
 
 // ── The roll's own check ───────────────────────────────────────────────────
@@ -876,6 +892,20 @@ function sePairs(prior, rolled) {
   return pairs;
 }
 
+// Each continuing partner's opening accounts in the rolled book, against
+// the closing accounts the year's report printed for them.
+function partnerPairs(prior, rolledBook) {
+  const keys = [...prior.keys()];
+  const at = (key) => {
+    const found = keys.find((name) => name.startsWith("cell/") && name.endsWith(`${PARTNERS_ACCOUNTS}!${key}`));
+    return found ? prior.get(found) : 0;
+  };
+  return (rolledBook.partners || []).flatMap((partner) => [
+    [`partners/${partner.partnerID}/capitalOpening`, at(`${partner.partnerID}:closingCapital`), Number(partner.capitalOpening ?? 0)],
+    [`partners/${partner.partnerID}/currentOpening`, at(`${partner.partnerID}:closingCurrent`), Number(partner.currentOpening ?? 0)],
+  ]);
+}
+
 function bstPairs(prior, rolled) {
   const dc = "section/debtors-creditors/";
   const at = (map, key) => map.get(key) ?? 0;
@@ -965,8 +995,10 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
     if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines));
     if (rolledLines) pairs.push(...accrualPairs(priorBook, priorLines, rolledLines));
     if (rolledBook?.["diya-gl:priorYear"]?.profitAndLoss) pairs.push(...priorYearPairs(prior, rolled));
-  } else if (product === "se") pairs = sePairs(prior, rolled);
-  else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
+  } else if (product === "se") {
+    pairs = sePairs(prior, rolled);
+    if (rolledBook && isPartnershipBook(priorBook)) pairs.push(...partnerPairs(prior, rolledBook));
+  } else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];
   return pairs.map(([key, expected, actual]) => ({
     key,

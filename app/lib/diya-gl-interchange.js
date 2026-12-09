@@ -399,7 +399,23 @@ async function readDiyaGlZipSource(bytes) {
   // form does, so the book's own field is the only thing that names it.
   const product = declaredProductOf(source.book);
   if (!product) throw new InvalidDiyaGlBookError([`the book declares no product: ${undeclaredProduct(source.book)}`]);
-  return { ...source, product };
+  const documents = await readDiyaGlZipDocuments(zip);
+  return { ...source, product, ...(Object.keys(documents).length > 0 && { documents }) };
+}
+
+// The document files a diya-gl zip carries beside the book, under documents/.
+async function readDiyaGlZipDocuments(zip) {
+  const files = Object.keys(zip.files).filter((name) => !zip.files[name].dir && name.startsWith("documents/"));
+  return Object.fromEntries(await Promise.all(files.map(async (name) => [name, await zip.file(name).async("uint8array")])));
+}
+
+/**
+ * The document files a diya-gl zip carries beside the book.
+ * @param {Uint8Array} bytes - the zip
+ * @returns {Promise<Object<string, Uint8Array>>} keyed by the file's path under documents/
+ */
+export async function documentsOfDiyaGlZip(bytes) {
+  return readDiyaGlZipDocuments(await JSZip.loadAsync(bytes));
 }
 
 // The product a book declares for itself. The schema leaves the field
@@ -627,14 +643,17 @@ const ZIP_ENTRY_DATE = new Date(Date.UTC(1980, 0, 1));
  * @param {Object} options.report - a buildReportDocument() document
  * @param {Object} [options.bookchecks]
  * @param {Object} [options.overtyped]
+ * @param {Object<string, Uint8Array>} [options.documents] - the document files the lines list, keyed by their path under documents/
  * @returns {Promise<Uint8Array>}
  */
-export async function writeDiyaGlZip({ book, lines, report, bookchecks, overtyped }) {
+export async function writeDiyaGlZip({ book, lines, report, bookchecks, overtyped, documents = {} }) {
   const zip = new JSZip();
-  zip.file("book.toml", canonicalBookToml(stampV4(book)), { date: ZIP_ENTRY_DATE });
-  zip.file("lines.jsonl", canonicalLinesJsonl(lines), { date: ZIP_ENTRY_DATE });
+  const stamped = stampV4(book);
+  zip.file("book.toml", canonicalBookToml(stamped), { date: ZIP_ENTRY_DATE });
+  zip.file("lines.jsonl", canonicalLinesJsonl(lines, stamped), { date: ZIP_ENTRY_DATE });
   zip.file("report.json", serializeReportDocument(report), { date: ZIP_ENTRY_DATE });
   if (bookchecks !== undefined) zip.file("bookchecks.json", `${JSON.stringify(bookchecks, null, 2)}\n`, { date: ZIP_ENTRY_DATE });
   if (overtyped !== undefined) zip.file("overtyped.json", `${JSON.stringify(overtyped, null, 2)}\n`, { date: ZIP_ENTRY_DATE });
+  for (const file of Object.keys(documents).sort()) zip.file(file, documents[file], { date: ZIP_ENTRY_DATE });
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } });
 }

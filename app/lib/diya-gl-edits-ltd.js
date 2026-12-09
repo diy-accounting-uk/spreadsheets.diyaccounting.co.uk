@@ -17,6 +17,7 @@ import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
 import { memberNominalValue } from "./share-nominal.js";
 import { refuseLockedLine } from "./diya-gl-filings.js";
+import { reconcilableAccounts } from "./diya-gl-reconcile.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -188,7 +189,8 @@ export function setCharges(book, lines, params) {
 /**
  * Record the balance one bank statement shows for a bank account at the end
  * of a day, replacing any balance already recorded for that account and day.
- * The account has to be one the book's chart declares under accounts.bank.
+ * The account has to be one the book's chart declares under accounts.bank,
+ * or "bank" in a book that declares none and so keeps no bank journal.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
  * @param {{account: string, date: string, balance: number}} params
@@ -196,8 +198,10 @@ export function setCharges(book, lines, params) {
  */
 export function setStatementBalance(book, lines, params) {
   const { account, date, balance } = params;
-  if (!Object.keys(book.accounts?.bank ?? {}).includes(account)) {
-    throw new Error(`setStatementBalance expects a bank account declared in the book's own chart, got "${account}"`);
+  if (!reconcilableAccounts(book).includes(account)) {
+    throw new Error(
+      `setStatementBalance expects a bank account declared in the book's own chart, or "bank" in a book with none, got "${account}"`,
+    );
   }
   if (typeof balance !== "number" || !Number.isFinite(balance))
     throw new Error(`setStatementBalance expects balance to be a number, got "${balance}"`);

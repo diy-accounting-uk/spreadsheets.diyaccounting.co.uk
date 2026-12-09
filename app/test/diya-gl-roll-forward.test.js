@@ -427,3 +427,44 @@ describe("diya-gl roll-forward", () => {
     expect(failure.stderr).toMatch(/Answers: .+\?/);
   }, 30000);
 });
+
+describe("roll_forward on a partnership book", async () => {
+  const prior = loadDiyaGlData(resolve(ROOT, "app", "test", "fixtures", "partnership"));
+  const rolled = await callTool("roll_forward", prior);
+
+  it("opens each continuing partner on their closing capital and current accounts and drops the partner who left", () => {
+    expect(rolled.book.partners.map((partner) => [partner.partnerID, partner.capitalOpening, partner.currentOpening])).toEqual([
+      ["P1", 10000, 7198],
+      ["P3", 5000, -1639.39],
+    ]);
+    expect(rolled.book.entityInformation["diya-gl:businessStructure"]).toBe("partnership");
+    expect(validateBook(rolled.book).valid).toBe(true);
+  });
+
+  it("checks each opening against the year's partners' accounts, and fails a partner's opening moved by five pence", async () => {
+    const priorReport = (await callTool("report", prior)).report;
+    const partnerChecks = rolled.rollChecks.filter((check) => check.key.startsWith("partners/"));
+    expect(partnerChecks.map((check) => [check.key, check.result])).toEqual([
+      ["partners/P1/capitalOpening", "pass"],
+      ["partners/P1/currentOpening", "pass"],
+      ["partners/P3/capitalOpening", "pass"],
+      ["partners/P3/currentOpening", "pass"],
+    ]);
+    const moved = {
+      ...rolled.book,
+      partners: rolled.book.partners.map((partner) =>
+        partner.partnerID === "P1" ? { ...partner, currentOpening: partner.currentOpening + 0.05 } : partner,
+      ),
+    };
+    const checks = rollForwardChecks({
+      priorBook: prior.book,
+      priorLines: prior.lines,
+      priorReport,
+      rolledBook: moved,
+      rolledReport: rolled.report,
+    });
+    expect(failing(checks.filter((check) => check.key.startsWith("partners/"))).map((check) => check.key)).toEqual([
+      "partners/P1/currentOpening",
+    ]);
+  });
+});

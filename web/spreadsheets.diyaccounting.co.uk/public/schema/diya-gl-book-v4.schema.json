@@ -144,6 +144,11 @@
           "enum": ["BasicSoleTrader", "SelfEmployed", "TaxiDriver", "Company", "Payslip05", "Payslip10", "Payslip20"],
           "description": "diya-gl: extension \u2014 DIY Accounting product identifier. Determines which schema subset is active."
         },
+        "diya-gl:businessStructure": {
+          "type": "string",
+          "enum": ["soleTrader", "partnership", "llp"],
+          "description": "diya-gl: extension \u2014 A Self Employed book's business: a sole trader (the default when absent), a partnership or a limited liability partnership. A partnership or LLP book keeps the partners[] register."
+        },
         "diya-gl:accountsFramework": {
           "type": "string",
           "enum": ["frs105", "frs102-section-1a"],
@@ -1251,6 +1256,61 @@
         }
       }
     },
+    "partners": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The partners of a partnership, or the members of an LLP (a Self Employed book whose diya-gl:businessStructure is partnership or llp). A DL bank line names its partner in diya-gl:partnerID.",
+      "items": {
+        "type": "object",
+        "required": ["partnerID", "name", "profitShare"],
+        "additionalProperties": false,
+        "properties": {
+          "partnerID": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier matched by diya-gl:partnerID on the partner's drawings and capital lines."
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "profitShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The partner's percentage of the profit left after salaries and interest on capital."
+          },
+          "salary": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The partner's prior share of the profit for the whole period, in pounds."
+          },
+          "interestOnCapitalRate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Percent a year paid on capitalOpening as a prior share of the profit."
+          },
+          "capitalOpening": { "type": "number", "description": "The capital account at the start of the period, in pounds." },
+          "currentOpening": {
+            "type": "number",
+            "description": "The current account at the start of the period, in pounds; negative when the partner owes the business."
+          },
+          "appointedDate": { "type": "string", "format": "date", "description": "The day the partner joined, when inside the period." },
+          "ceasedDate": { "type": "string", "format": "date", "description": "The day the partner left, when inside the period." },
+          "utr": { "type": "string", "pattern": "^[0-9]{10}$", "description": "The partner's own Unique Taxpayer Reference." },
+          "nino": {
+            "type": "string",
+            "pattern": "^(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z][0-9]{6}[A-D]$",
+            "description": "The partner's National Insurance number (format: AB123456C)."
+          },
+          "addressLine": { "type": "string", "description": "The partner's address, for the Partnership Statement." },
+          "postcode": { "type": "string", "description": "The partner's postcode, for the Partnership Statement." },
+          "designatedMember": { "type": "boolean", "description": "An LLP's designated member." },
+          "capitalClass": {
+            "type": "string",
+            "enum": ["debt", "equity"],
+            "default": "debt",
+            "description": "An LLP member's capital: debt (loans and other debts due to members, the default) or equity (members' other interests)."
+          }
+        }
+      }
+    },
     "charges": {
       "type": "array",
       "description": "diya-gl: extension \u2014 Charges and debentures registered over the company's assets (Company Accounts only). Each secures a creditor falling due after more than one year.",
@@ -1341,9 +1401,9 @@
     },
     "diya-gl:statementBalances": {
       "type": "object",
-      "description": "diya-gl: extension \u2014 The balances the bank's own statements show, keyed by the account code declared in accounts.bank.",
+      "description": "diya-gl: extension \u2014 The balances the bank's own statements show, keyed by the account code declared in accounts.bank, or bank in a book with no bank journal.",
       "patternProperties": {
-        "^[0-9]{4}$": {
+        "^([0-9]{4}|bank)$": {
           "type": "array",
           "items": {
             "type": "object",
@@ -1902,6 +1962,162 @@
               "minimum": 0,
               "maximum": 1
             }
+          }
+        }
+      }
+    },
+    "diya-gl:bankReconciliations": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The bank reconciliations signed off, one for each account and month: the statement balance, the book's balance, the open items between them, who signed it off and when. Signing off closes the month.",
+      "items": {
+        "type": "object",
+        "required": ["account", "date", "statementBalance", "ledgerBalance", "openItems", "signedOffBy", "signedOffDate"],
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "The bank account: one the chart declares under accounts.bank, or bank for a book with no bank journal."
+          },
+          "date": { "type": "string", "format": "date", "description": "The month's last day, the statement's day." },
+          "statementBalance": { "type": "number", "description": "The balance the statement shows." },
+          "ledgerBalance": { "type": "number", "description": "The book's balance of the account at the day." },
+          "openItems": {
+            "type": "array",
+            "description": "The lines the statement had not cleared by the day, with the money each moves (in positive, out negative).",
+            "items": {
+              "type": "object",
+              "required": ["entryNumber", "amount"],
+              "additionalProperties": false,
+              "properties": { "entryNumber": { "type": "string" }, "amount": { "type": "number" } }
+            }
+          },
+          "signedOffBy": { "type": "string" },
+          "signedOffDate": { "type": "string", "format": "date" }
+        }
+      }
+    },
+    "diya-gl:periodCloses": {
+      "type": "array",
+      "description": "diya-gl: extension — The periods the owner has closed. A close locks every line dated in it, as a filing locks its period, until it is reopened; the history keeps each close and reopen.",
+      "items": {
+        "type": "object",
+        "required": ["periodStart", "periodEnd", "closedDate", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day the close covers (ISO 8601)."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day the close covers (ISO 8601)."
+          },
+          "closedDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the period was closed (ISO 8601)."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why the period was closed."
+          }
+        }
+      }
+    },
+    "diya-gl:controls": {
+      "type": "object",
+      "description": "diya-gl: extension — The book's own controls over its entries.",
+      "additionalProperties": false,
+      "properties": {
+        "approvalThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The amount at and above which a journal entry (its total debits) or a bank payment needs an approval mark (diya-gl:approvedBy on its lines). Absent, no entry needs one."
+        }
+      }
+    },
+    "diya-gl:history": {
+      "type": "array",
+      "description": "diya-gl: extension — The book's audit history: one event for each change to the book or its lines, oldest first, each with when, who, through what, the edit and its reason, and the fields before and after. The engine appends an event for every edit it records; the last table of book.toml, so a new event adds to the end of the file.",
+      "items": {
+        "type": "object",
+        "required": ["seq", "at", "by", "via", "op"],
+        "additionalProperties": false,
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The event's number: the one before it plus one."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the change was made, as an ISO 8601 UTC date and time."
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Who made the change: a name, or a role such as account owner or practice."
+          },
+          "via": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where the change was made: books-page, mcp, cli, or hosted: and the connector's client kind."
+          },
+          "op": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The edit: the engine edit's name (addSaleLine, setDividend, closePeriod), restore for an undo, or the books page's name for the change."
+          },
+          "tool": {
+            "type": "string",
+            "description": "The MCP tool the change came through."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the change was made. Required for a reversal, a removed line, a period close and a reopen."
+          },
+          "lines": {
+            "type": "array",
+            "description": "The lines the change touched. added: the line is in lines.jsonl; changed: the changed fields before and after; removed: the whole line in before. enteredBy and enteredDate are left out, because at and by record them.",
+            "items": {
+              "type": "object",
+              "required": ["entryNumber", "change"],
+              "additionalProperties": false,
+              "properties": {
+                "entryNumber": { "type": "string" },
+                "change": { "type": "string", "enum": ["added", "changed", "removed"] },
+                "before": { "type": "object" },
+                "after": { "type": "object" }
+              }
+            }
+          },
+          "book": {
+            "type": "array",
+            "description": "The book fields the change touched, each by its JSON Pointer path, with its value before and after; an absent value is left out. The history itself and the provenance stamps are left out.",
+            "items": {
+              "type": "object",
+              "required": ["path"],
+              "additionalProperties": false,
+              "properties": {
+                "path": { "type": "string" },
+                "before": {},
+                "after": {}
+              }
+            }
+          },
+          "restoredVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The saved version of the book an undo restored."
+          },
+          "undoes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The seq of the event an undo from the history put back."
           }
         }
       }

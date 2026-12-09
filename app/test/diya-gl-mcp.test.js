@@ -123,7 +123,7 @@ function startMcpClient() {
 // ============================================================================
 
 describe("diya-gl MCP server: stdio handshake", () => {
-  it("initializes, lists exactly the seventeen tools, and answers tools/call", async () => {
+  it("initializes, lists exactly the twenty-one tools, and answers tools/call", async () => {
     const client = startMcpClient();
     try {
       const initResult = await client.request("initialize", { protocolVersion: "2025-06-18" });
@@ -135,19 +135,23 @@ describe("diya-gl MCP server: stdio handshake", () => {
       const listResult = await client.request("tools/list");
       const names = listResult.tools.map((tool) => tool.name).sort();
       expect(names).toEqual([
+        "attach_document",
         "book",
         "chart",
         "checks",
         "cis_returns",
         "directors_loan",
         "dividend_reserves",
+        "documents",
         "edit_lines",
         "extract_book",
+        "history",
         "ledger",
         "lines",
         "new_book",
         "new_book_from_register",
         "p11d",
+        "reconciliation",
         "report",
         "roll_forward",
         "save_workbook",
@@ -834,7 +838,7 @@ for (const fixture of FIXTURES) {
           arguments: {
             edits: [
               { edit: "addPurchaseLine", params: { line: fixture.addPurchase.line } },
-              { edit: "removeLine", params: { entryNumber: "NO-SUCH-ENTRY" } },
+              { edit: "removeLine", params: { entryNumber: "NO-SUCH-ENTRY" }, reason: "Entered in error" },
             ],
           },
         }),
@@ -848,7 +852,7 @@ for (const fixture of FIXTURES) {
     it("removes a sale of Y: profit and turnover both fall by Y", async () => {
       const tools = toolLayer(book, lines);
       const result = await tools.call("edit_lines", {
-        edits: [{ edit: "removeLine", params: { entryNumber: fixture.removeSaleLine.entryNumber } }],
+        edits: [{ edit: "removeLine", params: { entryNumber: fixture.removeSaleLine.entryNumber }, reason: "Entered in error" }],
       });
 
       expect(valueAt(result.report, "cell/Profit & Loss Acc!C4") - valueAt(baseline, "cell/Profit & Loss Acc!C4")).toBe(
@@ -902,6 +906,7 @@ for (const fixture of FIXTURES) {
           {
             edit: "removeLine",
             params: { entryNumber: fixture.removePurchaseLine.entryNumber },
+            reason: "Entered in error",
           },
         ],
       });

@@ -71,6 +71,7 @@ import {
 } from "../payslips-layout.js";
 import { SHEET_BLANK, sheetNumber, sheetSum, excelSerial, dateFromExcelSerial } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf, unionOf } from "../entry-attribution.js";
+import { partnershipSheets } from "./partnership.js";
 
 // The twelve month tabs, in the order the package lays them out, and the profit
 // and loss account column each one feeds.
@@ -1876,7 +1877,8 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
 }
 
 /**
- * The cells the reconciliation reads.
+ * The cells the reconciliation reads, and for a partnership or an LLP book
+ * the sheets partnership.js adds.
  * @param {Object} book
  * @param {Array} lines
  * @param {Object} taxData
@@ -1885,7 +1887,8 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
  * @returns {Object} { "SheetName": { "CellRef": value } }
  */
 export function calculateSeResults(book, lines, taxData, scenario = {}, attribution) {
-  return withinReadScope(calculateSeCells(book, lines, taxData, scenario, attribution));
+  const cells = calculateSeCells(book, lines, taxData, scenario, attribution);
+  return { ...withinReadScope(cells), ...partnershipSheets(book, lines, cells) };
 }
 
 // The report scores one value per cell the reconciliation reads, so a cell

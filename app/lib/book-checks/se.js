@@ -18,6 +18,14 @@
 
 import { changeLineBankAccount } from "../diya-gl-edits.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isStraddlingLine, signedAmount } from "../scenario-extractor.js";
+import {
+  businessStructureOf,
+  isPartnershipBook,
+  partnershipParts,
+  sa800BoxMap,
+  sa800TaxYear,
+  sa800TaxYears,
+} from "../calculators/partnership.js";
 
 // The workbook each bank account is kept in. A Self Employed package
 // carries two of them where a Company package carries four, so an account
@@ -685,9 +693,212 @@ export const SE_BOOK_HELPERS = {
   },
 };
 
+// ============================== partnership and LLP books ==============================
+
+function partnersOf(book) {
+  return (book && book.partners) || [];
+}
+
+function partsOf(ctx) {
+  if (!isPartnershipBook(ctx.book) || !ctx.period.start || !ctx.period.end) return [];
+  return partnershipParts(partnersOf(ctx.book), ctx.period);
+}
+
+function partOffender(part) {
+  return {
+    start: part.start,
+    end: part.end,
+    partners: part.partners.map(function (partner) {
+      return partner.partnerID;
+    }),
+    profitShares: part.partners.reduce(function (sum, partner) {
+      return sum + (Number(partner.profitShare) || 0);
+    }, 0),
+  };
+}
+
+function partsWithTooFewPartners(ctx) {
+  return partsOf(ctx)
+    .filter(function (part) {
+      return part.partners.length < 2;
+    })
+    .map(partOffender);
+}
+
+function partsWithSharesOffHundred(ctx) {
+  return partsOf(ctx)
+    .filter(function (part) {
+      const total = partOffender(part).profitShares;
+      return part.partners.length >= 2 && Math.abs(total - 100) > 1e-9;
+    })
+    .map(partOffender);
+}
+
+function drawingsNamingNoPartner(ctx) {
+  if (!isPartnershipBook(ctx.book)) return [];
+  return ctx.lines.filter(function (line) {
+    return isBankLine(line) && line["diya-gl:bankCode"] === "DL" && !line["diya-gl:partnerID"];
+  });
+}
+
+const LLP_DESIGNATED_MEMBERS = 2;
+
+function llpWithoutDesignatedMembers(ctx) {
+  if (businessStructureOf(ctx.book) !== "llp") return [];
+  const designated = partnersOf(ctx.book).filter(function (partner) {
+    return partner.designatedMember === true;
+  });
+  return designated.length >= LLP_DESIGNATED_MEMBERS
+    ? []
+    : [{ designatedMembers: designated.map((partner) => partner.partnerID), needed: LLP_DESIGNATED_MEMBERS }];
+}
+
+function llpNotOnAccruals(ctx) {
+  if (businessStructureOf(ctx.book) !== "llp") return [];
+  const basis = ((ctx.book && ctx.book.entityInformation) || {})["diya-gl:basisOfAccounting"];
+  return basis === "accrual" ? [] : [{ basisOfAccounting: basis === undefined ? "none" : basis }];
+}
+
+export const PARTNERSHIP_CHECK_SPECS = [
+  {
+    id: "book-partnership-drawings-name-partner",
+    label: "Every drawings or capital line names the partner it belongs to",
+    offenders: drawingsNamingNoPartner,
+    consequence: function () {
+      return "A DL bank line with no diya-gl:partnerID reaches no partner's current or capital account, so the partners' accounts and SA800 box 3.114 leave it out.";
+    },
+  },
+];
+
+// The register rules read the partners register, not the lines, and a new
+// partnership book starts with an empty register, so they warn.
+function registerWarning(id, label, offenders, consequence) {
+  const warn = offenders.length > 0;
+  return {
+    id: id,
+    tier: "warning",
+    label: label,
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn ? consequence(offenders[0]) : null,
+    offenders: offenders,
+  };
+}
+
+function twoPartnersWarning(ctx) {
+  return registerWarning(
+    "book-partnership-two-partners",
+    "A partnership or LLP has two or more partners on every day of the period",
+    partsWithTooFewPartners(ctx),
+    function (part) {
+      return (
+        "From " +
+        part.start +
+        " to " +
+        part.end +
+        " the register has " +
+        (part.partners.length === 0 ? "no partner" : "one partner, " + part.partners[0]) +
+        ". A partnership needs two, so either a partner's appointed or ceased date is wrong or the business is a sole trader's for those days."
+      );
+    },
+  );
+}
+
+function sharesTotalWarning(ctx) {
+  return registerWarning(
+    "book-partnership-shares-total-100",
+    "The profit shares of the partners present on each day total 100",
+    partsWithSharesOffHundred(ctx),
+    function (part) {
+      return (
+        "From " +
+        part.start +
+        " to " +
+        part.end +
+        " the partners present, " +
+        part.partners.join(", ") +
+        ", have profit shares totalling " +
+        part.profitShares +
+        ". The profit is still divided in their ratios, but shares that do not total 100 usually mean a partner who left or joined was not given a date."
+      );
+    },
+  );
+}
+
+function designatedMembersWarning(ctx) {
+  return registerWarning(
+    "book-llp-designated-members",
+    "An LLP has two or more designated members",
+    llpWithoutDesignatedMembers(ctx),
+    function () {
+      return "The Limited Liability Partnerships Act 2000 s8 requires at least two designated members, who sign the accounts and file with Companies House. Mark them with designatedMember on the partners register.";
+    },
+  );
+}
+
+function llpAccrualWarning(ctx) {
+  return registerWarning("book-llp-accrual-basis", "An LLP keeps its books on the accruals basis", llpNotOnAccruals(ctx), function () {
+    return "An LLP's trade is excluded from the cash basis (ITTOIA 2005 s25B), so its profit is worked on accruals: set entityInformation diya-gl:basisOfAccounting to accrual.";
+  });
+}
+
+function partnerUtrWarning(ctx) {
+  const offenders = isPartnershipBook(ctx.book)
+    ? partnersOf(ctx.book)
+        .filter(function (partner) {
+          return !partner.utr;
+        })
+        .map(function (partner) {
+          return { partnerID: partner.partnerID, name: partner.name };
+        })
+    : [];
+  const warn = offenders.length > 0;
+  return {
+    id: "book-partner-has-utr",
+    tier: "warning",
+    label: "Every partner has a Unique Taxpayer Reference",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders[0].name +
+        " has no UTR. The partnership statement's box 8 asks for each partner's UTR, and HMRC matches each partner's share to their own return by it."
+      : null,
+    offenders: offenders,
+  };
+}
+
+function sa800TaxYearWarning(ctx) {
+  const taxYear = isPartnershipBook(ctx.book) && ctx.period.end ? sa800TaxYear(ctx.period.end) : null;
+  const warn = taxYear !== null && sa800BoxMap(taxYear) === null;
+  return {
+    id: "book-sa800-tax-year-known",
+    tier: "warning",
+    label: "The SA800 box map carries the tax year the period ends in",
+    result: warn ? "warn" : "pass",
+    actual: warn ? 1 : 0,
+    consequence: warn
+      ? "The period ends in tax year " +
+        taxYear +
+        ", which the SA800 box map does not carry; the SA800 figures follow the " +
+        sa800TaxYears().at(-1) +
+        " form, so check each box against that year's SA800 before filing."
+      : null,
+    offenders: warn ? [{ taxYear: taxYear }] : [],
+  };
+}
+
+export const PARTNERSHIP_WARNINGS = [
+  twoPartnersWarning,
+  sharesTotalWarning,
+  designatedMembersWarning,
+  llpAccrualWarning,
+  partnerUtrWarning,
+  sa800TaxYearWarning,
+];
+
 export const SE_PRODUCT_RULES = {
-  checks: SE_CHECK_SPECS,
-  warnings: SE_WARNINGS,
+  checks: SE_CHECK_SPECS.concat(PARTNERSHIP_CHECK_SPECS),
+  warnings: SE_WARNINGS.concat(PARTNERSHIP_WARNINGS),
   sharedOffenders: SE_SHARED_OFFENDERS,
   sharedWarnings: SE_SHARED_WARNINGS,
   bookHelpers: SE_BOOK_HELPERS,

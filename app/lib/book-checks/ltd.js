@@ -20,6 +20,7 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../lt
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { LTD_DIRECTORS_LOAN_WARNINGS } from "./ltd-directors-loan.js";
 import { trialBalance } from "../book-queries.js";
+import { controlAccounts } from "../diya-gl-reconcile.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
 import { leaseOnBalanceSheet, leaseAtCommencement } from "../leases.js";
 import {
@@ -1259,6 +1260,42 @@ function bankStatementDiffersWarning(ctx) {
   };
 }
 
+// The clearing accounts (net wages, wage deductions) and any suspense
+// account stand at zero at the year end: a balance left there is a payment
+// or a posting not yet made, or one coded to the wrong account.
+// A book whose lines cannot be posted is not worked; the check that names
+// the bad line reports it.
+function controlAccountsAtZeroWarning(ctx) {
+  const id = "book-control-accounts-at-zero";
+  let offenders;
+  try {
+    offenders = controlAccounts(ctx.book, ctx.lines).atZero;
+  } catch (error) {
+    return {
+      id,
+      tier: "warning",
+      label: "Not worked while the book cannot be posted: " + error.message,
+      result: "pass",
+      actual: 0,
+      consequence: null,
+      offenders: [],
+    };
+  }
+  const warn = offenders.length > 0;
+  return {
+    id,
+    tier: "warning",
+    label: "The clearing accounts and suspense stand at zero at the year end",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders.map((o) => `Account ${o.account} (${o.role}) holds ${formatMoney(o.balance)}.`).join(" ") +
+        " A payment or posting is missing, or a line is coded to the wrong account."
+      : null,
+    offenders,
+  };
+}
+
 export const LTD_WARNINGS = [
   transferCounterLegWarning,
   dividendsWarning,
@@ -1286,6 +1323,7 @@ export const LTD_WARNINGS = [
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
   bankStatementDiffersWarning,
+  controlAccountsAtZeroWarning,
 ];
 
 // ============================== the shared checks Ltd reads differently ==============================

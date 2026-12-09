@@ -223,7 +223,21 @@ export function validateBook(book) {
   errors.push(...matchRuleFaults(book));
   errors.push(...keepUntilFaults(book));
   errors.push(...projectFaults(book));
+  errors.push(...partnerFaults(book));
   return { valid: errors.length === 0, errors };
+}
+
+const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
+
+// A partners register belongs to a partnership or an LLP.
+function partnerFaults(book) {
+  if (!Array.isArray(book?.partners)) return [];
+  const structure = book?.entityInformation?.["diya-gl:businessStructure"];
+  return PARTNERSHIP_STRUCTURES.has(structure)
+    ? []
+    : [
+        `partners: a partners register needs entityInformation diya-gl:businessStructure "partnership" or "llp", got ${structure === undefined ? "none" : `"${structure}"`}`,
+      ];
 }
 
 const POUNDS_STERLING = "GBP";
@@ -336,6 +350,7 @@ export function validateLines(lines, book) {
   const hpAgreementIDs = book?.hpAgreements ? declaredIDs(book.hpAgreements, "agreementID") : null;
   const assetIDs = book?.fixedAssets ? declaredIDs(book.fixedAssets, "assetID") : null;
   const memberIDs = book?.members ? declaredIDs(book.members, "memberID") : null;
+  const partnerIDs = book?.partners ? declaredIDs(book.partners, "partnerID") : null;
   const leaseIDs = book?.leases ? declaredIDs(book.leases, "leaseID") : null;
   const loanIDs = book?.loans ? declaredIDs(book.loans, "loanID") : null;
   const projectIDs = declaredIDs(book?.projects || [], "projectID");
@@ -358,6 +373,9 @@ export function validateLines(lines, book) {
     }
     if (memberIDs && line["diya-gl:memberID"] !== undefined && !memberIDs.has(line["diya-gl:memberID"])) {
       errors.push(`${label}: diya-gl:memberID "${line["diya-gl:memberID"]}" does not match any members[].memberID in book.toml`);
+    }
+    if (partnerIDs && line["diya-gl:partnerID"] !== undefined && !partnerIDs.has(line["diya-gl:partnerID"])) {
+      errors.push(`${label}: diya-gl:partnerID "${line["diya-gl:partnerID"]}" does not match any partners[].partnerID in book.toml`);
     }
     if (leaseIDs && line["diya-gl:leaseID"] !== undefined && !leaseIDs.has(line["diya-gl:leaseID"])) {
       errors.push(`${label}: diya-gl:leaseID "${line["diya-gl:leaseID"]}" does not match any leases[].leaseID in book.toml`);

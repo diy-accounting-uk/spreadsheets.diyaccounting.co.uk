@@ -33,7 +33,7 @@ export const FILING_KINDS = ["vat", "accounts", "ct600"];
 // The kinds a later filing can revise.
 export const REVISABLE_KINDS = ["accounts", "ct600"];
 
-const KIND_NAMES = { vat: "VAT return", accounts: "accounts", ct600: "Company Tax Return" };
+const KIND_NAMES = { vat: "VAT return", accounts: "accounts", ct600: "Company Tax Return", close: "period close" };
 
 // The nine boxes a VAT filing's figures carry.
 export const VAT_BOXES = ["box1", "box2", "box3", "box4", "box5", "box6", "box7", "box8", "box9"];
@@ -102,6 +102,8 @@ export function filingsOf(book) {
 
 /** How a message names a filing: what, for which period, when, its reference, and the filing it revises. */
 export function describeFiling(filing) {
+  if (filing.kind === "close")
+    return `the period close for ${filing.periodStart} to ${filing.periodEnd} made ${filing.closedDate} (${filing.reason})`;
   const reference = filing.reference ? `, reference ${filing.reference}` : "";
   const revised = filing.revises
     ? `, revising the one filed ${isoDay(filing.revises.filedDate)}${filing.revises.reference ? `, reference ${filing.revises.reference}` : ""}`
@@ -139,7 +141,31 @@ function accountsPeriodCovers(filing, line) {
   return date >= filing.periodStart && date <= filing.periodEnd;
 }
 
-const COVERS = { vat: vatPeriodCovers, accounts: accountsPeriodCovers };
+const COVERS = { vat: vatPeriodCovers, accounts: accountsPeriodCovers, close: accountsPeriodCovers };
+
+/**
+ * The book's current period closes, dates as YYYY-MM-DD.
+ * @param {Object} book
+ * @returns {Array<{periodStart: string, periodEnd: string, closedDate: string, reason: string}>}
+ */
+export function periodClosesOf(book) {
+  return (book?.["diya-gl:periodCloses"] || []).map((close) => ({
+    ...close,
+    periodStart: isoDay(close.periodStart),
+    periodEnd: isoDay(close.periodEnd),
+    closedDate: isoDay(close.closedDate),
+  }));
+}
+
+/**
+ * Everything that locks lines: the current filings, and the period closes as
+ * kind close.
+ * @param {Object} book
+ * @returns {Array<Object>}
+ */
+export function locksOf(book) {
+  return [...filingsOf(book), ...periodClosesOf(book).map((close) => ({ kind: "close", ...close }))];
+}
 
 // The filing a correcting journal line names in diya-gl:revisesFiling: an
 // accounts filing of the same filed date, and of the same reference when the
@@ -160,7 +186,7 @@ function isNamedByCorrection(filing, line) {
  * @returns {Object|undefined}
  */
 export function lockingFiling(book, line) {
-  return filingsOf(book).find((filing) => COVERS[filing.kind]?.(filing, line) && !isNamedByCorrection(filing, line));
+  return locksOf(book).find((filing) => COVERS[filing.kind]?.(filing, line) && !isNamedByCorrection(filing, line));
 }
 
 /**
@@ -220,7 +246,7 @@ export function openRevisionsOf(book, lines) {
 export function firstOpenDayFor(book, line) {
   const periodEnd = isoDay(book?.documentInfo?.periodCoveredEnd);
   let day = null;
-  for (const filing of filingsOf(book)) {
+  for (const filing of locksOf(book)) {
     if (!COVERS[filing.kind]?.(filing, line)) continue;
     const after = dayAfter(filing.periodEnd);
     if (day === null || after > day) day = after;
@@ -340,4 +366,67 @@ export function recordFiling(book, lines, params) {
   const { valid, errors } = validateBook(recorded);
   if (!valid) throw new Error(`recordFiling would make the book invalid: ${errors.join("; ")}`);
   return recorded;
+}
+
+function refuseCloseDates(edit, { periodStart, periodEnd }) {
+  for (const [name, value] of Object.entries({ periodStart, periodEnd })) {
+    if (!isIsoDay(value)) throw new Error(`${edit} expects ${name} as YYYY-MM-DD, got "${value}"`);
+  }
+  if (periodEnd < periodStart) throw new Error(`${edit} refuses a period that ends (${periodEnd}) before it starts (${periodStart})`);
+}
+
+function refuseNoReason(edit, reason) {
+  if (typeof reason !== "string" || reason.trim() === "") throw new Error(`${edit} needs a reason`);
+}
+
+/**
+ * Close a period of the book: a book edit, returning the new book. Every
+ * line dated in the period is then locked, as a filing locks its period,
+ * until the period is reopened. The period lies inside the book's own and
+ * overlaps no current close.
+ * @param {Object} book
+ * @param {Array} lines - unused; a book edit takes (book, lines, params) like a line edit
+ * @param {{periodStart: string, periodEnd: string, closedDate: string, reason: string}} params
+ * @returns {Object} the book with the close appended to diya-gl:periodCloses
+ */
+export function closePeriod(book, lines, params) {
+  const { periodStart, periodEnd, closedDate, reason } = params;
+  refuseNoReason("closePeriod", reason);
+  refuseCloseDates("closePeriod", { periodStart, periodEnd });
+  if (!isIsoDay(closedDate)) throw new Error(`closePeriod expects closedDate as YYYY-MM-DD, got "${closedDate}"`);
+  const bookStart = isoDay(book?.documentInfo?.periodCoveredStart);
+  const bookEnd = isoDay(book?.documentInfo?.periodCoveredEnd);
+  if ((bookStart && periodStart < bookStart) || (bookEnd && periodEnd > bookEnd)) {
+    throw new Error(`closePeriod refuses ${periodStart} to ${periodEnd}: it reaches outside the book's period, ${bookStart} to ${bookEnd}`);
+  }
+  const overlapping = periodClosesOf(book).find((close) => close.periodStart <= periodEnd && periodStart <= close.periodEnd);
+  if (overlapping)
+    throw new Error(`closePeriod refuses ${periodStart} to ${periodEnd}: it overlaps ${describeFiling({ kind: "close", ...overlapping })}`);
+  const close = { periodStart, periodEnd, closedDate, reason: reason.trim() };
+  const next = { ...book, "diya-gl:periodCloses": [...(book?.["diya-gl:periodCloses"] || []), close] };
+  const { valid, errors } = validateBook(next);
+  if (!valid) throw new Error(`closePeriod would leave the book invalid: ${errors.join("; ")}`);
+  return next;
+}
+
+/**
+ * Reopen a closed period: a book edit, returning the new book with the
+ * close removed. The history keeps the close and the reopen.
+ * @param {Object} book
+ * @param {Array} lines - unused
+ * @param {{periodStart: string, periodEnd: string, reason: string}} params
+ * @returns {Object}
+ */
+export function reopenPeriod(book, lines, params) {
+  const { periodStart, periodEnd, reason } = params;
+  refuseNoReason("reopenPeriod", reason);
+  refuseCloseDates("reopenPeriod", { periodStart, periodEnd });
+  const closes = book?.["diya-gl:periodCloses"] || [];
+  const index = closes.findIndex((close) => isoDay(close.periodStart) === periodStart && isoDay(close.periodEnd) === periodEnd);
+  if (index < 0) throw new Error(`reopenPeriod refuses ${periodStart} to ${periodEnd}: the book holds no close for that period`);
+  const remaining = closes.filter((_, i) => i !== index);
+  const next = { ...book };
+  if (remaining.length > 0) next["diya-gl:periodCloses"] = remaining;
+  else delete next["diya-gl:periodCloses"];
+  return next;
 }

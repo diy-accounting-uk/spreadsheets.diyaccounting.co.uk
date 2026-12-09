@@ -27,7 +27,7 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-const CHECK_IDS = ["book-dates-in-period", "book-accounts-in-chart", "book-amounts-whole-pence"];
+const CHECK_IDS = ["book-dates-in-period", "book-accounts-in-chart", "book-amounts-whole-pence", "book-history-sequence"];
 const WARNING_IDS = [
   "book-vat-threshold",
   "book-duplicate-entries",
@@ -41,6 +41,7 @@ const WARNING_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-revision-left-open",
+  "book-large-unapproved",
   "book-employee-identity-for-rti",
   "book-payroll-line-balances",
   "book-payroll-statutory-within-gross",
@@ -82,7 +83,7 @@ describe("the three example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 22, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 24, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -101,7 +102,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 22, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 24, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -116,7 +117,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 23, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 25, warn: 0, fail: 0 });
   });
 });
 
@@ -242,11 +243,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all twenty-three rules", () => {
+  it("passes all twenty-five rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 23, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 25, warn: 0, fail: 0 });
   });
 });
 

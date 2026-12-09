@@ -101,7 +101,8 @@ async function reversalRestores(plan, pick, reason) {
     try {
       reversed = reverseEntry(written, writtenLines, { entryNumber, reason });
     } catch (refusal) {
-      expect(refusal.message).toMatch(/refuses|no opposite form/);
+      // A removed line is reversed, so the plan can hand back an entry already reversed.
+      expect(refusal.message).toMatch(/refuses|no opposite form|already reversed/);
       continue;
     }
     const without = writtenLines.filter((line) => line.entryNumber !== entryNumber);

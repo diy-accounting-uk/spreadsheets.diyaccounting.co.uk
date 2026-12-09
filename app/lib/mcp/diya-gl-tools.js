@@ -28,11 +28,12 @@
 // a fixture with no .xlsx behind it) that wants the D-to-R loop without an
 // extract_book call first.
 
+import { readFileSync } from "fs";
 import { resolve as resolvePath } from "path";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
 import { stampV4 } from "../diya-gl-v4.js";
-import { writeDiyaGlZip, writeBookJson } from "../diya-gl-interchange.js";
+import { writeDiyaGlZip, writeBookJson, documentsOfDiyaGlZip } from "../diya-gl-interchange.js";
 import { saveWorkbook, savePackageZip, loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { productModule } from "../products.js";
 import {
@@ -53,10 +54,24 @@ import {
   setProject,
   removeProject,
   setLineProject,
-  enteredEdit,
+  approveEntry,
+  setEntryWorkings,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
-import { recordFiling } from "../diya-gl-filings.js";
+import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
+import { RECEIPT_LINE_EDITS } from "../diya-gl-edits-receipt.js";
+import { DOCUMENT_LINE_EDITS, DOCUMENT_KINDS, documentsByEntry, documentFilesOf } from "../diya-gl-documents.js";
+import { documentFromBytes } from "../diya-gl-documents-files.js";
+import {
+  RECONCILE_LINE_EDITS,
+  RECONCILE_BOOK_EDITS,
+  bankReconciliation,
+  reconcilableAccounts,
+  vatControlAccount,
+  controlAccounts,
+} from "../diya-gl-reconcile.js";
+import { recordFiling, closePeriod, reopenPeriod, isoDay } from "../diya-gl-filings.js";
+import { recordedEdit, historyOf, yearEndAdjustments, lastChange, undoLastChange } from "../diya-gl-history.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
 import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalanceReport, LINE_GROUPINGS } from "../book-queries.js";
 import { ledgerReport } from "../ledger-reports.js";
@@ -71,9 +86,9 @@ import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-l
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
-// registers, the project register) returns a new book instead --
-// BOOK_EDIT_NAMES is how editLines() below tells which one it is holding.
-const EDITS = {
+// registers, the project register, the filings and the period closes)
+// returns a new book instead. recordedEdit tells them apart by what comes back.
+export const EDITS = {
   addSaleLine,
   addPurchaseLine,
   addBankLine,
@@ -93,16 +108,44 @@ const EDITS = {
   removeProject,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
+  ...PARTNERSHIP_BOOK_EDITS,
+  ...RECEIPT_LINE_EDITS,
+  ...DOCUMENT_LINE_EDITS,
+  ...RECONCILE_LINE_EDITS,
+  ...RECONCILE_BOOK_EDITS,
   recordFiling,
+  approveEntry,
+  setEntryWorkings,
+  closePeriod,
+  reopenPeriod,
 };
-const BOOK_EDIT_NAMES = new Set([...Object.keys(LTD_BOOK_EDITS), "recordFiling", "setProject", "removeProject"]);
+
+// Edits that read the book's history and record their own event, so they run
+// as they are and not through recordedEdit.
+const HISTORY_EDITS = { undoLastChange };
+
+export const EDIT_NAMES = [...Object.keys(EDITS), ...Object.keys(HISTORY_EDITS)];
 
 /**
- * A fresh, empty session: no book loaded.
- * @returns {{book: Object|null, lines: Array|null, sourcePath: string|null}}
+ * Run one named edit and record it in the book's history.
+ * @param {string} edit - a name in EDIT_NAMES
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {Object} params - the edit's params
+ * @param {{by: string, via: string, tool?: string, reason?: string}} options
+ * @returns {{book: Object, lines: Array}}
+ */
+export function runEdit(edit, book, lines, params, options) {
+  if (HISTORY_EDITS[edit]) return HISTORY_EDITS[edit](book, lines, options);
+  return recordedEdit(EDITS[edit], book, lines, withReason(params, options.reason), options);
+}
+
+/**
+ * A fresh, empty session: no book loaded, and no document files held.
+ * @returns {{book: Object|null, lines: Array|null, sourcePath: string|null, documents: Object<string, Uint8Array>}}
  */
 export function createSession() {
-  return { book: null, lines: null, sourcePath: null };
+  return { book: null, lines: null, sourcePath: null, documents: {} };
 }
 
 /**
@@ -113,11 +156,13 @@ export function createSession() {
  * @param {Object} book
  * @param {Array} lines
  * @param {string|null} [sourcePath]
+ * @param {Object<string, Uint8Array>} [documents] - the document files beside the book, keyed by their path under documents/
  */
-export function loadIntoSession(session, book, lines, sourcePath = null) {
+export function loadIntoSession(session, book, lines, sourcePath = null, documents = {}) {
   session.book = book;
   session.lines = lines;
   session.sourcePath = sourcePath;
+  session.documents = documents;
 }
 
 function requireLoaded(session) {
@@ -188,12 +233,13 @@ async function extractBook(session, { path, product }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
   const { book, lines, document, overtyped } = await extractBookFromFile(resolved, { product });
-  loadIntoSession(session, book, lines, resolved);
+  const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
+  loadIntoSession(session, book, lines, resolved, documents);
   return {
     book,
     lines,
     bookToml: canonicalBookToml(stampV4(book)),
-    linesJsonl: canonicalLinesJsonl(lines),
+    linesJsonl: canonicalLinesJsonl(lines, stampV4(book)),
     report: document,
     overtyped,
     bookChecks: await bookChecksFor(book, lines),
@@ -272,7 +318,7 @@ async function rollForwardBook(session, params = {}) {
     book,
     lines,
     bookToml: canonicalBookToml(stampV4(book)),
-    linesJsonl: canonicalLinesJsonl(lines),
+    linesJsonl: canonicalLinesJsonl(lines, stampV4(book)),
     report: rolledReport,
     bookChecks: await bookChecksFor(book, lines),
     rollChecks: rollForwardChecks({
@@ -310,13 +356,26 @@ async function report(session, params = {}) {
  * recordFiling, which adds a filing to the register) replaces the
  * book; the session takes the result only when every edit succeeded, so a
  * refusal at any index leaves the session as it was before the batch. A
- * second edit_lines call builds on the first.
+ * second edit_lines call builds on the first. Each edit adds one event to
+ * the book's history, with the author, the route (via), the tool and the
+ * edit's reason.
  */
 // Who a line added or changed through this server is stamped as entered by,
 // when the caller names no one.
 const MCP_AUTHOR = "diya-gl MCP server";
+const MCP_VIA = "mcp";
 
-function editLines(session, { edits, book: explicitBook, lines: explicitLines, author = MCP_AUTHOR } = {}) {
+// An edit's reason, given beside its params, reaches the edits that read
+// their own reason (a removal, a reversal, a close, a reopen) as params.reason.
+export function withReason(params, reason) {
+  const given = params ?? {};
+  return reason === undefined || given.reason !== undefined ? given : { ...given, reason };
+}
+
+function editLines(
+  session,
+  { edits, book: explicitBook, lines: explicitLines, author = MCP_AUTHOR, via = MCP_VIA, tool = "edit_lines" } = {},
+) {
   if (!Array.isArray(edits) || edits.length === 0) throw new Error("edit_lines requires a non-empty edits array");
 
   const startBook = explicitBook ?? session.book;
@@ -325,17 +384,18 @@ function editLines(session, { edits, book: explicitBook, lines: explicitLines, a
 
   edits.forEach(({ edit } = {}, index) => {
     if (!edit) throw new Error(`edits[${index}] requires an edit name`);
-    if (!EDITS[edit]) throw new Error(`edits[${index}] "${edit}": unknown edit. Known edits: ${Object.keys(EDITS).join(", ")}`);
+    if (!EDIT_NAMES.includes(edit)) {
+      throw new Error(`edits[${index}] "${edit}": unknown edit. Known edits: ${EDIT_NAMES.join(", ")}`);
+    }
   });
 
   const before = reportFor(startBook, startLines);
 
   let book = startBook;
   let lines = startLines;
-  edits.forEach(({ edit, params }, index) => {
+  edits.forEach(({ edit, params, reason }, index) => {
     try {
-      if (BOOK_EDIT_NAMES.has(edit)) book = EDITS[edit](book, lines, params ?? {});
-      else lines = enteredEdit(EDITS[edit], book, lines, params ?? {}, { author });
+      ({ book, lines } = runEdit(edit, book, lines, params, { by: author, via, tool, reason }));
     } catch (error) {
       throw new Error(`edits[${index}] "${edit}": ${error.message}`);
     }
@@ -348,7 +408,7 @@ function editLines(session, { edits, book: explicitBook, lines: explicitLines, a
   return {
     book,
     lines,
-    linesJsonl: canonicalLinesJsonl(lines),
+    linesJsonl: canonicalLinesJsonl(lines, stampV4(book)),
     report: after,
     movedFigures: diffFigures(before, after),
   };
@@ -376,7 +436,13 @@ async function buildDownload(session, params = {}) {
     // bytes writeDiyaGlZip's own JSON.stringify produces for bookchecks.json
     // match export.js --file's output exactly.
     const bookchecks = JSON.parse(bookChecksJson(results));
-    const zip = await writeDiyaGlZip({ book, lines, report: reportFor(book, lines), bookchecks });
+    const held = params.book || params.lines ? {} : session.documents || {};
+    const documents = Object.fromEntries(
+      documentFilesOf(lines)
+        .filter((file) => held[file])
+        .map((file) => [file, held[file]]),
+    );
+    const zip = await writeDiyaGlZip({ book, lines, report: reportFor(book, lines), bookchecks, documents });
     return { filename: "book-diya-gl.zip", format, base64: Buffer.from(zip).toString("base64") };
   }
   if (format === "json") {
@@ -399,6 +465,68 @@ function bookAndLines(session, params) {
 function lines(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   return queryLines(book, bookLines, params);
+}
+
+function history(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  if (params.kind === "adjustments") return { kind: "adjustments", adjustments: yearEndAdjustments(book, bookLines) };
+  if (params.kind === "last") return { kind: "last", event: lastChange(book) ?? null };
+  const { from, to, entryNumber, op } = params;
+  return { kind: "events", events: historyOf(book, { from, to, entryNumber, op }) };
+}
+
+/**
+ * attach_document: a document's bytes, as base64, attached to a line of the
+ * session's book. The file is held in the session under documents/ and
+ * goes into a diya-gl zip that save_workbook writes; the line lists it, and
+ * the book's history records the attachment.
+ */
+function attachDocumentTool(session, params = {}) {
+  requireLoaded(session);
+  const { entryNumber, name, content, mediaType, kind, author = MCP_AUTHOR, via = MCP_VIA, reason } = params;
+  if (typeof content !== "string" || content === "") throw new Error("attach_document requires the document's content as base64");
+  const bytes = new Uint8Array(Buffer.from(content, "base64"));
+  const document = documentFromBytes(bytes, { name, mediaType, kind, attachedDate: new Date().toISOString().slice(0, 10) });
+  const { book, lines } = runEdit(
+    "attachDocument",
+    session.book,
+    session.lines,
+    { entryNumber, document },
+    {
+      by: author,
+      via,
+      tool: "attach_document",
+      reason,
+    },
+  );
+  session.book = book;
+  session.lines = lines;
+  session.documents = { ...session.documents, [document.file]: bytes };
+  return { document, entry: documentsByEntry(lines, { entryNumber })[0], book, lines };
+}
+
+function documents(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  const held = params.book || params.lines ? {} : session.documents || {};
+  const entries = documentsByEntry(bookLines, { entryNumber: params.entryNumber }).map((entry) => ({
+    ...entry,
+    documents: entry.documents.map((document) => ({ ...document, held: held[document.file] !== undefined })),
+  }));
+  return { product: productOf(book), entries };
+}
+
+function reconciliation(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  const kind = params.kind ?? "bank";
+  if (kind === "vat") return { kind, periods: vatControlAccount(book, bookLines) };
+  if (kind === "control") return { kind, ...controlAccounts(book, bookLines, { to: params.date }) };
+  if (kind !== "bank") throw new Error(`reconciliation: kind is bank, vat or control, got "${kind}"`);
+  const date = params.date ?? isoDay(book.documentInfo.periodCoveredEnd);
+  const accounts = params.account ? [params.account] : reconcilableAccounts(book);
+  return {
+    kind,
+    accounts: accounts.map((account) => bankReconciliation(book, bookLines, { account, date, statementBalance: params.statementBalance })),
+  };
 }
 
 function chart(session, params = {}) {
@@ -506,6 +634,12 @@ export const TOOLS = {
         businessName: { type: "string", description: "The business or company name" },
         yearEnd: { type: "string", description: "The last day of the first accounting year, YYYY-MM-DD (e.g. 2027-04-05)" },
         vatRegistered: { type: "boolean", description: "Optional, se and ltd only: the business is VAT registered" },
+        businessStructure: {
+          type: "string",
+          enum: ["soleTrader", "partnership", "llp"],
+          description:
+            "Optional, se only: soleTrader (the default), partnership or llp. A partnership or LLP book keeps its partners register, set with the setPartners edit.",
+        },
       },
       required: ["product", "businessName", "yearEnd"],
     },
@@ -570,8 +704,8 @@ export const TOOLS = {
     name: "edit_lines",
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
-      Object.keys(EDITS).join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income (2350).",
+      EDIT_NAMES.join(", ") +
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income (2350).",
     inputSchema: {
       type: "object",
       properties: {
@@ -582,8 +716,13 @@ export const TOOLS = {
           items: {
             type: "object",
             properties: {
-              edit: { type: "string", enum: Object.keys(EDITS), description: "The named edit to apply" },
+              edit: { type: "string", enum: EDIT_NAMES, description: "The named edit to apply" },
               params: { type: "object", description: "Parameters for the named edit; see app/lib/diya-gl-edits.js" },
+              reason: {
+                type: "string",
+                description:
+                  "Optional: why, kept in the book's history. reverseEntry, removeLine, closePeriod and reopenPeriod need one, here or as params.reason",
+              },
             },
             required: ["edit", "params"],
           },
@@ -592,8 +731,10 @@ export const TOOLS = {
         lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },
         author: {
           type: "string",
-          description: `Optional: who makes the edits, stamped as enteredBy on each line added or changed, with today's date as enteredDate. Default "${MCP_AUTHOR}".`,
+          description: `Optional: who makes the edits, stamped as enteredBy on each line added or changed, with today's date as enteredDate, and named as by in each history event. Default "${MCP_AUTHOR}".`,
         },
+        via: { type: "string", description: `Optional: the route the edits came by, named in each history event. Default "${MCP_VIA}".` },
+        tool: { type: "string", description: 'Optional: the tool name named in each history event. Default "edit_lines".' },
       },
       required: ["edits"],
     },
@@ -636,6 +777,76 @@ export const TOOLS = {
       },
     },
     handler: lines,
+  },
+  history: {
+    name: "history",
+    description:
+      "The loaded book's audit history and year-end adjustments. kind events (the default) gives each change made to the book, oldest first: seq, when (at, UTC), who (by), the route (via), the edit (op), the tool, the reason, the lines added, changed or removed with their fields before and after, and the book fields changed as JSON Pointers; filter by from and to (YYYY-MM-DD, inclusive), entryNumber or op. kind adjustments gives each adjusting journal entry, or one that reverses on a later day, with its date, reason, accounts, amount, workings, reverse date and approval. kind last gives the change undoLastChange would put back, or null. Answers: Who changed this line and why? What was changed last week? Which lines were removed? What are the year-end adjustments and are they approved? What would Undo put back?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: {
+          type: "string",
+          enum: ["events", "adjustments", "last"],
+          description: "Optional: events (the default), adjustments or last",
+        },
+        from: { type: "string", description: "Optional: events made on or after this day, YYYY-MM-DD" },
+        to: { type: "string", description: "Optional: events made on or before this day, YYYY-MM-DD" },
+        entryNumber: { type: "string", description: "Optional: events that touched this line" },
+        op: { type: "string", description: "Optional: events of this edit, such as removeLine" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: history,
+  },
+  attach_document: {
+    name: "attach_document",
+    description:
+      "Attach a source document (an invoice, a receipt photo, a bank statement, a contract) to a line of the loaded book. The document's bytes come as base64; it is kept beside the book under documents/, named by the first twelve characters of its SHA-256 and its own name, and the line lists it in diya-gl:documents with its hash, size, media type, name, kind and the day attached. save_workbook format diya-gl-zip writes the file into the zip with the book. The book's history records the attachment. Attaching moves no figure, so a filed or closed period does not refuse it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entryNumber: { type: "string", description: "The line the document belongs to" },
+        name: { type: "string", description: "The document's file name, such as shell-receipt.jpg" },
+        content: { type: "string", description: "The document's bytes, base64" },
+        mediaType: { type: "string", description: "Optional: the media type; default from the name's extension" },
+        kind: { type: "string", enum: DOCUMENT_KINDS, description: "Optional: what the document is" },
+        author: { type: "string", description: `Optional: who attaches it, named in the history. Default "${MCP_AUTHOR}".` },
+        via: { type: "string", description: `Optional: the route, named in the history. Default "${MCP_VIA}".` },
+        reason: { type: "string", description: "Optional: why, kept in the history" },
+      },
+      required: ["entryNumber", "name", "content"],
+    },
+    handler: attachDocumentTool,
+  },
+  documents: {
+    name: "documents",
+    description:
+      "The source documents of the loaded book, listed by entry: each line that lists a document, with its entryNumber, journal, date, amount, documentReference and detailComment, and each document's file under documents/, SHA-256, size, media type, name, kind, the day attached, and held (whether this session holds the file's bytes). Answers: Which entries have their receipt? Where is the invoice for this sale? Which documents are attached to this line?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entryNumber: { type: "string", description: "Optional: one entry's documents" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: documents,
+  },
+  reconciliation: {
+    name: "reconciliation",
+    description:
+      "The loaded book's reconciliations. kind bank (the default): each bank account at a day (default the book's last day), with the book's balance, the open items (lines dated by then that the statement has not cleared, marked with the edit markCleared), the balance the statement should show, the statement's balance (given, or recorded with setStatementBalance) and the difference; a Basic Sole Trader or Taxi Driver book reconciles one account, bank, made of its sales and purchases not paid in cash. kind vat: a Company's VAT control account for each VAT return filed: output and input VAT, their net against box 5, bank payments and the balance owed. kind control: a Company's control accounts at a day, with the clearing accounts and suspense that should stand at zero. edit_lines signOffBankReconciliation records a month's reconciliation and closes the month. Answers: Does my bank balance agree with the statement? Which payments have not cleared? Does the VAT account agree with the returns? Is anything left in suspense?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["bank", "vat", "control"], description: "Optional: bank (the default), vat or control" },
+        account: { type: "string", description: "Optional, kind bank: one bank account; default every one" },
+        date: { type: "string", description: "Optional, kind bank or control: the day, YYYY-MM-DD; default the book's last day" },
+        statementBalance: { type: "number", description: "Optional, kind bank with one account: the statement's balance at the day" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: reconciliation,
   },
   chart: {
     name: "chart",

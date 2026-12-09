@@ -223,25 +223,36 @@ export function changeLineAmount(book, lines, params) {
 }
 
 /**
- * Remove one existing line, identified by its entryNumber. Refuses an
- * opening journal line: one leg of the opening balances cannot go alone.
+ * Remove one existing line, identified by its entryNumber, for a reason. A
+ * posted line stays and is reversed (reverseEntry, with the reason), so the
+ * record of it is kept; a proposed or cancelled line, or one with no
+ * opposite form to reverse it by, is removed. Refuses a line a filing or a
+ * period close locks, and an opening journal line: one leg of the opening
+ * balances cannot go alone.
  * @param {Object} book - parsed book.toml, for its product and period
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{entryNumber: string}} params
- * @returns {Array} a new lines array with the named line removed
+ * @param {{entryNumber: string, reason: string}} params
+ * @returns {Array} a new lines array with the line reversed or removed
  */
 export function removeLine(book, lines, params) {
-  const { entryNumber } = params;
-  let found = false;
-  const filtered = lines.filter((line) => {
-    if (line.entryNumber !== entryNumber) return true;
-    found = true;
-    refuseLockedLine(book, line, "removeLine");
-    if (isOpeningBalanceLine(line)) refuseOpeningLine(book, line, "removeLine", "one leg of the opening balances cannot go alone");
+  const { entryNumber, reason } = params;
+  if (typeof reason !== "string" || reason.trim() === "") throw new Error("removeLine needs a reason for removing the line");
+  const line = lines.find((one) => one.entryNumber === entryNumber);
+  if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  refuseLockedLine(book, line, "removeLine");
+  if (isOpeningBalanceLine(line)) refuseOpeningLine(book, line, "removeLine", "one leg of the opening balances cannot go alone");
+  const posted = line.postingStatus === undefined || line.postingStatus === "posted";
+  if (posted && hasMirror(book, line)) return reverseEntry(book, lines, { entryNumber, reason });
+  return lines.filter((one) => one.entryNumber !== entryNumber);
+}
+
+function hasMirror(book, line) {
+  try {
+    mirrorOf(book, line);
+    return true;
+  } catch {
     return false;
-  });
-  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
-  return filtered;
+  }
 }
 
 // YYYY-MM-DD, and a real calendar date under it -- "2025-02-30" matches the
@@ -528,8 +539,11 @@ function revisingFilingField(revisesFiling) {
  * @returns {Array} a new lines array with the entry appended
  */
 export function addJournalEntry(book, lines, params) {
-  const { lines: entryLines, documentReference, reason, entryType, reverseOn, revisesFiling, priorPeriodAdjustment } = params;
+  const { lines: entryLines, documentReference, reason, entryType, reverseOn, revisesFiling, priorPeriodAdjustment, workings } = params;
   if (typeof reason !== "string" || reason.trim() === "") throw new Error("addJournalEntry needs a reason for the entry");
+  if (workings !== undefined && (typeof workings !== "string" || workings.trim() === "")) {
+    throw new Error("addJournalEntry expects workings as the text of the calculation behind the entry");
+  }
   if (!ENTRY_TYPES.has(entryType))
     throw new Error(`addJournalEntry expects entryType one of ${[...ENTRY_TYPES].join(", ")}, got "${entryType}"`);
   if (typeof documentReference !== "string" || documentReference.trim() === "")
@@ -609,6 +623,7 @@ export function addJournalEntry(book, lines, params) {
     ...(reverseOn !== undefined ? { "diya-gl:reverseOn": reverseOn } : {}),
     ...(revisesFiling !== undefined ? { "diya-gl:revisesFiling": revisingFilingField(revisesFiling) } : {}),
     ...(priorPeriodAdjustment ? { "diya-gl:priorPeriodAdjustment": true } : {}),
+    ...(workings !== undefined ? { "diya-gl:workings": workings } : {}),
   }));
   if (revisesFiling !== undefined) {
     for (const line of entry) {
@@ -1005,4 +1020,60 @@ export function enteredEdit(edit, book, lines, params, { author, today = new Dat
   if (typeof author !== "string" || author.trim() === "") throw new Error("An edit needs the author who makes it");
   const before = new Set(lines);
   return edit(book, lines, params).map((line) => (before.has(line) ? line : { ...line, enteredDate: today, enteredBy: author.trim() }));
+}
+
+// The lines an approval or the workings of an entry apply to: a journal
+// line's whole entry (the journal lines sharing its document reference),
+// any other line alone.
+function entryLinesOf(lines, line) {
+  if (line.sourceJournalID !== "journal") return [line];
+  return lines.filter((one) => one.sourceJournalID === "journal" && one.documentReference === line.documentReference);
+}
+
+/**
+ * Approve a line, or every line of the journal entry it is one line of: a
+ * line edit that marks diya-gl:approvedBy and diya-gl:approvedDate. It
+ * changes no figure, so a filing or a period close does not refuse it.
+ * Refuses a line already approved.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{entryNumber: string, approver: string, approvedDate?: string}} params
+ *   - approvedDate defaults to today
+ * @returns {Array}
+ */
+export function approveEntry(book, lines, params) {
+  const { entryNumber, approver, approvedDate = new Date().toISOString().slice(0, 10) } = params;
+  if (typeof approver !== "string" || approver.trim() === "") throw new Error("approveEntry needs the approver's name");
+  if (!isValidIsoDate(approvedDate)) throw new Error(`approveEntry expects approvedDate as YYYY-MM-DD, got "${approvedDate}"`);
+  const line = lines.find((one) => one.entryNumber === entryNumber);
+  if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  const entry = new Set(entryLinesOf(lines, line));
+  const approved = [...entry].find((one) => one["diya-gl:approvedBy"] !== undefined);
+  if (approved) {
+    throw new Error(
+      `approveEntry refuses ${entryNumber}: ${approved.entryNumber} is already approved by ${approved["diya-gl:approvedBy"]}`,
+    );
+  }
+  return lines.map((one) =>
+    entry.has(one) ? { ...one, "diya-gl:approvedBy": approver.trim(), "diya-gl:approvedDate": approvedDate } : one,
+  );
+}
+
+/**
+ * Set the workings of a journal entry: the calculation behind it, written to
+ * each of its lines as diya-gl:workings. It changes no figure, so a filing
+ * or a period close does not refuse it.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{documentReference: string, workings: string}} params
+ * @returns {Array}
+ */
+export function setEntryWorkings(book, lines, params) {
+  const { documentReference, workings } = params;
+  if (typeof workings !== "string" || workings.trim() === "") {
+    throw new Error("setEntryWorkings expects workings as the text of the calculation behind the entry");
+  }
+  const carries = (line) => line.sourceJournalID === "journal" && line.documentReference === documentReference;
+  if (!lines.some(carries)) throw new Error(`setEntryWorkings finds no journal entry with documentReference ${documentReference}`);
+  return lines.map((line) => (carries(line) ? { ...line, "diya-gl:workings": workings } : line));
 }

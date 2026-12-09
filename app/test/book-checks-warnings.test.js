@@ -59,6 +59,7 @@ const WARNING_IDS = [
   "book-ltd-directors-loan-always-long-term",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-bank-statement-differs",
+  "book-control-accounts-at-zero",
 ];
 
 function clone(value) {
@@ -455,5 +456,31 @@ describe("book-bank-statement-differs", () => {
     const result = resultFor(after.results, "book-bank-statement-differs");
     expect(result.offenders).toEqual([{ account: "1200", date: "2025-09-30", statement: books + 0.01, books, difference: 0.01 }]);
     expect(result.consequence).toMatch(/On 2025-09-30 account 1200's statement shows/);
+  });
+});
+
+describe("book-control-accounts-at-zero", () => {
+  it("passes when the clearing accounts and suspense stand at zero", () => {
+    expect(resultFor(run(fresh()).results, "book-control-accounts-at-zero").result).toBe("pass");
+  });
+
+  it("warns on net wages left owing at the year end, naming the account and its balance", () => {
+    const fixture = fresh();
+    const leg = {
+      sourceJournalID: "journal",
+      postingDate: "2026-03-31",
+      amount: 250,
+      documentReference: "JNL-950",
+      detailComment: "March wages",
+    };
+    fixture.lines.push(
+      { ...leg, entryNumber: "TXN-9501", accountMainID: "5101", debitCreditCode: "D" },
+      { ...leg, entryNumber: "TXN-9502", accountMainID: "2150", debitCreditCode: "C" },
+    );
+    const after = run(fixture);
+    const result = resultFor(after.results, "book-control-accounts-at-zero");
+    expect(result.result).toBe("warn");
+    expect(result.offenders).toEqual([{ account: "2150", role: "net wages", balance: -250 }]);
+    expect(result.consequence).toMatch(/^Account 2150 \(net wages\) holds /);
   });
 });

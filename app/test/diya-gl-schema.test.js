@@ -27,6 +27,7 @@ import {
   STANDALONE_VALIDATOR_NAMES,
 } from "../lib/diya-gl-schema.js";
 import { schemaVersionOf } from "../lib/app-resources.js";
+import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -302,5 +303,61 @@ describe("diya-gl schema, opening balances below nil", () => {
 
   it("still refuses a negative stock figure", () => {
     expect(validateBook(withOpening({ stock: -1 })).errors).toEqual(["book/openingBalances/stock must be >= 0"]);
+  });
+});
+
+describe("a partnership or LLP book's partners register", () => {
+  const { book, lines } = loadDiyaGlData(resolve(EXAMPLES_DIR, "brickwork-pro", "se-nonvat"));
+  const PARTNERS = [
+    {
+      partnerID: "P1",
+      name: "Ada Mason",
+      profitShare: 60,
+      salary: 12000,
+      interestOnCapitalRate: 5,
+      capitalOpening: 10000,
+      currentOpening: -250,
+    },
+    { partnerID: "P2", name: "Ben Slater", profitShare: 40, utr: "1234567890", nino: "AB123456C", appointedDate: "2025-10-01" },
+  ];
+  const as = (structure, partners = PARTNERS) => ({
+    ...book,
+    entityInformation: { ...book.entityInformation, "diya-gl:businessStructure": structure },
+    ...(partners && { partners }),
+  });
+  const drawing = lines.find((line) => line["diya-gl:bankCode"] === "DL");
+  const withPartner = (partnerID) => lines.map((line) => (line === drawing ? { ...line, "diya-gl:partnerID": partnerID } : line));
+
+  it("validates on a partnership and on an LLP, and an LLP member's designation and capital class", () => {
+    expect(validateBook(as("partnership")).errors).toEqual([]);
+    const llp = as("llp", [
+      { ...PARTNERS[0], designatedMember: true, capitalClass: "equity" },
+      { ...PARTNERS[1], designatedMember: true },
+    ]);
+    expect(validateBook(llp).errors).toEqual([]);
+    expect(validateBook(as("soleTrader", null)).errors).toEqual([]);
+  });
+
+  it("refuses a register on a sole trader's book, with the field absent or soleTrader", () => {
+    expect(validateBook({ ...book, partners: PARTNERS }).errors).toEqual([
+      'partners: a partners register needs entityInformation diya-gl:businessStructure "partnership" or "llp", got none',
+    ]);
+    expect(validateBook(as("soleTrader")).valid).toBe(false);
+  });
+
+  it("refuses an unknown structure, a share over 100, a missing share and a malformed UTR", () => {
+    expect(validateBook(as("company")).valid).toBe(false);
+    expect(validateBook(as("partnership", [{ ...PARTNERS[0], profitShare: 101 }])).valid).toBe(false);
+    const { profitShare, ...noShare } = PARTNERS[0];
+    expect(validateBook(as("partnership", [noShare])).valid).toBe(false);
+    expect(validateBook(as("partnership", [{ ...PARTNERS[1], utr: "12345" }])).valid).toBe(false);
+  });
+
+  it("checks a line's partnerID against the register", () => {
+    expect(validateLines(withPartner("P1"), as("partnership")).errors).toEqual([]);
+    const unknown = validateLines(withPartner("P9"), as("partnership"));
+    expect(unknown.errors).toEqual([
+      `line ${lines.indexOf(drawing) + 1} (${drawing.entryNumber}): diya-gl:partnerID "P9" does not match any partners[].partnerID in book.toml`,
+    ]);
   });
 });
