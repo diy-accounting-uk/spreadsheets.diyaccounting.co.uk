@@ -251,6 +251,32 @@ describe("customer and supplier statements", () => {
     }
   });
 
+  it("ties the statements to the control account over a range, the payments no statement owns before it collapsing into an opening figure", () => {
+    for (const { book, lines, side, account, sign } of [
+      { ...precision, side: "customer", account: "1300", sign: 1 },
+      { ...precision, side: "supplier", account: "2100", sign: -1 },
+      { ...brick, side: "customer", account: "1300", sign: 1 },
+      { ...brick, side: "supplier", account: "2100", sign: -1 },
+    ]) {
+      const control = nominalLedger(book, lines, account);
+      const whole = statements(book, lines, side);
+      for (const from of ["2025-08-01", "2026-01-01"]) {
+        const part = statements(book, lines, side, { from });
+        const closing = part.counterparties.reduce((sum, entry) => sum + entry.closingBalance, 0);
+        const unattributed = part.unattributed.openingPayments + part.unattributed.payments;
+        expect(near(unattributed, whole.unattributed.payments), `${side} ${from}`).toBe(true);
+        expect(near(sign * control.openingBalance + closing - unattributed, sign * control.closingBalance), `${side} ${from}`).toBe(true);
+        expect(part.unattributed.rows.every((row) => row.postingDate >= from)).toBe(true);
+      }
+    }
+  });
+
+  it("splits Precision Code's 274700 of customer receipts no statement owns at 1 August: 93680 before, 181020 from it", () => {
+    const part = statements(precision.book, precision.lines, "customer", { from: "2025-08-01" });
+    expect(part.unattributed).toMatchObject({ openingPayments: 93680, payments: 181020 });
+    expect(statements(precision.book, precision.lines, "customer").unattributed).toMatchObject({ openingPayments: 0, payments: 274700 });
+  });
+
   it("takes a CIS deduction off what the customer owes", () => {
     const all = statements(brick.book, brick.lines, "customer");
     expect(all.counterparties.some((entry) => entry.rows.some((row) => row.kind === "cis-deduction"))).toBe(true);

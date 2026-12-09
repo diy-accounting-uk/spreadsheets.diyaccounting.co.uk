@@ -470,10 +470,13 @@ export function statement(book, lines, side, counterparty, { from, to } = {}) {
 /**
  * Every counterparty's statement for one side, largest balance first, and
  * the bank lines of the side's code whose name matches no invoiced
- * counterparty (`unattributed`: "Various customers", a payment run). The
- * statements' closing balances, the opening balance the opening journal
- * carries, and less the unattributed payments, are the control account's
- * balance (trade debtors 1300, trade creditors 2100).
+ * counterparty (`unattributed`: "Various customers", a payment run). With
+ * `from`, the unattributed payments before it collapse into
+ * `openingPayments`, as each statement's earlier items collapse into its
+ * opening balance. The statements' closing balances, the opening balance the
+ * opening journal carries, less the unattributed opening payments and
+ * payments, are the control account's balance (trade debtors 1300, trade
+ * creditors 2100).
  * @param {Object} book
  * @param {Array} lines
  * @param {string} side - customer or supplier
@@ -499,6 +502,7 @@ export function statements(book, lines, side, { from, to } = {}) {
     .sort((a, b) => Math.abs(b.closingBalance) - Math.abs(a.closingBalance) || (a.counterparty < b.counterparty ? -1 : 1));
   const kept = unattributed.filter((item) => inRange(item.date, from, to));
   const paid = kept.reduce((sum, item) => sum + item.payment, 0);
+  const paidBefore = unattributed.filter((item) => from && item.date < from).reduce((sum, item) => sum + item.payment, 0);
   const totalOf = (key) => pence(counterparties.reduce((sum, entry) => sum + Math.round(entry[key] * 100), 0));
   return {
     side,
@@ -512,6 +516,7 @@ export function statements(book, lines, side, { from, to } = {}) {
       closingBalance: totalOf("closingBalance"),
     },
     unattributed: {
+      openingPayments: pence(paidBefore),
       payments: pence(paid),
       rows: kept.map((item) => ({
         postingDate: item.date,
