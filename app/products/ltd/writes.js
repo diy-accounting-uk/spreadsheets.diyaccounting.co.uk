@@ -187,7 +187,9 @@ function calledUpShareCapitalLabel(members) {
   const [nominalValue] = nominalValues;
   if (typeof nominalValue !== "number") return null;
   const shares = members.reduce((total, member) => total + (member.shares || 0), 0);
-  return `Called up share capital ${shares} ordinary shares of £${nominalValue.toFixed(2)} each`;
+  // Pence as £1.00 or £0.50; a nominal value below a penny keeps its digits.
+  const nominal = Number.isInteger(Math.round(nominalValue * 1e6) / 1e4) ? nominalValue.toFixed(2) : String(nominalValue);
+  return `Called up share capital ${shares} ordinary ${shares === 1 ? "share" : "shares"} of £${nominal} each`;
 }
 
 export function cellWrites(scenario, targetStartYear, yearEndMonth) {
@@ -307,8 +309,11 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     bd[OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL] = biz.franked_investment_income ?? 0;
 
     // The directors who sign the accounts, from the officers Companies House
-    // knows about; a company secretary is an officer who signs nothing here.
-    const directors = registerOfficers(scenario).filter((officer) => !SECRETARY_ROLE.test(officer.role || ""));
+    // knows about; a company secretary is an officer who signs nothing here,
+    // and a director who has resigned is no longer there to sign.
+    const directors = registerOfficers(scenario).filter(
+      (officer) => !SECRETARY_ROLE.test(officer.role || "") && officer.resigned === undefined,
+    );
     if (directors[0]?.name) bd.E5 = directors[0].name;
     if (directors[1]?.name) bd.E6 = directors[1].name;
 
