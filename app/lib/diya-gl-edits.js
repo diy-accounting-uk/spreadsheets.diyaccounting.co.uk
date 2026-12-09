@@ -880,6 +880,36 @@ export function setLineProject(book, lines, { entryNumber, projectID }) {
   return changed;
 }
 
+// ── Budget ──────────────────────────────────────────────────────────────
+
+/**
+ * Set the budget (or forecast) for one account in one month, replacing the
+ * row for the same account, month and kind, or remove it with a null amount.
+ * @param {Object} book
+ * @param {Array} lines - the book's current lines (unchanged)
+ * @param {{accountMainID: string, month: string, amount: number|null, kind?: "budget"|"forecast"}} params - amount is the figure as the profit and loss account shows it: income and expense both positive
+ * @returns {Object} the new book
+ */
+export function setBudget(book, lines, { accountMainID, month, amount, kind }) {
+  if (typeof accountMainID !== "string" || accountMainID === "") throw new Error("setBudget expects the accountMainID of the account");
+  if (amount !== null && (typeof amount !== "number" || !Number.isFinite(amount)))
+    throw new Error("setBudget expects amount as a number, or null to remove the row");
+  const rows = book.budget || [];
+  const same = (row) => row.accountMainID === accountMainID && row.month === month && (row.kind ?? "budget") === (kind ?? "budget");
+  const { budget: _budget, ...rest } = book;
+  if (amount === null) {
+    if (!rows.some(same)) throw new Error(`setBudget: no budget row for ${accountMainID} in ${month}`);
+    const kept = rows.filter((row) => !same(row));
+    return kept.length > 0 ? { ...rest, budget: kept } : rest;
+  }
+  const row = { accountMainID, month, amount, ...(kind !== undefined && { kind }) };
+  const at = rows.findIndex(same);
+  const changed = { ...book, budget: at < 0 ? [...rows, row] : rows.map((existing, i) => (i === at ? row : existing)) };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setBudget would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
 // ── Retention ───────────────────────────────────────────────────────────
 
 /**

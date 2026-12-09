@@ -227,6 +227,7 @@ export function validateBook(book) {
   errors.push(...importLogFaults(book));
   errors.push(...projectFaults(book));
   errors.push(...partnerFaults(book));
+  errors.push(...budgetFaults(book));
   return { valid: errors.length === 0, errors };
 }
 
@@ -268,6 +269,20 @@ const POUNDS_STERLING = "GBP";
 
 // A saved match rule's ID is unique in the book, and the account it posts
 // to is one the chart declares.
+// Each budget row once for its account, month and kind.
+function budgetFaults(book) {
+  if (!Array.isArray(book?.budget)) return [];
+  const seen = new Set();
+  const faults = [];
+  for (const row of book.budget) {
+    const kind = row.kind ?? "budget";
+    const key = `${row.accountMainID}|${row.month}|${kind}`;
+    if (seen.has(key)) faults.push(`budget: account ${row.accountMainID} in ${row.month} is declared more than once as a ${kind}`);
+    seen.add(key);
+  }
+  return faults;
+}
+
 // Each project once in the register, and ending on or after its start.
 function projectFaults(book) {
   if (!Array.isArray(book?.projects)) return [];

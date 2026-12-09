@@ -679,6 +679,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   rolled.documentInfo = documentInfo;
   rolled.tax = rolledTax(book, rateData, product, results);
   delete rolled.dividends;
+  delete rolled.budget;
   delete rolled[KEEP_UNTIL_FIELD];
   delete rolled[IMPORT_LOG_FIELD];
   setOrDelete(rolled, "debtors", rolledLedger(book.debtors));

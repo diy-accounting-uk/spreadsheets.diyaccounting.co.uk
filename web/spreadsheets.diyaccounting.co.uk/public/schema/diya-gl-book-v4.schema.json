@@ -1483,6 +1483,35 @@
         }
       }
     },
+    "budget": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The budget or forecast the book holds: one row for a profit and loss account in a month, as the profit and loss account shows it (income and expense both positive), so the management report can set it against what the lines posted.",
+      "items": {
+        "type": "object",
+        "required": ["accountMainID", "month", "amount"],
+        "additionalProperties": false,
+        "properties": {
+          "accountMainID": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The profit and loss account the row is for."
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "The calendar month, YYYY-MM."
+          },
+          "amount": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["budget", "forecast"],
+            "description": "Absent means budget. Each account, month and kind has one row."
+          }
+        }
+      }
+    },
     "diya-gl:keepUntil": {
       "type": "object",
       "description": "diya-gl: extension \u2014 A day later than the law's to keep the book until, and why: an HMRC enquiry still open, a grant's conditions, a loss still carried forward. The book is kept until the later of this day and the day the law asks for each record kind it holds.",
@@ -2332,6 +2361,10 @@
           "type": "string",
           "pattern": "^[A-Z][A-Za-z0-9]*$",
           "description": "diya-gl: extension \u2014 The local name of the FRC taxonomy concept of the filed accounts this account feeds, e.g. \"TurnoverRevenue\"."
+        },
+        "diya-gl:noStatement": {
+          "type": "boolean",
+          "description": "diya-gl: extension \u2014 For a bank account: true when it takes no statement, as a cash box does, so the month-end checks never ask for one; false when it takes one though its name says cash. Absent, an account named as cash takes none."
         },
         "diya-gl:labels": {
           "type": "object",

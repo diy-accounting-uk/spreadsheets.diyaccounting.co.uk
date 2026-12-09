@@ -18,11 +18,12 @@
 // trial balance figure. The day books, statements and rankings read the lines
 // themselves and cover every product.
 
-import { exactOf, poundsOf, toPenny, signedPence } from "./book-queries.js";
+import { exactOf, poundsOf, toPenny, signedPence, trialBalance } from "./book-queries.js";
 import { isOpeningBalanceLine, isStraddlingLine } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
+import { accountClassesOfBook } from "./account-classes.js";
 import { dueDateOf, isInvoice } from "./diya-gl-owed.js";
 import { settledPence, MATCH_FIELD } from "./diya-gl-match.js";
 
@@ -31,7 +32,7 @@ const SIDES = {
   customer: { journal: "sales", bankCode: "DR", receiptSide: "D" },
   supplier: { journal: "purchases", bankCode: "CR", receiptSide: "C" },
 };
-const REPORTS = ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project"];
+const REPORTS = ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project", "cashFlow", "keyFigures", "budget"];
 const PROJECT_FIELD = "diya-gl:projectID";
 const AGE_BUCKETS = [
   { key: "current", label: "Not yet due", from: null, to: 0 },
@@ -1035,6 +1036,294 @@ export function projectCosts(book, lines, { projectID, from, to } = {}) {
   };
 }
 
+const BANK_TRANSFER_CODE = "X";
+const DEFAULT_RUNWAY_MONTHS = 3;
+const monthOf = (iso) => iso.slice(0, 7);
+const lastDayOfMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+const roundTo = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
+
+function monthsBetween(from, to) {
+  const months = [];
+  for (let month = monthOf(from); month <= monthOf(to);) {
+    months.push(month);
+    const next = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1));
+    month = next.toISOString().slice(0, 7);
+  }
+  return months;
+}
+
+function periodOf(book, { from, to }) {
+  const start = from ?? day(book?.documentInfo?.periodCoveredStart);
+  const end = to ?? day(book?.documentInfo?.periodCoveredEnd);
+  if (!start || !end) throw new Error("a management report needs a range: from and to, or the book's period");
+  return { from: assertDay(start, "from"), to: assertDay(end, "to") };
+}
+
+function assertCompany(book, name) {
+  if (!isCompany(book)) throw new Error(`The ${name} report reads a Company book`);
+}
+
+/**
+ * Cash flow by month, and the runway the cash gives: for each month of the
+ * range the receipts and payments through the bank accounts (a transfer
+ * between the book's own bank accounts, bank code X, is shown apart), the
+ * net, and the closing balance, from the balance the bank accounts held at
+ * the start. The average monthly change of cash over the last `months`
+ * months of the range gives the runway: the closing balance over the monthly
+ * burn, in months, or null when cash did not fall.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {Object} [options]
+ * @param {string} [options.from] - YYYY-MM-DD, the book's period start by default
+ * @param {string} [options.to] - YYYY-MM-DD, the book's period end by default
+ * @param {string} [options.bankAccountID] - one bank account
+ * @param {number} [options.months] - the months the average is taken over, 3 by default
+ * @returns {Object}
+ */
+export function cashFlow(book, lines, { from, to, bankAccountID, months = DEFAULT_RUNWAY_MONTHS } = {}) {
+  if (!Number.isInteger(months) || months < 1) throw new Error(`months must be a whole number above zero, got "${months}"`);
+  const range = periodOf(book, { from, to });
+  const cash = cashBook(book, lines, { ...range, bankAccountID });
+  const opening = cash.accounts.reduce((sum, account) => sum + Math.round(account.openingBalance * 100), 0);
+  const byMonth = new Map(monthsBetween(range.from, range.to).map((month) => [month, { receipts: 0, payments: 0, transfers: 0 }]));
+  for (const row of cash.rows) {
+    const slot = byMonth.get(monthOf(row.postingDate));
+    const moved = Math.round((row.receipt - row.payment) * 100);
+    if (row.bankCode === BANK_TRANSFER_CODE) slot.transfers += moved;
+    else if (row.receipt) slot.receipts += Math.round(row.receipt * 100);
+    else slot.payments += Math.round(row.payment * 100);
+  }
+  let running = opening;
+  const rows = [...byMonth].map(([month, slot]) => {
+    const net = slot.receipts - slot.payments;
+    running += net + slot.transfers;
+    return {
+      month,
+      receipts: pence(slot.receipts),
+      payments: pence(slot.payments),
+      net: pence(net),
+      transfers: pence(slot.transfers),
+      closingBalance: pence(running),
+    };
+  });
+  const sum = (key) => rows.reduce((total, row) => total + Math.round(row[key] * 100), 0);
+  const recent = rows.slice(-months);
+  const averageMonthlyNet = recent.length
+    ? roundTo(recent.reduce((total, row) => total + row.net + row.transfers, 0) / recent.length, 2)
+    : 0;
+  return {
+    from: range.from,
+    to: range.to,
+    openingBalance: pence(opening),
+    months: rows,
+    totals: {
+      receipts: pence(sum("receipts")),
+      payments: pence(sum("payments")),
+      net: pence(sum("net")),
+      transfers: pence(sum("transfers")),
+    },
+    closingBalance: pence(running),
+    averageMonthlyNet,
+    averagedOverMonths: recent.length,
+    runwayMonths: averageMonthlyNet < 0 ? roundTo(Math.max(0, pence(running)) / -averageMonthlyNet, 1) : null,
+    apart: cash.apart,
+  };
+}
+
+// The class of each profit and loss account of a Company book, and the part of the accounts it feeds.
+function profitAndLossPlacement(classes, account) {
+  const placement = classes.get(account);
+  if (!placement || (placement.accountClass !== "income" && placement.accountClass !== "expense")) return null;
+  return { accountClass: placement.accountClass, concept: placement.frs102?.concept ?? null };
+}
+
+/**
+ * The figures a manager watches: turnover, cost of sales, gross profit and
+ * gross margin, overheads, and debtor and creditor days. Turnover, cost of
+ * sales and overheads are the trial balance's profit and loss accounts sorted
+ * by the part of the accounts each feeds (turnover, cost of sales,
+ * administrative expenses); `otherCharges` holds the rest, so that gross
+ * profit less overheads less other charges is the profit of the period.
+ * Debtor days are the trade debtors owed at the end of the range (the aged
+ * debtors total) over the gross sales invoiced in it, times the days in the
+ * range; creditor days are the same for trade creditors and purchases.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @param {Object} [range]
+ * @returns {Object}
+ */
+export function keyFigures(book, lines, { from, to } = {}) {
+  assertCompany(book, "key figures");
+  const range = periodOf(book, { from, to });
+  const classes = accountClassesOfBook(book, "ltd");
+  const parts = { turnover: 0, costOfSales: 0, overheads: 0, otherCharges: 0 };
+  const tb = trialBalance(book, lines, range);
+  for (const row of tb.accounts) {
+    const placement = profitAndLossPlacement(classes, row.account);
+    if (!placement) continue;
+    const income = exactOf(row.credit) - exactOf(row.debit);
+    if (placement.concept === "TurnoverRevenue") parts.turnover += income;
+    else if (placement.concept === "CostSales") parts.costOfSales -= income;
+    else if (placement.concept === "AdministrativeExpenses") parts.overheads -= income;
+    else parts.otherCharges -= income;
+  }
+  const turnover = toPenny(poundsOf(parts.turnover));
+  const costOfSales = toPenny(poundsOf(parts.costOfSales));
+  const grossProfit = toPenny(poundsOf(parts.turnover - parts.costOfSales));
+  const days = Math.round((dayNumber(range.to) - dayNumber(range.from)) / DAY_MS) + 1;
+  const owed = (side, journal) => {
+    const aged = agedBalances(book, lines, side, { asOf: range.to });
+    const invoiced = dayBook(book, lines, journal, range).totals.gross;
+    return {
+      balance: aged.total,
+      invoiced,
+      days: invoiced > 0 ? roundTo((aged.total / invoiced) * days, 2) : null,
+    };
+  };
+  return {
+    from: range.from,
+    to: range.to,
+    days,
+    turnover,
+    costOfSales,
+    grossProfit,
+    grossMargin: parts.turnover > 0 ? roundTo((parts.turnover - parts.costOfSales) / parts.turnover, 4) : null,
+    overheads: toPenny(poundsOf(parts.overheads)),
+    overheadsShareOfTurnover: parts.turnover > 0 ? roundTo(parts.overheads / parts.turnover, 4) : null,
+    otherCharges: toPenny(poundsOf(parts.otherCharges)),
+    profit: toPenny(poundsOf(parts.turnover - parts.costOfSales - parts.overheads - parts.otherCharges)),
+    debtors: owed("customer", "sales"),
+    creditors: owed("supplier", "purchases"),
+  };
+}
+
+const BUDGET_KINDS = ["budget", "forecast"];
+
+/**
+ * The book's budget (or forecast) set against what the lines posted, for the
+ * accounts it gives a row for. Each account and each month shows the budget,
+ * the actual, the variance (actual less budget) and whether the difference
+ * is favourable: income at or above its budget, expense at or below. Income,
+ * expense and profit are totalled for the budget and the actual, and
+ * `unbudgeted` holds the actual profit and loss of every other account. A row
+ * for an account that is not a profit and loss account is listed in `apart`.
+ * @param {Object} book - a Company book
+ * @param {Array} lines
+ * @param {Object} [options]
+ * @param {string} [options.from]
+ * @param {string} [options.to]
+ * @param {string} [options.kind] - budget (the default) or forecast
+ * @returns {Object}
+ */
+export function budgetAgainstActual(book, lines, { from, to, kind = "budget" } = {}) {
+  assertCompany(book, "budget");
+  if (!BUDGET_KINDS.includes(kind)) throw new Error(`kind must be budget or forecast, got "${kind}"`);
+  const range = periodOf(book, { from, to });
+  const classes = accountClassesOfBook(book, "ltd");
+  const names = postingAccountNames(book);
+  const months = monthsBetween(range.from, range.to);
+  const apart = [];
+  const wanted = (book.budget ?? []).filter((row) => (row.kind ?? "budget") === kind && months.includes(row.month));
+  const placed = wanted.filter((row) => {
+    if (profitAndLossPlacement(classes, String(row.accountMainID))) return true;
+    apart.push({ accountMainID: String(row.accountMainID), month: row.month, reason: "Not a profit and loss account" });
+    return false;
+  });
+
+  const actualByMonth = new Map();
+  const allActual = new Map();
+  for (const month of months) {
+    const monthly = trialBalance(book, lines, {
+      from: month === months[0] ? range.from : `${month}-01`,
+      to: month === months.at(-1) ? range.to : lastDayOfMonth(month),
+    });
+    const figures = new Map();
+    for (const row of monthly.accounts) {
+      const placement = profitAndLossPlacement(classes, row.account);
+      if (!placement) continue;
+      const signed = exactOf(row.credit) - exactOf(row.debit);
+      figures.set(row.account, placement.accountClass === "income" ? signed : -signed);
+      allActual.set(row.account, (allActual.get(row.account) ?? 0) + (placement.accountClass === "income" ? signed : -signed));
+    }
+    actualByMonth.set(month, figures);
+  }
+
+  const favourable = (accountClass, actual, budget) => (accountClass === "income" ? actual >= budget : actual <= budget);
+  const figure = (accountClass, budgetExact, actualExact) => {
+    const budget = toPenny(poundsOf(budgetExact));
+    const actual = toPenny(poundsOf(actualExact));
+    return {
+      budget,
+      actual,
+      variance: toPenny(poundsOf(actualExact - budgetExact)),
+      favourable: favourable(accountClass, actualExact, budgetExact),
+    };
+  };
+  const totalsOf = (entries) => {
+    const sum = (accountClass, key) =>
+      entries.filter((entry) => entry.accountClass === accountClass).reduce((total, entry) => total + entry[key], 0);
+    const side = (key) => ({
+      income: toPenny(poundsOf(sum("income", key))),
+      expense: toPenny(poundsOf(sum("expense", key))),
+      profit: toPenny(poundsOf(sum("income", key) - sum("expense", key))),
+    });
+    return { budget: side("budgetExact"), actual: side("actualExact") };
+  };
+
+  const accountIDs = [...new Set(placed.map((row) => String(row.accountMainID)))].sort();
+  const accountEntries = accountIDs.map((id) => {
+    const accountClass = profitAndLossPlacement(classes, id).accountClass;
+    const budgetExact = placed.filter((row) => String(row.accountMainID) === id).reduce((sum, row) => sum + exactOf(row.amount), 0);
+    return { accountMainID: id, accountClass, budgetExact, actualExact: allActual.get(id) ?? 0 };
+  });
+  const monthRows = months.map((month) => {
+    const entries = [...new Set(placed.filter((row) => row.month === month).map((row) => String(row.accountMainID)))].sort().map((id) => {
+      const accountClass = profitAndLossPlacement(classes, id).accountClass;
+      const budgetExact = placed
+        .filter((row) => row.month === month && String(row.accountMainID) === id)
+        .reduce((sum, row) => sum + exactOf(row.amount), 0);
+      return { accountMainID: id, accountClass, budgetExact, actualExact: actualByMonth.get(month).get(id) ?? 0 };
+    });
+    return {
+      month,
+      accounts: entries.map((entry) => ({
+        accountMainID: entry.accountMainID,
+        name: names[entry.accountMainID] ?? null,
+        kind: entry.accountClass,
+        ...figure(entry.accountClass, entry.budgetExact, entry.actualExact),
+      })),
+      ...totalsOf(entries),
+    };
+  });
+  const budgeted = new Set(accountIDs);
+  let unbudgetedIncome = 0;
+  let unbudgetedExpense = 0;
+  for (const [id, actual] of allActual) {
+    if (budgeted.has(id)) continue;
+    if (profitAndLossPlacement(classes, id).accountClass === "income") unbudgetedIncome += actual;
+    else unbudgetedExpense += actual;
+  }
+  return {
+    from: range.from,
+    to: range.to,
+    kind,
+    accounts: accountEntries.map((entry) => ({
+      accountMainID: entry.accountMainID,
+      name: names[entry.accountMainID] ?? null,
+      kind: entry.accountClass,
+      ...figure(entry.accountClass, entry.budgetExact, entry.actualExact),
+    })),
+    months: monthRows,
+    totals: totalsOf(accountEntries),
+    unbudgeted: {
+      income: toPenny(poundsOf(unbudgetedIncome)),
+      expense: toPenny(poundsOf(unbudgetedExpense)),
+      profit: toPenny(poundsOf(unbudgetedIncome - unbudgetedExpense)),
+    },
+    apart,
+  };
+}
+
 function need(params, name, report) {
   const value = params[name];
   if (value === undefined || value === null || value === "") throw new Error(`The ${report} report needs the ${name} argument`);
@@ -1046,7 +1335,7 @@ function need(params, name, report) {
  * @param {Object} book
  * @param {Array} lines
  * @param {Object} taxData - the book's tax year data, for the nominal ledger's year-end postings
- * @param {Object} params - report (one of nominal, dayBook, statement, statements, top, spend, aged, project) and that report's arguments
+ * @param {Object} params - report (one of nominal, dayBook, statement, statements, top, spend, aged, project, cashFlow, keyFigures, budget) and that report's arguments
  * @returns {Object}
  */
 export function ledgerReport(book, lines, taxData, params = {}) {
@@ -1067,6 +1356,12 @@ export function ledgerReport(book, lines, taxData, params = {}) {
       return topCounterparties(book, lines, need(params, "side", report), { top, from, to });
     case "spend":
       return spendByCategory(book, lines, { top, from, to });
+    case "cashFlow":
+      return cashFlow(book, lines, { from, to, bankAccountID: params.bankAccountID, months: params.months });
+    case "keyFigures":
+      return keyFigures(book, lines, { from, to });
+    case "budget":
+      return budgetAgainstActual(book, lines, { from, to, kind: params.kind });
     case "project":
       return projectCosts(book, lines, { projectID: params.projectID, from, to });
     case "aged":

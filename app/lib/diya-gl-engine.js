@@ -212,7 +212,7 @@ export { headlinesFromReport } from "./headlines.js";
 export { POSTING_RULES, POSTING_ACCOUNTS, postingsOf, yearEndPostings, reasonApart, exchangeDifferenceEntries } from "./posting-rules.js";
 export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceReport, trialBalanceAccountLines } from "./book-queries.js";
 
-// The nominal ledger, day books, statements, top customers and suppliers, spend by category, aged debtors and creditors, and the cost of each project.
+// The nominal ledger, day books, statements, top customers and suppliers, spend by category, aged debtors and creditors, the cost of each project, cash flow, key figures and budget against actual.
 export {
   nominalLedger,
   dayBook,
@@ -275,7 +275,7 @@ export { provisionalTotal } from "./posting-status.js";
 
 // Whether a book is ready to close a month: statements, reconciliation and
 // provisional lines, account by account.
-export { monthEndStatus, statementReach, MONTH_END_KINDS } from "./month-end-checks.js";
+export { monthEndStatus, statementReach, takesStatement, NO_STATEMENT_FIELD, MONTH_END_KINDS } from "./month-end-checks.js";
 // The book as it stands on a day, with the provisional lines up to it
 // counted and marked.
 export { bookAsAt, markProvisionalFigures, provisionalByAccount } from "./book-as-at.js";

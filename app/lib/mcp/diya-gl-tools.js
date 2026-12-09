@@ -56,6 +56,7 @@ import {
   setLineProject,
   approveEntry,
   setEntryWorkings,
+  setBudget,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
 import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
@@ -113,6 +114,7 @@ export const EDITS = {
   setLineProject,
   setProject,
   removeProject,
+  setBudget,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
   ...PARTNERSHIP_BOOK_EDITS,
@@ -1111,13 +1113,13 @@ export const TOOLS = {
   ledger: {
     name: "ledger",
     description:
-      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. aged: aged debtors (customer) or aged creditors (supplier) at a day, in buckets of days past the due date (not yet due, 1 to 30, 31 to 60, 61 to 90, over 90), by counterparty and by invoice; receipts and credit notes settle the oldest due item of the same name, a confirmed match settles the entry it names, and the total is the trade debtors (1300) or trade creditors (2100) balance. project: what each project in the register cost, for a grant or an R&D claim: purchases (gross, VAT, net, by account), staff time (each employee's pay runs, gross pay plus employer's National Insurance), income from tagged sales, the cost, lines dated outside the project's days, and what no project carries. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe? Who is over 90 days late? What did the grant project cost?",
+      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. aged: aged debtors (customer) or aged creditors (supplier) at a day, in buckets of days past the due date (not yet due, 1 to 30, 31 to 60, 61 to 90, over 90), by counterparty and by invoice; receipts and credit notes settle the oldest due item of the same name, a confirmed match settles the entry it names, and the total is the trade debtors (1300) or trade creditors (2100) balance. project: what each project in the register cost, for a grant or an R&D claim: purchases (gross, VAT, net, by account), staff time (each employee's pay runs, gross pay plus employer's National Insurance), income from tagged sales, the cost, lines dated outside the project's days, and what no project carries. cashFlow: receipts, payments and the closing balance of the bank accounts by month, with the cash runway in months at the pace of the last months. keyFigures (Company books): turnover, cost of sales, gross profit and margin, overheads, and debtor and creditor days worked from the aged balances. budget (Company books): the book's budget or forecast rows against what the lines posted, by account and by month, with the variance and whether it is favourable. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe? Who is over 90 days late? What did the grant project cost? How long will the cash last? What is my gross margin? Am I on budget?",
     inputSchema: {
       type: "object",
       properties: {
         report: {
           type: "string",
-          enum: ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project"],
+          enum: ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project", "cashFlow", "keyFigures", "budget"],
           description: "Which report to run",
         },
         account: { type: "string", description: "nominal: an account id (for example 1300)" },
@@ -1129,6 +1131,12 @@ export const TOOLS = {
           description: "statement, statements, top and aged: customers or suppliers",
         },
         projectID: { type: "string", description: "Optional, project: one project from the book's register; every project by default" },
+        months: {
+          type: "integer",
+          minimum: 1,
+          description: "Optional, cashFlow: the last months the runway's average is taken over, 3 by default",
+        },
+        kind: { type: "string", enum: ["budget", "forecast"], description: "Optional, budget: the rows to read, budget by default" },
         asOf: {
           type: "string",
           description: "Optional, aged: the day to age the balances at, YYYY-MM-DD; the book's period end by default",

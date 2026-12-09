@@ -944,6 +944,10 @@ const signedPence = (line) => Math.round(Number(line.amount) * 100) * (line.debi
 /**
  * The overlap check: the statement rows the book already holds, from a
  * statement that overlaps this one, on the same bank account. A row is held
+ * when an uncancelled bank line on the account, other than a provisional
+ * one, carries its reference, or
+ * else its date and amount; each book line answers for one row only, so a
+ * second identical payment on a day is still new.
  * @param {Array} rows - statement rows
  * @param {Array} lines - the book's lines
  * @param {string} bankAccountID

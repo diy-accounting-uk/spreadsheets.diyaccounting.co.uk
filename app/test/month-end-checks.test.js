@@ -14,7 +14,7 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { migrateToV4 } from "../lib/diya-gl-v4.js";
 import { bankReconciliation } from "../lib/diya-gl-reconcile.js";
 import { provisionalLines } from "../lib/provisional-lines.js";
-import { monthEndStatus, statementReach, MONTH_END_KINDS } from "../lib/month-end-checks.js";
+import { monthEndStatus, statementReach, takesStatement, MONTH_END_KINDS } from "../lib/month-end-checks.js";
 import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -125,6 +125,47 @@ describe("monthEndStatus", () => {
     expect(status.month).toBe("2026-02");
     expect(status.accounts.find((one) => one.account === ACCOUNT).signedOff).toBe(true);
     expect(status.accounts.find((one) => one.account === "1210").signedOff).toBe(false);
+  });
+
+  it("asks no statement of a cash account with none recorded", () => {
+    const book = bookWith(februaryAgrees);
+    const { 1220: cash, ...balances } = book["diya-gl:statementBalances"];
+    expect(cash).toBeDefined();
+    const withoutCash = { ...book, "diya-gl:statementBalances": balances };
+    const status = monthEndStatus(withoutCash, provisional.bookLines, { month: "2026-02" });
+    expect(status).toMatchObject({ ready: true, items: [] });
+    expect(status.accounts.find((one) => one.account === "1220")).toMatchObject({
+      name: "Cash account",
+      takesStatement: false,
+      statementReach: null,
+      statementMissing: false,
+      reconciliation: null,
+    });
+  });
+
+  it("asks a statement of an account the book marks as taking one, whatever its name, and of none it marks as taking none", () => {
+    const book = bookWith(februaryAgrees);
+    const { 1220: cash, ...balances } = book["diya-gl:statementBalances"];
+    expect(cash).toBeDefined();
+    const marked = (accountsPatch) => ({
+      ...book,
+      "diya-gl:statementBalances": balances,
+      "accounts": { ...book.accounts, bank: { ...book.accounts.bank, ...accountsPatch } },
+    });
+    const cashTakesOne = marked({ 1220: { ...book.accounts.bank[1220], "diya-gl:noStatement": false } });
+    expect(takesStatement(cashTakesOne, "1220")).toBe(true);
+    expect(monthEndStatus(cashTakesOne, provisional.bookLines, { month: "2026-02" }).items).toEqual([
+      expect.objectContaining({ kind: "statement-missing", account: "1220" }),
+    ]);
+    const savingsTakesNone = marked({ 1210: { ...book.accounts.bank[1210], "diya-gl:noStatement": true } });
+    const { 1210: savings, ...noSavings } = book["diya-gl:statementBalances"];
+    expect(savings).toBeDefined();
+    const status = monthEndStatus({ ...savingsTakesNone, "diya-gl:statementBalances": noSavings }, provisional.bookLines, {
+      month: "2026-02",
+    });
+    expect(takesStatement(savingsTakesNone, "1210")).toBe(false);
+    expect(status.items.map((one) => one.account)).not.toContain("1210");
+    expect(takesStatement(book, "1200")).toBe(true);
   });
 
   it("reconciles the one account a book without a bank journal keeps", () => {

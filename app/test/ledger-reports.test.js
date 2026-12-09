@@ -366,6 +366,9 @@ describe("the ledger tool", () => {
       "spend",
       "aged",
       "project",
+      "cashFlow",
+      "keyFigures",
+      "budget",
     ]);
     expect(TOOLS.ledger.inputSchema.required).toEqual(["report"]);
   });

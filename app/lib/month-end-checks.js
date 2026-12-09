@@ -3,9 +3,9 @@
 //
 // month-end-checks.js — Whether a book is ready to close a month. For each
 // bank account it asks three things: is there a statement that reaches the
-// month's last day, does the book agree with the latest statement balance
-// up to then, and do the provisional lines still stand for what the book
-// expects after its last statement. The same function runs on the person's
+// month's last day (a cash account takes none), does the book agree with
+// the latest statement balance up to then, and do the provisional lines
+// still stand for what the book expects after its last statement. The same function runs on the person's
 // computer and on the server's schedule, which sends an alert when a month
 // is not ready. Nothing here reads or writes a file.
 
@@ -32,6 +32,23 @@ function previousMonth(today) {
   const [year, number] = today.split("-").map(Number);
   const index = year * 12 + (number - 1) - 1;
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+export const NO_STATEMENT_FIELD = "diya-gl:noStatement";
+const CASH_NAME = /\bcash\b/i;
+
+/**
+ * Whether the account takes a statement: false when the book marks it
+ * diya-gl:noStatement, true when the book marks it false, and otherwise
+ * false only for an account named as cash.
+ * @param {Object} book
+ * @param {string} account
+ * @returns {boolean}
+ */
+export function takesStatement(book, account) {
+  const declared = book?.accounts?.bank?.[account];
+  if (typeof declared?.[NO_STATEMENT_FIELD] === "boolean") return !declared[NO_STATEMENT_FIELD];
+  return !CASH_NAME.test(declared?.accountMainDescription ?? "");
 }
 
 const declaresBankAccounts = (book) => Object.keys(book?.accounts?.bank || {}).length > 0;
@@ -101,7 +118,8 @@ function provisionalState(book, lines, account, reach, options) {
 /**
  * Whether the book is ready to close a month, account by account, and the
  * items in the way, each with a plain sentence:
- * - statement-missing: no statement of the account reaches the month's last day;
+ * - statement-missing: no statement of the account reaches the month's last
+ *   day; an account that takes no statement (takesStatement) never has one;
  * - reconciliation-difference: at the latest statement balance on or before
  *   the month's last day, the book with its open items differs from it;
  * - provisional-stale: provisional lines dated on or before the statement's
@@ -128,7 +146,8 @@ export function monthEndStatus(book, lines, options = {}) {
     const name = book?.accounts?.bank?.[account]?.accountMainDescription ?? "the bank";
     const label = `${account} (${name})`;
     const reach = statementReach(book, account);
-    const statementMissing = reach === null || reach < monthEnd;
+    const statement = takesStatement(book, account);
+    const statementMissing = statement && (reach === null || reach < monthEnd);
     if (statementMissing) {
       items.push({
         kind: "statement-missing",
@@ -178,7 +197,16 @@ export function monthEndStatus(book, lines, options = {}) {
     }
 
     const signedOff = (book?.[RECONCILIATIONS_FIELD] || []).some((one) => one.account === account && day(one.date) === monthEnd);
-    accounts.push({ account, name, statementReach: reach, statementMissing, reconciliation, provisional, signedOff });
+    accounts.push({
+      account,
+      name,
+      takesStatement: statement,
+      statementReach: reach,
+      statementMissing,
+      reconciliation,
+      provisional,
+      signedOff,
+    });
   }
   return { month, monthEnd, ready: items.length === 0, accounts, items };
 }

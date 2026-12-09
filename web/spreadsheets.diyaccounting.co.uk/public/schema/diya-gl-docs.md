@@ -1238,6 +1238,7 @@ fields, v3 is v2.
 | book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
 | book | `diya-gl:importLog[]` | each bank statement, file or source pull read into the book: its SHA-256 digest, rows, dates and balance check (section 30) |
 | any line | `diya-gl:projectID` | the `projects[]` entry the line's income, cost or staff time belongs to (section 22) |
+| book | `budget[]` | the budget or forecast rows: `accountMainID`, `month`, `amount`, `kind` (section 36) |
 | book | `projects[]` | the project register: `projectID`, `name`, `kind`, `funder`, `reference`, `startDate`, `endDate` (section 22) |
 | book | `diya-gl:periodCloses[]` | `{ periodStart, periodEnd, closedDate, reason }`: a period closed by hand, which locks its lines as a filing does (section 24) |
 | book | `diya-gl:controls` | `{ approvalThreshold }`: the amount at or above which a journal entry or payment wants an approval (section 24) |
@@ -2195,10 +2196,10 @@ entryNumbers = ["TXN-0920", "TXN-0921"]
 
 - `hash` is the SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from
   its text is hashed as that text's UTF-8 bytes.
-- `format` is `csv`, `xlsx`, `ofx`, `qif`, `camt053`, `mt940`, `pdf` or `image`, or the source a
-  connector read (section 30.1). An Excel statement's sheet is read by `xlsxStatementRows` (the
-  first sheet, or the one named; a date cell holding a number is an Excel serial day) and then as a
-  CSV export is, by the bank presets or the usual header words.
+- `format` is `csv`, `xlsx`, `ofx`, `qif`, `camt053`, `mt940`, `pdf` or `image`, or a source of
+  section 30.1 (`stripe`, `paypal`, `mailbox`). An Excel statement's sheet is read by
+  `xlsxStatementRows` (the first sheet, or the one named; a date cell holding a number is an Excel
+  serial day) and then as a CSV export is, by the bank presets or the usual header words.
 - `rowCount` is the statement's rows; `newRowCount` those the book did not hold, and
   `alreadyInBookCount` those it held from an overlapping statement.
 - `fromDate` and `toDate` are the statement's first and last days.
@@ -2274,6 +2275,9 @@ default the month before `today`. Each item in the way has a `kind` and a senten
 - `statement-missing`: no statement reaches the month's last day. A statement reaches the latest
   day of the account's recorded statement balances and of its accepted imports in the import log
   (section 30); the lines the book holds are not a statement.
+  An account that takes no statement is never statement-missing: one whose
+  `diya-gl:noStatement` is true, or, with the field absent, one named as cash. `false` makes an
+  account named as cash take one. Each account gives `takesStatement`.
 - `reconciliation-difference`: at the latest statement balance on or before the month's last day,
   `bankReconciliation` finds a difference.
 - `provisional-stale`: provisional lines (section 31) dated on or before the statement's last day,
@@ -2356,3 +2360,33 @@ figure less their total. A figure that is not a sum of its entries, such as a pr
 its nature.
 
 The MCP `pack` tool takes the pack's `name`.
+
+## 36. Management Reports
+
+The MCP server's `ledger` tool answers three management reports, each a function in
+`app/lib/ledger-reports.js` that an engine caller runs the same way. `cashFlow` gives the receipts,
+payments and closing balance of the bank accounts month by month (a transfer between the book's own
+bank accounts, bank code `X`, is shown apart) and the runway: the closing balance over the average
+monthly fall in cash across the last months, or nothing when cash did not fall. `keyFigures` (Company
+books) gives turnover, cost of sales, gross profit and margin, overheads, and debtor and creditor days:
+the aged balance at the end of the range over the gross invoiced in it, times the days. `budget`
+(Company books) sets the book's `budget` rows against what the lines posted.
+
+A `budget` row is for one profit and loss account in one calendar month, as the profit and loss
+account shows it (income and expense both positive), and is a `budget` unless it says `forecast`.
+Each account, month and kind has one row. A rolled book starts without them.
+
+```toml
+[[budget]]
+accountMainID = "4000"
+month = "2025-04"
+amount = 28000.00
+
+[[budget]]
+accountMainID = "4000"
+month = "2025-04"
+amount = 30000.00
+kind = "forecast"
+```
+
+The edit is `setBudget` (set a row, or remove it with a `null` amount); the `edit_lines` tool runs it.
