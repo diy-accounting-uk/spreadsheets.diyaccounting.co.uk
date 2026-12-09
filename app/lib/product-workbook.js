@@ -18,7 +18,15 @@
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 
-import { generateSpreadsheet, packageNaming, applyYearEndSequence, setFullCalcOnLoad, applyCoreProperties } from "./generator.js";
+import {
+  generateSpreadsheet,
+  packageNaming,
+  applyYearEndSequence,
+  setFullCalcOnLoad,
+  applyCoreProperties,
+  toExcelSerial,
+  utcDate,
+} from "./generator.js";
 import { taxYearFileName } from "./tax-year.js";
 import { applyCellWrites } from "./spreadsheet-runner.js";
 import { LINK_ORDER, refreshWorkbookLinkCaches, resultsReader, withoutAbsolutePaths } from "./link-caches.js";
@@ -167,9 +175,11 @@ export async function loadTaxDataForBook(book, options = {}) {
  * @param {Object} [options.resources] - resource loader; defaults to reading app/
  * @param {string} [options.taxYearName] - override the tax year the book's dates imply
  * @param {Object} [options.taxData] - already-parsed tax data, skipping the load
+ * @param {number} [options.today] - the Excel date serial TODAY() is stored as; defaults to the day of the write
  */
 export async function resolveInputs(book, lines, options = {}) {
   const resources = options.resources || nodeResourceLoader();
+  const today = options.today ?? todaySerial();
 
   const product = productOf(book);
   const productMod = PRODUCT_MODULES[product];
@@ -231,14 +241,21 @@ export async function resolveInputs(book, lines, options = {}) {
     xlsxFilename,
     scenario,
     writes,
+    today,
   };
+}
+
+// The day of the write as an Excel date serial, in UTC.
+function todaySerial() {
+  const now = new Date();
+  return toExcelSerial(utcDate(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate()));
 }
 
 // One workbook of a package: the template with the year's rates in it, moved
 // to the year end being written for, carrying the book's own figures. A file
 // that is not a workbook (the Company package's dividend voucher) is copied.
 async function composeFile(inputs, templateFile) {
-  const { resources, templateDir, multiFile, taxData, yearInfo, endDate, yearEndMonth, productMeta, writes } = inputs;
+  const { resources, templateDir, multiFile, taxData, yearInfo, endDate, yearEndMonth, productMeta, writes, today } = inputs;
   const fileKey = templateFile.replace(".xlsx", "").replace(".docx", "").toLowerCase();
   const sheetsConfig = multiFile ? productMeta.sheets?.[fileKey] : productMeta.sheets;
   const fileWrites = multiFile ? writes[templateFile] : writes;
@@ -254,8 +271,9 @@ async function composeFile(inputs, templateFile) {
   buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, yearInfo);
   // A write puts a value over a template formula cell, and the template's
   // calc chain still lists that cell; Excel repairs a workbook whose chain
-  // names a cell without a formula.
-  if (fileWrites) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, fileWrites));
+  // names a cell without a formula. TODAY() and what reads it are stored as
+  // of the day of the write, the day a recalculation on opening would give.
+  if (fileWrites) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, fileWrites, { today }));
   // A template can carry the folder it was last saved in on its author's
   // machine, which names nothing on the machine that opens the written file.
   return withoutAbsolutePaths(await setFullCalcOnLoad(buffer));

@@ -58,6 +58,7 @@ import {
   STRADDLING_COLUMNS,
   ADMIN_VAT_RATE_CELLS,
   ADMIN_ACCOUNTS_FRAMEWORK_CELL,
+  PUBBALSHT_SHARE_CAPITAL_LABEL_CELL,
   STOCK_SELLING_PRICE_CELL,
   SCHEDULE_IMPAIRMENT_COLUMN,
   INTANGIBLE_ASSET_ROWS,
@@ -177,6 +178,18 @@ export function writeOpeningBalance(sheet, openingBalance) {
   if (taxPosted) sheet.E26 = taxTotal;
 }
 
+const SECRETARY_ROLE = /secretary/i;
+
+function calledUpShareCapitalLabel(members) {
+  if (!members?.length) return null;
+  const nominalValues = new Set(members.map((member) => member.nominal_value));
+  if (nominalValues.size !== 1) return null;
+  const [nominalValue] = nominalValues;
+  if (typeof nominalValue !== "number") return null;
+  const shares = members.reduce((total, member) => total + (member.shares || 0), 0);
+  return `Called up share capital ${shares} ordinary shares of £${nominalValue.toFixed(2)} each`;
+}
+
 export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   const salesWrites = {};
   const purchasesWrites = {};
@@ -213,6 +226,10 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // (AK, say) out of the count.
   const isDateColumnKey = (key) => /^A\d+$/.test(key);
 
+  // Column K is the amount received (Sales) or paid (Purchases) against the
+  // row; column M counts the days a row with F - K not nil stays unpaid.
+  const RECEIVED_COLUMN = "K";
+
   function processJournal(entries, writes, nameField, codeDefault, writeExtraColumns) {
     for (const transactions of Object.values(entries)) {
       for (const tx of transactions) {
@@ -230,6 +247,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         if (tx.description) sheet[`D${nextRow}`] = tx.description;
         sheet[`E${nextRow}`] = tx.code || codeDefault;
         sheet[`F${nextRow}`] = tx.amount;
+        if (tx.received !== undefined) sheet[`${RECEIVED_COLUMN}${nextRow}`] = tx.received;
         if (tx.account) sheet[`${ACCOUNT_ID_COLUMN}${nextRow}`] = tx.account;
         if (writeExtraColumns) writeExtraColumns(sheet, nextRow, tx);
       }
@@ -288,9 +306,20 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     // limits. Written even when it is none, for the same reason Admin P14 is.
     bd[OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL] = biz.franked_investment_income ?? 0;
 
-    const directors = (scenario.employees || []).filter((e) => e.isDirector);
+    // The directors who sign the accounts, from the officers Companies House
+    // knows about; a company secretary is an officer who signs nothing here.
+    const directors = registerOfficers(scenario).filter((officer) => !SECRETARY_ROLE.test(officer.role || ""));
     if (directors[0]?.name) bd.E5 = directors[0].name;
     if (directors[1]?.name) bd.E6 = directors[1].name;
+
+    // The called up share capital line names the issued shares, which the
+    // register of members holds. A register whose shares carry different
+    // nominal values has no single line to state, so the template's stays.
+    const shareCapitalLabel = calledUpShareCapitalLabel(scenario.members);
+    if (shareCapitalLabel) {
+      if (!hubWrites.PubBalSht) hubWrites.PubBalSht = {};
+      hubWrites.PubBalSht[PUBBALSHT_SHARE_CAPITAL_LABEL_CELL] = shareCapitalLabel;
+    }
 
     // The number of companies associated with this one, which divides both
     // marginal relief limits. Written even when it is none: a blank cell and a

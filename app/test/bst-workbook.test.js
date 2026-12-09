@@ -20,6 +20,10 @@ import { cellWrites } from "../products/bst.js";
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(APP_DIR, "..");
 
+// The day both paths store TODAY() as, so the comparison does not depend on
+// the clock between the two writes.
+const WRITE_DAY = 46000;
+
 const FIXTURES = [
   ["precision-code-ltd", "examples/precision-code-ltd/bst"],
   ["brickwork-pro", "examples/brickwork-pro/bst-nonvat"],
@@ -40,7 +44,9 @@ async function workbookTheGeneratePathComposes(book, lines) {
   const templateBuffer = readFileSync(resolve(APP_DIR, "templates/bst", productMeta.template.spreadsheet));
   const generated = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
   const workbook = await withoutAbsolutePaths(
-    await withoutStaleCalcChainEntries(await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "bst")))),
+    await withoutStaleCalcChainEntries(
+      await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "bst")), { today: WRITE_DAY }),
+    ),
   );
 
   const { xlsxFilename } = packageNaming(productMeta, sharedMeta, new Date(taxData.tax_year.end));
@@ -59,7 +65,7 @@ describe("saveWorkbook", () => {
     it(`writes ${name} to the same bytes the generate path composes`, async () => {
       const { book, lines } = loadDiyaGlData(resolve(ROOT, dir));
 
-      const carved = await saveWorkbook(book, lines);
+      const carved = await saveWorkbook(book, lines, { today: WRITE_DAY });
       const composed = await workbookTheGeneratePathComposes(book, lines);
 
       expect(carved.filename).toBe(composed.filename);

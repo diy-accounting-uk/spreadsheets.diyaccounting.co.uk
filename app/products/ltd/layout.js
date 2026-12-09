@@ -128,6 +128,9 @@ export const ADMIN_ASSOCIATED_COMPANIES_CELL = "P14";
 // The accounts framework the writer enters, which the deferred tax
 // provision (CorporationTax K43) reads.
 export const ADMIN_ACCOUNTS_FRAMEWORK_CELL = "F23";
+// The published balance sheet's called up share capital line, which names
+// the issued shares from the register of members.
+export const PUBBALSHT_SHARE_CAPITAL_LABEL_CELL = "C36";
 
 // ── OpenAccounts layout ────────────────────────────────────────────────────
 // Row 13 takes fixed assets as original cost (G:K) and accumulated

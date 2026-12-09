@@ -21,9 +21,12 @@
 // cache leaves out reads as blank, which is how Excel saves an empty one.
 //
 // A formula this evaluator cannot compute (a function it does not implement,
-// TODAY(), a circular reference) keeps its cached value, and so does every
-// formula that reads such a cell, because a result computed from a stale
-// input would be a guess. The report names each one and why.
+// a circular reference) keeps its cached value, and so does every formula
+// that reads such a cell, because a result computed from a stale input would
+// be a guess. The report names each one and why. TODAY() is computed only
+// when the caller names the day (the day a book is written to its
+// workbooks); without one it keeps its cached value, so a package generated
+// from the templates stays the same bytes from one day to the next.
 
 import JSZip from "jszip";
 import { buildSheetMap, loadSharedStrings } from "./xlsx-parts.js";
@@ -1060,8 +1063,9 @@ function seedsIn(book, seeds) {
 // ── Evaluation ───────────────────────────────────────────────────────────
 
 class Evaluator {
-  constructor(book) {
+  constructor(book, { today = null } = {}) {
     this.book = book;
+    this.today = today;
     this.asts = new Map();
     this.state = new Map(); // cell -> { value } | { unevaluable, tainted } | "pending"
     // The formulas to evaluate; every other formula reads as its cached value.
@@ -1272,9 +1276,9 @@ class Evaluator {
     if (isError(y)) return y;
     switch (node.op) {
       case "+":
-        return x + y;
+        return nearZero(x + y, x, y);
       case "-":
-        return x - y;
+        return nearZero(x - y, x, y);
       case "*":
         return x * y;
       case "/":
@@ -1397,7 +1401,7 @@ function formatText(value, format) {
     .join("");
 }
 
-// A SUMIF criterion as a test over one cell's value.
+// A SUMIF or SUMIFS criterion as a test over one cell's value.
 function criterion(spec) {
   if (typeof spec !== "string") return (v) => v !== null && compareValues(v, spec) === 0;
   const m = spec.match(/^(<>|<=|>=|=|<|>)?(.*)$/s);
@@ -1509,6 +1513,9 @@ const FUNCTIONS = {
   ISERROR(args, ctx) {
     return isError(this.scalar(this.evaluate(args[0], ctx), ctx));
   },
+  ISNUMBER(args, ctx) {
+    return typeof this.scalar(this.evaluate(args[0], ctx), ctx) === "number";
+  },
   TEXT(args, ctx) {
     const v = this.scalar(this.evaluate(args[0], ctx), ctx);
     const f = this.scalar(this.evaluate(args[1], ctx), ctx);
@@ -1548,6 +1555,19 @@ const FUNCTIONS = {
     const last = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
     return dateToSerial(ty, tm, Math.min(day, last));
   },
+  // The last day of the month the given number of months from the start.
+  EOMONTH(args, ctx) {
+    const start = this.argNumber(args[0], ctx);
+    const months = this.argNumber(args[1], ctx);
+    if (isError(start)) return start;
+    if (isError(months)) return months;
+    const { year, month } = serialToDate(start);
+    const target = year * 12 + (month - 1) + Math.trunc(months);
+    const ty = Math.floor(target / 12);
+    const tm = (target % 12) + 1;
+    const serial = dateToSerial(ty, tm, new Date(Date.UTC(ty, tm, 0)).getUTCDate());
+    return serial < 0 ? ERRORS.num : serial;
+  },
   WEEKDAY(args, ctx) {
     const n = this.argNumber(args[0], ctx);
     const type = args.length > 1 ? this.argNumber(args[1], ctx) : 1;
@@ -1560,7 +1580,8 @@ const FUNCTIONS = {
     throw new Unevaluable(`WEEKDAY type ${type}`);
   },
   TODAY() {
-    throw new Unevaluable("function TODAY");
+    if (this.today === null) throw new Unevaluable("function TODAY");
+    return this.today;
   },
   HYPERLINK(args, ctx) {
     const target = this.scalar(this.evaluate(args[0], ctx), ctx);
@@ -1620,6 +1641,36 @@ const FUNCTIONS = {
     }
     return total;
   },
+  // SUMIFS(sum_range, criteria_range1, criterion1, ...): a cell of the sum
+  // range counts when the cell at the same offset of every criteria range
+  // meets its criterion. Every range must have the sum range's shape.
+  SUMIFS(args, ctx) {
+    if (args.length < 3 || args.length % 2 === 0) return ERRORS.value;
+    const sumRef = this.evaluate(args[0], ctx);
+    if (!(sumRef instanceof Ref)) throw new Unevaluable("SUMIFS over an array");
+    const rows = sumRef.r2 - sumRef.r1;
+    const cols = sumRef.c2 - sumRef.c1;
+    const tests = [];
+    for (let i = 1; i < args.length; i += 2) {
+      const range = this.evaluate(args[i], ctx);
+      if (!(range instanceof Ref)) throw new Unevaluable("SUMIFS criteria over an array");
+      if (range.r2 - range.r1 !== rows || range.c2 - range.c1 !== cols) return ERRORS.value;
+      const spec = this.scalar(this.evaluate(args[i + 1], ctx), ctx);
+      if (isError(spec)) return spec;
+      tests.push({ range, test: criterion(spec) });
+    }
+    let total = 0;
+    for (let dr = 0; dr <= rows; dr++) {
+      for (let dc = 0; dc <= cols; dc++) {
+        const met = tests.every(({ range, test }) => test(this.cellValue(range.sheet, range.r1 + dr, range.c1 + dc, ctx.depth)));
+        if (!met) continue;
+        const v = this.cellValue(sumRef.sheet, sumRef.r1 + dr, sumRef.c1 + dc, ctx.depth);
+        if (isError(v)) return v;
+        if (typeof v === "number") total += v;
+      }
+    }
+    return total;
+  },
   ADDRESS(args, ctx) {
     const row = this.argNumber(args[0], ctx);
     const col = this.argNumber(args[1], ctx);
@@ -1666,6 +1717,15 @@ function sameValue(cached, computed) {
   return cached === computed;
 }
 
+// A sum or difference smaller than the operands' last significant digit is
+// rounding noise, which Excel and LibreOffice give as 0: 0.1 + 0.2 - 0.3 is
+// 5.6e-17 in binary floating point, and IF(x=0, ...) has to see the 0 the
+// sheet shows.
+const SIGNIFICANT_DIGITS = 15;
+function nearZero(result, x, y) {
+  return Math.abs(result) < Math.max(Math.abs(x), Math.abs(y)) * 10 ** -SIGNIFICANT_DIGITS ? 0 : result;
+}
+
 function numberXml(n) {
   if (Object.is(n, -0)) return "0";
   return String(n);
@@ -1689,7 +1749,10 @@ function rewrittenCell(cell, sheetXml, value) {
     type = "e";
     v = `<v>${escapeText(value.code)}</v>`;
   }
-  const inner = cell.inner.replace(/<v(?:\s[^>]*)?>[^<]*<\/v>|<v\/>/, v);
+  // A formula the template saved with no result gains one after its <f>.
+  const inner = cell.hasCachedValue
+    ? cell.inner.replace(/<v(?:\s[^>]*)?>[^<]*<\/v>|<v\/>/, v)
+    : cell.inner.replace(/(<f\b[^>]*\/>|<f\b[^>]*>[\s\S]*?<\/f>)/, `$1${v}`);
   return `<c${attrs}${type ? ` t="${type}"` : ""}>${inner}</c>`;
 }
 
@@ -1699,14 +1762,18 @@ function rewrittenCell(cell, sheetXml, value) {
  * then reach are evaluated; without it, every formula is. Only sheets with a
  * changed cell are rewritten in the zip.
  *
+ * With `today`, an Excel date serial, TODAY() gives that day and each
+ * formula that calls it is evaluated as though changed.
+ *
  * @param {Object} zip - a JSZip of an xlsx
  * @param {Object|null} before - a JSZip of the workbook before the changes
+ * @param {{today?: number|null}} [options]
  * @returns {Promise<{changed: Array<{sheet: string, cell: string, from: *, to: *}>, unevaluated: Array<{sheet: string, cell: string, reason: string, tainted: boolean}>, evaluated: number}>}
  */
-export async function refreshZipCachedValues(zip, before = null) {
+export async function refreshZipCachedValues(zip, before = null, { today = null } = {}) {
   const parts = new WorkbookParts(zip);
   const seeds = before ? await changedCells(new WorkbookParts(before), parts) : null;
-  if (seeds && !seeds.length) return { changed: [], unevaluated: [], evaluated: 0 };
+  if (seeds && !seeds.length && today === null) return { changed: [], unevaluated: [], evaluated: 0 };
   let book;
   try {
     book = await readWorkbook(parts);
@@ -1715,8 +1782,18 @@ export async function refreshZipCachedValues(zip, before = null) {
       return { changed: [], unevaluated: [{ sheet: "", cell: "", reason: err.reason, tainted: false }], evaluated: 0 };
     throw err;
   }
-  const evaluator = new Evaluator(book);
-  if (seeds) evaluator.stale = reachedBy(seedsIn(book, seeds), dependentsOf(evaluator));
+  const evaluator = new Evaluator(book, { today });
+  if (seeds) {
+    const volatile = [];
+    for (const sheet of book.ordered) {
+      for (const cell of sheet.cells.values()) {
+        if (!cell.formula) continue;
+        if ((today !== null && TODAY_CALL.test(cell.formula.text)) || !cell.hasCachedValue)
+          volatile.push({ sheet, row: cell.row, col: cell.col, cell });
+      }
+    }
+    evaluator.stale = reachedBy([...seedsIn(book, seeds), ...volatile], dependentsOf(evaluator));
+  }
 
   const toEvaluate = [];
   for (const sheet of book.ordered) {
@@ -1755,7 +1832,7 @@ export async function refreshZipCachedValues(zip, before = null) {
         unevaluated.push({ sheet: sheet.name, cell: cell.ref, reason: state.unevaluable, tainted: state.tainted });
         continue;
       }
-      if (!cell.hasCachedValue) continue;
+      if (!cell.hasCachedValue && (state.value === null || state.value === undefined)) continue;
       if (cell.cached && cell.cached.unsupported) continue;
       if (sameValue(cell.cached, state.value)) continue;
       changed.push({ sheet: sheet.name, cell: cell.ref, from: cell.cached, to: isError(state.value) ? state.value.code : state.value });
@@ -1776,6 +1853,7 @@ export async function refreshZipCachedValues(zip, before = null) {
 }
 
 const DOS_EPOCH = new Date("1980-01-01T00:00:00Z");
+const TODAY_CALL = /\bTODAY\s*\(/i;
 
 /**
  * The same over a workbook's bytes, against the bytes it was made from, with
@@ -1783,12 +1861,12 @@ const DOS_EPOCH = new Date("1980-01-01T00:00:00Z");
  *
  * @param {Uint8Array|null} beforeBytes - the workbook before the changes; null evaluates every formula
  * @param {Uint8Array} bytes - the workbook after them
- * @param {{compressionLevel?: number}} [options]
+ * @param {{compressionLevel?: number, today?: number|null}} [options]
  */
-export async function analyseCachedValues(beforeBytes, bytes, { compressionLevel = 6 } = {}) {
+export async function analyseCachedValues(beforeBytes, bytes, { compressionLevel = 6, today = null } = {}) {
   const zip = await JSZip.loadAsync(bytes);
   const before = beforeBytes ? await JSZip.loadAsync(beforeBytes) : null;
-  const report = await refreshZipCachedValues(zip, before);
+  const report = await refreshZipCachedValues(zip, before, { today });
   if (!report.changed.length) return { bytes, ...report };
   for (const entry of Object.values(zip.files)) if (entry.dir) entry.date = DOS_EPOCH;
   const refreshed = await zip.generateAsync({

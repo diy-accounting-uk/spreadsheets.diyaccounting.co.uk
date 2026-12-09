@@ -24,13 +24,13 @@ describe("a Company package written from a book with two directors and no direct
     expect(book.employees.filter((employee) => directorNames.has(employee.name) || /director/i.test(employee.role ?? ""))).toEqual([]);
   });
 
-  it.fails("writes the directors' names to OpenAccounts E5 and E6", async () => {
+  it("writes the directors' names to OpenAccounts E5 and E6", async () => {
     expect([await accounts.read("OpenAccounts", "E5"), await accounts.read("OpenAccounts", "E6")]).toEqual(
       COMPANY_DIRECTORS.map((director) => director.name),
     );
   });
 
-  it.fails("names the first director on the published balance sheet", async () => {
+  it("names the first director on the published balance sheet", async () => {
     expect(await accounts.formula("PubBalSht", "C56")).toBe("OpenAccounts!E5");
     expect(await accounts.read("PubBalSht", "C56")).toBe(COMPANY_DIRECTORS[0].name);
   });

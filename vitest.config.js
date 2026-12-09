@@ -35,6 +35,18 @@ export default defineConfig({
           include: ["app/test/**/*.ci.spec.js"],
         },
       },
+      {
+        // Recalculates whole written workbook sets with LibreOffice, so it
+        // stays out of the default run and the router; test.yml runs it per
+        // product with WORKBOOK_PRODUCT.
+        test: {
+          name: "workbook-recalc",
+          environment: "node",
+          include: ["app/test/**/*.recalc.spec.js"],
+          testTimeout: 900000,
+          hookTimeout: 900000,
+        },
+      },
     ],
   },
 });

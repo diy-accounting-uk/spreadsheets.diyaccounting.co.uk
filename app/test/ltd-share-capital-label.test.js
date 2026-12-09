@@ -23,7 +23,7 @@ describe("a Company package written from a book whose members hold 100 shares of
     expect(await accounts.read("PubBalSht", "C36")).toMatch(/^Called up share capital/);
   });
 
-  it.fails("states the register's 100 ordinary shares of £1.00 on the called up share capital line", async () => {
+  it("states the register's 100 ordinary shares of £1.00 on the called up share capital line", async () => {
     expect(await accounts.read("PubBalSht", "C36")).toContain("100 ordinary shares of £1.00 each");
   });
 });

@@ -25,18 +25,18 @@ describe.each(["Sales.xlsx", "Purchases.xlsx"])("%s written from a Company book"
     expect(await reader.formula("Apr", "M5")).toContain("M$1-A5");
   });
 
-  it.fails("stores M1 as the day the workbook was written", async () => {
+  it("stores M1 as the day the workbook was written", async () => {
     expect(Number(await reader.read("Apr", "M1"))).toBe(todaySerial());
   });
 
-  it.fails("stores each column M formula's result from the stored A, F, K and M1", async () => {
+  it("stores each column M formula's result from the stored A, F, K and M1", async () => {
     const today = Number(await reader.read("Apr", "M1"));
     for (let row = 5; row <= LAST_ROW; row++) {
       if (!(await reader.formula("Apr", `M${row}`))) continue;
       const date = await reader.read("Apr", `A${row}`);
       if (date === null || date === undefined || date === "") continue;
       const outstanding = Number((await reader.read("Apr", `F${row}`)) ?? 0) - Number((await reader.read("Apr", `K${row}`)) ?? 0);
-      const expected = outstanding !== 0 ? today - Number(date) : " ";
+      const expected = outstanding !== 0 ? today - Number(date) : "";
       expect({ row, M: await reader.read("Apr", `M${row}`) }).toEqual({ row, M: expected });
     }
   });

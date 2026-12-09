@@ -200,7 +200,9 @@ describe("every line of a fixture book is on its month sheet of the written work
   it("names a line whose amount the written workbook lost, and no other", () => {
     const { book, lines, rows } = written.ltd;
     const { found } = trace("ltd", book, lines, rows);
-    const purchase = lines.find((line) => line.sourceJournalID === "purchases" && !isStraddlingLine(line));
+    const purchase = lines.find(
+      (line) => line.sourceJournalID === "purchases" && !isStraddlingLine(line) && line.documentType !== "receipt",
+    );
     const [file, sheet, cell] = found.get(purchase.entryNumber).split("!");
     const row = Number(cell.match(/\d+$/)[0]);
     const column = cell.replace(/\d+$/, "");

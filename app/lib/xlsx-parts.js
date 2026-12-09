@@ -79,11 +79,14 @@ function readCellValue(xml, cellRef, sharedStrings = []) {
     if (isMatch) return decodeXmlEntities(isMatch[1]);
   }
 
-  // Extract <v> value
-  const vMatch = cellContent.match(/<v>(.*?)<\/v>/s);
+  // Extract <v> value. A text result that starts or ends with a space is
+  // saved as <v xml:space="preserve">.
+  const vMatch = cellContent.match(/<v(?:\s[^>]*)?>(.*?)<\/v>/s);
   if (!vMatch) return null;
 
   const raw = vMatch[1].trim();
+
+  if (cellType === "str") return decodeXmlEntities(raw);
 
   if (cellType === "inlineStr") return decodeXmlEntities(raw);
 
@@ -97,7 +100,6 @@ function readCellValue(xml, cellRef, sharedStrings = []) {
   }
 
   if (cellType === "b") return raw === "1";
-  if (cellType === "str") return decodeXmlEntities(raw); // formula result is a string
 
   // Numeric or date
   const num = parseFloat(raw);

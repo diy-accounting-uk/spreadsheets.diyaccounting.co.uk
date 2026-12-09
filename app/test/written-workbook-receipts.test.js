@@ -44,7 +44,7 @@ describe.each([
     for (const line of receipts) await rowOf(reader, line);
   });
 
-  it.fails("writes column K equal to column F on each receipt line's row", async () => {
+  it("writes column K equal to column F on each receipt line's row", async () => {
     for (const line of receipts) {
       const { sheet, row } = await rowOf(reader, line);
       expect({ entry: line.entryNumber, K: await reader.read(sheet, `K${row}`) }).toEqual({

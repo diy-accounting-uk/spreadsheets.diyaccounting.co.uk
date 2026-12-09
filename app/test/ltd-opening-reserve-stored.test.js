@@ -21,15 +21,15 @@ describe("a Company package written from a book with an opening reserve", () => 
     expect(await accounts.read("TrialBalance", "D43")).toBeCloseTo(-OPENING_RETAINED_PROFIT, 2);
   });
 
-  it.fails("stores the TrialBalance accuracy check on row 91 as nil", async () => {
+  it("stores the TrialBalance accuracy check on row 91 as nil", async () => {
     expect(await accounts.read("TrialBalance", "EJ91")).toBeCloseTo(0, 2);
   });
 
-  it.fails("stores row 43's total in column O equal to its opening figure in column D", async () => {
+  it("stores row 43's total in column O equal to its opening figure in column D", async () => {
     expect(await accounts.read("TrialBalance", "O43")).toBeCloseTo(await accounts.read("TrialBalance", "D43"), 2);
   });
 
-  it.fails("stores net assets on the published balance sheet equal to shareholders' funds", async () => {
+  it("stores net assets on the published balance sheet equal to shareholders' funds", async () => {
     expect(await accounts.read("PubBalSht", "F33")).toBeCloseTo(await accounts.read("PubBalSht", "F39"), 2);
   });
 });

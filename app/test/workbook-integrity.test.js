@@ -9,12 +9,6 @@
 // sheet names differ from its target's, or a defined name on a missing sheet.
 // Each rule is first shown to catch its fault in a template copy.
 //
-// The Company workbooks carry two faults the rules find today, each landing
-// as an expected failure until the templates are fixed: the links to
-// Financialaccounts list 12 of its 13 sheets (no Journals) and its link to
-// Fixedassets 5 of 6 (no Loans); and Financialaccounts' data connection to
-// expensesform names the folder the template was saved in.
-//
 // The calc chain rule is left out of the template and package sweeps, which
 // calc-chain-guard.test.js already makes over the same files.
 
@@ -33,31 +27,6 @@ const TEMPLATES_DIR = join(ROOT, "app", "templates");
 const PACKAGES_DIR = join(ROOT, "packages");
 const SWEEP_RULES = Object.keys(INTEGRITY_RULES).filter((rule) => rule !== "calcChain");
 
-// The faults the rules find in a Company workbook today.
-const COMPANY_LINKS_TO_HUB = [
-  "Sales.xlsx",
-  "Purchases.xlsx",
-  "Currentaccount.xlsx",
-  "Savingaccount.xlsx",
-  "Cashaccount.xlsx",
-  "Creditcardaccount.xlsx",
-  "Vatreturns.xlsx",
-  "Fixedassets.xlsx",
-];
-function knownFaultsOf(isCompany, fileName) {
-  if (!isCompany) return [];
-  const faults = [];
-  if (COMPANY_LINKS_TO_HUB.includes(fileName)) {
-    faults.push({ rule: "externalLinkSheets", says: "the link to Financialaccounts.xlsx leaves out its sheet Journals" });
-  }
-  if (fileName === "Financialaccounts.xlsx") {
-    faults.push({ rule: "externalLinkSheets", says: "the link to Fixedassets.xlsx leaves out its sheet Loans" });
-    faults.push({ rule: "absolutePaths", says: "xl/connections.xml: absolute path" });
-  }
-  return faults;
-}
-const isKnown = (faults, problem) => faults.some((fault) => problem.startsWith(`${fault.rule}: `) && problem.endsWith(fault.says));
-
 async function loadSet(dir, names) {
   const zips = new Map();
   for (const name of names) zips.set(name, await JSZip.loadAsync(readFileSync(join(dir, name))));
@@ -69,8 +38,8 @@ const xlsxIn = (dir) =>
     .filter((file) => file.endsWith(".xlsx"))
     .sort();
 
-// Each workbook of a set: one case that it passes every rule but its known
-// faults, and one expected failure per known fault.
+// Every workbook of a set passes every rule; for a Company set, the external
+// link and absolute path rules also stand as cases of their own.
 function sweepSet(label, isCompany, loadZips, rules) {
   let zips;
   let problems;
@@ -80,23 +49,19 @@ function sweepSet(label, isCompany, loadZips, rules) {
     for (const [name, zip] of zips) problems.set(name, await workbookProblems(zip, { siblings: zips, rules }));
   }, 300000);
 
-  it(`${label}: every workbook passes every rule but its known faults`, () => {
+  it(`${label}: every workbook passes every rule`, () => {
     expect(zips.size).toBeGreaterThan(0);
-    const unexpected = [];
-    for (const [name, found] of problems) {
-      for (const problem of found) if (!isKnown(knownFaultsOf(isCompany, name), problem)) unexpected.push(`${name}: ${problem}`);
-    }
-    expect(unexpected).toEqual([]);
+    expect([...problems].flatMap(([name, found]) => found.map((problem) => `${name}: ${problem}`))).toEqual([]);
   });
 
   if (isCompany) {
-    it.fails(`${label}: every external link lists all of its target's sheets`, () => {
+    it(`${label}: every external link lists all of its target's sheets`, () => {
       const found = [...problems].flatMap(([name, list]) =>
         list.filter((p) => p.startsWith("externalLinkSheets: ")).map((p) => `${name}: ${p}`),
       );
       expect(found).toEqual([]);
     });
-    it.fails(`${label}: Financialaccounts names no absolute path`, () => {
+    it(`${label}: Financialaccounts names no absolute path`, () => {
       expect(problems.get("Financialaccounts.xlsx").filter((p) => p.startsWith("absolutePaths: "))).toEqual([]);
     });
   }

@@ -45,6 +45,10 @@ import { calculateLinkCells } from "../lib/diya-gl-calculator.js";
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(APP_DIR, "..");
+
+// The day both paths store TODAY() as, so the comparison does not depend on
+// the clock between the two writes.
+const WRITE_DAY = 46000;
 const NODE = process.execPath;
 
 const MARCH_BOOK = "examples/precision-code-ltd/full";
@@ -102,7 +106,8 @@ async function packageTheGeneratePathComposes(book, lines, taxYearName, yearEndM
     else buffer = await applyCoreProperties(buffer);
     if (templateFile.endsWith(".xlsx")) {
       buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, taxData.financial_year);
-      if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
+      if (writes[templateFile])
+        buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile], { today: WRITE_DAY }));
       buffer = await withoutAbsolutePaths(await setFullCalcOnLoad(buffer));
     }
     files.push({ name: templateFile, bytes: buffer });
@@ -156,7 +161,7 @@ describe("the Company package for the year end the templates carry", () => {
 
   beforeAll(async () => {
     const { book, lines } = bookAt(MARCH_BOOK);
-    saved = await saveWorkbookFiles(book, lines);
+    saved = await saveWorkbookFiles(book, lines, { today: WRITE_DAY });
     packaged = await savePackageZip(book, lines);
   }, 600000);
 
@@ -257,7 +262,7 @@ describe("the Company package for the latest year end", () => {
     const { book, lines } = loadDiyaGlData(exported);
     latestYearEnd = book.documentInfo.periodCoveredEnd.toISOString().slice(0, 10);
     monthTabs = monthTabOrder(Number(latestYearEnd.slice(5, 7)));
-    saved = await saveWorkbookFiles(book, lines);
+    saved = await saveWorkbookFiles(book, lines, { today: WRITE_DAY });
   }, 600000);
 
   it("names the package for the book's own year end", () => {
