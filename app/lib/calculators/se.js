@@ -28,6 +28,7 @@ import {
   DISPOSAL_CATEGORY_ORDER,
 } from "../../products/se.js";
 import { generateAdminDates, seVatPaymentDueDate, generatePayslipsCalendar } from "../generator.js";
+import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
 import {
@@ -697,19 +698,19 @@ function buildSchedule(scenario, taxData, rate, entries) {
   for (const transactions of Object.values(scenario.purchases || {})) {
     for (const tx of transactions) if (tx.code === "fa") capitalPurchases.push(tx);
   }
-  const disposals = [];
+  const disposalOfSale = new Map();
   const disposalEntries = new Map();
   for (const transactions of Object.values(scenario.sales || {})) {
     for (const tx of transactions) {
       if (tx.code !== "fs") continue;
       const disposal = { proceeds: roundedNetOfVat(tx.amount, rate) };
-      disposals.push(disposal);
+      disposalOfSale.set(tx, disposal);
       disposalEntries.set(disposal, entriesOf([tx]));
     }
   }
 
-  // The writer fills each category's rows in declaration order and pairs a
-  // disposal with the existing asset row it disposes of, motor rows first.
+  // The writer fills each category's rows in declaration order and puts a
+  // disposal on the row of the asset it sells (pairDisposalsWithAssets).
   const assetsByCategory = Object.fromEntries(Object.keys(EXISTING_ASSET_BLOCKS).map((category) => [category, []]));
   for (const asset of scenario.opening_fixed_assets || []) {
     if (assetsByCategory[asset.category]) assetsByCategory[asset.category].push(asset);
@@ -717,11 +718,10 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const seatedByCategory = Object.fromEntries(
     Object.entries(assetsByCategory).map(([category, assets]) => [category, assets.slice(0, EXISTING_ASSET_BLOCKS[category].rows.length)]),
   );
-  const disposalOrder = DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]);
+  const seated = DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]);
+  const { assetOf } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated);
   const disposalByAsset = new Map();
-  disposals.forEach((disposal, index) => {
-    if (disposalOrder[index]) disposalByAsset.set(disposalOrder[index], disposal);
-  });
+  for (const [sale, asset] of assetOf) disposalByAsset.set(asset, disposalOfSale.get(sale));
 
   const existingRows = [];
   const existingAssets = [];

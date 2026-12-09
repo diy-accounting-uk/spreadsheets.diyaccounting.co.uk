@@ -1381,11 +1381,12 @@ async function fixedAssetRegisterFrom(set, product) {
     }
   }
 
-  // A writer pairs an in-year disposal with an asset by declaration order, so
-  // an asset the Schedule shows a disposal against has to be declared ahead
-  // of one it does not; otherwise the next pass works the balancing allowance
-  // out on a different asset. Inside each group the register keeps the
-  // Schedule's own reading order.
+  // The Company writer pairs an in-year disposal with an asset by declaration
+  // order, so an asset the Schedule shows a disposal against has to be
+  // declared ahead of one it does not; otherwise the next pass works the
+  // balancing allowance out on a different asset. (The Self Employed sale
+  // writer pairs by the disposal date instead: see nameAssetDisposals.) Inside each group
+  // the register keeps the Schedule's own reading order.
   const ordered = [...assets.filter((entry) => entry.disposed), ...assets.filter((entry) => !entry.disposed)];
 
   // The Schedule has no cell for an asset's own identifier, so the register
@@ -1953,12 +1954,36 @@ export async function extractLines(set, product, extractionMap) {
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
+  if (product === "se") nameAssetDisposals(journalLines, await fixedAssetRegisterFrom(set, product));
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
     await extractPayrollTransactions(set, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
+}
+
+// The Sales sheet has no column for the asset a disposal sells. The register
+// carries each sold asset's disposal date, and the Self Employed writer pairs
+// an unnamed sale with the asset sold on its date, so a sale needs its asset
+// named only where two assets were sold on the same day: such a sale on the
+// disposals account is matched to the asset whose Schedule row carries its
+// date and net proceeds, the earliest such sale to each asset.
+function nameAssetDisposals(lines, fixedAssets) {
+  const sold = fixedAssets.filter((asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined);
+  const soldOn = new Map();
+  for (const asset of sold) soldOn.set(asset.disposedDate, (soldOn.get(asset.disposedDate) || 0) + 1);
+  const shared = sold.filter((asset) => soldOn.get(asset.disposedDate) > 1);
+  for (const line of lines) {
+    if (line.sourceJournalID !== "sales" || LTD_SALES_CODE_MAP[line.accountMainID] !== "fs") continue;
+    const net = Math.round((line.amount / (1 + (line.taxRate || 0))) * 100) / 100;
+    const index = shared.findIndex(
+      (asset) => asset.disposedDate === String(line.postingDate).slice(0, 10) && Math.abs(asset.disposalProceeds - net) < 0.005,
+    );
+    if (index < 0) continue;
+    line["diya-gl:assetID"] = shared[index].assetID;
+    shared.splice(index, 1);
+  }
 }
 
 // The Purchases sheet has no column for the loan a fee pays, so an exempt
