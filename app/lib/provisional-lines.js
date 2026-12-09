@@ -6,7 +6,8 @@
 // next statement arrives. Three kinds, each read from the book itself:
 // payments its history shows going out on the same day each month, Stripe
 // and PayPal payouts at the cadence and average of the ones before, and the
-// VAT, PAYE and Corporation Tax due in the window. Each is a provisional
+// VAT, PAYE, Corporation Tax and a sole trader's Self Assessment payments
+// on account due in the window. Each is a provisional
 // line (postingStatus "provisional"), which no figure takes; the statement
 // importer replaces it with the statement line that matches it.
 
@@ -26,6 +27,11 @@ const PAYOUT_PROVIDERS = [
 ];
 const MATCH_DAYS = 7;
 const COMPANY_PRODUCT = "Company";
+const SA_SHEET = "Income Tax";
+const SA_TOTAL_CELL = "E18";
+const SA_DEDUCTED_CELL = "E12";
+const SA_AT_SOURCE_LIMIT = 0.8;
+const SA_PAYMENTS_ON_ACCOUNT_THRESHOLD = 100000;
 const DAY_MS = 86400000;
 
 const day = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? "").slice(0, 10));
@@ -246,7 +252,49 @@ function taxPayments(book, lines, posted, after, through, { taxData, results }) 
       ),
     );
   }
+
+  made.push(...selfAssessmentPayments(book, results, inWindow));
   return made;
+}
+
+// The tax year a sole trader's book falls in, by the year its 5 April ends.
+function taxYearEndYear(periodEnd) {
+  const year = Number(periodEnd.slice(0, 4));
+  return periodEnd.slice(5) <= "04-05" ? year : year + 1;
+}
+const taxYearName = (endYear) => `${endYear - 1}-${String(endYear).slice(2)}`;
+
+// A sole trader's payments on account towards the next tax year, each half of
+// what Self Assessment collects for the book's own year (Income Tax and
+// Class 4, less the CIS deducted), due on 31 January and 31 July after that
+// year ends; none when that is under £1,000, or when more than 80% of the
+// year's tax was deducted at source. Paid from the business as drawings (DL).
+function selfAssessmentPayments(book, results, inWindow) {
+  const structure = book.entityInformation?.["diya-gl:businessStructure"];
+  if (book.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT || structure === "partnership" || structure === "llp") return [];
+  const liability = pence(results?.[SA_SHEET]?.[SA_TOTAL_CELL]);
+  const periodEnd = day(book.documentInfo?.periodCoveredEnd);
+  const deducted = -Math.min(0, pence(results?.[SA_SHEET]?.[SA_DEDUCTED_CELL] ?? 0));
+  if (!(liability >= SA_PAYMENTS_ON_ACCOUNT_THRESHOLD) || !periodEnd) return [];
+  if (deducted > SA_AT_SOURCE_LIMIT * (liability + deducted)) return [];
+  const endYear = taxYearEndYear(periodEnd);
+  const owed = taxYearName(endYear);
+  const next = taxYearName(endYear + 1);
+  const half = Math.round(liability / 2);
+  return [
+    [`${endYear + 1}-01-31`, "first"],
+    [`${endYear + 1}-07-31`, "second"],
+  ]
+    .filter(([due]) => inWindow(due))
+    .map(([due, which]) =>
+      taxLine(
+        due,
+        half,
+        "DL",
+        `Self Assessment: ${which} payment on account for ${next}`,
+        `The ${which} payment on account for ${next} is due on ${due}: ${pounds(half)}, half the ${pounds(liability)} Self Assessment collects for ${owed}. A balancing payment for ${owed} is not known to the book.`,
+      ),
+    );
 }
 
 function nextEntryNumber(lines) {
@@ -266,7 +314,7 @@ function nextEntryNumber(lines) {
  * The provisional lines for one bank account from the day after its last
  * statement through a later day: each monthly payment out, each Stripe and
  * PayPal payout, each tax month's PAYE still unpaid, and with the tax data
- * and the calculated results, each VAT return and the Corporation Tax due. The account's earlier provisional lines are dropped from
+ * and the calculated results, each VAT return, the Corporation Tax due and a sole trader's Self Assessment payments on account. The account's earlier provisional lines are dropped from
  * `bookLines` and these take their place.
  * @param {Object} book
  * @param {Array} lines

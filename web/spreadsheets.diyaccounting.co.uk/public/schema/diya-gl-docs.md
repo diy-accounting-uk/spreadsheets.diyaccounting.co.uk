@@ -2304,7 +2304,10 @@ The `report`, `trial_balance` and `save_workbook` tools take `asAt`:
   `provisional: true`, and `asAt` `{ date, provisional }` with their total.
 - `trial_balance` runs from the book's first day to the day, and each account row the provisional
   lines reach carries what they put on it as `provisional { debit, credit }`.
-- `save_workbook` writes the workbook, the package or the diya-gl files from those lines.
+- `save_workbook` writes the workbook or the package from those lines. The diya-gl files (`json`,
+  `diya-gl-zip`) hold the lines up to the day as the book holds them, each provisional line still
+  `provisional`, so a book loaded from them tells an expected line from a posted one; the report in
+  the zip counts them as at the day.
 
 ## 34. Documents into the Book
 

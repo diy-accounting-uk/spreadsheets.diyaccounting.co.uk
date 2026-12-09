@@ -18,6 +18,8 @@ import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { provisionalLines } from "../lib/provisional-lines.js";
 import { bookAsAt } from "../lib/book-as-at.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
+import { importStatement } from "../lib/statement-import.js";
+import JSZip from "jszip";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
@@ -93,11 +95,43 @@ describe("the trial balance as at a day", () => {
 });
 
 describe("the exported book as at a day", () => {
-  it("holds the lines up to the day with the provisional ones marked", async () => {
+  it("holds the lines up to the day, the provisional ones still provisional", async () => {
     const { base64 } = await TOOLS.save_workbook.handler(createSession(), { book, lines, asAt: AS_AT, format: "json" });
     const written = JSON.parse(Buffer.from(base64, "base64").toString("utf8"));
     expect(written.lines.every((line) => day(line) <= AS_AT)).toBe(true);
-    expect(written.lines.filter((line) => String(line.lineItemComment ?? "").startsWith("Provisional: "))).toHaveLength(4);
+    expect(written.lines.length).toBe(lines.filter((line) => day(line) <= AS_AT).length);
+    const provisional = written.lines.filter((line) => line.postingStatus === "provisional");
+    expect(provisional.map((line) => [line.entryNumber, line.amount])).toEqual([
+      ["TXN-0920", 1200],
+      ["TXN-0921", 1000],
+      ["TXN-0922", 2500],
+      ["TXN-0925", 10917.5],
+    ]);
+    expect(provisional.every((line) => line["diya-gl:provisional"]?.basis)).toBe(true);
+    expect(written.lines.some((line) => String(line.lineItemComment ?? "").startsWith("Provisional: "))).toBe(false);
     expect(written.book.documentInfo.entriesComment).toMatch(/As at 2026-02-10/);
+  });
+
+  it("gives a book that still replaces a provisional line with the statement line that arrives for it", async () => {
+    const { base64 } = await TOOLS.save_workbook.handler(createSession(), { book, lines, asAt: AS_AT, format: "json" });
+    const written = JSON.parse(Buffer.from(base64, "base64").toString("utf8"));
+    const rent = written.lines.find((line) => line.entryNumber === "TXN-0920");
+    const statement = `Date,Description,Amount\n${day(rent).split("-").reverse().join("/")},${rent.detailComment},-${rent.amount.toFixed(2)}\n`;
+    const imported = importStatement(written.book, written.lines, { text: statement }, { bankAccountID: "1200", suggest: false });
+    expect(imported.overlap.alreadyInBook).toEqual([]);
+    expect(imported.replacedProvisional.map((match) => match.entryNumber)).toEqual(["TXN-0920"]);
+  });
+
+  it("counts the provisional lines in the workbook package's report", async () => {
+    const { base64 } = await TOOLS.save_workbook.handler(createSession(), { book, lines, asAt: AS_AT, format: "diya-gl-zip" });
+    const zip = await JSZip.loadAsync(Buffer.from(base64, "base64"));
+    const zipped = (await zip.file(/lines\.jsonl$/)[0].async("string")).trim().split("\n").map(JSON.parse);
+    expect(zipped.filter((line) => line.postingStatus === "provisional")).toHaveLength(4);
+    const { report: counted } = await TOOLS.report.handler(createSession(), { book, lines, asAt: AS_AT });
+    const report = JSON.parse(await zip.file(/report\.json$/)[0].async("string"));
+    const value = (document, key) => document.values.find((entry) => entry.key === key)?.value;
+    const moved = counted.values.filter((entry) => entry.provisional);
+    expect(moved.length).toBeGreaterThan(0);
+    for (const entry of moved) expect(value(report, entry.key), entry.key).toBe(entry.value);
   });
 });

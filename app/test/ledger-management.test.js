@@ -149,6 +149,28 @@ describe.each([
   });
 });
 
+describe("cash flow of a sole trader's book", () => {
+  const soleTrader = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "se-vat"));
+  const data = migrateToV4(soleTrader.book, soleTrader.lines);
+  const flow = cashFlow(data.book, data.lines);
+
+  it("opens on the balance brought forward and leaves it out of the first month's receipts", () => {
+    const broughtForward = data.lines.find((line) => line["diya-gl:bankCode"] === "BC");
+    expect([broughtForward.postingDate, broughtForward.debitCreditCode, broughtForward.amount]).toEqual(["2025-04-01", "D", 15000]);
+    const aprilIn = data.lines
+      .filter((line) => line.sourceJournalID === "bank" && line.debitCreditCode === "D" && line.postingDate.startsWith("2025-04"))
+      .reduce((sum, line) => sum + line.amount, 0);
+    expect(flow.openingBalance).toBe(15000);
+    expect(flow.months[0]).toMatchObject({ month: "2025-04", receipts: aprilIn - 15000, closingBalance: 20588.7 });
+    expect(flow.months[0].receipts).toBe(11880);
+    const moved = data.lines
+      .filter((line) => line.sourceJournalID === "bank")
+      .reduce((sum, line) => sum + (line.debitCreditCode === "C" ? -line.amount : line.amount), 0);
+    expect(near(flow.closingBalance, moved)).toBe(true);
+    expect(flow.closingBalance).toBe(23600.7);
+  });
+});
+
 // ── Key figures ──────────────────────────────────────────────────────────
 
 describe("key figures read off the trial balance's accounts", () => {

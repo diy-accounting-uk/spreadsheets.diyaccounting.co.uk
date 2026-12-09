@@ -30,8 +30,9 @@ function counted(line) {
  * @param {Object} book
  * @param {Array} lines
  * @param {string} asAt - YYYY-MM-DD, on or after the book's first day
- * @returns {{asAt: string, book: Object, lines: Array, provisional: Object|null}} provisional is
- *   provisionalTotal of the provisional lines counted
+ * @returns {{asAt: string, book: Object, lines: Array, heldLines: Array, provisional: Object|null}} heldLines
+ *   are the lines up to the day as the book holds them, the provisional ones still provisional, for the
+ *   book's own files; provisional is provisionalTotal of the provisional lines counted
  */
 export function bookAsAt(book, lines, asAt) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(asAt ?? ""))) throw new Error(`asAt is a day as YYYY-MM-DD, got "${asAt}"`);
@@ -46,6 +47,7 @@ export function bookAsAt(book, lines, asAt) {
     asAt,
     book: { ...book, documentInfo: { ...book.documentInfo, entriesComment: comment ? `${comment} ${said}` : said } },
     lines: upTo.map((line) => (line.postingStatus === PROVISIONAL ? counted(line) : line)),
+    heldLines: upTo,
     provisional,
   };
 }

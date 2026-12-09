@@ -445,12 +445,19 @@ async function buildDownload(session, params = {}) {
   const book = params.book ?? session.book;
   const lines = params.lines ?? session.lines;
   if (!book || !lines) requireLoaded(session);
-
-  if (params.asAt) {
-    const asAt = bookAsAt(book, lines, params.asAt);
-    return buildDownload(session, { ...params, asAt: undefined, book: asAt.book, lines: asAt.lines });
-  }
   const format = ["zip", "diya-gl-zip", "json"].includes(params.format) ? params.format : "xlsx";
+  const held = params.book || params.lines ? {} : session.documents || {};
+  if (params.asAt) {
+    // The workbooks count the provisional lines as at the day; the book's own
+    // files keep them provisional, so a book loaded from them still tells an
+    // expected line from a posted one.
+    const asAt = bookAsAt(book, lines, params.asAt);
+    return downloadOf(format, asAt.book, asAt.lines, held, asAt.heldLines);
+  }
+  return downloadOf(format, book, lines, held, lines);
+}
+
+async function downloadOf(format, book, lines, held, fileLines) {
   if (format === "zip") {
     const { zip, filename } = await savePackageZip(book, lines);
     return { filename, format, base64: Buffer.from(zip).toString("base64") };
@@ -461,17 +468,16 @@ async function buildDownload(session, params = {}) {
     // bytes writeDiyaGlZip's own JSON.stringify produces for bookchecks.json
     // match export.js --file's output exactly.
     const bookchecks = JSON.parse(bookChecksJson(results));
-    const held = params.book || params.lines ? {} : session.documents || {};
     const documents = Object.fromEntries(
-      documentFilesOf(lines)
+      documentFilesOf(fileLines)
         .filter((file) => held[file])
         .map((file) => [file, held[file]]),
     );
-    const zip = await writeDiyaGlZip({ book, lines, report: reportFor(book, lines), bookchecks, documents });
+    const zip = await writeDiyaGlZip({ book, lines: fileLines, report: reportFor(book, lines), bookchecks, documents });
     return { filename: "book-diya-gl.zip", format, base64: Buffer.from(zip).toString("base64") };
   }
   if (format === "json") {
-    const json = writeBookJson(book, lines);
+    const json = writeBookJson(book, fileLines);
     return { filename: "book-diya-gl.json", format, base64: Buffer.from(json, "utf8").toString("base64") };
   }
   const { workbook, filename } = await saveWorkbook(book, lines);
@@ -918,7 +924,7 @@ export const TOOLS = {
         asAt: {
           type: "string",
           description:
-            "Optional: a day, YYYY-MM-DD. The book as it stands that day: only the lines dated on or before it, with the provisional lines among them (bank lines expected after the last statement) counted and marked.",
+            "Optional: a day, YYYY-MM-DD. The book as it stands that day: only the lines dated on or before it. The workbook and the package count the provisional lines among them (bank lines expected after the last statement); the diya-gl files keep them provisional.",
         },
         book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
         lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },

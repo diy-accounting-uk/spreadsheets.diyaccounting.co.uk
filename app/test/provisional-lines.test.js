@@ -180,6 +180,52 @@ describe("tax payments due", () => {
   });
 });
 
+describe("a sole trader's Self Assessment payments on account", () => {
+  const soleTrader = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "se-vat"));
+  const sole = migrateToV4(soleTrader.book, soleTrader.lines);
+  let soleTax;
+  let soleResults;
+  beforeAll(async () => {
+    soleTax = await loadTaxDataForBook(sole.book);
+    soleResults = calculatedResultsFor(sole.book, sole.lines, soleTax);
+  });
+  const expect31st = (results, through = "2027-07-31") =>
+    provisionalLines(sole.book, sole.lines, {
+      bankAccountID: ACCOUNT,
+      after: "2026-12-31",
+      through,
+      taxData: soleTax,
+      results,
+    }).lines.filter((line) => line["diya-gl:provisional"].kind === "tax");
+
+  it("are half of what Self Assessment collects for the book's year, on 31 January and 31 July after it ends", () => {
+    const sheet = soleResults["Income Tax"];
+    expect([sheet.E11, sheet.E12, sheet.E15, sheet.E18]).toEqual([1595, -300, 478.5, 1773.5]);
+    const made = expect31st(soleResults);
+    expect(made.map(summary)).toEqual([
+      ["2027-01-31", "HMRC", "C", 886.75, "DL"],
+      ["2027-07-31", "HMRC", "C", 886.75, "DL"],
+    ]);
+    expect(made[0].lineItemComment).toBe("Self Assessment: first payment on account for 2026-27");
+    expect(made[1]["diya-gl:provisional"].basis).toMatch(/half the £1,773\.50 Self Assessment collects for 2025-26/);
+    expect(expect31st(soleResults, "2027-02-28")).toHaveLength(1);
+  });
+
+  it("are not made when the year's bill is under £1,000, or more than 80% of its tax was deducted at source", () => {
+    const withSheet = (cells) => ({ ...soleResults, "Income Tax": { ...soleResults["Income Tax"], ...cells } });
+    expect(expect31st(withSheet({ E18: 999.99 }))).toEqual([]);
+    expect(expect31st(withSheet({ E18: 1000 }))).toHaveLength(2);
+    expect(expect31st(withSheet({ E12: -4000.01, E18: 1000 }))).toEqual([]);
+    expect(expect31st(withSheet({ E12: -4000, E18: 1000 }))).toHaveLength(2);
+  });
+
+  it("are not made for a company", () => {
+    expect(lines.filter((line) => line["diya-gl:bankCode"] === "DL" && line.postingStatus === "provisional")).toEqual([]);
+    const made = provisionalLines(book, lines, { bankAccountID: ACCOUNT, through: "2027-07-31", taxData, results });
+    expect(made.lines.filter((line) => /Self Assessment/.test(line.lineItemComment ?? ""))).toEqual([]);
+  });
+});
+
 describe("the figures", () => {
   let bookLines;
   beforeAll(() => {

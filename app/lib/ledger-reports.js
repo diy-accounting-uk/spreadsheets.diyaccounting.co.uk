@@ -1037,6 +1037,13 @@ export function projectCosts(book, lines, { projectID, from, to } = {}) {
 }
 
 const BANK_TRANSFER_CODE = "X";
+
+// A sole trader's book carries each bank account's opening balance as a bank
+// line coded BC on the period's first day; a Company book's opening journal
+// carries it, and the cash book has already set that line apart.
+const isBroughtForwardRow = (book, row) =>
+  !isCompany(book) &&
+  isLtdBookOpeningBankLine(book, { "sourceJournalID": "bank", "diya-gl:bankCode": row.bankCode, "postingDate": row.postingDate });
 const DEFAULT_RUNWAY_MONTHS = 3;
 const monthOf = (iso) => iso.slice(0, 7);
 const lastDayOfMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
@@ -1084,12 +1091,13 @@ export function cashFlow(book, lines, { from, to, bankAccountID, months = DEFAUL
   if (!Number.isInteger(months) || months < 1) throw new Error(`months must be a whole number above zero, got "${months}"`);
   const range = periodOf(book, { from, to });
   const cash = cashBook(book, lines, { ...range, bankAccountID });
-  const opening = cash.accounts.reduce((sum, account) => sum + Math.round(account.openingBalance * 100), 0);
+  let opening = cash.accounts.reduce((sum, account) => sum + Math.round(account.openingBalance * 100), 0);
   const byMonth = new Map(monthsBetween(range.from, range.to).map((month) => [month, { receipts: 0, payments: 0, transfers: 0 }]));
   for (const row of cash.rows) {
     const slot = byMonth.get(monthOf(row.postingDate));
     const moved = Math.round((row.receipt - row.payment) * 100);
-    if (row.bankCode === BANK_TRANSFER_CODE) slot.transfers += moved;
+    if (isBroughtForwardRow(book, row)) opening += moved;
+    else if (row.bankCode === BANK_TRANSFER_CODE) slot.transfers += moved;
     else if (row.receipt) slot.receipts += Math.round(row.receipt * 100);
     else slot.payments += Math.round(row.payment * 100);
   }
