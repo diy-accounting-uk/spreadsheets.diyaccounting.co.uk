@@ -320,6 +320,14 @@ const CHECK_DESCRIPTIONS = {
     "Long-term debtors close in debit or at nil; the published balance sheet carries them on its debtors due after more than one year line.",
   "book-ltd-directors-loan-always-long-term":
     "The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.",
+  "book-ltd-directors-loan-s455":
+    "No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455 unless repaid within nine months.",
+  "book-ltd-directors-loan-repaid-and-redrawn":
+    "No repayment of £5,000 or more to the directors' loan account is followed within 30 days by a new loan of £5,000 or more (CTA 2010 s464C).",
+  "book-ltd-directors-loan-beneficial":
+    "The balance the directors owe stays at £10,000 or less; above it the loan is a taxable benefit (ITEPA 2003 s175 and s180).",
+  "book-ltd-dividend-within-reserves-on-declaration":
+    "Each dividend is within the distributable reserves on the day it was declared (CA 2006 s830).",
   "book-ltd-loan-interest-in-administrative-expenses":
     "No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.",
   "book-vat-filed-return-changed": "Each VAT return filed from the book still has the boxes the book derives for its period.",
@@ -698,6 +706,12 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         tax month's return figures, by subcontractor, and each subcontractor's payment and deduction statement, from the purchase lines
         that carry <code>diya-gl:cisDeduction</code>. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
         kind the employees register holds; 2026-27 is the last tax year a P11D is filed for.
+        The MCP server's <code>directors_loan</code> tool gives a company book's directors' loan account statement, with the
+        balance after each posting. The loans made to the directors in the year and still owed at the year end carry tax under
+        CTA 2010 s455 (form CT600A) unless repaid within nine months; a repayment followed within 30 days by a new loan is matched
+        under s464C; and a balance owed above £10,000 at any time in a tax year is a beneficial loan (ITEPA 2003 s175 and s180),
+        reported on form P11D. Its <code>dividend_reserves</code> tool sets each dividend against the distributable reserves on
+        the day it was declared (CA 2006 s830). The book checks warn on each.
       </p>
       <p>
         Every green deploy of this site publishes the next version to all three, and each release is listed on the

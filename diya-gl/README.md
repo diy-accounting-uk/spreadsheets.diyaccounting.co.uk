@@ -86,7 +86,7 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   another site. The book stays in the browser (the part of the address after `#` is never sent
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
   spreadsheets.diyaccounting.co.uk the first time a page action needs one.
-- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with fourteen tools:
+- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with sixteen tools:
   `extract_book`, `new_book` (the empty book **new-book** writes), `new_book_from_register`
   (a company's next book from what Companies House holds), `roll_forward` (the next year
   **roll-forward** writes), `report`, `edit_lines`, `save_workbook`, and seven that read every
@@ -95,8 +95,11 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   business, period, tax settings and registers), `checks` (every book check with the
   entryNumbers behind it), `trial_balance` (a Company book's trial balance over the year, a
   month, a VAT quarter or a date range, with one account's lines on request), `cis_returns` (the
-  CIS deducted from subcontractors by tax month, with each statement) and `p11d` (the P11D and
-  P11D(b) figures for the employees' benefits in kind). Point an MCP client at `diya-gl-mcp` (or `diya-gl mcp`) with no arguments.
+  CIS deducted from subcontractors by tax month, with each statement), `p11d` (the P11D and
+  P11D(b) figures for the employees' benefits in kind), `directors_loan` (a Company book's
+  directors' loan account statement with its s455 charge and beneficial loan benefit) and
+  `dividend_reserves` (each dividend against the distributable reserves on the day it was
+  declared). Point an MCP client at `diya-gl-mcp` (or `diya-gl mcp`) with no arguments.
 
 ## API
 

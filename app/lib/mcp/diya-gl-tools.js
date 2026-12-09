@@ -66,6 +66,7 @@ import { taxYearFileName } from "../tax-year.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
 import { p11dReport } from "../p11d-report.js";
+import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-loan.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
@@ -432,6 +433,22 @@ function p11d(session, params = {}) {
   return p11dReport(book, { taxYear: params.taxYear });
 }
 
+function requireCompany(book, tool) {
+  if (productOf(book) !== "ltd") throw new Error(`${tool} reads a Company book; the loaded book is ${productOf(book)}`);
+}
+
+async function directorsLoan(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  requireCompany(book, "directors_loan");
+  return directorsLoanStatement(book, bookLines, await loadTaxDataForBook(book));
+}
+
+async function dividendReserves(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  requireCompany(book, "dividend_reserves");
+  return { dividends: dividendsAgainstReserves(book, bookLines, await loadTaxDataForBook(book)) };
+}
+
 const BYPASS_PROPERTIES = {
   book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
   lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },
@@ -680,5 +697,19 @@ export const TOOLS = {
       },
     },
     handler: p11d,
+  },
+  directors_loan: {
+    name: "directors_loan",
+    description:
+      "The directors' loan account statement of the loaded Company book (account 2500): the balance brought forward, every posting in date order with the balance after it (positive when the company owes the directors, negative when the account is overdrawn) and the part of it lent to or repaid by the directors, the balance carried forward, and the tax it exposes. s455: the loans made in the year still owed at the year end, the CTA 2010 s455 charge on them at the rate for the day each was made (32.5%, 33.75% from 6 April 2022, 35.75% from 6 April 2026), the day by which repaying them stops the charge and the day the tax is due. bedAndBreakfast: repayments of £5,000 or more followed within 30 days by new loans of £5,000 or more (s464C). beneficialLoan: for each tax year the book touches, the largest balance the directors owed, whether it passed £10,000 (ITEPA 2003 s180), and the benefit at the official rate with its Class 1A National Insurance. Answers: How much does the director owe the company? Will the company pay s455 tax? By when must the director repay? Is the director's loan a taxable benefit? Company books only.",
+    inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
+    handler: directorsLoan,
+  },
+  dividend_reserves: {
+    name: "dividend_reserves",
+    description:
+      "Each dividend in the loaded Company book's register set against the distributable reserves on the day it was declared (CA 2006 s830, worked as interim accounts would show them): the retained profit brought forward, the profit of the year to that day, the corporation tax on it, the dividends already declared, what is available, and whether the dividend is within it. Answers: Can the company afford this dividend? Was the dividend lawful when it was declared? What reserves did the dividend come from? Company books only.",
+    inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
+    handler: dividendReserves,
   },
 };

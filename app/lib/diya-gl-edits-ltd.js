@@ -120,14 +120,16 @@ export function changePayrollLine(book, lines, params) {
  * Set the dividend the board declared. The register holds one declaration,
  * which the minute, the trial balance and the published profit and loss
  * account all read; an amount of nil takes it off the book, for a company
- * that declared none.
+ * that declared none. A declaredDate later than the board meeting is the day
+ * the members approved a final dividend; the distributable reserves are
+ * worked on that day, or on the board meeting's day when none is named.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
- * @param {{boardMeetingDate: string, amount: number}} params
+ * @param {{boardMeetingDate: string, amount: number, declaredDate?: string}} params
  * @returns {Object} a new book carrying the declaration
  */
 export function setDividend(book, lines, params) {
-  const { boardMeetingDate, amount } = params;
+  const { boardMeetingDate, amount, declaredDate } = params;
   if (typeof amount !== "number" || !Number.isFinite(amount)) {
     throw new Error(`setDividend expects an amount as a number, got "${amount}"`);
   }
@@ -137,7 +139,10 @@ export function setDividend(book, lines, params) {
   if (amount === 0) {
     delete changed.dividends;
   } else {
-    changed.dividends = [{ boardMeetingDate, amount }];
+    if (declaredDate !== undefined && declaredDate < boardMeetingDate) {
+      throw new Error(`setDividend expects a declaredDate on or after the board meeting, got ${declaredDate} before ${boardMeetingDate}`);
+    }
+    changed.dividends = [declaredDate === undefined ? { boardMeetingDate, amount } : { declaredDate, boardMeetingDate, amount }];
   }
   refuseInvalidBook("setDividend", changed);
   return changed;

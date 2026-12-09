@@ -18,6 +18,7 @@ import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine } from 
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
+import { LTD_DIRECTORS_LOAN_WARNINGS } from "./ltd-directors-loan.js";
 import { trialBalance } from "../book-queries.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
 import { leaseOnBalanceSheet, leaseAtCommencement } from "../leases.js";
@@ -1281,6 +1282,7 @@ export const LTD_WARNINGS = [
   priorYearPeriodWarning,
   doubtfulDebtsWithinDebtorsWarning,
   directorsLoanAlwaysLongTermWarning,
+  ...LTD_DIRECTORS_LOAN_WARNINGS,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
   bankStatementDiffersWarning,

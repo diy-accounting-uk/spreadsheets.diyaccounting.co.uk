@@ -1795,3 +1795,38 @@ endDate = 2026-11-30
 The edits are `setProject` (add a project, or replace the one with its id), `removeProject`
 (refused while a line names it) and `setLineProject` (tag every line of an entry, or untag it with
 `null`). The `edit_lines` tool runs all three.
+---
+
+## 23. The Directors' Loan Account and Dividends Against Reserves
+
+`directorsLoanStatement(book, lines, taxData)` in `app/lib/directors-loan.js`, and the MCP
+server's `directors_loan` tool, give a Company book's directors' loan account (2500) as a
+statement: the balance brought forward from the opening entries, each posting in date order with
+the balance after it, and the part of each posting lent to or repaid by the directors. A balance
+is positive when the company owes the directors and negative when the account is overdrawn.
+
+- `s455`: the loans made in the year and still owed at the year end. A repayment clears the oldest
+  debt first, so what is still owed is the latest of the year's loans. Each carries tax under CTA
+  2010 s455 at the rate for the day it was made: 32.5%, 33.75% from 6 April 2022 and 35.75% from
+  6 April 2026. Repaying it within nine months of the year end stops the charge (s458); the tax is
+  due nine months and one day after it. The charge goes on form CT600A.
+- `bedAndBreakfast`: repayments of £5,000 or more followed within 30 days by new loans of £5,000
+  or more, which s464C matches against the new loans.
+- `beneficialLoan`: for each tax year the book touches, the largest balance the directors owed. A
+  loan above £10,000 at any time in the tax year is a beneficial loan (ITEPA 2003 s175 and s180),
+  reported on form P11D. The benefit is worked from each day's balance at the official rate
+  (ITEPA 2003 s181), before any interest the directors paid, with Class 1A National Insurance on
+  it.
+
+`dividendsAgainstReserves(book, lines, taxData)`, and the `dividend_reserves` tool, set each
+dividend in the register against the distributable reserves on the day it was declared: its
+`declaredDate`, or its `boardMeetingDate` when it states none (CA 2006 s830, worked as interim
+accounts would show them under s836 and s838). The reserves are the retained profit brought
+forward on 3100, plus the profit of the year to that day, less the corporation tax on it, less the
+dividends already declared. Capital reserves (3300) are not counted. On the year end the
+registers' year-end postings and the book's own corporation tax charge are counted; before it the
+tax is the year's rates on the profit to that day, scaled to a whole year.
+
+The book checks `book-ltd-directors-loan-s455`, `book-ltd-directors-loan-repaid-and-redrawn`,
+`book-ltd-directors-loan-beneficial` and `book-ltd-dividend-within-reserves-on-declaration` warn on
+each. The `setDividend` edit takes an optional `declaredDate`, on or after the board meeting.

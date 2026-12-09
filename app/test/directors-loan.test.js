@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// directors-loan.test.js — the directors' loan account statement of a Company
+// book, the s455 charge on the loans still owed at the year end, the 30-day
+// repayment and new loan match, the beneficial loan above £10,000, and each
+// dividend set against the distributable reserves on the day it was declared.
+// Precision Code Ltd owes its director £20,000 at the start of the year and
+// repays it in instalments; the overdrawn cases replace its director's loan
+// lines with ones whose figures are worked by hand below.
+
+import { describe, it, expect } from "vitest";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { trialBalance } from "../lib/book-queries.js";
+import { calculatedResultsFor } from "../bin/export.js";
+import { runBookChecks } from "../lib/book-checks.js";
+import { setDividend } from "../lib/diya-gl-edits-ltd.js";
+import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
+import {
+  directorsLoanStatement,
+  dividendsAgainstReserves,
+  distributableReservesOn,
+  rateOn,
+  S455_RATES,
+  OFFICIAL_RATES,
+} from "../lib/directors-loan.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+function precision() {
+  const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
+  return { book, lines, taxData: extractTaxDataFromBook(book, "ltd") };
+}
+
+const touchesLoanAccount = (line) => String(line.accountMainID) === "2500" || line["diya-gl:bankCode"] === "DL";
+
+// A payment from the current account to the director (the bank is credited)
+// or a receipt from the director (the bank is debited).
+function directorBankLine(entryNumber, postingDate, side, amount) {
+  return {
+    entryNumber,
+    "sourceJournalID": "bank",
+    postingDate,
+    "accountMainID": "1200",
+    "debitCreditCode": side,
+    amount,
+    "documentType": "bank-statement",
+    "documentReference": entryNumber,
+    "detailComment": "Director",
+    "lineItemComment": side === "C" ? "Loan to director" : "Director repays loan",
+    "taxCode": "OS",
+    "taxRate": 0,
+    "diya-gl:bankCode": "DL",
+    "diya-gl:bankAccountID": "1200",
+  };
+}
+
+// No director's loan brought forward: £12,000 lent on 10 April 2025 and
+// repaid on 10 October 2025, then £6,000 lent again on 20 October 2025 and
+// still owed at the 31 March 2026 year end.
+function overdrawn() {
+  const { book, lines, taxData } = precision();
+  const kept = lines.filter((line) => !touchesLoanAccount(line));
+  return {
+    book,
+    taxData,
+    lines: [
+      ...kept,
+      directorBankLine("DLA-1", "2025-04-10", "C", 12000),
+      directorBankLine("DLA-2", "2025-10-10", "D", 12000),
+      directorBankLine("DLA-3", "2025-10-20", "C", 6000),
+    ],
+  };
+}
+
+const warningOf = (checks, id) => checks.results.find((result) => result.id === id);
+
+describe("the directors' loan account statement", () => {
+  it("runs from the opening balance to the account's trial balance closing balance", () => {
+    const { book, lines, taxData } = precision();
+    const statement = directorsLoanStatement(book, lines, taxData);
+    const row2500 = trialBalance(book, lines, {}).accounts.find((row) => row.account === "2500");
+    expect(statement.broughtForward).toBe(20000);
+    expect(statement.carriedForward).toBeCloseTo(row2500.credit - row2500.debit, 2);
+    let balance = statement.broughtForward;
+    for (const row of statement.rows) {
+      balance += row.credit - row.debit;
+      expect(row.balance).toBeCloseTo(balance, 2);
+    }
+    expect(statement.owedBy).toBe("company");
+    expect(statement.s455.exposed).toBe(false);
+    expect(statement.beneficialLoan.every((year) => !year.beneficial)).toBe(true);
+  });
+
+  it("charges s455 on the loan still owed at the year end, at the rate for the day it was made", () => {
+    const { book, lines, taxData } = overdrawn();
+    const statement = directorsLoanStatement(book, lines, taxData);
+    expect(statement.carriedForward).toBe(-6000);
+    expect(statement.owedBy).toBe("directors");
+    expect(statement.s455).toMatchObject({
+      overdrawnAtYearEnd: 6000,
+      loansInYearOutstanding: 6000,
+      broughtForwardOutstanding: 0,
+      tax: 2025,
+      repayBy: "2026-12-31",
+      taxDue: "2027-01-01",
+      exposed: true,
+    });
+    expect(statement.s455.outstanding).toEqual([
+      { postingDate: "2025-10-20", entryNumber: "DLA-3", amount: 6000, rate: 0.3375, tax: 2025 },
+    ]);
+  });
+
+  it("flags a repayment of £5,000 or more followed within 30 days by a new loan of £5,000 or more", () => {
+    const { book, lines, taxData } = overdrawn();
+    expect(directorsLoanStatement(book, lines, taxData).bedAndBreakfast).toEqual([
+      { postingDate: "2025-10-10", entryNumber: "DLA-2", repaid: 12000, borrowedWithin30Days: 6000, advances: ["DLA-3"] },
+    ]);
+    const later = lines.map((line) => (line.entryNumber === "DLA-3" ? { ...line, postingDate: "2025-11-10" } : line));
+    expect(directorsLoanStatement(book, later, taxData).bedAndBreakfast).toEqual([]);
+  });
+
+  it("works the beneficial loan benefit from each day's balance at the official rate", () => {
+    const { book, lines, taxData } = overdrawn();
+    const [before, year] = directorsLoanStatement(book, lines, taxData).beneficialLoan;
+    expect(before).toMatchObject({ taxYear: "2024-25", largestOwedByDirectors: 0, beneficial: false });
+    // 12,000 owed for the 183 days 10 April to 9 October, 6,000 for the 163
+    // days 20 October to 31 March, at 3.75% over a 365-day tax year.
+    const benefit = ((12000 * 183 + 6000 * 163) * 0.0375) / 365;
+    expect(year).toMatchObject({ taxYear: "2025-26", largestOwedByDirectors: 12000, firstOverThreshold: "2025-04-10", beneficial: true });
+    expect(year.benefit).toBeCloseTo(benefit, 2);
+    expect(year.class1A).toBeCloseTo(benefit * 0.15, 1);
+  });
+
+  it("holds no benefit while the balance owed stays at £10,000", () => {
+    const { book, lines, taxData } = overdrawn();
+    const smaller = lines.map((line) => (line.entryNumber === "DLA-1" || line.entryNumber === "DLA-2" ? { ...line, amount: 10000 } : line));
+    const year = directorsLoanStatement(book, smaller, taxData).beneficialLoan[1];
+    expect(year).toMatchObject({ largestOwedByDirectors: 10000, beneficial: false, benefit: 0 });
+  });
+
+  it("takes the s455 and official rates for the day", () => {
+    expect(rateOn(S455_RATES, "2022-04-05")).toBe(0.325);
+    expect(rateOn(S455_RATES, "2026-04-05")).toBe(0.3375);
+    expect(rateOn(S455_RATES, "2026-04-06")).toBe(0.3575);
+    expect(rateOn(OFFICIAL_RATES, "2024-04-06")).toBe(0.0225);
+    expect(rateOn(OFFICIAL_RATES, "2025-04-06")).toBe(0.0375);
+  });
+});
+
+describe("the directors' loan warnings", () => {
+  it("pass on a book whose directors' loan account stays in credit", () => {
+    const checks = runBookChecks(precision());
+    for (const id of ["book-ltd-directors-loan-s455", "book-ltd-directors-loan-repaid-and-redrawn", "book-ltd-directors-loan-beneficial"]) {
+      expect(warningOf(checks, id).result).toBe("pass");
+    }
+  });
+
+  it("warn on the loan still owed, the repayment matched against a new loan, and the beneficial loan", () => {
+    const checks = runBookChecks(overdrawn());
+    const s455 = warningOf(checks, "book-ltd-directors-loan-s455");
+    expect(s455.result).toBe("warn");
+    expect(s455.actual).toBe(2025);
+    expect(s455.consequence).toContain("charges £2,025.00 under CTA 2010 s455 at 33.75%");
+    expect(s455.offenders.map((offender) => offender.entryNumber)).toEqual(["DLA-3"]);
+    const redrawn = warningOf(checks, "book-ltd-directors-loan-repaid-and-redrawn");
+    expect(redrawn.result).toBe("warn");
+    expect(redrawn.offenders.map((offender) => offender.entryNumber)).toEqual(["DLA-2", "DLA-3"]);
+    const beneficial = warningOf(checks, "book-ltd-directors-loan-beneficial");
+    expect(beneficial.result).toBe("warn");
+    expect(beneficial.actual).toBe(12000);
+  });
+});
+
+describe("dividends against the distributable reserves on the day they were declared", () => {
+  it("are on the year end the retained profit brought forward plus the year's profit after tax the accounts print", () => {
+    const { book, lines, taxData } = precision();
+    const results = calculatedResultsFor(book, lines, taxData);
+    const [row] = dividendsAgainstReserves(book, lines, taxData);
+    expect(row.declaredDate).toBe("2026-03-31");
+    expect(row.amount).toBe(15000);
+    expect(row.reserves.retainedProfitBroughtForward).toBeCloseTo(results.OpenAccounts.E34, 2);
+    expect(row.reserves.available).toBeCloseTo(results.OpenAccounts.E34 + results["PubP&L"].F51, 1);
+    expect(row.within).toBe(true);
+  });
+
+  it("count a dividend declared earlier as already paid out of the reserves", () => {
+    const { book, lines, taxData } = precision();
+    const atYearEnd = distributableReservesOn(book, lines, taxData, "2026-03-31");
+    const dayAfter = distributableReservesOn(book, lines, taxData, "2026-04-01");
+    expect(atYearEnd.dividendsAlreadyDeclared).toBe(0);
+    expect(dayAfter.dividendsAlreadyDeclared).toBe(15000);
+    expect(dayAfter.available).toBeCloseTo(atYearEnd.available - 15000, 2);
+  });
+
+  it("warn on a dividend declared early in the year above the reserves on that day", () => {
+    const { book, lines, taxData } = precision();
+    const early = setDividend(book, lines, { boardMeetingDate: "2025-04-02", amount: 500000 });
+    const [row] = dividendsAgainstReserves(early, lines, taxData);
+    expect(row.reserves.taxBasis).toContain("scaled to a whole year");
+    expect(row.within).toBe(false);
+    expect(row.shortfall).toBeCloseTo(500000 - row.reserves.available, 2);
+    const warning = warningOf(runBookChecks({ book: early, lines, taxData }), "book-ltd-dividend-within-reserves-on-declaration");
+    expect(warning.result).toBe("warn");
+    expect(warning.consequence).toContain("CA 2006 s830");
+    const lawful = warningOf(runBookChecks({ book, lines, taxData }), "book-ltd-dividend-within-reserves-on-declaration");
+    expect(lawful.result).toBe("pass");
+  });
+
+  it("are worked on the members' declaredDate when the dividend names one", () => {
+    const { book, lines, taxData } = precision();
+    const final = setDividend(book, lines, { boardMeetingDate: "2025-04-02", declaredDate: "2026-03-31", amount: 15000 });
+    expect(final.dividends).toEqual([{ declaredDate: "2026-03-31", boardMeetingDate: "2025-04-02", amount: 15000 }]);
+    expect(dividendsAgainstReserves(final, lines, taxData)[0].declaredDate).toBe("2026-03-31");
+    expect(() => setDividend(book, lines, { boardMeetingDate: "2025-04-02", declaredDate: "2025-04-01", amount: 15000 })).toThrow(
+      "on or after the board meeting",
+    );
+  });
+});
+
+describe("the directors_loan and dividend_reserves MCP tools", () => {
+  it("answer the statement and the dividends for a Company book and refuse another product's", async () => {
+    const { book, lines } = overdrawn();
+    const session = createSession();
+    const statement = await TOOLS.directors_loan.handler(session, { book, lines });
+    expect(statement.s455.tax).toBe(2025);
+    const { dividends } = await TOOLS.dividend_reserves.handler(session, { book, lines });
+    expect(dividends).toHaveLength(1);
+    const taxi = loadDiyaGlData(resolve(ROOT, "examples", "autumn-start-cabs", "taxi"));
+    await expect(TOOLS.directors_loan.handler(session, taxi)).rejects.toThrow(
+      "directors_loan reads a Company book; the loaded book is taxi",
+    );
+  });
+});
