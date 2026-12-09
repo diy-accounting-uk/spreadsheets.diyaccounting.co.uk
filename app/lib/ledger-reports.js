@@ -23,13 +23,27 @@ import { isOpeningBalanceLine, isStraddlingLine } from "./scenario-extractor.js"
 import { isPosted } from "./posting-status.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
+import { dueDateOf, isInvoice } from "./diya-gl-owed.js";
+import { settledPence, MATCH_FIELD } from "./diya-gl-match.js";
 
 const DAY_BOOK_JOURNALS = ["sales", "purchases", "bank", "journal"];
 const SIDES = {
   customer: { journal: "sales", bankCode: "DR", receiptSide: "D" },
   supplier: { journal: "purchases", bankCode: "CR", receiptSide: "C" },
 };
-const REPORTS = ["nominal", "dayBook", "statement", "statements", "top", "spend"];
+const REPORTS = ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project"];
+const PROJECT_FIELD = "diya-gl:projectID";
+const AGE_BUCKETS = [
+  { key: "current", label: "Not yet due", from: null, to: 0 },
+  { key: "days1to30", label: "1 to 30 days overdue", from: 1, to: 30 },
+  { key: "days31to60", label: "31 to 60 days overdue", from: 31, to: 60 },
+  { key: "days61to90", label: "61 to 90 days overdue", from: 61, to: 90 },
+  { key: "over90", label: "Over 90 days overdue", from: 91, to: null },
+];
+const REGISTER_OF = { customer: "debtors", supplier: "creditors" };
+const OPENING_BALANCE_OF = { customer: "tradeDebtors", supplier: "tradeCreditors" };
+export const UNITEMISED_OPENING = "Opening balance not itemised";
+const DAY_MS = 86400000;
 
 const day = (value) => (value instanceof Date ? value.toISOString() : String(value ?? "")).slice(0, 10);
 const isCompany = (book) => book?.entityInformation?.["diya-gl:product"] === "Company";
@@ -600,6 +614,419 @@ export function spendByCategory(book, lines, { top, from, to } = {}) {
   return { from: from ?? null, to: to ?? null, total, rows };
 }
 
+const dayNumber = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+const bucketOfDays = (days) =>
+  AGE_BUCKETS.find((bucket) => (bucket.from === null || days >= bucket.from) && (bucket.to === null || days <= bucket.to));
+
+// What a bank line has left to settle by name: its amount on the side's
+// receipt direction (a refund is negative), less what confirmed matches name.
+function bankRemainder(line, receiptSide, settledByLine) {
+  const signed = (line.debitCreditCode === receiptSide ? 1 : -1) * Math.round((Number(line.amount) || 0) * 100);
+  return signed - (settledByLine.get(line.entryNumber) || 0);
+}
+
+// The pence each bank line has put into confirmed matches, keyed by the bank line.
+function matchedByBankLine(bankLines) {
+  const matched = new Map();
+  for (const line of bankLines) {
+    const match = line[MATCH_FIELD];
+    if (!match || match.state !== "confirmed") continue;
+    matched.set(
+      line.entryNumber,
+      match.entries.reduce((sum, entry) => sum + Math.round((Number(entry.amount) || 0) * 100), 0),
+    );
+  }
+  return matched;
+}
+
+/**
+ * Aged debtors (side customer) or aged creditors (side supplier): what is
+ * still owed at a day, by how many days past its due date. An item is a sale
+ * or purchase that is an invoice (diya-gl-owed.js), or a line of the book's
+ * debtors or creditors register that opened the year (a Company book), at its
+ * due date (dueDateOf, or the first day of the period for a register line). A
+ * confirmed bank match settles the entries it names. Every other receipt
+ * (customers) or payment (suppliers) of the side's bank code, and every credit
+ * note, settles the oldest due items of the same name; what no item of that
+ * name can take is `unallocated` and is taken off the total. Buckets count
+ * days past due: not yet due, 1 to 30, 31 to 60, 61 to 90, over 90. The total
+ * is the control account's closing balance (trade debtors 1300, trade
+ * creditors 2100 as an amount owed).
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {string} side - customer or supplier
+ * @param {{asOf?: string}} [options] - the day, the book's period end when absent
+ * @returns {Object}
+ */
+export function agedBalances(book, lines, side, { asOf } = {}) {
+  const { journal, bankCode, receiptSide } = assertSide(side);
+  const asOfDay = asOf ? assertDay(asOf, "asOf") : day(book?.documentInfo?.periodCoveredEnd);
+  if (!asOfDay) throw new Error("agedBalances needs a day: asOf, or the book's periodCoveredEnd");
+  const apart = [];
+  const dated = lines.filter((line) => line.postingDate && day(line.postingDate) <= asOfDay);
+  const settled = settledPence(dated);
+  const matchedOut = matchedByBankLine(dated);
+  const items = [];
+  const credits = [];
+  let order = 0;
+
+  const periodStart = day(book?.documentInfo?.periodCoveredStart);
+  if (isCompany(book) && periodStart && periodStart <= asOfDay) {
+    const openingItem = (name, reference, amountInPence) => {
+      order += 1;
+      return {
+        order,
+        entryNumber: null,
+        postingDate: periodStart,
+        dueDate: periodStart,
+        name,
+        key: nameKey(name),
+        reference,
+        opening: true,
+        pence: amountInPence,
+      };
+    };
+    let itemised = 0;
+    for (const entry of book[REGISTER_OF[side]] ?? []) {
+      if (entry.timing !== "opening") continue;
+      const amountInPence = Math.round((Number(entry.amount) || 0) * 100);
+      itemised += amountInPence;
+      items.push(openingItem(entry.counterparty, entry.invoice ?? null, amountInPence));
+    }
+    const control = book.openingBalances?.[OPENING_BALANCE_OF[side]];
+    const rest = typeof control === "number" ? Math.round(control * 100) - itemised : 0;
+    if (rest > 0) items.push(openingItem(UNITEMISED_OPENING, null, rest));
+    else if (rest < 0) credits.push({ ...openingItem(UNITEMISED_OPENING, null, -rest), credit: true });
+  }
+
+  for (const line of lines) {
+    const isBook = line.sourceJournalID === journal;
+    const isPayment = line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === bankCode;
+    if (!isBook && !isPayment) continue;
+    const reason = reasonLeftOut(line);
+    if (reason) {
+      apart.push(apartEntry(line, reason));
+      continue;
+    }
+    if (!line.postingDate || day(line.postingDate) > asOfDay) continue;
+    order += 1;
+    const base = {
+      order,
+      entryNumber: line.entryNumber,
+      postingDate: day(line.postingDate),
+      name: String(line.detailComment ?? "").trim(),
+      key: nameKey(line.detailComment),
+      reference: line.documentReference ?? null,
+    };
+    if (isPayment) {
+      const left = bankRemainder(line, receiptSide, matchedOut);
+      if (left > 0) credits.push({ ...base, pence: left });
+      else if (left < 0) items.push({ ...base, dueDate: base.postingDate, refund: true, pence: -left });
+      continue;
+    }
+    if (!isInvoice(book, line)) continue;
+    const cis = Math.round((Number(line["diya-gl:cisDeduction"]) || 0) * 100);
+    const open = signedPence(line) - cis - (settled.get(line.entryNumber) || 0);
+    if (open > 0) items.push({ ...base, dueDate: dueDateOf(book, line), pence: open });
+    else if (open < 0) credits.push({ ...base, credit: true, pence: -open });
+  }
+
+  const byDue = (a, b) =>
+    a.dueDate < b.dueDate
+      ? -1
+      : a.dueDate > b.dueDate
+        ? 1
+        : a.postingDate < b.postingDate
+          ? -1
+          : a.postingDate > b.postingDate
+            ? 1
+            : a.order - b.order;
+  const unallocated = [];
+  for (const credit of credits.sort((a, b) =>
+    a.postingDate < b.postingDate ? -1 : a.postingDate > b.postingDate ? 1 : a.order - b.order,
+  )) {
+    let left = credit.pence;
+    for (const item of items.filter((candidate) => candidate.key === credit.key && candidate.pence > 0).sort(byDue)) {
+      if (left === 0) break;
+      const taken = Math.min(left, item.pence);
+      item.pence -= taken;
+      left -= taken;
+    }
+    if (left > 0) unallocated.push({ ...credit, pence: left });
+  }
+
+  const openItems = items.filter((item) => item.pence > 0).sort(byDue);
+  const shown = openItems.map((item) => {
+    const daysOverdue = Math.max(0, Math.round((dayNumber(asOfDay) - dayNumber(item.dueDate)) / DAY_MS));
+    return {
+      entryNumber: item.entryNumber,
+      postingDate: item.postingDate,
+      dueDate: item.dueDate,
+      name: item.name,
+      reference: item.reference,
+      ...(item.opening && { opening: true }),
+      open: pence(item.pence),
+      daysOverdue,
+      bucket: bucketOfDays(daysOverdue).key,
+    };
+  });
+  const buckets = AGE_BUCKETS.map(({ key, label, from, to }) => {
+    const inBucket = shown.filter((item) => item.bucket === key);
+    return {
+      key,
+      label,
+      from,
+      to,
+      count: inBucket.length,
+      total: pence(inBucket.reduce((sum, item) => sum + Math.round(item.open * 100), 0)),
+    };
+  });
+  const groups = new Map();
+  for (const item of openItems.map((entry, at) => ({ entry, shown: shown[at] }))) {
+    if (!groups.has(item.entry.key))
+      groups.set(item.entry.key, {
+        counterparty: item.entry.name,
+        pence: 0,
+        buckets: Object.fromEntries(AGE_BUCKETS.map((b) => [b.key, 0])),
+      });
+    const group = groups.get(item.entry.key);
+    group.pence += item.entry.pence;
+    group.buckets[item.shown.bucket] += item.entry.pence;
+  }
+  const counterparties = [...groups.values()]
+    .map((group) => ({
+      counterparty: group.counterparty,
+      total: pence(group.pence),
+      buckets: Object.fromEntries(Object.entries(group.buckets).map(([key, value]) => [key, pence(value)])),
+    }))
+    .sort((a, b) => b.total - a.total || (a.counterparty < b.counterparty ? -1 : 1));
+  const unallocatedPence = unallocated.reduce((sum, item) => sum + item.pence, 0);
+  const itemPence = openItems.reduce((sum, item) => sum + item.pence, 0);
+  return {
+    side,
+    journal,
+    asOf: asOfDay,
+    buckets,
+    counterparties,
+    items: shown,
+    unallocated: {
+      total: pence(unallocatedPence),
+      rows: unallocated.map((item) => ({
+        entryNumber: item.entryNumber,
+        postingDate: item.postingDate,
+        name: item.name,
+        reference: item.reference,
+        amount: pence(item.pence),
+      })),
+    },
+    total: pence(itemPence - unallocatedPence),
+    apart,
+  };
+}
+
+function assertDay(value, name) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
+    throw new Error(`${name} must be a day as YYYY-MM-DD, got "${value}"`);
+  return value;
+}
+
+const exactPounds = (exact) => toPenny(poundsOf(exact));
+
+// A pay-run line as a staff cost, in pence: the gross pay it posts and the
+// employer's National Insurance and pension contribution it carries.
+function staffPence(line) {
+  const inPence = (field) => Math.round((Number(field) || 0) * 100);
+  return {
+    gross: inPence(line.amount),
+    employerNI: inPence(line["diya-gl:employerNI"]),
+    employerPension: inPence(line["diya-gl:pensionEmployer"]),
+  };
+}
+
+function staffRows(payslips, book) {
+  const employees = new Map((book?.employees ?? []).map((employee) => [employee.employeeID, employee.name]));
+  const rows = new Map();
+  for (const line of payslips) {
+    const id = String(line["diya-gl:employeeID"] ?? line.detailComment ?? "");
+    if (!rows.has(id))
+      rows.set(id, {
+        employeeID: id,
+        name: employees.get(id) ?? String(line.detailComment ?? "").trim(),
+        payslips: 0,
+        gross: 0,
+        employerNI: 0,
+        employerPension: 0,
+        entryNumbers: [],
+      });
+    const row = rows.get(id);
+    const { gross, employerNI, employerPension } = staffPence(line);
+    row.payslips += 1;
+    row.gross += gross;
+    row.employerNI += employerNI;
+    row.employerPension += employerPension;
+    row.entryNumbers.push(line.entryNumber);
+  }
+  const costOf = (row) => row.gross + row.employerNI + row.employerPension;
+  return [...rows.values()]
+    .sort((a, b) => costOf(b) - costOf(a) || (a.employeeID < b.employeeID ? -1 : 1))
+    .map((row) => ({
+      employeeID: row.employeeID,
+      name: row.name,
+      payslips: row.payslips,
+      gross: pence(row.gross),
+      employerNI: pence(row.employerNI),
+      employerPension: pence(row.employerPension),
+      total: pence(costOf(row)),
+      entryNumbers: row.entryNumbers,
+    }));
+}
+
+function staffTotal(payslips) {
+  const sums = payslips.reduce(
+    (total, line) => {
+      const { gross, employerNI, employerPension } = staffPence(line);
+      return {
+        gross: total.gross + gross,
+        employerNI: total.employerNI + employerNI,
+        employerPension: total.employerPension + employerPension,
+      };
+    },
+    { gross: 0, employerNI: 0, employerPension: 0 },
+  );
+  return {
+    gross: pence(sums.gross),
+    employerNI: pence(sums.employerNI),
+    employerPension: pence(sums.employerPension),
+    total: pence(sums.gross + sums.employerNI + sums.employerPension),
+  };
+}
+
+const projectDay = (value) => (value ? day(value) : null);
+
+/**
+ * What each project in the book's register cost, for a grant or an R&D claim.
+ * A line carrying diya-gl:projectID belongs to that project: its purchases
+ * (gross, VAT at the line's own rate, net, grouped by account), its pay runs
+ * as staff time (each employee's gross pay, employer's National
+ * Insurance and employer's pension contribution), its sales as income, and any bank or journal line listed
+ * without being added to the cost. The project's cost is its purchases' net
+ * plus its staff total. A line dated outside the project's start and end days
+ * is listed in `outsideDates`; purchases and pay runs carrying no project are
+ * totalled in `untagged`. A line the totals leave out (see `apart`) is listed
+ * with its reason, as is a tag the register does not hold.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {Object} [options]
+ * @param {string} [options.projectID] - one project; every project in the register when absent
+ * @param {string} [options.from] - YYYY-MM-DD, inclusive
+ * @param {string} [options.to] - YYYY-MM-DD, inclusive
+ * @returns {Object}
+ */
+export function projectCosts(book, lines, { projectID, from, to } = {}) {
+  const register = book?.projects ?? [];
+  if (projectID !== undefined && !register.some((project) => project.projectID === projectID))
+    throw new Error(`no project has projectID "${projectID}"`);
+  const chosen = projectID === undefined ? register : register.filter((project) => project.projectID === projectID);
+  const held = new Map(chosen.map((project) => [project.projectID, { purchases: [], payslips: [], sales: [], other: [], outside: [] }]));
+  const untagged = { purchases: [], payslips: [] };
+  const apart = [];
+  const names = postingAccountNames(book);
+
+  for (const line of lines) {
+    const tag = line[PROJECT_FIELD];
+    const journal = line.sourceJournalID;
+    const costLine = journal === "purchases" || journal === "payroll";
+    if (tag === undefined && !costLine) continue;
+    if (tag !== undefined && projectID !== undefined && tag !== projectID) continue;
+    const reason = reasonLeftOut(line);
+    if (reason) {
+      if (tag !== undefined) apart.push(apartEntry(line, reason));
+      continue;
+    }
+    if (!inRange(day(line.postingDate), from, to)) continue;
+    if (tag === undefined) {
+      if (journal === "purchases") untagged.purchases.push({ line, gross: signedPence(line) * 100, vat: vatExact(line) });
+      else untagged.payslips.push(line);
+      continue;
+    }
+    const slot = held.get(tag);
+    if (!slot) {
+      apart.push(apartEntry(line, `Names project ${tag}, which the register does not hold`));
+      continue;
+    }
+    if (journal === "purchases") slot.purchases.push({ line, gross: signedPence(line) * 100, vat: vatExact(line) });
+    else if (journal === "payroll") slot.payslips.push(line);
+    else if (journal === "sales") slot.sales.push({ line, gross: signedPence(line) * 100, vat: vatExact(line) });
+    else
+      slot.other.push({
+        entryNumber: line.entryNumber,
+        journal,
+        postingDate: day(line.postingDate),
+        accountMainID: String(line.accountMainID),
+        debitCreditCode: line.debitCreditCode ?? null,
+        amount: Number(line.amount) || 0,
+        description: line.lineItemComment ?? "",
+      });
+    const project = chosen.find((candidate) => candidate.projectID === tag);
+    const posted = day(line.postingDate);
+    const start = projectDay(project.startDate);
+    const end = projectDay(project.endDate);
+    if ((start && posted < start) || (end && posted > end))
+      slot.outside.push({
+        entryNumber: line.entryNumber,
+        journal,
+        postingDate: posted,
+        reason: `Dated outside the project's ${start ?? "open"} to ${end ?? "open"}`,
+      });
+  }
+
+  const byDate = (a, b) =>
+    a.postingDate < b.postingDate ? -1 : a.postingDate > b.postingDate ? 1 : a.entryNumber < b.entryNumber ? -1 : 1;
+  const projects = chosen.map((project) => {
+    const slot = held.get(project.projectID);
+    const purchasesTotal = tradeTotals(slot.purchases);
+    const staff = staffTotal(slot.payslips);
+    return {
+      projectID: project.projectID,
+      name: project.name,
+      kind: project.kind ?? null,
+      funder: project.funder ?? null,
+      reference: project.reference ?? null,
+      startDate: projectDay(project.startDate),
+      endDate: projectDay(project.endDate),
+      purchases: {
+        total: purchasesTotal,
+        rows: rankGroups(slot.purchases, (line) => String(line.accountMainID)).map((group) => ({
+          accountMainID: group.key,
+          name: names[group.key] ?? null,
+          count: group.count,
+          gross: exactPounds(group.gross),
+          vat: exactPounds(group.vat),
+          net: exactPounds(group.gross - group.vat),
+          entryNumbers: group.entryNumbers,
+        })),
+      },
+      staff: { total: staff, rows: staffRows(slot.payslips, book) },
+      income: { count: slot.sales.length, ...tradeTotals(slot.sales), entryNumbers: slot.sales.map((item) => item.line.entryNumber) },
+      cost: pence(Math.round(purchasesTotal.net * 100) + Math.round(staff.total * 100)),
+      otherLines: slot.other.sort(byDate),
+      outsideDates: slot.outside.sort(byDate),
+    };
+  });
+  const untaggedStaff = staffTotal(untagged.payslips);
+  return {
+    from: from ?? null,
+    to: to ?? null,
+    projects,
+    untagged: {
+      purchases: { count: untagged.purchases.length, ...tradeTotals(untagged.purchases) },
+      staff: { count: untagged.payslips.length, ...untaggedStaff },
+    },
+    total: { cost: pence(projects.reduce((sum, project) => sum + Math.round(project.cost * 100), 0)) },
+    apart,
+  };
+}
+
 function need(params, name, report) {
   const value = params[name];
   if (value === undefined || value === null || value === "") throw new Error(`The ${report} report needs the ${name} argument`);
@@ -611,7 +1038,7 @@ function need(params, name, report) {
  * @param {Object} book
  * @param {Array} lines
  * @param {Object} taxData - the book's tax year data, for the nominal ledger's year-end postings
- * @param {Object} params - report (one of nominal, dayBook, statement, statements, top, spend) and that report's arguments
+ * @param {Object} params - report (one of nominal, dayBook, statement, statements, top, spend, aged, project) and that report's arguments
  * @returns {Object}
  */
 export function ledgerReport(book, lines, taxData, params = {}) {
@@ -632,6 +1059,10 @@ export function ledgerReport(book, lines, taxData, params = {}) {
       return topCounterparties(book, lines, need(params, "side", report), { top, from, to });
     case "spend":
       return spendByCategory(book, lines, { top, from, to });
+    case "project":
+      return projectCosts(book, lines, { projectID: params.projectID, from, to });
+    case "aged":
+      return agedBalances(book, lines, need(params, "side", report), { asOf: params.asOf });
     default:
       throw new Error(`report must be one of ${REPORTS.join(", ")}, got "${report}"`);
   }

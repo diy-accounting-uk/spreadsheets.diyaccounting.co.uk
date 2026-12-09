@@ -424,6 +424,12 @@ async function trialBalanceOf(session, params = {}) {
   return report;
 }
 
+async function ledger(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  const taxData = params.report === "nominal" ? await loadTaxDataForBook(book) : null;
+  return ledgerReport(book, bookLines, taxData, params);
+}
+
 function cisReturns(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   return cisReport(book, bookLines);
@@ -448,12 +454,6 @@ async function dividendReserves(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   requireCompany(book, "dividend_reserves");
   return { dividends: dividendsAgainstReserves(book, bookLines, await loadTaxDataForBook(book)) };
-}
-
-async function ledger(session, params = {}) {
-  const { book, lines: bookLines } = bookAndLines(session, params);
-  const taxData = params.report === "nominal" ? await loadTaxDataForBook(book) : null;
-  return ledgerReport(book, bookLines, taxData, params);
 }
 
 const BYPASS_PROPERTIES = {
@@ -685,6 +685,41 @@ export const TOOLS = {
     },
     handler: trialBalanceOf,
   },
+  ledger: {
+    name: "ledger",
+    description:
+      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. aged: aged debtors (customer) or aged creditors (supplier) at a day, in buckets of days past the due date (not yet due, 1 to 30, 31 to 60, 61 to 90, over 90), by counterparty and by invoice; receipts and credit notes settle the oldest due item of the same name, a confirmed match settles the entry it names, and the total is the trade debtors (1300) or trade creditors (2100) balance. project: what each project in the register cost, for a grant or an R&D claim: purchases (gross, VAT, net, by account), staff time (each employee's pay runs, gross pay plus employer's National Insurance), income from tagged sales, the cost, lines dated outside the project's days, and what no project carries. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe? Who is over 90 days late? What did the grant project cost?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        report: {
+          type: "string",
+          enum: ["nominal", "dayBook", "statement", "statements", "top", "spend", "aged", "project"],
+          description: "Which report to run",
+        },
+        account: { type: "string", description: "nominal: an account id (for example 1300)" },
+        journal: { type: "string", enum: ["sales", "purchases", "bank", "journal"], description: "dayBook: which journal" },
+        bankAccountID: { type: "string", description: "Optional, dayBook of the bank journal: one bank account id (for example 1200)" },
+        side: {
+          type: "string",
+          enum: ["customer", "supplier"],
+          description: "statement, statements, top and aged: customers or suppliers",
+        },
+        projectID: { type: "string", description: "Optional, project: one project from the book's register; every project by default" },
+        asOf: {
+          type: "string",
+          description: "Optional, aged: the day to age the balances at, YYYY-MM-DD; the book's period end by default",
+        },
+        counterparty: { type: "string", description: "statement: the customer's or supplier's name as the lines carry it" },
+        top: { type: "integer", minimum: 1, description: "Optional, top and spend: at most this many rows" },
+        from: { type: "string", description: "Optional: first day, YYYY-MM-DD inclusive" },
+        to: { type: "string", description: "Optional: last day, YYYY-MM-DD inclusive" },
+        ...BYPASS_PROPERTIES,
+      },
+      required: ["report"],
+    },
+    handler: ledger,
+  },
   cis_returns: {
     name: "cis_returns",
     description:
@@ -718,31 +753,5 @@ export const TOOLS = {
       "Each dividend in the loaded Company book's register set against the distributable reserves on the day it was declared (CA 2006 s830, worked as interim accounts would show them): the retained profit brought forward, the profit of the year to that day, the corporation tax on it, the dividends already declared, what is available, and whether the dividend is within it. Answers: Can the company afford this dividend? Was the dividend lawful when it was declared? What reserves did the dividend come from? Company books only.",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: dividendReserves,
-  },
-  ledger: {
-    name: "ledger",
-    description:
-      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe?",
-    inputSchema: {
-      type: "object",
-      properties: {
-        report: {
-          type: "string",
-          enum: ["nominal", "dayBook", "statement", "statements", "top", "spend"],
-          description: "Which report to run",
-        },
-        account: { type: "string", description: "nominal: an account id (for example 1300)" },
-        journal: { type: "string", enum: ["sales", "purchases", "bank", "journal"], description: "dayBook: which journal" },
-        bankAccountID: { type: "string", description: "Optional, dayBook of the bank journal: one bank account id (for example 1200)" },
-        side: { type: "string", enum: ["customer", "supplier"], description: "statement, statements and top: customers or suppliers" },
-        counterparty: { type: "string", description: "statement: the customer's or supplier's name as the lines carry it" },
-        top: { type: "integer", minimum: 1, description: "Optional, top and spend: at most this many rows" },
-        from: { type: "string", description: "Optional: first day, YYYY-MM-DD inclusive" },
-        to: { type: "string", description: "Optional: last day, YYYY-MM-DD inclusive" },
-        ...BYPASS_PROPERTIES,
-      },
-      required: ["report"],
-    },
-    handler: ledger,
   },
 };

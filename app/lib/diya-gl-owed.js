@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-owed.js — Who owes the business and what it owes, with due dates.
@@ -40,7 +40,7 @@ export function dueDateOf(book, line) {
 }
 
 // Whether a line is an invoice still to be paid when nothing has settled it.
-function isInvoice(book, line) {
+export function isInvoice(book, line) {
   return book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT || line[DUE_DATE_FIELD] !== undefined;
 }
 

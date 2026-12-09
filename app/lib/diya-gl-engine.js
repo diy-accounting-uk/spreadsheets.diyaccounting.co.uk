@@ -202,8 +202,17 @@ export { headlinesFromReport } from "./headlines.js";
 export { POSTING_RULES, POSTING_ACCOUNTS, postingsOf, yearEndPostings, reasonApart, exchangeDifferenceEntries } from "./posting-rules.js";
 export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceReport, trialBalanceAccountLines } from "./book-queries.js";
 
-// The nominal ledger, day books, statements, top customers and suppliers, and spend by category.
-export { nominalLedger, dayBook, statement, statements, topCounterparties, spendByCategory, ledgerReport } from "./ledger-reports.js";
+// The nominal ledger, day books, statements, top customers and suppliers, spend by category, aged debtors and creditors, and the cost of each project.
+export {
+  nominalLedger,
+  dayBook,
+  statement,
+  statements,
+  topCounterparties,
+  spendByCategory,
+  agedBalances,
+  ledgerReport,
+} from "./ledger-reports.js";
 
 // The PAYE each tax month owes HMRC against the payments made to HMRC PAYE.
 export { payeReport, payeByTaxMonth, taxMonthOf, payeDueDay } from "./paye-report.js";

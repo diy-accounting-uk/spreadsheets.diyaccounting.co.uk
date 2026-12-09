@@ -331,7 +331,16 @@ describe("the ledger tool", () => {
   const same = (value) => JSON.parse(JSON.stringify(value));
 
   it("is listed with a report argument that names each view", () => {
-    expect(TOOLS.ledger.inputSchema.properties.report.enum).toEqual(["nominal", "dayBook", "statement", "statements", "top", "spend"]);
+    expect(TOOLS.ledger.inputSchema.properties.report.enum).toEqual([
+      "nominal",
+      "dayBook",
+      "statement",
+      "statements",
+      "top",
+      "spend",
+      "aged",
+      "project",
+    ]);
     expect(TOOLS.ledger.inputSchema.required).toEqual(["report"]);
   });
 
