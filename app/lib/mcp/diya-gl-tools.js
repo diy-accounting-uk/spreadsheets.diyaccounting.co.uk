@@ -61,6 +61,8 @@ import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
 import { taxYearFileName } from "../tax-year.js";
 import { retention } from "../diya-gl-retention.js";
+import { cisReport } from "../cis-report.js";
+import { p11dReport } from "../p11d-report.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
@@ -414,6 +416,16 @@ async function trialBalanceOf(session, params = {}) {
   return report;
 }
 
+function cisReturns(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  return cisReport(book, bookLines);
+}
+
+function p11d(session, params = {}) {
+  const { book } = bookAndLines(session, params);
+  return p11dReport(book, { taxYear: params.taxYear });
+}
+
 const BYPASS_PROPERTIES = {
   book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
   lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },
@@ -642,5 +654,25 @@ export const TOOLS = {
       },
     },
     handler: trialBalanceOf,
+  },
+  cis_returns: {
+    name: "cis_returns",
+    description:
+      "The Construction Industry Scheme deductions the loaded book made from its subcontractors (purchase lines carrying diya-gl:cisDeduction), tax month by tax month (the 6th to the 5th): for each subcontractor paid in the month, the payment excluding VAT, the cost of materials, the amount liable to deduction and the tax deducted, the month's totals, the day its monthly return is due (the 19th) and the day the deductions are paid with PAYE (the 22nd); a payment and deduction statement for each subcontractor and month; and what the book does not hold that the return needs. Answers: What goes on my CIS return this month? How much CIS did I deduct from each subcontractor? Which statements do I send?",
+    inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
+    handler: cisReturns,
+  },
+  p11d: {
+    name: "p11d",
+    description:
+      "The P11D figures for the benefits in kind the loaded book's employees register holds (employees[].benefitsInKind) for one tax year: each employee's benefits by P11D section with the cash equivalent of each, and the P11D(b) total liable to Class 1A, the Class 1A rate and the Class 1A due, with the day the forms are due (6 July) and the day the Class 1A is paid (22 July). From 2027-28 benefits are reported through payroll and no P11D is filed. Answers: What goes on each employee's P11D? How much Class 1A do I owe?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        taxYear: { type: "string", description: "Optional: the tax year, such as 2026-27; by default the one the book's period ends in" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: p11d,
   },
 };

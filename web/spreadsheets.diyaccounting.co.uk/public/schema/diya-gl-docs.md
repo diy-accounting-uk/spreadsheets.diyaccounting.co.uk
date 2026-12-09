@@ -664,6 +664,7 @@ optional:
 | `irregularPayment` | the FPS irregular payment pattern indicator |
 | `starterDeclaration` | `A`, `B` or `C`, the starter checklist statement |
 | `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate` |
+| `benefitsInKind` | an array of tables, one a benefit not taxed through payroll: `taxYear` (such as `2026-27`), `section` (the P11D section, `A` to `N`), `description`, `cost`, `amountMadeGood`, `cashEquivalent` (the figure the section's rules give; without it, cost less amount made good) and `class1A` (without it, as the section is: `B`, `C`, `E` and `N` are not liable). 2026-27 is the last tax year a P11D is filed for; from 6 April 2027 benefits go through payroll |
 
 ```toml
 [[employees]]
@@ -684,6 +685,12 @@ postcode = "SW1A 1AA"
 [employees.pension]
 scheme = "Workplace Pension Trust"
 basis = "net-pay"
+
+[[employees.benefitsInKind]]
+taxYear = "2026-27"
+section = "I"
+description = "Private medical insurance"
+cost = 1200
 ```
 
 **`employerPaymentSummaries[]`** — each Employer Payment Summary sent to HMRC, in tax

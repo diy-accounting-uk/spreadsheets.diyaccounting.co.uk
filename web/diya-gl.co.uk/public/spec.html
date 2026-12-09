@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 374 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 382 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -210,6 +210,14 @@
             <tr><td><code>employees[].taxYearToDate.statutoryAdoptionPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory adoption pay</td><td>optional</td></tr>
             <tr><td><code>employees[].taxYearToDate.statutoryParentalBereavementPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory parental bereavement pay</td><td>optional</td></tr>
             <tr><td><code>employees[].taxYearToDate.statutoryNeonatalCarePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory neonatal care pay</td><td>optional</td></tr>
+            <tr><td><code>employees[].benefitsInKind</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Benefits in kind provided to the employee and not taxed through payroll, the figures of the P11D. From 6 April 2027 benefits are reported through payroll, so 2026-27 is the last tax year an entry here is filed for</td><td>optional</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].taxYear</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The tax year the benefit was provided in, such as 2026-27</td><td>required</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].section</code></td><td>string, one of 14</td><td><em>diya-gl extension</em></td><td>The P11D section: A assets transferred, B payments made on behalf of the employee, C vouchers and credit cards, D living accommodation, E mileage allowance, F cars and car fuel, G vans and van fuel, H loans, I private medical, J relocation, K services supplied, L assets placed at the employee's disposal, M other items, N expenses payments</td><td>required</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].description</code></td><td>string</td><td><em>diya-gl extension</em></td><td>What the benefit is</td><td>required</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].cost</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Cost to the employer</td><td>optional</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].amountMadeGood</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Amount the employee made good or from which tax was deducted</td><td>optional</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].cashEquivalent</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The cash equivalent the section's rules give, such as a car's list price times its percentage; without it the cash equivalent is cost less amount made good</td><td>optional</td></tr>
+            <tr><td><code>employees[].benefitsInKind[].class1A</code></td><td>boolean</td><td><em>diya-gl extension</em></td><td>Whether the benefit is liable to Class 1A NI; without it, as its section is (B, C, E and N are not)</td><td>optional</td></tr>
             <tr><td><code>employerPaymentSummaries</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Each Employer Payment Summary sent to HMRC, in tax month order. Amounts are year to date, as HMRC's fields are; a posting takes the increase over the previous summary of the same tax year.</td><td>optional</td></tr>
             <tr><td><code>employerPaymentSummaries[].taxYear</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The tax year, such as 2026-27</td><td>required</td></tr>
             <tr><td><code>employerPaymentSummaries[].taxMonth</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The tax month the summary is for</td><td>required</td></tr>
@@ -946,6 +954,12 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         postings, and the debit and credit columns total the same. The Trial balance view on the Company bookkeeping page and the MCP
         server's <code>trial_balance</code> tool read it over the year, one month, one VAT quarter or a date range, and name the
         lines behind any one account's balance.
+      </p>
+      <p>
+        A contractor's book reports the CIS it deducted from its subcontractors: the MCP server's <code>cis_returns</code> tool gives each
+        tax month's return figures, by subcontractor, and each subcontractor's payment and deduction statement, from the purchase lines
+        that carry <code>diya-gl:cisDeduction</code>. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
+        kind the employees register holds; 2026-27 is the last tax year a P11D is filed for.
       </p>
       <p>
         Every green deploy of this site publishes the next version to all three, and each release is listed on the

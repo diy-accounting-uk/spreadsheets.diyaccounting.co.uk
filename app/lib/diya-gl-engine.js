@@ -205,6 +205,14 @@ export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceRepor
 // The PAYE each tax month owes HMRC against the payments made to HMRC PAYE.
 export { payeReport, payeByTaxMonth, taxMonthOf, payeDueDay } from "./paye-report.js";
 
+// The CIS a contractor deducts from its subcontractors, by tax month, with
+// each subcontractor's payment and deduction statement.
+export { cisReport, cisDeductedByTaxMonth, cisReturnDueDay, taxMonthEndDay } from "./cis-report.js";
+
+// The P11D figures for the benefits in kind the employees register holds,
+// and the P11D(b) Class 1A totals.
+export { p11dReport, taxYearOf, P11D_SECTIONS } from "./p11d-report.js";
+
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.
 export { accountClasses, accountClassesOfBook } from "./account-classes.js";

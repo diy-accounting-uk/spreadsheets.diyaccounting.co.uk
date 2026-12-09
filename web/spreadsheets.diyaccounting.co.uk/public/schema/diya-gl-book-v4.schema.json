@@ -409,6 +409,44 @@
               },
               "statutoryNeonatalCarePay": { "type": "number", "minimum": 0, "description": "Year to date: statutory neonatal care pay" }
             }
+          },
+          "benefitsInKind": {
+            "type": "array",
+            "description": "diya-gl: extension \u2014 Benefits in kind provided to the employee and not taxed through payroll, the figures of the P11D. From 6 April 2027 benefits are reported through payroll, so 2026-27 is the last tax year an entry here is filed for",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["taxYear", "section", "description"],
+              "anyOf": [{ "required": ["cost"] }, { "required": ["cashEquivalent"] }],
+              "properties": {
+                "taxYear": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}$",
+                  "description": "The tax year the benefit was provided in, such as 2026-27"
+                },
+                "section": {
+                  "type": "string",
+                  "enum": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"],
+                  "description": "The P11D section: A assets transferred, B payments made on behalf of the employee, C vouchers and credit cards, D living accommodation, E mileage allowance, F cars and car fuel, G vans and van fuel, H loans, I private medical, J relocation, K services supplied, L assets placed at the employee's disposal, M other items, N expenses payments"
+                },
+                "description": { "type": "string", "description": "What the benefit is" },
+                "cost": { "type": "number", "minimum": 0, "description": "Cost to the employer" },
+                "amountMadeGood": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Amount the employee made good or from which tax was deducted"
+                },
+                "cashEquivalent": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "The cash equivalent the section's rules give, such as a car's list price times its percentage; without it the cash equivalent is cost less amount made good"
+                },
+                "class1A": {
+                  "type": "boolean",
+                  "description": "Whether the benefit is liable to Class 1A NI; without it, as its section is (B, C, E and N are not)"
+                }
+              }
+            }
           }
         }
       }

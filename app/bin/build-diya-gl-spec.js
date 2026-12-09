@@ -694,6 +694,12 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         lines behind any one account's balance.
       </p>
       <p>
+        A contractor's book reports the CIS it deducted from its subcontractors: the MCP server's <code>cis_returns</code> tool gives each
+        tax month's return figures, by subcontractor, and each subcontractor's payment and deduction statement, from the purchase lines
+        that carry <code>diya-gl:cisDeduction</code>. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
+        kind the employees register holds; 2026-27 is the last tax year a P11D is filed for.
+      </p>
+      <p>
         Every green deploy of this site publishes the next version to all three, and each release is listed on the
         <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/releases.html">reconciled releases</a> page with its five provenance stamps.
       </p>
