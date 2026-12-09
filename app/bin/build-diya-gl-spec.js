@@ -731,6 +731,17 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
         its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. Each new
         line is a proposed bank line until the person answers it, with a suggested match to the sale or purchase it settles.
+        Each import, accepted or refused, leaves an entry in the book's <code>diya-gl:importLog</code>: the file's SHA-256 digest,
+        its rows, the dates it covers and the balance check, and the earlier import it repeats when the same file is read again.
+        <code>pullSource</code> reads a Stripe or PayPal balance the same way, as the statement of the bank account the book keeps
+        for it, and supplier bills from the person's mailbox as files beside the book, with credentials the person holds.
+        <code>matchLines</code> then pairs each payment with the invoice it settles, each payout with its arrival in the bank and
+        the lines read twice, and <code>suggestLabels</code> labels the new lines from the book's saved rules and its own history.
+        <code>provisionalLines</code> gives the bank lines a book expects after its last statement: payments its history shows going
+        out each month, Stripe and PayPal payouts at their cadence, and the VAT, PAYE and Corporation Tax due. They reach no figure;
+        the trial balance and the report give their total apart, and the statement line that matches one replaces it.
+        <code>monthEndStatus</code> says whether a month is ready to close: a statement missing, a reconciliation difference, or
+        provisional lines to refresh.
       </p>
       <p>
         Every green deploy of this site publishes the next version to all three, and each release is listed on the

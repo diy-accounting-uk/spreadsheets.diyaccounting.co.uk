@@ -1547,6 +1547,123 @@
         }
       }
     },
+    "diya-gl:importLog": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The book's record of each bank statement or file read into it, one entry per import, in the order they were made: the file's SHA-256 digest, how many rows it held and how many were new, the dates it covers and the balance check.",
+      "items": {
+        "type": "object",
+        "required": [
+          "importID",
+          "importedAt",
+          "format",
+          "hash",
+          "rowCount",
+          "newRowCount",
+          "alreadyInBookCount",
+          "fromDate",
+          "toDate",
+          "balanceCheck",
+          "accepted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "importID": {
+            "type": "string",
+            "pattern": "^IMP-[0-9]{4,}$",
+            "description": "The import's own identifier, IMP- and a number, unique in the book."
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the file was read, as an ISO 8601 UTC date and time."
+          },
+          "bankAccountID": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "description": "The bank account in accounts.bank the statement's lines were read onto. Every import but the mailbox's names one."
+          },
+          "fileName": {
+            "type": "string",
+            "description": "The file's name as the person gave it."
+          },
+          "format": {
+            "type": "string",
+            "enum": ["csv", "ofx", "qif", "camt053", "mt940", "pdf", "image", "stripe", "paypal", "mailbox"],
+            "description": "The format the file was read as: a bank's CSV export, OFX, QIF, camt.053, MT940, a PDF's text or a scanned page's words; or the source a connector read: Stripe's or PayPal's balance records, or supplier bills from the person's mailbox."
+          },
+          "preset": {
+            "type": "string",
+            "description": "The bank preset the file was read with, when one was."
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from its text is hashed as that text's UTF-8 bytes."
+          },
+          "rowCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The statement rows the file held."
+          },
+          "newRowCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The rows the book did not already hold."
+          },
+          "alreadyInBookCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The rows the book already held from an overlapping statement, left out."
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The statement's first day (ISO 8601)."
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The statement's last day (ISO 8601)."
+          },
+          "balanceCheck": {
+            "type": "string",
+            "enum": ["agrees", "differs", "unknown"],
+            "description": "agrees: the opening balance plus the lines came to the closing balance; differs: they did not; unknown: the opening or closing balance was missing."
+          },
+          "openingBalance": {
+            "type": "number",
+            "description": "The opening balance the check started from."
+          },
+          "closingBalance": {
+            "type": "number",
+            "description": "The closing balance the check compared with."
+          },
+          "difference": {
+            "type": "number",
+            "description": "The closing balance less the opening balance and the lines, when the check differs."
+          },
+          "openingSource": {
+            "type": "string",
+            "description": "Where the opening balance came from: statement (its own opening balance), runningBalance (the first row's running balance less its amount), given (entered by the person), or the book's recorded statement balance of a day."
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "true when the balance check agreed and the new rows were added as proposed bank lines."
+          },
+          "entryNumbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The entryNumber of each line the import added."
+          },
+          "repeatOf": {
+            "type": "string",
+            "description": "The importID of an earlier import of a file with the same digest on the same bank account."
+          }
+        }
+      }
+    },
     "tax": {
       "type": "object",
       "description": "Tax rates and thresholds. Values from HMRC published rates for the period. Used by validate and generate commands. Derived from gl-taf tax concepts.",

@@ -59,6 +59,6 @@ TOOLS=$(echo "$RESPONSE" | node -e '
   const lines = require("fs").readFileSync(0, "utf8").split("\n").filter(Boolean).map(JSON.parse);
   console.log(lines.find((m) => m.id === 2).result.tools.map((t) => t.name).sort().join(" "));')
 echo "tools: $TOOLS"
-test "$TOOLS" = "attach_document book chart checks cis_returns directors_loan dividend_reserves documents edit_lines extract_book history ledger lines new_book new_book_from_register p11d reconciliation report roll_forward save_workbook trial_balance"
+test "$TOOLS" = "attach_document book chart checks cis_returns connect_source directors_loan dividend_reserves documents edit_lines extract_book history ledger lines match_lines month_end_status new_book new_book_from_register p11d pull_source reconciliation report roll_forward save_workbook suggest_labels trial_balance"
 
 echo "=== all four bins ran from the packed tarball ==="

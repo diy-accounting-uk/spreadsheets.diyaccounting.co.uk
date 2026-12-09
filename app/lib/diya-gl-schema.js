@@ -10,8 +10,9 @@
 // diya-gl:projectID names an entry on the matching book.toml register. A bank line's stored match has to
 // name sales or purchase lines the book carries and add up to the bank line,
 // a saved match rule has to name an account the chart declares, a due date
-// falls on or after the day of the sale or purchase, and a book's stated
-// keep-until day falls after the day the law asks for.
+// falls on or after the day of the sale or purchase, a book's stated
+// keep-until day falls after the day the law asks for, and each import log
+// entry names a declared bank account and an importID of its own.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -22,6 +23,7 @@ import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
 import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
 import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
+import { importLogFaults } from "./diya-gl-import-log.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -222,6 +224,7 @@ export function validateBook(book) {
   }
   errors.push(...matchRuleFaults(book));
   errors.push(...keepUntilFaults(book));
+  errors.push(...importLogFaults(book));
   errors.push(...projectFaults(book));
   errors.push(...partnerFaults(book));
   return { valid: errors.length === 0, errors };

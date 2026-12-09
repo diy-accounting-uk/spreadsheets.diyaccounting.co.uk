@@ -3378,6 +3378,7 @@
     if (o.closing !== undefined) return o.month + " · closes at " + fmtMoney(o.closing);
     if (o.milesToDate !== undefined) return o.month + " · " + o.milesToDate + " miles to date";
     if (o.month !== undefined) return o.month;
+    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
     throw new Error("A check offender has no known shape: " + JSON.stringify(o));
   }
 

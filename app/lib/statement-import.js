@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // statement-import.js — A bank statement read into a book's bank lines. The
@@ -14,13 +14,20 @@
 // overlapping statement is left out (the overlap check). The lines that pass
 // are proposed bank lines, which every total leaves out until the person
 // answers them; each can carry a suggested match to the sale or purchase it
-// settles (diya-gl-match.js). Nothing here reads or writes a file.
+// settles (diya-gl-match.js). Each import, accepted or refused, leaves an
+// entry in the book's import log (diya-gl-import-log.js) naming the file by
+// its SHA-256 digest. Nothing here reads or writes a file.
 
 import presetData from "../data/bank-statement-presets.json" with { type: "json" };
 import { addBankLine } from "./diya-gl-edits.js";
 import { MATCH_FIELD, suggestMatches } from "./diya-gl-match.js";
+import { IMPORT_LOG_FIELD, sha256Hex } from "./diya-gl-import-log.js";
+import { matchProvisional } from "./provisional-lines.js";
 
 export const STATEMENT_FORMATS = ["csv", "ofx", "qif", "camt053", "mt940", "pdf", "image"];
+// Records a source connector reads (source-connectors.js), handed over as a
+// statement already read: each row's date, amount in pence and description.
+export const SOURCE_STATEMENT_FORMATS = ["stripe", "paypal"];
 
 /** The bank presets, one per bank's export and statement layout. */
 export const BANK_STATEMENT_PRESETS = presetData.presets;
@@ -876,9 +883,6 @@ const signedPence = (line) => Math.round(Number(line.amount) * 100) * (line.debi
 /**
  * The overlap check: the statement rows the book already holds, from a
  * statement that overlaps this one, on the same bank account. A row is held
- * when an uncancelled bank line on the account carries its reference and its
- * amount, or else its date and amount; each book line answers for one row
- * only, so a second identical payment on a day is still new.
  * @param {Array} rows - statement rows
  * @param {Array} lines - the book's lines
  * @param {string} bankAccountID
@@ -886,7 +890,11 @@ const signedPence = (line) => Math.round(Number(line.amount) * 100) * (line.debi
  */
 export function statementOverlap(rows, lines, bankAccountID) {
   const bankLines = lines.filter(
-    (line) => line.sourceJournalID === "bank" && line["diya-gl:bankAccountID"] === bankAccountID && line.postingStatus !== "cancelled",
+    (line) =>
+      line.sourceJournalID === "bank" &&
+      line["diya-gl:bankAccountID"] === bankAccountID &&
+      line.postingStatus !== "cancelled" &&
+      line.postingStatus !== "provisional",
   );
   const used = new Set();
   const alreadyInBook = [];
@@ -951,13 +959,28 @@ function nextEntryNumbers(lines, count) {
  * then, and carries a suggested match where one open sale or purchase (or a
  * pair from one customer or supplier) is exactly its amount.
  *
+ * Every import, accepted or refused, is logged: `importLogEntry` is the new
+ * entry and `book` the book with it at the end of its import log. The file
+ * is named by the SHA-256 digest of `input.bytes` when the caller passes the
+ * file's bytes, else of the text, else of the pages' text items as JSON. A
+ * file whose digest an earlier entry on the same account carries is logged
+ * with `repeatOf`, and `repeat` says so; the overlap check has already left
+ * out the lines it holds.
+ *
+ * A new row that stands for one of the account's provisional lines (the
+ * same direction within a week, by amount or by name) replaces it: the
+ * statement line takes the provisional line's entry number and bank code,
+ * `replacedProvisional` says which and why, and `bookLines` holds the book's
+ * lines with the import in place.
+ *
  * @param {Object} book
  * @param {Array} lines - the book's lines
- * @param {{text?: string, pages?: Array, fileName?: string, format?: string}} input
+ * @param {{text?: string, pages?: Array, bytes?: Uint8Array|ArrayBuffer, fileName?: string, format?: string}} input
  * @param {{bankAccountID: string, preset?: string, dateOrder?: string,
- *   openingBalance?: number, closingBalance?: number, suggest?: boolean}} options
+ *   openingBalance?: number, closingBalance?: number, suggest?: boolean, importedAt?: string}} options
  * @returns {Object} the import: format, statement, balanceCheck, overlap,
- *   lines, proposedLines, accepted, refusal, ruleSuggestions, statementBalance
+ *   lines, proposedLines, accepted, refusal, ruleSuggestions, statementBalance,
+ *   importLogEntry, book, repeat
  */
 export function importStatement(book, lines, input, options) {
   const { bankAccountID, preset, dateOrder, suggest = true } = options || {};
@@ -965,7 +988,10 @@ export function importStatement(book, lines, input, options) {
     throw new Error(`importStatement expects a bankAccountID declared in the book's own chart, got "${bankAccountID}"`);
   }
   const format = input.format || (input.pages ? "pdf" : detectStatementFormat(input.text, { fileName: input.fileName }));
-  if (!STATEMENT_FORMATS.includes(format)) {
+  if (input.statement !== undefined && !SOURCE_STATEMENT_FORMATS.includes(format)) {
+    throw new Error(`A statement already read comes from a source: give one of ${SOURCE_STATEMENT_FORMATS.join(", ")}`);
+  }
+  if (!STATEMENT_FORMATS.includes(format) && !SOURCE_STATEMENT_FORMATS.includes(format)) {
     throw new Error(`The statement's format was not recognised; give one of ${STATEMENT_FORMATS.join(", ")}`);
   }
   const statement = readStatement(format, input, { preset, dateOrder });
@@ -986,13 +1012,26 @@ export function importStatement(book, lines, input, options) {
 
   const balanceCheck = statementBalanceCheck(statement);
   const overlap = statementOverlap(statement.rows, lines, bankAccountID);
-  const numbers = nextEntryNumbers(lines, overlap.newRows.length);
-  const proposedLines = overlap.newRows.map((index, i) => bankLineOf(statement, statement.rows[index], numbers[i], bankAccountID));
+  const replacedProvisional = matchProvisional(
+    overlap.newRows.map((index) => statement.rows[index]),
+    lines,
+    bankAccountID,
+  ).map((match) => ({ ...match, row: overlap.newRows[match.row] }));
+  const replacing = new Map(replacedProvisional.map((match) => [match.row, lines.find((line) => line.entryNumber === match.entryNumber)]));
+  const numbers = nextEntryNumbers(lines, overlap.newRows.length - replacing.size);
+  let numbered = 0;
+  const proposedLines = overlap.newRows.map((index) => {
+    const provisional = replacing.get(index);
+    const line = bankLineOf(statement, statement.rows[index], provisional ? provisional.entryNumber : numbers[numbered++], bankAccountID);
+    return provisional ? { ...line, "diya-gl:bankCode": provisional["diya-gl:bankCode"] } : line;
+  });
+  const replacedNumbers = new Set(replacedProvisional.map((match) => match.entryNumber));
+  const base = lines.filter((line) => !replacedNumbers.has(line.entryNumber));
 
   const ruleSuggestions = [];
   if (suggest) {
     const taken = new Set();
-    let working = [...lines, ...proposedLines];
+    let working = [...base, ...proposedLines];
     for (const line of proposedLines) {
       const { suggestions, rules } = suggestMatches(book, working, line.entryNumber, { limit: 10 });
       const top = suggestions.find((one) => one.entries.every((entry) => !taken.has(entry.entryNumber)));
@@ -1009,11 +1048,29 @@ export function importStatement(book, lines, input, options) {
   let added = [];
   if (accepted) {
     // addBankLine checks each line and refuses one dated in a period a filing has locked.
-    let after = lines;
+    let after = base;
     for (const line of proposedLines) after = addBankLine(book, after, { line });
-    added = after.slice(lines.length);
+    added = after.slice(base.length);
   }
   const last = statement.rows[statement.rows.length - 1];
+  const from = statement.startDate || statement.rows[0].date;
+  const to = statement.endDate || statement.closingDate || last.date;
+  const log = book[IMPORT_LOG_FIELD] || [];
+  const entry = importLogEntryOf({
+    log,
+    input,
+    format,
+    statement,
+    balanceCheck,
+    overlap,
+    added,
+    accepted,
+    from,
+    to,
+    bankAccountID,
+    importedAt: options.importedAt || new Date().toISOString(),
+  });
+  const repeated = entry.repeatOf && log.find((one) => one.importID === entry.repeatOf);
   return {
     format,
     ...(statement.preset && { preset: statement.preset }),
@@ -1025,8 +1082,8 @@ export function importStatement(book, lines, input, options) {
       })),
       ...(statement.accountIdentifier && { accountIdentifier: statement.accountIdentifier }),
       ...(statement.currency && { currency: statement.currency }),
-      from: statement.startDate || statement.rows[0].date,
-      to: statement.endDate || statement.closingDate || last.date,
+      from,
+      to,
     },
     balanceCheck,
     overlap,
@@ -1036,10 +1093,73 @@ export function importStatement(book, lines, input, options) {
     ruleSuggestions,
     ...(!accepted && { refusal: `No lines were added. ${balanceCheck.message}` }),
     ...(accepted && { statementBalance: { date: statement.closingDate || last.date, balance: statement.closingBalance / 100 } }),
+    replacedProvisional,
+    ...(accepted && { bookLines: bookLinesAfter(lines, added) }),
+    importLogEntry: entry,
+    book: { ...book, [IMPORT_LOG_FIELD]: [...log, entry] },
+    ...(repeated && {
+      repeat: `This file was read before, on ${String(repeated.importedAt).slice(0, 10)} (${repeated.importID}). The ${overlap.alreadyInBook.length} lines it holds are already in the book.`,
+    }),
+  };
+}
+
+// The book's lines once the import is added: each provisional line a
+// statement line replaces gives up its place to it, and the rest follow.
+function bookLinesAfter(lines, added) {
+  const byNumber = new Map(added.map((line) => [line.entryNumber, line]));
+  const replaced = lines.map((line) =>
+    line.postingStatus === "provisional" && byNumber.has(line.entryNumber) ? byNumber.get(line.entryNumber) : line,
+  );
+  const placed = new Set(replaced.map((line) => line.entryNumber));
+  return [...replaced, ...added.filter((line) => !placed.has(line.entryNumber))];
+}
+
+// The bytes a statement is named by: the file's own when the caller has
+// them, else what the importer read.
+function sourceDigest(input) {
+  if (input.bytes !== undefined) return sha256Hex(input.bytes);
+  if (input.text !== undefined) return sha256Hex(String(input.text));
+  return sha256Hex(JSON.stringify(input.pages));
+}
+
+function nextImportID(log) {
+  const highest = log.reduce((max, entry) => Math.max(max, Number(String(entry.importID).match(/^IMP-(\d+)$/)?.[1] ?? 0)), 0);
+  return `IMP-${String(highest + 1).padStart(4, "0")}`;
+}
+
+function importLogEntryOf({ log, input, format, statement, balanceCheck, overlap, added, accepted, from, to, bankAccountID, importedAt }) {
+  const hash = sourceDigest(input);
+  const earlier = log.find((entry) => entry.hash === hash && entry.bankAccountID === bankAccountID);
+  return {
+    importID: nextImportID(log),
+    importedAt,
+    bankAccountID,
+    ...(input.fileName && { fileName: input.fileName }),
+    format,
+    ...(statement.preset && { preset: statement.preset }),
+    hash,
+    rowCount: statement.rows.length,
+    newRowCount: overlap.newRows.length,
+    alreadyInBookCount: overlap.alreadyInBook.length,
+    fromDate: from,
+    toDate: to,
+    balanceCheck: balanceCheck.state,
+    ...(balanceCheck.openingBalance !== undefined && { openingBalance: balanceCheck.openingBalance }),
+    ...(balanceCheck.closingBalance !== undefined && { closingBalance: balanceCheck.closingBalance }),
+    ...(balanceCheck.state === "differs" && { difference: balanceCheck.difference }),
+    ...(statement.openingBalance !== undefined && { openingSource: statement.openingSource || "statement" }),
+    accepted,
+    ...(accepted && { entryNumbers: added.map((line) => line.entryNumber) }),
+    ...(earlier && { repeatOf: earlier.importID }),
   };
 }
 
 function readStatement(format, input, { preset, dateOrder }) {
+  if (SOURCE_STATEMENT_FORMATS.includes(format)) {
+    if (!Array.isArray(input.statement?.rows)) throw new Error(`A ${format} pull is read from its statement's rows`);
+    const { rows, ...rest } = input.statement;
+    return { ...rest, format, rows: chronological(rows.map(rowOf).filter((row) => row.date && Number.isInteger(row.amount))) };
+  }
   if (format === "pdf" || format === "image") {
     if (!Array.isArray(input.pages)) throw new Error(`A ${format} statement is read from its pages' text items`);
     return parseStatementText(input.pages, { preset, dateOrder, format });

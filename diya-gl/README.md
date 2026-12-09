@@ -112,7 +112,7 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   another site. The book stays in the browser (the part of the address after `#` is never sent
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
   spreadsheets.diyaccounting.co.uk the first time a page action needs one.
-- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-one tools:
+- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-six tools:
   `extract_book`, `new_book` (the empty book **new-book** writes; a Self Employed book can be a
   partnership's or an LLP's, whose `report` adds the SA800 figures, the partnership statement and
   the partners' accounts), `new_book_from_register`
@@ -133,7 +133,12 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   P11D(b) figures for the employees' benefits in kind), `directors_loan` (a Company book's
   directors' loan account statement with its s455 charge and beneficial loan benefit) and
   `dividend_reserves` (each dividend against the distributable reserves on the day it was
-  declared). Point an MCP client at `diya-gl-mcp` (or `diya-gl mcp`) with no arguments.
+  declared). `connect_source` and `pull_source` read
+  Stripe, PayPal and a Gmail mailbox for a period into the loaded book, with the credential taken
+  from the environment or from the file `DIYA_GL_CREDENTIALS` names, outside the book's folder. `match_lines` matches payments to the invoices they settle,
+  payouts and transfers between the book's accounts, and lines entered twice; `suggest_labels`
+  labels imported bank lines from the book's rules and history and saves the rules it learns. `month_end_status` says whether a month is ready to close: a statement
+  missing, a reconciliation difference, provisional lines to refresh. Point an MCP client at `diya-gl-mcp` (or `diya-gl mcp`) with no arguments.
 
 ## API
 

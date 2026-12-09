@@ -258,6 +258,23 @@ export {
   STATEMENT_FORMATS,
 } from "./statement-import.js";
 
+// Stripe, PayPal and a mailbox read for a period: the first two through the
+// statement importer, the mailbox's bills kept as source files.
+export { connectSource, pullSource, localCredential, SOURCE_NAMES, SOURCES_DIRECTORY } from "./source-connectors.js";
+
+// Matching over a whole book, the labels suggested for imported bank lines,
+// and the rules learned from confirmed matches.
+export { matchLines, suggestLabels, learnRules, transferCodeOf } from "./diya-gl-matching.js";
+
+// The bank lines a book expects after its last statement, and their total,
+// which no figure takes.
+export { provisionalLines, lastStatementDay, matchProvisional, PROVISIONAL, PROVISIONAL_FIELD } from "./provisional-lines.js";
+export { provisionalTotal } from "./posting-status.js";
+
+// Whether a book is ready to close a month: statements, reconciliation and
+// provisional lines, account by account.
+export { monthEndStatus, statementReach, MONTH_END_KINDS } from "./month-end-checks.js";
+
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.
 export { accountClasses, accountClassesOfBook } from "./account-classes.js";

@@ -1236,6 +1236,7 @@ fields, v3 is v2.
 | sales or purchase line | `diya-gl:dueDate` | the day the invoice is due to be paid (section 20) |
 | book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
 | book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
+| book | `diya-gl:importLog[]` | each bank statement, file or source pull read into the book: its SHA-256 digest, rows, dates and balance check (section 30) |
 | any line | `diya-gl:projectID` | the `projects[]` entry the line's income, cost or staff time belongs to (section 22) |
 | book | `projects[]` | the project register: `projectID`, `name`, `kind`, `funder`, `reference`, `startDate`, `endDate` (section 22) |
 | book | `diya-gl:periodCloses[]` | `{ periodStart, periodEnd, closedDate, reason }`: a period closed by hand, which locks its lines as a filing does (section 24) |
@@ -1251,6 +1252,8 @@ fields, v3 is v2.
 | line | `diya-gl:clearedDate` | the day of the bank statement that shows the line's money (section 28) |
 | book | `diya-gl:bankReconciliations[]` | each month's bank reconciliation signed off (section 28) |
 | history event | `undoes` | the `seq` of the change an undo from the history put back (section 24) |
+| line | `postingStatus` `provisional` | a bank line expected after the last statement, left out of every figure (section 16) |
+| bank line | `diya-gl:provisional` | `{ kind, basis, fromEntries }`: what a provisional line was made from (section 16) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1637,6 +1640,18 @@ not there. The trial balance lists it under `apart` as "A proposed line" or "A c
 A line with no `postingStatus`, or marked `posted`, is totalled. The book check
 `book-posting-status-counted` names each line left out.
 
+A `provisional` line (a `diya-gl/4` value) is a bank line the book expects after the last
+statement: a recurring payment, a Stripe or PayPal payout, or a tax payment on its due day. Like a
+proposed line it reaches no figure. It carries `diya-gl:provisional`, what it was made from:
+
+```jsonl
+{"entryNumber":"TXN-0920","sourceJournalID":"bank","postingDate":"2026-02-01","accountMainID":"1200","debitCreditCode":"C","amount":1200,"documentType":"other","documentReference":"PRV-2026-02-01-1","detailComment":"WorkSpace Ltd","taxCode":"OS","taxRate":0,"postingStatus":"provisional","diya-gl:bankCode":"CR","diya-gl:bankAccountID":"1200","diya-gl:provisional":{"kind":"recurring","basis":"WorkSpace Ltd is paid £1,200.00 on the 1st of each month: the last on 2026-01-01.","fromEntries":["TXN-0520","TXN-0580"]}}
+```
+
+`kind` is `recurring`, `payout` or `tax`; `basis` says why in one sentence; `fromEntries` names the
+lines the pattern was read from. A `diya-gl/4` book refuses a provisional line on any journal but
+`bank`, one without the record, and the record on a line that is not provisional.
+
 ## 17. Bank Statement Balances
 
 `diya-gl:statementBalances` records, for each bank account the chart declares under
@@ -1718,6 +1733,38 @@ each with a reason. `costKind` is one of the cost kinds of section 26. `accountM
 an account the chart declares, and each `ruleID` is unique. The edits `setMatchRule` (save or
 replace by `ruleID`) and `removeMatchRule` change the table. A rolled book carries its rules into
 the next year.
+
+### 19.1 Matching a Whole Book, and Labels
+
+`matchLines(book, lines, { entryNumbers, store })` in `diya-gl-matching.js` works over every line at
+once and gives three lists, each item with a `confidence` from 0 to 1 and its reasons:
+
+- `payments`: each unmatched bank line coded `DR` or `CR` with the sale or purchase it pays, the
+  best of `suggestMatches`. One sale or purchase goes to the bank line it fits best.
+- `transfers`: money leaving one of the book's bank accounts and the same amount arriving in
+  another within 7 days, at least one side read in by an import. A Stripe or PayPal payout to the
+  bank is one. `bankCodes` gives each side the code of the account across: `BB`, `BS`, `BC` or `BD`
+  for the four bank workbooks, `X` for an account they have no column for.
+- `duplicates`: two lines of one journal and account, the same amount and direction, dated at most
+  3 days apart, naming the same thing.
+
+With `store`, the payments and transfers at a confidence of 0.7 or more are written into the
+lines: a payment as a `suggested` match for the person to confirm, a transfer as the bank codes.
+Duplicates are only reported.
+
+`suggestLabels(book, lines, { entryNumbers })` labels each bank line an import proposed that has
+no match and still carries `DR` or `CR`: the bank code, the name (`detailComment`), and where it
+can tell, the `accountMainID` and the `costKind`. A saved rule the line meets gives the label at
+confidence 1. Otherwise the bank lines the book already holds that share at least half their words
+with it vote, and the confidence is how far they agree and how many there are. A line nothing reads
+like is listed in `unlabelled`.
+
+`learnRules(book, lines, { save })` turns the book's confirmed payments into rules: where two or more
+bank lines paying one supplier share a word no other supplier's payments carry, and what they
+settled posts to one account, that word becomes a rule `learned-<word>` with the supplier's name
+and account. Its `costKind` is the one a saved rule on that account names, else Something else.
+With `save`, the rules go into `diya-gl:matchRules`, so a run on the person's computer and a run on
+the server read the same rules. The MCP tools are `match_lines` and `suggest_labels` (with `learn`).
 
 ## 20. Who Owes You and What You Owe
 
@@ -2114,3 +2161,119 @@ it was changed by hand, and reading the folder makes that change one more versio
 read back, a book nobody changed gives the same bytes. The functions are in
 `app/lib/diya-gl-portable-history.js` and, for the disk and git, in
 `app/lib/diya-gl-portable-history-files.js`.
+
+## 30. The Import Log
+
+`diya-gl:importLog` records each bank statement or file read into the book, one entry per import,
+in the order they were made:
+
+```toml
+[["diya-gl:importLog"]]
+importID = "IMP-0001"
+importedAt = "2026-04-02T09:15:00.000Z"
+bankAccountID = "1200"
+fileName = "lloyds-march.csv"
+format = "csv"
+preset = "lloyds"
+hash = "b5bdb716d3ae5aa694c16654528e9485a5ea5b322f78fb2cc060db7c7c9919c0"
+rowCount = 5
+newRowCount = 2
+alreadyInBookCount = 3
+fromDate = 2026-03-28
+toDate = 2026-03-31
+balanceCheck = "agrees"
+openingBalance = 20000.00
+closingBalance = 14952.60
+openingSource = "runningBalance"
+accepted = true
+entryNumbers = ["TXN-0920", "TXN-0921"]
+```
+
+- `hash` is the SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from
+  its text is hashed as that text's UTF-8 bytes.
+- `rowCount` is the statement's rows; `newRowCount` those the book did not hold, and
+  `alreadyInBookCount` those it held from an overlapping statement.
+- `fromDate` and `toDate` are the statement's first and last days.
+- `balanceCheck` is `agrees`, `differs` or `unknown` (an opening or closing balance missing), with
+  the balances the check used, the `difference` when it differs, and where the opening balance
+  came from (`statement`, `runningBalance` for the first row's running balance less its amount,
+  `given`, or the book's recorded statement balance of a day).
+- `accepted` is true when the check agreed and the new rows were added; `entryNumbers` names them.
+- `repeatOf` names an earlier import of a file with the same digest on the same bank account.
+
+A `diya-gl/4` book refuses two entries with one `importID`, an entry other than a mailbox pull
+that names no bank account, an entry on a bank account `accounts.bank` does not declare, and an
+entry marked `accepted` whose balance check did not agree.
+
+### 30.1 Source connectors
+
+A source connector reads records from a service the person authorises and keeps the credentials
+for, and logs each pull as an import. `format` names the source:
+
+| `format` | Reads | Onto |
+| --- | --- | --- |
+| `stripe` | the Stripe balance's transactions, each fee as a row of its own | the bank account the book keeps for the Stripe balance |
+| `paypal` | the PayPal balance's transactions, each fee as a row of its own | the bank account the book keeps for the PayPal balance |
+| `mailbox` | supplier bills with their attachments, from the person's mailbox | no bank account; the bills are kept as files and add no line |
+
+A Stripe or PayPal pull is a statement: the overlap check leaves out the rows the book holds, and
+the closing balance the service states is checked against the opening balance and the rows. Only
+GBP records are read. The records a pull read are kept beside the book under
+`sources/<format>/<importID>/` (`records.json`, or `bills.json` and each bill's attachments), and
+`fileName` names the records file there.
+
+No tool takes a credential as input. On the person's computer the connector reads it from the
+environment (`STRIPE_API_KEY`; `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENVIRONMENT`;
+`GMAIL_ACCESS_TOKEN`) or from the JSON file `DIYA_GL_CREDENTIALS` names, which has to lie outside
+the book's folder. On the hosted connector the account's stored consent supplies it.
+
+## 31. Provisional Lines
+
+`provisionalLines(book, lines, { bankAccountID, after, through, taxData, results })` in
+`provisional-lines.js` gives the provisional lines (section 16) one bank account expects from the
+day after its last statement through a later day:
+
+- `after` is the last statement's day: `lastStatementDay` takes the latest of the account's bank
+  lines (not provisional or cancelled), its recorded statement balances and the last day of each
+  import of it in the import log. `through` is a month after it unless given.
+- `recurring`: a payee paid out on the same day of each of its last three months in a row, on that
+  day (or the month's last day) at the last amount. VAT, PAYE, CIS and Corporation Tax payments
+  (bank codes `RV`, `RP`, `RC`, `RT`) are left to the tax kind.
+- `payout`: money in whose name or description holds Stripe or PayPal, every median gap between the
+  last six, at the average of the last four.
+- `tax`: each tax month's PAYE still unpaid, on the 22nd (`payeByTaxMonth`); with the tax data and
+  the calculated results, each VAT return's box 5 on its due day, for the quarters of the book's
+  stagger group (or of its last VAT payment), and a Company's Corporation Tax at the year end on the
+  day after nine months from it, each less what the book has paid since.
+
+The account's earlier provisional lines give way to the new ones in `bookLines`. No figure takes a
+provisional line. `provisionalTotal(lines, { from, to })` gives their count, money in, money out and
+net, in all and by bank account; the trial balance and the report document carry it as
+`provisional` when the book holds one.
+
+`importStatement` (section 30) replaces a provisional line with the statement line that stands for
+it: the same direction within seven days, by amount first and then by name. The statement line
+takes the provisional line's `entryNumber` and bank code and stays `proposed` until the person
+answers it. `replacedProvisional` names each, and `bookLines` holds the book's lines with the
+import in place. The overlap check never counts a provisional line as one the book already holds.
+
+## 32. Month-End Checks
+
+`monthEndStatus(book, lines, { month, today })` in `month-end-checks.js` says whether a month is
+ready to close, for each bank account the book reconciles (section 28). `month` is `YYYY-MM`; by
+default the month before `today`. Each item in the way has a `kind` and a sentence:
+
+- `statement-missing`: no statement reaches the month's last day. A statement reaches the latest
+  day of the account's recorded statement balances and of its accepted imports in the import log
+  (section 30); the lines the book holds are not a statement.
+- `reconciliation-difference`: at the latest statement balance on or before the month's last day,
+  `bankReconciliation` finds a difference.
+- `provisional-stale`: provisional lines (section 31) dated on or before the statement's last day,
+  which the statement's lines should have replaced.
+- `provisional-refresh`: the provisional lines after the statement's last day differ from the ones
+  `provisionalLines` makes now, by day, direction, amount and name.
+
+Each account also gives its reconciliation figures, its provisional lines held and expected, and
+`signedOff` when `diya-gl:bankReconciliations` holds that month's sign-off. `ready` is true when no
+item is in the way. The MCP tool is `month_end_status`; the server runs the same function on a
+schedule for a saved book and sends an alert when a month is not ready.

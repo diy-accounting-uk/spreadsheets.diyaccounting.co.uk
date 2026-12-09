@@ -28,8 +28,8 @@
 // a fixture with no .xlsx behind it) that wants the D-to-R loop without an
 // extract_book call first.
 
-import { readFileSync } from "fs";
-import { resolve as resolvePath } from "path";
+import { resolve as resolvePath, dirname, join } from "path";
+import { readFileSync, statSync, mkdirSync, writeFileSync } from "fs";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
 import { stampV4 } from "../diya-gl-v4.js";
@@ -82,6 +82,9 @@ import { taxYearFileName } from "../tax-year.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
 import { p11dReport } from "../p11d-report.js";
+import { connectSource, pullSource, localCredential, SOURCE_NAMES } from "../source-connectors.js";
+import { matchLines, suggestLabels, learnRules } from "../diya-gl-matching.js";
+import { monthEndStatus } from "../month-end-checks.js";
 import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-loan.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
@@ -568,6 +571,79 @@ function p11d(session, params = {}) {
   return p11dReport(book, { taxYear: params.taxYear });
 }
 
+// A source's credential: the hosted session's own, else the one on this
+// computer (environment variables, or the file DIYA_GL_CREDENTIALS names,
+// kept outside the book's folder). A credential is never a tool input.
+function sourceCredential(session, source) {
+  const hosted = session.sourceCredentials?.[source];
+  if (hosted) return hosted;
+  return localCredential(source, {
+    env: process.env,
+    readFile: (path) => readFileSync(path, "utf8"),
+    bookDirectory: bookDirectoryOf(session),
+    cwd: process.cwd(),
+  })?.credential;
+}
+
+// The folder the session's book was read from: the path itself when it is a
+// folder, else the folder holding the file.
+function bookDirectoryOf(session) {
+  if (!session.sourcePath) return null;
+  try {
+    return statSync(session.sourcePath).isDirectory() ? session.sourcePath : dirname(session.sourcePath);
+  } catch {
+    return null;
+  }
+}
+
+async function connectSourceTool(session, { source } = {}) {
+  return connectSource(source, sourceCredential(session, source), { fetch: session.fetch });
+}
+
+// The pulled records are kept beside the book when it was read from a
+// folder; otherwise they come back as base64 for the caller to keep.
+async function pullSourceTool(session, params = {}) {
+  const { book, lines } = bookAndLines(session, params);
+  const { source } = params;
+  const pulled = await pullSource(book, lines, params, { credential: sourceCredential(session, source), fetch: session.fetch });
+  const added = pulled.source === "mailbox" ? [] : pulled.lines;
+  const nextLines = [...lines, ...added];
+  if (!params.book) loadIntoSession(session, pulled.book, nextLines, session.sourcePath);
+
+  const directory = session.sourcePath && statSync(session.sourcePath).isDirectory() ? session.sourcePath : null;
+  const sourceFiles = pulled.sourceFiles.map(({ path, bytes }) => {
+    if (!directory) return { path, base64: Buffer.from(bytes).toString("base64") };
+    const target = join(directory, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, bytes);
+    return { path, written: target };
+  });
+  const { book: _book, sourceFiles: _files, ...rest } = pulled;
+  return { ...rest, sourceFiles, lineCount: nextLines.length };
+}
+
+function matchLinesTool(session, params = {}) {
+  const { book, lines } = bookAndLines(session, params);
+  const { lines: stored, ...result } = matchLines(book, lines, { entryNumbers: params.entryNumbers, store: params.store === true });
+  if (stored && !params.lines) loadIntoSession(session, book, stored, session.sourcePath);
+  return result;
+}
+
+// learn saves the rules the confirmed matches agree on before labelling, so
+// the labels already read them.
+function suggestLabelsTool(session, params = {}) {
+  const { book, lines } = bookAndLines(session, params);
+  let labelBook = book;
+  let rules;
+  if (params.learn === true) {
+    const learned = learnRules(book, lines, { save: true });
+    rules = learned.rules;
+    labelBook = learned.book;
+    if (!params.book) loadIntoSession(session, labelBook, lines, session.sourcePath);
+  }
+  return { ...suggestLabels(labelBook, lines, { entryNumbers: params.entryNumbers }), ...(rules && { rules }) };
+}
+
 function requireCompany(book, tool) {
   if (productOf(book) !== "ltd") throw new Error(`${tool} reads a Company book; the loaded book is ${productOf(book)}`);
 }
@@ -582,6 +658,20 @@ async function dividendReserves(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   requireCompany(book, "dividend_reserves");
   return { dividends: dividendsAgainstReserves(book, bookLines, await loadTaxDataForBook(book)) };
+}
+
+// The tax data and results let the expected provisional lines include the
+// VAT and Corporation Tax due, as the lines the book holds were made.
+async function monthEndStatusTool(session, params = {}) {
+  const { book, lines } = bookAndLines(session, params);
+  let taxData;
+  try {
+    taxData = await rateDataForBook(book);
+  } catch {
+    taxData = undefined;
+  }
+  const results = taxData ? calculatedResultsFor(book, lines, taxData) : undefined;
+  return monthEndStatus(book, lines, { month: params.month, today: params.today, taxData, results });
 }
 
 const BYPASS_PROPERTIES = {
@@ -872,7 +962,7 @@ export const TOOLS = {
   trial_balance: {
     name: "trial_balance",
     description:
-      "The trial balance of the loaded Company book: every account's balance in the debit or the credit column and the two column totals, which are equal, over the year, one month, one VAT quarter or a date range. The balances sum each line's postings and the year-end postings of the registers (fixed assets, stock, hire purchase, dividends, the corporation tax charge), so a month shows its own movement and the year-end postings fall in the year and in the month that holds the year end. `apart` lists the lines that post to nothing, with the reason (an in-year journal entry on an account a register owns, a VAT-straddling line). Name an account to also get accountLines: each line and register posting behind that account's balance, in date order. Answers: Does my trial balance balance? What is the balance on 1300 debtors at the year end? What moved in the bank account in June? What makes up the VAT quarter's creditors? Company books only.",
+      "The trial balance of the loaded Company book: every account's balance in the debit or the credit column and the two column totals, which are equal, over the year, one month, one VAT quarter or a date range. The balances sum each line's postings and the year-end postings of the registers (fixed assets, stock, hire purchase, dividends, the corporation tax charge), so a month shows its own movement and the year-end postings fall in the year and in the month that holds the year end. `apart` lists the lines that post to nothing, with the reason (an in-year journal entry on an account a register owns, a VAT-straddling line, a provisional line). When the book holds provisional lines (bank lines expected after the last statement), `provisional` gives their count, money in, money out and net, in all and by bank account. Name an account to also get accountLines: each line and register posting behind that account's balance, in date order. Answers: Does my trial balance balance? What is the balance on 1300 debtors at the year end? What moved in the bank account in June? What makes up the VAT quarter's creditors? Company books only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -937,6 +1027,89 @@ export const TOOLS = {
       "The Construction Industry Scheme deductions the loaded book made from its subcontractors (purchase lines carrying diya-gl:cisDeduction), tax month by tax month (the 6th to the 5th): for each subcontractor paid in the month, the payment excluding VAT, the cost of materials, the amount liable to deduction and the tax deducted, the month's totals, the day its monthly return is due (the 19th) and the day the deductions are paid with PAYE (the 22nd); a payment and deduction statement for each subcontractor and month; and what the book does not hold that the return needs. Answers: What goes on my CIS return this month? How much CIS did I deduct from each subcontractor? Which statements do I send?",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: cisReturns,
+  },
+  connect_source: {
+    name: "connect_source",
+    description:
+      "Check that the credential for a source reaches it, and name the account it reaches. Sources: stripe (a restricted API key with read access to balance and balance transactions), paypal (a REST app's client id and secret, live or sandbox) and mailbox (a Gmail access token with read-only scope). On this computer the credential comes from the environment (STRIPE_API_KEY; PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_ENVIRONMENT; GMAIL_ACCESS_TOKEN) or from the JSON file DIYA_GL_CREDENTIALS names, which must lie outside the book's folder. A credential is never passed to a tool.",
+    inputSchema: {
+      type: "object",
+      properties: { source: { type: "string", enum: SOURCE_NAMES } },
+      required: ["source"],
+    },
+    handler: connectSourceTool,
+  },
+  pull_source: {
+    name: "pull_source",
+    description:
+      "Read a source's records for a period into the loaded book. Stripe and PayPal are read as the statement of a bank account the book declares (bankAccountID): the records already in the book are left out, the closing balance the service states is checked against the opening balance and the rows, and the lines are added only when it agrees. Fees come in as their own lines. The mailbox's bills and their attachments are kept as source files and logged; they add no line. Every pull is logged in the book's import log, and the records are kept under sources/<source>/<importID>/ beside a book read from a folder, or returned as base64.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string", enum: SOURCE_NAMES },
+        from: { type: "string", description: "First day read, YYYY-MM-DD" },
+        to: { type: "string", description: "Last day read, YYYY-MM-DD" },
+        bankAccountID: { type: "string", description: "Stripe and PayPal: the book's bank account the balance is kept in" },
+        openingBalance: {
+          type: "number",
+          description: "Optional: the balance in pounds before the first record, when the book does not hold it",
+        },
+        closingBalance: {
+          type: "number",
+          description: "Optional: the balance in pounds after the last record, when the service does not state it",
+        },
+        query: {
+          type: "string",
+          description:
+            "Optional, mailbox: a Gmail search for the bills, by default messages with an attachment that mention an invoice, bill or receipt",
+        },
+        ...BYPASS_PROPERTIES,
+      },
+      required: ["source", "from", "to"],
+    },
+    handler: pullSourceTool,
+  },
+  match_lines: {
+    name: "match_lines",
+    description:
+      "Match the loaded book's lines: each unmatched bank line with the sale or purchase it pays, each payout or transfer leaving one of the book's bank accounts (a Stripe or PayPal payout included) with the same money arriving in another, and the lines that look entered twice. Each match carries a confidence from 0 to 1 and its reasons. With store, the payments and transfers at a confidence of 0.7 or more are written into the book: a payment as a suggested match for the person to confirm, a transfer as the bank code of the account on the other side. Duplicates are only reported. Answers: Which invoices has this money paid? Which payout is this deposit? Did I import this statement twice?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entryNumbers: { type: "array", items: { type: "string" }, description: "Optional: keep the matches that involve these lines" },
+        store: { type: "boolean", description: "Optional: write the payments and transfers into the book" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: matchLinesTool,
+  },
+  suggest_labels: {
+    name: "suggest_labels",
+    description:
+      "A suggested label for each imported bank line nobody has labelled yet: its bank code, the customer or supplier name, and where it can tell, the account and the cost kind, with a confidence from 0 to 1 and the reasons. A saved rule the line meets gives the label first; otherwise the bank lines the book already holds that read like it vote. With learn, the rules the book's confirmed matches agree on (two or more payments to one supplier, sharing a word, settling bills on one account) are saved into the book's match rules first, so this run and every later one, on this computer or on the server, read them. Answers: What is this payment for? Who is this from? Which rules has my book learned?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entryNumbers: { type: "array", items: { type: "string" }, description: "Optional: the bank lines to label, labelled or not" },
+        learn: { type: "boolean", description: "Optional: save the rules the confirmed matches agree on first" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: suggestLabelsTool,
+  },
+  month_end_status: {
+    name: "month_end_status",
+    description:
+      "Whether the loaded book is ready to close a month, bank account by bank account, with the items in the way: statement-missing (no statement imported or balance recorded reaches the month's last day), reconciliation-difference (at the latest statement balance on or before the month's end, the book with its open items differs from it), provisional-stale (provisional lines dated on or before the statement's last day, which its lines should have replaced) and provisional-refresh (the provisional lines after the statement differ from what the book's history now expects). Each account also says whether that month's reconciliation is signed off. ready is true when nothing is in the way. Answers: Can I close March? Which statement am I missing? Why does the bank not agree? Are my expected payments out of date?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        month: { type: "string", description: "Optional: the month, YYYY-MM; by default the month before today" },
+        today: { type: "string", description: "Optional: the day the check runs, YYYY-MM-DD; by default today" },
+        ...BYPASS_PROPERTIES,
+      },
+    },
+    handler: monthEndStatusTool,
   },
   p11d: {
     name: "p11d",

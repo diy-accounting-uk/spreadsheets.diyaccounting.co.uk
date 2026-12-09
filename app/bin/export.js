@@ -48,6 +48,7 @@ import { extractTaxDataFromBook, diyaGlToScenario } from "../lib/diya-gl-loader.
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { buildReportDocument, serializeReportDocument } from "../lib/report-serializer.js";
+import { provisionalTotal } from "../lib/posting-status.js";
 import { runBookChecks, bookChecksJson } from "../lib/book-checks.js";
 import { loadTaxDataForBook, productOf } from "../lib/product-workbook.js";
 import {
@@ -133,6 +134,8 @@ function parseArgs(argv) {
 // buildReportDocument -- the same loop report.js's --data mode runs, so the
 // CLI's --file mode, report.js and the MCP server's tools never diverge on
 // how R is built from the same D. Pure: no disk access, no console output.
+// A book holding provisional lines gets their total as `provisional`; no
+// figure takes them.
 //
 // attribute asks for each attributed figure's entryNumbers. A year's book
 // lists every line under each total it reaches, which multiplies R's size
@@ -150,7 +153,7 @@ export function buildFileReportDocument(book, lines, packageName, productMod, { 
     typeof productMod.checkCompliance === "function"
       ? productMod.checkCompliance({ ...results }, mergedScenario, taxData, calculateExpectedTax, yearEnd, { book, lines })
       : [];
-  return buildReportDocument({
+  const document = buildReportDocument({
     packageName,
     engine: "js",
     results,
@@ -162,6 +165,8 @@ export function buildFileReportDocument(book, lines, packageName, productMod, { 
     scenarioName: book.documentInfo?.entriesComment,
     yearEnd,
   });
+  const provisional = provisionalTotal(lines);
+  return provisional ? { ...document, provisional } : document;
 }
 
 function writeReportJson(outputDir, document) {

@@ -10,6 +10,29 @@
   "allOf": [
     {
       "if": {
+        "required": ["postingStatus"],
+        "properties": {
+          "postingStatus": {
+            "const": "provisional"
+          }
+        }
+      },
+      "then": {
+        "required": ["diya-gl:provisional"],
+        "properties": {
+          "sourceJournalID": {
+            "const": "bank"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "diya-gl:provisional": false
+        }
+      }
+    },
+    {
+      "if": {
         "required": ["sourceJournalID"],
         "properties": { "sourceJournalID": { "const": "journal" } }
       },
@@ -200,8 +223,8 @@
     },
     "postingStatus": {
       "type": "string",
-      "enum": ["posted", "proposed", "cancelled"],
-      "description": "gl-cor:postingStatus — Entry status, in the GL words. v2's draft is proposed here, and v2's voided is cancelled."
+      "enum": ["posted", "proposed", "cancelled", "provisional"],
+      "description": "gl-cor:postingStatus — Entry status, in the GL words. v2's draft is proposed here, and v2's voided is cancelled. provisional is a diya-gl value: a bank line expected after the last statement, which a statement line replaces when it arrives."
     },
     "taxCode": {
       "type": "string",
@@ -545,6 +568,31 @@
     "diya-gl:reversesEntry": {
       "type": "string",
       "description": "diya-gl: extension — The entryNumber of the entry this line reverses."
+    },
+    "diya-gl:provisional": {
+      "type": "object",
+      "description": "diya-gl: extension — On a provisional bank line: what it was made from. recurring: a payment the book's own history shows going out on the same day each month; payout: a Stripe or PayPal payout at the cadence and amount of the ones before it; tax: a VAT, Corporation Tax or PAYE payment on the day it is due.",
+      "required": ["kind", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["recurring", "payout", "tax"],
+          "description": "recurring, payout or tax, as above."
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the line is expected, in one plain sentence: the pattern or the due date, and the amount."
+        },
+        "fromEntries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The entryNumbers of the book's lines the pattern was read from."
+        }
+      }
     },
     "diya-gl:settlesEntry": {
       "type": "object",
