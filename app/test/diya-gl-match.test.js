@@ -167,6 +167,20 @@ describe("a stored match", () => {
     );
     expect(validateLines(marked, book).errors).toEqual(["diya-gl:settlesEntry: TXN-0064 settles TXN-NONE, which no line carries"]);
   });
+
+  it("is refused when it names a credit note, which no receipt pays", () => {
+    const receipt = bankLine("TXN-9906", {
+      "postingDate": "2026-03-31",
+      "debitCreditCode": "D",
+      "amount": 360,
+      "detailComment": "Zeta Corp",
+      "diya-gl:bankCode": "DR",
+    });
+    expect(() => confirmed([...lines, receipt], "TXN-9906", [{ entryNumber: "TXN-0705", amount: 360 }])).toThrow(
+      /TXN-0705, a credit note: a credit note is not paid/,
+    );
+    expect(openEntries(lines).some((entry) => entry.line.entryNumber === "TXN-0705")).toBe(false);
+  });
 });
 
 describe("the saved match rules", () => {
@@ -195,6 +209,13 @@ describe("the saved match rules", () => {
 
   it("leave money going the other way alone", () => {
     expect(matchingRules(withRule, shell("D"))).toEqual([]);
+  });
+
+  it("read the bank line's description, not its statement reference", () => {
+    const byReference = setMatchRule(book, lines, { rule: { ruleID: "R-2", contains: "cr", costKind: "Something else" } });
+    const rent = byEntry(lines, "TXN-0026");
+    expect(rent.documentReference).toBe("BNK-CR-001");
+    expect(matchingRules(byReference, rent)).toEqual([]);
   });
 
   it("replace a rule of the same ruleID, and remove one", () => {

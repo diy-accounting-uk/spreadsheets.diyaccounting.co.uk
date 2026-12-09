@@ -68,6 +68,17 @@ describe("who owes a Company", () => {
     expect(owed.overdue).toBeLessThan(owed.open);
   });
 
+  it("takes a credit note off what the customer owes, never as overdue", () => {
+    const owed = whoOwesYou(ltd.book, ltd.lines);
+    expect(itemOf(owed, "TXN-0705")).toMatchObject({ name: "Zeta Corp", reference: "CN-1801", open: -360, daysOverdue: 0 });
+    const withoutCreditNote = whoOwesYou(
+      ltd.book,
+      ltd.lines.filter((line) => line.entryNumber !== "TXN-0705"),
+    );
+    expect(Math.round((withoutCreditNote.open - owed.open) * 100)).toBe(36000);
+    expect(owed.overdue).toBe(withoutCreditNote.overdue);
+  });
+
   it("draws the list up at the period end when no day is given", () => {
     expect(whatYouOwe(ltd.book, ltd.lines).asOf).toBe("2026-03-31");
   });

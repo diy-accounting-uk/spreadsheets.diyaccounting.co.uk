@@ -122,6 +122,29 @@ describe("the directors' loan account statement", () => {
     expect(directorsLoanStatement(book, later, taxData).bedAndBreakfast).toEqual([]);
   });
 
+  it("counts the 9 months to the repay-by day from a month-end year end to the last day of the ninth month", () => {
+    const { book, lines } = overdrawn();
+    const lentOnce = lines.filter((line) => line.entryNumber !== "DLA-1" && line.entryNumber !== "DLA-2");
+    const juneYearEnd = {
+      ...book,
+      documentInfo: { ...book.documentInfo, periodCoveredStart: "2025-07-01", periodCoveredEnd: "2026-06-30" },
+    };
+    const { s455 } = directorsLoanStatement(juneYearEnd, lentOnce);
+    expect(s455).toMatchObject({ loansInYearOutstanding: 6000, repayBy: "2027-03-31", taxDue: "2027-04-01" });
+  });
+
+  it("flags repayments that total £5,000 or more within 30 days and are followed by new loans of £5,000 or more", () => {
+    const { book, lines, taxData } = overdrawn();
+    const split = [
+      ...lines.filter((line) => line.entryNumber !== "DLA-2"),
+      directorBankLine("DLA-2a", "2025-10-01", "D", 4000),
+      directorBankLine("DLA-2b", "2025-10-10", "D", 4000),
+    ];
+    expect(directorsLoanStatement(book, split, taxData).bedAndBreakfast).toEqual([
+      { postingDate: "2025-10-10", entryNumber: "DLA-2b", repaid: 8000, borrowedWithin30Days: 6000, advances: ["DLA-3"] },
+    ]);
+  });
+
   it("works the beneficial loan benefit from each day's balance at the official rate", () => {
     const { book, lines, taxData } = overdrawn();
     const [before, year] = directorsLoanStatement(book, lines, taxData).beneficialLoan;

@@ -10,7 +10,7 @@
 // so there only a line carrying a due date is an invoice still to be paid.
 // Nothing here reads or writes a file.
 
-import { openEntries, MATCH_FIELD } from "./diya-gl-match.js";
+import { openEntries, isCreditNote, pence, MATCH_FIELD } from "./diya-gl-match.js";
 
 export const DUE_DATE_FIELD = "diya-gl:dueDate";
 export const PAYMENT_TERMS_FIELD = "diya-gl:paymentTerms";
@@ -47,7 +47,8 @@ export function isInvoice(book, line) {
 /**
  * The open sales (journal "sales": who owes you) or purchases ("purchases":
  * what you owe) at a day, soonest due first, each with what is left to pay
- * and the days it is overdue.
+ * and the days it is overdue. A credit note is listed as a negative amount
+ * and is never overdue.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's lines.jsonl entries
  * @param {{journal: "sales"|"purchases", asOf?: string}} options - asOf is
@@ -60,7 +61,10 @@ export function openInvoices(book, lines, { journal, asOf } = {}) {
   const day = asOf ?? isoDay(book?.documentInfo?.periodCoveredEnd);
   if (!day) throw new Error("openInvoices needs a day to draw the list up at: asOf, or the book's periodCoveredEnd");
   const banked = lines.filter((line) => line[MATCH_FIELD] === undefined || line.postingDate <= day);
-  const items = openEntries(banked)
+  const creditNotes = banked
+    .filter((line) => isCreditNote(line) && line.postingStatus !== "cancelled")
+    .map((line) => ({ line, openPence: -pence(line.amount) }));
+  const items = [...openEntries(banked), ...creditNotes]
     .filter(({ line }) => line.sourceJournalID === journal && line.postingDate && line.postingDate <= day && isInvoice(book, line))
     .map(({ line, openPence }) => {
       const dueDate = dueDateOf(book, line);
@@ -72,7 +76,7 @@ export function openInvoices(book, lines, { journal, asOf } = {}) {
         ...(line.documentReference !== undefined && { reference: line.documentReference }),
         amount: line.amount,
         open: openPence / 100,
-        daysOverdue: Math.max(0, Math.round((dayOf(day) - dayOf(dueDate)) / DAY_MS)),
+        daysOverdue: openPence < 0 ? 0 : Math.max(0, Math.round((dayOf(day) - dayOf(dueDate)) / DAY_MS)),
       };
     })
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.entryNumber.localeCompare(b.entryNumber));

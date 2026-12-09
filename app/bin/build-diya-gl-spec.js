@@ -333,7 +333,7 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-directors-loan-s455":
     "No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455 unless repaid within nine months.",
   "book-ltd-directors-loan-repaid-and-redrawn":
-    "No repayment of £5,000 or more to the directors' loan account is followed within 30 days by a new loan of £5,000 or more (CTA 2010 s464C).",
+    "No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more (CTA 2010 s464C).",
   "book-ltd-directors-loan-beneficial":
     "The balance the directors owe stays at £10,000 or less; above it the loan is a taxable benefit (ITEPA 2003 s175 and s180).",
   "book-ltd-dividend-within-reserves-on-declaration":

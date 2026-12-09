@@ -38,6 +38,9 @@ export function settledJournalOf(bankLine) {
 }
 
 const isCancelled = (line) => line.postingStatus === "cancelled";
+// A credit note takes money off what a customer owes or what is owed to a
+// supplier: no bank line settles it the way a receipt settles a sale.
+export const isCreditNote = (line) => line.documentType === "credit-note";
 
 /**
  * The bank lines that carry no match, suggested or confirmed.
@@ -75,7 +78,9 @@ export function settledPence(lines, { except } = {}) {
 export function openEntries(lines, options = {}) {
   const settled = settledPence(lines, options);
   return lines
-    .filter((line) => (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") && !isCancelled(line))
+    .filter(
+      (line) => (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") && !isCancelled(line) && !isCreditNote(line),
+    )
     .map((line) => ({ line, openPence: pence(line.amount) - (settled.get(line.entryNumber) || 0) }))
     .filter((entry) => entry.openPence > 0);
 }
@@ -90,6 +95,7 @@ function nameWords(text) {
 }
 
 const bankText = (line) => `${line.detailComment || ""} ${line.lineItemComment || ""} ${line.documentReference || ""}`;
+const bankDescription = (line) => `${line.detailComment || ""} ${line.lineItemComment || ""}`;
 const dayOf = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
 
 // How strongly one open line fits a bank line, with the reasons.
@@ -204,7 +210,7 @@ export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LI
  * @returns {Array<{ruleID: string, costKind: string, accountMainID?: string, detailComment?: string, reason: string}>}
  */
 export function matchingRules(book, bankLine) {
-  const text = bankText(bankLine).toLowerCase();
+  const text = bankDescription(bankLine).toLowerCase();
   const direction = bankLine.debitCreditCode === "D" ? "in" : "out";
   return (book?.[MATCH_RULES_FIELD] || [])
     .filter((rule) => (rule.direction === undefined || rule.direction === direction) && text.includes(rule.contains.toLowerCase()))
@@ -235,6 +241,8 @@ export function matchFaults(lines) {
     for (const entry of match.entries) {
       const settled = byEntry.get(entry.entryNumber);
       if (!settled) faults.push(`${line.entryNumber} settles ${entry.entryNumber}, which no line carries`);
+      else if (isCreditNote(settled))
+        faults.push(`${line.entryNumber} settles ${entry.entryNumber}, a credit note: a credit note is not paid`);
       else if (settled.sourceJournalID !== journal) {
         faults.push(
           `${line.entryNumber} is money ${journal === "sales" ? "in" : "out"} and settles ${entry.entryNumber}, a ${settled.sourceJournalID} line: money in settles sales, money out settles purchases`,

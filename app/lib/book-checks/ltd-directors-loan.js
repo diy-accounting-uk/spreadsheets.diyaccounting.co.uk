@@ -132,7 +132,8 @@ function bedAndBreakfastWarning(ctx) {
   return {
     id: "book-ltd-directors-loan-repaid-and-redrawn",
     tier: "warning",
-    label: "No repayment of £5,000 or more to the directors' loan account is followed within 30 days by a new loan of £5,000 or more",
+    label:
+      "No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more",
     result: warn ? "warn" : "pass",
     actual: flagged.length,
     consequence: warn

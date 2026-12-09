@@ -72,12 +72,17 @@ export function rateOn(table, date) {
   return found;
 }
 
-/** The day `months` whole months after `iso`, clamped to the month's last day. */
+/**
+ * The day `months` whole months after `iso`, clamped to the month's last day.
+ * A month's last day maps to the target month's last day, as HMRC counts a
+ * period ending 30 June to a payment due 1 April.
+ */
 function addMonths(iso, months) {
   const [year, month, day] = iso.split("-").map(Number);
   const target = new Date(Date.UTC(year, month - 1 + months, 1));
   const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(day, lastDay));
+  const sourceLastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  target.setUTCDate(day === sourceLastDay ? lastDay : Math.min(day, lastDay));
   return target.toISOString().slice(0, 10);
 }
 
@@ -199,7 +204,12 @@ function s455Exposure(period, rows, carriedForward) {
 function bedAndBreakfastRepayments(rows) {
   const flagged = [];
   for (const repayment of rows) {
-    if (repayment.repaidByDirectors < BED_AND_BREAKFAST_AMOUNT - PENNY) continue;
+    if (repayment.repaidByDirectors < PENNY) continue;
+    const first = dayNumber(repayment.postingDate) - BED_AND_BREAKFAST_DAYS + 1;
+    const repaid = rows
+      .filter((row) => row.postingDate <= repayment.postingDate && dayNumber(row.postingDate) >= first)
+      .reduce((total, row) => total + row.repaidByDirectors, 0);
+    if (repaid < BED_AND_BREAKFAST_AMOUNT - PENNY) continue;
     const last = dayNumber(repayment.postingDate) + BED_AND_BREAKFAST_DAYS;
     const followedBy = rows.filter(
       (row) => row.lentToDirectors > 0 && row.postingDate > repayment.postingDate && dayNumber(row.postingDate) <= last,
@@ -209,7 +219,7 @@ function bedAndBreakfastRepayments(rows) {
     flagged.push({
       postingDate: repayment.postingDate,
       entryNumber: repayment.entryNumber,
-      repaid: repayment.repaidByDirectors,
+      repaid: toPenny(repaid),
       borrowedWithin30Days: toPenny(borrowed),
       advances: followedBy.map((row) => row.entryNumber ?? row.source),
     });
