@@ -662,6 +662,11 @@
           "minimum": 0,
           "description": "diya-gl: extension \u2014 The lease liabilities at the opening balance sheet date, on 2620 (Company only)."
         },
+        "loansDueWithinOneYear": {
+          "type": "number",
+          "minimum": 0,
+          "description": "diya-gl: extension \u2014 The part of the loans at the opening balance sheet date that falls due within one year, on 2610 (Company only)."
+        },
         "shareCapital": {
           "type": "number",
           "minimum": 0

@@ -417,9 +417,18 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
   // Row 40 holds the long term creditors and the lease liabilities after the
   // year's move of the parts due within one year to row 41; the next year
   // opens with each whole, the leases at the Leases sheet's closing liability.
+  // Row 41 less the hire purchase (HPfinance M2) and lease (Leases AC15) parts
+  // is the loans' part due within one year, which opens on 2610 so the next
+  // year's previous-year column keeps it within one year.
   const leaseLiability = results["Fixedassets.xlsx!Leases"]?.W15 || 0;
+  const loansDueWithinOneYear =
+    -(tb.EJ41 || 0) - (results["Fixedassets.xlsx!HPfinance"]?.M2 || 0) - (results["Fixedassets.xlsx!Leases"]?.AC15 || 0);
   set("finance_lease_liabilities", leaseLiability);
-  set("long_term_creditors", -((tb.EJ40 || 0) + (tb.EJ41 || 0)) - leaseLiability);
+  set("loans_due_within_one_year", loansDueWithinOneYear);
+  set(
+    "long_term_creditors",
+    -((tb.EJ40 || 0) + (tb.EJ41 || 0)) - leaseLiability - (Math.abs(loansDueWithinOneYear) >= PENNY ? loansDueWithinOneYear : 0),
+  );
   set("share_capital_not_paid", tb.EJ36 || 0);
   set("provisions_for_liabilities", -(tb.EJ38 || 0));
   set("deferred_tax", -(tb.EJ45 || 0));

@@ -161,6 +161,12 @@ export const OPENING_TAX_COLUMNS = {
   cis_due: "I",
 };
 
+// The part of E31 that the loans' registers say falls due within one year.
+// TrialBalance D41 opens with it beside the hire purchase and lease parts,
+// and D40 with the rest of E31, so the previous year's column splits as the
+// year before closed.
+export const OPENING_LOANS_WITHIN_ONE_YEAR_CELL = "G31";
+
 export const OPENING_BALANCE_CELLS = {
   stock: "E15",
   trade_debtors: "E16",
@@ -173,6 +179,7 @@ export const OPENING_BALANCE_CELLS = {
   directors_loan: "E30",
   long_term_creditors: "E31",
   finance_lease_liabilities: "E31",
+  loans_due_within_one_year: "E31",
   share_capital: "E33",
   retained_earnings: "E34",
   capital_reserves: "E35",

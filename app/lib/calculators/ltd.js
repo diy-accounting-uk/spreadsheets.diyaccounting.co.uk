@@ -2087,6 +2087,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.directors_loan || 0) +
     (openingBalance.long_term_creditors || 0) +
     (openingBalance.finance_lease_liabilities || 0) +
+    (openingBalance.loans_due_within_one_year || 0) +
     (openingBalance.share_capital || 0) +
     (openingBalance.retained_earnings || 0) +
     (openingBalance.capital_reserves || 0) +
@@ -2114,6 +2115,8 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     // return's own box.
     Q6: business.franked_investment_income ?? 0,
   };
+  // The writer enters G31 only for a book that opens a loans' part.
+  if (openingBalance.loans_due_within_one_year !== undefined) sheet.G31 = openingBalance.loans_due_within_one_year;
   if (business.company_number) sheet.E3 = business.company_number;
   if (business.phone) sheet.E4 = business.phone;
   const description = business.description || entity.organizationDescription;
@@ -2208,12 +2211,20 @@ function buildTrialBalance(input) {
   tb.D37 = openingBalance.long_term_debtors || 0;
   tb.D38 = -(openingBalance.provisions_for_liabilities || 0);
   tb.D39 = -(openingBalance.directors_loan || 0);
-  // Long-term creditors and finance lease liabilities share row 40
-  // (OpenAccounts E31), less the hire purchase and leases due within one
-  // year at the year start, which open on row 41.
+  // Long-term creditors, finance lease liabilities and the loans' part due
+  // within one year share row 40 (OpenAccounts E31), less the hire purchase,
+  // leases and loans due within one year at the year start (the loans' part
+  // is OpenAccounts G31), which open on row 41.
+  // The year-end journals of the loan register move only the change in the
+  // loans' part, so row 41's year-end column reverses the hire purchase and
+  // lease parts alone (openingDueWithinOneYear).
   const openingDueWithinOneYear = hp.openingCurrentPortion + leases.AH;
-  tb.D40 = -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0)) + openingDueWithinOneYear;
-  tb.D41 = -openingDueWithinOneYear;
+  const openingLoansDueWithinOneYear = openingBalance.loans_due_within_one_year || 0;
+  tb.D40 =
+    -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0) + openingLoansDueWithinOneYear) +
+    openingDueWithinOneYear +
+    openingLoansDueWithinOneYear;
+  tb.D41 = -openingDueWithinOneYear - openingLoansDueWithinOneYear;
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
@@ -3200,7 +3211,8 @@ function attributeLtdResults(attribution, context) {
     D37: openingField("long_term_debtors"),
     D38: openingField("provisions_for_liabilities"),
     D39: openingField("directors_loan"),
-    D40: unionOf(openingField("long_term_creditors"), openingField("finance_lease_liabilities")),
+    D40: unionOf(openingField("long_term_creditors"), openingField("finance_lease_liabilities"), openingField("loans_due_within_one_year")),
+    D41: openingField("loans_due_within_one_year"),
     D42: openingField("share_capital"),
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),

@@ -22,7 +22,13 @@ import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
-import { JOURNALS_COLUMNS, JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW, JOURNALS_SHEET } from "../products/ltd/layout.js";
+import {
+  JOURNALS_COLUMNS,
+  JOURNALS_FIRST_ROW,
+  JOURNALS_LAST_ROW,
+  JOURNALS_SHEET,
+  OPENING_LOANS_WITHIN_ONE_YEAR_CELL,
+} from "../products/ltd/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_DEDUCTION_COLUMNS,
@@ -1754,6 +1760,25 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     else Object.assign(longTerm, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
   }
 
+  // OpenAccounts G31 is the part of E31 the loans owe within one year, 2610's
+  // opening.
+  const loansWithinOneYear = readCellValue(xml, OPENING_LOANS_WITHIN_ONE_YEAR_CELL, sharedStrings);
+  const longTermLeft = lines.find((line) => line.accountMainID === "2600" && line.documentReference === "OB-001");
+  if (typeof loansWithinOneYear === "number" && Math.abs(loansWithinOneYear) >= 0.005 && longTermLeft) {
+    const rest = (longTermLeft.debitCreditCode === "C" ? longTermLeft.amount : -longTermLeft.amount) - loansWithinOneYear;
+    lines.push({
+      ...longTermLeft,
+      accountMainID: "2610",
+      amount: Math.abs(loansWithinOneYear),
+      debitCreditCode: loansWithinOneYear >= 0 ? "C" : "D",
+      lineItemComment: "Loans due within one year",
+      lineNumber: lineNum++,
+      entryNumber: nextEntryNumber("journal"),
+    });
+    if (Math.abs(rest) < 0.005) lines.splice(lines.indexOf(longTermLeft), 1);
+    else Object.assign(longTermLeft, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
+  }
+
   // The stock movement is one figure derived from two cells on two
   // different sheets of the hub -- there is no single row that produced it
   // the way an ordinary transaction row does. Its "stock" line gets a real,
@@ -2719,6 +2744,13 @@ async function openingBalancesFrom(hubZip, leaseOpening = 0) {
   if (leaseOpening > 0) {
     balances.financeLeaseLiabilities = leaseOpening;
     const rest = (balances.longTermCreditors || 0) - leaseOpening;
+    if (Math.abs(rest) < 0.005) delete balances.longTermCreditors;
+    else balances.longTermCreditors = rest;
+  }
+  const loansWithinOneYear = numberAt(xml, OPENING_LOANS_WITHIN_ONE_YEAR_CELL, sharedStrings);
+  if (loansWithinOneYear !== undefined && Math.abs(loansWithinOneYear) >= 0.005) {
+    balances.loansDueWithinOneYear = loansWithinOneYear;
+    const rest = (balances.longTermCreditors || 0) - loansWithinOneYear;
     if (Math.abs(rest) < 0.005) delete balances.longTermCreditors;
     else balances.longTermCreditors = rest;
   }

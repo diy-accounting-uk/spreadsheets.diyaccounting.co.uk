@@ -1068,6 +1068,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 900 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan Account | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year (in E31) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 27,090 |
 | **Accuracy Check** | 0 |

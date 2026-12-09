@@ -44,6 +44,7 @@ import {
   OPENACCOUNTS_FRANKED_INVESTMENT_INCOME_CELL,
   OPENING_BALANCE_CELLS,
   OPENING_BANK_COLUMNS,
+  OPENING_LOANS_WITHIN_ONE_YEAR_CELL,
   OPENING_TAX_COLUMNS,
   PAYROLL_FIRST_WEEK_DAYS,
   PAYSLIPS_CALENDAR_FIRST_ROW,
@@ -130,11 +131,14 @@ export function writeOpeningBalance(sheet, openingBalance) {
     }
   }
 
-  // Long-term creditors and finance lease liabilities share E31, so a cell
-  // two keys name takes their sum.
+  // Long-term creditors, finance lease liabilities and the loans due within
+  // one year share E31, so a cell several keys name takes their sum. The
+  // loans' part is entered again on its own beside it.
   for (const [key, cell] of Object.entries(OPENING_BALANCE_CELLS)) {
     if (openingBalance[key] !== undefined) sheet[cell] = (sheet[cell] || 0) + openingBalance[key];
   }
+  if (openingBalance.loans_due_within_one_year !== undefined)
+    sheet[OPENING_LOANS_WITHIN_ONE_YEAR_CELL] = openingBalance.loans_due_within_one_year;
 
   const cost = openingBalance.fixed_asset_cost || {};
   const depreciation = openingBalance.fixed_asset_depreciation || {};

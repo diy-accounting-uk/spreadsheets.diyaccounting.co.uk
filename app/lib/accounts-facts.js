@@ -212,22 +212,23 @@ export function accountsFacts(results) {
       FRS_102_CONCEPTS,
     ),
     ...intangibleAssetNoteOf(results?.PubNotes || {}),
-    ...priorYearOf(published, results?.TrialBalance || {}),
+    ...priorYearOf(published, results?.TrialBalance || {}, results?.OpenAccounts || {}),
   };
 }
 
 // The creditors the previous year closed with, from the opening column (D) of
 // the trial balance, which holds the position the year opened on. The
-// hire purchase and lease parts due within one year open on row 41, so the
-// split between creditors due within and after one year is the one the year
-// before closed on, where the opening journal alone has the whole on 2600.
-// The lines are the ones accountsFacts gives the year's own creditors, by the
-// same rules.
-function priorYearCreditorsOf(trialBalance) {
+// hire purchase, lease and loan parts due within one year open on row 41, so
+// the split between creditors due within and after one year is the one the
+// year before closed on. The loans' part is OpenAccounts G31, a bank loan;
+// the rest of row 41 is other creditors. The lines are the ones accountsFacts
+// gives the year's own creditors, by the same rules.
+function priorYearCreditorsOf(trialBalance, openAccounts) {
   const at = (row) => trialBalance[`D${row}`] ?? 0;
   const statementAccounts = at(22) + at(23) + at(24);
-  const overdraft = statementAccounts < 0 ? -statementAccounts : 0;
-  const leasesAndHirePurchaseWithinOneYear = -at(41) + 0;
+  const loansWithinOneYear = openAccounts.G31 ?? 0;
+  const bankLoansOverdrafts = (statementAccounts < 0 ? -statementAccounts : 0) + loansWithinOneYear;
+  const leasesAndHirePurchaseWithinOneYear = -at(41) - loansWithinOneYear + 0;
   const owedToDirectors = -at(39);
   const owedByDirectors = Math.max(0, -owedToDirectors);
   const tradeCreditors = -(at(28) + at(29) + at(30) + at(31));
@@ -237,14 +238,15 @@ function priorYearCreditorsOf(trialBalance) {
   return {
     frs105: facts(
       {
-        creditorsWithinOneYear: tradeCreditors + corporationTax + taxationSocialSecurity + overdraft + leasesAndHirePurchaseWithinOneYear,
+        creditorsWithinOneYear:
+          tradeCreditors + corporationTax + taxationSocialSecurity + bankLoansOverdrafts + leasesAndHirePurchaseWithinOneYear,
         creditorsAfterOneYear,
       },
       FRS_105_CONCEPTS,
     ),
     frs102: facts(
       {
-        bankLoansOverdrafts: overdraft,
+        bankLoansOverdrafts,
         tradeCreditors,
         corporationTax,
         taxationSocialSecurity,
@@ -260,7 +262,7 @@ function priorYearCreditorsOf(trialBalance) {
 // reads the previous year's block on OpenAccounts, and the creditors from
 // the trial balance's opening column. A book that states no previous year
 // leaves column B nil, and has none.
-function priorYearOf(published, trialBalance) {
+function priorYearOf(published, trialBalance, openAccounts) {
   const at = (cell) => published[cell] ?? 0;
   if (["B9", "B16", "B44", "B49", "B50", "B52"].every((cell) => Math.abs(at(cell)) < 0.005)) return {};
   const turnover = at("B9");
@@ -270,7 +272,7 @@ function priorYearOf(published, trialBalance) {
   const tax = at("B50");
   const grossProfit = turnover - costOfSales;
   const operatingProfit = grossProfit - administrativeExpenses;
-  const creditors = priorYearCreditorsOf(trialBalance);
+  const creditors = priorYearCreditorsOf(trialBalance, openAccounts);
   return {
     priorYear: {
       frs105: {

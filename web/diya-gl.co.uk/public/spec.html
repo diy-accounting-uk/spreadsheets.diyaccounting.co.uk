@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 500 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 501 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -289,6 +289,7 @@
             <tr><td><code>openingBalances.deferredTax</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.longTermCreditors</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.financeLeaseLiabilities</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The lease liabilities at the opening balance sheet date, on 2620 (Company only).</td><td>optional</td></tr>
+            <tr><td><code>openingBalances.loansDueWithinOneYear</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The part of the loans at the opening balance sheet date that falls due within one year, on 2610 (Company only).</td><td>optional</td></tr>
             <tr><td><code>openingBalances.shareCapital</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.retainedEarnings</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>openingBalances.capitalReserves</code></td><td>number</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>

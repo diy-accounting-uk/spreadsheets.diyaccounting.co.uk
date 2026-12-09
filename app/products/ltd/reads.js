@@ -338,6 +338,9 @@ export function standardReads() {
   // The prior year block's own closing stock line, the one cell in it the
   // template fills with a formula rather than leaving for the reader.
   add("OpenAccounts", "E48");
+  // The loans' part of the long term creditors due within one year at the
+  // year start, which the previous year's creditors split reads.
+  add("OpenAccounts", "G31");
 
   // Directors wages, which the emoluments note reads.
   add("TrialBalance", "EJ66");

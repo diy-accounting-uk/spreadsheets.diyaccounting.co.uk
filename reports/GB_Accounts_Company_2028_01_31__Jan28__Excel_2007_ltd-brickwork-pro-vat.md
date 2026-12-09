@@ -1112,6 +1112,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 900 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 1,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan Account | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year (in E31) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 30,162 |
 | **Accuracy Check** | 0 |
