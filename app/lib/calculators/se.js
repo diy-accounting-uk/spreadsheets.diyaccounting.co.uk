@@ -64,6 +64,7 @@ import {
   PAYSLIPS_ZERO_FILLED_COLUMNS,
   payslipsMonthEntryRows,
   payslipsStartDate,
+  payrollMonthOf,
   payrollRecordOpened,
   payslipsWagesPaidCell,
   STATUTORY_PAY_RECOVERY,
@@ -408,12 +409,15 @@ const PAYSLIP_PRINT_BLANK_CELLS = ["M8", "G14", "H14", "I14", "M14", "G16", "H16
 // blank in the other five, which is what the workbook itself carries there.
 // A row the writer leaves unwritten keeps the template's own name formula,
 // =IF(E51=" "," ",IF(Employee!F$24>E$49," ",IF(Employee!F$26<E$49," ",
-// Employee!D$15))): the employee in that block's surname once their first
+// Employee!D$15))): the employee in that block's surname from their first
 // payroll month (F24, from the start date the writer puts on the Employee
-// sheet) has come. The writer puts no leaving date there, so F26 stays " "
-// and never ends the run; a weekly employee's E is blank on a monthly block.
+// sheet) to their last (F26, from the leaving date, " " for an employee who
+// has not left); a weekly employee's E is blank on a monthly block.
 function rosteredNames(monthIndex, rostered) {
-  return rostered.map((employee) => (employee && employee.firstMonth <= monthIndex + 1 ? employee.surname : SHEET_BLANK));
+  const month = monthIndex + 1;
+  return rostered.map((employee) =>
+    employee && employee.firstMonth <= month && !(employee.lastMonth < month) ? employee.surname : SHEET_BLANK,
+  );
 }
 
 function buildPayslipsMonthTab(monthIndex, entries, paidOn, rostered = []) {
@@ -1016,8 +1020,9 @@ function buildAdmin(taxData, dateSerials) {
 // Each Employee sheet block the writer fills, as the month tabs see it: the
 // surname it writes in D15 and the first payroll month the sheet's F24 looks
 // up for the start date it writes in D24, the tax month that date falls in
-// (6th to 5th, counted from the payroll year's 6 April). A block with no
-// start date, or a weekly employee, never shows on a monthly block.
+// (6th to 5th, counted from the payroll year's 6 April), and the last month
+// F26 looks up for the leaving date in D26. A block with no start date, or a
+// weekly employee, never shows on a monthly block.
 function rosteredEmployees(scenario, startYear, monthOffset) {
   if (!startYear) return [];
   const yearStart = payrollYearStart(startYear);
@@ -1026,9 +1031,9 @@ function rosteredEmployees(scenario, startYear, monthOffset) {
     if (!employee.startDate || !employee.name || employee.payFrequency === "weekly") return undefined;
     const joined = parseDate(employee.startDate);
     const onSheet = payslipsStartDate(joined, opened, shiftMonths(joined, monthOffset), yearStart);
-    const firstMonth =
-      (onSheet.getUTCFullYear() - yearStart.getUTCFullYear()) * 12 + (onSheet.getUTCMonth() - 3) + (onSheet.getUTCDate() >= 6 ? 1 : 0);
-    return { surname: employee.name.split(" ").slice(-1)[0], firstMonth };
+    const rostered = { surname: employee.name.split(" ").slice(-1)[0], firstMonth: payrollMonthOf(onSheet, yearStart) };
+    if (employee.leavingDate) rostered.lastMonth = payrollMonthOf(shiftMonths(parseDate(employee.leavingDate), monthOffset), yearStart);
+    return rostered;
   });
 }
 const PAYSLIP_EMPLOYEE_BLOCKS = 5;

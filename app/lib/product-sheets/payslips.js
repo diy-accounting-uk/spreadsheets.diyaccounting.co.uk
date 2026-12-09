@@ -8,6 +8,7 @@ import {
   PAYE_SCHEDULE_FIRST_ROW,
   PAYE_SCHEDULE_MONTH_TABS,
   PAYSLIPS_EMPLOYEE_BASE_ROWS,
+  PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL,
@@ -83,6 +84,16 @@ export function writePayslipsEmployee(scenario, { payrollStart, payrollOpened, s
         onSheet.getUTCFullYear(),
         onSheet.getUTCMonth() + 1,
         onSheet.getUTCDate(),
+      );
+    }
+    // The last day of employment, in the package's frame. The month tabs end
+    // the employee's run at the payroll month it falls in.
+    if (e.leavingDate && payrollStart) {
+      const left = shiftDate(parseDate(e.leavingDate));
+      emp[`D${base + PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET}`] = toExcelSerial(
+        left.getUTCFullYear(),
+        left.getUTCMonth() + 1,
+        left.getUTCDate(),
       );
     }
     emp[`D${base + 15}`] = e.payFrequency === "weekly" ? "W" : "M";

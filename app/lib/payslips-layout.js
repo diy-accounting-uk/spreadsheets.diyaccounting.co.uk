@@ -124,6 +124,20 @@ export const PAYSLIPS_DIRECTLY_READ_MONTH_INDEXES = [3, 4];
 // arrived, so the whole printed page hangs off this one cell.
 export const PAYSLIPS_EMPLOYEE_BASE_ROWS = [13, 39, 65, 91, 117];
 export const PAYSLIPS_EMPLOYEE_START_DATE_OFFSET = 11;
+// The leaving date sits two rows below it (D26 on the first block). The month
+// tab reads it back as the last payroll month and prints no name after it.
+export const PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET = 13;
+
+/**
+ * The payroll month a date on the Employee sheet looks up to on the sheet's
+ * own calendar (Admin D, monthly): tax months run 6th to 5th, counted from 1
+ * at the payroll year's 6 April.
+ * @param {Date} onSheet - the date as the Employee sheet holds it
+ * @param {Date} yearStart - payrollYearStart() for this package
+ * @returns {number}
+ */
+export const payrollMonthOf = (onSheet, yearStart) =>
+  (onSheet.getUTCFullYear() - yearStart.getUTCFullYear()) * 12 + (onSheet.getUTCMonth() - 3) + (onSheet.getUTCDate() >= 6 ? 1 : 0);
 
 /**
  * The first day of the payroll year the package's Payslips calendar runs on.

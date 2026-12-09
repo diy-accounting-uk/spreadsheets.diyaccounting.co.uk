@@ -27,6 +27,7 @@ import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
+  PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET,
   payslipsMonthEntryRows,
   payslipsWagesPaidCell,
 } from "./payslips-layout.js";
@@ -2791,6 +2792,7 @@ async function employeesFrom(payslipsZip, payrollLines) {
       isDirector: category === "D",
     };
     assign(employee, "startDate", dateAt(xml, `D${base + PAYSLIPS_EMPLOYEE_START_DATE_OFFSET}`, sharedStrings));
+    assign(employee, "leavingDate", dateAt(xml, `D${base + PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET}`, sharedStrings));
     // The sheet's own director flag and NI category share one cell: when the
     // writer marks a director it enters "D" there instead of the category
     // letter, so a director's real NI category is not on the sheet to read
