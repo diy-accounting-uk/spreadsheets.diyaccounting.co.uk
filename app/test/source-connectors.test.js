@@ -128,9 +128,10 @@ describe("Stripe", () => {
 });
 
 describe("PayPal", () => {
-  const record = (id, day, value, fee) => ({
+  const record = (id, day, value, fee, status = "S") => ({
     transaction_info: {
       transaction_id: id,
+      transaction_status: status,
       transaction_initiation_date: `${day}T10:00:00+0000`,
       transaction_event_code: "T0006",
       transaction_amount: { currency_code: "GBP", value },
@@ -166,6 +167,40 @@ describe("PayPal", () => {
       ["2026-01-15", 50],
       ["2026-01-15", -1.75],
       ["2026-02-10", -20],
+    ]);
+  });
+  it("books completed and later-reversed transactions, and skips pending and denied ones, which moved no money", async () => {
+    const { fetch } = fakeFetch([
+      ["/v1/oauth2/token", { access_token: "A21" }],
+      [
+        "start_date=2026-03-01",
+        {
+          transaction_details: [
+            record("S1", "2026-03-02", "40.00", "-1.20", "S"),
+            record("V1", "2026-03-03", "25.00", "-0.80", "V"),
+            record("R1", "2026-03-05", "-25.00", undefined, "S"),
+            record("P1", "2026-03-06", "300.00", "-9.00", "P"),
+            record("D1", "2026-03-07", "75.00", undefined, "D"),
+          ],
+          total_pages: 1,
+        },
+      ],
+      ["/v1/reporting/balances", { balances: [{ currency: "GBP", total_balance: { value: "138.00" } }] }],
+    ]);
+    const result = await pullSource(
+      book,
+      lines,
+      { source: "paypal", from: "2026-03-01", to: "2026-03-31", bankAccountID: ACCOUNT, openingBalance: 100 },
+      { credential: { clientId: "id", clientSecret: "secret" }, fetch, now: "2026-12-09T00:00:00Z" },
+    );
+    expect(result.skipped).toEqual(["P1: pending, not completed", "D1: denied, not completed"]);
+    expect(result.balanceCheck.state).toBe("agrees");
+    expect(result.lines.map((line) => [line.postingDate, line.debitCreditCode === "C" ? -line.amount : line.amount])).toEqual([
+      ["2026-03-02", 40],
+      ["2026-03-02", -1.2],
+      ["2026-03-03", 25],
+      ["2026-03-03", -0.8],
+      ["2026-03-05", -25],
     ]);
   });
 });

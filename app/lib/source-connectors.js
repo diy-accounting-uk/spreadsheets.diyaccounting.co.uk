@@ -195,6 +195,13 @@ async function paypalRecords(fetchImpl, session, from, to) {
   return records;
 }
 
+// PayPal's transaction statuses (Transaction Search, transaction_info.
+// transaction_status): S completed, V completed and later reversed, with the
+// refund a record of its own, P pending, D denied. A pending or denied
+// transaction has moved no money, so only S and V become rows.
+const PAYPAL_STATUSES = { S: "completed", V: "completed and later reversed", P: "pending", D: "denied" };
+const PAYPAL_COMPLETED = new Set(["S", "V"]);
+
 function paypalRows(records) {
   const rows = [];
   const skipped = [];
@@ -203,6 +210,11 @@ function paypalRows(records) {
   );
   for (const record of ordered) {
     const info = record.transaction_info || {};
+    const status = info.transaction_status;
+    if (!PAYPAL_COMPLETED.has(status)) {
+      skipped.push(`${info.transaction_id}: ${PAYPAL_STATUSES[status] ?? `status "${status}"`}, not completed`);
+      continue;
+    }
     const currency = info.transaction_amount?.currency_code;
     if (currency !== "GBP") {
       skipped.push(`${info.transaction_id}: ${currency}, not GBP`);
