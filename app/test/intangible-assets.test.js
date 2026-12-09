@@ -305,20 +305,47 @@ describe("book-ltd-goodwill-expensed", () => {
 });
 
 describe("book-ltd-intangible-register-matches", () => {
-  it("passes a register addition its purchase pays for to the penny", () => {
-    expect(checkOf(bookWith(), linesWith(), "book-ltd-intangible-register-matches").result).toBe("pass");
+  // Precision Code Ltd is VAT registered, so the Purchases sheet holds the
+  // 3,000.00 goodwill purchase at 2,500.00 net of VAT, which the register's
+  // cost has to match.
+  const netGoodwill = { ...GOODWILL, cost: 2500 };
+  const unregistered = (assets) => {
+    const book = bookWith(assets);
+    return { ...book, entityInformation: { ...book.entityInformation, "diya-gl:vatRegistered": false } };
+  };
+
+  it("passes a VAT-registered company's addition whose cost is its purchase net of VAT", () => {
+    expect(checkOf(bookWith([netGoodwill, LICENCE]), linesWith(), "book-ltd-intangible-register-matches").result).toBe("pass");
+  });
+
+  it("warns on a VAT-registered company's addition that carries the purchase's gross as its cost", () => {
+    const check = checkOf(bookWith(), linesWith(), "book-ltd-intangible-register-matches");
+    expect(check.result).toBe("warn");
+    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, cost: 3000, purchased: 2500 }]);
+    expect(check.consequence).toContain("IA-GW-1 costs £3,000.00 on the register and £2,500.00 net of VAT in purchases on 5802.");
+  });
+
+  it("passes an addition of a company not registered for VAT whose cost is the gross purchase", () => {
+    expect(checkOf(unregistered([GOODWILL, LICENCE]), linesWith(), "book-ltd-intangible-register-matches").result).toBe("pass");
+  });
+
+  it("warns on an addition of a company not registered for VAT that carries the net as its cost", () => {
+    const check = checkOf(unregistered([netGoodwill, LICENCE]), linesWith(), "book-ltd-intangible-register-matches");
+    expect(check.result).toBe("warn");
+    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, cost: 2500, purchased: 3000 }]);
+    expect(check.consequence).toContain("IA-GW-1 costs £2,500.00 on the register and £3,000.00 in purchases on 5802.");
   });
 
   it("warns on an addition whose cost the purchases do not match", () => {
     const check = checkOf(bookWith([{ ...GOODWILL, cost: 3100 }, LICENCE]), linesWith(), "book-ltd-intangible-register-matches");
     expect(check.result).toBe("warn");
-    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, cost: 3100, purchased: 3000 }]);
+    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, description: GOODWILL.description, cost: 3100, purchased: 2500 }]);
   });
 
   it("warns on a purchase naming an asset the register lacks", () => {
     const check = checkOf(bookWith([LICENCE]), linesWith(), "book-ltd-intangible-register-matches");
     expect(check.result).toBe("warn");
-    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, cost: 0, purchased: 3000 }]);
+    expect(check.offenders).toEqual([{ assetID: GOODWILL.assetID, cost: 0, purchased: 2500 }]);
   });
 });
 

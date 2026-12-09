@@ -28,6 +28,7 @@ import {
   SCHEDULE_NEW_ASSET_CLASS,
 } from "../../products/ltd/layout.js";
 import { isLoanFeeLine, loanYears } from "../loans.js";
+import { sheetNetOfVat } from "../product-sheets/vat-rate.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -833,14 +834,19 @@ function goodwillReliefMayApplyWarning(ctx) {
 
 // Each intangible asset the register acquires in the year is paid for by
 // purchase lines on 5802 naming it, to the penny; a line naming an asset
-// the register lacks finds nothing to capitalise.
+// the register lacks finds nothing to capitalise. The Purchases sheet holds
+// a VAT-registered company's purchase net of VAT at the standard rate, so the
+// register's cost is compared with that net figure.
 function intangibleRegisterMatchesWarning(ctx) {
   const start = ctx.book && ctx.book.documentInfo ? isoDayOf(ctx.book.documentInfo.periodCoveredStart) : "";
+  const vatRegistered = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:vatRegistered"] === true;
+  const rate = vatRegistered ? STANDARD_VAT_RATE : 0;
   const purchased = {};
   for (const line of goodwillPurchaseLines(ctx)) {
     const assetID = line["diya-gl:assetID"];
     if (!assetID) continue;
-    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -line.amount : line.amount);
+    const net = sheetNetOfVat(line.amount, isLoanFeeLine(line) ? 0 : rate);
+    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -net : net);
   }
   const offenders = [];
   const registered = new Set();
@@ -866,7 +872,13 @@ function intangibleRegisterMatchesWarning(ctx) {
       ? offenders
           .map(function (o) {
             return (
-              o.assetID + " costs " + formatMoney(o.cost) + " on the register and " + formatMoney(o.purchased) + " in purchases on 5802."
+              o.assetID +
+              " costs " +
+              formatMoney(o.cost) +
+              " on the register and " +
+              formatMoney(o.purchased) +
+              (vatRegistered ? " net of VAT" : "") +
+              " in purchases on 5802."
             );
           })
           .join(" ") + " The capitalised cost and the expense in the year move apart by the difference."
