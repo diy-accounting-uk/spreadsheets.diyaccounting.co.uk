@@ -8,27 +8,39 @@
 //
 // Usage:
 //   node app/bin/attach.js my-book --entry TXN-0014 --file ~/Downloads/shell-receipt.jpg --by "Sam Ledger" [--kind receipt] [--reason "..."]
+//   node app/bin/attach.js my-book --folder ~/Documents/invoices --by "Sam Ledger" [--kind invoice] [--reason "..."]
 //   node app/bin/attach.js my-book --list [--entry TXN-0014]
 //
 // --list prints the documents by entry and names any file the folder is
-// missing or holds with other bytes.
+// missing or holds with other bytes. --folder copies every file in a folder
+// beside the book, reads each one's invoice fields and attaches each one
+// that matches a sale or purchase line.
 
 import { existsSync, readFileSync } from "fs";
 import { basename, join, resolve } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { DOCUMENT_KINDS, documentsByEntry } from "../lib/diya-gl-documents.js";
-import { documentFromBytes, verifyDocuments, writeDocumentFiles } from "../lib/diya-gl-documents-files.js";
+import { documentFromBytes, readDocumentFolder, verifyDocuments, writeDocumentFiles } from "../lib/diya-gl-documents-files.js";
+import { planDocumentImport } from "../lib/document-import.js";
 import { editBookDirectory } from "./edit.js";
 
 const USAGE = [
   "Usage: diya-gl attach <book directory> --entry <entryNumber> --file <path> --by <name> [--kind <kind>] [--reason <text>]",
+  "       diya-gl attach <book directory> --folder <folder> --by <name> [--kind <kind>] [--reason <text>]",
   "       diya-gl attach <book directory> --list [--entry <entryNumber>]",
   `Kinds: ${DOCUMENT_KINDS.join(", ")}`,
-  "Answers: How do I keep a receipt with its entry? Which entries have their documents?",
+  "Answers: How do I keep a receipt with its entry? Attach the invoices in a folder. Which entries have their documents?",
 ].join("\n");
 
-const VALUE_FLAGS = { "--entry": "entryNumber", "--file": "file", "--by": "by", "--kind": "kind", "--reason": "reason" };
+const VALUE_FLAGS = {
+  "--entry": "entryNumber",
+  "--file": "file",
+  "--folder": "folder",
+  "--by": "by",
+  "--kind": "kind",
+  "--reason": "reason",
+};
 
 export function parseArgs(argv) {
   const args = argv.slice(2);
@@ -53,6 +65,10 @@ export function parseArgs(argv) {
   }
   if (options.data === undefined) throw new Error(`A book directory is required. ${USAGE}`);
   if (options.list) return options;
+  if (options.folder !== undefined) {
+    if (options.by === undefined) throw new Error(`--by is required. ${USAGE}`);
+    return options;
+  }
   for (const [flag, name] of [
     ["--entry", "entryNumber"],
     ["--file", "file"],
@@ -80,6 +96,28 @@ export function attachToBookDirectory({ data, entryNumber, file, by, kind, reaso
 }
 
 /**
+ * Copy every file in a folder beside the book under documents/, read each
+ * one's invoice fields, and attach each one that matches a sale or purchase
+ * line, one history event each. A document a line already lists is left as
+ * it is; the unmatched ones stay beside the book for an attachment by hand.
+ * @param {{data: string, folder: string, by: string, kind?: string, reason?: string, today?: string}} options
+ * @returns {Promise<{attached: Array, unmatched: Array, alreadyAttached: Array}>}
+ */
+export async function importFolderToBookDirectory({ data, folder, by, kind, reason, today = new Date().toISOString().slice(0, 10) }) {
+  const dir = resolve(data);
+  for (const name of ["book.toml", "lines.jsonl"]) {
+    if (!existsSync(join(dir, name))) throw new Error(`${data} holds no ${name}`);
+  }
+  const { lines } = loadDiyaGlData(dir);
+  const plan = await planDocumentImport(lines, readDocumentFolder(resolve(folder)), { kind, attachedDate: today });
+  writeDocumentFiles(dir, plan.files);
+  for (const { entryNumber, document } of plan.attached) {
+    editBookDirectory({ data, edit: "attachDocument", params: { entryNumber, document }, by, reason });
+  }
+  return { attached: plan.attached, unmatched: plan.unmatched, alreadyAttached: plan.alreadyAttached };
+}
+
+/**
  * The documents by entry in a book folder, with each listed file the folder
  * is missing or holds with other bytes.
  * @param {{data: string, entryNumber?: string}} options
@@ -94,8 +132,18 @@ export function listBookDirectory({ data, entryNumber }) {
   return { entries: documentsByEntry(lines, { entryNumber }), problems: verifyDocuments(dir, lines) };
 }
 
-function main() {
+async function main() {
   const options = parseArgs(process.argv);
+  if (options.folder !== undefined) {
+    const { attached, unmatched, alreadyAttached } = await importFolderToBookDirectory(options);
+    for (const one of attached) console.log(`${one.document.file} attached to ${one.entryNumber} (by ${one.matchedBy})`);
+    for (const one of alreadyAttached) console.log(`${one.document.file} is already attached to ${one.entryNumbers.join(", ")}`);
+    for (const one of unmatched) {
+      const candidates = one.candidates.length > 0 ? `; candidates ${one.candidates.join(", ")}` : "";
+      console.log(`${one.document.file} matches no line: ${JSON.stringify(one.fields)}${candidates}`);
+    }
+    return;
+  }
   if (options.list) {
     const { entries, problems } = listBookDirectory(options);
     if (entries.length === 0) console.log("No entry lists a document.");
@@ -112,10 +160,8 @@ function main() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(error.message);
     process.exit(1);
-  }
+  });
 }

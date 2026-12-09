@@ -90,8 +90,11 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   by the first twelve characters of its SHA-256 and its own name, and lists it on the line
   (`--entry`) in `diya-gl:documents`, recorded in the history with `--by`. `--kind` is invoice,
   receipt, statement, contract or other. `--list` prints the documents by entry and names any
-  file the folder is missing or holds with other bytes, exiting 1 when one is. It answers: how do
-  I keep a receipt with its entry, and which entries have their documents?
+  file the folder is missing or holds with other bytes, exiting 1 when one is. `--folder <folder>`
+  copies every file in a folder beside the book, reads each one's supplier, day, total, VAT and
+  invoice number from its text or file name, and attaches each one that matches a sale or purchase
+  line; it prints the ones that match none. It answers: how do I keep a receipt with its entry,
+  how do I attach a folder of invoices, and which entries have their documents?
 - **history** moves a book's saved versions between the one versions file an account gives and
   takes (downloaded from and uploaded to the Submit records page) and this computer, with no
   sign-in. `history export <versions file> --to <dir> --git` makes a new git repository with one
@@ -112,7 +115,7 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   another site. The book stays in the browser (the part of the address after `#` is never sent
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
   spreadsheets.diyaccounting.co.uk the first time a page action needs one.
-- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-six tools:
+- **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-eight tools:
   `extract_book`, `new_book` (the empty book **new-book** writes; a Self Employed book can be a
   partnership's or an LLP's, whose `report` adds the SA800 figures, the partnership statement and
   the partners' accounts), `new_book_from_register`
@@ -120,8 +123,11 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   **roll-forward** writes), `report`, `edit_lines` (each edit recorded in the book's history), `save_workbook`, `history`
   (who changed what, when and why, and the year-end adjustments with their workings),
   `attach_document` (a source document attached to a line and kept under `documents/`),
+  `import_documents` (a folder of invoices and receipts kept under `documents/`, each attached
+  to the line it matches),
   `documents` (the documents listed by entry), `reconciliation` (each bank account against its
-  statement with its open items, a Company's VAT control account and control accounts), and ten that read every
+  statement with its open items, a Company's VAT control account and control accounts), `pack` (the
+  compliance, accountant, lender, insurer and due diligence packs, each a view over the book), and ten that read every
   detail of the loaded book: `lines` (filter and group every transaction, e.g. best customer or
   spend on fuel in June), `chart` (the accounts and the report rows each feeds), `book` (the
   business, period, tax settings and registers), `checks` (every book check with the

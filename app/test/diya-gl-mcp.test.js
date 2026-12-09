@@ -123,7 +123,7 @@ function startMcpClient() {
 // ============================================================================
 
 describe("diya-gl MCP server: stdio handshake", () => {
-  it("initializes, lists exactly the twenty-six tools, and answers tools/call", async () => {
+  it("initializes, lists exactly the twenty-eight tools, and answers tools/call", async () => {
     const client = startMcpClient();
     try {
       const initResult = await client.request("initialize", { protocolVersion: "2025-06-18" });
@@ -147,6 +147,7 @@ describe("diya-gl MCP server: stdio handshake", () => {
         "edit_lines",
         "extract_book",
         "history",
+        "import_documents",
         "ledger",
         "lines",
         "match_lines",
@@ -154,6 +155,7 @@ describe("diya-gl MCP server: stdio handshake", () => {
         "new_book",
         "new_book_from_register",
         "p11d",
+        "pack",
         "pull_source",
         "reconciliation",
         "report",

@@ -2095,6 +2095,8 @@ The MCP `attach_document` tool takes the document's bytes as base64 and attaches
 `diya-gl attach <folder> --entry <entryNumber> --file <path> --by <name>` copies the file in and
 attaches it, and `diya-gl attach <folder> --list` lists them.
 
+Section 34 brings a folder of documents in and attaches each to its line.
+
 ## 28. Reconciliations
 
 A bank account is reconciled against its statement at a day. A book that declares bank accounts
@@ -2191,6 +2193,10 @@ entryNumbers = ["TXN-0920", "TXN-0921"]
 
 - `hash` is the SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from
   its text is hashed as that text's UTF-8 bytes.
+- `format` is `csv`, `xlsx`, `ofx`, `qif`, `camt053`, `mt940`, `pdf` or `image`, or the source a
+  connector read (section 30.1). An Excel statement's sheet is read by `xlsxStatementRows` (the
+  first sheet, or the one named; a date cell holding a number is an Excel serial day) and then as a
+  CSV export is, by the bank presets or the usual header words.
 - `rowCount` is the statement's rows; `newRowCount` those the book did not hold, and
   `alreadyInBookCount` those it held from an overlapping statement.
 - `fromDate` and `toDate` are the statement's first and last days.
@@ -2277,3 +2283,74 @@ Each account also gives its reconciliation figures, its provisional lines held a
 `signedOff` when `diya-gl:bankReconciliations` holds that month's sign-off. `ready` is true when no
 item is in the way. The MCP tool is `month_end_status`; the server runs the same function on a
 schedule for a saved book and sends an alert when a month is not ready.
+
+## 33. A Book as at a Day
+
+`bookAsAt(book, lines, asAt)` in `book-as-at.js` gives the book as it stands on a day: the lines
+dated on or before it, each provisional line among them counted (`postingStatus` `posted`) and
+marked (its `lineItemComment` starts `Provisional: ` with why it was expected), and the book's
+`entriesComment` ending "As at <day>, with <n> provisional lines counted and marked." The day is
+refused when it is not `YYYY-MM-DD` or falls before the book's first day.
+
+The `report`, `trial_balance` and `save_workbook` tools take `asAt`:
+
+- `report` gives the figures over those lines, each figure the provisional lines reach marked
+  `provisional: true`, and `asAt` `{ date, provisional }` with their total.
+- `trial_balance` runs from the book's first day to the day, and each account row the provisional
+  lines reach carries what they put on it as `provisional { debit, credit }`.
+- `save_workbook` writes the workbook, the package or the diya-gl files from those lines.
+
+## 34. Documents into the Book
+
+`document-import.js` brings documents (invoices, receipts, emailed bills saved as files) into a
+book and attaches each to the sale or purchase line it stands for:
+
+- `readInvoiceFields({ name, text })` reads `supplier`, `invoiceDate`, `invoiceNumber`, `amount`
+  (the total) and `taxAmount` (the VAT) from the document's text where it names them, else from
+  its file name (`2025-04-01 GitHub 45.00.pdf`, `workspace-ltd_WS-2402_20250324_1200.00.pdf`),
+  and `readFrom` says which for each. `documentText` gives a text, email, CSV or XML file's text,
+  an HTML file's without its tags, and a PDF's text layer when the caller passes pdf.js; a PDF
+  without pdf.js and an image are read by their file name.
+- `matchInvoice(lines, fields, { days })` matches the one line whose `documentReference` is the
+  invoice number; else the one line of the same total whose `detailComment` names the supplier
+  (company words such as Ltd aside) within `days` (7) of the invoice's day; else the one line of
+  the same total within those days. When more than one line fits, none is matched and the
+  `candidates` are named.
+- `planDocumentImport(lines, documents, { pdfjs, kind, attachedDate, days })` gives each
+  document's file under `documents/` (section 27), and splits the documents into `attached`
+  (with the line and how it matched), `unmatched` (with the fields read and the candidates) and
+  `alreadyAttached` (a line already lists the same SHA-256). `applyDocumentImport` attaches the
+  matched ones through `attachDocument`, one history event each.
+- `attachDocumentFile(book, lines, { file, entryNumber }, files)` attaches a file already kept
+  under `documents/` to a line. The file's name has to be the one its bytes give: the first
+  twelve characters of their SHA-256, a dash and the document's name.
+
+Every document stays a file beside the book, matched or not. The MCP `import_documents` tool
+reads a folder on the person's computer into the loaded book; `attach_document` with `file`
+attaches one left unmatched. On the command line,
+`diya-gl attach <book folder> --folder <folder> --by <name>` copies every file in under
+`documents/` and attaches the ones that match.
+
+## 35. Packs
+
+`packs.js` builds the packs a business hands to others, each a view over the book's report (each
+figure with the entries behind it), its VAT returns, ledger, history and documents.
+`packContext(book, lines)` loads what they read; `buildPack(name, book, lines, context)` builds
+one:
+
+| Pack | What it holds |
+| --- | --- |
+| `compliance` | Each VAT return the book's return forms are filled in for (and each its filings register records), with boxes 1, 4, 6 and 7 traced to the entries whose VAT or value makes them up, the accounts those post to and the documents attached; boxes 2, 3 and 5 from the boxes they are made of; the boxes as filed set against the book's. Each CT600 box with the entries behind it, the Corporation Tax working sheet that builds the profit chargeable, and the turnover traced to its accounts. HMRC can ask for the records behind a return under Schedule 36 to the Finance Act 2008. |
+| `accountant` | The year-end handover by structure: the items every structure hands over, then a company's, a sole trader's, or a partnership's or LLP's own. Each item is `inBook`, with what the book gives for it, or `notInBook`, with why. |
+| `lender` | The accounts, the management profit and loss, who owes the business (each open sale with its days overdue), cash flow, and the tax overviews. |
+| `insurer` | The turnover, the wage roll (the payroll lines' gross pay and the people paid) and the asset values the balance sheet carries. |
+| `dueDiligence` | The accounts, the filings register and period closes, the history (events by edit, approvals, year-end adjustments), the book checks, the documents behind the sales and purchase entries, who owes and is owed, and a company's directors' loan account and dividends against reserves. |
+
+A traced VAT box gives each entry's figure to the penny, their `total`, and `rounding`, the box
+less that total: the box is rounded once from the exact sum, so it can differ from the entries by
+half a penny each, and half a pound more for a box in whole pounds. A traced report figure
+(`traceFigure`) gives each account's lines net of VAT by their tax code, and `difference`, the
+figure less their total. A figure that is not a sum of its entries, such as a profit, differs by
+its nature.
+
+The MCP `pack` tool takes the pack's `name`.

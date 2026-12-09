@@ -61,7 +61,10 @@ import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
 import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
 import { RECEIPT_LINE_EDITS } from "../diya-gl-edits-receipt.js";
 import { DOCUMENT_LINE_EDITS, DOCUMENT_KINDS, documentsByEntry, documentFilesOf } from "../diya-gl-documents.js";
-import { documentFromBytes } from "../diya-gl-documents-files.js";
+import { documentFromBytes, readDocumentFolder } from "../diya-gl-documents-files.js";
+import { homedir } from "os";
+import { packContext, buildPack, PACKS } from "../packs.js";
+import { planDocumentImport, applyDocumentImport, documentOfFile } from "../document-import.js";
 import {
   RECONCILE_LINE_EDITS,
   RECONCILE_BOOK_EDITS,
@@ -85,6 +88,7 @@ import { p11dReport } from "../p11d-report.js";
 import { connectSource, pullSource, localCredential, SOURCE_NAMES } from "../source-connectors.js";
 import { matchLines, suggestLabels, learnRules } from "../diya-gl-matching.js";
 import { monthEndStatus } from "../month-end-checks.js";
+import { bookAsAt, markProvisionalFigures, provisionalByAccount } from "../book-as-at.js";
 import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-loan.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
@@ -346,6 +350,18 @@ async function report(session, params = {}) {
   const book = params.book ?? session.book;
   const lines = params.lines ?? session.lines;
   if (!book || !lines) requireLoaded(session);
+  if (params.asAt) {
+    const asAt = bookAsAt(book, lines, params.asAt);
+    let document = markProvisionalFigures(reportFor(asAt.book, asAt.lines, true), asAt, Boolean(params.entryNumbers));
+    if (Array.isArray(params.entryNumbers)) {
+      const wanted = new Set(params.entryNumbers);
+      document = {
+        ...document,
+        values: document.values.map(({ entryNumbers, ...entry }) => (wanted.has(entry.key) ? { ...entry, entryNumbers } : entry)),
+      };
+    }
+    return { report: document, bookChecks: await bookChecksFor(asAt.book, asAt.lines) };
+  }
   return { report: reportFor(book, lines, params.entryNumbers), bookChecks: await bookChecksFor(book, lines) };
 }
 
@@ -428,6 +444,10 @@ async function buildDownload(session, params = {}) {
   const lines = params.lines ?? session.lines;
   if (!book || !lines) requireLoaded(session);
 
+  if (params.asAt) {
+    const asAt = bookAsAt(book, lines, params.asAt);
+    return buildDownload(session, { ...params, asAt: undefined, book: asAt.book, lines: asAt.lines });
+  }
   const format = ["zip", "diya-gl-zip", "json"].includes(params.format) ? params.format : "xlsx";
   if (format === "zip") {
     const { zip, filename } = await savePackageZip(book, lines);
@@ -479,17 +499,29 @@ function history(session, params = {}) {
 }
 
 /**
- * attach_document: a document's bytes, as base64, attached to a line of the
- * session's book. The file is held in the session under documents/ and
- * goes into a diya-gl zip that save_workbook writes; the line lists it, and
- * the book's history records the attachment.
+ * attach_document: a document attached to a line of the session's book,
+ * either a file the session already holds under documents/ (from the book's
+ * zip or folder, or from import_documents) or a document's bytes as base64.
+ * The file is held in the session under documents/ and goes into a diya-gl
+ * zip that save_workbook writes; the line lists it, and the book's history
+ * records the attachment.
  */
 function attachDocumentTool(session, params = {}) {
   requireLoaded(session);
-  const { entryNumber, name, content, mediaType, kind, author = MCP_AUTHOR, via = MCP_VIA, reason } = params;
-  if (typeof content !== "string" || content === "") throw new Error("attach_document requires the document's content as base64");
-  const bytes = new Uint8Array(Buffer.from(content, "base64"));
-  const document = documentFromBytes(bytes, { name, mediaType, kind, attachedDate: new Date().toISOString().slice(0, 10) });
+  const { entryNumber, file, name, content, mediaType, kind, author = MCP_AUTHOR, via = MCP_VIA, reason } = params;
+  const attachedDate = new Date().toISOString().slice(0, 10);
+  let bytes;
+  let document;
+  if (file !== undefined) {
+    document = documentOfFile(file, session.documents, { kind, mediaType, attachedDate });
+    bytes = session.documents[file];
+  } else {
+    if (typeof name !== "string" || typeof content !== "string" || content === "") {
+      throw new Error("attach_document requires a file already under documents/, or the document's name and content as base64");
+    }
+    bytes = new Uint8Array(Buffer.from(content, "base64"));
+    document = documentFromBytes(bytes, { name, mediaType, kind, attachedDate });
+  }
   const { book, lines } = runEdit(
     "attachDocument",
     session.book,
@@ -506,6 +538,29 @@ function attachDocumentTool(session, params = {}) {
   session.lines = lines;
   session.documents = { ...session.documents, [document.file]: bytes };
   return { document, entry: documentsByEntry(lines, { entryNumber })[0], book, lines };
+}
+
+/**
+ * import_documents: every file in a folder on this computer (invoices and
+ * receipts saved there) held beside the session's book under documents/,
+ * its invoice fields read from its text or file name, and each one that
+ * matches a sale or purchase line attached to it, one history event each.
+ */
+async function importDocumentsTool(session, params = {}) {
+  requireLoaded(session);
+  const { folder, kind, days, author = MCP_AUTHOR, via = MCP_VIA, reason } = params;
+  if (typeof folder !== "string" || folder === "") throw new Error("import_documents requires the folder to read");
+  const plan = await planDocumentImport(session.lines, readDocumentFolder(folder.replace(/^~(?=\/|$)/, homedir())), { kind, days });
+  const { book, lines } = applyDocumentImport(session.book, session.lines, plan, { by: author, via, tool: "import_documents", reason });
+  session.book = book;
+  session.lines = lines;
+  session.documents = { ...session.documents, ...plan.files };
+  return { attached: plan.attached, unmatched: plan.unmatched, alreadyAttached: plan.alreadyAttached };
+}
+
+async function pack(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  return buildPack(params.name, book, bookLines, await packContext(book, bookLines));
 }
 
 function documents(session, params = {}) {
@@ -551,6 +606,21 @@ async function checks(session, params = {}) {
 async function trialBalanceOf(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
   const taxData = await loadTaxDataForBook(book);
+  if (params.asAt) {
+    const asAt = bookAsAt(book, bookLines, params.asAt);
+    const from = String(
+      book.documentInfo.periodCoveredStart instanceof Date
+        ? book.documentInfo.periodCoveredStart.toISOString()
+        : book.documentInfo.periodCoveredStart,
+    ).slice(0, 10);
+    const { periods, ...report } = trialBalanceReport(asAt.book, asAt.lines, taxData, { ...params, period: "custom", from, to: asAt.asAt });
+    const marks = provisionalByAccount(asAt);
+    return {
+      ...report,
+      accounts: report.accounts.map((row) => (marks.has(row.account) ? { ...row, provisional: marks.get(row.account) } : row)),
+      asAt: { date: asAt.asAt, provisional: asAt.provisional },
+    };
+  }
   const { periods, ...report } = trialBalanceReport(book, bookLines, taxData, params);
   return report;
 }
@@ -786,6 +856,11 @@ export const TOOLS = {
           description:
             "Optional: true gives every figure the calculator attributes its entryNumbers, the sorted entryNumbers of the ledger lines behind it; an array of R keys (e.g. section/profit-loss-account/sales-turnover) gives them to those figures only.",
         },
+        asAt: {
+          type: "string",
+          description:
+            "Optional: a day, YYYY-MM-DD. The book as it stands that day: only the lines dated on or before it, with the provisional lines among them (bank lines expected after the last statement) counted and marked.",
+        },
       },
     },
     handler: report,
@@ -838,6 +913,11 @@ export const TOOLS = {
       type: "object",
       properties: {
         format: { type: "string", enum: ["xlsx", "zip", "diya-gl-zip", "json"], default: "xlsx" },
+        asAt: {
+          type: "string",
+          description:
+            "Optional: a day, YYYY-MM-DD. The book as it stands that day: only the lines dated on or before it, with the provisional lines among them (bank lines expected after the last statement) counted and marked.",
+        },
         book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
         lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },
       },
@@ -892,22 +972,45 @@ export const TOOLS = {
   attach_document: {
     name: "attach_document",
     description:
-      "Attach a source document (an invoice, a receipt photo, a bank statement, a contract) to a line of the loaded book. The document's bytes come as base64; it is kept beside the book under documents/, named by the first twelve characters of its SHA-256 and its own name, and the line lists it in diya-gl:documents with its hash, size, media type, name, kind and the day attached. save_workbook format diya-gl-zip writes the file into the zip with the book. The book's history records the attachment. Attaching moves no figure, so a filed or closed period does not refuse it.",
+      "Attach a source document (an invoice, a receipt photo, a bank statement, a contract) to a line of the loaded book. Either name a file the session already holds under documents/ (from the book's zip, or one import_documents left unmatched) with file, or give the document's name and its bytes as base64; it is kept beside the book under documents/, named by the first twelve characters of its SHA-256 and its own name, and the line lists it in diya-gl:documents with its hash, size, media type, name, kind and the day attached. save_workbook format diya-gl-zip writes the file into the zip with the book. The book's history records the attachment. Attaching moves no figure, so a filed or closed period does not refuse it.",
     inputSchema: {
       type: "object",
       properties: {
         entryNumber: { type: "string", description: "The line the document belongs to" },
-        name: { type: "string", description: "The document's file name, such as shell-receipt.jpg" },
-        content: { type: "string", description: "The document's bytes, base64" },
+        file: {
+          type: "string",
+          description:
+            "Optional: a file already held under documents/, such as documents/3f1c9a7e02b4-invoice.pdf, in place of name and content",
+        },
+        name: { type: "string", description: "Optional: the document's file name, such as shell-receipt.jpg" },
+        content: { type: "string", description: "Optional: the document's bytes, base64" },
         mediaType: { type: "string", description: "Optional: the media type; default from the name's extension" },
         kind: { type: "string", enum: DOCUMENT_KINDS, description: "Optional: what the document is" },
         author: { type: "string", description: `Optional: who attaches it, named in the history. Default "${MCP_AUTHOR}".` },
         via: { type: "string", description: `Optional: the route, named in the history. Default "${MCP_VIA}".` },
         reason: { type: "string", description: "Optional: why, kept in the history" },
       },
-      required: ["entryNumber", "name", "content"],
+      required: ["entryNumber"],
     },
     handler: attachDocumentTool,
+  },
+  import_documents: {
+    name: "import_documents",
+    description:
+      "Import a folder of documents on this computer (invoices, receipts, emailed bills saved as files) into the loaded book. Each file is held beside the book under documents/, named by its SHA-256, and its invoice fields are read: supplier, invoice day, total, VAT and invoice number, from a text, email or HTML file's text, else from the file name (such as 2025-04-01 GitHub 45.00.pdf). Each document is matched to a sale or purchase line: by invoice number to the line's documentReference, else by total and supplier within a week of the invoice's day, else by total and day; a match is attached and recorded in the history. A document a line already lists is left as it is; one that matches no line, or several, is named with the fields read and the candidate entries, to attach with attach_document's file. save_workbook format diya-gl-zip writes every file into the zip with the book. Answers: Attach the invoices in my Downloads folder. Which receipts have no entry?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        folder: { type: "string", description: "The folder to read, such as ~/Documents/invoices" },
+        kind: { type: "string", enum: DOCUMENT_KINDS, description: "Optional: what the documents are. Default invoice." },
+        days: { type: "number", description: "Optional: how many days from the invoice's day a line may be. Default 7." },
+        author: { type: "string", description: `Optional: who imports them, named in the history. Default "${MCP_AUTHOR}".` },
+        via: { type: "string", description: `Optional: the route, named in the history. Default "${MCP_VIA}".` },
+        reason: { type: "string", description: "Optional: why, kept in the history" },
+      },
+      required: ["folder"],
+    },
+    handler: importDocumentsTool,
   },
   documents: {
     name: "documents",
@@ -937,6 +1040,20 @@ export const TOOLS = {
       },
     },
     handler: reconciliation,
+  },
+  pack: {
+    name: "pack",
+    description:
+      "A pack the business hands to someone, built from the loaded book's report, ledger, history and documents. compliance: each VAT return box traced to the entries and accounts whose VAT or value makes it up and to their documents, set against the return as filed, and each CT600 box with the working sheet that builds the profit chargeable and the turnover traced to its accounts (Schedule 36 FA 2008 lets HMRC ask for the records behind a return). accountant: the year-end handover by structure, each item found in the book or named as not in it. lender: the accounts, the management profit and loss, who owes the business, cash flow and the tax overviews. insurer: turnover, wage roll and asset values. dueDiligence: for a buyer or investor, the accounts, filings, history, checks, documents, directors' loan and dividends. Answers: What would HMRC want behind my VAT return? What does my accountant need at the year end? What does the bank want for a loan?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", enum: PACKS, description: "The pack" },
+        ...BYPASS_PROPERTIES,
+      },
+      required: ["name"],
+    },
+    handler: pack,
   },
   chart: {
     name: "chart",
@@ -980,6 +1097,11 @@ export const TOOLS = {
         account: {
           type: "string",
           description: "Optional: an account id (for example 1300); adds accountLines with that account's postings",
+        },
+        asAt: {
+          type: "string",
+          description:
+            "Optional: a day, YYYY-MM-DD. The book as it stands that day: only the lines dated on or before it, with the provisional lines among them (bank lines expected after the last statement) counted, from the book's first day to that day; each account row the provisional lines reach carries what they put on it as provisional {debit, credit}.",
         },
         ...BYPASS_PROPERTIES,
       },

@@ -6,7 +6,7 @@
 // read from, written to and checked in a book folder.
 
 import { createHash } from "crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { DOCUMENTS_FIELD, documentFile, documentFilesOf } from "./diya-gl-documents.js";
 
@@ -105,4 +105,19 @@ export function verifyDocuments(dir, lines) {
     }
   }
   return problems;
+}
+
+/**
+ * The files of a folder of documents, such as a folder the person saves
+ * invoices into: each file directly in it, by name, leaving out hidden files
+ * and folders.
+ * @param {string} dir
+ * @returns {Array<{name: string, bytes: Buffer}>}
+ */
+export function readDocumentFolder(dir) {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
+  return readdirSync(dir)
+    .filter((name) => !name.startsWith(".") && statSync(join(dir, name)).isFile())
+    .sort()
+    .map((name) => ({ name, bytes: readFileSync(join(dir, name)) }));
 }

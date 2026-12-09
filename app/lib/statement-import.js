@@ -2,8 +2,8 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // statement-import.js — A bank statement read into a book's bank lines. The
-// statement arrives as a bank's export (CSV, OFX, QIF, CAMT.053, MT940) or as
-// a PDF's text: pdf.js's text items for a PDF with a text layer, Tesseract.js's
+// statement arrives as a bank's export (CSV, Excel, OFX, QIF, CAMT.053,
+// MT940) or as a PDF's text: pdf.js's text items for a PDF with a text layer, Tesseract.js's
 // words for a scanned page or a screenshot. The caller loads pdf.js or
 // Tesseract.js (the browser from the publisher's CDN) and hands this module
 // the library or its result, so the engine itself carries neither.
@@ -19,12 +19,14 @@
 // its SHA-256 digest. Nothing here reads or writes a file.
 
 import presetData from "../data/bank-statement-presets.json" with { type: "json" };
+import JSZip from "jszip";
+import { buildSheetMap, loadSharedStrings, readCellValue } from "./xlsx-parts.js";
 import { addBankLine } from "./diya-gl-edits.js";
 import { MATCH_FIELD, suggestMatches } from "./diya-gl-match.js";
 import { IMPORT_LOG_FIELD, sha256Hex } from "./diya-gl-import-log.js";
 import { matchProvisional } from "./provisional-lines.js";
 
-export const STATEMENT_FORMATS = ["csv", "ofx", "qif", "camt053", "mt940", "pdf", "image"];
+export const STATEMENT_FORMATS = ["csv", "xlsx", "ofx", "qif", "camt053", "mt940", "pdf", "image"];
 // Records a source connector reads (source-connectors.js), handed over as a
 // statement already read: each row's date, amount in pence and description.
 export const SOURCE_STATEMENT_FORMATS = ["stripe", "paypal"];
@@ -139,7 +141,7 @@ export function parseStatementAmount(text, { commaDecimal = false } = {}) {
  * The format a statement's text is in, from its content and then its name.
  * @param {string} text
  * @param {{fileName?: string}} [options]
- * @returns {"csv"|"ofx"|"qif"|"camt053"|"mt940"|null}
+ * @returns {"csv"|"xlsx"|"ofx"|"qif"|"camt053"|"mt940"|null}
  */
 export function detectStatementFormat(text, { fileName = "" } = {}) {
   const head = String(text ?? "")
@@ -154,11 +156,43 @@ export function detectStatementFormat(text, { fileName = "" } = {}) {
   if (extension === "qif") return "qif";
   if (extension === "sta" || extension === "mt940") return "mt940";
   if (extension === "xml") return "camt053";
+  if (extension === "xlsx") return "xlsx";
   if (/[,;\t]/.test(head)) return "csv";
   return null;
 }
 
-// --- CSV -------------------------------------------------------------------
+// --- CSV and Excel -----------------------------------------------------------
+
+const cellColumn = (letters) => [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+
+/**
+ * The rows of an Excel statement's sheet: the first sheet, or the one named.
+ * Text comes back as strings, numbers (amounts, and dates as Excel serial
+ * days) as numbers, and an empty cell as null.
+ * @param {Uint8Array|ArrayBuffer} data - the .xlsx file's bytes
+ * @param {{sheet?: string}} [options]
+ * @returns {Promise<Array<Array<string|number|null>>>}
+ */
+export async function xlsxStatementRows(data, { sheet } = {}) {
+  const zip = await JSZip.loadAsync(data);
+  const sheets = await buildSheetMap(zip);
+  const names = [...sheets.keys()];
+  const name = sheet ?? names[0];
+  if (!sheets.has(name)) throw new Error(`The workbook has no sheet "${name}"; it has ${names.join(", ")}`);
+  const [sheetXml, strings] = await Promise.all([zip.file(sheets.get(name)).async("string"), loadSharedStrings(zip)]);
+  const rows = [];
+  for (const [rowXml] of sheetXml.matchAll(/<row\b[^>]*>.*?<\/row>/gs)) {
+    const row = [];
+    for (const [, letters, number] of rowXml.matchAll(/<c\s+r="([A-Z]+)(\d+)"/g)) {
+      const value = readCellValue(rowXml, `${letters}${number}`, strings);
+      const index = cellColumn(letters);
+      while (row.length < index) row.push(null);
+      row[index] = value === "" ? null : value;
+    }
+    if (row.some((value) => value !== null)) rows.push(row);
+  }
+  return rows;
+}
 
 /**
  * The rows of a delimited text, with quoted fields, doubled quotes and line
@@ -257,7 +291,27 @@ function genericColumns(row) {
  * @returns {Object} a statement
  */
 export function parseCsvStatement(text, { preset: presetID, dateOrder } = {}) {
-  const rows = csvRows(text, delimiterOf(text));
+  return statementFromRows(csvRows(text, delimiterOf(text)), { preset: presetID, dateOrder, format: "csv" });
+}
+
+/**
+ * An Excel statement's rows (from xlsxStatementRows) read into a statement,
+ * by the same presets and header words as a CSV export. A date cell holding
+ * a number is an Excel serial day.
+ * @param {Array<Array>} rows
+ * @param {{preset?: string, dateOrder?: "dmy"|"mdy"|"ymd"}} [options]
+ * @returns {Object} a statement
+ */
+export function parseXlsxStatement(rows, { preset: presetID, dateOrder } = {}) {
+  return statementFromRows(rows, { preset: presetID, dateOrder, format: "xlsx" });
+}
+
+const EXCEL_EPOCH_SERIAL = 25569;
+const MONEY_ROLES = ["amount", "paidIn", "paidOut", "balance"];
+const excelSerialDay = (serial) => new Date(Math.round((serial - EXCEL_EPOCH_SERIAL) * DAY_MS)).toISOString().slice(0, 10);
+
+function statementFromRows(rows, { preset: presetID, dateOrder, format }) {
+  const what = format === "csv" ? "CSV" : "sheet";
   const candidates = presetID ? [bankStatementPreset(presetID)] : BANK_STATEMENT_PRESETS.filter((preset) => preset.csv);
   if (presetID && !candidates[0]) throw new Error(`No bank preset has the id "${presetID}"`);
   let header;
@@ -277,16 +331,23 @@ export function parseCsvStatement(text, { preset: presetID, dateOrder } = {}) {
   if (!header) {
     throw new Error(
       presetID
-        ? `The CSV has no header row with the ${bankStatementPreset(presetID).name} columns`
-        : "The CSV has no header row naming a date and an amount (or paid in and paid out)",
+        ? `The ${what} has no header row with the ${bankStatementPreset(presetID).name} columns`
+        : `The ${what} has no header row naming a date and an amount (or paid in and paid out)`,
     );
   }
   const { columns } = header;
   const order = dateOrder || header.preset?.csv.dateOrder || "dmy";
-  const cell = (row, role) => (columns[role] === undefined ? "" : String(row[columns[role]] ?? "").trim());
+  const raw = (row, role) => (columns[role] === undefined ? undefined : row[columns[role]]);
+  const cell = (row, role) => {
+    const value = raw(row, role);
+    if (typeof value === "number") return MONEY_ROLES.includes(role) ? value.toFixed(2) : String(value);
+    return String(value ?? "").trim();
+  };
   const statementRows = [];
   for (const row of rows.slice(header.index + 1)) {
-    const date = parseStatementDate(cell(row, "date"), { dateOrder: order });
+    const dateCell = raw(row, "date");
+    const date =
+      typeof dateCell === "number" ? excelSerialDay(dateCell) : parseStatementDate(String(dateCell ?? "").trim(), { dateOrder: order });
     if (!date) continue;
     let amount;
     if (columns.amount !== undefined) amount = parseStatementAmount(cell(row, "amount"));
@@ -327,7 +388,7 @@ export function parseCsvStatement(text, { preset: presetID, dateOrder } = {}) {
     }
     statementRows.push(printed);
   }
-  return withRunningBalances({ format: "csv", preset: header.preset?.id, rows: chronological(statementRows).flat() });
+  return withRunningBalances({ format, preset: header.preset?.id, rows: chronological(statementRows).flat() });
 }
 
 function rowOf({ date, amount, description, memo, type, reference, balance }) {
@@ -946,7 +1007,8 @@ function nextEntryNumbers(lines, count) {
  * Read a statement and turn its new rows into proposed bank lines on one of
  * the book's bank accounts, after the balance check and the overlap check.
  *
- * The input is the statement's text (CSV, OFX, QIF, CAMT.053, MT940), or the
+ * The input is the statement's text (CSV, OFX, QIF, CAMT.053, MT940), an
+ * Excel statement's rows (from xlsxStatementRows), or the
  * text items of its pages (from pdfTextItems or ocrTextItems). The opening
  * balance is, in order: openingBalance given here; the statement's own; the
  * book's recorded statement balance dated before the statement's first day.
@@ -962,7 +1024,8 @@ function nextEntryNumbers(lines, count) {
  * Every import, accepted or refused, is logged: `importLogEntry` is the new
  * entry and `book` the book with it at the end of its import log. The file
  * is named by the SHA-256 digest of `input.bytes` when the caller passes the
- * file's bytes, else of the text, else of the pages' text items as JSON. A
+ * file's bytes, else of the text, else of the sheet's rows or the pages'
+ * text items as JSON. A
  * file whose digest an earlier entry on the same account carries is logged
  * with `repeatOf`, and `repeat` says so; the overlap check has already left
  * out the lines it holds.
@@ -975,7 +1038,7 @@ function nextEntryNumbers(lines, count) {
  *
  * @param {Object} book
  * @param {Array} lines - the book's lines
- * @param {{text?: string, pages?: Array, bytes?: Uint8Array|ArrayBuffer, fileName?: string, format?: string}} input
+ * @param {{text?: string, rows?: Array, pages?: Array, bytes?: Uint8Array|ArrayBuffer, fileName?: string, format?: string}} input
  * @param {{bankAccountID: string, preset?: string, dateOrder?: string,
  *   openingBalance?: number, closingBalance?: number, suggest?: boolean, importedAt?: string}} options
  * @returns {Object} the import: format, statement, balanceCheck, overlap,
@@ -987,7 +1050,8 @@ export function importStatement(book, lines, input, options) {
   if (!Object.keys(book?.accounts?.bank || {}).includes(bankAccountID)) {
     throw new Error(`importStatement expects a bankAccountID declared in the book's own chart, got "${bankAccountID}"`);
   }
-  const format = input.format || (input.pages ? "pdf" : detectStatementFormat(input.text, { fileName: input.fileName }));
+  const format =
+    input.format || (input.rows ? "xlsx" : input.pages ? "pdf" : detectStatementFormat(input.text, { fileName: input.fileName }));
   if (input.statement !== undefined && !SOURCE_STATEMENT_FORMATS.includes(format)) {
     throw new Error(`A statement already read comes from a source: give one of ${SOURCE_STATEMENT_FORMATS.join(", ")}`);
   }
@@ -1119,6 +1183,7 @@ function bookLinesAfter(lines, added) {
 function sourceDigest(input) {
   if (input.bytes !== undefined) return sha256Hex(input.bytes);
   if (input.text !== undefined) return sha256Hex(String(input.text));
+  if (input.rows !== undefined) return sha256Hex(JSON.stringify(input.rows));
   return sha256Hex(JSON.stringify(input.pages));
 }
 
@@ -1163,6 +1228,10 @@ function readStatement(format, input, { preset, dateOrder }) {
   if (format === "pdf" || format === "image") {
     if (!Array.isArray(input.pages)) throw new Error(`A ${format} statement is read from its pages' text items`);
     return parseStatementText(input.pages, { preset, dateOrder, format });
+  }
+  if (format === "xlsx") {
+    if (!Array.isArray(input.rows)) throw new Error("An Excel statement is read from its sheet's rows (xlsxStatementRows)");
+    return parseXlsxStatement(input.rows, { preset, dateOrder });
   }
   const text = String(input.text ?? "");
   if (format === "csv") return parseCsvStatement(text, { preset, dateOrder });

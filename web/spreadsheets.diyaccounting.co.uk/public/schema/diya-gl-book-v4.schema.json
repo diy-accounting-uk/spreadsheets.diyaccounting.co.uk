@@ -1588,8 +1588,8 @@
           },
           "format": {
             "type": "string",
-            "enum": ["csv", "ofx", "qif", "camt053", "mt940", "pdf", "image", "stripe", "paypal", "mailbox"],
-            "description": "The format the file was read as: a bank's CSV export, OFX, QIF, camt.053, MT940, a PDF's text or a scanned page's words; or the source a connector read: Stripe's or PayPal's balance records, or supplier bills from the person's mailbox."
+            "enum": ["csv", "xlsx", "ofx", "qif", "camt053", "mt940", "pdf", "image", "stripe", "paypal", "mailbox"],
+            "description": "The format the file was read as: a bank's CSV export, an Excel workbook, OFX, QIF, camt.053, MT940, a PDF's text or a scanned page's words; or the source a connector read: Stripe's or PayPal's balance records, or supplier bills from the person's mailbox."
           },
           "preset": {
             "type": "string",

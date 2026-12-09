@@ -482,7 +482,7 @@
             <tr><td><code>diya-gl:importLog[].importedAt</code></td><td>string</td><td><em>diya-gl extension</em></td><td>When the file was read, as an ISO 8601 UTC date and time.</td><td>required</td></tr>
             <tr><td><code>diya-gl:importLog[].bankAccountID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The bank account in accounts.bank the statement's lines were read onto. Every import but the mailbox's names one.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:importLog[].fileName</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The file's name as the person gave it.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:importLog[].format</code></td><td>string, one of 10</td><td><em>diya-gl extension</em></td><td>The format the file was read as: a bank's CSV export, OFX, QIF, camt.053, MT940, a PDF's text or a scanned page's words; or the source a connector read: Stripe's or PayPal's balance records, or supplier bills from the person's mailbox.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:importLog[].format</code></td><td>string, one of 11</td><td><em>diya-gl extension</em></td><td>The format the file was read as: a bank's CSV export, an Excel workbook, OFX, QIF, camt.053, MT940, a PDF's text or a scanned page's words; or the source a connector read: Stripe's or PayPal's balance records, or supplier bills from the person's mailbox.</td><td>required</td></tr>
             <tr><td><code>diya-gl:importLog[].preset</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The bank preset the file was read with, when one was.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:importLog[].hash</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from its text is hashed as that text's UTF-8 bytes.</td><td>required</td></tr>
             <tr><td><code>diya-gl:importLog[].rowCount</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The statement rows the file held.</td><td>required</td></tr>
@@ -1094,8 +1094,8 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
       </p>
       <p>
         A bank statement comes into a book through the package's <code>importStatement</code> function: a bank's CSV export (with a
-        preset for each of the common UK banks, and header detection for the rest), OFX, QIF, camt.053 or MT940, or a PDF statement's
-        text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
+        preset for each of the common UK banks, and header detection for the rest) or the same columns in an Excel workbook, OFX, QIF,
+        camt.053 or MT940, or a PDF statement's text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
         its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. Each new
         line is a proposed bank line until the person answers it, with a suggested match to the sale or purchase it settles.
         Each import, accepted or refused, leaves an entry in the book's <code>diya-gl:importLog</code>: the file's SHA-256 digest,

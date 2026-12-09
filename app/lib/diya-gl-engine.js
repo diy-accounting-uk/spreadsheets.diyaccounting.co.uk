@@ -244,6 +244,8 @@ export {
   statementBalanceCheck,
   statementOverlap,
   parseCsvStatement,
+  parseXlsxStatement,
+  xlsxStatementRows,
   parseOfxStatement,
   parseQifStatement,
   parseCamt053Statement,
@@ -274,6 +276,20 @@ export { provisionalTotal } from "./posting-status.js";
 // Whether a book is ready to close a month: statements, reconciliation and
 // provisional lines, account by account.
 export { monthEndStatus, statementReach, MONTH_END_KINDS } from "./month-end-checks.js";
+// The book as it stands on a day, with the provisional lines up to it
+// counted and marked.
+export { bookAsAt, markProvisionalFigures, provisionalByAccount } from "./book-as-at.js";
+export {
+  invoiceFieldsFromText,
+  invoiceFieldsFromName,
+  readInvoiceFields,
+  documentText,
+  matchInvoice,
+  planDocumentImport,
+  applyDocumentImport,
+  documentOfFile,
+  attachDocumentFile,
+} from "./document-import.js";
 
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.
