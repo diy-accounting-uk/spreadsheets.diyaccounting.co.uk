@@ -19,7 +19,7 @@ import { existsSync, readdirSync, readFileSync } from "fs";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 
-import { INTEGRITY_RULES, workbookProblems } from "../lib/workbook-integrity.js";
+import { INTEGRITY_RULES, sheetNamesOf, workbookProblems } from "../lib/workbook-integrity.js";
 import { buildSheetMap } from "../lib/xlsx-parts.js";
 import { productBook, writtenWorkbooks } from "./helpers/workbook-integrity-books.js";
 
@@ -28,30 +28,30 @@ const TEMPLATES_DIR = join(ROOT, "app", "templates");
 const PACKAGES_DIR = join(ROOT, "packages");
 const SWEEP_RULES = Object.keys(INTEGRITY_RULES).filter((rule) => rule !== "calcChain");
 
-async function loadSet(dir, names) {
-  const zips = new Map();
-  for (const name of names) zips.set(name, await JSZip.loadAsync(readFileSync(join(dir, name))));
-  return zips;
-}
-
-const xlsxIn = (dir) =>
+// A set is a list of [name, load] pairs, where load reads one workbook's
+// bytes, so a sweep holds one workbook at a time.
+const filesIn = (dir) =>
   readdirSync(dir)
     .filter((file) => file.endsWith(".xlsx"))
-    .sort();
+    .sort()
+    .map((name) => [name, () => readFileSync(join(dir, name))]);
 
 // Every workbook of a set passes every rule; for a Company set, the external
-// link and absolute path rules also stand as cases of their own.
-function sweepSet(label, isCompany, loadZips, rules) {
-  let zips;
+// link and absolute path rules also stand as cases of their own. The first
+// pass records each workbook's sheet names for the external link rule; the
+// second loads each workbook again, keeps only its problems and drops it.
+function sweepSet(label, isCompany, loadSet, rules) {
   let problems;
   beforeAll(async () => {
-    zips = await loadZips();
+    const set = await loadSet();
+    const siblings = new Map();
+    for (const [name, load] of set) siblings.set(name, await sheetNamesOf(await JSZip.loadAsync(await load())));
     problems = new Map();
-    for (const [name, zip] of zips) problems.set(name, await workbookProblems(zip, { siblings: zips, rules }));
+    for (const [name, load] of set) problems.set(name, await workbookProblems(await JSZip.loadAsync(await load()), { siblings, rules }));
   }, 300000);
 
   it(`${label}: every workbook passes every rule`, () => {
-    expect(zips.size).toBeGreaterThan(0);
+    expect(problems.size).toBeGreaterThan(0);
     expect([...problems].flatMap(([name, found]) => found.map((problem) => `${name}: ${problem}`))).toEqual([]);
   });
 
@@ -71,9 +71,7 @@ function sweepSet(label, isCompany, loadZips, rules) {
 describe("the template workbooks", () => {
   for (const product of readdirSync(TEMPLATES_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
     const dir = join(TEMPLATES_DIR, product.name);
-    describe(product.name, () =>
-      sweepSet(`templates/${product.name}`, product.name === "ltd", () => loadSet(dir, xlsxIn(dir)), SWEEP_RULES),
-    );
+    describe(product.name, () => sweepSet(`templates/${product.name}`, product.name === "ltd", () => filesIn(dir), SWEEP_RULES));
   }
 });
 
@@ -91,7 +89,7 @@ describe("every committed package", () => {
 
   for (const name of packages) {
     const dir = join(PACKAGES_DIR, name);
-    describe(name, () => sweepSet(name, /Company/.test(name), () => loadSet(dir, xlsxIn(dir)), SWEEP_RULES));
+    describe(name, () => sweepSet(name, /Company/.test(name), () => filesIn(dir), SWEEP_RULES));
   }
 });
 
@@ -103,11 +101,8 @@ describe("the workbooks written from a fixture book", () => {
         product === "ltd",
         async () => {
           const { book, lines } = productBook(product);
-          const zips = new Map();
-          for (const [name, bytes] of await writtenWorkbooks(book, lines)) {
-            if (name.endsWith(".xlsx")) zips.set(name, await JSZip.loadAsync(bytes));
-          }
-          return zips;
+          const written = await writtenWorkbooks(book, lines);
+          return [...written.keys()].filter((name) => name.endsWith(".xlsx")).map((name) => [name, () => written.get(name)]);
         },
         Object.keys(INTEGRITY_RULES),
       ),
@@ -133,8 +128,8 @@ async function edit(zip, path, change) {
 async function cleanHub() {
   const hub = await loadTemplate("Financialaccounts.xlsx");
   const siblings = new Map([
-    ["Financialaccounts.xlsx", hub],
-    ["Fixedassets.xlsx", await loadTemplate("Fixedassets.xlsx")],
+    ["Financialaccounts.xlsx", await sheetNamesOf(await loadTemplate("Financialaccounts.xlsx"))],
+    ["Fixedassets.xlsx", await sheetNamesOf(await loadTemplate("Fixedassets.xlsx"))],
   ]);
   return { hub, siblings };
 }

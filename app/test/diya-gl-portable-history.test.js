@@ -135,11 +135,19 @@ describe("a git repository", () => {
     try {
       const ids = writeHistoryGit(dir, readHistoryFile(text));
       expect(ids).toHaveLength(3);
-      const log = execFileSync("git", ["-C", dir, "log", "--reverse", "--format=%an|%aI|%s"], { encoding: "utf8" }).trim().split("\n");
+      // git prints a UTC author date as +00:00 or as Z by version, so the
+      // times are compared as instants.
+      const log = execFileSync("git", ["-C", dir, "log", "--reverse", "--format=%an|%aI|%s"], { encoding: "utf8" })
+        .trim()
+        .split("\n")
+        .map((entry) => {
+          const [name, date, subject] = entry.split("|");
+          return [name, new Date(date).toISOString(), subject].join("|");
+        });
       expect(log).toEqual([
-        "Sam Ledger|2026-01-02T09:00:00+00:00|Opened the year",
-        "Sam Ledger|2026-01-03T10:30:00+00:00|Invoice corrected",
-        "Ash Ledger|2026-01-04T16:45:00+00:00|Entered twice",
+        "Sam Ledger|2026-01-02T09:00:00.000Z|Opened the year",
+        "Sam Ledger|2026-01-03T10:30:00.000Z|Invoice corrected",
+        "Ash Ledger|2026-01-04T16:45:00.000Z|Entered twice",
       ]);
       expect(writeHistoryFile(readHistoryGit(dir))).toBe(text);
     } finally {

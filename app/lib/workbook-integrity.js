@@ -14,7 +14,8 @@
 //
 // Pure functions over a loaded JSZip, so a test, the CLI and the writer can
 // all run them. The external link rule needs the target workbook, which only
-// the caller can find: it passes the set's other workbooks as `siblings`.
+// the caller can find: it passes the sheet names of the set's workbooks as
+// `siblings`, so it need not hold every workbook at once.
 
 import { calcChainProblems } from "./calc-chain.js";
 import { decodeXmlEntities } from "./xlsx-parts.js";
@@ -183,7 +184,7 @@ export async function absolutePathProblems(zip) {
  * Each external link part's sheet names as a set equal the target workbook's.
  * Order is not compared: Excel finds a linked sheet by name.
  * @param {JSZip} zip
- * @param {Map<string, JSZip>} siblings - the set's other workbooks by file name
+ * @param {Map<string, string[]>} siblings - the sheet names of the set's workbooks by file name
  */
 export async function externalLinkSheetProblems(zip, siblings = new Map()) {
   const problems = [];
@@ -192,11 +193,11 @@ export async function externalLinkSheetProblems(zip, siblings = new Map()) {
     const relTag = rels ? (rels.match(/<Relationship\s[^>]*\/?>/) || [null])[0] : null;
     const target = relTag ? decodeURIComponent(attr(relTag, "Target") || "") : "";
     const fileName = target.split(/[\\/]/).pop();
-    const targetZip = siblings.get(fileName);
-    if (!targetZip) continue;
+    const targetSheets = siblings.get(fileName);
+    if (!targetSheets) continue;
     const xml = await text(zip, path);
     const linked = new Set([...xml.matchAll(/<sheetName\s[^>]*\/?>/g)].map((match) => attr(match[0], "val")));
-    const actual = new Set(await sheetNamesOf(targetZip));
+    const actual = new Set(targetSheets);
     const missing = [...actual].filter((name) => !linked.has(name)).sort();
     const extra = [...linked].filter((name) => !actual.has(name)).sort();
     if (missing.length > 0)
@@ -242,7 +243,7 @@ export const INTEGRITY_RULES = {
  * Every fault the rules find in one workbook, each prefixed with its rule.
  * @param {JSZip} zip
  * @param {Object} [options]
- * @param {Map<string, JSZip>} [options.siblings] - the set's other workbooks by file name
+ * @param {Map<string, string[]>} [options.siblings] - the sheet names of the set's workbooks by file name
  * @param {string[]} [options.rules] - the rules to run, by name; all by default
  * @returns {Promise<string[]>}
  */
