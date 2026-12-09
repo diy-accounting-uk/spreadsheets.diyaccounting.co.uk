@@ -246,7 +246,26 @@ describeCalc(
       // The deferred tax timing difference starts from the same closing NBV.
       expect(failureNames(corrupted)).toEqual([
         name,
-        "CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool",
+        "CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool",
+      ]);
+    });
+
+    // The office premises claim no allowances: 200,000 less 40,000
+    // depreciated, at a land rate of nil, leaves 160,000 out of the timing
+    // difference. Corrupting AI1 back to nil, which counts the premises as a
+    // timing difference, fails the land tie and the timing difference.
+    it("fails the no-allowance tie and the timing difference when Schedule!AI1 is corrupted via JSZip", async () => {
+      const name =
+        "Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances";
+      const intact = checks.find((c) => c.name === name);
+      expect(intact.pass).toBe(true);
+      expect(intact.expected).toBe(160000);
+      const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "AI1", 0);
+      expect(value).toBe(0);
+      const corrupted = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "AI1", value);
+      expect(failureNames(corrupted)).toEqual([
+        name,
+        "CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool",
       ]);
     });
 
@@ -574,17 +593,15 @@ describeCalc(
       const schedule = results["Fixedassets.xlsx!Schedule"];
       const corporationTax = results.CorporationTax;
       // The five purchases claim the annual investment allowance in full;
-      // the van brought forward takes a writing down allowance at the main
-      // rate (24,000 x 18% = 4,320) and then a balancing allowance for the
-      // shortfall between the remaining pool and its sale proceeds
-      // (19,680 - 12,500 = 7,180). WDA plus balancing allowance together
-      // still equal the opening tax value less the proceeds either way.
+      // the van brought forward is sold in the year, so it claims no writing
+      // down allowance and its pool of 24,000 less the 12,500 proceeds is a
+      // balancing allowance of 11,500.
       expect(schedule.Q1).toBe(52500);
-      expect(schedule.R1).toBe(4320);
-      expect(schedule.Y1).toBe(7180);
+      expect(schedule.R1).toBe(0);
+      expect(schedule.Y1).toBe(11500);
       expect(corporationTax.I15).toBe(52500);
-      expect(corporationTax.I17).toBe(4320);
-      expect(corporationTax.I18).toBe(7180);
+      expect(corporationTax.I17).toBe(0);
+      expect(corporationTax.I18).toBe(11500);
       expect(corporationTax.K20).toBe(64000);
     });
 
@@ -626,9 +643,11 @@ describeCalc(
       expect(failureNames(corrupted)).toEqual([name]);
     });
 
+    // The van is sold in the year, so the schedule claims no writing down
+    // allowance; 4,320 is what a claim in the year of sale would put there.
     it("fails the writing down allowance tie when the Schedule total is corrupted via JSZip", async () => {
-      const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "R1", 0);
-      expect(value).toBe(0);
+      const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "R1", 4320);
+      expect(value).toBe(4320);
       const name = "CT: writing down allowances = Schedule writing down allowances";
       const corrupted = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "R1", value);
       expect(corrupted.find((c) => c.name === name).pass).toBe(false);
@@ -683,50 +702,55 @@ describeCalc(
       expect(failureNames(corrupted)).toEqual([name]);
     });
 
-    // The van's opening tax value is 24,000 and the fixture's 2025-26 tax
-    // data claims WDA at 18%: 4,320 WDA, a 19,680 pool, and a 7,180 balancing
-    // allowance against the 12,500 net disposal proceeds. Corrupting R50 back
-    // to the pre-2009 expensive-car cap's figure (3,000) is what a
-    // reintroduced restriction would produce, and proves these checks would
-    // catch it: the WDA check fails outright, and the WDA-plus-balancing
-    // identity fails alongside it because Y50 is read straight from the
-    // sheet and does not move with the corrupted R50. The pool and
+    // The van's opening tax value is 24,000 and it is sold in the year for
+    // 12,500 net: the proceeds come off the pool before any WDA, so the year
+    // claims no WDA, an 11,500 balancing allowance, and the pool ends.
+    // Corrupting a cell back to the figure a WDA claimed in the year of sale
+    // would give (4,320 WDA, a 19,680 pool, a 7,180 balancing allowance)
+    // proves these checks catch that double claim. The pool and
     // balancing-allowance checks read S50/Y50 directly rather than deriving
-    // them from R50, so neither one moves.
+    // them from R50, so each corruption flips only the checks on its own cell
+    // and the WDA-plus-balancing identity.
     it("fails the motor vehicle WDA checks when Schedule!R50 is corrupted via JSZip", async () => {
-      const intactWda = checks.find((c) => c.name === "Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped");
+      const intactWda = checks.find(
+        (c) => c.name === "Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale",
+      );
       expect(intactWda.pass).toBe(true);
-      expect(intactWda.expected).toBe(4320);
+      expect(intactWda.expected).toBe(0);
 
-      const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "R50", 3000);
-      expect(value).toBe(3000);
+      const value = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "R50", 4320);
+      expect(value).toBe(4320);
       const corrupted = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "R50", value);
       expect(failureNames(corrupted)).toEqual([
-        "Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped",
+        "Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale",
         "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
       ]);
     });
 
     it("fails the motor vehicle pool and balancing allowance checks when Schedule!S50/Y50 are corrupted via JSZip", async () => {
-      const intactPool = checks.find((c) => c.name === "Schedule: motor vehicle pool after WDA = opening tax value less WDA");
+      const intactPool = checks.find(
+        (c) => c.name === "Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold",
+      );
       const intactBalancing = checks.find(
-        (c) => c.name === "Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds",
+        (c) => c.name === "Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
       );
       expect(intactPool.pass).toBe(true);
-      expect(intactPool.expected).toBe(19680);
+      expect(intactPool.expected).toBe(0);
       expect(intactBalancing.pass).toBe(true);
-      expect(intactBalancing.expected).toBe(7180);
+      expect(intactBalancing.expected).toBe(11500);
 
-      const sValue = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "S50", 20000);
-      expect(sValue).toBe(20000);
+      const sValue = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "S50", 19680);
+      expect(sValue).toBe(19680);
       const corruptedS = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "S50", sValue);
-      expect(failureNames(corruptedS)).toEqual(["Schedule: motor vehicle pool after WDA = opening tax value less WDA"]);
+      expect(failureNames(corruptedS)).toEqual([
+        "Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold",
+      ]);
 
-      const yValue = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "Y50", 8000);
-      expect(yValue).toBe(8000);
+      const yValue = await readCorruptedCell(savedDir, "Fixedassets.xlsx", "Schedule", "Y50", 7180);
+      expect(yValue).toBe(7180);
       const corruptedY = checksWithCorruptedCell("Fixedassets.xlsx!Schedule", "Y50", yValue);
       expect(failureNames(corruptedY)).toEqual([
-        "Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds",
+        "Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
         "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
       ]);
     });

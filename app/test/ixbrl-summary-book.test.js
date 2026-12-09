@@ -390,12 +390,13 @@ describe("another vendor's files", () => {
     const source = await readBookSource(fixture("adp-small-full.xhtml"), "x");
     const results = await resultsOf(source.book, source.lines);
     expectTotals(totals(results), { turnover: 46099, profitBeforeTax: 9064, fixedAssets: 14568, creditorsAfterOneYear: 0 });
-    // The file states no Corporation Tax on 9,064 of profit. The engine works 19% of it, which the book cannot pay out of
-    // reserves that only grew by the profit, so its net assets are the file's less that tax.
-    expect(Math.round(results["PubP&L"].F50)).toBe(1425);
+    // The file states no Corporation Tax on 9,064 of profit. The engine works the tax on it, with no investment allowance on
+    // the 4,815 of buildings bought in the year, which the book cannot pay out of reserves that only grew by the profit, so
+    // its net assets are the file's less that tax.
+    expect(Math.round(results["PubP&L"].F50)).toBe(2340);
     expect(source.differences).toEqual([
-      "Current year: the book's profit and loss account is 85643 and the file's 87068.",
-      "Current year: the book's net assets are 85644 and the file's 87069.",
+      "Current year: the book's profit and loss account is 84728.15 and the file's 87068.",
+      "Current year: the book's net assets are 84729.15 and the file's 87069.",
     ]);
   });
 });

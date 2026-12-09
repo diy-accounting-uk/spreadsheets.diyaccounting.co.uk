@@ -245,7 +245,8 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 10800 | 10800 | 0 | PASS |
 | Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
-| CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool | 10800 | 10800 | 0 | PASS |
+| Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances | 0 | 0 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool | 10800 | 10800 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 112500 | 112500 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -2921,6 +2922,7 @@ Journal amounts include VAT at 20%.
 | AB1 |  | 0 |  |
 | AF1 |  | 0 |  |
 | AG1 |  | 0 |  |
+| AI1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 0 |  |
 | E110 | Cost of the assets bought during the year | 12000 |  |
 | E11 |  | 0 |  |

@@ -60,7 +60,7 @@ describe("deferred tax on BrickWork Pro's van", async () => {
 
   it("works the timing difference off the asset schedule, and its rate off the year's tax", () => {
     expect(validateBook(frs102).errors).toEqual([]);
-    expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.S1, 6);
+    expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 6);
     expect(ct.K41).toBeGreaterThan(0);
     expect(ct.K42).toBeCloseTo(ct.K35 / ct.K28, 9);
     expect(ct.K43).toBe(round2(ct.K41 * ct.K42));
@@ -161,5 +161,100 @@ describe("book-ltd-deferred-tax-asset-unrecognised", () => {
       (frs102.fixedAssets || []).map((asset) => ({ assetID: asset.assetID, description: asset.description })),
     );
     expect(checkOf(example.book, example.lines, "book-ltd-deferred-tax-asset-unrecognised", below).result).toBe("pass");
+  });
+});
+
+// Precision Code Ltd under FRS 102 Section 1A, worked by hand. Only an asset
+// whose net book value and pool both run down through the tax computation
+// makes a timing difference:
+//
+//   Office premises  200,000 cost, 40,000 depreciated, land at 0%: carried at
+//                    160,000 and claims no allowances, so it never reverses
+//                    and stays out (a permanent difference).
+//   Laptop           3,000 less 270 brought forward and 990 for the year at
+//                    33%: 1,740, against a pool of nil.            +1,740
+//   New plant        52,500 bought, all claimed as annual investment
+//                    allowance, 5,250 depreciated at 10%: 47,250,
+//                    against a pool of nil.                       +47,250
+//   Van              written down to 24,000 for tax, sold for 12,500 net of
+//                    VAT: the proceeds come off the pool before any writing
+//                    down allowance (CAA 2001 s.55, s.56), so the year claims
+//                    no writing down allowance and a balancing allowance of
+//                    11,500, and the pool ends.                        0
+//   Licence          10,000 over ten years, 2,000 brought forward and 1,000
+//                    for the year: relieved as it is amortised, so its
+//                    carrying amount and its tax value move together.  0
+//
+// The timing difference is 48,990, at the year's average rate K35 / K28.
+describe("deferred tax on a book with premises, a sold van and a licence", () => {
+  const precision = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
+  const licence = {
+    assetID: "IA-LIC-1",
+    description: "Software distribution licence",
+    kind: "other",
+    cost: 10000,
+    accumulatedAmortisation: 2000,
+    acquiredDate: "2023-04-01",
+    usefulLifeYears: 10,
+  };
+  const book = {
+    ...precision.book,
+    intangibleAssets: [licence],
+    entityInformation: { ...precision.book.entityInformation, "diya-gl:accountsFramework": "frs102-section-1a" },
+  };
+  const opening = (entryNumber, accountMainID, debitCreditCode, amount, lineItemComment) => ({
+    entryNumber,
+    sourceJournalID: "journal",
+    postingDate: "2025-04-01",
+    accountMainID,
+    debitCreditCode,
+    amount,
+    documentType: "journal",
+    documentReference: "OB-001",
+    detailComment: "Opening balances",
+    lineItemComment,
+    taxCode: "OS",
+    taxRate: 0,
+  });
+  const lines = [
+    ...precision.lines,
+    opening("TXN-IA-OB-1", "0050", "D", 10000, "Intangible assets cost"),
+    opening("TXN-IA-OB-2", "0050", "C", 2000, "Intangible assets accumulated amortisation"),
+    opening("TXN-IA-OB-3", "3100", "C", 8000, "Retained earnings"),
+  ];
+  const { results, tb } = figures(book, lines);
+  const ct = results.CorporationTax;
+  const schedule = results["Fixedassets.xlsx!Schedule"];
+
+  it("leaves the premises out, and counts the laptop and the new plant", () => {
+    expect(schedule.K1).toBeCloseTo(208990, 6);
+    expect(schedule.AI1).toBeCloseTo(160000, 6);
+    expect(schedule.S1).toBeCloseTo(0, 6);
+    expect(ct.K41).toBeCloseTo(48990, 6);
+  });
+
+  it("gives the sold van a balancing allowance on its whole written-down value less the proceeds, and no writing down allowance", () => {
+    expect(schedule.V1).toBeCloseTo(12500, 6);
+    expect(schedule.R1).toBeCloseTo(0, 6);
+    expect(schedule.Y1).toBeCloseTo(11500, 6);
+    expect(schedule.Z1).toBeCloseTo(0, 6);
+    expect(ct.I17).toBeCloseTo(0, 6);
+    expect(ct.I18).toBeCloseTo(11500, 6);
+  });
+
+  it("relieves the licence as it is amortised, so it adds nothing to the timing difference", () => {
+    const intangibles = results["Fixedassets.xlsx!Intangibles"];
+    expect(intangibles.N15).toBeCloseTo(1000, 6);
+    expect(intangibles.T15).toBeCloseTo(1000, 6);
+    expect(intangibles.R15).toBeCloseTo(7000, 6);
+    expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 6);
+  });
+
+  it("provides 11,696.03 at the year's average rate and books it on 2710", () => {
+    expect(ct.K35).toBeCloseTo(29322.41, 2);
+    expect(ct.K42).toBeCloseTo(ct.K35 / ct.K28, 9);
+    expect(ct.K43).toBe(11696.03);
+    expect(tb.EJ45).toBe(-11696.03);
+    expect(Math.abs(tb.EJ91)).toBeLessThan(0.005);
   });
 });

@@ -214,7 +214,8 @@ describe("the lessee's tax relief and the depreciation period", () => {
     const schedule = plain.results["Fixedassets.xlsx!Schedule"];
     expect(schedule.AF1).toBeCloseTo(plain.row.depreciationCharge, 2);
     expect(schedule.AG1).toBeCloseTo(plain.row.netBookValueCarriedForward, 2);
-    expect(plain.ct.K41).toBeCloseTo(schedule.K1 - schedule.AG1 - schedule.S1, 2);
+    expect(schedule.AI1).toBeGreaterThanOrEqual(schedule.AG1);
+    expect(plain.ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 2);
   });
 
   it("puts a long funding lease's asset in the pool and adds its depreciation back", () => {

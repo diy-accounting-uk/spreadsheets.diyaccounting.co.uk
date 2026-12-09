@@ -5,10 +5,10 @@
   "yearEnd": "2028-01-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.113+e27bdf47c",
+    "engineVersion": "1.2.114+c39dcea2d",
     "taxDataHash": "0f32f91a3d18",
-    "templateHash": "48d381fd00f0",
-    "templateScorecard": "102738 passed, 0 warnings, 0 failed",
+    "templateHash": "74d4c6f15adf",
+    "templateScorecard": "102741 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
   "values": [
@@ -530,12 +530,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I17",
       "unit": "money",
-      "value": "2959.2"
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I18",
       "unit": "money",
-      "value": "8540.8"
+      "value": "11500"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I33",
@@ -635,7 +635,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K41",
       "unit": "money",
-      "value": "187949.2"
+      "value": "48990"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K42",
@@ -5098,6 +5098,11 @@
       "value": "0"
     },
     {
+      "key": "cell/Fixedassets.xlsx!Schedule!AI1",
+      "unit": "money",
+      "value": "160000"
+    },
+    {
       "key": "cell/Fixedassets.xlsx!Schedule!B11",
       "unit": "text",
       "value": "Existing Land & Property"
@@ -5350,22 +5355,22 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!R1",
       "unit": "money",
-      "value": "2959.2"
+      "value": "0"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!R50",
       "unit": "money",
-      "value": "2959.2"
+      "value": "0"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S1",
       "unit": "money",
-      "value": "21040.8"
+      "value": "0"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S50",
       "unit": "money",
-      "value": "21040.8"
+      "value": "0"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!V1",
@@ -5490,12 +5495,12 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!Y1",
       "unit": "money",
-      "value": "8540.8"
+      "value": "11500"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!Y50",
       "unit": "money",
-      "value": "8540.8"
+      "value": "11500"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!Z1",
@@ -9302,8 +9307,8 @@
       "key": "check/CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge",
       "unit": "verdict",
       "value": "pass",
-      "expected": "8540.8",
-      "actual": "8540.8",
+      "expected": "11500",
+      "actual": "11500",
       "tolerance": "1"
     },
     {
@@ -9347,11 +9352,11 @@
       "tolerance": "1"
     },
     {
-      "key": "check/CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool",
+      "key": "check/CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool",
       "unit": "verdict",
       "value": "pass",
-      "expected": "187949.2",
-      "actual": "187949.2",
+      "expected": "48990",
+      "actual": "48990",
       "tolerance": "1"
     },
     {
@@ -9606,8 +9611,8 @@
       "key": "check/CT: writing down allowances = Schedule writing down allowances",
       "unit": "verdict",
       "value": "pass",
-      "expected": "2959.2",
-      "actual": "2959.2",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
@@ -15514,27 +15519,35 @@
       "tolerance": "1"
     },
     {
-      "key": "check/Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped",
+      "key": "check/Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale",
       "unit": "verdict",
       "value": "pass",
-      "expected": "2959.2",
-      "actual": "2959.2",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
-      "key": "check/Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds",
+      "key": "check/Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
       "unit": "verdict",
       "value": "pass",
-      "expected": "8540.8",
-      "actual": "8540.8",
+      "expected": "11500",
+      "actual": "11500",
       "tolerance": "1"
     },
     {
-      "key": "check/Schedule: motor vehicle pool after WDA = opening tax value less WDA",
+      "key": "check/Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold",
       "unit": "verdict",
       "value": "pass",
-      "expected": "21040.8",
-      "actual": "21040.8",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "160000",
+      "actual": "160000",
       "tolerance": "1"
     },
     {
@@ -17805,7 +17818,7 @@
       "key": "section/corporation-tax-working-sheet/deferred-tax-timing-difference",
       "label": "Deferred tax: timing difference",
       "unit": "money",
-      "value": "187949.2",
+      "value": "48990",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K41"
     },
     {

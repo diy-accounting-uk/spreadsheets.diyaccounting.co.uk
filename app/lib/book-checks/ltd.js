@@ -662,8 +662,8 @@ function deferredTaxFrs105Warning(ctx) {
   };
 }
 
-// The timing difference (CorporationTax K41, the asset schedule's net book
-// value less its pool) below nil is a deferred tax asset, which FRS 102 29.7
+// The timing difference (CorporationTax K41, the net book value of the assets
+// that claim allowances less their pool) below nil is a deferred tax asset, which FRS 102 29.7
 // recognises only to the extent it is probable it will be recovered; the
 // provision is floored at nil and the asset is left out.
 function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
