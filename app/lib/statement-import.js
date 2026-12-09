@@ -288,21 +288,39 @@ export function parseCsvStatement(text, { preset: presetID, dateOrder } = {}) {
       const paidOut = parseStatementAmount(cell(row, "paidOut")) || 0;
       amount = Math.abs(paidIn) - Math.abs(paidOut);
     }
-    if (amount === null || amount === undefined) continue;
+    // A row that moves no money (a balance brought forward) is no line.
+    if (!amount) continue;
     const balance = columns.balance === undefined ? undefined : parseStatementAmount(cell(row, "balance"));
-    statementRows.push(
+    const description = cell(row, "description") || cell(row, "memo") || cell(row, "type");
+    // A fee the bank takes beside the amount (Revolut) is its own line, and
+    // the balance printed after both sits on it.
+    const fee = Math.abs(parseStatementAmount(cell(row, "fee")) || 0);
+    const printed = [
       rowOf({
         date,
         amount,
-        description: cell(row, "description") || cell(row, "memo") || cell(row, "type"),
+        description,
         memo: cell(row, "description") ? cell(row, "memo") : "",
         type: cell(row, "type"),
         reference: cell(row, "reference"),
-        balance: balance ?? undefined,
+        balance: fee ? undefined : (balance ?? undefined),
       }),
-    );
+    ];
+    if (fee) {
+      printed.push(
+        rowOf({
+          date,
+          amount: -fee,
+          description: `Fee: ${description}`,
+          type: "Fee",
+          reference: cell(row, "reference") && `${cell(row, "reference")}-FEE`,
+          balance: balance ?? undefined,
+        }),
+      );
+    }
+    statementRows.push(printed);
   }
-  return withRunningBalances({ format: "csv", preset: header.preset?.id, rows: chronological(statementRows) });
+  return withRunningBalances({ format: "csv", preset: header.preset?.id, rows: chronological(statementRows).flat() });
 }
 
 function rowOf({ date, amount, description, memo, type, reference, balance }) {
@@ -318,9 +336,11 @@ function rowOf({ date, amount, description, memo, type, reference, balance }) {
 }
 
 // Statement rows oldest first. An export newest first is turned round whole,
-// so rows on one day keep the order the bank printed them in.
+// so rows on one day keep the order the bank printed them in. A CSV hands in
+// each printed row's lines as one group, so a row and its fee stay in order.
 function chronological(rows) {
-  if (rows.length > 1 && rows[0].date > rows[rows.length - 1].date) return [...rows].reverse();
+  const dateOf = (row) => (Array.isArray(row) ? row[0].date : row.date);
+  if (rows.length > 1 && dateOf(rows[0]) > dateOf(rows[rows.length - 1])) return [...rows].reverse();
   return rows;
 }
 
@@ -444,7 +464,8 @@ export function parseCamt053Statement(text) {
     return {
       code: xmlText(bal, "Tp", "CdOrPrtry", "Cd"),
       amount: sign * parseStatementAmount(xmlText(bal, "Amt")),
-      date: parseStatementDate(xmlText(bal, "Dt", "Dt") || xmlText(bal, "Dt", "DtTm")),
+      // <Dt><Dt>…</Dt></Dt> nests one name in itself, so the outer Dt's text is the day.
+      date: parseStatementDate(xmlText(bal, "Dt")),
     };
   });
   const opening = balances.find((b) => b.code === "OPBD") || balances.find((b) => b.code === "PRCD");
@@ -521,10 +542,11 @@ export function parseMt940Statement(text) {
       if (!match) continue;
       const amount = parseStatementAmount(match[5], { commaDecimal: true });
       const sign = match[3] === "C" || match[3] === "RD" ? 1 : -1;
+      const reference = [match[8], match[7]].map((part) => (part || "").trim()).find((part) => part && part !== "NONREF");
       current = {
         date: parseStatementDate(`20${match[1]}`),
         amount: sign * amount,
-        reference: (match[8] || match[7] || "").trim(),
+        reference: reference || "",
         description: "",
       };
       statement.rows.push(current);
@@ -854,9 +876,9 @@ const signedPence = (line) => Math.round(Number(line.amount) * 100) * (line.debi
 /**
  * The overlap check: the statement rows the book already holds, from a
  * statement that overlaps this one, on the same bank account. A row is held
- * when an uncancelled bank line on the account carries its reference, or
- * else its date and amount; each book line answers for one row only, so a
- * second identical payment on a day is still new.
+ * when an uncancelled bank line on the account carries its reference and its
+ * amount, or else its date and amount; each book line answers for one row
+ * only, so a second identical payment on a day is still new.
  * @param {Array} rows - statement rows
  * @param {Array} lines - the book's lines
  * @param {string} bankAccountID
@@ -874,7 +896,9 @@ export function statementOverlap(rows, lines, bankAccountID) {
     alreadyInBook.push({ row: index, entryNumber: line.entryNumber, reason });
   };
   rows.forEach((row, index) => {
-    const byReference = row.reference && bankLines.find((line) => !used.has(line) && line.documentReference === row.reference);
+    const byReference =
+      row.reference &&
+      bankLines.find((line) => !used.has(line) && line.documentReference === row.reference && signedPence(line) === row.amount);
     if (byReference)
       return claim(index, byReference, `The book's ${byReference.entryNumber} carries the bank's reference ${row.reference}.`);
     const byFigures = bankLines.find((line) => !used.has(line) && line.postingDate === row.date && signedPence(line) === row.amount);

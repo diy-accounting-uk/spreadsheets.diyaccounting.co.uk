@@ -102,6 +102,7 @@
           "date": "Completed Date",
           "description": "Description",
           "amount": "Amount",
+          "fee": "Fee",
           "balance": "Balance"
         },
         "dateOrder": "ymd"

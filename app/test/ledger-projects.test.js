@@ -104,6 +104,13 @@ describe("a project's staff time", () => {
     expect(staff.total).toEqual({ gross: 9200, employerNI: 952.5, employerPension: 105, total: 10257.5 });
   });
 
+  it("costs a pay run at the gross pay it carries when its amount differs, as its postings do", () => {
+    const netAmount = lines.map((line) => (line.entryNumber === "TXN-0075" ? { ...line, amount: 1834 } : line));
+    const staff = projectCosts(book, netAmount).projects.find((project) => project.projectID === "SMART-1").staff;
+    expect(staff.rows[1]).toMatchObject({ employeeID: "EMP002", gross: 2200, total: 2387.5 });
+    expect(staff.total).toEqual({ gross: 9200, employerNI: 952.5, employerPension: 0, total: 10152.5 });
+  });
+
   it("holds the other project's pay run apart", () => {
     expect(rnd.staff.rows.map((row) => [row.employeeID, row.total])).toEqual([["EMP001", 3882.5]]);
     expect(rnd.purchases.total).toEqual({ gross: 30, vat: 5, net: 25 });

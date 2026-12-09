@@ -832,12 +832,13 @@ function assertDay(value, name) {
 
 const exactPounds = (exact) => toPenny(poundsOf(exact));
 
-// A pay-run line as a staff cost, in pence: the gross pay it posts and the
+// A pay-run line as a staff cost, in pence: the gross pay it posts (its
+// diya-gl:grossPay ahead of its amount, as posting-rules.js reads it) and the
 // employer's National Insurance and pension contribution it carries.
 function staffPence(line) {
   const inPence = (field) => Math.round((Number(field) || 0) * 100);
   return {
-    gross: inPence(line.amount),
+    gross: inPence(line["diya-gl:grossPay"] || line.amount),
     employerNI: inPence(line["diya-gl:employerNI"]),
     employerPension: inPence(line["diya-gl:pensionEmployer"]),
   };

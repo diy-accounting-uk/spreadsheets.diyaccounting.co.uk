@@ -206,6 +206,38 @@ describe("a bank's CSV export, through its preset", () => {
     expect(nationwide.lines[1]).toMatchObject({ amount: 62.4, debitCreditCode: "C", lineItemComment: "Visa purchase" });
   });
 
+  it("adds a fee Revolut takes beside the amount as its own line, in either order of export", () => {
+    const header = "Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance";
+    const rows = [
+      "TOPUP,Current,2026-03-28 09:00:00,2026-03-28 09:00:05,WIDGETWORKS LTD,1440.00,0.00,GBP,COMPLETED,21440.00",
+      "TRANSFER,Current,2026-03-29 10:00:00,2026-03-29 10:00:01,To EUR account,-62.40,0.50,GBP,COMPLETED,21377.10",
+      "CARD_PAYMENT,Current,2026-03-30 10:00:00,,Pending card payment,-9.99,0.00,GBP,PENDING,",
+    ];
+    for (const ordered of [rows, [...rows].reverse()]) {
+      const result = run({ text: [header, ...ordered].join("\n") });
+      expect(result.preset).toBe("revolut");
+      expect(result.balanceCheck).toMatchObject({ state: "agrees", openingBalance: 20000, closingBalance: 21377.1 });
+      expect(result.lines.map((line) => [line.debitCreditCode, line.amount, line.detailComment])).toEqual([
+        ["D", 1440, "WIDGETWORKS LTD"],
+        ["C", 62.4, "To EUR account"],
+        ["C", 0.5, "Fee: To EUR account"],
+      ]);
+    }
+  });
+
+  it("adds no line for a row that moves no money, and takes its balance as the opening one", () => {
+    const text = [
+      '"Date","Transaction type","Description","Paid out","Paid in","Balance"',
+      '"27 Mar 2026","Balance brought forward","","","","£20,000.00"',
+      '"28 Mar 2026","Bank credit","WIDGETWORKS LTD","","£1,440.00","£21,440.00"',
+      '"29 Mar 2026","Visa purchase","SHELL WATFORD","£62.40","","£21,377.60"',
+    ].join("\n");
+    const result = run({ text });
+    expect(result.statement.rows.map((row) => row.description)).toEqual(["WIDGETWORKS LTD", "SHELL WATFORD"]);
+    expect(result.balanceCheck).toMatchObject({ state: "agrees", openingBalance: 20000, closingBalance: 21377.6 });
+    expect(result.lines.map((line) => line.amount)).toEqual([1440, 62.4]);
+  });
+
   it("names every preset by a unique id with a bank's name", () => {
     const ids = BANK_STATEMENT_PRESETS.map((preset) => preset.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -358,6 +390,14 @@ describe("a camt.053 statement", () => {
     ]);
   });
 
+  it("dates the statement balance by the closing balance's own day, a Dt or a DtTm", () => {
+    const later = CAMT.replace("<Dt><Dt>2026-03-29</Dt></Dt>", "<Dt><Dt>2026-03-31</Dt></Dt>");
+    expect(run({ text: later }).statementBalance).toEqual({ date: "2026-03-31", balance: 21377.6 });
+    expect(run({ text: later }).statement.to).toBe("2026-03-31");
+    const timed = CAMT.replace("<Dt><Dt>2026-03-29</Dt></Dt>", "<Dt><DtTm>2026-03-31T23:59:59</DtTm></Dt>");
+    expect(run({ text: timed }).statementBalance).toEqual({ date: "2026-03-31", balance: 21377.6 });
+  });
+
   it("finds a closing balance that does not follow", () => {
     const result = run({ text: CAMT.replace("21377.60", "21477.60") });
     expect(result.balanceCheck).toMatchObject({ state: "differs", difference: 100 });
@@ -389,6 +429,18 @@ describe("an MT940 statement", () => {
     ).toEqual([
       ["2026-03-28", "D", 1440, "WIDGETWORKS LTD INV-1190", "MT-1"],
       ["2026-03-29", "C", 62.4, "SHELL WATFORD", "MT-2"],
+    ]);
+  });
+
+  it("reads NONREF with no bank reference as no reference, so an earlier NONREF line does not hide the row", () => {
+    const text = MT940.replace("NONREF//MT-2", "NONREF//");
+    expect(run({ text }).statement.rows[1].reference).toBeUndefined();
+    const earlier = { ...result0(), entryNumber: "TXN-9002", amount: 99, documentReference: "NONREF", postingDate: "2026-02-05" };
+    const result = importStatement(book, [...lines, earlier], { text }, { bankAccountID: ACCOUNT });
+    expect(result.overlap.alreadyInBook).toEqual([]);
+    expect(result.lines.map((line) => [line.amount, line.detailComment])).toEqual([
+      [1440, "WIDGETWORKS LTD INV-1190"],
+      [62.4, "SHELL WATFORD"],
     ]);
   });
 });
@@ -564,6 +616,12 @@ describe("the checks on their own", () => {
       alreadyInBook: [{ row: 0, entryNumber: "TXN-0709", reason: "The book's TXN-0709 is £300.00 out on 2026-03-31." }],
       newRows: [1],
     });
+  });
+
+  it("does not count a line carrying the row's reference with another amount as already held", () => {
+    const rows = [{ date: "2026-03-30", amount: -1250, reference: "DD" }];
+    const held = [...lines, { ...result0(), documentReference: "DD", postingDate: "2026-02-28" }];
+    expect(statementOverlap(rows, held, ACCOUNT)).toEqual({ alreadyInBook: [], newRows: [0] });
   });
 
   it("does not count a line on another bank account or a cancelled line as already held", () => {
