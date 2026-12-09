@@ -14,7 +14,7 @@ import { trialBalance } from "../lib/book-queries.js";
 import { bankBalancesByMonth } from "../lib/book-checks/se.js";
 import { changeLineAmount } from "../lib/diya-gl-edits.js";
 import { setStatementBalance } from "../lib/diya-gl-edits-ltd.js";
-import { recordFiling } from "../lib/diya-gl-filings.js";
+import { recordFiling, reopenPeriod } from "../lib/diya-gl-filings.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import {
   BOOK_BANK_ACCOUNT,
@@ -183,6 +183,26 @@ describe("signOffBankReconciliation", () => {
     const again = signOffBankReconciliation(book, cleared, { ...signOff, statementBalance: statement, signedOffDate: "2025-05-04" });
     expect(again["diya-gl:periodCloses"]).toHaveLength(1);
     expect(again[RECONCILIATIONS_FIELD]).toHaveLength(1);
+  });
+
+  it("refuses a cleared mark set or taken off on or before a signed-off day, and takes one after it or once reopened", () => {
+    const [open, ...rest] = aprilMoves.map(({ line }) => line.entryNumber);
+    const partly = markCleared(se.book, se.lines, { entryNumbers: rest, clearedDate: "2025-04-30" });
+    const expected = bankReconciliation(se.book, partly, { account: "1200", date: "2025-04-30", statementBalance: 0 }).expectedStatement;
+    const book = signOffBankReconciliation(se.book, partly, { ...signOff, statementBalance: expected });
+    expect(() => markCleared(book, partly, { entryNumbers: [open], clearedDate: "2025-04-30" })).toThrow(
+      new RegExp(
+        `markCleared refuses ${open}: it changes the open items of the reconciliation of 1200 at 2025-04-30 signed off by Ada Mason`,
+      ),
+    );
+    expect(() => markUncleared(book, partly, { entryNumbers: [rest[0]] })).toThrow(/markUncleared refuses .*reopenPeriod/);
+    expect(() => markCleared(book, partly, { entryNumbers: [rest[0]], clearedDate: "2025-05-02" })).toThrow(/markCleared refuses/);
+    const inMay = markCleared(book, partly, { entryNumbers: [open], clearedDate: "2025-05-02" });
+    expect(inMay.find((line) => line.entryNumber === open)[CLEARED_FIELD]).toBe("2025-05-02");
+    const reopened = reopenPeriod(book, partly, { periodStart: "2025-04-01", periodEnd: "2025-04-30", reason: "Statement line missed" });
+    expect(markUncleared(reopened, partly, { entryNumbers: [rest[0]] }).find((line) => line.entryNumber === rest[0])[CLEARED_FIELD]).toBe(
+      undefined,
+    );
   });
 
   it("refuses a difference left unexplained, and a month with no statement balance", () => {

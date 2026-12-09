@@ -63,11 +63,12 @@ export function parseArgs(argv) {
 }
 
 /**
- * Make the edit on the folder's book and write both files back.
+ * Make the edit on the folder's book in memory and check the result, writing
+ * nothing. A refused edit throws here.
  * @param {{data: string, edit: string, params: Object, by: string, reason?: string}} options
- * @returns {{book: Object, lines: Array, event: Object|undefined}}
+ * @returns {{dir: string, book: Object, lines: Array, event: Object|undefined}}
  */
-export function editBookDirectory({ data, edit, params, by, reason }) {
+export function planBookDirectoryEdit({ data, edit, params, by, reason }) {
   const dir = resolve(data);
   for (const file of ["book.toml", "lines.jsonl"]) {
     if (!existsSync(join(dir, file))) throw new Error(`${data} holds no ${file}`);
@@ -79,10 +80,28 @@ export function editBookDirectory({ data, edit, params, by, reason }) {
   if (!bookCheck.valid) throw new Error(`The edited book is not valid: ${bookCheck.errors.join("; ")}`);
   const lineCheck = validateLines(lines, book);
   if (!lineCheck.valid) throw new Error(`The edited lines are not valid: ${lineCheck.errors.slice(0, 20).join("; ")}`);
+  const event = book[HISTORY_FIELD]?.at(-1);
+  return { dir, book, lines, event: event && event.seq > seqBefore ? event : undefined };
+}
+
+/**
+ * Write a planned edit's book and lines back to its folder.
+ * @param {{dir: string, book: Object, lines: Array}} plan - from planBookDirectoryEdit
+ */
+export function writeBookDirectory({ dir, book, lines }) {
   writeFileSync(join(dir, "book.toml"), canonicalBookToml(book));
   writeFileSync(join(dir, "lines.jsonl"), canonicalLinesJsonl(lines, book));
-  const event = book[HISTORY_FIELD]?.at(-1);
-  return { book, lines, event: event && event.seq > seqBefore ? event : undefined };
+}
+
+/**
+ * Make the edit on the folder's book and write both files back.
+ * @param {{data: string, edit: string, params: Object, by: string, reason?: string}} options
+ * @returns {{book: Object, lines: Array, event: Object|undefined}}
+ */
+export function editBookDirectory(options) {
+  const plan = planBookDirectoryEdit(options);
+  writeBookDirectory(plan);
+  return { book: plan.book, lines: plan.lines, event: plan.event };
 }
 
 function main() {

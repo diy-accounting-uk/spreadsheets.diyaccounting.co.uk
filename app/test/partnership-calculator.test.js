@@ -175,6 +175,21 @@ describe("allocation under s850", () => {
     expect([shares.A.total, shares.B.total, shares.C.total]).toEqual([33.34, 33.33, 33.33]);
   });
 
+  it("shares the profit of days with no partner by the ratio in force, not to the rounding partner", () => {
+    const partners = [
+      { partnerID: "A", profitShare: 60, ceasedDate: "2026-01-05" },
+      { partnerID: "B", profitShare: 40, ceasedDate: "2026-01-05" },
+    ];
+    const shares = allocateProfit(partners, { start: "2025-04-06", end: "2026-04-05" }, 36500);
+    expect([shares.A.total, shares.B.total]).toEqual([21900, 14600]);
+    const late = [
+      { partnerID: "A", profitShare: 3, appointedDate: "2025-07-06" },
+      { partnerID: "B", profitShare: 1, appointedDate: "2025-07-06" },
+    ];
+    const opening = allocateProfit(late, { start: "2025-04-06", end: "2026-04-05" }, 1000);
+    expect([opening.A.total, opening.B.total]).toEqual([750, 250]);
+  });
+
   it("gives the rounding difference only to a partner present in the period", () => {
     const partners = [
       { partnerID: "GONE", profitShare: 50, ceasedDate: "2025-03-31" },

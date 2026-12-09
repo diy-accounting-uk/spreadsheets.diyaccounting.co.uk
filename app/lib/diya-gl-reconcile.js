@@ -173,7 +173,9 @@ export function bankReconciliation(book, lines, { account, date, statementBalanc
 /**
  * Mark lines as cleared by the bank statement on a day: a line edit that
  * sets diya-gl:clearedDate. It moves no figure, so a filed or closed period
- * does not refuse it.
+ * does not refuse it, but a bank reconciliation signed off on or after the
+ * cleared date, under a close that still covers it, does: the mark would
+ * change the open items that sign-off recorded.
  * @param {Object} book
  * @param {Array} lines
  * @param {{entryNumbers: string[], clearedDate: string}} params
@@ -192,12 +194,34 @@ export function markCleared(book, lines, params) {
     if (dayOf(line.postingDate) > clearedDate) {
       throw new Error(`markCleared refuses ${line.entryNumber}: it is dated ${dayOf(line.postingDate)}, after ${clearedDate}`);
     }
+    refuseSignedOffClearing(book, line, clearedDate, "markCleared");
+    if (line[CLEARED_FIELD] !== undefined) refuseSignedOffClearing(book, line, dayOf(line[CLEARED_FIELD]), "markCleared");
   }
   return lines.map((line) => (wanted.has(line.entryNumber) ? { ...line, [CLEARED_FIELD]: clearedDate } : line));
 }
 
+// The signed-off bank reconciliations a period close still covers.
+function signOffsInForce(book) {
+  const closes = periodClosesOf(book);
+  return (book?.[RECONCILIATIONS_FIELD] || [])
+    .map((record) => ({ account: String(record.account), date: dayOf(record.date), signedOffBy: record.signedOffBy }))
+    .filter((record) => closes.some((close) => close.periodStart <= record.date && record.date <= close.periodEnd));
+}
+
+// Throw when setting or taking off a cleared mark on day would change the
+// open items of a reconciliation signed off on that day or later.
+function refuseSignedOffClearing(book, line, day, name) {
+  for (const signOff of signOffsInForce(book)) {
+    if (day > signOff.date || movementPence(book, line, signOff.account) === 0) continue;
+    throw new Error(
+      `${name} refuses ${line.entryNumber}: it changes the open items of the reconciliation of ${signOff.account} at ${signOff.date} signed off by ${signOff.signedOffBy}; reopen the period with reopenPeriod and sign it off again`,
+    );
+  }
+}
+
 /**
- * Take the cleared mark off lines: they are open items again.
+ * Take the cleared mark off lines: they are open items again. Refused, as
+ * markCleared is, where it would change a signed-off reconciliation.
  * @param {Object} book
  * @param {Array} lines
  * @param {{entryNumbers: string[]}} params
@@ -205,6 +229,11 @@ export function markCleared(book, lines, params) {
  */
 export function markUncleared(book, lines, params) {
   const wanted = checkEntryNumbers(lines, params.entryNumbers, "markUncleared");
+  for (const line of lines) {
+    if (wanted.has(line.entryNumber) && line[CLEARED_FIELD] !== undefined) {
+      refuseSignedOffClearing(book, line, dayOf(line[CLEARED_FIELD]), "markUncleared");
+    }
+  }
   return lines.map((line) => {
     if (!wanted.has(line.entryNumber)) return line;
     const { [CLEARED_FIELD]: _cleared, ...rest } = line;

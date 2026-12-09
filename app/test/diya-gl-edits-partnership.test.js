@@ -11,6 +11,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { setPartners, PARTNERSHIP_BOOK_EDITS } from "../lib/diya-gl-edits-partnership.js";
+import { closePeriod, reopenPeriod } from "../lib/diya-gl-filings.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { book: soleTrader, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "se-nonvat"));
@@ -60,5 +61,19 @@ describe("setPartners", () => {
 
   it("is the module's one book edit", () => {
     expect(PARTNERSHIP_BOOK_EDITS).toEqual({ setPartners });
+  });
+
+  it("refuses the register while a period close covers the book's period, and takes it once the period is reopened", () => {
+    const close = { periodStart: "2025-04-06", periodEnd: "2025-07-05", closedDate: "2025-07-20", reason: "Quarter reviewed" };
+    const closed = closePeriod(partnership, lines, close);
+    expect(() => setPartners(closed, lines, { partners: PARTNERS })).toThrow(
+      /setPartners refuses the register: .*period close.*reopenPeriod/,
+    );
+    const reopened = reopenPeriod(closed, lines, {
+      periodStart: close.periodStart,
+      periodEnd: close.periodEnd,
+      reason: "Partner's share corrected",
+    });
+    expect(setPartners(reopened, lines, { partners: PARTNERS }).partners).toEqual(PARTNERS);
   });
 });

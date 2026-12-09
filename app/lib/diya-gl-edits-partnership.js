@@ -7,13 +7,37 @@
 // neither input.
 
 import { validateBook, validateLines } from "./diya-gl-schema.js";
+import { describeFiling, isoDay, locksOf, LockedPeriodError } from "./diya-gl-filings.js";
 
 const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
+
+// The register sets the profit shares of the book's whole period, so a
+// period close or an accounts filing over any day of it locks the register as
+// it locks the lines. A VAT filing locks no share.
+function refuseLockedShares(book) {
+  const start = isoDay(book?.documentInfo?.periodCoveredStart);
+  const end = isoDay(book?.documentInfo?.periodCoveredEnd);
+  const lock = locksOf(book).find(
+    (filing) =>
+      (filing.kind === "close" || filing.kind === "accounts") &&
+      (!start || filing.periodEnd >= start) &&
+      (!end || filing.periodStart <= end),
+  );
+  if (!lock) return;
+  const correction =
+    lock.kind === "close" ? "reopen it with reopenPeriod first" : "the shares are filed, so the change belongs in next year's book";
+  throw new LockedPeriodError(`setPartners refuses the register: the profit shares are locked by ${describeFiling(lock)}; ${correction}`, {
+    entryNumber: null,
+    filing: lock,
+    openDay: null,
+  });
+}
 
 /**
  * Replace the partners register of a partnership or LLP book. A partner a
  * line names by diya-gl:partnerID has to stay on the register, so the lines
- * are checked against the new book as well as the book itself.
+ * are checked against the new book as well as the book itself. A period
+ * close or an accounts filing over the book's period refuses the edit.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
  * @param {{partners: Array<{partnerID: string, name: string, profitShare: number, salary?: number,
@@ -31,6 +55,7 @@ export function setPartners(book, lines, params) {
       `setPartners refuses a sole trader's book: set entityInformation diya-gl:businessStructure to "partnership" or "llp" first`,
     );
   }
+  refuseLockedShares(book);
   const seen = new Set();
   for (const partner of partners) {
     if (seen.has(partner?.partnerID)) throw new Error(`setPartners refuses partnerID "${partner.partnerID}" given twice`);

@@ -218,6 +218,19 @@ describe("diya-gl attach", () => {
     });
   });
 
+  it("writes no file for an attachment it refuses", () => {
+    const dir = mkdtempSync(join(tmpdir(), "diya-gl-attach-"));
+    for (const name of ["book.toml", "lines.jsonl"]) cpSync(join(BOOK_DIR, name), join(dir, name));
+    const source = join(mkdtempSync(join(tmpdir(), "diya-gl-receipt-")), "Vodafone April.pdf");
+    writeFileSync(source, pdf);
+    const lines = readFileSync(join(dir, "lines.jsonl"), "utf8");
+    expect(() => attachToBookDirectory({ data: dir, entryNumber: "TXN-9999", file: source, by: "Sam Ledger" })).toThrow(
+      "No line carries entryNumber TXN-9999",
+    );
+    expect(existsSync(join(dir, "documents"))).toBe(false);
+    expect(readFileSync(join(dir, "lines.jsonl"), "utf8")).toBe(lines);
+  });
+
   it("refuses a missing file, and an attach without --by", () => {
     expect(() => parseArgs(["node", "attach.js", "book", "--entry", "TXN-0009", "--file", "x.pdf"])).toThrow(/--by is required/);
     expect(parseArgs(["node", "attach.js", "book", "--list"])).toEqual({ data: "book", list: true });

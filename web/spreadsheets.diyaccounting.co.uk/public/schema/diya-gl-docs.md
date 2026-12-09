@@ -1889,7 +1889,9 @@ tax is the year's rates on the profit to that day, scaled to a whole year.
 
 The book checks `book-ltd-directors-loan-s455`, `book-ltd-directors-loan-repaid-and-redrawn`,
 `book-ltd-directors-loan-beneficial` and `book-ltd-dividend-within-reserves-on-declaration` warn on
-each. The `setDividend` edit takes an optional `declaredDate`, on or after the board meeting.
+each. The `setDividend` edit takes an optional `declaredDate`, on or after the board meeting. It
+refuses a book that is not a company's, and a dividend, new or replaced, dated in a period that a
+close or an accounts filing locks.
 
 ## 24. The Audit History, Period Closes and Approvals
 
@@ -1969,7 +1971,8 @@ trader's. The book keeps its partners, or an LLP's members, in `partners[]`:
 A `partners` register on a book whose `diya-gl:businessStructure` is absent or `soleTrader` does
 not validate, and a line's `diya-gl:partnerID` names a partner on the register.
 `setPartners(book, lines, { partners })` replaces the register; it refuses a sole trader's book
-and a register that drops a partner a line still names.
+a register that drops a partner a line still names, and any register while a period close or an
+accounts filing covers a day of the book's period, because the register sets that period's shares.
 
 `new_book` takes `businessStructure` on a Self Employed book only. A partnership book starts on
 the cash basis like a sole trader's; an LLP starts on accruals, because an LLP's trade is excluded
@@ -1995,8 +1998,10 @@ balance sheet boxes 3.99 to 3.110, and statement boxes 13 and 29.
 The profit is divided under ITTOIA 2005 s850. The period splits at each `appointedDate` and the
 day after each `ceasedDate`; each part takes the profit by days; the partners present take their
 salary for the days and interest on `capitalOpening` at the rate a year, then the rest in their
-`profitShare` ratios. Each share is rounded to the penny, the difference going to the first
-partner on the register with the largest `profitShare`. The accounting profit fills the partners'
+`profitShare` ratios. Days with no partner on the register take the `profitShare` ratios in
+force: those of the partners before them, or after them when the gap opens the period. Each share
+is rounded to the penny, the difference going to the first partner present in the period with the
+largest `profitShare`. The accounting profit fills the partners'
 accounts; 3.73 fills statement boxes 11 and 12, where a partner whose share is a loss while the
 total is a profit takes nil and the others' profits go down in proportion (s850A; s850B for a
 loss). Box 11A divides 3.82 in the `profitShare` ratios alone. Box 24 divides 3.97 in the ratios of
@@ -2117,7 +2122,10 @@ cash, starting from the statement balance recorded the day before the period.
 | `difference`, `reconciled` | the statement less the expected balance, and whether it is zero |
 
 `markCleared(book, lines, { entryNumbers, clearedDate })` sets `diya-gl:clearedDate` on lines the
-statement shows, and `markUncleared` takes it off; neither moves a figure.
+statement shows, and `markUncleared` takes it off; neither moves a figure. Both refuse a mark set
+or taken off on or before the day of a signed-off reconciliation of the line's account while a
+period close covers that day, because it would change the open items the sign-off recorded:
+`reopenPeriod`, then sign the month off again.
 `signOffBankReconciliation(book, lines, { account, month, signedOffBy, signedOffDate,
 statementBalance })` records the reconciliation at the month's last day in
 `diya-gl:bankReconciliations` (`account`, `date`, `statementBalance`, `ledgerBalance`,

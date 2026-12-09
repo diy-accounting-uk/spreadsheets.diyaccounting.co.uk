@@ -191,11 +191,22 @@ function roundShares(exact, total, partners) {
   return Object.fromEntries(Object.entries(rounded).map(([id, amount]) => [id, pounds(amount)]));
 }
 
+// The partners whose profit-sharing ratio is in force on days when the
+// register has no partner: those of the part before, or of the part after
+// when no part before has a partner. Null when no part has one.
+function ratioInForce(parts, index) {
+  for (let at = index - 1; at >= 0; at--) if (parts[at].partners.length > 0) return parts[at].partners;
+  for (let at = index + 1; at < parts.length; at++) if (parts[at].partners.length > 0) return parts[at].partners;
+  return null;
+}
+
 /**
  * Divide an amount among the partners under ITTOIA 2005 s850: each part of
  * the period takes the amount by days, the partners present take their
  * salary and interest on opening capital for the days, then the rest in
- * their profitShare ratios. Each share is rounded to the penny and the
+ * their profitShare ratios. Days with no partner in the register take
+ * the profitShare ratios in force: those of the partners before them, or
+ * after them when the gap opens the period. Each share is rounded to the penny and the
  * difference goes to the first partner present in the period with the
  * largest profit share.
  * @param {Array} partners - the register
@@ -208,10 +219,19 @@ export function allocateProfit(partners, period, amount) {
   const periodYears = yearsOf(period);
   const exact = Object.fromEntries(partners.map((partner) => [partner.partnerID, { salary: 0, interest: 0, share: 0 }]));
   const presentIDs = new Set();
-  for (const part of partnershipParts(partners, period)) {
-    if (part.partners.length === 0) continue;
-    for (const partner of part.partners) presentIDs.add(partner.partnerID);
+  const parts = partnershipParts(partners, period);
+  for (const [index, part] of parts.entries()) {
     const partAmount = (amount * part.days) / periodDays;
+    if (part.partners.length === 0) {
+      const inForce = ratioInForce(parts, index);
+      if (!inForce) continue;
+      const total = inForce.reduce((sum, partner) => sum + numberOf(partner.profitShare), 0);
+      for (const partner of inForce) {
+        exact[partner.partnerID].share += partAmount * (total === 0 ? 1 / inForce.length : numberOf(partner.profitShare) / total);
+      }
+      continue;
+    }
+    for (const partner of part.partners) presentIDs.add(partner.partnerID);
     let prior = 0;
     for (const partner of part.partners) {
       const salary = (numberOf(partner.salary) * part.days) / periodDays;

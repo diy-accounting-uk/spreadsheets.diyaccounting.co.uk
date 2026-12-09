@@ -16,7 +16,7 @@
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
 import { memberNominalValue } from "./share-nominal.js";
-import { refuseLockedLine } from "./diya-gl-filings.js";
+import { describeFiling, isoDay, locksOf, refuseLockedLine } from "./diya-gl-filings.js";
 import { reconcilableAccounts } from "./diya-gl-reconcile.js";
 
 const PAYROLL_FIGURE_FIELDS = {
@@ -124,6 +124,8 @@ export function changePayrollLine(book, lines, params) {
  * that declared none. A declaredDate later than the board meeting is the day
  * the members approved a final dividend; the distributable reserves are
  * worked on that day, or on the board meeting's day when none is named.
+ * Refuses a book that is not a company's, and a dividend, new or replaced,
+ * dated in a period a close or an accounts filing locks.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
  * @param {{boardMeetingDate: string, amount: number, declaredDate?: string}} params
@@ -131,6 +133,9 @@ export function changePayrollLine(book, lines, params) {
  */
 export function setDividend(book, lines, params) {
   const { boardMeetingDate, amount, declaredDate } = params;
+  const product = book?.entityInformation?.["diya-gl:product"];
+  if (product !== "Company")
+    throw new Error(`setDividend refuses a ${product ?? "book with no product"} book: only a company declares a dividend`);
   if (typeof amount !== "number" || !Number.isFinite(amount)) {
     throw new Error(`setDividend expects an amount as a number, got "${amount}"`);
   }
@@ -146,7 +151,19 @@ export function setDividend(book, lines, params) {
     changed.dividends = [declaredDate === undefined ? { boardMeetingDate, amount } : { declaredDate, boardMeetingDate, amount }];
   }
   refuseInvalidBook("setDividend", changed);
+  for (const dividend of [...(book.dividends || []), ...(changed.dividends || [])]) refuseLockedDividend(book, dividend);
   return changed;
+}
+
+// A dividend is dated on its declaration, or on the board meeting when none
+// is named. A period close or an accounts filing over that day locks it, as
+// it locks a line dated there, whether the edit adds, changes or removes it.
+function refuseLockedDividend(book, dividend) {
+  const day = isoDay(dividend.declaredDate ?? dividend.boardMeetingDate);
+  const lock = locksOf(book).find(
+    (filing) => (filing.kind === "close" || filing.kind === "accounts") && filing.periodStart <= day && day <= filing.periodEnd,
+  );
+  if (lock) throw new Error(`setDividend refuses the dividend dated ${day}: it is in a period locked by ${describeFiling(lock)}`);
 }
 
 /**

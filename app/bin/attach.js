@@ -23,7 +23,7 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { DOCUMENT_KINDS, documentsByEntry } from "../lib/diya-gl-documents.js";
 import { documentFromBytes, readDocumentFolder, verifyDocuments, writeDocumentFiles } from "../lib/diya-gl-documents-files.js";
 import { planDocumentImport } from "../lib/document-import.js";
-import { editBookDirectory } from "./edit.js";
+import { editBookDirectory, planBookDirectoryEdit, writeBookDirectory } from "./edit.js";
 
 const USAGE = [
   "Usage: diya-gl attach <book directory> --entry <entryNumber> --file <path> --by <name> [--kind <kind>] [--reason <text>]",
@@ -81,8 +81,8 @@ export function parseArgs(argv) {
 
 /**
  * Copy the file beside the book under documents/ and attach it to the line,
- * recorded in the history. The file is written first: it is named by its
- * hash, so a refused attachment leaves only a file no line lists.
+ * recorded in the history. The attachment is made and checked first, so a
+ * refused one writes nothing; then the file, then the book that lists it.
  * @param {{data: string, entryNumber: string, file: string, by: string, kind?: string, reason?: string, today?: string}} options
  * @returns {{document: Object, event: Object|undefined}}
  */
@@ -90,9 +90,10 @@ export function attachToBookDirectory({ data, entryNumber, file, by, kind, reaso
   if (!existsSync(file)) throw new Error(`${file} does not exist`);
   const bytes = readFileSync(file);
   const document = documentFromBytes(bytes, { name: basename(file), kind, attachedDate: today });
+  const plan = planBookDirectoryEdit({ data, edit: "attachDocument", params: { entryNumber, document }, by, reason });
   writeDocumentFiles(resolve(data), { [document.file]: bytes });
-  const { event } = editBookDirectory({ data, edit: "attachDocument", params: { entryNumber, document }, by, reason });
-  return { document, event };
+  writeBookDirectory(plan);
+  return { document, event: plan.event };
 }
 
 /**
