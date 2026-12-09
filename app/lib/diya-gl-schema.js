@@ -6,8 +6,8 @@
 // ajv, validates each book against the version its own diya-gl:formatVersion
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
-// every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID and diya-gl:loanID names an
-// entry on the matching book.toml register. A bank line's stored match has to
+// every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID, diya-gl:loanID and
+// diya-gl:projectID names an entry on the matching book.toml register. A bank line's stored match has to
 // name sales or purchase lines the book carries and add up to the bank line,
 // a saved match rule has to name an account the chart declares, a due date
 // falls on or after the day of the sale or purchase, and a book's stated
@@ -222,6 +222,7 @@ export function validateBook(book) {
   }
   errors.push(...matchRuleFaults(book));
   errors.push(...keepUntilFaults(book));
+  errors.push(...projectFaults(book));
   return { valid: errors.length === 0, errors };
 }
 
@@ -229,6 +230,21 @@ const POUNDS_STERLING = "GBP";
 
 // A saved match rule's ID is unique in the book, and the account it posts
 // to is one the chart declares.
+// Each project once in the register, and ending on or after its start.
+function projectFaults(book) {
+  if (!Array.isArray(book?.projects)) return [];
+  const seen = new Set();
+  const faults = [];
+  for (const project of book.projects) {
+    if (seen.has(project.projectID)) faults.push(`projects: projectID "${project.projectID}" is declared more than once`);
+    seen.add(project.projectID);
+    const start = withIsoDates(project.startDate);
+    const end = withIsoDates(project.endDate);
+    if (start && end && end < start) faults.push(`projects: ${project.projectID} ends on ${end}, before it starts on ${start}`);
+  }
+  return faults;
+}
+
 // A stated keep-until day only lengthens how long the book is kept.
 function keepUntilFaults(book) {
   if (!book?.[KEEP_UNTIL_FIELD]?.date || !book?.documentInfo?.periodCoveredEnd) return [];
@@ -306,7 +322,8 @@ function declaredIDs(entries, idField) {
  * diya-gl:hpAgreement / diya-gl:assetID / diya-gl:memberID / diya-gl:leaseID / diya-gl:loanID has to name an
  * entry on the book's own hpAgreements / fixedAssets / members / leases / loans register. A register the book does
  * not declare is not checked, because a product subset with no such
- * register carries no lines that could name one either.
+ * register carries no lines that could name one either. A diya-gl:projectID
+ * has to name a projects[] entry, since any book may tag a line with one.
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {Object} book - parsed book.toml, for the referential checks
  * @returns {{valid: boolean, errors: string[]}}
@@ -321,6 +338,7 @@ export function validateLines(lines, book) {
   const memberIDs = book?.members ? declaredIDs(book.members, "memberID") : null;
   const leaseIDs = book?.leases ? declaredIDs(book.leases, "leaseID") : null;
   const loanIDs = book?.loans ? declaredIDs(book.loans, "loanID") : null;
+  const projectIDs = declaredIDs(book?.projects || [], "projectID");
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
@@ -346,6 +364,9 @@ export function validateLines(lines, book) {
     }
     if (loanIDs && line["diya-gl:loanID"] !== undefined && !loanIDs.has(line["diya-gl:loanID"])) {
       errors.push(`${label}: diya-gl:loanID "${line["diya-gl:loanID"]}" does not match any loans[].loanID in book.toml`);
+    }
+    if (line["diya-gl:projectID"] !== undefined && !projectIDs.has(line["diya-gl:projectID"])) {
+      errors.push(`${label}: diya-gl:projectID "${line["diya-gl:projectID"]}" does not match any projects[].projectID in book.toml`);
     }
   });
 

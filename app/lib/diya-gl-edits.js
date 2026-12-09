@@ -785,6 +785,65 @@ export function setPaymentTerms(book, lines, params) {
   return changed;
 }
 
+// ── Projects ────────────────────────────────────────────────────────────
+
+/**
+ * Add a project to the register, or replace the one with its projectID.
+ * @param {Object} book
+ * @param {Array} lines - the book's current lines (unchanged)
+ * @param {{project: {projectID: string, name: string, kind?: string, funder?: string, reference?: string, startDate?: string, endDate?: string}}} params
+ * @returns {Object} the new book
+ */
+export function setProject(book, lines, { project }) {
+  if (!project || typeof project.projectID !== "string") throw new Error("setProject expects a project with a projectID");
+  const projects = book.projects || [];
+  const at = projects.findIndex((existing) => existing.projectID === project.projectID);
+  const changed = { ...book, projects: at < 0 ? [...projects, project] : projects.map((existing, i) => (i === at ? project : existing)) };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setProject would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+/**
+ * Remove a project from the register. Refused while a line names it.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{projectID: string}} params
+ * @returns {Object} the new book
+ */
+export function removeProject(book, lines, { projectID }) {
+  const projects = book.projects || [];
+  if (!projects.some((project) => project.projectID === projectID))
+    throw new Error(`removeProject: no project has projectID "${projectID}"`);
+  const tagged = lines.filter((line) => line["diya-gl:projectID"] === projectID).map((line) => line.entryNumber);
+  if (tagged.length > 0) throw new Error(`removeProject refuses ${projectID}: lines ${tagged.join(", ")} name it`);
+  const kept = projects.filter((project) => project.projectID !== projectID);
+  const { projects: _projects, ...rest } = book;
+  return kept.length > 0 ? { ...rest, projects: kept } : rest;
+}
+
+/**
+ * Tag a line with a project from the register, or untag it with null. Every
+ * line of the entry is tagged, so an entry's legs stay together.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{entryNumber: string, projectID: string|null}} params
+ * @returns {Array} the new lines
+ */
+export function setLineProject(book, lines, { entryNumber, projectID }) {
+  if (projectID !== null && !(book.projects || []).some((project) => project.projectID === projectID))
+    throw new Error(`setLineProject: no project has projectID "${projectID}"`);
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    const { "diya-gl:projectID": _previous, ...rest } = line;
+    return projectID === null ? rest : { ...rest, "diya-gl:projectID": projectID };
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
 // ── Retention ───────────────────────────────────────────────────────────
 
 /**

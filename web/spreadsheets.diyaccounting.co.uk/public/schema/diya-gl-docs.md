@@ -1236,6 +1236,8 @@ fields, v3 is v2.
 | sales or purchase line | `diya-gl:dueDate` | the day the invoice is due to be paid (section 20) |
 | book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
 | book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
+| any line | `diya-gl:projectID` | the `projects[]` entry the line's income, cost or staff time belongs to (section 22) |
+| book | `projects[]` | the project register: `projectID`, `name`, `kind`, `funder`, `reference`, `startDate`, `endDate` (section 22) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1767,3 +1769,29 @@ reason = "Grant conditions: records kept 8 years after the project ends"
 `deletionWarning(book, { today })` gives what to tell the person before the book is deleted: the day
 and the source when it is early, a note to keep a copy of a company's registers, or `null`. The
 `book` tool answers `retention` with the rest of the book's profile. The edit is `setKeepUntil`.
+
+## 22. Projects
+
+A business with a grant-funded project or a research and development claim tags each line that
+belongs to it with `diya-gl:projectID`: a sale of the project's output, a purchase for it, a bank
+line, a journal, or a pay-run line for the staff time spent on it. The id names an entry on the
+book's `projects` register, which a `diya-gl/4` book requires of any line carrying one. A register
+entry gives the project's `projectID` and `name`, and may give its `kind` (`grant`,
+`research-and-development` or `other`), its `funder`, the funder's `reference` and its
+`startDate` and `endDate`. Each `projectID` is declared once, and a project ends on or after the day
+it starts. A rolled book carries the register, since a project can run over more than one year.
+
+```toml
+[[projects]]
+projectID = "SMART-1"
+name = "Route optimiser prototype"
+kind = "grant"
+funder = "Innovate UK"
+reference = "10012345"
+startDate = 2025-06-01
+endDate = 2026-11-30
+```
+
+The edits are `setProject` (add a project, or replace the one with its id), `removeProject`
+(refused while a line names it) and `setLineProject` (tag every line of an entry, or untag it with
+`null`). The `edit_lines` tool runs all three.

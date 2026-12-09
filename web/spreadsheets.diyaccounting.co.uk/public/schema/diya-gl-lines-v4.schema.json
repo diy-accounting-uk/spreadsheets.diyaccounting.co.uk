@@ -454,6 +454,11 @@
       "type": "string",
       "description": "diya-gl: extension — The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off 5701 as interest and capital."
     },
+    "diya-gl:projectID": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The book.toml projects[] id this line's income, cost or staff time belongs to: a grant-funded project or a research and development claim. Any journal's line may carry it."
+    },
     "diya-gl:loanID": {
       "type": "string",
       "description": "diya-gl: extension — The book.toml loans[] id a line moves: a bank line coded LCR drawing or repaying it, a bank line coded J paying its interest, or the purchase line paying its arrangement fee."

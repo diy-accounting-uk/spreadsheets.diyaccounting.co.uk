@@ -50,6 +50,9 @@ import {
   setLineReference,
   addJournalEntry,
   reverseEntry,
+  setProject,
+  removeProject,
+  setLineProject,
   enteredEdit,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
@@ -66,8 +69,8 @@ import { p11dReport } from "../p11d-report.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
-// registers) returns a new book instead -- BOOK_EDIT_NAMES is how
-// editLines() below tells which one it is holding.
+// registers, the project register) returns a new book instead --
+// BOOK_EDIT_NAMES is how editLines() below tells which one it is holding.
 const EDITS = {
   addSaleLine,
   addPurchaseLine,
@@ -83,11 +86,14 @@ const EDITS = {
   setLineReference,
   addJournalEntry,
   reverseEntry,
+  setLineProject,
+  setProject,
+  removeProject,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
   recordFiling,
 };
-const BOOK_EDIT_NAMES = new Set([...Object.keys(LTD_BOOK_EDITS), "recordFiling"]);
+const BOOK_EDIT_NAMES = new Set([...Object.keys(LTD_BOOK_EDITS), "recordFiling", "setProject", "removeProject"]);
 
 /**
  * A fresh, empty session: no book loaded.

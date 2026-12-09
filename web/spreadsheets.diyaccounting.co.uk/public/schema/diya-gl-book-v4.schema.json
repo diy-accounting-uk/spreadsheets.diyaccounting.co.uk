@@ -1382,6 +1382,47 @@
         }
       }
     },
+    "projects": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The project register: each grant-funded project or research and development claim whose income, costs and staff time the lines tag with diya-gl:projectID, so the project's costs can be listed for the funder or HMRC.",
+      "items": {
+        "type": "object",
+        "required": ["projectID", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "projectID": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier matched by diya-gl:projectID on the lines that belong to the project."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["grant", "research-and-development", "other"],
+            "description": "What the project's costs are claimed for. Absent means other."
+          },
+          "funder": {
+            "type": "string",
+            "description": "Who funds a grant, or HMRC for a research and development claim."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The funder's grant or claim reference."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
     "diya-gl:keepUntil": {
       "type": "object",
       "description": "diya-gl: extension \u2014 A day later than the law's to keep the book until, and why: an HMRC enquiry still open, a grant's conditions, a loss still carried forward. The book is kept until the later of this day and the day the law asks for each record kind it holds.",
