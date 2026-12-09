@@ -1327,6 +1327,52 @@
       },
       "additionalProperties": false
     },
+    "diya-gl:matchRules": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The person's saved rules for bank lines, such as \"SHELL is fuel\": a bank line whose description contains a rule's text is suggested that rule's cost kind and account.",
+      "items": {
+        "type": "object",
+        "required": ["ruleID", "contains", "costKind"],
+        "additionalProperties": false,
+        "properties": {
+          "ruleID": {
+            "type": "string",
+            "description": "The rule's own identifier, unique in the book."
+          },
+          "contains": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The text a bank line's detailComment or lineItemComment contains for the rule to apply, compared without regard to case."
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["in", "out"],
+            "description": "in: the rule applies to money in only (debitCreditCode D); out: to money out only (C). Absent, it applies to both."
+          },
+          "costKind": {
+            "type": "string",
+            "enum": [
+              "Stock and materials",
+              "Tools and equipment",
+              "Travel and fuel",
+              "Phone and internet",
+              "Premises",
+              "Professional fees",
+              "Something else"
+            ],
+            "description": "The kind of cost or income the rule names, in the one list of words the pages and the assistant share."
+          },
+          "accountMainID": {
+            "type": "string",
+            "description": "gl-cor:accountMainID \u2014 The account in the book's own chart the rule posts to."
+          },
+          "detailComment": {
+            "type": "string",
+            "description": "gl-cor:detailComment \u2014 The customer or supplier name the rule gives the line."
+          }
+        }
+      }
+    },
     "tax": {
       "type": "object",
       "description": "Tax rates and thresholds. Values from HMRC published rates for the period. Used by validate and generate commands. Derived from gl-taf tax concepts.",

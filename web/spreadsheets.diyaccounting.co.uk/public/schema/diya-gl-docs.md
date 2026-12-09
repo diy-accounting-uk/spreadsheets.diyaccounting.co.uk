@@ -1224,6 +1224,8 @@ fields, v3 is v2.
 | line | `diya-gl:loanID` | on a bank or purchase line, the loan it draws, repays or pays a fee on (5.13) |
 | line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
 | line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
+| bank line | `diya-gl:settlesEntry` | `{ state, entries, reasons }`: the sales or purchase lines the bank line's money settles (section 19) |
+| book | `diya-gl:matchRules[]` | the saved rules for bank lines, such as "SHELL is fuel" (section 19) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1640,3 +1642,55 @@ still open at the year end retranslates at the closing rate, on the last day of 
 30.9(a) and 30.10; FRS 105 25.5(a) and 25.6). `exchangeDifferenceEntries(book, lines, { closingRates })`
 works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post. 4900 reaches
 trial balance row 63, and the management profit and loss shows it with bank charges.
+
+## 19. Bank Matches and Match Rules
+
+A bank line records what its money settles in `diya-gl:settlesEntry` (a `diya-gl/4` line):
+
+```jsonl
+{"entryNumber":"TXN-0064","sourceJournalID":"bank","postingDate":"2025-04-25","accountMainID":"1200","debitCreditCode":"D","amount":2400,"detailComment":"TechStart Ltd","diya-gl:bankCode":"DR","diya-gl:bankAccountID":"1200","diya-gl:settlesEntry":{"state":"confirmed","entries":[{"entryNumber":"TXN-0053","amount":2400}]}}
+```
+
+- `state` is `suggested` until the person agrees the match, then `confirmed`. Only a confirmed
+  match settles anything.
+- `entries` names each sales or purchase line settled and the part of the bank line's amount that
+  settles it. Money in (`D`) settles sales lines and money out (`C`) purchase lines. The amounts add
+  up to the bank line's amount, so one payment can settle two invoices, or part of one.
+- `reasons` holds why a match was suggested, one plain sentence each.
+
+A `diya-gl/4` book refuses a match whose entries name no sales or purchase line, settle the wrong
+journal, do not add up to the bank line, or settle a line by confirmed matches beyond its amount.
+Only a bank line carries the field. A match moves no figure in the accounts, so a bank line in a
+filed period can carry one.
+
+`suggestMatches(book, lines, entryNumber)` in `diya-gl-match.js` ranks what a bank line can settle,
+best first. A suggestion is one open line whose amount left to pay is the bank line's amount, or
+two lines with the same name whose amounts left add up to it. Each comes with a score and its
+reasons: the same amount, the name or the invoice reference on the bank line, and how many days
+after the sale or purchase the money moved. The candidates are the lines of the right journal dated
+from 400 days before the bank line to 31 days after it. `openEntries(lines)` gives every sale and
+purchase with what confirmed matches have left open, and `unmatchedBankLines(lines)` the bank lines
+with no match.
+
+The edits are `setMatch` (store a suggested or confirmed match), `confirmMatch` (agree a suggested
+one), and `clearMatch` (take it away).
+
+`diya-gl:matchRules` holds the person's saved rules:
+
+```toml
+[["diya-gl:matchRules"]]
+ruleID = "R-1"
+contains = "SHELL"
+direction = "out"
+costKind = "Travel and fuel"
+accountMainID = "5300"
+```
+
+A bank line whose `detailComment`, `lineItemComment` or `documentReference` contains the rule's
+text, without regard to case, and whose money goes the rule's `direction` (`in` or `out`; absent,
+either), meets the rule. `suggestMatches` returns the rules a line meets beside its suggestions,
+each with a reason. `costKind` is one of: Stock and materials, Tools and equipment, Travel and
+fuel, Phone and internet, Premises, Professional fees, Something else. `accountMainID` has to name
+an account the chart declares, and each `ruleID` is unique. The edits `setMatchRule` (save or
+replace by `ruleID`) and `removeMatchRule` change the table. A rolled book carries its rules into
+the next year.

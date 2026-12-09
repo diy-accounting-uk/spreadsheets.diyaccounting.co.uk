@@ -7,7 +7,9 @@
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
 // every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID and diya-gl:loanID names an
-// entry on the matching book.toml register.
+// entry on the matching book.toml register. A bank line's stored match has to
+// name sales or purchase lines the book carries and add up to the bank line,
+// and a saved match rule has to name an account the chart declares.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -16,6 +18,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
+import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -214,10 +217,31 @@ export function validateBook(book) {
       `book/documentInfo/defaultCurrency is "${currency}": a ${book.documentInfo["diya-gl:formatVersion"]} book is kept in pounds sterling (GBP)`,
     );
   }
+  errors.push(...matchRuleFaults(book));
   return { valid: errors.length === 0, errors };
 }
 
 const POUNDS_STERLING = "GBP";
+
+// A saved match rule's ID is unique in the book, and the account it posts
+// to is one the chart declares.
+function matchRuleFaults(book) {
+  const rules = book?.[MATCH_RULES_FIELD];
+  if (!Array.isArray(rules)) return [];
+  const faults = [];
+  const seen = new Set();
+  const accounts = declaredAccountCodes(book);
+  for (const rule of rules) {
+    if (seen.has(rule.ruleID)) faults.push(`book/${MATCH_RULES_FIELD}: the ruleID "${rule.ruleID}" names more than one rule`);
+    seen.add(rule.ruleID);
+    if (rule.accountMainID !== undefined && !accounts.has(rule.accountMainID)) {
+      faults.push(
+        `book/${MATCH_RULES_FIELD}: rule "${rule.ruleID}" posts to account "${rule.accountMainID}", which book.toml accounts does not declare`,
+      );
+    }
+  }
+  return faults;
+}
 
 // The fields a line in another currency states beside its amount in pounds:
 // the original amount and currency, and the rate and day it was translated
@@ -327,6 +351,7 @@ export function validateLines(lines, book) {
         errors.push(`${label}: states ${stated.join(", ")} but not ${missing.join(", ")}: a line in another currency states all four`);
       }
     });
+    for (const fault of matchFaults(lines)) errors.push(`diya-gl:settlesEntry: ${fault}`);
     if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
       for (const entry of unbalancedJournalEntries(lines)) {
         errors.push(

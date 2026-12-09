@@ -17,12 +17,13 @@
 // double-entry pair the way a full ledger journal would post it), so adding
 // one line needs no separate counter-leg entry.
 
-import { validateLines } from "./diya-gl-schema.js";
+import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
+import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -727,6 +728,129 @@ export function reverseEntry(book, lines, params) {
   const { valid, errors } = validateLines(mirrors, book);
   if (!valid) throw new Error(`reverseEntry would add an invalid line: ${errors.join("; ")}`);
   return [...lines, ...mirrors];
+}
+
+// ── Bank matches and match rules ────────────────────────────────────────
+
+const MATCH_STATES = ["suggested", "confirmed"];
+
+function bankLineOf(lines, entryNumber, edit) {
+  const line = lines.find((candidate) => candidate.entryNumber === entryNumber);
+  if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  if (line.sourceJournalID !== "bank") throw new Error(`${edit} refuses ${entryNumber}: only a bank line settles a sale or purchase`);
+  return line;
+}
+
+function withMatch(lines, entryNumber, match) {
+  return lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    const { [MATCH_FIELD]: _previous, ...rest } = line;
+    return match === undefined ? rest : { ...rest, [MATCH_FIELD]: match };
+  });
+}
+
+/**
+ * Store the match between a bank line and the sales or purchase lines its
+ * money settles, suggested or confirmed, replacing any match the bank line
+ * carried. A receipt settles sales lines and a payment purchase lines; the
+ * entries' amounts add up to the bank line's amount; and no line is settled
+ * by confirmed matches beyond its own amount. A match moves no figure, so
+ * a bank line in a filed period can carry one.
+ * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, entries: Array<{entryNumber: string, amount: number}>, state: "suggested"|"confirmed", reasons?: string[]}} params
+ * @returns {Array} a new lines array with the bank line's match set
+ */
+export function setMatch(book, lines, params) {
+  const { entryNumber, entries, state, reasons } = params;
+  bankLineOf(lines, entryNumber, "setMatch");
+  if (!MATCH_STATES.includes(state)) throw new Error(`setMatch expects state "suggested" or "confirmed", got "${state}"`);
+  if (!Array.isArray(entries) || entries.length === 0) throw new Error("setMatch expects the entries the bank line settles");
+  for (const entry of entries) {
+    if (typeof entry?.entryNumber !== "string" || typeof entry.amount !== "number" || !(entry.amount > 0)) {
+      throw new Error(`setMatch expects each entry as { entryNumber, amount above zero }, got ${JSON.stringify(entry)}`);
+    }
+  }
+  if (reasons !== undefined && (!Array.isArray(reasons) || reasons.some((reason) => typeof reason !== "string"))) {
+    throw new Error("setMatch expects reasons as an array of sentences");
+  }
+  const match = {
+    state,
+    entries: entries.map(({ entryNumber: settled, amount }) => ({ entryNumber: settled, amount })),
+    ...(reasons !== undefined && { reasons }),
+  };
+  const changed = withMatch(lines, entryNumber, match);
+  const faults = matchFaults(changed).filter((fault) => !matchFaults(lines).includes(fault));
+  if (faults.length > 0) throw new Error(`setMatch refuses ${entryNumber}: ${faults.join("; ")}`);
+  return changed;
+}
+
+/**
+ * Confirm the suggested match a bank line carries: the person agrees the
+ * money settles the entries it names.
+ * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string}} params - the bank line's entryNumber
+ * @returns {Array} a new lines array with the match confirmed
+ */
+export function confirmMatch(book, lines, params) {
+  const { entryNumber } = params;
+  const line = bankLineOf(lines, entryNumber, "confirmMatch");
+  const match = line[MATCH_FIELD];
+  if (!match) throw new Error(`confirmMatch refuses ${entryNumber}: it carries no match to confirm`);
+  if (match.state === "confirmed") throw new Error(`confirmMatch refuses ${entryNumber}: its match is already confirmed`);
+  return setMatch(book, lines, { entryNumber, entries: match.entries, state: "confirmed", reasons: match.reasons });
+}
+
+/**
+ * Take a bank line's match away, suggested or confirmed: the line is
+ * unmatched again and what it settled is open again.
+ * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string}} params - the bank line's entryNumber
+ * @returns {Array} a new lines array with the match removed
+ */
+export function clearMatch(book, lines, params) {
+  const { entryNumber } = params;
+  const line = bankLineOf(lines, entryNumber, "clearMatch");
+  if (!line[MATCH_FIELD]) throw new Error(`clearMatch refuses ${entryNumber}: it carries no match`);
+  return withMatch(lines, entryNumber, undefined);
+}
+
+/**
+ * Save a match rule, such as "SHELL is fuel", replacing the rule of the same
+ * ruleID. Refuses a rule whose account the chart does not declare.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{rule: {ruleID: string, contains: string, costKind: string, direction?: "in"|"out", accountMainID?: string, detailComment?: string}}} params
+ * @returns {Object} a new book carrying the rule
+ */
+export function setMatchRule(book, lines, params) {
+  const { rule } = params;
+  if (!rule || typeof rule.ruleID !== "string") throw new Error("setMatchRule expects a rule with a ruleID");
+  const rules = book[MATCH_RULES_FIELD] || [];
+  const at = rules.findIndex((existing) => existing.ruleID === rule.ruleID);
+  const changed = { ...book, [MATCH_RULES_FIELD]: at < 0 ? [...rules, rule] : rules.map((existing, i) => (i === at ? rule : existing)) };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setMatchRule would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+/**
+ * Remove a saved match rule by its ruleID. The matches it suggested stay as
+ * they are.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{ruleID: string}} params
+ * @returns {Object} a new book without the rule
+ */
+export function removeMatchRule(book, lines, params) {
+  const { ruleID } = params;
+  const rules = book[MATCH_RULES_FIELD] || [];
+  if (!rules.some((rule) => rule.ruleID === ruleID)) throw new Error(`removeMatchRule: no rule has ruleID "${ruleID}"`);
+  const kept = rules.filter((rule) => rule.ruleID !== ruleID);
+  const { [MATCH_RULES_FIELD]: _rules, ...rest } = book;
+  return kept.length > 0 ? { ...rest, [MATCH_RULES_FIELD]: kept } : rest;
 }
 
 /**

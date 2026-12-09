@@ -46,6 +46,23 @@
           "diya-gl:yearToDate": false
         }
       }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": {
+          "sourceJournalID": {
+            "not": {
+              "const": "bank"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:settlesEntry": false
+        }
+      }
     }
   ],
   "properties": {
@@ -431,6 +448,46 @@
     "diya-gl:reversesEntry": {
       "type": "string",
       "description": "diya-gl: extension — The entryNumber of the entry this line reverses."
+    },
+    "diya-gl:settlesEntry": {
+      "type": "object",
+      "description": "diya-gl: extension — On a bank line: the sales or purchase lines the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines; a payment (C) settles purchase lines. The entries' amounts add up to the bank line's amount.",
+      "required": ["state", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["suggested", "confirmed"],
+          "description": "suggested: the engine or a rule proposed the match and the person has not yet agreed it. confirmed: the person agreed it, and the entries it names are paid by this amount."
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["entryNumber", "amount"],
+            "additionalProperties": false,
+            "properties": {
+              "entryNumber": {
+                "type": "string",
+                "description": "The entryNumber of the sales or purchase line this bank line settles."
+              },
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The part of the bank line's amount that settles that line, in pounds."
+              }
+            }
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Why the match was suggested, one plain sentence each (the same amount, the name on the bank line, the days between)."
+        }
+      }
     },
     "diya-gl:reverseOn": {
       "type": "string",
