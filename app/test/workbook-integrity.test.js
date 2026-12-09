@@ -6,7 +6,8 @@
 // holds none of the faults Excel repairs on open: a part without a content
 // type, a relationship to a missing part, a calc chain entry without its
 // formula, an index past its table, an absolute path, an external link whose
-// sheet names differ from its target's, or a defined name on a missing sheet.
+// sheet names differ from its target's, a defined name on a missing sheet,
+// or a cell holding a second formula, value or inline string.
 // Each rule is first shown to catch its fault in a template copy.
 //
 // The calc chain rule is left out of the template and package sweeps, which
@@ -185,6 +186,24 @@ describe("each rule catches the fault it is written for", () => {
       "indexes: xl/styles.xml: cell style 0 uses number format 999, which styles.xml does not define",
       expect.stringMatching(new RegExp(`^indexes: ${path}!cell: style 99999 is past the \\d+ cell styles$`)),
       expect.stringMatching(new RegExp(`^indexes: ${path}!cell: shared string 999999 is past the \\d+ shared strings$`)),
+    ]);
+  });
+
+  it("cellElements: a cell with a second value, a second formula and a second inline string", async () => {
+    const { hub, siblings } = await cleanHub();
+    const path = await sheetPath(hub, "Admin");
+    let ref;
+    await edit(hub, path, (xml) =>
+      xml.replace(/<c r="([A-Z]+\d+)"([^>]*)>(<f>[^<]*<\/f>)(<v>[^<]*<\/v>)<\/c>/, (whole, cell, attrs, f, v) => {
+        ref = cell;
+        return `<c r="${cell}"${attrs}>${f}${f}${v}<v/><is><t>a</t></is><is><t>b</t></is></c>`;
+      }),
+    );
+    expect(ref).toBeDefined();
+    expect(await workbookProblems(hub, { siblings, rules: ["cellElements"] })).toEqual([
+      `cellElements: ${path}!${ref}: 2 <f> elements, where a cell holds one`,
+      `cellElements: ${path}!${ref}: 2 <v> elements, where a cell holds one`,
+      `cellElements: ${path}!${ref}: 2 <is> elements, where a cell holds one`,
     ]);
   });
 

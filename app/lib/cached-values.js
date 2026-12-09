@@ -1731,6 +1731,9 @@ function numberXml(n) {
   return String(n);
 }
 
+const VALUE_ELEMENTS = /<v(?:\s[^>]*)?\/>|<v(?:\s[^>]*)?>[^<]*<\/v>|<is>[\s\S]*?<\/is>/g;
+const FORMULA_ELEMENT = /(<f\b[^>]*\/>|<f\b[^>]*>[\s\S]*?<\/f>)/;
+
 function rewrittenCell(cell, sheetXml, value) {
   const whole = sheetXml.slice(cell.start, cell.end);
   const open = whole.match(/^<c\b[^>]*?>/)[0];
@@ -1749,10 +1752,11 @@ function rewrittenCell(cell, sheetXml, value) {
     type = "e";
     v = `<v>${escapeText(value.code)}</v>`;
   }
-  // A formula the template saved with no result gains one after its <f>.
-  const inner = cell.hasCachedValue
-    ? cell.inner.replace(/<v(?:\s[^>]*)?>[^<]*<\/v>|<v\/>/, v)
-    : cell.inner.replace(/(<f\b[^>]*\/>|<f\b[^>]*>[\s\S]*?<\/f>)/, `$1${v}`);
+  // The cell keeps its formula and anything after its value; every value it
+  // held, empty or not, and any inline string give way to the one new <v>,
+  // which goes straight after the <f>, as SpreadsheetML orders a cell.
+  const rest = cell.inner.replace(VALUE_ELEMENTS, "");
+  const inner = FORMULA_ELEMENT.test(rest) ? rest.replace(FORMULA_ELEMENT, `$1${v}`) : v + rest;
   return `<c${attrs}${type ? ` t="${type}"` : ""}>${inner}</c>`;
 }
 

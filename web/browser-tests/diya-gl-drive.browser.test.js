@@ -655,7 +655,7 @@ test.describe("DIYA-GL page — Drive's own list, separate from the account's bo
 
     const row = page.locator('.account-row[data-book-id="drive-book"]');
     await row.getByRole("button", { name: "Versions", exact: true }).click();
-    expect(backend.calls.revisionsList).toBe(1);
+    await expect.poll(() => backend.calls.revisionsList).toBe(1);
 
     await row.locator('[data-action="open"][data-version="rev-old"]').click();
     // The month-cards/year-table from the example already loaded stay

@@ -137,6 +137,28 @@ export async function indexProblems(zip) {
   return problems;
 }
 
+// The elements SpreadsheetML allows a cell at most one of.
+const ONE_PER_CELL = ["f", "v", "is"];
+
+/** No cell holds a second formula, value or inline string. */
+export async function cellElementProblems(zip) {
+  const problems = [];
+  for (const path of partPaths(zip).filter((p) => /^xl\/worksheets\/[^/]*\.xml$/.test(p))) {
+    const xml = await text(zip, path);
+    for (const match of xml.matchAll(/<c\s([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g)) {
+      if (!match[3]) continue;
+      for (const element of ONE_PER_CELL) {
+        const count = (match[3].match(new RegExp(`<${element}(?=[\\s>/])`, "g")) || []).length;
+        if (count > 1) {
+          const ref = (match[1].match(/\br="([^"]*)"/) || [])[1];
+          problems.push(`${path}!${ref}: ${count} <${element}> elements, where a cell holds one`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 const ABSOLUTE_PATH = /(?:^|["'>\s])(?:file:\/\/\/|[A-Za-z]:\\|\\\\[^\\\s"]+\\|\/Users\/|\/home\/)/;
 
 /** No part names the folder a workbook was last saved in. */
@@ -210,6 +232,7 @@ export const INTEGRITY_RULES = {
   relationships: (zip) => relationshipProblems(zip),
   calcChain: (zip) => calcChainProblems(zip),
   indexes: (zip) => indexProblems(zip),
+  cellElements: (zip) => cellElementProblems(zip),
   absolutePaths: (zip) => absolutePathProblems(zip),
   externalLinkSheets: (zip, siblings) => externalLinkSheetProblems(zip, siblings),
   definedNames: (zip) => definedNameProblems(zip),

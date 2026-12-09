@@ -247,6 +247,29 @@ describe("formula results a template left out or left as noise", () => {
   });
 });
 
+describe("a refreshed cell holds one value", () => {
+  const admin = '<row r="1"><c r="A1"><v>0</v></c><c r="B1"><v>5</v></c></row>';
+  const report =
+    '<row r="1"><c r="A1" t="str"><f>IF(Admin!A1&gt;0,Admin!A1,"")</f><v/></c>' +
+    '<c r="B1"><f>Admin!B1*2</f><v xml:space="preserve"/></c>' +
+    '<c r="C1" t="inlineStr"><f>Admin!B1+1</f><is><t>stale</t></is></c>' +
+    '<c r="D1"><f>Admin!B1+2</f><v>1</v><v>2</v></c></row>';
+
+  it("replaces an empty <v/>, an inline string or a second value, leaving one <v> after the <f>", async () => {
+    const { bytes: refreshed } = await analyseCachedValues(null, await workbook({ admin, report }));
+    const xml = await sheetText(refreshed, "xl/worksheets/sheet2.xml");
+    const cells = Object.fromEntries([...xml.matchAll(/<c r="([A-D]1)"[^>]*>([\s\S]*?)<\/c>/g)].map((m) => [m[1], m[2]]));
+    for (const ref of ["A1", "B1", "C1", "D1"]) {
+      expect(cells[ref].match(/<v[\s>/]/g), ref).toHaveLength(1);
+      expect(cells[ref], ref).toMatch(/^<f>[^<]*<\/f><v[\s>]/);
+      expect(cells[ref], ref).not.toContain("<is>");
+    }
+    expect(await cell(refreshed, "Report", "B1")).toBe(10);
+    expect(await cell(refreshed, "Report", "C1")).toBe(6);
+    expect(await cell(refreshed, "Report", "D1")).toBe(7);
+  });
+});
+
 describe("a shared formula's text read from another cell", () => {
   it("moves every reference without a $ and nothing inside a string", () => {
     expect(shiftFormula("IF((G6<>0),\"Enter A1\",'Profit & Loss'!$D4+SUM($A$1:B2))", 2, 1)).toBe(
