@@ -1,0 +1,126 @@
+{
+  "presets": [
+    {
+      "id": "barclays",
+      "name": "Barclays",
+      "csv": {
+        "columns": { "date": "Date", "amount": "Amount", "description": "Memo", "type": "Subcategory" },
+        "dateOrder": "dmy"
+      },
+      "pdf": { "openingLabels": ["start balance"], "closingLabels": ["end balance"] }
+    },
+    {
+      "id": "lloyds",
+      "name": "Lloyds, Halifax, Bank of Scotland",
+      "csv": {
+        "columns": {
+          "date": "Transaction Date",
+          "type": "Transaction Type",
+          "description": "Transaction Description",
+          "paidOut": "Debit Amount",
+          "paidIn": "Credit Amount",
+          "balance": "Balance"
+        },
+        "dateOrder": "dmy"
+      }
+    },
+    {
+      "id": "tsb",
+      "name": "TSB",
+      "csv": {
+        "columns": {
+          "date": "Transaction date",
+          "type": "Transaction type",
+          "description": "Transaction description",
+          "paidOut": "Debit amount",
+          "paidIn": "Credit amount",
+          "balance": "Balance"
+        },
+        "dateOrder": "dmy"
+      }
+    },
+    {
+      "id": "natwest",
+      "name": "NatWest, Royal Bank of Scotland, Ulster Bank",
+      "csv": {
+        "columns": { "date": "Date", "type": "Type", "description": "Description", "amount": "Value", "balance": "Balance" },
+        "dateOrder": "dmy"
+      },
+      "pdf": { "openingLabels": ["brought forward"], "closingLabels": ["carried forward"] }
+    },
+    {
+      "id": "nationwide",
+      "name": "Nationwide",
+      "csv": {
+        "columns": {
+          "date": "Date",
+          "type": "Transaction type",
+          "description": "Description",
+          "paidOut": "Paid out",
+          "paidIn": "Paid in",
+          "balance": "Balance"
+        },
+        "dateOrder": "dmy"
+      }
+    },
+    {
+      "id": "monzo",
+      "name": "Monzo",
+      "csv": {
+        "columns": {
+          "reference": "Transaction ID",
+          "date": "Date",
+          "type": "Type",
+          "description": "Name",
+          "memo": "Description",
+          "amount": "Amount"
+        },
+        "dateOrder": "dmy"
+      }
+    },
+    {
+      "id": "starling",
+      "name": "Starling",
+      "csv": {
+        "columns": {
+          "date": "Date",
+          "description": "Counter Party",
+          "memo": "Reference",
+          "type": "Type",
+          "amount": "Amount (GBP)",
+          "balance": "Balance (GBP)"
+        },
+        "dateOrder": "dmy"
+      }
+    },
+    {
+      "id": "revolut",
+      "name": "Revolut",
+      "csv": {
+        "columns": {
+          "type": "Type",
+          "date": "Completed Date",
+          "description": "Description",
+          "amount": "Amount",
+          "balance": "Balance"
+        },
+        "dateOrder": "ymd"
+      }
+    },
+    {
+      "id": "wise",
+      "name": "Wise",
+      "csv": {
+        "columns": {
+          "reference": "TransferWise ID",
+          "date": "Date",
+          "amount": "Amount",
+          "description": "Description",
+          "memo": "Payment Reference",
+          "balance": "Running Balance"
+        },
+        "dateOrder": "dmy"
+      }
+    }
+  ]
+}

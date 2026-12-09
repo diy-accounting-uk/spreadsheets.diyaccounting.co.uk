@@ -225,6 +225,28 @@ export { cisReport, cisDeductedByTaxMonth, cisReturnDueDay, taxMonthEndDay } fro
 // and the P11D(b) Class 1A totals.
 export { p11dReport, taxYearOf, P11D_SECTIONS } from "./p11d-report.js";
 
+// A bank statement read into proposed bank lines, after the balance check
+// and the overlap check.
+export {
+  importStatement,
+  detectStatementFormat,
+  statementBalanceCheck,
+  statementOverlap,
+  parseCsvStatement,
+  parseOfxStatement,
+  parseQifStatement,
+  parseCamt053Statement,
+  parseMt940Statement,
+  parseStatementText,
+  pdfTextItems,
+  ocrTextItems,
+  parseStatementDate,
+  parseStatementAmount,
+  bankStatementPreset,
+  BANK_STATEMENT_PRESETS,
+  STATEMENT_FORMATS,
+} from "./statement-import.js";
+
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.
 export { accountClasses, accountClassesOfBook } from "./account-classes.js";

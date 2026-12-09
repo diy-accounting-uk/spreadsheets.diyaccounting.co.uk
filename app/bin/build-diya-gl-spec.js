@@ -714,6 +714,13 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         the day it was declared (CA 2006 s830). The book checks warn on each.
       </p>
       <p>
+        A bank statement comes into a book through the package's <code>importStatement</code> function: a bank's CSV export (with a
+        preset for each of the common UK banks, and header detection for the rest), OFX, QIF, camt.053 or MT940, or a PDF statement's
+        text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
+        its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. Each new
+        line is a proposed bank line until the person answers it, with a suggested match to the sale or purchase it settles.
+      </p>
+      <p>
         Every green deploy of this site publishes the next version to all three, and each release is listed on the
         <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/releases.html">reconciled releases</a> page with its five provenance stamps.
       </p>
