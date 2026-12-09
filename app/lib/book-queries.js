@@ -327,14 +327,14 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
 // workbook sums those unrounded, so each posting is counted exactly in
 // hundredths of a penny and each figure goes back as pounds from that count.
 const EXACT_PER_POUND = 10000;
-const exactOf = (pounds) => Math.round(pounds * EXACT_PER_POUND);
-const poundsOf = (exact) => exact / EXACT_PER_POUND;
+export const exactOf = (pounds) => Math.round(pounds * EXACT_PER_POUND);
+export const poundsOf = (exact) => exact / EXACT_PER_POUND;
 
 // A figure answered to a reader rounds to the penny, half away from zero, on
 // its exact count. The engine's own figures stay exact, so they tie to the
 // workbook, which carries balances between pennies.
 const EXACT_PER_PENNY = EXACT_PER_POUND / 100;
-const toPenny = (pounds) => {
+export const toPenny = (pounds) => {
   const exact = exactOf(pounds);
   return (Math.sign(exact) * Math.round(Math.abs(exact) / EXACT_PER_PENNY)) / 100;
 };

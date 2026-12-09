@@ -7,7 +7,7 @@
 // report and edit_lines wrap the diya-gl-calculator/report-serializer loop
 // and diya-gl-edits.js, save_workbook wraps product-workbook.js for a workbook
 // or package zip and diya-gl-interchange.js for the two diya-gl formats, and
-// lines, chart, book and checks wrap book-queries.js, new_book wraps
+// lines, chart, book and checks wrap book-queries.js, ledger wraps ledger-reports.js, new_book wraps
 // diya-gl-new-book.js and roll_forward wraps diya-gl-roll-forward.js. No
 // engine code lives here.
 //
@@ -59,6 +59,7 @@ import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
 import { recordFiling } from "../diya-gl-filings.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
 import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalanceReport, LINE_GROUPINGS } from "../book-queries.js";
+import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
@@ -449,6 +450,12 @@ async function dividendReserves(session, params = {}) {
   return { dividends: dividendsAgainstReserves(book, bookLines, await loadTaxDataForBook(book)) };
 }
 
+async function ledger(session, params = {}) {
+  const { book, lines: bookLines } = bookAndLines(session, params);
+  const taxData = params.report === "nominal" ? await loadTaxDataForBook(book) : null;
+  return ledgerReport(book, bookLines, taxData, params);
+}
+
 const BYPASS_PROPERTIES = {
   book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
   lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },
@@ -711,5 +718,31 @@ export const TOOLS = {
       "Each dividend in the loaded Company book's register set against the distributable reserves on the day it was declared (CA 2006 s830, worked as interim accounts would show them): the retained profit brought forward, the profit of the year to that day, the corporation tax on it, the dividends already declared, what is available, and whether the dividend is within it. Answers: Can the company afford this dividend? Was the dividend lawful when it was declared? What reserves did the dividend come from? Company books only.",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: dividendReserves,
+  },
+  ledger: {
+    name: "ledger",
+    description:
+      "The ledger reports of the loaded book, one per `report`. nominal: one account's ledger with a running balance from its opening balance, in date order; its closing balance is the account's trial balance figure (Company books only). dayBook: the sales, purchases, bank (cash book, with receipts, payments and a running balance for each bank account) or journal lines in date order, with totals. statement: one customer's or supplier's invoices, credit notes, CIS withheld and bank receipts or payments under the same name, with a running balance. statements: every customer's or supplier's statement, largest balance first, and the bank lines that match no invoiced name. top: the customers or suppliers with the most invoiced, with a share of the whole. spend: purchases by account, largest net first. Each answer lists in `apart` the lines it leaves out (a proposed or cancelled line, a VAT-straddling line). Answers: What is the running balance on the debtors account? What did I sell and buy in June? What does Acme owe me? Who are my best customers? Where does my money go? Which suppliers do I owe?",
+    inputSchema: {
+      type: "object",
+      properties: {
+        report: {
+          type: "string",
+          enum: ["nominal", "dayBook", "statement", "statements", "top", "spend"],
+          description: "Which report to run",
+        },
+        account: { type: "string", description: "nominal: an account id (for example 1300)" },
+        journal: { type: "string", enum: ["sales", "purchases", "bank", "journal"], description: "dayBook: which journal" },
+        bankAccountID: { type: "string", description: "Optional, dayBook of the bank journal: one bank account id (for example 1200)" },
+        side: { type: "string", enum: ["customer", "supplier"], description: "statement, statements and top: customers or suppliers" },
+        counterparty: { type: "string", description: "statement: the customer's or supplier's name as the lines carry it" },
+        top: { type: "integer", minimum: 1, description: "Optional, top and spend: at most this many rows" },
+        from: { type: "string", description: "Optional: first day, YYYY-MM-DD inclusive" },
+        to: { type: "string", description: "Optional: last day, YYYY-MM-DD inclusive" },
+        ...BYPASS_PROPERTIES,
+      },
+      required: ["report"],
+    },
+    handler: ledger,
   },
 };
