@@ -66,6 +66,18 @@ describe("book-history-sequence", () => {
     expect(backwards.consequence).toContain("before event 1");
   });
 
+  it("reads a time written as a TOML datetime, which loads as a Date, by the instant it names", () => {
+    const asDates = events.map((event) => ({ ...event, at: new Date(event.at) }));
+    expect(resultOf(withEvents(asDates), second.lines, "book-history-sequence").result).toBe("pass");
+    const mixed = [events[0], { ...events[1], at: new Date("2026-05-01T08:00:00Z") }];
+    expect(resultOf(withEvents(mixed), second.lines, "book-history-sequence").result).toBe("fail");
+    const later = [
+      { ...events[0], at: new Date("2026-05-01T09:00:00Z") },
+      { ...events[1], at: "2026-05-01T10:00:00Z" },
+    ];
+    expect(resultOf(withEvents(later), second.lines, "book-history-sequence").result).toBe("pass");
+  });
+
   it("changes no other check", () => {
     const broken = withEvents([events[0], { ...events[1], seq: 3 }]);
     expect(idsNotPassing(broken, second.lines)).toEqual([...idsNotPassing(second.book, second.lines), "book-history-sequence"].sort());
@@ -103,6 +115,16 @@ describe("book-large-unapproved", () => {
     for (const line of largePayments)
       approved = approveEntry(controlled, approved, { entryNumber: line.entryNumber, approver: "Jo Director", approvedDate: "2026-04-20" });
     expect(resultOf(controlled, approved, "book-large-unapproved").result).toBe("pass");
+  });
+
+  it("counts an entry or payment exactly at the threshold, and names the six payments of 5,000 or more", () => {
+    expect(largePayments.map((line) => line.entryNumber)).toEqual(["TXN-0029", "TXN-0042", "TXN-0082", "TXN-0094", "TXN-0120", "TXN-0160"]);
+    const atBonus = { ...book, "diya-gl:controls": { approvalThreshold: 6000 } };
+    expect(resultOf(atBonus, withEntry, "book-large-unapproved").offenders.map((offender) => offender.entryNumber)).toEqual(
+      expect.arrayContaining(["TXN-9201", "TXN-9202"]),
+    );
+    const atPayment = { ...book, "diya-gl:controls": { approvalThreshold: 17118 } };
+    expect(resultOf(atPayment, lines, "book-large-unapproved").offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0094"]);
   });
 
   it("leaves an entry below the threshold alone", () => {

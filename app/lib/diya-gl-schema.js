@@ -232,15 +232,36 @@ export function validateBook(book) {
 
 const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
 
-// A partners register belongs to a partnership or an LLP.
+const SELF_EMPLOYED_PRODUCT = "SelfEmployed";
+const LLP_ONLY_PARTNER_FIELDS = ["designatedMember", "capitalClass"];
+
+// A business structure belongs to a Self Employed book, a partners register
+// to a partnership or an LLP, and a member's designation and capital class
+// to an LLP.
 function partnerFaults(book) {
-  if (!Array.isArray(book?.partners)) return [];
+  const faults = [];
   const structure = book?.entityInformation?.["diya-gl:businessStructure"];
-  return PARTNERSHIP_STRUCTURES.has(structure)
-    ? []
-    : [
-        `partners: a partners register needs entityInformation diya-gl:businessStructure "partnership" or "llp", got ${structure === undefined ? "none" : `"${structure}"`}`,
-      ];
+  const product = book?.entityInformation?.["diya-gl:product"];
+  if (structure !== undefined && product !== SELF_EMPLOYED_PRODUCT) {
+    faults.push(
+      `entityInformation: diya-gl:businessStructure belongs to a ${SELF_EMPLOYED_PRODUCT} book, got diya-gl:product ${product === undefined ? "none" : `"${product}"`}`,
+    );
+  }
+  if (!Array.isArray(book?.partners)) return faults;
+  if (!PARTNERSHIP_STRUCTURES.has(structure)) {
+    faults.push(
+      `partners: a partners register needs entityInformation diya-gl:businessStructure "partnership" or "llp", got ${structure === undefined ? "none" : `"${structure}"`}`,
+    );
+  }
+  if (structure !== "llp") {
+    book.partners.forEach((partner, index) => {
+      for (const field of LLP_ONLY_PARTNER_FIELDS) {
+        if (partner?.[field] !== undefined)
+          faults.push(`partners[${index}]: ${field} belongs to an LLP member, and this book is not an LLP`);
+      }
+    });
+  }
+  return faults;
 }
 
 const POUNDS_STERLING = "GBP";

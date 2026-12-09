@@ -1904,7 +1904,7 @@ lines adds one event, oldest first:
 | `op` | the edit's name, such as `changeLineAmount`, `removeLine` or `closePeriod`; `restore` for an undo |
 | `tool` | the MCP tool that made it, when one did |
 | `reason` | why; required for `reverseEntry`, `removeLine`, `closePeriod` and `reopenPeriod` |
-| `lines[]` | `{ entryNumber, change, before, after }`: `change` is `added`, `changed` or `removed`. A changed line carries the fields that changed, before and after; a removed line carries the whole line in `before`; an added line carries no copy, since the line is in `lines.jsonl` |
+| `lines[]` | `{ entryNumber, change, index, before, after }`: `change` is `added`, `changed` or `removed`. A changed line carries the fields that changed, before and after; a removed line carries the whole line in `before` and its place among the lines in `index`; an added line carries no copy, since the line is in `lines.jsonl` |
 | `book[]` | `{ path, before, after }`: each changed key of `book.toml` as a JSON Pointer, such as `/diya-gl:periodCloses` |
 | `restoredVersion` | on an undo, the saved version it put back |
 | `undoes` | on an undo from the history (`op` `undoLastChange`), the `seq` of the change it put back |
@@ -2152,7 +2152,9 @@ The versions file is JSON:
 | `versions[].message` | what changed: by default the reasons of the history events (section 24) the version adds, else their ops, else `Version <n>` |
 | `versions[].bookToml`, `versions[].linesJsonl` | the version's two files as canonical text |
 
-Each version's two files must read as a valid book. In a git repository each version is one
+Each version's two files must read as a valid book. Each version is saved no earlier than the
+one before it, its history counts its events 1, 2, 3 in the order they were made, and it keeps
+every event of the version before it unchanged; a file that breaks any of these is refused. In a git repository each version is one
 commit of `book.toml` and `lines.jsonl`, its saver as the author, its `savedAt` as the dates and
 its message as the commit message. Reading a repository takes every commit that changed the two
 files in the book's folder, a person's own commits included. A `.diya-gl-history/` folder sits

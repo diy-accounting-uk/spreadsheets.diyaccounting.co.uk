@@ -795,6 +795,18 @@ function revisionLeftOpenWarning(ctx) {
 // The history counts its events 1, 2, 3 with no gap, in the order they were
 // made: a gap, a repeat or a time earlier than the event before means an
 // event was taken out, added out of turn or edited by hand.
+// An event's time as milliseconds: book.toml quotes it, but a hand-written
+// TOML datetime without quotes reads back as a Date.
+function eventTime(at) {
+  return at instanceof Date ? at.getTime() : Date.parse(String(at));
+}
+function madeBefore(at, previousAt) {
+  const time = eventTime(at);
+  const previousTime = eventTime(previousAt);
+  if (Number.isNaN(time) || Number.isNaN(previousTime)) return String(at) < String(previousAt);
+  return time < previousTime;
+}
+
 function historySequenceCheck(ctx) {
   const events = (ctx.book && ctx.book["diya-gl:history"]) || [];
   const offenders = [];
@@ -803,7 +815,7 @@ function historySequenceCheck(ctx) {
     const previous = events[index - 1];
     if (event.seq !== expected) {
       offenders.push({ seq: event.seq, at: event.at, op: event.op, problem: "seq " + event.seq + " where " + expected + " is next" });
-    } else if (previous && String(event.at) < String(previous.at)) {
+    } else if (previous && madeBefore(event.at, previous.at)) {
       offenders.push({
         seq: event.seq,
         at: event.at,

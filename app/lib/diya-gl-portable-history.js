@@ -99,6 +99,57 @@ export function bookOfVersion(version) {
   return parsed;
 }
 
+// A value in a form two copies compare equal in: a Date as its ISO text,
+// object keys sorted.
+function comparable(value) {
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(comparable);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, comparable(value[key])]),
+    );
+  }
+  return value;
+}
+const sameEvent = (a, b) => JSON.stringify(comparable(a)) === JSON.stringify(comparable(b));
+
+/**
+ * Refuse versions that do not follow on from one another: a version saved
+ * before the one ahead of it, a book history that does not count its events
+ * 1, 2, 3 in the order they were made, or a version whose history does not
+ * keep every event of the version before it unchanged. The history only
+ * grows, so any of these means a version was reordered or its history
+ * edited.
+ * @param {Array} versions - numbered, oldest first
+ * @param {Array<{book: Object}>} books - each version's parsed book, in the same order
+ */
+function refuseBrokenSequence(versions, books) {
+  let previousEvents = [];
+  versions.forEach((version, index) => {
+    const label = `Version ${version.version}`;
+    if (index > 0 && Date.parse(version.savedAt) < Date.parse(versions[index - 1].savedAt)) {
+      throw new Error(
+        `${label} is saved at ${version.savedAt}, before version ${versions[index - 1].version} at ${versions[index - 1].savedAt}`,
+      );
+    }
+    const events = books[index].book?.[HISTORY_FIELD] ?? [];
+    events.forEach((event, at) => {
+      if (event.seq !== at + 1) throw new Error(`${label}'s history has event ${event.seq} where ${at + 1} is next`);
+      if (at > 0 && String(event.at) < String(events[at - 1].at)) {
+        throw new Error(`${label}'s history has event ${event.seq} made at ${event.at}, before event ${events[at - 1].seq}`);
+      }
+    });
+    if (events.length < previousEvents.length) {
+      throw new Error(`${label}'s history holds ${events.length} events, fewer than the ${previousEvents.length} of the version before`);
+    }
+    const changed = previousEvents.findIndex((event, at) => !sameEvent(event, events[at]));
+    if (changed >= 0) throw new Error(`${label}'s history changes event ${previousEvents[changed].seq} of the version before`);
+    previousEvents = events;
+  });
+}
+
 /**
  * The versions as the one file an account gives and takes, oldest first,
  * numbered from 1.
@@ -108,7 +159,7 @@ export function bookOfVersion(version) {
 export function writeHistoryFile(versions) {
   if (!Array.isArray(versions) || versions.length === 0) throw new Error("A versions file needs at least one version");
   const entries = numbered(versions);
-  for (const entry of entries) bookOfVersion(entry);
+  refuseBrokenSequence(entries, entries.map(bookOfVersion));
   return JSON.stringify({ format: HISTORY_FILE_FORMAT, version: HISTORY_FILE_VERSION, versions: entries }, null, 2) + "\n";
 }
 
@@ -132,15 +183,16 @@ export function readHistoryFile(text) {
     throw new Error(`The versions file has "version": ${JSON.stringify(document.version)}, expected ${HISTORY_FILE_VERSION}`);
   }
   if (!Array.isArray(document.versions) || document.versions.length === 0) throw new Error("The versions file holds no versions");
-  document.versions.forEach((version, index) => {
+  const books = document.versions.map((version, index) => {
     if (version.version !== index + 1) {
       throw new Error(
         `The versions file numbers its versions from 1 in order: entry ${index + 1} is version ${JSON.stringify(version.version)}`,
       );
     }
     if (!isInstant(version.savedAt)) throw new Error(`Version ${version.version} needs savedAt as an ISO 8601 instant`);
-    bookOfVersion(version);
+    return bookOfVersion(version);
   });
+  refuseBrokenSequence(document.versions, books);
   return document.versions;
 }
 
@@ -153,6 +205,7 @@ export function readHistoryFile(text) {
  */
 export function historyFolderFiles(versions) {
   const entries = numbered(versions);
+  refuseBrokenSequence(entries, entries.map(bookOfVersion));
   const latest = entries.at(-1);
   const files = { "book.toml": latest.bookToml, "lines.jsonl": latest.linesJsonl };
   const index = entries.map(({ bookToml, linesJsonl, ...meta }) => ({ ...meta, folder: versionFolder(meta.version) }));

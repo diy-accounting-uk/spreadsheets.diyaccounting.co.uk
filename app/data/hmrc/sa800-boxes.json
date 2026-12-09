@@ -206,11 +206,11 @@
           "sa103f": ["30"]
         },
         "3.32": {
-          "label": "Disallowable: gross profit or loss adjustment",
+          "label": "Disallowable: other direct costs",
           "zero": true
         },
         "3.38": {
-          "label": "Disallowable: other expenses not split out",
+          "label": "Disallowable: travel and subsistence",
           "zero": true
         },
         "3.48": {
@@ -218,7 +218,7 @@
           "zero": true
         },
         "3.56": {
-          "label": "Other expenses not split out",
+          "label": "Travel and subsistence",
           "zero": true
         },
         "3.49": {

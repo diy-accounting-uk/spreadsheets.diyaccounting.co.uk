@@ -45,7 +45,10 @@ describe("the cost kinds", () => {
   it("give every kind an account list for each of the four products", () => {
     for (const row of COST_KIND_TABLE) {
       expect(Object.keys(row.accounts).sort()).toEqual(["bst", "ltd", "se", "taxi"]);
-      for (const accounts of Object.values(row.accounts)) expect(accounts.length).toBeGreaterThan(0);
+      for (const [product, accounts] of Object.entries(row.accounts)) {
+        if (row.costKind === "Stock and materials" && product === "taxi") expect(accounts).toEqual([]);
+        else expect(accounts.length).toBeGreaterThan(0);
+      }
     }
   });
 });
@@ -61,7 +64,7 @@ describe("a cost kind's account in a book", () => {
         else expect(book.accounts.purchases[account]).toBeDefined();
       }
     }
-    expect(missing).toEqual(["ltd: Phone and internet", "ltd: Something else"]);
+    expect(missing).toEqual(["taxi: Stock and materials", "ltd: Phone and internet", "ltd: Something else"]);
   });
 
   it("takes the first account of the kind that the book's own chart declares", () => {
@@ -71,6 +74,15 @@ describe("a cost kind's account in a book", () => {
     expect(costKindAccount(book, "Travel and fuel")).toBe("5601");
     expect(costKindAccount(newBook("ltd"), "Tools and equipment")).toBe("5900");
     expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("5600");
+  });
+
+  it("gives a taxi book's other expenses to Something else alone, and a company's other costs an overhead account", () => {
+    const taxi = newBook("taxi");
+    expect(costKindAccount(taxi, "Something else")).toBe("6200");
+    expect(costKindOfAccount(taxi, "6200")).toBe("Something else");
+    const { book: ltd } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd"));
+    expect(costKindAccount(ltd, "Something else")).toBe("5501");
+    expect(ltd.accounts.purchases["5501"].accountMainDescription).toMatch(/^General admin/);
   });
 
   it("reads back from the account to its kind", () => {

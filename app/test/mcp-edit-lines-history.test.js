@@ -58,7 +58,14 @@ describe("edit_lines records each edit in the book's history", () => {
       [2, "removeLine", "Sam Ledger", "mcp", "edit_lines", "Raised twice"],
       [3, "closePeriod", "Sam Ledger", "mcp", "edit_lines", "Quarter reviewed"],
     ]);
-    expect(events[0].lines).toEqual([{ entryNumber: "TXN-0014", change: "changed", before: { amount: 8190 }, after: { amount: 8200 } }]);
+    expect(events[0].lines).toEqual([
+      {
+        entryNumber: "TXN-0014",
+        change: "changed",
+        before: { amount: 8190 },
+        after: { amount: 8200, enteredBy: "Sam Ledger", enteredDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+      },
+    ]);
     expect(events[1].lines).toEqual([{ entryNumber: "TXN-0018-R1", change: "added" }]);
     expect(events[2].book.map((change) => change.path)).toEqual(["/diya-gl:periodCloses"]);
     for (const event of events) expect(event.at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);

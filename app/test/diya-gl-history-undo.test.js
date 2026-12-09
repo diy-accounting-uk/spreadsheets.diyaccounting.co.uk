@@ -17,6 +17,7 @@ import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical
 import { recordedEdit, lastChange, undoLastChange, HISTORY_FIELD } from "../lib/diya-gl-history.js";
 import { addSaleLine, changeLineAmount, changeLinePostingDate, setMatchRule, approveEntry } from "../lib/diya-gl-edits.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
+import { closePeriod, reopenPeriod } from "../lib/diya-gl-filings.js";
 import { createMethods } from "../lib/mcp/server.js";
 import { createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
 
@@ -41,7 +42,7 @@ const rule = { ruleID: "R1", contains: "SHELL", costKind: "Travel and fuel", dir
 
 const withoutHistory = (state) => {
   const { [HISTORY_FIELD]: _history, ...rest } = state.book;
-  return { book: rest, lines: state.lines.map(({ enteredBy: _by, enteredDate: _day, ...line }) => line) };
+  return { book: rest, lines: state.lines };
 };
 const plain = withoutHistory({ book, lines });
 
@@ -82,7 +83,14 @@ describe("undoLastChange", () => {
       via: "test",
       op: "undoLastChange",
       reason: "entered twice",
-      lines: [{ entryNumber: "TXN-9001", change: "removed", before: sale }],
+      lines: [
+        {
+          entryNumber: "TXN-9001",
+          change: "removed",
+          index: lines.length,
+          before: { ...sale, enteredBy: "Sam Ledger", enteredDate: expect.any(String) },
+        },
+      ],
       undoes: 1,
     });
     expect(validateBook(undone.book).valid).toBe(true);
@@ -99,6 +107,37 @@ describe("undoLastChange", () => {
     expect(putBack.lines.find((line) => line.entryNumber === "TXN-0009")).toEqual(lines.find((line) => line.entryNumber === "TXN-0009"));
   });
 
+  it("puts a removed line back with the stamps it was entered with", () => {
+    const stamped = lines.map((line) =>
+      line.entryNumber === "TXN-0009" ? { ...line, enteredBy: "Ada Mason", enteredDate: "2025-04-02" } : line,
+    );
+    const dropLine = (_book, current, { entryNumber }) => current.filter((line) => line.entryNumber !== entryNumber);
+    const dropped = recordedEdit(dropLine, book, stamped, { entryNumber: "TXN-0009" }, who);
+    const putBack = undoLastChange(dropped.book, dropped.lines, undoBy);
+    expect(putBack.lines.find((line) => line.entryNumber === "TXN-0009")).toMatchObject({
+      enteredBy: "Ada Mason",
+      enteredDate: "2025-04-02",
+    });
+  });
+
+  it("puts a changed line back with the stamps it was entered with", () => {
+    const stamped = lines.map((line) =>
+      line.entryNumber === "TXN-0009" ? { ...line, enteredBy: "Ada Mason", enteredDate: "2025-04-02" } : line,
+    );
+    const changed = recordedEdit(changeLineAmount, book, stamped, { entryNumber: "TXN-0009", newAmount: 61 }, who);
+    expect(changed.lines.find((line) => line.entryNumber === "TXN-0009")).toMatchObject({ enteredBy: "Sam Ledger" });
+    const undone = undoLastChange(changed.book, changed.lines, undoBy);
+    expect(undone.lines.find((line) => line.entryNumber === "TXN-0009")).toEqual(stamped.find((line) => line.entryNumber === "TXN-0009"));
+  });
+
+  it("puts a removed line back at the place it held, and two removed lines in their original order", () => {
+    const dropTwo = (_book, current, { entryNumbers }) => current.filter((line) => !entryNumbers.includes(line.entryNumber));
+    const entryNumbers = [lines[2].entryNumber, lines[5].entryNumber];
+    const dropped = recordedEdit(dropTwo, book, lines, { entryNumbers }, who);
+    const putBack = undoLastChange(dropped.book, dropped.lines, undoBy);
+    expect(putBack.lines.map((line) => line.entryNumber)).toEqual(lines.map((line) => line.entryNumber));
+  });
+
   it("walks back one change at a time, oldest last, and an undo is not itself undone", () => {
     let state = recordedEdit(addSaleLine, book, lines, { line: sale }, who);
     state = recordedEdit(changeLineAmount, state.book, state.lines, { entryNumber: "TXN-9001", newAmount: 150 }, who);
@@ -113,6 +152,14 @@ describe("undoLastChange", () => {
       ["undoLastChange", 1],
     ]);
     expect(() => undoLastChange(state.book, state.lines, undoBy)).toThrow(/the history holds no change to undo/);
+  });
+
+  it("refuses to undo a period close or a reopen, naming the edit that records a reason", () => {
+    const close = { periodStart: "2025-04-01", periodEnd: "2025-06-30", closedDate: "2025-07-20", reason: "Quarter reviewed" };
+    const closed = recordedEdit(closePeriod, book, lines, close, who);
+    expect(() => undoLastChange(closed.book, closed.lines, undoBy)).toThrow(/event 1 \(closePeriod\).*reopenPeriod/);
+    const reopened = recordedEdit(reopenPeriod, closed.book, closed.lines, { ...close, reason: "Late invoice found" }, who);
+    expect(() => undoLastChange(reopened.book, reopened.lines, undoBy)).toThrow(/event 2 \(reopenPeriod\).*closePeriod/);
   });
 
   it("puts back a book field, and an approval the change took off", () => {

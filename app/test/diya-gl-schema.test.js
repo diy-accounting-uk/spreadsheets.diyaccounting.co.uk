@@ -345,6 +345,27 @@ describe("a partnership or LLP book's partners register", () => {
     expect(validateBook(as("soleTrader")).valid).toBe(false);
   });
 
+  it("refuses a business structure on a book that is not Self Employed", () => {
+    const company = {
+      ...as("partnership", null),
+      entityInformation: { ...as("partnership").entityInformation, "diya-gl:product": "Company" },
+    };
+    expect(validateBook(company).errors).toEqual([
+      'entityInformation: diya-gl:businessStructure belongs to a SelfEmployed book, got diya-gl:product "Company"',
+    ]);
+  });
+
+  it("refuses an LLP member's designation or capital class on a partnership", () => {
+    const partnership = as("partnership", [
+      { ...PARTNERS[0], designatedMember: true },
+      { ...PARTNERS[1], capitalClass: "debt" },
+    ]);
+    expect(validateBook(partnership).errors).toEqual([
+      "partners[0]: designatedMember belongs to an LLP member, and this book is not an LLP",
+      "partners[1]: capitalClass belongs to an LLP member, and this book is not an LLP",
+    ]);
+  });
+
   it("refuses an unknown structure, a share over 100, a missing share and a malformed UTR", () => {
     expect(validateBook(as("company")).valid).toBe(false);
     expect(validateBook(as("partnership", [{ ...PARTNERS[0], profitShare: 101 }])).valid).toBe(false);

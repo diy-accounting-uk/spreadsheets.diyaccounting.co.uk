@@ -208,6 +208,7 @@ export function changeLineAmount(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLineAmount");
+    refuseReversalPair(lines, line, "changeLineAmount");
     if (isOpeningBalanceLine(line)) {
       refuseOpeningLine(book, line, "changeLineAmount", "one leg of the opening balances cannot change alone");
     }
@@ -244,6 +245,21 @@ export function removeLine(book, lines, params) {
   const posted = line.postingStatus === undefined || line.postingStatus === "posted";
   if (posted && hasMirror(book, line)) return reverseEntry(book, lines, { entryNumber, reason });
   return lines.filter((one) => one.entryNumber !== entryNumber);
+}
+
+// A reversed line and its reversal net to nothing only while both stay as the
+// reversal wrote them, so a change to either is refused.
+function refuseReversalPair(lines, line, edit) {
+  const reverses = line["diya-gl:reversesEntry"];
+  if (reverses !== undefined) {
+    throw new Error(`${edit} refuses ${line.entryNumber}: it is the reversal of ${reverses}, and the two net to nothing only as they are`);
+  }
+  const reversal = lines.find((one) => one["diya-gl:reversesEntry"] === line.entryNumber);
+  if (reversal) {
+    throw new Error(
+      `${edit} refuses ${line.entryNumber}: it is reversed by ${reversal.entryNumber}, and the two net to nothing only as they are; enter the corrected line as a new one`,
+    );
+  }
 }
 
 function hasMirror(book, line) {
@@ -301,6 +317,7 @@ export function changeLinePostingDate(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLinePostingDate");
+    refuseReversalPair(lines, line, "changeLinePostingDate");
     refuseOpeningLine(book, line, "changeLinePostingDate", "an opening balance stays on the first day of the year");
     const moved = { ...line, postingDate: newPostingDate };
     refuseLockedAddition(book, moved, "changeLinePostingDate");
@@ -332,6 +349,7 @@ export function changeLineAccount(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLineAccount");
+    refuseReversalPair(lines, line, "changeLineAccount");
     return { ...line, accountMainID: newAccountMainID };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -365,6 +383,7 @@ export function changeLineBankAccount(book, lines, params) {
     }
     found = true;
     refuseLockedLine(book, line, "changeLineBankAccount");
+    refuseReversalPair(lines, line, "changeLineBankAccount");
     return { ...line, "accountMainID": newBankAccountID, "diya-gl:bankAccountID": newBankAccountID };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -418,6 +437,7 @@ export function setLineReference(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "setLineReference");
+    refuseReversalPair(lines, line, "setLineReference");
     if (isOpeningBalanceLine(line)) {
       refuseOpeningLine(book, line, "setLineReference", "its OB- reference is what makes it part of the opening balances");
     }
@@ -459,6 +479,7 @@ export function changeLineQuantity(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLineQuantity");
+    refuseReversalPair(lines, line, "changeLineQuantity");
     const next = { ...line };
     if (quantity) {
       next.measurableQuantity = quantity;

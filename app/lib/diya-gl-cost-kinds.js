@@ -4,19 +4,20 @@
 // diya-gl-cost-kinds.js — The one list of cost kinds the pages, the
 // assistant, a match rule and a receipt name, and the account each kind
 // posts to in each product's chart. A kind lists its accounts in order of
-// preference: the first one the book's own chart declares under purchases
+// preference (none for a product that holds no such cost, such as stock in a
+// taxi book): the first one the book's own chart declares under purchases
 // is the kind's account in that book, so a new book's short chart and a
 // fuller chart both find one.
 
 /** Each cost kind and its accounts, in order of preference, per product. */
 export const COST_KIND_TABLE = [
-  { costKind: "Stock and materials", accounts: { bst: ["5000", "5001"], taxi: ["6200"], se: ["5000", "5002"], ltd: ["5000", "5401"] } },
+  { costKind: "Stock and materials", accounts: { bst: ["5000", "5001"], taxi: [], se: ["5000", "5002"], ltd: ["5000", "5401"] } },
   { costKind: "Tools and equipment", accounts: { bst: ["5900"], taxi: ["7000"], se: ["5900"], ltd: ["5301", "5900"] } },
   { costKind: "Travel and fuel", accounts: { bst: ["5601", "5600"], taxi: ["5100"], se: ["5601", "5600"], ltd: ["5601", "5600"] } },
   { costKind: "Phone and internet", accounts: { bst: ["5501"], taxi: ["5700"], se: ["5501"], ltd: ["5501"] } },
   { costKind: "Premises", accounts: { bst: ["5200"], taxi: ["5600"], se: ["5201", "5200"], ltd: ["5200"] } },
   { costKind: "Professional fees", accounts: { bst: ["5800"], taxi: ["5900"], se: ["5800"], ltd: ["5800"] } },
-  { costKind: "Something else", accounts: { bst: ["5002"], taxi: ["6200"], se: ["5801"], ltd: ["5002"] } },
+  { costKind: "Something else", accounts: { bst: ["5002"], taxi: ["6200"], se: ["5801"], ltd: ["5501"] } },
 ];
 
 /** The cost kinds' names, in the order the pages list them. */

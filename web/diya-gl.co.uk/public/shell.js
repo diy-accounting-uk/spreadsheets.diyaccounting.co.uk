@@ -3341,29 +3341,19 @@
   }
 
   // One offender's line in a check's detail. A check's offenders take one of
-  // thirteen shapes: an employee missing identity fields ({ name, missing }), a
+  // fourteen shapes: an employee missing identity fields ({ name, missing }), a
   // tax month's PAYE paid short ({ taxMonth, dueDay, due, paidByDueDay }), a
   // ledger line (entryNumber, postingDate, accountMainID, amount; a schedule
   // row with no date or account leaves those two blank), an employee's
   // missing month ({ name, month }), an overdrawn month ({ month, closing }),
   // a band crossing ({ month, milesToDate }), a bare month ({ month }), a
-  // control account off zero ({ account, role, balance }), or one of a
-  // partnership's: a part of the period ({ start, end, partners,
-  // profitShares }), a partner ({ partnerID, name }), an LLP's designated
-  // members ({ designatedMembers, needed }), its basis ({ basisOfAccounting })
-  // or a tax year ({ taxYear }).
+  // control account off zero ({ account, role, balance }), a history event
+  // out of sequence ({ seq, op, problem }), or one of a partnership's: a part
+  // of the period ({ start, end, partners, profitShares }), a partner
+  // ({ partnerID, name }), an LLP's designated members ({ designatedMembers,
+  // needed }), its basis ({ basisOfAccounting }) or a tax year ({ taxYear }).
   function offenderText(o) {
     if (o.missing !== undefined) return o.name + " · no " + o.missing.join(", ");
-    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
-    if (o.profitShares !== undefined) {
-      return o.start + " to " + o.end + " · " + (o.partners.length ? o.partners.join(", ") : "no partner") + " · shares " + o.profitShares;
-    }
-    if (o.partnerID !== undefined) return o.partnerID + " · " + o.name;
-    if (o.designatedMembers !== undefined) {
-      return (o.designatedMembers.length ? o.designatedMembers.join(", ") : "none") + " designated · " + o.needed + " needed";
-    }
-    if (o.basisOfAccounting !== undefined) return "Basis " + o.basisOfAccounting;
-    if (o.taxYear !== undefined) return "Tax year " + o.taxYear;
     if (o.taxMonth !== undefined) {
       return "Tax month " + o.taxMonth + " · " + fmtMoney(o.paidByDueDay) + " of " + fmtMoney(o.due) + " paid by " + o.dueDay;
     }
@@ -3374,11 +3364,21 @@
         })
         .join(" · ");
     }
+    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
+    if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
+    if (o.partners !== undefined) {
+      return o.start + " to " + o.end + " · " + (o.partners.join(", ") || "no partners") + " · shares total " + o.profitShares;
+    }
+    if (o.designatedMembers !== undefined) {
+      return "Designated members " + (o.designatedMembers.join(", ") || "none") + " · " + o.needed + " needed";
+    }
+    if (o.basisOfAccounting !== undefined) return "Basis of accounting · " + o.basisOfAccounting;
+    if (o.partnerID !== undefined) return o.name + " · " + o.partnerID;
+    if (o.taxYear !== undefined) return "Tax year " + o.taxYear;
     if (o.name !== undefined) return o.name + " · " + o.month;
     if (o.closing !== undefined) return o.month + " · closes at " + fmtMoney(o.closing);
     if (o.milesToDate !== undefined) return o.month + " · " + o.milesToDate + " miles to date";
     if (o.month !== undefined) return o.month;
-    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
     throw new Error("A check offender has no known shape: " + JSON.stringify(o));
   }
 

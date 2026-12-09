@@ -2199,7 +2199,7 @@
           },
           "lines": {
             "type": "array",
-            "description": "The lines the change touched. added: the line is in lines.jsonl; changed: the changed fields before and after; removed: the whole line in before. enteredBy and enteredDate are left out, because at and by record them.",
+            "description": "The lines the change touched. added: the line is in lines.jsonl; changed: the changed fields before and after; removed: the whole line in before, with its enteredBy and enteredDate. An added line's enteredBy and enteredDate are left out, because at and by record them; a changed line carries them in before and after only when the change restamped it.",
             "items": {
               "type": "object",
               "required": ["entryNumber", "change"],
@@ -2207,6 +2207,11 @@
               "properties": {
                 "entryNumber": { "type": "string" },
                 "change": { "type": "string", "enum": ["added", "changed", "removed"] },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "A removed line's place among the lines before the change, from 0."
+                },
                 "before": { "type": "object" },
                 "after": { "type": "object" }
               }

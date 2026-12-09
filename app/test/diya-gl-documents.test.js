@@ -7,7 +7,7 @@
 // diya-gl zip, and reached through the MCP server and the attach command.
 
 import { describe, it, expect } from "vitest";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync, existsSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -157,6 +157,43 @@ describe("the MCP server's document tools", () => {
     loadIntoSession(session, book, attachDocument(book, lines, { entryNumber: "TXN-0009", document }));
     const listed = (await createMethods(session)["tools/call"]({ name: "documents", arguments: {} })).structuredContent;
     expect(listed.entries[0].documents[0].held).toBe(false);
+  });
+});
+
+describe("the files beside a book stay inside its documents/ folder", () => {
+  const bytes = Buffer.from("receipt");
+
+  it("refuses to write a path that climbs out of documents/ or names a nested folder", () => {
+    const parent = mkdtempSync(join(tmpdir(), "diya-gl-documents-"));
+    const dir = join(parent, "book");
+    mkdirSync(dir);
+    for (const file of ["../evil.txt", "documents/../evil.txt", "documents/sub/aaaaaaaaaaaa-x.pdf", "elsewhere/aaaaaaaaaaaa-x.pdf"]) {
+      expect(() => writeDocumentFiles(dir, { [file]: bytes })).toThrow(/is not a file under documents\//);
+    }
+    expect(existsSync(join(parent, "evil.txt"))).toBe(false);
+  });
+
+  it("refuses to write through a documents/ folder that links elsewhere, or over a linked file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "diya-gl-documents-"));
+    const outside = mkdtempSync(join(tmpdir(), "diya-gl-outside-"));
+    symlinkSync(outside, join(dir, "documents"));
+    expect(() => writeDocumentFiles(dir, { "documents/aaaaaaaaaaaa-x.pdf": bytes })).toThrow(/leads outside the book folder/);
+    expect(existsSync(join(outside, "aaaaaaaaaaaa-x.pdf"))).toBe(false);
+
+    const other = mkdtempSync(join(tmpdir(), "diya-gl-documents-"));
+    mkdirSync(join(other, "documents"));
+    writeFileSync(join(outside, "target"), "t");
+    symlinkSync(join(outside, "target"), join(other, "documents", "aaaaaaaaaaaa-x.pdf"));
+    expect(() => writeDocumentFiles(other, { "documents/aaaaaaaaaaaa-x.pdf": bytes })).toThrow(/is a link, not a file/);
+    expect(readFileSync(join(outside, "target"), "utf8")).toBe("t");
+  });
+
+  it("reports a listed file outside documents/ instead of reading it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "diya-gl-documents-"));
+    writeFileSync(join(dir, "secret.txt"), "s");
+    const listed = [{ entryNumber: "TXN-0009", [DOCUMENTS_FIELD]: [{ file: "documents/../secret.txt", sha256: "0".repeat(64) }] }];
+    expect(verifyDocuments(dir, listed)).toEqual([{ entryNumber: "TXN-0009", file: "documents/../secret.txt", problem: "outside" }]);
+    expect(() => readDocumentFiles(dir, listed)).toThrow(/is not a file under documents\//);
   });
 });
 

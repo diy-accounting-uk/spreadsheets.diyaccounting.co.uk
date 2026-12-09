@@ -229,6 +229,8 @@ const monthEnd = (month) => {
  * Sign off a month's bank reconciliation: a book edit that records the
  * reconciliation at the month's last day in diya-gl:bankReconciliations
  * and closes the month, so its lines are locked as a filing locks them.
+ * A month the book's period cuts short (a tax year running 6 April to
+ * 5 April) is reconciled and closed for the days the period holds.
  * Refuses a reconciliation with a difference left unexplained, or without
  * a statement balance. A month already closed stays closed.
  * @param {Object} book
@@ -244,7 +246,9 @@ export function signOffBankReconciliation(book, lines, params) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(signedOffDate))) {
     throw new Error(`signOffBankReconciliation expects signedOffDate as YYYY-MM-DD, got "${signedOffDate}"`);
   }
-  const date = monthEnd(month);
+  const start = [`${month}-01`, dayOf(book?.documentInfo?.periodCoveredStart)].filter(Boolean).sort().at(-1);
+  const date = [monthEnd(month), dayOf(book?.documentInfo?.periodCoveredEnd)].filter(Boolean).sort()[0];
+  if (start > date) throw new Error(`signOffBankReconciliation refuses ${month}: it falls outside the book's period`);
   const reconciliation = bankReconciliation(book, lines, { account, date, statementBalance });
   if (reconciliation.statementBalance === null) {
     throw new Error(`signOffBankReconciliation refuses ${account} at ${date}: no statement balance is recorded for that day`);
@@ -265,7 +269,6 @@ export function signOffBankReconciliation(book, lines, params) {
     signedOffDate,
   };
   let next = { ...book, [RECONCILIATIONS_FIELD]: [...recorded, record] };
-  const start = `${month}-01`;
   const closed = periodClosesOf(book).some((close) => close.periodStart <= start && date <= close.periodEnd);
   if (!closed) {
     next = closePeriod(next, lines, {

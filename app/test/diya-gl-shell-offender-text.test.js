@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// diya-gl-shell-offender-text.test.js — the DIYA-GL page names each offender
+// a book check returns. offenderText throws on a shape it does not know, and
+// that throw stops the whole page from rendering, so every offender shape the
+// engine's checks produce needs its own line here.
+
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "fs";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const SHELL = readFileSync(resolve(ROOT, "web", "diya-gl.co.uk", "public", "shell.js"), "utf8");
+
+function functionSource(name) {
+  const start = SHELL.indexOf("function " + name + "(");
+  if (start < 0) throw new Error("shell.js has no function " + name);
+  let depth = 0;
+  for (let at = SHELL.indexOf("{", start); at < SHELL.length; at++) {
+    if (SHELL[at] === "{") depth++;
+    else if (SHELL[at] === "}" && --depth === 0) return SHELL.slice(start, at + 1);
+  }
+  throw new Error("function " + name + " does not close");
+}
+
+const moneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
+const offenderText = new Function("fmtMoney", functionSource("offenderText") + "\nreturn offenderText;")((n) => moneyFmt.format(n));
+
+describe("offenderText", () => {
+  it("names a line by its entry number, date, account and amount", () => {
+    expect(offenderText({ entryNumber: "TXN-0014", postingDate: "2025-04-04", accountMainID: "4000", amount: 8190 })).toBe(
+      "TXN-0014 · 2025-04-04 · 4000 · £8,190.00",
+    );
+  });
+
+  it("names a control account by its number and role, with its balance", () => {
+    expect(offenderText({ account: "2150", role: "net wages", balance: -250 })).toBe("2150 net wages · -£250.00");
+  });
+
+  it("names a history event by its number and operation, with what is wrong with it", () => {
+    expect(offenderText({ seq: 3, at: "2025-07-20T10:00:00Z", op: "closePeriod", problem: "seq 3 where 2 is next" })).toBe(
+      "Event 3 · closePeriod · seq 3 where 2 is next",
+    );
+  });
+
+  it("names a partnership's part of the period by its dates, partners and share total", () => {
+    expect(offenderText({ start: "2025-04-06", end: "2025-10-05", partners: ["P1"], profitShares: 60 })).toBe(
+      "2025-04-06 to 2025-10-05 · P1 · shares total 60",
+    );
+    expect(offenderText({ start: "2025-10-06", end: "2026-04-05", partners: [], profitShares: 0 })).toBe(
+      "2025-10-06 to 2026-04-05 · no partners · shares total 0",
+    );
+  });
+
+  it("names an LLP's designated members, its basis of accounting, a partner and a tax year", () => {
+    expect(offenderText({ designatedMembers: ["M1"], needed: 2 })).toBe("Designated members M1 · 2 needed");
+    expect(offenderText({ designatedMembers: [], needed: 2 })).toBe("Designated members none · 2 needed");
+    expect(offenderText({ basisOfAccounting: "cash" })).toBe("Basis of accounting · cash");
+    expect(offenderText({ partnerID: "P2", name: "Bea Moss" })).toBe("Bea Moss · P2");
+    expect(offenderText({ taxYear: "2026-27" })).toBe("Tax year 2026-27");
+  });
+
+  it("refuses a shape it does not know", () => {
+    expect(() => offenderText({ unknown: 1 })).toThrow(/no known shape/);
+  });
+});

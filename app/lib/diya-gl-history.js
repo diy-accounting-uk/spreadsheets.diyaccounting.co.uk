@@ -94,15 +94,15 @@ function bookDiff(before, after, path = "", topLevel = true) {
   return changes;
 }
 
-const withoutStamps = (line) => Object.fromEntries(Object.entries(line).filter(([key]) => !LINE_STAMP_FIELDS.has(key)));
-
 function linesDiff(before, after) {
   const beforeBy = new Map(before.map((line) => [line.entryNumber, line]));
   const afterBy = new Map(after.map((line) => [line.entryNumber, line]));
   const changes = [];
-  for (const line of before) {
-    if (!afterBy.has(line.entryNumber)) changes.push({ entryNumber: line.entryNumber, change: "removed", before: withoutStamps(line) });
-  }
+  before.forEach((line, index) => {
+    if (!afterBy.has(line.entryNumber)) {
+      changes.push({ entryNumber: line.entryNumber, change: "removed", index, before: line });
+    }
+  });
   for (const line of after) {
     const old = beforeBy.get(line.entryNumber);
     if (!old) {
@@ -117,6 +117,12 @@ function linesDiff(before, after) {
       if (line[key] !== undefined) now[key] = line[key];
     }
     if (Object.keys(was).length + Object.keys(now).length === 0) continue;
+    // A changed line that was restamped keeps its old stamps in the change, so Undo can put them back.
+    for (const key of LINE_STAMP_FIELDS) {
+      if (same(old[key], line[key])) continue;
+      if (old[key] !== undefined) was[key] = old[key];
+      if (line[key] !== undefined) now[key] = line[key];
+    }
     changes.push({
       entryNumber: line.entryNumber,
       change: "changed",
@@ -307,16 +313,17 @@ export function undoLastChange(book, lines, { by, via, reason, tool, at } = {}) 
   const event = lastChange(book);
   if (!event) throw new Error("undoLastChange: the history holds no change to undo");
   const changed = `undoLastChange refuses event ${event.seq} (${event.op})`;
-  let restoredLines = [...lines];
-  for (const change of [...(event.lines || [])].reverse()) {
+  if (event.op === "closePeriod") throw new Error(`${changed}: a close is taken off with reopenPeriod, which records the reason`);
+  if (event.op === "reopenPeriod")
+    throw new Error(`${changed}: a reopened period is closed again with closePeriod, which records the reason`);
+  const restoredLines = [...lines];
+  const lineChanges = event.lines || [];
+  for (const change of [...lineChanges].reverse()) {
     const at = restoredLines.findIndex((line) => line.entryNumber === change.entryNumber);
     if (change.change === "added") {
       if (at < 0) throw new Error(`${changed}: ${change.entryNumber} is no longer in the book`);
       restoredLines.splice(at, 1);
-    } else if (change.change === "removed") {
-      if (at >= 0) throw new Error(`${changed}: ${change.entryNumber} is back in the book already`);
-      restoredLines.push(Object.fromEntries(Object.entries(change.before).map(([key, value]) => [key, asWritten(value)])));
-    } else {
+    } else if (change.change === "changed") {
       const line = restoredLines[at];
       if (!line) throw new Error(`${changed}: ${change.entryNumber} is no longer in the book`);
       const now = change.after || {};
@@ -328,6 +335,16 @@ export function undoLastChange(book, lines, { by, via, reason, tool, at } = {}) 
       for (const [key, value] of Object.entries(was)) restored[key] = asWritten(value);
       restoredLines[at] = restored;
     }
+  }
+  // Removed lines go back at the place they held, lowest place first, so each
+  // place is the one the line held among the lines before the change.
+  const removed = lineChanges.filter((change) => change.change === "removed").sort((a, b) => (a.index ?? Infinity) - (b.index ?? Infinity));
+  for (const change of removed) {
+    if (restoredLines.some((line) => line.entryNumber === change.entryNumber)) {
+      throw new Error(`${changed}: ${change.entryNumber} is back in the book already`);
+    }
+    const line = Object.fromEntries(Object.entries(change.before).map(([key, value]) => [key, asWritten(value)]));
+    restoredLines.splice(Math.min(change.index ?? restoredLines.length, restoredLines.length), 0, line);
   }
   let restoredBook = book;
   for (const change of [...(event.book || [])].reverse()) {

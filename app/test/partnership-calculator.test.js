@@ -89,6 +89,16 @@ describe("SA800 trading boxes", () => {
     expect(trading["3.48"]).toBe(0);
   });
 
+  it("label the nil boxes as the SA800 form does", () => {
+    const boxes = sa800.taxYears["2025-26"].boxes;
+    expect([boxes["3.32"].label, boxes["3.38"].label, boxes["3.48"].label, boxes["3.56"].label]).toEqual([
+      "Disallowable: other direct costs",
+      "Disallowable: travel and subsistence",
+      "Other direct costs",
+      "Travel and subsistence",
+    ]);
+  });
+
   it("3.65 equals the accounting profit, 3.26 equals 3.73 and 3.83 carries the profit", async () => {
     const results = await resultsOf(fixture());
     const trading = results[SA800_TRADING];
@@ -144,6 +154,17 @@ describe("allocation under s850", () => {
     expect(accounts["P1:closingCurrent"]).toBe(2000 + 12398 - 7200);
   });
 
+  it("gives a year's interest on capital for a twelve-month period that holds a 29 February", () => {
+    const partners = [
+      { partnerID: "A", profitShare: 50, capitalOpening: 10000, interestOnCapitalRate: 5 },
+      { partnerID: "B", profitShare: 50 },
+    ];
+    const leap = allocateProfit(partners, { start: "2027-04-01", end: "2028-03-31" }, 20000);
+    expect([leap.A.interest, leap.A.total, leap.B.total]).toEqual([500, 10250, 9750]);
+    const half = allocateProfit(partners, { start: "2025-04-01", end: "2025-09-30" }, 0);
+    expect(half.A.interest).toBe(250);
+  });
+
   it("rounds to the penny and gives the difference to the first partner with the largest share", () => {
     const partners = [
       { partnerID: "A", profitShare: 1 },
@@ -152,6 +173,17 @@ describe("allocation under s850", () => {
     ];
     const shares = allocateProfit(partners, { start: "2025-04-01", end: "2026-03-31" }, 100);
     expect([shares.A.total, shares.B.total, shares.C.total]).toEqual([33.34, 33.33, 33.33]);
+  });
+
+  it("gives the rounding difference only to a partner present in the period", () => {
+    const partners = [
+      { partnerID: "GONE", profitShare: 50, ceasedDate: "2025-03-31" },
+      { partnerID: "A", profitShare: 1 },
+      { partnerID: "B", profitShare: 1 },
+      { partnerID: "C", profitShare: 1 },
+    ];
+    const shares = allocateProfit(partners, { start: "2025-04-01", end: "2026-03-31" }, 100);
+    expect([shares.GONE.total, shares.A.total, shares.B.total, shares.C.total]).toEqual([0, 33.34, 33.33, 33.33]);
   });
 
   it("s850A: a partner whose share is a loss takes nil on the statement and the others' profits go down in proportion", async () => {
@@ -176,6 +208,19 @@ describe("allocation under s850", () => {
     expect(statement["P2:6"]).toBe("Bea Shah, 2 Mill Lane, Sheffield, S2 3CE");
     expect([statement["P2:7"], statement["P2:9"], statement["P3:7"], statement["P3:9"]]).toEqual(["", "2025-09-30", "2025-10-01", ""]);
     expect([statement["P1:8"], statement["P1:10"]]).toEqual(["1111122222", "AB123456C"]);
+  });
+
+  it("box 7 gives a date appointed in the tax year before the period ends, not only one inside the period", async () => {
+    const { book, lines } = fixture();
+    const partners = book.partners.map((partner) =>
+      partner.partnerID === "P1"
+        ? { ...partner, appointedDate: "2024-06-01" }
+        : partner.partnerID === "P2"
+          ? { ...partner, appointedDate: "2024-04-05" }
+          : partner,
+    );
+    const statement = (await resultsOf({ book: { ...book, partners }, lines }))[PARTNERSHIP_STATEMENT];
+    expect([statement["P1:7"], statement["P2:7"]]).toEqual(["2024-06-01", ""]);
   });
 });
 

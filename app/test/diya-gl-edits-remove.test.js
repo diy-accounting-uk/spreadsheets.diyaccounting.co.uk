@@ -11,7 +11,7 @@ import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { removeLine } from "../lib/diya-gl-edits.js";
+import { removeLine, changeLineAmount, changeLinePostingDate, changeLineAccount, setLineReference } from "../lib/diya-gl-edits.js";
 import { closePeriod } from "../lib/diya-gl-filings.js";
 import { recordedEdit, HISTORY_FIELD } from "../lib/diya-gl-history.js";
 
@@ -46,6 +46,22 @@ describe("removeLine on a posted line", () => {
   it("refuses a line already reversed", () => {
     expect(() => removeLine(book, after, { entryNumber: "TXN-0014", reason })).toThrow("TXN-0014 is already reversed");
   });
+
+  it("refuses a change to the removed line or its reversal, which would leave the pair not netting to nothing", () => {
+    const changes = [
+      [changeLineAmount, { newAmount: 100 }],
+      [changeLinePostingDate, { newPostingDate: "2025-05-01" }],
+      [changeLineAccount, { newAccountMainID: "4003" }],
+      [setLineReference, { documentReference: "INV-999" }],
+    ];
+    for (const [edit, params] of changes) {
+      expect(() => edit(book, after, { entryNumber: "TXN-0014", ...params })).toThrow(/refuses TXN-0014: it is reversed by TXN-0014-R1/);
+      expect(() => edit(book, after, { entryNumber: "TXN-0014-R1", ...params })).toThrow(
+        /refuses TXN-0014-R1: it is the reversal of TXN-0014/,
+      );
+    }
+    expect(changeLineAmount(book, after, { entryNumber: "TXN-0015", newAmount: 100 })).toHaveLength(after.length);
+  });
 });
 
 describe("removeLine on a line it cannot reverse", () => {
@@ -55,7 +71,12 @@ describe("removeLine on a line it cannot reverse", () => {
     expect(recorded.lines.some((line) => line.entryNumber === "TXN-0014")).toBe(false);
     expect(recorded.lines).toHaveLength(lines.length - 1);
     expect(recorded.book[HISTORY_FIELD][0].lines).toEqual([
-      { entryNumber: "TXN-0014", change: "removed", before: proposed.find((line) => line.entryNumber === "TXN-0014") },
+      {
+        entryNumber: "TXN-0014",
+        change: "removed",
+        index: proposed.findIndex((line) => line.entryNumber === "TXN-0014"),
+        before: proposed.find((line) => line.entryNumber === "TXN-0014"),
+      },
     ]);
   });
 
@@ -63,7 +84,12 @@ describe("removeLine on a line it cannot reverse", () => {
     const recorded = recordedEdit(removeLine, book, lines, { entryNumber: "TXN-0020", reason }, who);
     expect(recorded.lines.some((line) => line.entryNumber === "TXN-0020")).toBe(false);
     const [change] = recorded.book[HISTORY_FIELD][0].lines;
-    expect(change).toEqual({ entryNumber: "TXN-0020", change: "removed", before: lines.find((line) => line.entryNumber === "TXN-0020") });
+    expect(change).toEqual({
+      entryNumber: "TXN-0020",
+      change: "removed",
+      index: lines.findIndex((line) => line.entryNumber === "TXN-0020"),
+      before: lines.find((line) => line.entryNumber === "TXN-0020"),
+    });
   });
 });
 

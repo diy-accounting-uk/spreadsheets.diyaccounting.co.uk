@@ -86,10 +86,14 @@ function isoDay(value) {
   return String(value).slice(0, 10);
 }
 
-// Boxes 7 and 9 take a date only when it falls in the period.
-function withinPeriod(value, period) {
+// Boxes 7 and 9 take a date only when it falls in the tax year the period
+// ends in or the one before it: the statement for a period ending in
+// 2025-26 asks for the date "if during 2024-25 or 2025-26".
+function withinStatementYears(value, period) {
   const day = isoDay(value);
-  return day && day >= period.start && day <= period.end ? day : "";
+  const { start, end } = taxYearAround(period.end);
+  const from = `${Number(start.slice(0, 4)) - 1}${start.slice(4)}`;
+  return day && day >= from && day <= end ? day : "";
 }
 
 function pennies(amount) {
@@ -162,6 +166,18 @@ export function partnershipParts(partners, period) {
   return parts;
 }
 
+// The period's length in years: whole calendar months over twelve, and the
+// days left over over 365, so a twelve-month period is one year whether or
+// not it holds a 29 February.
+function yearsOf(period) {
+  const [startYear, startMonth, startDay] = period.start.split("-").map(Number);
+  const after = dayNumber(period.end) + 1;
+  const monthsOn = (months) => Math.round(Date.UTC(startYear, startMonth - 1 + months, startDay) / DAY_MS);
+  let months = 0;
+  while (monthsOn(months + 1) <= after) months++;
+  return months / 12 + (after - monthsOn(months)) / 365;
+}
+
 // The partner the rounding difference goes to: the first in register order
 // with the largest profit share.
 function roundingPartner(partners) {
@@ -180,7 +196,8 @@ function roundShares(exact, total, partners) {
  * the period takes the amount by days, the partners present take their
  * salary and interest on opening capital for the days, then the rest in
  * their profitShare ratios. Each share is rounded to the penny and the
- * difference goes to the first partner with the largest profit share.
+ * difference goes to the first partner present in the period with the
+ * largest profit share.
  * @param {Array} partners - the register
  * @param {{start: string, end: string}} period
  * @param {number} amount
@@ -188,14 +205,18 @@ function roundShares(exact, total, partners) {
  */
 export function allocateProfit(partners, period, amount) {
   const periodDays = dayNumber(period.end) - dayNumber(period.start) + 1;
+  const periodYears = yearsOf(period);
   const exact = Object.fromEntries(partners.map((partner) => [partner.partnerID, { salary: 0, interest: 0, share: 0 }]));
+  const presentIDs = new Set();
   for (const part of partnershipParts(partners, period)) {
     if (part.partners.length === 0) continue;
+    for (const partner of part.partners) presentIDs.add(partner.partnerID);
     const partAmount = (amount * part.days) / periodDays;
     let prior = 0;
     for (const partner of part.partners) {
       const salary = (numberOf(partner.salary) * part.days) / periodDays;
-      const interest = (numberOf(partner.capitalOpening) * numberOf(partner.interestOnCapitalRate) * part.days) / (100 * 365);
+      const interest =
+        (numberOf(partner.capitalOpening) * numberOf(partner.interestOnCapitalRate) * periodYears * part.days) / (100 * periodDays);
       exact[partner.partnerID].salary += salary;
       exact[partner.partnerID].interest += interest;
       prior += salary + interest;
@@ -207,20 +228,21 @@ export function allocateProfit(partners, period, amount) {
       exact[partner.partnerID].share += residual * ratio;
     }
   }
+  const present = partners.filter((partner) => presentIDs.has(partner.partnerID));
   const salaries = roundShares(
     mapValues(exact, (row) => row.salary),
     sumOf(exact, "salary"),
-    partners,
+    present,
   );
   const interests = roundShares(
     mapValues(exact, (row) => row.interest),
     sumOf(exact, "interest"),
-    partners,
+    present,
   );
   const totals = roundShares(
     mapValues(exact, (row) => row.salary + row.interest + row.share),
     amount,
-    partners,
+    present,
   );
   return Object.fromEntries(
     partners.map(({ partnerID }) => [
@@ -377,9 +399,9 @@ export function partnershipSheets(book, lines, cells) {
   for (const partner of partners) {
     const id = partner.partnerID;
     statement[`${id}:6`] = [partner.name, partner.addressLine, partner.postcode].filter(Boolean).join(", ");
-    statement[`${id}:7`] = withinPeriod(partner.appointedDate, period);
+    statement[`${id}:7`] = withinStatementYears(partner.appointedDate, period);
     statement[`${id}:8`] = partner.utr ?? "";
-    statement[`${id}:9`] = withinPeriod(partner.ceasedDate, period);
+    statement[`${id}:9`] = withinStatementYears(partner.ceasedDate, period);
     statement[`${id}:10`] = partner.nino ?? "";
     statement[`${id}:11`] = notional[id] > 0 ? notional[id] : 0;
     statement[`${id}:11A`] = adjustment[id];

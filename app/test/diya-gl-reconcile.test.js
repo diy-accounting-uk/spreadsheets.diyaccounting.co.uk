@@ -38,6 +38,7 @@ const load = (name) => loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro",
 const se = load("se-nonvat");
 const bst = load("bst-nonvat");
 const ltd = load("ltd-vat");
+const taxi = loadDiyaGlData(resolve(ROOT, "examples", "basic-taxi-driver"));
 const pence = (amount) => Math.round(amount * 100);
 
 const aprilMoves = bankMovements(se.book, se.lines, "1200").filter(
@@ -67,6 +68,25 @@ describe("a bank account's balance in the book", () => {
     const opened = setStatementBalance(bst.book, bst.lines, { account: "bank", date: "2025-03-31", balance: 500 });
     expect(validateBook(opened).valid).toBe(true);
     expect(pence(bankLedgerBalance(opened, bst.lines, "bank", "2026-03-31"))).toBe(50000 + net);
+  });
+
+  it("takes a sales credit note out and a purchases credit note in, in a book with no bank journal", () => {
+    const credit = (entryNumber, sourceJournalID, amount) => ({
+      entryNumber,
+      sourceJournalID,
+      postingDate: "2025-05-01",
+      accountMainID: sourceJournalID === "sales" ? "4000" : "5501",
+      amount,
+      documentType: "credit-note",
+      documentReference: entryNumber,
+      detailComment: "Credit",
+      taxCode: "NA",
+      taxRate: 0,
+      paymentMethod: "bank-transfer",
+    });
+    const lines = [...bst.lines, credit("TXN-9801", "sales", 100), credit("TXN-9802", "purchases", 40)];
+    const before = pence(bankLedgerBalance(bst.book, bst.lines, "bank", "2026-03-31"));
+    expect(pence(bankLedgerBalance(bst.book, lines, "bank", "2026-03-31"))).toBe(before - 10000 + 4000);
   });
 
   it("refuses an account the book does not reconcile", () => {
@@ -173,6 +193,42 @@ describe("signOffBankReconciliation", () => {
   });
 });
 
+describe("signOffBankReconciliation in a book whose period starts mid-month", () => {
+  const signOffOf = (month, day) => {
+    const open = bankReconciliation(taxi.book, taxi.lines, { account: "bank", date: day, statementBalance: 0 });
+    const lines = markCleared(taxi.book, taxi.lines, { entryNumbers: open.openItems.map((item) => item.entryNumber), clearedDate: day });
+    const statementBalance = bankLedgerBalance(taxi.book, lines, "bank", day);
+    return signOffBankReconciliation(taxi.book, lines, {
+      account: "bank",
+      month,
+      signedOffBy: "Ada Mason",
+      signedOffDate: day,
+      statementBalance,
+    });
+  };
+
+  it("closes the first month from the day the period starts, and the last month to the day it ends", () => {
+    expect(signOffOf("2025-04", "2025-04-30")["diya-gl:periodCloses"]).toEqual([
+      expect.objectContaining({ periodStart: "2025-04-06", periodEnd: "2025-04-30" }),
+    ]);
+    const last = signOffOf("2026-04", "2026-04-05");
+    expect(last["diya-gl:periodCloses"]).toEqual([expect.objectContaining({ periodStart: "2026-04-01", periodEnd: "2026-04-05" })]);
+    expect(last[RECONCILIATIONS_FIELD][0].date).toBe("2026-04-05");
+  });
+
+  it("refuses a month wholly outside the period", () => {
+    expect(() =>
+      signOffBankReconciliation(taxi.book, taxi.lines, {
+        account: "bank",
+        month: "2026-05",
+        signedOffBy: "Ada Mason",
+        signedOffDate: "2026-05-31",
+        statementBalance: 0,
+      }),
+    ).toThrow(/falls outside the book's period/);
+  });
+});
+
 describe("a Company's VAT control account and control accounts", () => {
   it("nets output and input VAT, carries the bank payments, and closes at the trial balance's VAT figure", () => {
     const [year] = vatControlAccount(ltd.book, ltd.lines);
@@ -185,13 +241,20 @@ describe("a Company's VAT control account and control accounts", () => {
 
   it("sets each filed return's box 5 against the ledger's net VAT for its period", () => {
     const figures = { box1: 0, box2: 0, box3: 0, box4: 0, box5: 0, box6: 0, box7: 0, box8: 0, box9: 0 };
-    const firstQuarter = { kind: "vat", periodStart: "2025-04-01", periodEnd: "2025-06-30", filedDate: "2025-08-01" };
-    const probe = recordFiling(ltd.book, ltd.lines, { ...firstQuarter, figures });
-    const net = vatControlAccount(probe, ltd.lines)[0].netVat;
-    const book = recordFiling(ltd.book, ltd.lines, { ...firstQuarter, figures: { ...figures, box5: net + 0.5 } });
-    expect(vatControlAccount(book, ltd.lines)).toEqual([
-      expect.objectContaining({ periodStart: "2025-04-01", periodEnd: "2025-06-30", box5: net + 0.5, difference: -0.5 }),
-    ]);
+    // From the lines: sales VAT 5610 less purchases VAT 3789 in the first quarter, 5580 less 5364 in the second.
+    const quarters = [
+      { periodStart: "2025-04-01", periodEnd: "2025-06-30", box5: 1821.5, net: 1821, difference: -0.5, closing: 1821 },
+      { periodStart: "2025-07-01", periodEnd: "2025-09-30", box5: 216, net: 216, difference: 0, closing: 137 },
+    ];
+    let book = ltd.book;
+    for (const { periodStart, periodEnd, box5 } of quarters) {
+      book = recordFiling(book, ltd.lines, { kind: "vat", periodStart, periodEnd, filedDate: "2026-01-01", figures: { ...figures, box5 } });
+    }
+    expect(vatControlAccount(book, ltd.lines)).toEqual(
+      quarters.map(({ periodStart, periodEnd, box5, net, difference, closing }) =>
+        expect.objectContaining({ periodStart, periodEnd, box5, netVat: net, difference, closingBalance: closing }),
+      ),
+    );
   });
 
   it("lists the control accounts with their balances, and refuses a book that keeps no ledger accounts", () => {

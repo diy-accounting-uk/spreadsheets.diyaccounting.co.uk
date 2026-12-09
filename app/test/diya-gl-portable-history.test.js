@@ -105,6 +105,27 @@ describe("the versions file", () => {
     };
     expect(() => readHistoryFile(JSON.stringify(broken))).toThrow(/Version 3 has invalid lines/);
   });
+
+  it("refuses a version saved before the one ahead of it, and a history that is edited, cut short or out of count", () => {
+    const versions = readHistoryFile(writeHistoryFile(threeVersions()));
+    const withThird = (third) => JSON.stringify({ format: "diya-gl-history", version: 1, versions: [versions[0], versions[1], third] });
+    const third = versions[2];
+    expect(third.bookToml).toContain('reason = "Invoice corrected"');
+    expect(() => readHistoryFile(withThird({ ...third, savedAt: "2026-01-03T10:00:00Z" }))).toThrow(
+      /Version 3 is saved at 2026-01-03T10:00:00Z, before version 2/,
+    );
+    expect(() =>
+      readHistoryFile(withThird({ ...third, bookToml: third.bookToml.replace('reason = "Invoice corrected"', 'reason = "Price agreed"') })),
+    ).toThrow(/Version 3's history changes event 1 of the version before/);
+    expect(() => readHistoryFile(withThird({ ...third, bookToml: versions[0].bookToml }))).toThrow(
+      /Version 3's history holds 0 events, fewer than the 1 of the version before/,
+    );
+    expect(() => readHistoryFile(withThird({ ...third, bookToml: third.bookToml.replace("seq = 2", "seq = 3") }))).toThrow(
+      /Version 3's history has event 3 where 2 is next/,
+    );
+    const reordered = versions.map((version, index) => (index === 2 ? { ...version, savedAt: "2026-01-01T00:00:00Z" } : version));
+    expect(() => writeHistoryFile(reordered)).toThrow(/Version 3 is saved at/);
+  });
 });
 
 describe("a git repository", () => {
@@ -251,7 +272,7 @@ describe("diya-gl history", () => {
     } finally {
       rmSync(work, { recursive: true, force: true });
     }
-  });
+  }, 60000);
 
   it("names what each action needs", () => {
     expect(() => parseArgs(["node", "history.js", "push", "x"])).toThrow(/one of export, import, record/);

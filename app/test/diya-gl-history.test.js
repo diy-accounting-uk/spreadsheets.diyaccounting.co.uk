@@ -73,10 +73,15 @@ describe("recordChange", () => {
     });
   });
 
-  it("records a changed line's fields before and after, leaving out the entry stamps", () => {
+  it("records a changed line's fields before and after, with the entry stamps the change put on it", () => {
     const after = recordedEdit(changeLineAmount, book, lines, { entryNumber: "TXN-0014", newAmount: 8200 }, who);
     expect(after.book[HISTORY_FIELD][0].lines).toEqual([
-      { entryNumber: "TXN-0014", change: "changed", before: { amount: 8190 }, after: { amount: 8200 } },
+      {
+        entryNumber: "TXN-0014",
+        change: "changed",
+        before: { amount: 8190 },
+        after: { amount: 8200, enteredBy: "Sam Ledger", enteredDate: expect.any(String) },
+      },
     ]);
   });
 
