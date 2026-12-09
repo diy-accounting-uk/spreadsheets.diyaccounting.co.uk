@@ -381,7 +381,7 @@ function postedClosing(book, lines, account) {
   return row ? row.debit - row.credit : 0;
 }
 
-function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets, periodStart, priorOpening }) {
+function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening }) {
   const tb = results.TrialBalance || {};
   const pub = results.PubBalSht || {};
   const balances = {};
@@ -440,10 +440,12 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets
       });
     }
   }
-  // The intangible assets open on account 0050: the cost the register
-  // carries as a debit, its accumulated amortisation as a credit.
-  const intangibleCost = intangibleAssets.reduce((total, asset) => total + asset.cost, 0);
-  const intangibleAmortisation = intangibleAssets.reduce((total, asset) => total + (asset.accumulatedAmortisation || 0), 0);
+  // The intangible assets open on account 0050: the cost the year closes on
+  // as a debit, its accumulated amortisation as a credit. They come from the
+  // trial balance, not the register, so an asset the book opens on 0050
+  // without a register entry carries too.
+  const intangibleCost = tb.EJ4 || 0;
+  const intangibleAmortisation = -(tb.EJ5 || 0);
   if (Math.abs(intangibleCost) >= PENNY) {
     entries.push({ journal: "journal", ...journalLine("0050", intangibleCost, "D", "Intangible assets cost") });
   }
@@ -712,7 +714,6 @@ export function rollForward(book, lines, rateData, deps = {}) {
       results,
       lines,
       fixedAssets,
-      intangibleAssets,
       periodStart: priorStart,
       priorOpening,
     });
