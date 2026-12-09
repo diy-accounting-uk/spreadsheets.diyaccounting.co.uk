@@ -60,6 +60,7 @@ import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
 import { taxYearFileName } from "../tax-year.js";
+import { retention } from "../diya-gl-retention.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
@@ -398,7 +399,7 @@ function chart(session, params = {}) {
 
 function profile(session, params = {}) {
   const { book, lines: bookLines } = bookAndLines(session, params);
-  return bookProfile(book, bookLines, productOf(book));
+  return { ...bookProfile(book, bookLines, productOf(book)), retention: retention(book) };
 }
 
 async function checks(session, params = {}) {
@@ -604,7 +605,7 @@ export const TOOLS = {
   book: {
     name: "book",
     description:
-      "The loaded book's profile from book.toml: product (bst, taxi, se, ltd), accounting period, the business (name, trade, address, UTR, VAT registration, cash or accruals basis), tax settings (income tax, NI, VAT, corporation tax, capital allowances, mileage rates), bank accounts, the journals present with their line counts and date range, and every register the book carries (directors, employees, debtors, creditors, fixed assets, HP agreements, dividends, members, charges, opening balances, stock). Answers: What period do these accounts cover? Am I VAT registered? Who are the directors and employees? What fixed assets do I own? Who owes me money at the year end?",
+      "The loaded book's profile from book.toml: product (bst, taxi, se, ltd), accounting period, the business (name, trade, address, UTR, VAT registration, cash or accruals basis), tax settings (income tax, NI, VAT, corporation tax, capital allowances, mileage rates), bank accounts, the journals present with their line counts and date range, every register the book carries (directors, employees, debtors, creditors, fixed assets, HP agreements, dividends, members, charges, opening balances, stock), and retention: the day the law asks the book to be kept until, with each record kind's day and its source. Answers: What period do these accounts cover? Am I VAT registered? Who are the directors and employees? What fixed assets do I own? Who owes me money at the year end? How long must I keep these records? Can I delete this book?",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: profile,
   },

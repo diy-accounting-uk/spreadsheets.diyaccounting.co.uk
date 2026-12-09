@@ -9,8 +9,9 @@
 // every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID and diya-gl:loanID names an
 // entry on the matching book.toml register. A bank line's stored match has to
 // name sales or purchase lines the book carries and add up to the bank line,
-// a saved match rule has to name an account the chart declares, and a due
-// date falls on or after the day of the sale or purchase.
+// a saved match rule has to name an account the chart declares, a due date
+// falls on or after the day of the sale or purchase, and a book's stated
+// keep-until day falls after the day the law asks for.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -20,6 +21,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
 import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
+import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -219,6 +221,7 @@ export function validateBook(book) {
     );
   }
   errors.push(...matchRuleFaults(book));
+  errors.push(...keepUntilFaults(book));
   return { valid: errors.length === 0, errors };
 }
 
@@ -226,6 +229,15 @@ const POUNDS_STERLING = "GBP";
 
 // A saved match rule's ID is unique in the book, and the account it posts
 // to is one the chart declares.
+// A stated keep-until day only lengthens how long the book is kept.
+function keepUntilFaults(book) {
+  if (!book?.[KEEP_UNTIL_FIELD]?.date || !book?.documentInfo?.periodCoveredEnd) return [];
+  const { stated, lawKeepUntil } = retention(book);
+  return stated.date > lawKeepUntil
+    ? []
+    : [`${KEEP_UNTIL_FIELD}: ${stated.date} is not after ${lawKeepUntil}, the day the law asks the book to be kept until`];
+}
+
 function matchRuleFaults(book) {
   const rules = book?.[MATCH_RULES_FIELD];
   if (!Array.isArray(rules)) return [];

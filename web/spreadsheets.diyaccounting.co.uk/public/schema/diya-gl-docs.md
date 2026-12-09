@@ -1228,6 +1228,7 @@ fields, v3 is v2.
 | book | `diya-gl:matchRules[]` | the saved rules for bank lines, such as "SHELL is fuel" (section 19) |
 | sales or purchase line | `diya-gl:dueDate` | the day the invoice is due to be paid (section 20) |
 | book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
+| book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1722,3 +1723,40 @@ trader's book records a sale or purchase as banked, so there only a line carryin
 
 The edits are `setLineDueDate` (set a day, or `null` to go back to the payment terms) and
 `setPaymentTerms`.
+
+## 21. How Long to Keep a Book
+
+`retention(book)` in `diya-gl-retention.js` gives the day the law asks the business to keep the
+book until, and each record kind behind it with its own day and its source. A record kind applies
+by the book's product and settings: a sole trader's or company's sales and purchase records, bank
+statements, asset records, private use workings and cash takings; a VAT-registered business's VAT
+account and import VAT records; an employer's payroll, minimum wage and auto-enrolment records
+(a book with employees, or a payslip book); CIS records when the book is CIS registered; a
+company's registers, minutes and dividend records.
+
+| Records | Kept until |
+| --- | --- |
+| Sole trader's business records | 5 years after the 31 January filing deadline for the tax year the period ends in |
+| Company's business records | 6 years after the period end |
+| VAT records, minimum wage, auto-enrolment | 6 years after the period end |
+| Payroll and CIS records | 3 years after the tax year the period ends in |
+| Minutes and resolutions | 10 years after the period end |
+| Statutory registers | for as long as the company exists |
+
+A VAT-registered sole trader keeps the business records 6 years when that is later. Each kind
+says whether the book holds it (`inBook`: the sales, purchase, VAT, payroll and CIS entries, the
+fixed asset register, the dividends and the registers) or it is kept beside the book (the
+statements, minutes, workings, till rolls and import certificates themselves). The book's day is
+the latest of the kinds it holds. `diya-gl:keepUntil` states a later day and why, for an HMRC enquiry
+still open or a grant's conditions; a `diya-gl/4` book refuses one on or before the law's day, and a
+rolled book does not carry it, since it concerns the year it was set in.
+
+```toml
+["diya-gl:keepUntil"]
+date = 2034-03-31
+reason = "Grant conditions: records kept 8 years after the project ends"
+```
+
+`deletionWarning(book, { today })` gives what to tell the person before the book is deleted: the day
+and the source when it is early, a note to keep a copy of a company's registers, or `null`. The
+`book` tool answers `retention` with the rest of the book's profile. The edit is `setKeepUntil`.

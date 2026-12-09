@@ -28,6 +28,7 @@ import { migrateToV4 } from "./diya-gl-v4.js";
 import { trialBalance } from "./book-queries.js";
 import { reverseEntry } from "./diya-gl-edits.js";
 import { isInYearJournalLine } from "./journal-accounts.js";
+import { KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 
 const OPENING_DOCUMENT_REFERENCE = "OB-001";
 const OPENING_BANK_REFERENCE = "BNK-BC-001";
@@ -676,6 +677,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   rolled.documentInfo = documentInfo;
   rolled.tax = rolledTax(book, rateData, product, results);
   delete rolled.dividends;
+  delete rolled[KEEP_UNTIL_FIELD];
   setOrDelete(rolled, "debtors", rolledLedger(book.debtors));
   setOrDelete(rolled, "creditors", rolledLedger(book.creditors));
   setOrDelete(rolled, "hpAgreements", rolledHireAgreements(book, period.start));

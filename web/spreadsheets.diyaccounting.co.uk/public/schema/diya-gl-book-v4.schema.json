@@ -1344,6 +1344,24 @@
         }
       }
     },
+    "diya-gl:keepUntil": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 A day later than the law's to keep the book until, and why: an HMRC enquiry still open, a grant's conditions, a loss still carried forward. The book is kept until the later of this day and the day the law asks for each record kind it holds.",
+      "required": ["date", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The day to keep the book until (ISO 8601)."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the book is kept that long."
+        }
+      }
+    },
     "diya-gl:matchRules": {
       "type": "array",
       "description": "diya-gl: extension \u2014 The person's saved rules for bank lines, such as \"SHELL is fuel\": a bank line whose description contains a rule's text is suggested that rule's cost kind and account.",

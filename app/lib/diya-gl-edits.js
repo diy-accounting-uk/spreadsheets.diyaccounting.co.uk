@@ -785,6 +785,29 @@ export function setPaymentTerms(book, lines, params) {
   return changed;
 }
 
+// ── Retention ───────────────────────────────────────────────────────────
+
+/**
+ * Keep the book past the day the law asks for, with the reason (an HMRC
+ * enquiry still open, a grant's conditions); null goes back to the law's day.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{keepUntil: {date: string, reason: string}|null}} params
+ * @returns {Object} the new book
+ */
+export function setKeepUntil(book, lines, { keepUntil }) {
+  const { "diya-gl:keepUntil": _previous, ...rest } = book;
+  if (keepUntil === null) return rest;
+  if (!isValidIsoDate(keepUntil?.date))
+    throw new Error(`setKeepUntil expects keepUntil.date as an ISO 8601 date, got "${keepUntil?.date}"`);
+  if (typeof keepUntil.reason !== "string" || keepUntil.reason.trim() === "")
+    throw new Error("setKeepUntil needs the reason the book is kept that long");
+  const changed = { ...rest, "diya-gl:keepUntil": { date: keepUntil.date, reason: keepUntil.reason } };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setKeepUntil would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
 // ── Bank matches and match rules ────────────────────────────────────────
 
 const MATCH_STATES = ["suggested", "confirmed"];
