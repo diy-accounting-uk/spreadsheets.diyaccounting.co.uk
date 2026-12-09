@@ -63,6 +63,23 @@
           "diya-gl:settlesEntry": false
         }
       }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": {
+          "sourceJournalID": {
+            "not": {
+              "enum": ["sales", "purchases"]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:dueDate": false
+        }
+      }
     }
   ],
   "properties": {
@@ -488,6 +505,11 @@
           "description": "Why the match was suggested, one plain sentence each (the same amount, the name on the bank line, the days between)."
         }
       }
+    },
+    "diya-gl:dueDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — On a sales or purchase line: the day the invoice is due to be paid (ISO 8601), on or after its postingDate."
     },
     "diya-gl:reverseOn": {
       "type": "string",

@@ -1327,6 +1327,23 @@
       },
       "additionalProperties": false
     },
+    "diya-gl:paymentTerms": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 The days after an invoice that a sale or purchase with no due date of its own is due. Absent, each is 30 days, the period the Late Payment of Commercial Debts (Interest) Act 1998 sets when none is agreed.",
+      "additionalProperties": false,
+      "properties": {
+        "salesDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Days after a sale's postingDate that the customer is to pay."
+        },
+        "purchasesDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Days after a purchase's postingDate that the business is to pay."
+        }
+      }
+    },
     "diya-gl:matchRules": {
       "type": "array",
       "description": "diya-gl: extension \u2014 The person's saved rules for bank lines, such as \"SHELL is fuel\": a bank line whose description contains a rule's text is suggested that rule's cost kind and account.",

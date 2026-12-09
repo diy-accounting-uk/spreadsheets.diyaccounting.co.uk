@@ -9,7 +9,8 @@
 // every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID and diya-gl:loanID names an
 // entry on the matching book.toml register. A bank line's stored match has to
 // name sales or purchase lines the book carries and add up to the bank line,
-// and a saved match rule has to name an account the chart declares.
+// a saved match rule has to name an account the chart declares, and a due
+// date falls on or after the day of the sale or purchase.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -352,6 +353,14 @@ export function validateLines(lines, book) {
       }
     });
     for (const fault of matchFaults(lines)) errors.push(`diya-gl:settlesEntry: ${fault}`);
+    lines.forEach((line, index) => {
+      const due = line["diya-gl:dueDate"];
+      if (due !== undefined && line.postingDate !== undefined && due < line.postingDate) {
+        errors.push(
+          `line ${index + 1} (${line.entryNumber || "no entryNumber"}): diya-gl:dueDate ${due} is before its postingDate ${line.postingDate}`,
+        );
+      }
+    });
     if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
       for (const entry of unbalancedJournalEntries(lines)) {
         errors.push(

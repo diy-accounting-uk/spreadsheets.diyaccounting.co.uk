@@ -1226,6 +1226,8 @@ fields, v3 is v2.
 | line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
 | bank line | `diya-gl:settlesEntry` | `{ state, entries, reasons }`: the sales or purchase lines the bank line's money settles (section 19) |
 | book | `diya-gl:matchRules[]` | the saved rules for bank lines, such as "SHELL is fuel" (section 19) |
+| sales or purchase line | `diya-gl:dueDate` | the day the invoice is due to be paid (section 20) |
+| book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1694,3 +1696,29 @@ fuel, Phone and internet, Premises, Professional fees, Something else. `accountM
 an account the chart declares, and each `ruleID` is unique. The edits `setMatchRule` (save or
 replace by `ruleID`) and `removeMatchRule` change the table. A rolled book carries its rules into
 the next year.
+
+## 20. Who Owes You and What You Owe
+
+A sales or purchase line may carry `diya-gl:dueDate`, the day the invoice is due to be paid. It
+falls on or after the line's `postingDate`; a `diya-gl/4` book refuses one before it, and only a
+sales or purchase line carries the field. A line with no due date of its own is due the book's
+`diya-gl:paymentTerms` days after its `postingDate`: `salesDays` for a sale, `purchasesDays` for a
+purchase, 30 days where the book states none (the period the Late Payment of Commercial Debts
+(Interest) Act 1998 sets when none is agreed).
+
+```toml
+["diya-gl:paymentTerms"]
+salesDays = 14
+purchasesDays = 30
+```
+
+`whoOwesYou(book, lines, { asOf })` and `whatYouOwe(book, lines, { asOf })` in `diya-gl-owed.js`
+list the open sales and purchases at a day, the book's period end when `asOf` is absent, soonest
+due first. Each item gives the line's `entryNumber`, `postingDate`, due date, name, reference,
+`amount`, what is left to pay (`open`, the amount less what confirmed bank matches dated on or
+before that day settle, section 19) and the days it is overdue. Each list gives its `open` and `overdue` totals. A Company book
+records every sale and purchase as an invoice, so each one counts until it is settled. A sole
+trader's book records a sale or purchase as banked, so there only a line carrying a due date counts.
+
+The edits are `setLineDueDate` (set a day, or `null` to go back to the payment terms) and
+`setPaymentTerms`.

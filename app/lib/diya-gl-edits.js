@@ -730,6 +730,61 @@ export function reverseEntry(book, lines, params) {
   return [...lines, ...mirrors];
 }
 
+// ── Due dates and payment terms ─────────────────────────────────────────
+
+/**
+ * Set or remove the day a sale or purchase is due to be paid, identified by
+ * its entryNumber. A due date of null removes it, so the book's payment terms
+ * set the day again. Refuses a day before the line's own postingDate.
+ * @param {Object} book - parsed book.toml, for its filings
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, dueDate: string|null}} params
+ * @returns {Array} a new lines array with the line's due date set
+ */
+export function setLineDueDate(book, lines, params) {
+  const { entryNumber, dueDate } = params;
+  if (dueDate !== null && !isValidIsoDate(dueDate))
+    throw new Error(`setLineDueDate expects dueDate as YYYY-MM-DD or null, got "${dueDate}"`);
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") {
+      throw new Error(`setLineDueDate refuses ${entryNumber}: only a sale or purchase is due to be paid`);
+    }
+    if (dueDate !== null && dueDate < line.postingDate) {
+      throw new Error(`setLineDueDate refuses ${entryNumber}: ${dueDate} is before its postingDate ${line.postingDate}`);
+    }
+    const { "diya-gl:dueDate": _previous, ...rest } = line;
+    return dueDate === null ? rest : { ...rest, "diya-gl:dueDate": dueDate };
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
+/**
+ * Set the days after an invoice that a sale or purchase with no due date of
+ * its own is due. Either may be left out, and then it is 30 days.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{salesDays?: number, purchasesDays?: number}} params
+ * @returns {Object} a new book carrying the terms
+ */
+export function setPaymentTerms(book, lines, params) {
+  const terms = {};
+  for (const key of ["salesDays", "purchasesDays"]) {
+    if (params[key] === undefined) continue;
+    if (!Number.isInteger(params[key]) || params[key] < 0)
+      throw new Error(`setPaymentTerms expects ${key} as a whole number of days, got "${params[key]}"`);
+    terms[key] = params[key];
+  }
+  const { "diya-gl:paymentTerms": _previous, ...rest } = book;
+  const changed = Object.keys(terms).length > 0 ? { ...rest, "diya-gl:paymentTerms": terms } : rest;
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setPaymentTerms would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
 // ── Bank matches and match rules ────────────────────────────────────────
 
 const MATCH_STATES = ["suggested", "confirmed"];
