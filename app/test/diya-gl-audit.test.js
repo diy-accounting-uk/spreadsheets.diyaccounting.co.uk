@@ -271,6 +271,21 @@ describe("reverseEntry", () => {
     );
   }, 120000);
 
+  // A company book with one 0.01 purchase that is then removed: removing a
+  // posted line reverses its entry, so reversing that entry again is refused
+  // as already reversed, and the property skips it.
+  it("skips an entry that removing a line has already reversed", async () => {
+    await fc.assert(
+      fc.asyncProperty(companyBookPlans, fc.nat(), (plan, pick) => reversalRestores(plan, pick, reason)),
+      {
+        numRuns: 1,
+        seed: 919011513,
+        path: "11:0:0:0:3:2:2:2:2:5:5:5:5:5:8:10:10:10:10:10:10:10:7:7:7:1:3",
+        endOnFailure: true,
+      },
+    );
+  }, 120000);
+
   it("allows the penny only for a VAT split on a half penny, and never two pence", () => {
     expect(splitsOnHalfPenny({ sourceJournalID: "sales", amount: 113.67, taxRate: 0 })).toBe(true);
     expect(splitsOnHalfPenny({ sourceJournalID: "sales", amount: 113.68, taxRate: 0 })).toBe(false);
