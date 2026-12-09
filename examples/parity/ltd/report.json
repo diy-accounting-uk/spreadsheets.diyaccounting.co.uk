@@ -3308,9 +3308,19 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D32",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D33",
       "unit": "money",
       "value": "-1500"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!TrialBalance!D34",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!D35",
@@ -20054,11 +20064,25 @@
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D24"
     },
     {
+      "key": "section/trial-balance/opening-creditor-hmrc-cis",
+      "label": "Opening: Creditor HMRC CIS",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D32"
+    },
+    {
       "key": "section/trial-balance/opening-creditor-hmrc-corporation-tax",
       "label": "Opening: Creditor HMRC Corporation Tax",
       "unit": "money",
       "value": "-4500",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!D35"
+    },
+    {
+      "key": "section/trial-balance/opening-creditor-hmrc-paye",
+      "label": "Opening: Creditor HMRC Paye",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!TrialBalance!D34"
     },
     {
       "key": "section/trial-balance/opening-creditor-hmrc-vat",

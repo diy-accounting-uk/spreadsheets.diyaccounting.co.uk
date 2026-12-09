@@ -1428,7 +1428,9 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Dividends Creditor | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC CIS | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Vat | -1,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Paye | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Corporation Tax | -4,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Called Up Share Capital Not Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
@@ -2155,7 +2157,9 @@ Journal amounts include VAT at 20%.
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
 | D31 | Opening: Dividends Creditor | 0 | accounts.capital.3200 (opening) |
+| D32 | Opening: Creditor HMRC CIS | 0 | openingBalance.cis_due |
 | D33 | Opening: Creditor HMRC Vat | -1500 | accounts.liabilities.2200 (opening) |
+| D34 | Opening: Creditor HMRC Paye | 0 | openingBalance.paye_due |
 | D35 | Opening: Creditor HMRC Corporation Tax | -4500 | accounts.liabilities.2300 (opening) |
 | D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (opening) |
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |

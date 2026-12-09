@@ -9,9 +9,10 @@
 // The figures are the published sheets' own, unrounded, with the
 // presentation rules a filing applies on top of them. An overdrawn set of
 // statement accounts is already a creditor on the sheet (PubBalSht E19).
-// E19 also carries the finance leases and hire purchase due within one year
-// (TrialBalance row 41), which the filed accounts show as other creditors,
-// so the bank loans and overdrafts keep E19 less row 41. An
+// E19 also carries the loans, finance leases and hire purchase due within one
+// year (TrialBalance row 41). The filed accounts show the loans' part as bank
+// loans and the finance leases and hire purchase as other creditors, so the
+// bank loans and overdrafts keep E19 less the lease and hire purchase part. An
 // overdrawn directors' loan account is not: the sheet leaves it a negative
 // creditor due after more than one year (E29), and the filed accounts show
 // it as a current asset (FRS 105) or a debtor (FRS 102), so the creditors
@@ -107,7 +108,9 @@ function facts(values, concepts) {
  * book's register carries any intangible asset in the year. The previous
  * year's profit and loss lines come as `priorYear` ({frs105, frs102}, from
  * the published profit and loss account's column B) when column B holds a
- * figure, which a book stating the previous year's profit and loss fills.
+ * figure, which a book stating the previous year's profit and loss fills; the
+ * creditors due within and after one year the previous year closed on come
+ * beside them, from the trial balance's opening column.
  * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, intangibleAssetNote?: Object<string, number>}}
  */
 export function accountsFacts(results) {
@@ -128,7 +131,15 @@ export function accountsFacts(results) {
   const calledUpShareCapitalNotPaid = at(sheet, "F5");
   const provisionsForLiabilities = at(sheet, "F27");
   const deferredTax = -at(results?.TrialBalance || {}, "EJ45") + 0;
-  const leasesAndHirePurchaseWithinOneYear = -at(results?.TrialBalance || {}, "EJ41") + 0;
+  // TrialBalance row 41 holds the hire purchase part due within one year
+  // (HPfinance M2), the finance lease part (Leases AC15) and the loans' part
+  // (the loan register's year-end journal on 2610). The first two are other
+  // creditors; the loans' part is a bank loan.
+  const dueWithinOneYear = -at(results?.TrialBalance || {}, "EJ41") + 0;
+  const leasesAndHirePurchaseWithinOneYear =
+    at(results?.["Fixedassets.xlsx!HPfinance"] || {}, "M2") + at(results?.["Fixedassets.xlsx!Leases"] || {}, "AC15");
+  const loansWithinOneYear =
+    Math.abs(dueWithinOneYear - leasesAndHirePurchaseWithinOneYear) < 0.005 ? 0 : dueWithinOneYear - leasesAndHirePurchaseWithinOneYear;
   // Intangible assets (PubBalSht F8) stand beside the tangible (F6) inside
   // fixed assets.
   const intangibleAssets = at(sheet, "F8");
@@ -175,7 +186,7 @@ export function accountsFacts(results) {
         otherDebtors: 0,
         amountsOwedByDirectors: owedByDirectors,
         cashAtBank: at(sheet, "E12"),
-        bankLoansOverdrafts: at(sheet, "E19") - leasesAndHirePurchaseWithinOneYear,
+        bankLoansOverdrafts: at(sheet, "E19") - dueWithinOneYear + loansWithinOneYear,
         tradeCreditors: at(sheet, "E16"),
         corporationTax: at(sheet, "E17"),
         taxationSocialSecurity: at(sheet, "E18"),
@@ -201,14 +212,55 @@ export function accountsFacts(results) {
       FRS_102_CONCEPTS,
     ),
     ...intangibleAssetNoteOf(results?.PubNotes || {}),
-    ...priorYearOf(published),
+    ...priorYearOf(published, results?.TrialBalance || {}),
   };
 }
 
-// The previous year's profit and loss lines, from PubP&L column B, which
-// reads the previous year's block on OpenAccounts. A book that states no
-// previous year leaves column B nil, and has none.
-function priorYearOf(published) {
+// The creditors the previous year closed with, from the opening column (D) of
+// the trial balance, which holds the position the year opened on. The
+// hire purchase and lease parts due within one year open on row 41, so the
+// split between creditors due within and after one year is the one the year
+// before closed on, where the opening journal alone has the whole on 2600.
+// The lines are the ones accountsFacts gives the year's own creditors, by the
+// same rules.
+function priorYearCreditorsOf(trialBalance) {
+  const at = (row) => trialBalance[`D${row}`] ?? 0;
+  const statementAccounts = at(22) + at(23) + at(24);
+  const overdraft = statementAccounts < 0 ? -statementAccounts : 0;
+  const leasesAndHirePurchaseWithinOneYear = -at(41) + 0;
+  const owedToDirectors = -at(39);
+  const owedByDirectors = Math.max(0, -owedToDirectors);
+  const tradeCreditors = -(at(28) + at(29) + at(30) + at(31));
+  const corporationTax = -at(35);
+  const taxationSocialSecurity = -(at(32) + at(33) + at(34));
+  const creditorsAfterOneYear = owedToDirectors + -at(40) + owedByDirectors;
+  return {
+    frs105: facts(
+      {
+        creditorsWithinOneYear: tradeCreditors + corporationTax + taxationSocialSecurity + overdraft + leasesAndHirePurchaseWithinOneYear,
+        creditorsAfterOneYear,
+      },
+      FRS_105_CONCEPTS,
+    ),
+    frs102: facts(
+      {
+        bankLoansOverdrafts: overdraft,
+        tradeCreditors,
+        corporationTax,
+        taxationSocialSecurity,
+        otherCreditors: leasesAndHirePurchaseWithinOneYear,
+        creditorsAfterOneYear,
+      },
+      FRS_102_CONCEPTS,
+    ),
+  };
+}
+
+// The previous year's lines: the profit and loss from PubP&L column B, which
+// reads the previous year's block on OpenAccounts, and the creditors from
+// the trial balance's opening column. A book that states no previous year
+// leaves column B nil, and has none.
+function priorYearOf(published, trialBalance) {
   const at = (cell) => published[cell] ?? 0;
   if (["B9", "B16", "B44", "B49", "B50", "B52"].every((cell) => Math.abs(at(cell)) < 0.005)) return {};
   const turnover = at("B9");
@@ -218,23 +270,30 @@ function priorYearOf(published) {
   const tax = at("B50");
   const grossProfit = turnover - costOfSales;
   const operatingProfit = grossProfit - administrativeExpenses;
+  const creditors = priorYearCreditorsOf(trialBalance);
   return {
     priorYear: {
-      frs105: facts({ turnover, profit: profitBeforeTax - tax }, FRS_105_CONCEPTS),
-      frs102: facts(
-        {
-          turnover,
-          costOfSales,
-          grossProfit,
-          administrativeExpenses,
-          operatingProfit,
-          interestReceivable: profitBeforeTax - operatingProfit,
-          profitBeforeTax,
-          tax,
-          profit: profitBeforeTax - tax,
-        },
-        FRS_102_CONCEPTS,
-      ),
+      frs105: {
+        ...facts({ turnover, profit: profitBeforeTax - tax }, FRS_105_CONCEPTS),
+        ...creditors.frs105,
+      },
+      frs102: {
+        ...facts(
+          {
+            turnover,
+            costOfSales,
+            grossProfit,
+            administrativeExpenses,
+            operatingProfit,
+            interestReceivable: profitBeforeTax - operatingProfit,
+            profitBeforeTax,
+            tax,
+            profit: profitBeforeTax - tax,
+          },
+          FRS_102_CONCEPTS,
+        ),
+        ...creditors.frs102,
+      },
     },
   };
 }

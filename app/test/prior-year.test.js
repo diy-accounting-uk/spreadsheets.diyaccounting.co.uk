@@ -49,6 +49,11 @@ async function report(book, lines) {
 const checkOf = (book, lines, id) => runBookChecks({ book, lines }).results.find((result) => result.id === id);
 const values = (facts) => Object.fromEntries(Object.entries(facts).map(([line, fact]) => [line, fact.value]));
 
+const CREDITOR_LINES = {
+  frs105: ["creditorsWithinOneYear", "creditorsAfterOneYear"],
+  frs102: ["bankLoansOverdrafts", "tradeCreditors", "corporationTax", "taxationSocialSecurity", "otherCreditors", "creditorsAfterOneYear"],
+};
+
 const rolled = rollForward(example.book, example.lines, rateData);
 const before = results(example.book, example.lines);
 const after = results(rolled.book, rolled.lines);
@@ -88,13 +93,34 @@ describe("rolling Precision Code Ltd forward", () => {
   it("gives the rolled book's previous year the old book's own profit and loss lines, both standards", () => {
     const old = accountsFacts(before);
     const next = accountsFacts(after);
-    expect(Object.keys(next.priorYear.frs105)).toEqual(["turnover", "profit"]);
+    expect(Object.keys(next.priorYear.frs105).filter((line) => !CREDITOR_LINES.frs105.includes(line))).toEqual(["turnover", "profit"]);
     for (const standard of ["frs105", "frs102"]) {
       for (const [line, fact] of Object.entries(next.priorYear[standard])) {
+        if (CREDITOR_LINES[standard].includes(line)) continue;
         expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 4);
         expect(fact.concept).toBe(old[standard][line].concept);
       }
     }
+  });
+
+  it("gives the rolled book's previous year the creditors split the old year closed on, in both columns", () => {
+    const old = accountsFacts(before);
+    const next = accountsFacts(after);
+    // The 11,350 of hire purchase due within one year: it closes within one year, so it opens within one year.
+    expect(old.frs102.otherCreditors.value).toBe(11350);
+    expect(rolled.book.openingBalances.longTermCreditors).toBe(45000);
+    for (const standard of ["frs105", "frs102"]) {
+      for (const line of CREDITOR_LINES[standard]) {
+        const fact = next.priorYear[standard][line];
+        expect(fact, `${standard} ${line}`).toBeDefined();
+        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 1);
+        expect(fact.concept).toBe(old[standard][line].concept);
+        expect(fact.dimension).toBe(old[standard][line].dimension);
+        expect(fact.member).toBe(old[standard][line].member);
+      }
+    }
+    expect(next.priorYear.frs105.creditorsAfterOneYear.value).toBeCloseTo(46650, 2);
+    expect(next.priorYear.frs102.otherCreditors.value).toBeCloseTo(11350, 2);
   });
 
   it("ties column B to the old year's column F in the roll forward's own check", async () => {
