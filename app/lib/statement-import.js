@@ -505,6 +505,25 @@ export function parseQifStatement(text, { dateOrder = "dmy" } = {}) {
   return { format: "qif", rows: chronological(rows.filter((row) => row.date && row.amount !== null)) };
 }
 
+/**
+ * Text with its markup taken out, for reading a statement or a document,
+ * never for writing HTML. Tags are removed until the text stops changing,
+ * so one split by another (<scr<b>ipt>) cannot close up into a tag, and
+ * any '<' or '>' still left goes too.
+ * @param {string} text
+ * @param {string} [replacement] - what stands in for each tag; "" by default
+ * @returns {string}
+ */
+export function textWithoutTags(text, replacement = "") {
+  let current = String(text);
+  let previous;
+  do {
+    previous = current;
+    current = current.replace(/<[^<>]*>/g, replacement);
+  } while (current !== previous);
+  return current.replace(/[<>]/g, "");
+}
+
 // --- CAMT.053 --------------------------------------------------------------
 
 const xmlElements = (xml, name) => {
@@ -514,7 +533,7 @@ const xmlElements = (xml, name) => {
 const xmlText = (xml, ...path) => {
   let scope = [xml];
   for (const name of path) scope = scope.flatMap((part) => xmlElements(part, name));
-  return scope[0]?.replace(/<[^>]+>/g, "").trim();
+  return scope[0] === undefined ? undefined : textWithoutTags(scope[0]).trim();
 };
 
 /**

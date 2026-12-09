@@ -109,6 +109,19 @@ describe("the invoice fields of a document", () => {
     expect(read.readFrom).toEqual({ invoiceNumber: "text", amount: "text", invoiceDate: "name", supplier: "name" });
   });
 
+  it("take a sender's name with a tag split by another as text that holds no tag", () => {
+    const email = "From: <scr<script>ipt>alert(1)</script> Acme Supplies\nInvoice #: AC-1\nTotal: 10.00";
+    const { supplier } = invoiceFieldsFromText(email);
+    expect(supplier).not.toMatch(/[<>]/);
+    expect(supplier).toBe("alert(1) Acme Supplies");
+  });
+
+  it("read an HTML file's script split by another tag as text that holds no tag", async () => {
+    const text = await documentText({ name: "a.html", bytes: encode("<p>Total £5.00</p><scr<script>ipt>alert(1)</script>") });
+    expect(text).not.toMatch(/[<>]/);
+    expect(text).toContain("Total £5.00");
+  });
+
   it("read a PDF's text through pdf.js when the caller passes it, and a text file as it is", async () => {
     const pdfjs = {
       getDocument: () => ({

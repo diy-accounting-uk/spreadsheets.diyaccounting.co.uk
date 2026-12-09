@@ -12,6 +12,7 @@ import { createHash } from "crypto";
 import { attachDocument, DOCUMENTS_DIR, DOCUMENTS_FIELD } from "./diya-gl-documents.js";
 import { documentFromBytes } from "./diya-gl-documents-files.js";
 import { recordedEdit } from "./diya-gl-history.js";
+import { textWithoutTags } from "./statement-import.js";
 
 export const INVOICE_FIELDS = ["supplier", "invoiceDate", "invoiceNumber", "amount", "taxAmount"];
 export const MATCH_DAYS = 7;
@@ -74,10 +75,7 @@ const moneyOf = (text) => [...String(text).matchAll(MONEY)].map((match) => Math.
 function supplierFromText(rows) {
   const from = rows.map((row) => /^from:\s*(.+)$/i.exec(row)).find(Boolean);
   if (from) {
-    const named = from[1]
-      .replace(/<[^>]*>/g, "")
-      .replace(/["']/g, "")
-      .trim();
+    const named = textWithoutTags(from[1]).replace(/["']/g, "").trim();
     if (named !== "" && !named.includes("@")) return named;
     const domain = /@([^.>\s]+)/.exec(from[1]);
     if (domain) return domain[1];
@@ -183,10 +181,13 @@ export function readInvoiceFields({ name, text }) {
 }
 
 function htmlText(html) {
-  return html
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+  let text = String(html);
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "");
+  } while (text !== previous);
+  return textWithoutTags(text.replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, "\n"), " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&pound;/g, "£")
     .replace(/&amp;/g, "&");

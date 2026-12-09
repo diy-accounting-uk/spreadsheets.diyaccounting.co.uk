@@ -403,6 +403,13 @@ describe("a camt.053 statement", () => {
 <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>SHELL WATFORD</Nm></Cdtr></RltdPties></TxDtls></NtryDtls></Ntry>
 </Stmt></BkToCstmrStmt></Document>`;
 
+  it("reads a name with a tag split by another as text that holds no tag", () => {
+    const result = run({ text: CAMT.replace("<Nm>SHELL WATFORD</Nm>", "<Nm>SHELL <scr<script>ipt>alert(1)</script> WATFORD</Nm>") });
+    const name = result.lines.find((line) => line.documentReference === "CAMT-2").detailComment;
+    expect(name).not.toMatch(/[<>]/);
+    expect(name).toBe("SHELL alert(1) WATFORD");
+  });
+
   it("checks the booked opening and closing balances against the entries", () => {
     const result = run({ text: CAMT });
     expect(result.format).toBe("camt053");
