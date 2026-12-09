@@ -442,7 +442,7 @@ export function validateLines(lines, book) {
         errors.push(`${label}: states ${stated.join(", ")} but not ${missing.join(", ")}: a line in another currency states all four`);
       }
     });
-    for (const fault of matchFaults(lines)) errors.push(`diya-gl:settlesEntry: ${fault}`);
+    for (const fault of matchFaults(lines, book)) errors.push(`diya-gl:settlesEntry: ${fault}`);
     lines.forEach((line, index) => {
       const due = line["diya-gl:dueDate"];
       if (due !== undefined && line.postingDate !== undefined && due < line.postingDate) {

@@ -627,8 +627,8 @@ const bucketOfDays = (days) =>
 // What a bank line has left to settle by name: its amount on the side's
 // receipt direction (a refund is negative), less what confirmed matches name.
 function bankRemainder(line, receiptSide, settledByLine) {
-  const signed = (line.debitCreditCode === receiptSide ? 1 : -1) * Math.round((Number(line.amount) || 0) * 100);
-  return signed - (settledByLine.get(line.entryNumber) || 0);
+  const sign = line.debitCreditCode === receiptSide ? 1 : -1;
+  return sign * (Math.round((Number(line.amount) || 0) * 100) - (settledByLine.get(line.entryNumber) || 0));
 }
 
 // The pence each bank line has put into confirmed matches, keyed by the bank line.
@@ -734,7 +734,8 @@ export function agedBalances(book, lines, side, { asOf } = {}) {
     }
     if (!isInvoice(book, line)) continue;
     const cis = Math.round((Number(line["diya-gl:cisDeduction"]) || 0) * 100);
-    const open = signedPence(line) - cis - (settled.get(line.entryNumber) || 0);
+    const signed = signedPence(line);
+    const open = signed - cis - Math.sign(signed) * (settled.get(line.entryNumber) || 0);
     if (open > 0) items.push({ ...base, dueDate: dueDateOf(book, line), pence: open });
     else if (open < 0) credits.push({ ...base, credit: true, pence: -open });
   }

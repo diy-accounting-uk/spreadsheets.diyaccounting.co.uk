@@ -825,8 +825,20 @@ This receipt (opening balance, `bankCode` BC) credits account 1200 (current acco
   The customer pays `amount - diya-gl:cisDeduction`. The business does not remit it.
   It reduces the tax still owed: SA103 box 38 for Self Employed, the Less: CIS Deducted line for Basic Sole Trader, and a CIS account in a company's ledger.
 
-`diya-gl:cisRate` is the deduction rate (0.20 standard, 0.30 higher, 0 for gross payment).
-The engine does not compute the deduction from the rate. A purchase line carrying either field is treated as a
+`diya-gl:cisRate` is the deduction rate, set by the sub-contractor's status: 0.20 registered for payment
+under deduction, 0.30 unregistered or not verified, 0 registered for gross payment.
+`diya-gl:cisMaterials` is the cost of the materials in a purchase, excluding VAT, that the sub-contractor
+bought. The deduction is made only from the labour part: the payment less its VAT and less the materials
+(Finance Act 2004 s61; HMRC CIS340). A purchase line with a rate and no `cisDeduction` has its deduction
+worked out at the rate on the labour part. A purchase line that states a deduction is checked against it,
+and the `cis_returns` tool warns when the two differ, so a deduction taken on materials or VAT shows.
+The deduction is reported for the tax month (the 6th to the 5th) in which the sub-contractor is paid
+(HMRC CIS340): the date of the bank line that settles the purchase by a confirmed match
+(`diya-gl:settlesEntry`, section 19). A purchase no confirmed match settles is on no return yet;
+`cis_returns` lists it as unpaid. A part payment carries its share of the purchase's figures (the cash
+paid over the amount less the deduction), and the rest waits for the next payment. A credit note is
+reported in the tax month of its own date.
+A purchase line carrying either field is treated as a
 construction reverse-charge purchase on the VAT return (tax code RC). A sale line's `cisRate` has no effect.
 
 **CIS purchase example:**
@@ -837,7 +849,7 @@ construction reverse-charge purchase on the VAT return (tax code RC). A sale lin
   "sourceJournalID": "purchases",
   "postingDate": "2025-06-15",
   "accountMainID": "5001",
-  "amount": 5000.00,
+  "amount": 6000.00,
   "documentType": "invoice",
   "documentReference": "PUR-CIS-001",
   "detailComment": "BuildTech Solutions",
@@ -849,8 +861,8 @@ construction reverse-charge purchase on the VAT return (tax code RC). A sale lin
 }
 ```
 
-This purchase from a sub-contractor has £1,000 (20%) withheld for CIS, so the net
-payment is £4,000. The full purchase amount of £5,000 posts to the purchase account.
+This purchase from a sub-contractor is £5,000 plus £1,000 VAT, with no materials. It has £1,000
+(20% of the £5,000 excluding VAT) withheld for CIS, so the sub-contractor is paid £5,000.
 
 **CIS sale example:**
 
@@ -1083,6 +1095,7 @@ Not all fields are used by all products. Each product uses a subset:
 | **CIS (diya-gl:)** | | | | |
 | `diya-gl:cisDeduction`       | ✓ (sales) | ✓ |   | ✓ |
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
+| `diya-gl:cisMaterials`       |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
 | `diya-gl:leaseID`            |   |   |   | ✓ |
@@ -1135,8 +1148,9 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
 
 ### 7.6 CIS Rules (CompanyAccounts)
 
-15. **CIS deduction**: on a purchase or a sale line, if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
-    `round(amount * diya-gl:cisRate, 2)`. A sale line's deduction is the tax a customer withheld from this business.
+15. **CIS deduction**: on a purchase line with a `diya-gl:cisRate`, `diya-gl:cisDeduction` must equal
+    `round((amount excluding VAT - diya-gl:cisMaterials) * diya-gl:cisRate, 2)`; when the line states no
+    deduction, this is its deduction. A sale line's deduction is the tax a customer withheld from this business.
 16. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
     in `book.toml`.
 
@@ -1231,7 +1245,7 @@ fields, v3 is v2.
 | line | `diya-gl:loanID` | on a bank or purchase line, the loan it draws, repays or pays a fee on (5.13) |
 | line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
 | line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
-| bank line | `diya-gl:settlesEntry` | `{ state, entries, reasons }`: the sales or purchase lines the bank line's money settles (section 19) |
+| bank line | `diya-gl:settlesEntry` | `{ state, entries, reasons }`: the sales, purchases, credit notes or tax the bank line's money settles (section 19) |
 | book | `diya-gl:matchRules[]` | the saved rules for bank lines, such as "SHELL is fuel" (section 19) |
 | sales or purchase line | `diya-gl:dueDate` | the day the invoice is due to be paid (section 20) |
 | book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
@@ -1694,24 +1708,36 @@ A bank line records what its money settles in `diya-gl:settlesEntry` (a `diya-gl
 
 - `state` is `suggested` until the person agrees the match, then `confirmed`. Only a confirmed
   match settles anything.
-- `entries` names each sales or purchase line settled and the part of the bank line's amount that
-  settles it. Money in (`D`) settles sales lines and money out (`C`) purchase lines. The amounts add
-  up to the bank line's amount, so one payment can settle two invoices, or part of one.
+- `entries` names each thing settled and the part of the bank line's amount that settles it. An
+  entry names a line by its `entryNumber`, or a filed VAT return by its period end in `vatReturn`
+  (`{"vatReturn":"2025-06-30","amount":13808.17}`). The amounts add up to the bank line's amount,
+  so one payment can settle two invoices, or part of one.
 - `reasons` holds why a match was suggested, one plain sentence each.
 
-A `diya-gl/4` book refuses a match whose entries name no sales or purchase line, settle the wrong
-journal, do not add up to the bank line, or settle a line by confirmed matches beyond its amount.
-Only a bank line carries the field. A match moves no figure in the accounts, so a bank line in a
-filed period can carry one.
+What a bank line can settle, and which way its money goes:
+
+| Settled | Money in (`D`) | Money out (`C`) | What it owes |
+| --- | --- | --- | --- |
+| sales line | an invoice | a credit note (the refund to the customer) | its amount |
+| purchase line | a credit note (the supplier's refund) | an invoice | its amount |
+| payroll line | | its PAYE to HMRC | `incomeTax`, `employeeNI`, `employerNI`, `class1ANI`, `studentLoan` and `postgraduateLoan` |
+| journal line on 2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance or 2410 CIS | a debit: tax HMRC repays | a credit: tax owed to HMRC | its amount |
+| filed VAT return (`diya-gl:filings`, section 14) | box 5 below zero: a repayment | box 5 above zero | box 5, without its sign |
+
+A `diya-gl/4` book refuses a match whose entries name nothing a bank line settles, go the wrong way
+for what they settle, do not add up to the bank line, or settle anything by confirmed matches beyond
+what it owes. Only a bank line carries the field. A match moves no figure in the accounts, so a bank
+line in a filed period can carry one.
 
 `suggestMatches(book, lines, entryNumber)` in `diya-gl-match.js` ranks what a bank line can settle,
-best first. A suggestion is one open line whose amount left to pay is the bank line's amount, or
-two lines with the same name whose amounts left add up to it. Each comes with a score and its
-reasons: the same amount, the name or the invoice reference on the bank line, and how many days
-after the sale or purchase the money moved. The candidates are the lines of the right journal dated
-from 400 days before the bank line to 31 days after it. `openEntries(lines)` gives every sale and
-purchase with what confirmed matches have left open, and `unmatchedBankLines(lines)` the bank lines
-with no match.
+best first. A suggestion is one open thing whose amount left to pay is the bank line's amount, two
+with the same name whose amounts left add up to it, or the payslips of one payroll day whose PAYE
+adds up to it. Tax carries the name HMRC. Each comes with a score and its reasons: the same amount,
+the name or the invoice reference on the bank line, and how many days after the sale, purchase,
+payslip or VAT period end the money moved. The candidates are those the money goes the right way
+for, dated from 400 days before the bank line to 31 days after it. `openEntries(lines, { book })`
+gives everything a bank line can settle with what confirmed matches have left open, and
+`unmatchedBankLines(lines)` the bank lines with no match.
 
 The edits are `setMatch` (store a suggested or confirmed match), `confirmMatch` (agree a suggested
 one), and `clearMatch` (take it away).
@@ -1811,6 +1837,7 @@ company's registers, minutes and dividend records.
 | Payroll and CIS records | 3 years after the tax year the period ends in |
 | Minutes and resolutions | 10 years after the period end |
 | Statutory registers | for as long as the company exists |
+| The purchase of an asset claiming capital allowances | while the allowances are claimed, then as the business records, from the end of the period the claim ends in |
 
 A VAT-registered sole trader keeps the business records 6 years when that is later. Each kind
 says whether the book holds it (`inBook`: the sales, purchase, VAT, payroll and CIS entries, the
@@ -1820,14 +1847,24 @@ the latest of the kinds it holds. `diya-gl:keepUntil` states a later day and why
 still open or a grant's conditions; a `diya-gl/4` book refuses one on or before the law's day, and a
 rolled book does not carry it, since it concerns the year it was set in.
 
+A book holds an asset's purchase when its `fixedAssets` register has the asset with an
+`acquiredDate` in the book's period. The claim on it ends in the period the asset is disposed of
+(`disposedDate`), or at the end of the last period before its tax written-down value is nil (its
+pool written off) or it leaves the register. `retention(book, { laterBooks })` reads the later
+years' books of the same business for this; the asset kind lists each purchase with `claimEnds` and
+its own `keepUntil`. An asset that no book shows has stopped claiming is still claimed: its
+`claimEnds` and `keepUntil` are `null`, `whileClaimed` names it, and the book has no day to delete
+it on yet. A leased asset with no tax written-down value claims no allowances and is left out.
+
 ```toml
 ["diya-gl:keepUntil"]
 date = 2034-03-31
 reason = "Grant conditions: records kept 8 years after the project ends"
 ```
 
-`deletionWarning(book, { today })` gives what to tell the person before the book is deleted: the day
-and the source when it is early, a note to keep a copy of a company's registers, or `null`. The
+`deletionWarning(book, { today, laterBooks })` gives what to tell the person before the book is deleted:
+the day and the source when it is early, the assets still claimed, a note to keep a copy of a
+company's registers, or `null`. The
 `book` tool answers `retention` with the rest of the book's profile. The edit is `setKeepUntil`.
 
 ## 22. Projects
@@ -1868,15 +1905,29 @@ is positive when the company owes the directors and negative when the account is
 - `s455`: the loans made in the year and still owed at the year end. A repayment clears the oldest
   debt first, so what is still owed is the latest of the year's loans. Each carries tax under CTA
   2010 s455 at the rate for the day it was made: 32.5%, 33.75% from 6 April 2022 and 35.75% from
-  6 April 2026. Repaying it within nine months of the year end stops the charge (s458); the tax is
-  due nine months and one day after it. The charge goes on form CT600A.
+  6 April 2026 (`charge`). The charge goes on form CT600A. The book's lines dated after the year
+  end, up to `repayBy` nine months on, relieve it (s458(1) and (2)): `repaidByRepayBy` is the part
+  of the year's loans they repay, oldest debt first, `relief` the tax that takes off, and `tax` what
+  is still due on `taxDue`, the day after `repayBy`. A repayment that new loans of £5,000 or more
+  follow within 30 days is matched against them (s464ZA(1), which replaced s464C) and relieves
+  nothing (`matchedToNewLoans`). `linesHeldTo` is the last day the book's lines reach, up to
+  `repayBy`. A repayment after `repayBy` is relieved only nine months after the end of the
+  accounting period it falls in (s458(4) and (5)).
 - `bedAndBreakfast`: repayments of £5,000 or more followed within 30 days by new loans of £5,000
-  or more, which s464C matches against the new loans.
-- `beneficialLoan`: for each tax year the book touches, the largest balance the directors owed. A
-  loan above £10,000 at any time in the tax year is a beneficial loan (ITEPA 2003 s175 and s180),
-  reported on form P11D. The benefit is worked from each day's balance at the official rate
-  (ITEPA 2003 s181), before any interest the directors paid, with Class 1A National Insurance on
-  it.
+  or more, which s464ZA(1) matches against the new loans.
+- `repaidWhile15000Owed`: repayments of £5,000 or more, up to `repayBy`, made while the directors
+  owed £15,000 or more and followed more than 30 days later by new loans of £5,000 or more. Where
+  arrangements for the new loans had been made when the repayment was made, s464ZA(3) matches it
+  against them with no 30-day limit. The book cannot show arrangements, so these are flagged and
+  the s455 relief is not changed.
+- `beneficialLoan`: for each director and each tax year the book touches, the largest balance that
+  director owed. A line names its director in `detailComment`, as the name stands in `directors[]`;
+  in a book with one director every line is theirs, and otherwise the lines naming no director are
+  taken together under `director` null. Each statement row carries its `director`. A director's
+  loans totalling above £10,000 at any time in the tax year are a beneficial loan (ITEPA 2003 s175
+  and s180), reported on form P11D. The benefit is worked for that director from each day's balance
+  at the official rate (ITEPA 2003 s181), before any interest they paid, with Class 1A National
+  Insurance on it.
 
 `dividendsAgainstReserves(book, lines, taxData)`, and the `dividend_reserves` tool, set each
 dividend in the register against the distributable reserves on the day it was declared: its
@@ -1888,6 +1939,7 @@ registers' year-end postings and the book's own corporation tax charge are count
 tax is the year's rates on the profit to that day, scaled to a whole year.
 
 The book checks `book-ltd-directors-loan-s455`, `book-ltd-directors-loan-repaid-and-redrawn`,
+`book-ltd-directors-loan-repaid-while-15000-owed`,
 `book-ltd-directors-loan-beneficial` and `book-ltd-dividend-within-reserves-on-declaration` warn on
 each. The `setDividend` edit takes an optional `declaredDate`, on or after the board meeting. It
 refuses a book that is not a company's, and a dividend, new or replaced, dated in a period that a

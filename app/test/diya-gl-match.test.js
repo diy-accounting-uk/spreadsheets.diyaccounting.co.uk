@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// diya-gl-match.test.js — a bank line's stored match to the sales or
-// purchases it settles, the ranked suggestions with their reasons, and the
+// diya-gl-match.test.js — a bank line's stored match to the sales,
+// purchases, refunds or tax it settles, the ranked suggestions with their reasons, and the
 // saved rules such as "SHELL is fuel". Precision Code Ltd's book, as
 // diya-gl/4, banks TechStart Ltd's £2,400.00 (TXN-0064) a week after
 // invoice INV-1101 (TXN-0053).
@@ -16,7 +16,7 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { migrateToV4 } from "../lib/diya-gl-v4.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { setMatch, confirmMatch, clearMatch, setMatchRule, removeMatchRule } from "../lib/diya-gl-edits.js";
-import { suggestMatches, openEntries, unmatchedBankLines, matchingRules } from "../lib/diya-gl-match.js";
+import { suggestMatches, openEntries, unmatchedBankLines, matchingRules, matchFaults } from "../lib/diya-gl-match.js";
 import { COST_KINDS } from "../lib/diya-gl-cost-kinds.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 
@@ -123,7 +123,7 @@ describe("a stored match", () => {
   it("is refused when money in settles a purchase", () => {
     const purchase = lines.find((line) => line.sourceJournalID === "purchases");
     expect(() => confirmed(lines, RECEIPT, [{ entryNumber: purchase.entryNumber, amount: 2400 }])).toThrow(
-      /money in settles sales, money out settles purchases/,
+      new RegExp(`TXN-0064 is money in and settles ${purchase.entryNumber} \\(purchase\\): money in settles a sale`),
     );
   });
 
@@ -168,7 +168,7 @@ describe("a stored match", () => {
     expect(validateLines(marked, book).errors).toEqual(["diya-gl:settlesEntry: TXN-0064 settles TXN-NONE, which no line carries"]);
   });
 
-  it("is refused when it names a credit note, which no receipt pays", () => {
+  it("is refused when money in names a customer's credit note, which only a refund out settles", () => {
     const receipt = bankLine("TXN-9906", {
       "postingDate": "2026-03-31",
       "debitCreditCode": "D",
@@ -177,9 +177,236 @@ describe("a stored match", () => {
       "diya-gl:bankCode": "DR",
     });
     expect(() => confirmed([...lines, receipt], "TXN-9906", [{ entryNumber: "TXN-0705", amount: 360 }])).toThrow(
-      /TXN-0705, a credit note: a credit note is not paid/,
+      /TXN-9906 is money in and settles TXN-0705 \(credit note\)/,
     );
-    expect(openEntries(lines).some((entry) => entry.line.entryNumber === "TXN-0705")).toBe(false);
+  });
+});
+
+describe("a refund", () => {
+  const CREDIT_NOTE = "TXN-0705";
+  const refundOut = bankLine("TXN-9910", {
+    "postingDate": "2026-03-31",
+    "debitCreditCode": "C",
+    "amount": 360,
+    "detailComment": "Zeta Corp",
+    "diya-gl:bankCode": "DR",
+  });
+  const isOpen = (forLines, entryNumber) => openEntries(forLines).some((entry) => entry.entryNumber === entryNumber);
+
+  it("to a customer settles the customer's credit note, which is open until it does", () => {
+    expect(isOpen(lines, CREDIT_NOTE)).toBe(true);
+    const [best] = suggestMatches(book, [...lines, refundOut], "TXN-9910").suggestions;
+    expect(best.entries).toEqual([{ entryNumber: CREDIT_NOTE, amount: 360 }]);
+    expect(best.reasons[0]).toBe("The amount, £360.00, is what the credit note has open.");
+    const matched = confirmed([...lines, refundOut], "TXN-9910", best.entries);
+    expect(isOpen(matched, CREDIT_NOTE)).toBe(false);
+    expect(validateLines(matched, book).errors).toEqual([]);
+  });
+
+  it("from a supplier settles the supplier's credit note, and a payment out does not", () => {
+    const supplierCredit = {
+      entryNumber: "TXN-9911",
+      sourceJournalID: "purchases",
+      postingDate: "2025-06-10",
+      accountMainID: "5000",
+      amount: 120,
+      documentType: "credit-note",
+      documentReference: "TP-CN-01",
+      detailComment: "TechParts Ltd",
+      taxCode: "OS",
+      taxRate: 0,
+    };
+    const refundIn = bankLine("TXN-9912", {
+      "postingDate": "2025-06-20",
+      "debitCreditCode": "D",
+      "amount": 120,
+      "detailComment": "TECHPARTS LTD TP-CN-01",
+      "diya-gl:bankCode": "CR",
+    });
+    const withRefund = [...lines, supplierCredit, refundIn];
+    expect(suggestMatches(book, withRefund, "TXN-9912").suggestions[0].entries).toEqual([{ entryNumber: "TXN-9911", amount: 120 }]);
+    expect(isOpen(confirmed(withRefund, "TXN-9912", [{ entryNumber: "TXN-9911", amount: 120 }]), "TXN-9911")).toBe(false);
+    const paidOut = { ...refundIn, debitCreditCode: "C" };
+    expect(() => confirmed([...lines, supplierCredit, paidOut], "TXN-9912", [{ entryNumber: "TXN-9911", amount: 120 }])).toThrow(
+      /TXN-9912 is money out and settles TXN-9911 \(credit note\)/,
+    );
+  });
+
+  it("to a subcontractor settles the invoice by the cash paid, the invoice less the CIS deduction", () => {
+    const paid = bankLine("TXN-9931", {
+      postingDate: "2025-06-30",
+      debitCreditCode: "C",
+      amount: 4000,
+      detailComment: "BuildTech Solutions",
+    });
+    const settled = confirmed([...lines, paid], "TXN-9931", [{ entryNumber: "TXN-0164", amount: 4000 }]);
+    expect(openEntries(settled).some((entry) => entry.line.entryNumber === "TXN-0164")).toBe(false);
+    const overpaid = { ...paid, amount: 4000.01 };
+    expect(() => confirmed([...lines, overpaid], "TXN-9931", [{ entryNumber: "TXN-0164", amount: 4000.01 }])).toThrow(/TXN-0164/);
+  });
+
+  it("to a subcontractor whose invoice states no deduction settles the invoice less the deduction its rate gives on the labour", () => {
+    const invoice = {
+      ...byEntry(lines, "TXN-0164"),
+      "entryNumber": "TXN-9932",
+      "amount": 10800,
+      "diya-gl:cisMaterials": 2500,
+    };
+    delete invoice["diya-gl:cisDeduction"];
+    const paid = bankLine("TXN-9933", {
+      postingDate: "2025-06-30",
+      debitCreditCode: "C",
+      amount: 9500,
+      detailComment: "BuildTech Solutions",
+    });
+    const settled = confirmed([...lines, invoice, paid], "TXN-9933", [{ entryNumber: "TXN-9932", amount: 9500 }]);
+    expect(openEntries(settled).some((entry) => entry.line.entryNumber === "TXN-9932")).toBe(false);
+  });
+
+  it("is refused when it would settle a credit note beyond its amount", () => {
+    const matched = confirmed([...lines, refundOut], "TXN-9910", [{ entryNumber: CREDIT_NOTE, amount: 360 }]);
+    const again = { ...refundOut, entryNumber: "TXN-9913" };
+    expect(() => confirmed([...matched, again], "TXN-9913", [{ entryNumber: CREDIT_NOTE, amount: 360 }])).toThrow(
+      /TXN-0705 is £360.00 but confirmed matches settle £720.00 of it/,
+    );
+  });
+});
+
+describe("a tax payment", () => {
+  // April 2025's payroll owes HMRC, by payslip: Alice Johnson 530.00 + 200.00
+  // + 382.50 = 1,112.50; Bob Williams 270.00 + 96.00 + 187.50 = 553.50; Carol
+  // Smith 0 + 0 + 7.20 = 7.20. Together 1,673.20, which TXN-0112 pays HMRC on
+  // 19 May 2025.
+  const PAYE_PAYMENT = "TXN-0112";
+  const APRIL_PAYSLIPS = [
+    { entryNumber: "TXN-0074", amount: 1112.5 },
+    { entryNumber: "TXN-0075", amount: 553.5 },
+    { entryNumber: "TXN-0076", amount: 7.2 },
+  ];
+
+  it("to HMRC for PAYE and National Insurance settles the month's payslips, suggested from the payroll day", () => {
+    const [best] = suggestMatches(book, lines, PAYE_PAYMENT).suggestions;
+    expect(best.entries).toEqual(APRIL_PAYSLIPS);
+    expect(best.reasons).toEqual([
+      "The amount, £1,673.20, is the PAYE and National Insurance the 3 payslips of 2025-04-30 have open.",
+      "The name HMRC is on the bank line.",
+      "Paid 19 days after the payslip.",
+    ]);
+    const matched = confirmed(lines, PAYE_PAYMENT, APRIL_PAYSLIPS);
+    const open = openEntries(matched).map((entry) => entry.entryNumber);
+    for (const { entryNumber } of APRIL_PAYSLIPS) expect(open).not.toContain(entryNumber);
+    expect(validateLines(matched, book).errors).toEqual([]);
+  });
+
+  it("is refused when it would settle a payslip beyond what it owes HMRC", () => {
+    const over = bankLine("TXN-9920", {
+      "postingDate": "2025-05-19",
+      "debitCreditCode": "C",
+      "amount": 1200,
+      "detailComment": "HMRC",
+      "diya-gl:bankCode": "RP",
+    });
+    expect(() => confirmed([...lines, over], "TXN-9920", [{ entryNumber: "TXN-0074", amount: 1200 }])).toThrow(
+      /TXN-0074's PAYE and National Insurance is £1,112.50 but confirmed matches settle £1,200.00 of it/,
+    );
+  });
+
+  it("to HMRC for Corporation Tax settles the Corporation Tax the journal says is owed", () => {
+    const [best] = suggestMatches(book, lines, "TXN-0375").suggestions;
+    expect(best.entries).toEqual([{ entryNumber: "TXN-0013", amount: 4500 }]);
+    expect(best.reasons[0]).toBe("The amount, £4,500.00, is what the Corporation Tax owed has open.");
+    expect(validateLines(confirmed(lines, "TXN-0375", best.entries), book).errors).toEqual([]);
+  });
+
+  it("is refused when it names a line that owes nothing a bank line settles", () => {
+    expect(() => confirmed(lines, "TXN-0375", [{ entryNumber: "TXN-0010", amount: 4500 }])).toThrow(
+      /TXN-0375 settles TXN-0010, a journal line that owes nothing a bank line settles/,
+    );
+  });
+});
+
+describe("a VAT payment", () => {
+  // The return for April to June 2025 filed with box 5 at 13,808.17: box 3
+  // 20,304.00 less box 4 6,495.83. TXN-0210 pays HMRC 13,808.17 on 7 August.
+  const filed = (box5) => ({
+    ...book,
+    "diya-gl:filings": [
+      {
+        kind: "vat",
+        periodStart: "2025-04-01",
+        periodEnd: "2025-06-30",
+        filedDate: "2025-08-05",
+        figures: { box3: 20304, box4: Math.round((20304 - box5) * 100) / 100, box5 },
+      },
+    ],
+  });
+  const withReturn = filed(13808.17);
+  const VAT_PAYMENT = "TXN-0210";
+  const QUARTER = [{ vatReturn: "2025-06-30", amount: 13808.17 }];
+
+  it("settles the filed VAT return whose box 5 it pays, suggested first with the reasons", () => {
+    expect(withReturn["diya-gl:filings"][0].figures.box4).toBe(6495.83);
+    const [best] = suggestMatches(withReturn, lines, VAT_PAYMENT).suggestions;
+    expect(best.entries).toEqual(QUARTER);
+    expect(best.reasons).toEqual([
+      "The amount, £13,808.17, is what the VAT return has open.",
+      "The name HMRC is on the bank line.",
+      "Paid 38 days after the end of the VAT period.",
+    ]);
+    expect(openEntries(lines, { book: withReturn }).find((entry) => entry.vatReturn === "2025-06-30").openPence).toBe(1380817);
+    const matched = setMatch(withReturn, lines, { entryNumber: VAT_PAYMENT, entries: QUARTER, state: "confirmed" });
+    expect(openEntries(matched, { book: withReturn }).some((entry) => entry.vatReturn === "2025-06-30")).toBe(false);
+    expect(validateLines(matched, withReturn).errors).toEqual([]);
+  });
+
+  it("is refused when it pays a VAT return beyond its box 5", () => {
+    const matched = setMatch(withReturn, lines, { entryNumber: VAT_PAYMENT, entries: QUARTER, state: "confirmed" });
+    const twice = bankLine("TXN-9930", {
+      "postingDate": "2025-08-08",
+      "debitCreditCode": "C",
+      "amount": 13808.17,
+      "detailComment": "HMRC",
+      "diya-gl:bankCode": "RV",
+    });
+    expect(() => setMatch(withReturn, [...matched, twice], { entryNumber: "TXN-9930", entries: QUARTER, state: "confirmed" })).toThrow(
+      /The VAT return to 2025-06-30 is £13,808.17 but confirmed matches settle £27,616.34 of it/,
+    );
+  });
+
+  it("is refused when the book records no such VAT return", () => {
+    expect(() => setMatch(book, lines, { entryNumber: VAT_PAYMENT, entries: QUARTER, state: "confirmed" })).toThrow(
+      /settles the VAT return to 2025-06-30, which the book's filings do not record with a box 5/,
+    );
+  });
+
+  it("in from HMRC settles a VAT return whose box 5 is a repayment, and money out does not", () => {
+    const repayment = filed(-850.25);
+    const repaid = bankLine("TXN-9931", {
+      "postingDate": "2025-08-20",
+      "debitCreditCode": "D",
+      "amount": 850.25,
+      "detailComment": "HMRC VAT",
+      "diya-gl:bankCode": "RV",
+    });
+    const entries = [{ vatReturn: "2025-06-30", amount: 850.25 }];
+    expect(suggestMatches(repayment, [...lines, repaid], "TXN-9931").suggestions[0].entries).toEqual(entries);
+    const matched = setMatch(repayment, [...lines, repaid], { entryNumber: "TXN-9931", entries, state: "confirmed" });
+    expect(matchFaults(matched, repayment)).toEqual([]);
+    const paidOut = { ...repaid, debitCreditCode: "C" };
+    expect(() => setMatch(repayment, [...lines, paidOut], { entryNumber: "TXN-9931", entries, state: "confirmed" })).toThrow(
+      /TXN-9931 is money out and settles the VAT return to 2025-06-30/,
+    );
+  });
+
+  it("is refused by the edit and the schema when an entry names both a line and a VAT return", () => {
+    const both = [{ entryNumber: "TXN-0013", vatReturn: "2025-06-30", amount: 13808.17 }];
+    const marked = lines.map((line) =>
+      line.entryNumber === VAT_PAYMENT ? { ...line, "diya-gl:settlesEntry": { state: "confirmed", entries: both } } : line,
+    );
+    expect(validateLines(marked, withReturn).valid).toBe(false);
+    expect(() => setMatch(withReturn, lines, { entryNumber: VAT_PAYMENT, entries: both, state: "confirmed" })).toThrow(
+      /expects each entry as \{ entryNumber or vatReturn, amount above zero \}/,
+    );
   });
 });
 

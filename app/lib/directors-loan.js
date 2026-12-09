@@ -9,7 +9,8 @@
 // The loan account is credit when the company owes the directors and debit
 // (overdrawn) when the directors owe the company. An overdrawn account is a
 // loan to a participator: the part lent in the year and still out at the year
-// end is charged under CTA 2010 s455 unless repaid within nine months, and a
+// end is charged under CTA 2010 s455, relieved under s458 by what is repaid
+// before the tax is due nine months and a day after the year end, and a
 // balance above £10,000 at any time in a tax year is a beneficial loan
 // (ITEPA 2003 s175, s180), taxed on the director as a benefit with Class 1A
 // National Insurance on the company.
@@ -24,7 +25,7 @@ export const DIRECTORS_LOAN_ACCOUNT = "2500";
 const RETAINED_EARNINGS = "3100";
 const DIVIDENDS_DECLARED = "dividends-declared";
 
-// CTA 2010 s455(3): the rate follows the dividend upper rate in force when
+// CTA 2010 s455(2): the rate follows the dividend upper rate in force when
 // the loan is made.
 export const S455_RATES = [
   { from: "2016-04-06", rate: 0.325 },
@@ -49,10 +50,19 @@ export const CLASS_1A_RATES = [
 
 // ITEPA 2003 s180: no benefit while every loan stays at £10,000 or less.
 export const BENEFICIAL_LOAN_THRESHOLD = 10000;
-// CTA 2010 s464C(1): repayments of £5,000 or more followed within 30 days by
-// new loans of £5,000 or more are matched against those new loans.
+// CTA 2010 s464ZA(1), which replaced s464C: repayments of £5,000 or more
+// followed within 30 days by new loans of £5,000 or more in a later
+// accounting period are matched against those new loans, so they relieve
+// none of the s455 tax on the loans they repaid.
 export const BED_AND_BREAKFAST_AMOUNT = 5000;
 export const BED_AND_BREAKFAST_DAYS = 30;
+// CTA 2010 s464ZA(3): a repayment made while £15,000 or more is owed, when
+// arrangements had been made at the time for new loans to replace it, is
+// matched against those new loans up to their amount where they total
+// £5,000 or more, with no 30-day limit. The book cannot show arrangements,
+// so a repayment of £5,000 or more made while £15,000 or more is owed and
+// followed after the 30 days by new loans of £5,000 or more is flagged.
+export const ARRANGEMENTS_OWED_AMOUNT = 15000;
 
 const PENNY = 0.005;
 const toPenny = (pounds) => (Math.sign(pounds) * Math.round(Math.abs(pounds) * 100)) / 100;
@@ -110,10 +120,17 @@ function periodOf(book) {
  * The directors' loan account statement for the book's year: every posting to
  * 2500 in date order with the balance after it, the balance brought forward and
  * carried forward, the s455 exposure on the loans made in the year that are
- * still out at the year end, the repayments that s464C may match against new
- * loans, and each tax year in which the balance owed by the directors passed
- * £10,000. A balance is positive when the company owes the directors and
- * negative when the account is overdrawn.
+ * still out at the year end less the relief for the part the book shows
+ * repaid by the repay-by day, the repayments that s464ZA may match against
+ * new loans (within 30 days, or later where £15,000 or more was owed and the
+ * new loans were arranged), and for each director each tax year in which
+ * what they owed passed £10,000. A balance is positive when the company owes
+ * the directors and negative when the account is overdrawn.
+ *
+ * A line names its director in detailComment, as the name stands in the
+ * book's directors register. In a book with one director every line is
+ * theirs; otherwise the lines that name no director are taken together as
+ * one loan, `director` null.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @param {Object} [taxData] - the book's tax year data; given, the registers' year-end postings to 2500 are included
@@ -128,9 +145,17 @@ export function directorsLoanStatement(book, lines, taxData) {
     const line = row.entryNumber ? byEntry.get(row.entryNumber) : null;
     return Boolean(line && isOpeningBalanceLine(line));
   };
+  const directorOf = directorNamer(book);
+  const directorOfRow = (row) => directorOf(row.entryNumber ? byEntry.get(row.entryNumber) : null);
 
   let broughtForward = 0;
-  for (const row of postings) if (opening(row)) broughtForward += row.credit - row.debit;
+  const broughtForwardByDirector = new Map();
+  for (const row of postings) {
+    if (!opening(row)) continue;
+    broughtForward += row.credit - row.debit;
+    const director = directorOfRow(row);
+    broughtForwardByDirector.set(director, (broughtForwardByDirector.get(director) ?? 0) + row.credit - row.debit);
+  }
   let exact = broughtForward;
   const rows = [];
   for (const row of postings) {
@@ -143,6 +168,7 @@ export function directorsLoanStatement(book, lines, taxData) {
       entryNumber: row.entryNumber,
       source: row.source,
       description: row.description,
+      director: directorOfRow(row),
       debit: toPenny(row.debit),
       credit: toPenny(row.credit),
       balance: toPenny(exact),
@@ -152,6 +178,31 @@ export function directorsLoanStatement(book, lines, taxData) {
   }
   const carriedForward = toPenny(exact);
 
+  // The lines after the year end: repayments up to the repay-by day relieve
+  // the year's s455 charge, and the new loans after each such repayment
+  // decide whether s464ZA matches it against them instead.
+  const repayBy = addMonths(period.to, 9);
+  const afterYearEnd = trialBalanceAccountLines(book, lines, DIRECTORS_LOAN_ACCOUNT, {
+    from: isoOfDay(dayNumber(period.to) + 1),
+  }).rows;
+  const afterRows = [];
+  for (const row of afterYearEnd) {
+    const owedBefore = Math.max(0, -exact);
+    exact += row.credit - row.debit;
+    const owedAfter = Math.max(0, -exact);
+    afterRows.push({
+      postingDate: row.postingDate,
+      entryNumber: row.entryNumber,
+      owedBefore: toPenny(owedBefore),
+      lentToDirectors: toPenny(Math.max(0, owedAfter - owedBefore)),
+      repaidByDirectors: toPenny(Math.max(0, owedBefore - owedAfter)),
+    });
+  }
+  const lastLineDate = lines.reduce((latest, line) => {
+    const date = isoDay(line.postingDate);
+    return date > latest ? date : latest;
+  }, period.to);
+
   return {
     account: DIRECTORS_LOAN_ACCOUNT,
     from: period.from,
@@ -160,16 +211,21 @@ export function directorsLoanStatement(book, lines, taxData) {
     rows,
     carriedForward,
     owedBy: carriedForward < -PENNY ? "directors" : carriedForward > PENNY ? "company" : null,
-    s455: s455Exposure(period, rows, carriedForward),
+    s455: s455Exposure(period, rows, carriedForward, afterRows, lastLineDate),
     bedAndBreakfast: bedAndBreakfastRepayments(rows),
-    beneficialLoan: beneficialLoanYears(period, broughtForward, rows),
+    repaidWhile15000Owed: repaymentsWhile15000Owed(rows, afterRows, repayBy),
+    beneficialLoan: beneficialLoanByDirector(book, period, broughtForwardByDirector, rows),
   };
 }
 
 // The loans made in the year that the year-end overdrawn balance still holds.
 // A repayment clears the oldest debt first, so what is still out at the year
 // end is the latest of the year's advances, up to the overdrawn balance.
-function s455Exposure(period, rows, carriedForward) {
+// Repayments after the year end, up to the repay-by day, relieve the charge
+// (CTA 2010 s458(1)-(2)), oldest debt first again: the balance brought
+// forward from earlier years, then the year's loans in the order they were
+// made. A repayment that s464ZA(1) matches against new loans relieves nothing.
+function s455Exposure(period, rows, carriedForward, afterRows, lastLineDate) {
   const overdrawn = Math.max(0, -carriedForward);
   const advances = rows.filter((row) => row.lentToDirectors > 0);
   let left = overdrawn;
@@ -187,18 +243,103 @@ function s455Exposure(period, rows, carriedForward) {
       tax: toPenny(amount * rate),
     });
   }
-  const loansInYear = toPenny(outstanding.reduce((total, row) => total + row.amount, 0));
-  const tax = toPenny(outstanding.reduce((total, row) => total + row.tax, 0));
+  const loansInYear = outstanding.reduce((total, row) => total + row.amount, 0);
+  const repayBy = addMonths(period.to, 9);
+
+  const repayments = repaymentsAfterYearEnd(rows, afterRows, repayBy);
+  let toRelieve = Math.max(0, repayments.reduce((total, row) => total + row.relieves, 0) - (overdrawn - loansInYear));
+  for (const row of outstanding) {
+    const repaid = Math.min(toRelieve, row.amount);
+    toRelieve -= repaid;
+    row.repaidByRepayBy = toPenny(repaid);
+    row.taxStillDue = toPenny((row.amount - repaid) * row.rate);
+  }
+
+  const charge = toPenny(outstanding.reduce((total, row) => total + row.tax, 0));
+  const tax = toPenny(outstanding.reduce((total, row) => total + row.taxStillDue, 0));
   return {
     overdrawnAtYearEnd: toPenny(overdrawn),
-    loansInYearOutstanding: loansInYear,
+    loansInYearOutstanding: toPenny(loansInYear),
     broughtForwardOutstanding: toPenny(overdrawn - loansInYear),
     outstanding,
+    charge,
+    repaidByRepayBy: toPenny(outstanding.reduce((total, row) => total + row.repaidByRepayBy, 0)),
+    matchedToNewLoans: toPenny(repayments.reduce((total, row) => total + row.matchedToNewLoans, 0)),
+    repaymentsAfterYearEnd: repayments,
+    relief: toPenny(charge - tax),
     tax,
-    repayBy: addMonths(period.to, 9),
-    taxDue: isoOfDay(dayNumber(addMonths(period.to, 9)) + 1),
+    repayBy,
+    taxDue: isoOfDay(dayNumber(repayBy) + 1),
+    linesHeldTo: lastLineDate < repayBy ? lastLineDate : repayBy,
     exposed: tax >= PENNY,
   };
+}
+
+// Each repayment the book holds from the day after the year end to the
+// repay-by day, split into the part that relieves the year's charge and the
+// part s464ZA(1) matches against new loans: when the repayments in the 30
+// days to it total £5,000 or more and the new loans in the 30 days after it,
+// not already matched, total £5,000 or more, the repayment is matched against
+// them up to their amount.
+function repaymentsAfterYearEnd(rows, afterRows, repayBy) {
+  const all = rows.concat(afterRows);
+  const available = new Map(afterRows.filter((row) => row.lentToDirectors > 0).map((row) => [row, row.lentToDirectors]));
+  const repayments = [];
+  for (const repayment of afterRows) {
+    if (repayment.repaidByDirectors < PENNY || repayment.postingDate > repayBy) continue;
+    const day = dayNumber(repayment.postingDate);
+    const repaidIn30Days = all
+      .filter((row) => row.postingDate <= repayment.postingDate && dayNumber(row.postingDate) > day - BED_AND_BREAKFAST_DAYS)
+      .reduce((total, row) => total + row.repaidByDirectors, 0);
+    const followedBy = [...available.keys()].filter(
+      (row) => row.postingDate > repayment.postingDate && dayNumber(row.postingDate) <= day + BED_AND_BREAKFAST_DAYS,
+    );
+    const borrowed = followedBy.reduce((total, row) => total + available.get(row), 0);
+    let matchedAmount = 0;
+    if (repaidIn30Days >= BED_AND_BREAKFAST_AMOUNT - PENNY && borrowed >= BED_AND_BREAKFAST_AMOUNT - PENNY) {
+      let left = repayment.repaidByDirectors;
+      for (const row of followedBy) {
+        const take = Math.min(left, available.get(row));
+        available.set(row, available.get(row) - take);
+        left -= take;
+        matchedAmount += take;
+      }
+    }
+    repayments.push({
+      postingDate: repayment.postingDate,
+      entryNumber: repayment.entryNumber,
+      repaid: repayment.repaidByDirectors,
+      matchedToNewLoans: toPenny(matchedAmount),
+      relieves: toPenny(repayment.repaidByDirectors - matchedAmount),
+    });
+  }
+  return repayments;
+}
+
+// Each repayment of £5,000 or more, in the year or after it up to the
+// repay-by day, made while the directors owed £15,000 or more and followed
+// more than 30 days later by new loans totalling £5,000 or more.
+function repaymentsWhile15000Owed(rows, afterRows, repayBy) {
+  const all = rows.map((row) => ({ ...row, owedBefore: toPenny(Math.max(0, -(row.balance - row.credit + row.debit))) })).concat(afterRows);
+  const flagged = [];
+  for (const repayment of all) {
+    if (repayment.postingDate > repayBy) continue;
+    if (repayment.repaidByDirectors < BED_AND_BREAKFAST_AMOUNT - PENNY) continue;
+    if (repayment.owedBefore < ARRANGEMENTS_OWED_AMOUNT - PENNY) continue;
+    const after = dayNumber(repayment.postingDate) + BED_AND_BREAKFAST_DAYS;
+    const followedBy = all.filter((row) => row.lentToDirectors > 0 && dayNumber(row.postingDate) > after);
+    const borrowed = followedBy.reduce((total, row) => total + row.lentToDirectors, 0);
+    if (borrowed < BED_AND_BREAKFAST_AMOUNT - PENNY) continue;
+    flagged.push({
+      postingDate: repayment.postingDate,
+      entryNumber: repayment.entryNumber,
+      repaid: repayment.repaidByDirectors,
+      owedBefore: repayment.owedBefore,
+      borrowedAfter30Days: toPenny(borrowed),
+      advances: followedBy.map((row) => row.entryNumber),
+    });
+  }
+  return flagged;
 }
 
 function bedAndBreakfastRepayments(rows) {
@@ -227,7 +368,43 @@ function bedAndBreakfastRepayments(rows) {
   return flagged;
 }
 
-// Each tax year the book's days touch: the largest balance the directors owed
+// The director a line names: its detailComment matched, ignoring case and
+// spacing, to a name in the directors register; with one director on the
+// register, that director.
+function directorNamer(book) {
+  const directors = (book?.directors ?? []).map((director) => director.name).filter(Boolean);
+  const key = (name) =>
+    String(name ?? "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+  const byKey = new Map(directors.map((name) => [key(name), name]));
+  return (line) => {
+    if (directors.length === 1) return directors[0];
+    return (line && byKey.get(key(line.detailComment))) ?? null;
+  };
+}
+
+// ITEPA 2003 s180 tests the total each employee owes on all their loans, so
+// each director's lines run as their own balance from their own brought
+// forward, in the register's order, then the lines that name no director.
+function beneficialLoanByDirector(book, period, broughtForwardByDirector, rows) {
+  const order = (book?.directors ?? []).map((director) => director.name).concat([null]);
+  const directors = order.filter((director) => broughtForwardByDirector.has(director) || rows.some((row) => row.director === director));
+  return directors.flatMap((director) => {
+    const own = broughtForwardByDirector.get(director) ?? 0;
+    let balance = own;
+    const balances = [];
+    for (const row of rows) {
+      if (row.director !== director) continue;
+      balance += row.credit - row.debit;
+      balances.push({ postingDate: row.postingDate, balance });
+    }
+    return beneficialLoanYears(period, own, balances).map((year) => ({ director, ...year }));
+  });
+}
+
+// Each tax year the book's days touch: the largest balance the director owed
 // on any day of it, and, when that passed £10,000, the benefit on the days the
 // book holds by the daily balance at the official rate, with the Class 1A
 // National Insurance on it. Interest the directors paid the company reduces

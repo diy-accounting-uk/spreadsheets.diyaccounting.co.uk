@@ -22,7 +22,7 @@ import presetData from "../data/bank-statement-presets.json" with { type: "json"
 import JSZip from "jszip";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "./xlsx-parts.js";
 import { addBankLine } from "./diya-gl-edits.js";
-import { MATCH_FIELD, suggestMatches } from "./diya-gl-match.js";
+import { MATCH_FIELD, suggestMatches, entryKey } from "./diya-gl-match.js";
 import { IMPORT_LOG_FIELD, sha256Hex } from "./diya-gl-import-log.js";
 import { matchProvisional } from "./provisional-lines.js";
 
@@ -1102,9 +1102,9 @@ export function importStatement(book, lines, input, options) {
     let working = [...base, ...proposedLines];
     for (const line of proposedLines) {
       const { suggestions, rules } = suggestMatches(book, working, line.entryNumber, { limit: 10 });
-      const top = suggestions.find((one) => one.entries.every((entry) => !taken.has(entry.entryNumber)));
+      const top = suggestions.find((one) => one.entries.every((entry) => !taken.has(entryKey(entry))));
       if (top) {
-        for (const entry of top.entries) taken.add(entry.entryNumber);
+        for (const entry of top.entries) taken.add(entryKey(entry));
         line[MATCH_FIELD] = { state: "suggested", entries: top.entries, reasons: top.reasons };
         working = working.map((one) => (one.entryNumber === line.entryNumber ? line : one));
       }

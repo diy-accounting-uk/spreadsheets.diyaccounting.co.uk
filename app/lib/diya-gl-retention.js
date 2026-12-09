@@ -9,6 +9,15 @@
 // the latest of the kinds it holds, or the later date the
 // book states in diya-gl:keepUntil (an HMRC enquiry still open, a grant's
 // conditions). Nothing here reads or writes a file.
+//
+// A book that holds the purchase of an asset (a fixedAssets entry acquired
+// in its period) keeps it while the capital allowances on that asset are
+// claimed, and then as long as its business records: the period counts from
+// the end of the period in which the claim ends. The claim ends in the period
+// the asset is disposed of, or at the end of the last period before its tax
+// written-down value is nil or it leaves the register. The later years'
+// books say which; an asset no book shows ended is still claimed, and its
+// book has no day to delete it on yet.
 
 export const KEEP_UNTIL_FIELD = "diya-gl:keepUntil";
 
@@ -152,8 +161,12 @@ const RECORD_KINDS = [
     inBook: true,
     label: "Asset records for capital allowances (and for as long as the allowances are claimed)",
     applies: (profile) => profile.trading,
-    keepUntil: keepBusinessRecords,
-    source: businessRecordsSource,
+    keepUntil: (profile, periodEnd, { assets }) =>
+      assets.reduce(
+        (latest, asset) => (latest === null || asset.keepUntil === null ? null : later(latest, asset.keepUntil)),
+        keepBusinessRecords(profile, periodEnd),
+      ),
+    source: (profile) => `${businessRecordsSource(profile)}, counted from the end of the period in which the allowances stop being claimed`,
   },
   {
     kind: "private-use-workings",
@@ -181,6 +194,53 @@ const RECORD_KINDS = [
   },
 ];
 
+const periodEndOf = (book) => isoOf(book?.documentInfo?.periodCoveredEnd);
+
+// Whether an asset claims allowances: a leased asset claims none unless
+// it carries a tax written-down value (a long funding lease).
+const claimsAllowances = (asset) => asset.leaseID === undefined || asset.taxWrittenDownValue !== undefined;
+
+// The end of the period in which the allowances on an asset bought in the
+// book stop being claimed, or null while they are still claimed. The book's
+// own register carries a disposal in the year and, for an asset bought in
+// the year, the written-down value carried forward; each later book's
+// register carries the value brought forward and a disposal in its year.
+function claimEndOf(asset, periodEnd, laterBooks) {
+  if (asset.disposedDate || asset.taxWrittenDownValue === 0) return periodEnd;
+  let previousEnd = periodEnd;
+  for (const laterBook of laterBooks) {
+    const held = (laterBook.fixedAssets || []).find((entry) => entry.assetID === asset.assetID);
+    if (!held || held.taxWrittenDownValue === 0) return previousEnd;
+    previousEnd = periodEndOf(laterBook);
+    if (held.disposedDate) return previousEnd;
+  }
+  return null;
+}
+
+// The assets the book holds the purchase of, each with the day its claim
+// ends and the day the book keeps it until.
+function assetPurchases(book, profile, periodEnd, laterBooks) {
+  const periodStart = isoOf(book?.documentInfo?.periodCoveredStart);
+  const chain = laterBooks
+    .filter((laterBook) => periodEndOf(laterBook) > periodEnd)
+    .sort((a, b) => periodEndOf(a).localeCompare(periodEndOf(b)));
+  return (book?.fixedAssets || [])
+    .filter((asset) => {
+      const acquired = isoOf(asset.acquiredDate);
+      return acquired && acquired <= periodEnd && (!periodStart || acquired >= periodStart) && claimsAllowances(asset);
+    })
+    .map((asset) => {
+      const claimEnds = claimEndOf(asset, periodEnd, chain);
+      return {
+        assetID: asset.assetID,
+        ...(asset.description !== undefined && { description: asset.description }),
+        acquiredDate: isoOf(asset.acquiredDate),
+        claimEnds,
+        keepUntil: claimEnds === null ? null : keepBusinessRecords(profile, claimEnds),
+      };
+    });
+}
+
 function profileOf(book) {
   const entity = book?.entityInformation ?? {};
   const product = entity["diya-gl:product"];
@@ -196,20 +256,25 @@ function profileOf(book) {
 
 /**
  * The day the law asks the business to keep the book until, and each record
- * kind behind it.
+ * kind behind it. The capital allowance kind lists the assets the book holds
+ * the purchase of; whileClaimed names those whose allowances no later book
+ * shows have stopped, which keep the book with no day to delete it on.
  * @param {Object} book - parsed book.toml
- * @returns {{periodEnd: string, keepUntil: string, lawKeepUntil: string, stated?: {date: string, reason: string}, whileCompanyExists: boolean, kinds: Array<{kind: string, label: string, inBook: boolean, keepUntil: string|null, source: string}>}}
+ * @param {{laterBooks?: Array<Object>}} [options] - the same business's books for the years after this one
+ * @returns {{periodEnd: string, keepUntil: string, lawKeepUntil: string, stated?: {date: string, reason: string}, whileCompanyExists: boolean, whileClaimed: string[], kinds: Array<{kind: string, label: string, inBook: boolean, keepUntil: string|null, source: string, assets?: Array}>}}
  */
-export function retention(book) {
-  const periodEnd = isoOf(book?.documentInfo?.periodCoveredEnd);
+export function retention(book, { laterBooks = [] } = {}) {
+  const periodEnd = periodEndOf(book);
   if (!periodEnd) throw new Error("retention needs the book's documentInfo.periodCoveredEnd");
   const profile = profileOf(book);
+  const assets = profile.trading ? assetPurchases(book, profile, periodEnd, laterBooks) : [];
   const kinds = RECORD_KINDS.filter((kind) => kind.applies(profile)).map((kind) => ({
     kind: kind.kind,
     label: kind.label,
     inBook: kind.inBook,
-    keepUntil: kind.keepUntil(profile, periodEnd),
+    keepUntil: kind.keepUntil(profile, periodEnd, { assets }),
     source: kind.source(profile),
+    ...(kind.kind === "capital-allowance-assets" && assets.length > 0 && { assets }),
   }));
   const lawKeepUntil = kinds.reduce((latest, kind) => (kind.inBook && kind.keepUntil ? later(latest, kind.keepUntil) : latest), periodEnd);
   const statedField = book?.[KEEP_UNTIL_FIELD];
@@ -219,7 +284,8 @@ export function retention(book) {
     keepUntil: stated ? later(lawKeepUntil, stated.date) : lawKeepUntil,
     lawKeepUntil,
     ...(stated && { stated }),
-    whileCompanyExists: kinds.some((kind) => kind.inBook && kind.keepUntil === null),
+    whileCompanyExists: kinds.some((kind) => kind.kind === "statutory-registers"),
+    whileClaimed: assets.filter((asset) => asset.claimEnds === null).map((asset) => asset.assetID),
     kinds,
   };
 }
@@ -231,14 +297,19 @@ const longDate = (iso) => LONG_DATE.format(new Date(`${iso}T00:00:00Z`));
  * What to tell the person before they delete a book: null when nothing the
  * law asks them to keep would go with it.
  * @param {Object} book - parsed book.toml
- * @param {{today: string}} options - the day of the deletion (ISO 8601)
+ * @param {{today: string, laterBooks?: Array<Object>}} options - the day of the deletion (ISO 8601), and the books for the years after this one
  * @returns {{early: boolean, keepUntil: string, message: string}|null}
  */
-export function deletionWarning(book, { today } = {}) {
+export function deletionWarning(book, { today, laterBooks = [] } = {}) {
   if (!today) throw new Error("deletionWarning needs today's date");
-  const kept = retention(book);
+  const kept = retention(book, { laterBooks });
   const registers =
     "The registers of members, directors and charges in this book are kept for as long as the company exists (Companies Act 2006), so keep a copy of them.";
+  if (kept.whileClaimed.length > 0) {
+    const assets = kept.kinds.find((kind) => kind.kind === "capital-allowance-assets");
+    const message = `Keep this book while capital allowances are claimed on ${kept.whileClaimed.join(", ")}, bought in it, and for the business records period after the claim ends (${assets.source}). Deleting it now deletes records you must keep.`;
+    return { early: true, keepUntil: kept.keepUntil, message: kept.whileCompanyExists ? `${message} ${registers}` : message };
+  }
   if (today <= kept.keepUntil) {
     const longest =
       kept.stated && kept.stated.date > kept.lawKeepUntil

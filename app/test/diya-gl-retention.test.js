@@ -28,6 +28,15 @@ const ltd = load("full");
 const bst = load("bst");
 const kindOf = (kept, kind) => kept.kinds.find((entry) => entry.kind === kind);
 const GRANT = { date: "2034-03-31", reason: "Grant conditions: records kept 8 years after the project ends" };
+// The sole trader's book with the allowances on its three purchases claimed
+// in full in the year, so no claim runs on past its period.
+const bstClaimed = { ...bst.book, fixedAssets: bst.book.fixedAssets.map((asset) => ({ ...asset, taxWrittenDownValue: 0 })) };
+// A later year's book of the same business: its period end and its register.
+const yearTo = (book, periodCoveredEnd, fixedAssets) => ({
+  ...book,
+  documentInfo: { ...book.documentInfo, periodCoveredStart: `${Number(periodCoveredEnd.slice(0, 4)) - 1}-04-01`, periodCoveredEnd },
+  fixedAssets,
+});
 
 describe("a company's book", () => {
   const kept = retention(ltd.book);
@@ -124,7 +133,7 @@ describe("a stated keep-until day", () => {
 
 describe("the warning before a book is deleted", () => {
   it("names the day and its source while the book is still to be kept, the day itself included", () => {
-    expect(deletionWarning(bst.book, { today: "2032-01-31" })).toEqual({
+    expect(deletionWarning(bstClaimed, { today: "2032-01-31" })).toEqual({
       early: true,
       keepUntil: "2032-01-31",
       message:
@@ -133,7 +142,7 @@ describe("the warning before a book is deleted", () => {
   });
 
   it("is null for a sole trader's book once its day has passed", () => {
-    expect(deletionWarning(bst.book, { today: "2032-02-01" })).toBeNull();
+    expect(deletionWarning(bstClaimed, { today: "2032-02-01" })).toBeNull();
   });
 
   it("asks a company to keep a copy of its registers even after its day", () => {
@@ -143,6 +152,77 @@ describe("the warning before a book is deleted", () => {
       message:
         "The registers of members, directors and charges in this book are kept for as long as the company exists (Companies Act 2006), so keep a copy of them.",
     });
+  });
+});
+
+describe("a book that holds the purchase of an asset", () => {
+  const van = { assetID: "LTD-FA-9", class: "motorVehicles", description: "Van", cost: 24000, acquiredDate: "2025-06-01" };
+  const company = { ...ltd.book, fixedAssets: [...ltd.book.fixedAssets, van] };
+  const assetKind = (kept) => kindOf(kept, "capital-allowance-assets");
+
+  it("is kept with no day to delete it on while the asset is held and claimed", () => {
+    const kept = retention(company);
+    expect(kept.whileClaimed).toEqual(["LTD-FA-9"]);
+    expect(assetKind(kept)).toMatchObject({
+      keepUntil: null,
+      assets: [{ assetID: "LTD-FA-9", description: "Van", acquiredDate: "2025-06-01", claimEnds: null, keepUntil: null }],
+    });
+    const still = retention(company, { laterBooks: [yearTo(ltd.book, "2027-03-31", [{ ...van, taxWrittenDownValue: 18000 }])] });
+    expect(still.whileClaimed).toEqual(["LTD-FA-9"]);
+  });
+
+  it("warns before deletion however long after the period end while the claim runs", () => {
+    expect(deletionWarning(company, { today: "2040-01-01" })).toEqual({
+      early: true,
+      keepUntil: "2032-03-31",
+      message:
+        "Keep this book while capital allowances are claimed on LTD-FA-9, bought in it, and for the business records period after the claim ends (HMRC: company records, 6 years from the end of the accounting period; VAT Regulations 1995 regulation 31, 6 years, counted from the end of the period in which the allowances stop being claimed). Deleting it now deletes records you must keep. The registers of members, directors and charges in this book are kept for as long as the company exists (Companies Act 2006), so keep a copy of them.",
+    });
+  });
+
+  it("keeps a company's book 6 years from the end of the period the asset is disposed of in", () => {
+    const laterBooks = [
+      yearTo(ltd.book, "2028-03-31", [{ ...van, taxWrittenDownValue: 13500, disposedDate: "2028-01-10", disposalProceeds: 9000 }]),
+      yearTo(ltd.book, "2027-03-31", [{ ...van, taxWrittenDownValue: 18000 }]),
+    ];
+    const kept = retention(company, { laterBooks });
+    expect(kept.whileClaimed).toEqual([]);
+    expect(assetKind(kept)).toMatchObject({ keepUntil: "2034-03-31", assets: [{ claimEnds: "2028-03-31", keepUntil: "2034-03-31" }] });
+    expect(kept.keepUntil).toBe("2034-03-31");
+    expect(deletionWarning(company, { today: "2034-03-31", laterBooks }).early).toBe(true);
+    expect(deletionWarning(company, { today: "2034-04-01", laterBooks }).early).toBe(false);
+  });
+
+  it("ends the claim at the last period end before the pool is written off or the asset leaves the register", () => {
+    const writtenOff = [
+      yearTo(ltd.book, "2027-03-31", [{ ...van, taxWrittenDownValue: 18000 }]),
+      yearTo(ltd.book, "2028-03-31", [{ ...van, taxWrittenDownValue: 0 }]),
+    ];
+    expect(assetKind(retention(company, { laterBooks: writtenOff })).assets[0].claimEnds).toBe("2027-03-31");
+    const gone = [yearTo(ltd.book, "2027-03-31", [])];
+    expect(assetKind(retention(company, { laterBooks: gone })).assets[0].claimEnds).toBe("2026-03-31");
+  });
+
+  it("keeps a sole trader's book 5 years after the filing deadline for the tax year the claim ends in", () => {
+    const laptop = bst.book.fixedAssets[0];
+    const laterBooks = [yearTo(bstClaimed, "2027-03-31", [{ ...laptop, taxWrittenDownValue: 1000 }]), yearTo(bstClaimed, "2028-03-31", [])];
+    const book = { ...bstClaimed, fixedAssets: [{ ...laptop }, ...bstClaimed.fixedAssets.slice(1)] };
+    const kept = retention(book, { laterBooks });
+    expect(assetKind(kept).assets.map(({ assetID, claimEnds, keepUntil }) => [assetID, claimEnds, keepUntil])).toEqual([
+      ["BST-FA-1", "2027-03-31", "2033-01-31"],
+      ["BST-FA-2", "2026-03-31", "2032-01-31"],
+      ["BST-FA-3", "2026-03-31", "2032-01-31"],
+    ]);
+    expect(kept.keepUntil).toBe("2033-01-31");
+  });
+
+  it("leaves the day alone for an asset brought into the year, a disposal in the year and a lease with no allowances", () => {
+    expect(retention(ltd.book).whileClaimed).toEqual([]);
+    expect(assetKind(retention(ltd.book)).assets).toBeUndefined();
+    const disposed = { ...company, fixedAssets: [{ ...van, disposedDate: "2026-02-01" }] };
+    expect(retention(disposed)).toMatchObject({ keepUntil: "2032-03-31", whileClaimed: [] });
+    const leased = { ...company, fixedAssets: [{ ...van, leaseID: "LEASE-1" }] };
+    expect(retention(leased).whileClaimed).toEqual([]);
   });
 });
 

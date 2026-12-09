@@ -3,8 +3,10 @@
 //
 // book-checks/ltd-directors-loan.js -- the warnings that read a Company
 // book's directors' loan account and its dividends register: a loan to the
-// directors still out at the year end (CTA 2010 s455), a repayment followed
-// within 30 days by a new loan (s464C), a balance owed by the directors above
+// directors still out at the year end and not repaid by the repay-by day
+// (CTA 2010 s455 and s458), a repayment followed within 30 days by a new loan
+// (s464ZA(1)), a repayment made while £15,000 or more is owed and followed
+// later by new loans (s464ZA(3)), a balance owed by the directors above
 // £10,000 (a beneficial loan, ITEPA 2003 s175 and s180), and a dividend above
 // the distributable reserves on the day it was declared (CA 2006 s830).
 //
@@ -82,8 +84,9 @@ function s455Warning(ctx) {
   if (read.error) return unreadable("book-ltd-directors-loan-s455", read.error);
   const statement = read.value;
   const s455 = statement && statement.s455;
+  const charged = Boolean(s455 && s455.charge >= 0.005);
   const warn = Boolean(s455 && s455.exposed);
-  const rates = warn
+  const rates = charged
     ? Array.from(
         new Set(
           s455.outstanding.map(function (row) {
@@ -92,32 +95,68 @@ function s455Warning(ctx) {
         ),
       ).join(" and ")
     : "";
+  const matched =
+    charged && s455.matchedToNewLoans >= 0.005
+      ? " " +
+        formatMoney(s455.matchedToNewLoans) +
+        " repaid after the year end is followed within 30 days by new loans, so CTA 2010 s464ZA(1) matches it against them and it relieves nothing."
+      : "";
+  const label = !charged
+    ? "No loan made to the directors in the year is still owed at the year end"
+    : warn
+      ? "The directors owe the company " + formatMoney(s455.overdrawnAtYearEnd) + " on the directors' loan account at the year end"
+      : "The loans made to the directors in the year and still owed at the year end were repaid by " +
+        s455.repayBy +
+        ", so no s455 tax is due";
+  const repaidPart =
+    charged && s455.repaidByRepayBy >= 0.005
+      ? "; " +
+        formatMoney(s455.repaidByRepayBy) +
+        " of it was repaid by " +
+        s455.repayBy +
+        ", which relieves " +
+        formatMoney(s455.relief) +
+        " (s458)"
+      : "";
+  const stillToRepay = !charged
+    ? ""
+    : s455.linesHeldTo < s455.repayBy
+      ? " The book holds lines to " +
+        s455.linesHeldTo +
+        "; whatever more is repaid by " +
+        s455.repayBy +
+        " is relieved too, and the claim goes in the return (s458(3) and (6))."
+      : " A repayment from " +
+        s455.taxDue +
+        " on is relieved, but not until nine months after the end of the accounting period it is made in (s458(4) and (5)).";
   return {
     id: "book-ltd-directors-loan-s455",
     tier: "warning",
-    label: warn
-      ? "The directors owe the company " + formatMoney(s455.overdrawnAtYearEnd) + " on the directors' loan account at the year end"
-      : "No loan made to the directors in the year is still owed at the year end",
+    label: label,
     result: warn ? "warn" : "pass",
     actual: warn ? s455.tax : 0,
-    consequence: warn
+    consequence: charged
       ? formatMoney(s455.loansInYearOutstanding) +
         " lent to the directors in the year is still owed at the year end, so the Company Tax Return charges " +
-        formatMoney(s455.tax) +
+        formatMoney(s455.charge) +
         " under CTA 2010 s455 at " +
         rates +
-        " (form CT600A) unless it is repaid by " +
-        s455.repayBy +
-        "; the tax is due on " +
-        s455.taxDue +
-        " and is refunded once the loan is repaid (s458)."
+        " (form CT600A)" +
+        repaidPart +
+        "." +
+        matched +
+        (warn ? " " + formatMoney(s455.tax) + " is due on " + s455.taxDue + "." + stillToRepay : "")
       : null,
     offenders: warn
       ? offendersOf(
           ctx,
-          s455.outstanding.map(function (row) {
-            return row.entryNumber;
-          }),
+          s455.outstanding
+            .filter(function (row) {
+              return row.taxStillDue >= 0.005;
+            })
+            .map(function (row) {
+              return row.entryNumber;
+            }),
         )
       : [],
   };
@@ -150,7 +189,49 @@ function bedAndBreakfastWarning(ctx) {
             );
           })
           .join(" ") +
-        " CTA 2010 s464C matches such a repayment against the new loans, so it does not reduce the s455 charge unless it was paid by a dividend or salary taxed on the director."
+        " CTA 2010 s464ZA(1) matches such a repayment against the new loans, so it does not reduce the s455 charge unless it was paid by a dividend or salary taxed on the director."
+      : null,
+    offenders: warn
+      ? offendersOf(
+          ctx,
+          flagged.flatMap(function (row) {
+            return [row.entryNumber].concat(row.advances);
+          }),
+        )
+      : [],
+  };
+}
+
+function repaidWhile15000OwedWarning(ctx) {
+  const read = statementOf(ctx);
+  if (read.error) return unreadable("book-ltd-directors-loan-repaid-while-15000-owed", read.error);
+  const statement = read.value;
+  const flagged = statement ? statement.repaidWhile15000Owed : [];
+  const warn = flagged.length > 0;
+  return {
+    id: "book-ltd-directors-loan-repaid-while-15000-owed",
+    tier: "warning",
+    label:
+      "No repayment of £5,000 or more to the directors' loan account made while the directors owe £15,000 or more is followed by new loans of £5,000 or more",
+    result: warn ? "warn" : "pass",
+    actual: flagged.length,
+    consequence: warn
+      ? flagged
+          .map(function (row) {
+            return (
+              "The repayment of " +
+              formatMoney(row.repaid) +
+              " on " +
+              row.postingDate +
+              ", made while the directors owed " +
+              formatMoney(row.owedBefore) +
+              ", is followed more than 30 days later by new loans of " +
+              formatMoney(row.borrowedAfter30Days) +
+              "."
+            );
+          })
+          .join(" ") +
+        " If arrangements for those new loans had been made when it was repaid, CTA 2010 s464ZA(3) matches the repayment against them, with no 30-day limit, and it relieves none of the s455 charge."
       : null,
     offenders: warn
       ? offendersOf(
@@ -176,7 +257,7 @@ function beneficialLoanWarning(ctx) {
   return {
     id: "book-ltd-directors-loan-beneficial",
     tier: "warning",
-    label: "The balance the directors owe on the directors' loan account stays at £10,000 or less",
+    label: "The balance each director owes on the directors' loan account stays at £10,000 or less",
     result: warn ? "warn" : "pass",
     actual: warn
       ? Math.max.apply(
@@ -192,7 +273,9 @@ function beneficialLoanWarning(ctx) {
             return (
               "In tax year " +
               year.taxYear +
-              " the directors owed up to " +
+              " " +
+              (year.director || "the directors, on the lines that name no director,") +
+              " owed up to " +
               formatMoney(year.largestOwedByDirectors) +
               ", first above £10,000 on " +
               year.firstOverThreshold +
@@ -206,7 +289,7 @@ function beneficialLoanWarning(ctx) {
             );
           })
           .join(" ") +
-        " A loan above £10,000 at any time in a tax year is a beneficial loan (ITEPA 2003 s175 and s180), reported on form P11D."
+        " A director's loans totalling above £10,000 at any time in a tax year are a beneficial loan (ITEPA 2003 s175 and s180), reported on form P11D."
       : null,
     offenders: [],
   };
@@ -283,4 +366,10 @@ function dividendsOnDeclarationWarning(ctx, taxData) {
   };
 }
 
-export const LTD_DIRECTORS_LOAN_WARNINGS = [s455Warning, bedAndBreakfastWarning, beneficialLoanWarning, dividendsOnDeclarationWarning];
+export const LTD_DIRECTORS_LOAN_WARNINGS = [
+  s455Warning,
+  bedAndBreakfastWarning,
+  repaidWhile15000OwedWarning,
+  beneficialLoanWarning,
+  dividendsOnDeclarationWarning,
+];

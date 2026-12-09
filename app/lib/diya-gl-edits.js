@@ -940,7 +940,8 @@ const MATCH_STATES = ["suggested", "confirmed"];
 function bankLineOf(lines, entryNumber, edit) {
   const line = lines.find((candidate) => candidate.entryNumber === entryNumber);
   if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
-  if (line.sourceJournalID !== "bank") throw new Error(`${edit} refuses ${entryNumber}: only a bank line settles a sale or purchase`);
+  if (line.sourceJournalID !== "bank")
+    throw new Error(`${edit} refuses ${entryNumber}: only a bank line settles a sale, purchase, refund or tax`);
   return line;
 }
 
@@ -953,15 +954,17 @@ function withMatch(lines, entryNumber, match) {
 }
 
 /**
- * Store the match between a bank line and the sales or purchase lines its
- * money settles, suggested or confirmed, replacing any match the bank line
- * carried. A receipt settles sales lines and a payment purchase lines; the
- * entries' amounts add up to the bank line's amount; and no line is settled
- * by confirmed matches beyond its own amount. A match moves no figure, so
- * a bank line in a filed period can carry one.
- * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * Store the match between a bank line and what its money settles, suggested
+ * or confirmed, replacing any match the bank line carried. An entry names a
+ * sale, purchase, credit note, payslip or tax journal line by its
+ * entryNumber, or a filed VAT return by its periodEnd in vatReturn (see
+ * settleables in diya-gl-match.js). The money goes the right way for each
+ * entry; the entries' amounts add up to the bank line's amount; and nothing
+ * is settled by confirmed matches beyond what it owes. A match moves no
+ * figure, so a bank line in a filed period can carry one.
+ * @param {Object} book - parsed book.toml, for its filed VAT returns
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{entryNumber: string, entries: Array<{entryNumber: string, amount: number}>, state: "suggested"|"confirmed", reasons?: string[]}} params
+ * @param {{entryNumber: string, entries: Array<{entryNumber?: string, vatReturn?: string, amount: number}>, state: "suggested"|"confirmed", reasons?: string[]}} params
  * @returns {Array} a new lines array with the bank line's match set
  */
 export function setMatch(book, lines, params) {
@@ -970,8 +973,9 @@ export function setMatch(book, lines, params) {
   if (!MATCH_STATES.includes(state)) throw new Error(`setMatch expects state "suggested" or "confirmed", got "${state}"`);
   if (!Array.isArray(entries) || entries.length === 0) throw new Error("setMatch expects the entries the bank line settles");
   for (const entry of entries) {
-    if (typeof entry?.entryNumber !== "string" || typeof entry.amount !== "number" || !(entry.amount > 0)) {
-      throw new Error(`setMatch expects each entry as { entryNumber, amount above zero }, got ${JSON.stringify(entry)}`);
+    const names = typeof entry?.entryNumber === "string" ? !("vatReturn" in entry) : /^\d{4}-\d{2}-\d{2}$/.test(entry?.vatReturn);
+    if (!names || typeof entry.amount !== "number" || !(entry.amount > 0)) {
+      throw new Error(`setMatch expects each entry as { entryNumber or vatReturn, amount above zero }, got ${JSON.stringify(entry)}`);
     }
   }
   if (reasons !== undefined && (!Array.isArray(reasons) || reasons.some((reason) => typeof reason !== "string"))) {
@@ -979,11 +983,14 @@ export function setMatch(book, lines, params) {
   }
   const match = {
     state,
-    entries: entries.map(({ entryNumber: settled, amount }) => ({ entryNumber: settled, amount })),
+    entries: entries.map(({ entryNumber: settled, vatReturn, amount }) =>
+      vatReturn !== undefined ? { vatReturn, amount } : { entryNumber: settled, amount },
+    ),
     ...(reasons !== undefined && { reasons }),
   };
   const changed = withMatch(lines, entryNumber, match);
-  const faults = matchFaults(changed).filter((fault) => !matchFaults(lines).includes(fault));
+  const before = matchFaults(lines, book);
+  const faults = matchFaults(changed, book).filter((fault) => !before.includes(fault));
   if (faults.length > 0) throw new Error(`setMatch refuses ${entryNumber}: ${faults.join("; ")}`);
   return changed;
 }
@@ -991,7 +998,7 @@ export function setMatch(book, lines, params) {
 /**
  * Confirm the suggested match a bank line carries: the person agrees the
  * money settles the entries it names.
- * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * @param {Object} book - parsed book.toml, for its filed VAT returns
  * @param {Array} lines - the book's current lines.jsonl entries
  * @param {{entryNumber: string}} params - the bank line's entryNumber
  * @returns {Array} a new lines array with the match confirmed

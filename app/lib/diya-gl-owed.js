@@ -10,7 +10,7 @@
 // so there only a line carrying a due date is an invoice still to be paid.
 // Nothing here reads or writes a file.
 
-import { openEntries, isCreditNote, pence, MATCH_FIELD } from "./diya-gl-match.js";
+import { openEntries, MATCH_FIELD } from "./diya-gl-match.js";
 
 export const DUE_DATE_FIELD = "diya-gl:dueDate";
 export const PAYMENT_TERMS_FIELD = "diya-gl:paymentTerms";
@@ -47,8 +47,8 @@ export function isInvoice(book, line) {
 /**
  * The open sales (journal "sales": who owes you) or purchases ("purchases":
  * what you owe) at a day, soonest due first, each with what is left to pay
- * and the days it is overdue. A credit note is listed as a negative amount
- * and is never overdue.
+ * and the days it is overdue. A credit note is listed as a negative amount,
+ * less what confirmed refunds have settled, and is never overdue.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's lines.jsonl entries
  * @param {{journal: "sales"|"purchases", asOf?: string}} options - asOf is
@@ -61,10 +61,10 @@ export function openInvoices(book, lines, { journal, asOf } = {}) {
   const day = asOf ?? isoDay(book?.documentInfo?.periodCoveredEnd);
   if (!day) throw new Error("openInvoices needs a day to draw the list up at: asOf, or the book's periodCoveredEnd");
   const banked = lines.filter((line) => line[MATCH_FIELD] === undefined || line.postingDate <= day);
-  const creditNotes = banked
-    .filter((line) => isCreditNote(line) && line.postingStatus !== "cancelled")
-    .map((line) => ({ line, openPence: -pence(line.amount) }));
-  const items = [...openEntries(banked), ...creditNotes]
+  const open = openEntries(banked);
+  const invoices = open.filter((entry) => entry.kind === "sale" || entry.kind === "purchase");
+  const creditNotes = open.filter((entry) => entry.kind === "refund").map((entry) => ({ line: entry.line, openPence: -entry.openPence }));
+  const items = [...invoices, ...creditNotes]
     .filter(({ line }) => line.sourceJournalID === journal && line.postingDate && line.postingDate <= day && isInvoice(book, line))
     .map(({ line, openPence }) => {
       const dueDate = dueDateOf(book, line);

@@ -185,6 +185,18 @@ describe("a confirmed match", () => {
     expect(open(matched("suggested"))).toEqual({ M2: 1000 });
   });
 
+  it("of a refund to a customer settles the credit note it names, leaving neither open", () => {
+    const refunded = [
+      sale("M1", "2026-01-01", "Acme", 1000),
+      sale("C1", "2026-01-05", "Acme", 300, { documentType: "credit-note" }),
+      receipt("MR", "2026-01-20", "Acme refund", 300, "C", {
+        "diya-gl:bankCode": "DR",
+        "diya-gl:settlesEntry": { state: "confirmed", entries: [{ entryNumber: "C1", amount: 300 }] },
+      }),
+    ];
+    expect(open(refunded)).toEqual({ M1: 1000 });
+  });
+
   it("does not settle anything on a day before the bank line", () => {
     expect(
       Object.fromEntries(

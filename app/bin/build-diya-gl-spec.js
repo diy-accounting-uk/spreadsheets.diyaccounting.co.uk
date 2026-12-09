@@ -331,11 +331,13 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-directors-loan-always-long-term":
     "The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.",
   "book-ltd-directors-loan-s455":
-    "No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455 unless repaid within nine months.",
+    "No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455, less the relief under s458 for the part the book shows repaid within nine months.",
   "book-ltd-directors-loan-repaid-and-redrawn":
-    "No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more (CTA 2010 s464C).",
+    "No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more (CTA 2010 s464ZA).",
+  "book-ltd-directors-loan-repaid-while-15000-owed":
+    "No repayment of £5,000 or more made while the directors owe £15,000 or more is followed, at any time, by new loans of £5,000 or more; if arrangements for them were made when it was repaid, CTA 2010 s464ZA(3) matches the repayment against them.",
   "book-ltd-directors-loan-beneficial":
-    "The balance the directors owe stays at £10,000 or less; above it the loan is a taxable benefit (ITEPA 2003 s175 and s180).",
+    "The balance each director owes stays at £10,000 or less; above it that director's loan is a taxable benefit (ITEPA 2003 s175 and s180).",
   "book-ltd-dividend-within-reserves-on-declaration":
     "Each dividend is within the distributable reserves on the day it was declared (CA 2006 s830).",
   "book-ltd-loan-interest-in-administrative-expenses":
@@ -716,12 +718,17 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
       <p>
         A contractor's book reports the CIS it deducted from its subcontractors: the MCP server's <code>cis_returns</code> tool gives each
         tax month's return figures, by subcontractor, and each subcontractor's payment and deduction statement, from the purchase lines
-        that carry <code>diya-gl:cisDeduction</code>. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
+        that carry <code>diya-gl:cisDeduction</code> or <code>diya-gl:cisRate</code>. The deduction is the rate on the labour part of
+        the payment, the payment less VAT and less <code>diya-gl:cisMaterials</code> (Finance Act 2004 s61; HMRC CIS340): a line
+        that states no deduction has it worked out, and a stated deduction that differs is named in the tool's warnings. Each
+        payment is reported for the tax month the bank line that settles it by a confirmed match is dated in (HMRC CIS340); a
+        purchase not yet paid is listed apart and goes on no return. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
         kind the employees register holds; 2026-27 is the last tax year a P11D is filed for.
         The MCP server's <code>directors_loan</code> tool gives a company book's directors' loan account statement, with the
         balance after each posting. The loans made to the directors in the year and still owed at the year end carry tax under
-        CTA 2010 s455 (form CT600A) unless repaid within nine months; a repayment followed within 30 days by a new loan is matched
-        under s464C; and a balance owed above £10,000 at any time in a tax year is a beneficial loan (ITEPA 2003 s175 and s180),
+        CTA 2010 s455 (form CT600A), less the relief under s458 for the part the book's lines show repaid within nine months; a
+        repayment followed within 30 days by a new loan is matched under s464ZA(1) and relieves nothing, as is one made while
+        £15,000 or more is owed when new loans to replace it were arranged, with no 30-day limit (s464ZA(3)); and a director's balance above £10,000 at any time in a tax year is a beneficial loan to that director (ITEPA 2003 s175 and s180),
         reported on form P11D. Its <code>dividend_reserves</code> tool sets each dividend against the distributable reserves on
         the day it was declared (CA 2006 s830). The book checks warn on each.
       </p>

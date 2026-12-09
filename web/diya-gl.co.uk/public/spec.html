@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 501 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 503 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -752,9 +752,10 @@
             <tr><td><code>diya-gl:yearToDate.statutoryAdoptionPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory adoption pay</td><td>optional</td></tr>
             <tr><td><code>diya-gl:yearToDate.statutoryParentalBereavementPay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory parental bereavement pay</td><td>optional</td></tr>
             <tr><td><code>diya-gl:yearToDate.statutoryNeonatalCarePay</code></td><td>number</td><td><em>diya-gl extension</em></td><td>Year to date: statutory neonatal care pay</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:cisDeduction</code></td><td>number</td><td><em>diya-gl extension</em></td><td>CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered).</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:cisDeduction</code></td><td>number</td><td><em>diya-gl extension</em></td><td>CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC: diya-gl:cisRate times the payment less its VAT and less diya-gl:cisMaterials. A purchases line with a diya-gl:cisRate and no deduction has it worked out from them. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered).</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:cisMaterials</code></td><td>number</td><td><em>diya-gl extension</em></td><td>On a purchases line paying a sub-contractor: the cost of the materials in the payment, excluding VAT, that the sub-contractor bought. No CIS deduction is made from it.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:hpAgreement</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Reference of the hire purchase agreement that finances this purchase, matching an id on book.toml hpAgreements[]. A purchase carrying one reaches the book as an ordinary trade creditor; the year-end journal then moves the amount financed onto creditors falling due after more than one year.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:cisRate</code></td><td>number</td><td><em>diya-gl extension</em></td><td>CIS deduction rate (0.20=20% standard, 0.30=30% higher, 0=gross payment). CIS lines only.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:cisRate</code></td><td>number</td><td><em>diya-gl extension</em></td><td>CIS deduction rate, by the sub-contractor's status: 0.20 registered for payment under deduction, 0.30 unregistered or not verified, 0 registered for gross payment. CIS lines only.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:vatPeriodEnd</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The VAT return period this line is declared on, when that period falls outside the accounting year the book covers. This is what makes a straddling entry representable: the line's postingDate sits in one accounting year, but its VAT is due on the return ending vatPeriodEnd.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:assetID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml fixedAssets[] id this line moves: a capital purchase that registers the asset, or a disposal (an 'fs'-coded sale) that removes it.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:leaseID</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off 5701 as interest and capital.</td><td>optional</td></tr>
@@ -787,11 +788,12 @@
             <tr><td><code>diya-gl:provisional.kind</code></td><td>string, one of 3</td><td><em>diya-gl extension</em></td><td>recurring, payout or tax, as above.</td><td>required</td></tr>
             <tr><td><code>diya-gl:provisional.basis</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Why the line is expected, in one plain sentence: the pattern or the due date, and the amount.</td><td>required</td></tr>
             <tr><td><code>diya-gl:provisional.fromEntries</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The entryNumbers of the book's lines the pattern was read from.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:settlesEntry</code></td><td>table</td><td><em>diya-gl extension</em></td><td>On a bank line: the sales or purchase lines the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines; a payment (C) settles purchase lines. The entries' amounts add up to the bank line's amount.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:settlesEntry</code></td><td>table</td><td><em>diya-gl extension</em></td><td>On a bank line: what the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines, a supplier's credit note (its refund) or tax HMRC repays; a payment (C) settles purchase lines, a customer's credit note (the refund) or tax paid to HMRC. Tax is a payroll line's PAYE and National Insurance, a journal line on a tax account (2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance, 2410 CIS), or a filed VAT return's box 5. The entries' amounts add up to the bank line's amount.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:settlesEntry.state</code></td><td>string, one of 2</td><td><em>diya-gl extension</em></td><td>suggested: the engine or a rule proposed the match and the person has not yet agreed it. confirmed: the person agreed it, and the entries it names are paid by this amount.</td><td>required</td></tr>
             <tr><td><code>diya-gl:settlesEntry.entries</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>required</td></tr>
-            <tr><td><code>diya-gl:settlesEntry.entries[].entryNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The entryNumber of the sales or purchase line this bank line settles.</td><td>required</td></tr>
-            <tr><td><code>diya-gl:settlesEntry.entries[].amount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The part of the bank line's amount that settles that line, in pounds.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:settlesEntry.entries[].entryNumber</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The entryNumber of the sale, purchase, credit note, payslip or tax journal line this bank line settles.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:settlesEntry.entries[].vatReturn</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The periodEnd of the filed VAT return (diya-gl:filings) whose box 5 this bank line pays or HMRC repays.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:settlesEntry.entries[].amount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The part of the bank line's amount that settles it, in pounds.</td><td>required</td></tr>
             <tr><td><code>diya-gl:settlesEntry.reasons</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Why the match was suggested, one plain sentence each (the same amount, the name on the bank line, the days between).</td><td>optional</td></tr>
             <tr><td><code>diya-gl:dueDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>On a sales or purchase line: the day the invoice is due to be paid (ISO 8601), on or after its postingDate.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:reverseOn</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day an accrual or prepayment journal entry reverses. Every line of the entry carries the same date, after the entry's postingDate.</td><td>optional</td></tr>
@@ -869,11 +871,11 @@
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
-        a member the registers do not hold. Last, the 84 book checks below run over the data itself.
+        a member the registers do not hold. Last, the 85 book checks below run over the data itself.
       </p>
       <p>
         A <strong>check</strong> passes or fails, and a failure names the entries that caused it; 15 of the rules are checks. A
-        <strong>warning</strong> passes or warns and never blocks a save; 69 of them are warnings. Which rules a book runs
+        <strong>warning</strong> passes or warns and never blocks a save; 70 of them are warnings. Which rules a book runs
         depends on the product it declares. Every result is written to <code>bookchecks.json</code> in the zip.
       </p>
       <p>
@@ -935,9 +937,10 @@
             <tr><td><code>book-ltd-deferred-tax-asset-unrecognised</code></td><td>No deferred tax asset is left out of FRS 102 accounts: a timing difference below nil is named.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-deferred-tax-frs105</code></td><td>An FRS 105 book carries no deferred tax balance (FRS 105 24.7).</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-directors-loan-always-long-term</code></td><td>The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.</td><td>warning</td><td>Limited Company</td></tr>
-            <tr><td><code>book-ltd-directors-loan-beneficial</code></td><td>The balance the directors owe stays at £10,000 or less; above it the loan is a taxable benefit (ITEPA 2003 s175 and s180).</td><td>warning</td><td>Limited Company</td></tr>
-            <tr><td><code>book-ltd-directors-loan-repaid-and-redrawn</code></td><td>No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more (CTA 2010 s464C).</td><td>warning</td><td>Limited Company</td></tr>
-            <tr><td><code>book-ltd-directors-loan-s455</code></td><td>No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455 unless repaid within nine months.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-directors-loan-beneficial</code></td><td>The balance each director owes stays at £10,000 or less; above it that director's loan is a taxable benefit (ITEPA 2003 s175 and s180).</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-directors-loan-repaid-and-redrawn</code></td><td>No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more (CTA 2010 s464ZA).</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-directors-loan-repaid-while-15000-owed</code></td><td>No repayment of £5,000 or more made while the directors owe £15,000 or more is followed, at any time, by new loans of £5,000 or more; if arrangements for them were made when it was repaid, CTA 2010 s464ZA(3) matches the repayment against them.</td><td>warning</td><td>Limited Company</td></tr>
+            <tr><td><code>book-ltd-directors-loan-s455</code></td><td>No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455, less the relief under s458 for the part the book shows repaid within nine months.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-dividend-within-distributable-profits</code></td><td>Dividends declared against the retained profits available to pay them.</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-dividend-within-reserves-on-declaration</code></td><td>Each dividend is within the distributable reserves on the day it was declared (CA 2006 s830).</td><td>warning</td><td>Limited Company</td></tr>
             <tr><td><code>book-ltd-doubtful-debts-within-debtors</code></td><td>The doubtful debts provision (1310) is within the trade debtors it is made against.</td><td>warning</td><td>Limited Company</td></tr>
@@ -1091,12 +1094,17 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
       <p>
         A contractor's book reports the CIS it deducted from its subcontractors: the MCP server's <code>cis_returns</code> tool gives each
         tax month's return figures, by subcontractor, and each subcontractor's payment and deduction statement, from the purchase lines
-        that carry <code>diya-gl:cisDeduction</code>. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
+        that carry <code>diya-gl:cisDeduction</code> or <code>diya-gl:cisRate</code>. The deduction is the rate on the labour part of
+        the payment, the payment less VAT and less <code>diya-gl:cisMaterials</code> (Finance Act 2004 s61; HMRC CIS340): a line
+        that states no deduction has it worked out, and a stated deduction that differs is named in the tool's warnings. Each
+        payment is reported for the tax month the bank line that settles it by a confirmed match is dated in (HMRC CIS340); a
+        purchase not yet paid is listed apart and goes on no return. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
         kind the employees register holds; 2026-27 is the last tax year a P11D is filed for.
         The MCP server's <code>directors_loan</code> tool gives a company book's directors' loan account statement, with the
         balance after each posting. The loans made to the directors in the year and still owed at the year end carry tax under
-        CTA 2010 s455 (form CT600A) unless repaid within nine months; a repayment followed within 30 days by a new loan is matched
-        under s464C; and a balance owed above £10,000 at any time in a tax year is a beneficial loan (ITEPA 2003 s175 and s180),
+        CTA 2010 s455 (form CT600A), less the relief under s458 for the part the book's lines show repaid within nine months; a
+        repayment followed within 30 days by a new loan is matched under s464ZA(1) and relieves nothing, as is one made while
+        £15,000 or more is owed when new loans to replace it were arranged, with no 30-day limit (s464ZA(3)); and a director's balance above £10,000 at any time in a tax year is a beneficial loan to that director (ITEPA 2003 s175 and s180),
         reported on form P11D. Its <code>dividend_reserves</code> tool sets each dividend against the distributable reserves on
         the day it was declared (CA 2006 s830). The book checks warn on each.
       </p>

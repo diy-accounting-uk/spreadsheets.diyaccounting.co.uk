@@ -452,7 +452,12 @@
     "diya-gl:cisDeduction": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
+      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC: diya-gl:cisRate times the payment less its VAT and less diya-gl:cisMaterials. A purchases line with a diya-gl:cisRate and no deduction has it worked out from them. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
+    },
+    "diya-gl:cisMaterials": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — On a purchases line paying a sub-contractor: the cost of the materials in the payment, excluding VAT, that the sub-contractor bought. No CIS deduction is made from it."
     },
     "diya-gl:hpAgreement": {
       "type": "string",
@@ -462,7 +467,7 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "diya-gl: extension — CIS deduction rate (0.20=20% standard, 0.30=30% higher, 0=gross payment). CIS lines only."
+      "description": "diya-gl: extension — CIS deduction rate, by the sub-contractor's status: 0.20 registered for payment under deduction, 0.30 unregistered or not verified, 0 registered for gross payment. CIS lines only."
     },
     "diya-gl:vatPeriodEnd": {
       "type": "string",
@@ -596,7 +601,7 @@
     },
     "diya-gl:settlesEntry": {
       "type": "object",
-      "description": "diya-gl: extension — On a bank line: the sales or purchase lines the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines; a payment (C) settles purchase lines. The entries' amounts add up to the bank line's amount.",
+      "description": "diya-gl: extension — On a bank line: what the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines, a supplier's credit note (its refund) or tax HMRC repays; a payment (C) settles purchase lines, a customer's credit note (the refund) or tax paid to HMRC. Tax is a payroll line's PAYE and National Insurance, a journal line on a tax account (2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance, 2410 CIS), or a filed VAT return's box 5. The entries' amounts add up to the bank line's amount.",
       "required": ["state", "entries"],
       "additionalProperties": false,
       "properties": {
@@ -610,17 +615,23 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["entryNumber", "amount"],
+            "required": ["amount"],
+            "oneOf": [{ "required": ["entryNumber"] }, { "required": ["vatReturn"] }],
             "additionalProperties": false,
             "properties": {
               "entryNumber": {
                 "type": "string",
-                "description": "The entryNumber of the sales or purchase line this bank line settles."
+                "description": "The entryNumber of the sale, purchase, credit note, payslip or tax journal line this bank line settles."
+              },
+              "vatReturn": {
+                "type": "string",
+                "format": "date",
+                "description": "The periodEnd of the filed VAT return (diya-gl:filings) whose box 5 this bank line pays or HMRC repays."
               },
               "amount": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "description": "The part of the bank line's amount that settles that line, in pounds."
+                "description": "The part of the bank line's amount that settles it, in pounds."
               }
             }
           }

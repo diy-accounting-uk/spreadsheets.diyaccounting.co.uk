@@ -79,6 +79,32 @@ describe("who owes a Company", () => {
     expect(owed.overdue).toBe(withoutCreditNote.overdue);
   });
 
+  it("leaves out a credit note a confirmed refund to the customer settles", () => {
+    const refund = {
+      "entryNumber": "TXN-9950",
+      "sourceJournalID": "bank",
+      "postingDate": "2026-03-31",
+      "accountMainID": "1200",
+      "debitCreditCode": "C",
+      "amount": 360,
+      "documentType": "bank-statement",
+      "detailComment": "Zeta Corp",
+      "taxCode": "OS",
+      "taxRate": 0,
+      "diya-gl:bankCode": "DR",
+      "diya-gl:bankAccountID": "1200",
+    };
+    const refunded = setMatch(ltd.book, [...ltd.lines, refund], {
+      entryNumber: "TXN-9950",
+      entries: [{ entryNumber: "TXN-0705", amount: 360 }],
+      state: "confirmed",
+    });
+    const owed = whoOwesYou(ltd.book, ltd.lines);
+    const after = whoOwesYou(ltd.book, refunded);
+    expect(itemOf(after, "TXN-0705")).toBeUndefined();
+    expect(Math.round((after.open - owed.open) * 100)).toBe(36000);
+  });
+
   it("draws the list up at the period end when no day is given", () => {
     expect(whatYouOwe(ltd.book, ltd.lines).asOf).toBe("2026-03-31");
   });

@@ -109,8 +109,55 @@ describe("the directors' loan account statement", () => {
       exposed: true,
     });
     expect(statement.s455.outstanding).toEqual([
-      { postingDate: "2025-10-20", entryNumber: "DLA-3", amount: 6000, rate: 0.3375, tax: 2025 },
+      { postingDate: "2025-10-20", entryNumber: "DLA-3", amount: 6000, rate: 0.3375, tax: 2025, repaidByRepayBy: 0, taxStillDue: 2025 },
     ]);
+    expect(statement.s455).toMatchObject({ charge: 2025, relief: 0, repaidByRepayBy: 0, linesHeldTo: "2026-06-16" });
+  });
+
+  it("relieves the s455 charge by the part repaid after the year end up to the repay-by day", () => {
+    const { book, lines, taxData } = overdrawn();
+    // 6,000 owed at 31 March 2026 at 33.75% is a 2,025 charge; 4,000 repaid on
+    // 30 June 2026 relieves 4,000 x 33.75% = 1,350 and leaves 2,000 x 33.75% = 675.
+    const repaid = [...lines, directorBankLine("DLA-4", "2026-06-30", "D", 4000)];
+    const { s455 } = directorsLoanStatement(book, repaid, taxData);
+    expect(s455).toMatchObject({
+      charge: 2025,
+      repaidByRepayBy: 4000,
+      matchedToNewLoans: 0,
+      relief: 1350,
+      tax: 675,
+      linesHeldTo: "2026-06-30",
+      exposed: true,
+    });
+    expect(s455.outstanding[0]).toMatchObject({ repaidByRepayBy: 4000, taxStillDue: 675 });
+    expect(s455.repaymentsAfterYearEnd).toEqual([
+      { postingDate: "2026-06-30", entryNumber: "DLA-4", repaid: 4000, matchedToNewLoans: 0, relieves: 4000 },
+    ]);
+  });
+
+  it("gives no relief for a repayment made after the repay-by day", () => {
+    const { book, lines, taxData } = overdrawn();
+    const late = [...lines, directorBankLine("DLA-4", "2027-01-01", "D", 6000)];
+    expect(directorsLoanStatement(book, late, taxData).s455).toMatchObject({
+      charge: 2025,
+      relief: 0,
+      tax: 2025,
+      linesHeldTo: "2026-12-31",
+    });
+  });
+
+  it("gives no relief for a repayment after the year end that new loans within 30 days match", () => {
+    const { book, lines, taxData } = overdrawn();
+    const redrawn = [...lines, directorBankLine("DLA-4", "2026-06-30", "D", 6000), directorBankLine("DLA-5", "2026-07-15", "C", 6000)];
+    const { s455 } = directorsLoanStatement(book, redrawn, taxData);
+    expect(s455).toMatchObject({ charge: 2025, repaidByRepayBy: 0, matchedToNewLoans: 6000, relief: 0, tax: 2025 });
+    const laterLoan = redrawn.map((line) => (line.entryNumber === "DLA-5" ? { ...line, postingDate: "2026-08-15" } : line));
+    expect(directorsLoanStatement(book, laterLoan, taxData).s455).toMatchObject({
+      matchedToNewLoans: 0,
+      relief: 2025,
+      tax: 0,
+      exposed: false,
+    });
   });
 
   it("flags a repayment of £5,000 or more followed within 30 days by a new loan of £5,000 or more", () => {
@@ -120,6 +167,28 @@ describe("the directors' loan account statement", () => {
     ]);
     const later = lines.map((line) => (line.entryNumber === "DLA-3" ? { ...line, postingDate: "2025-11-10" } : line));
     expect(directorsLoanStatement(book, later, taxData).bedAndBreakfast).toEqual([]);
+  });
+
+  it("flags a repayment of £5,000 or more made while £15,000 or more is owed and followed more than 30 days later by new loans", () => {
+    const { book, lines } = precision();
+    const kept = lines.filter((line) => !touchesLoanAccount(line));
+    // 20,000 owed when 6,000 is repaid on 1 June; 6,000 lent again 61 days
+    // later on 1 August, outside the 30 days but with no limit under s464ZA(3).
+    const repaidWhileOwed = (owed) => [
+      ...kept,
+      directorBankLine("DLA-1", "2025-04-10", "C", owed),
+      directorBankLine("DLA-2", "2025-06-01", "D", 6000),
+      directorBankLine("DLA-3", "2025-08-01", "C", 6000),
+    ];
+    const statement = directorsLoanStatement(book, repaidWhileOwed(20000));
+    expect(statement.bedAndBreakfast).toEqual([]);
+    expect(statement.repaidWhile15000Owed).toEqual([
+      { postingDate: "2025-06-01", entryNumber: "DLA-2", repaid: 6000, owedBefore: 20000, borrowedAfter30Days: 6000, advances: ["DLA-3"] },
+    ]);
+    expect(statement.s455.charge).toBe(6750);
+    expect(directorsLoanStatement(book, repaidWhileOwed(14999)).repaidWhile15000Owed).toEqual([]);
+    const smallLoan = repaidWhileOwed(20000).map((line) => (line.entryNumber === "DLA-3" ? { ...line, amount: 4999 } : line));
+    expect(directorsLoanStatement(book, smallLoan).repaidWhile15000Owed).toEqual([]);
   });
 
   it("counts the 9 months to the repay-by day from a month-end year end to the last day of the ninth month", () => {
@@ -155,6 +224,48 @@ describe("the directors' loan account statement", () => {
     expect(year).toMatchObject({ taxYear: "2025-26", largestOwedByDirectors: 12000, firstOverThreshold: "2025-04-10", beneficial: true });
     expect(year.benefit).toBeCloseTo(benefit, 2);
     expect(year.class1A).toBeCloseTo(benefit * 0.15, 1);
+  });
+
+  it("tests each director named on the lines against £10,000 on their own", () => {
+    const { book, lines, taxData } = precision();
+    const kept = lines.filter((line) => !touchesLoanAccount(line));
+    const named = (entryNumber, postingDate, amount, name) => ({
+      ...directorBankLine(entryNumber, postingDate, "C", amount),
+      detailComment: name,
+    });
+    const twoOwing6000 = [...kept, named("DLA-1", "2025-04-10", 6000, "Carol Smith"), named("DLA-2", "2025-04-10", 6000, "david  brown")];
+    const statement = directorsLoanStatement(book, twoOwing6000, taxData);
+    expect(statement.carriedForward).toBe(-12000);
+    expect(statement.rows.map((row) => row.director)).toEqual(["Carol Smith", "David Brown"]);
+    const year2526 = statement.beneficialLoan.filter((year) => year.taxYear === "2025-26");
+    expect(year2526.map((year) => [year.director, year.largestOwedByDirectors, year.beneficial])).toEqual([
+      ["Carol Smith", 6000, false],
+      ["David Brown", 6000, false],
+    ]);
+    expect(warningOf(runBookChecks({ book, lines: twoOwing6000, taxData }), "book-ltd-directors-loan-beneficial").result).toBe("pass");
+
+    // Carol owes 12,000 from 10 April 2025 to the 31 March 2026 year end, 356
+    // days: 12,000 x 356 x 3.75% / 365 = 438.90. David's 6,000 adds nothing to it.
+    const carolOver = [...kept, named("DLA-1", "2025-04-10", 12000, "Carol Smith"), named("DLA-2", "2025-05-01", 6000, "David Brown")];
+    const years = directorsLoanStatement(book, carolOver, taxData).beneficialLoan.filter((year) => year.taxYear === "2025-26");
+    expect(years[0]).toMatchObject({ director: "Carol Smith", largestOwedByDirectors: 12000, beneficial: true, benefit: 438.9 });
+    expect(years[0].class1A).toBeCloseTo(438.9 * 0.15, 1);
+    expect(years[1]).toMatchObject({ director: "David Brown", largestOwedByDirectors: 6000, beneficial: false, benefit: 0 });
+    const warning = warningOf(runBookChecks({ book, lines: carolOver, taxData }), "book-ltd-directors-loan-beneficial");
+    expect(warning.result).toBe("warn");
+    expect(warning.actual).toBe(12000);
+    expect(warning.consequence).toContain("In tax year 2025-26 Carol Smith owed up to £12,000.00, first above £10,000 on 2025-04-10");
+    expect(warning.consequence).toContain("benefit on the days the book holds is about £438.90");
+    expect(warning.consequence).not.toContain("David Brown");
+  });
+
+  it("gives every line to the one director of a book with one director", () => {
+    const { book, lines, taxData } = overdrawn();
+    const oneDirector = { ...book, directors: [book.directors[0]] };
+    const statement = directorsLoanStatement(oneDirector, lines, taxData);
+    expect(new Set(statement.rows.map((row) => row.director))).toEqual(new Set(["Carol Smith"]));
+    expect(statement.beneficialLoan.map((year) => year.director)).toEqual(["Carol Smith", "Carol Smith"]);
+    expect(statement.beneficialLoan[1]).toMatchObject({ largestOwedByDirectors: 12000, beneficial: true });
   });
 
   it("holds no benefit while the balance owed stays at £10,000", () => {
@@ -194,6 +305,43 @@ describe("the directors' loan warnings", () => {
     const beneficial = warningOf(checks, "book-ltd-directors-loan-beneficial");
     expect(beneficial.result).toBe("warn");
     expect(beneficial.actual).toBe(12000);
+  });
+
+  it("warn on a repayment made while £15,000 or more is owed and followed later by new loans, naming s464ZA(3)", () => {
+    const { book, lines, taxData } = overdrawn();
+    const owed = [
+      ...lines.filter((line) => !line.entryNumber.startsWith("DLA-")),
+      directorBankLine("DLA-1", "2025-04-10", "C", 20000),
+      directorBankLine("DLA-2", "2025-06-01", "D", 6000),
+      directorBankLine("DLA-3", "2025-08-01", "C", 6000),
+    ];
+    const warning = warningOf(runBookChecks({ book, lines: owed, taxData }), "book-ltd-directors-loan-repaid-while-15000-owed");
+    expect(warning.result).toBe("warn");
+    expect(warning.actual).toBe(1);
+    expect(warning.consequence).toContain("The repayment of £6,000.00 on 2025-06-01, made while the directors owed £20,000.00");
+    expect(warning.consequence).toContain("CTA 2010 s464ZA(3)");
+    expect(warning.offenders.map((offender) => offender.entryNumber)).toEqual(["DLA-2", "DLA-3"]);
+    expect(warningOf(runBookChecks(precision()), "book-ltd-directors-loan-repaid-while-15000-owed").result).toBe("pass");
+  });
+
+  it("warn on the s455 tax still due after the part repaid by the repay-by day, and pass once it is all repaid", () => {
+    const { book, lines, taxData } = overdrawn();
+    const part = warningOf(
+      runBookChecks({ book, taxData, lines: [...lines, directorBankLine("DLA-4", "2026-06-30", "D", 4000)] }),
+      "book-ltd-directors-loan-s455",
+    );
+    expect(part.result).toBe("warn");
+    expect(part.actual).toBe(675);
+    expect(part.consequence).toContain("£4,000.00 of it was repaid by 2026-12-31, which relieves £1,350.00 (s458)");
+    expect(part.consequence).toContain("£675.00 is due on 2027-01-01");
+    const all = warningOf(
+      runBookChecks({ book, taxData, lines: [...lines, directorBankLine("DLA-4", "2026-06-30", "D", 6000)] }),
+      "book-ltd-directors-loan-s455",
+    );
+    expect(all.result).toBe("pass");
+    expect(all.label).toBe(
+      "The loans made to the directors in the year and still owed at the year end were repaid by 2026-12-31, so no s455 tax is due",
+    );
   });
 });
 
