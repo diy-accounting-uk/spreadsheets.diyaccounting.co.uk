@@ -18,6 +18,7 @@ import { setProject, setLineProject } from "../lib/diya-gl-edits.js";
 import { projectCosts, spendByCategory, ledgerReport } from "../lib/ledger-reports.js";
 import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
 import { createMethods } from "../lib/mcp/server.js";
+import * as engine from "../lib/diya-gl-engine.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
@@ -48,6 +49,13 @@ const report = projectCosts(book, lines);
 const smart = report.projects.find((project) => project.projectID === "SMART-1");
 const rnd = report.projects.find((project) => project.projectID === "RND-2");
 const near = (a, b) => Math.abs(a - b) < 0.0051;
+
+describe("the project report in the engine", () => {
+  it("is an engine export beside the ledger report", () => {
+    expect(engine.projectCosts).toBe(projectCosts);
+    expect(engine.ledgerReport).toBe(ledgerReport);
+  });
+});
 
 describe("a project's purchases", () => {
   it("totals gross, VAT at each line's own rate and net: 2709, 211.50 and 2497.50", () => {

@@ -15,6 +15,7 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { migrateToV4 } from "../lib/diya-gl-v4.js";
 import { validateLines } from "../lib/diya-gl-schema.js";
 import { MATCH_RULES_FIELD } from "../lib/diya-gl-match.js";
+import { recordFiling } from "../lib/diya-gl-filings.js";
 import {
   BANK_STATEMENT_PRESETS,
   detectStatementFormat,
@@ -148,6 +149,19 @@ describe("a bank's CSV export, through its preset", () => {
       expect(line).toMatchObject({ "postingStatus": "proposed", "diya-gl:bankAccountID": ACCOUNT, "accountMainID": ACCOUNT });
   });
 
+  it("adds the lines through addBankLine, which refuses a statement dated in a period a filing has locked", () => {
+    const filed = recordFiling(book, lines, {
+      kind: "accounts",
+      periodStart: "2025-04-01",
+      periodEnd: "2026-03-31",
+      filedDate: "2026-06-30",
+      reference: "ACC-2026",
+    });
+    expect(() => importStatement(filed, lines, { text: LLOYDS_CSV }, { bankAccountID: ACCOUNT })).toThrow(
+      /^addBankLine refuses TXN-0920: 2026-03-28 is in a period locked by /,
+    );
+  });
+
   it("gives lines the schema accepts", () => {
     expect(validateLines([...lines, ...result.lines], book).errors).toEqual([]);
   });
@@ -223,6 +237,21 @@ describe("a bank's CSV export, through its preset", () => {
         ["C", 0.5, "Fee: To EUR account"],
       ]);
     }
+  });
+
+  it("takes Wise's Amount as the whole movement, its Total fees already inside it", () => {
+    const text = [
+      '"TransferWise ID","Date","Amount","Currency","Description","Payment Reference","Running Balance","Exchange From","Exchange To","Exchange Rate","Payer Name","Payee Name","Payee Account Number","Merchant","Card Last Four Digits","Card Holder Full Name","Attachment","Note","Total fees"',
+      '"TRANSFER-1001","28-03-2026","1440.00","GBP","Received money from WIDGETWORKS LTD","INV-1190","21440.00","","","","WIDGETWORKS LTD","","","","","","","","0.00"',
+      '"CARD-2002","29-03-2026","-63.10","GBP","Card transaction of 62.40 GBP issued by Shell Watford","","21376.90","","","","","","","SHELL WATFORD","1234","A Smith","","","0.70"',
+    ].join("\n");
+    const result = run({ text });
+    expect(result.preset).toBe("wise");
+    expect(result.balanceCheck).toMatchObject({ state: "agrees", openingBalance: 20000, closingBalance: 21376.9 });
+    expect(result.lines.map((line) => [line.postingDate, line.debitCreditCode, line.amount, line.documentReference])).toEqual([
+      ["2026-03-28", "D", 1440, "TRANSFER-1001"],
+      ["2026-03-29", "C", 63.1, "CARD-2002"],
+    ]);
   });
 
   it("adds no line for a row that moves no money, and takes its balance as the opening one", () => {

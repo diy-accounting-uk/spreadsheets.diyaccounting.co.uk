@@ -221,6 +221,7 @@ export {
   topCounterparties,
   spendByCategory,
   agedBalances,
+  projectCosts,
   ledgerReport,
 } from "./ledger-reports.js";
 

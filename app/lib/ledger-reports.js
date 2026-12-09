@@ -650,7 +650,8 @@ function matchedByBankLine(bankLines) {
  * or purchase that is an invoice (diya-gl-owed.js), or a line of the book's
  * debtors or creditors register that opened the year (a Company book), at its
  * due date (dueDateOf, or the first day of the period for a register line). A
- * confirmed bank match settles the entries it names. Every other receipt
+ * confirmed match on a posted bank line settles the entries it names; a
+ * proposed line settles nothing until it is posted. Every other receipt
  * (customers) or payment (suppliers) of the side's bank code, and every credit
  * note, settles the oldest due items of the same name; what no item of that
  * name can take is `unallocated` and is taken off the total. Buckets count
@@ -668,7 +669,8 @@ export function agedBalances(book, lines, side, { asOf } = {}) {
   const asOfDay = asOf ? assertDay(asOf, "asOf") : day(book?.documentInfo?.periodCoveredEnd);
   if (!asOfDay) throw new Error("agedBalances needs a day: asOf, or the book's periodCoveredEnd");
   const apart = [];
-  const dated = lines.filter((line) => line.postingDate && day(line.postingDate) <= asOfDay);
+  // Only a posted line settles anything by a match, as only a posted line moves 1300 and 2100.
+  const dated = lines.filter((line) => line.postingDate && day(line.postingDate) <= asOfDay && isPosted(line));
   const settled = settledPence(dated);
   const matchedOut = matchedByBankLine(dated);
   const items = [];

@@ -1008,9 +1008,10 @@ export function importStatement(book, lines, input, options) {
   const accepted = balanceCheck.state === "agrees";
   let added = [];
   if (accepted) {
+    // addBankLine checks each line and refuses one dated in a period a filing has locked.
     let after = lines;
     for (const line of proposedLines) after = addBankLine(book, after, { line });
-    added = proposedLines;
+    added = after.slice(lines.length);
   }
   const last = statement.rows[statement.rows.length - 1];
   return {

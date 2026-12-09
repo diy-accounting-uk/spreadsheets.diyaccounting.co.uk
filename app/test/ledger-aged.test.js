@@ -341,6 +341,20 @@ describe.each(["precision-code-ltd/full", "brickwork-pro/ltd-vat"])("aged balanc
     expect(after.unallocated.rows.map((row) => row.entryNumber)).not.toContain("TXN-AGEDB");
     expect(near(after.total, unmatched.total)).toBe(true);
   });
+
+  it("leaves the invoice open while the receipt matched to it is still proposed, as the 1300 balance does", () => {
+    const proposed = { ...strangerPays, postingStatus: "proposed" };
+    const v4 = migrateToV4(book, [...lines, newSale, proposed]);
+    const matched = setMatch(v4.book, v4.lines, {
+      entryNumber: "TXN-AGEDB",
+      entries: [{ entryNumber: "TXN-AGED", amount: 120 }],
+      state: "confirmed",
+    });
+    const aged = agedBalances(v4.book, matched, "customer");
+    expect(aged.items.find((item) => item.entryNumber === "TXN-AGED")?.open).toBe(120);
+    expect(aged.apart.map((entry) => entry.entryNumber)).toContain("TXN-AGEDB");
+    expect(near(aged.total, nominalLedger(v4.book, matched, "1300").closingBalance)).toBe(true);
+  });
 });
 
 describe("the aged report through the ledger tool", () => {
