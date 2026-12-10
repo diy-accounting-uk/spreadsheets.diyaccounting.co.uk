@@ -98,8 +98,9 @@ const extracted = [];
 function writeSubset(masterDir, subsetName, book, subsetSpec, lines) {
   const dir = join(masterDir, subsetName);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "book.toml"), FIXTURE_HEADER + canonicalBookToml(buildSubsetBook(book, { subsetName, ...subsetSpec })));
-  writeFileSync(join(dir, "lines.jsonl"), canonicalLinesJsonl(lines));
+  const subsetBook = buildSubsetBook(book, { subsetName, ...subsetSpec });
+  writeFileSync(join(dir, "book.toml"), FIXTURE_HEADER + canonicalBookToml(subsetBook));
+  writeFileSync(join(dir, "lines.jsonl"), canonicalLinesJsonl(lines, subsetBook));
   return { dataLines: lines.length };
 }
 

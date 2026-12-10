@@ -27,6 +27,15 @@
     "offenders": []
   },
   {
+    "id": "book-control-accounts-at-zero",
+    "tier": "warning",
+    "label": "The clearing accounts and suspense stand at zero at the year end",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-currency-not-gbp",
     "tier": "warning",
     "label": "Every entry is in pounds sterling",
@@ -84,6 +93,15 @@
     "id": "book-exchange-rate-has-source",
     "tier": "warning",
     "label": "Every exchange rate names its source",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-history-sequence",
+    "tier": "check",
+    "label": "The book's history counts its events in order, each made no earlier than the one before",
     "result": "pass",
     "actual": 0,
     "consequence": null,
@@ -150,6 +168,15 @@
     "offenders": []
   },
   {
+    "id": "book-large-unapproved",
+    "tier": "warning",
+    "label": "Every journal entry and payment at or above the approval threshold is approved",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-bank-code-analysed",
     "tier": "check",
     "label": "Every bank entry is coded to a column its workbook analyses",
@@ -181,7 +208,7 @@
     "tier": "warning",
     "label": "No deferred tax asset is left out of the accounts",
     "result": "pass",
-    "actual": 187949.2,
+    "actual": 48990,
     "consequence": null,
     "offenders": []
   },
@@ -303,11 +330,56 @@
     ]
   },
   {
+    "id": "book-ltd-directors-loan-beneficial",
+    "tier": "warning",
+    "label": "The balance each director owes on the directors' loan account stays at £10,000 or less",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-directors-loan-repaid-and-redrawn",
+    "tier": "warning",
+    "label": "No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-directors-loan-repaid-while-15000-owed",
+    "tier": "warning",
+    "label": "No repayment of £5,000 or more to the directors' loan account made while the directors owe £15,000 or more is followed by new loans of £5,000 or more",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-directors-loan-s455",
+    "tier": "warning",
+    "label": "No loan made to the directors in the year is still owed at the year end",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-dividend-within-distributable-profits",
     "tier": "warning",
     "label": "Dividends declared are £15,000.00, against £322,766.48 of retained profit brought forward plus profit after tax for the year.",
     "result": "pass",
     "actual": 15000,
+    "consequence": null,
+    "offenders": []
+  },
+  {
+    "id": "book-ltd-dividend-within-reserves-on-declaration",
+    "tier": "warning",
+    "label": "The dividend of £15,000.00 declared on 2028-01-31 is set against distributable reserves of £322,766.47 on that day.",
+    "result": "pass",
+    "actual": 0,
     "consequence": null,
     "offenders": []
   },

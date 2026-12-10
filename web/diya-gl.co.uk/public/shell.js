@@ -1609,11 +1609,12 @@
 
   // ============================== the edit path ==============================
   // One route for every change: the state being replaced goes on the undo
-  // stack, the edit function returns the new lines, the whole book is
-  // recomputed from them (calculator and checks both), and the page
-  // re-renders. A helper's whole plan is one call, so it is one undo step.
+  // stack, the edit function returns the new lines, the change is recorded
+  // in the book's history, the whole book is recomputed from them
+  // (calculator and checks both), and the page re-renders. A helper's whole
+  // plan is one call, so it is one undo step and one history event.
 
-  function commit(edit, undoLabel, toastMessage, toastAction) {
+  function commit(edit, undoLabel, toastMessage, toastAction, reason) {
     if (state.committing) return Promise.resolve();
     state.committing = true;
     var previousBook = state.book;
@@ -1621,7 +1622,15 @@
     return Promise.resolve()
       .then(edit)
       .then(function (newLines) {
-        return window.DiyaGlLoader.recalculate(state.book, newLines, state.context);
+        return window.DiyaGlEdits.record(
+          { book: previousBook, lines: previousLines },
+          { book: previousBook, lines: newLines },
+          undoLabel,
+          reason,
+        );
+      })
+      .then(function (recorded) {
+        return window.DiyaGlLoader.recalculate(recorded.book, recorded.lines, state.context);
       })
       .then(function (snapshot) {
         window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
@@ -1653,6 +1662,8 @@
           },
           "reverse " + entryNumber + " on " + openDay,
           "Reversed " + entryNumber + " on " + openDay + ". Enter the replacement in that period.",
+          null,
+          window.DiyaGlEdits.lockedReversalReason,
         );
       },
     };
@@ -1681,7 +1692,10 @@
     state.committing = true;
     var previousBook = state.book;
     var previousLines = state.lines;
-    return window.DiyaGlLoader.recalculateWithBook(nextBook, state.lines, state.context)
+    return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, { book: nextBook, lines: previousLines }, undoLabel)
+      .then(function (recorded) {
+        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
+      })
       .then(function (snapshot) {
         window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
         applySnapshot(snapshot);
@@ -1708,10 +1722,16 @@
       return Promise.resolve();
     }
     state.committing = true;
+    // The undo puts back the lines and the book as they were, and the history
+    // keeps every event so far plus this one: the restore is recorded on top
+    // of the current history, not the earlier one.
     // recalculateWithBook, not recalculate: undoing a year-end change has to
     // put back the tax year the restored book declares, not keep the one the
     // change brought in.
-    return window.DiyaGlLoader.recalculateWithBook(previous.book, previous.lines, state.context, window.DiyaGlEdits.undo.depth() > 0)
+    return window.DiyaGlEdits.record({ book: state.book, lines: state.lines }, { book: previous.book, lines: previous.lines }, "restore")
+      .then(function (recorded) {
+        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context, window.DiyaGlEdits.undo.depth() > 0);
+      })
       .then(function (snapshot) {
         applySnapshot(snapshot);
         state.committing = false;
@@ -2810,17 +2830,46 @@
       });
     });
 
+    // Removing a line asks why: the × opens a reason field in the row, and
+    // Enter or Remove commits it. A posted line is reversed and stays, so the
+    // book keeps the record; the reason goes in its history.
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-delete-entry]"), function (btn) {
       btn.addEventListener("click", function () {
         var entryNumber = btn.getAttribute("data-delete-entry");
-        commit(
-          function () {
-            return window.DiyaGlEdits.deleteEntry(state.book, state.lines, entryNumber);
-          },
-          "remove " + entryNumber,
-          "Removed " + entryNumber + ".",
-          { label: "Undo", onClick: undoLastEdit },
-        );
+        var cell = btn.closest(".entry-actions");
+        cell.innerHTML =
+          '<span class="entry-delete-ask"><input class="entry-delete-reason" data-delete-reason="' +
+          esc(entryNumber) +
+          '" aria-label="Why remove entry ' +
+          esc(entryNumber) +
+          '" placeholder="Why remove it?" />' +
+          '<button type="button" class="entry-delete-confirm" data-delete-confirm="' +
+          esc(entryNumber) +
+          '">Remove</button></span>';
+        var input = cell.querySelector("[data-delete-reason]");
+        function confirmRemove() {
+          var reason = input.value.trim();
+          if (reason === "") {
+            showToast("Say why " + entryNumber + " is being removed. The line is unchanged.");
+            input.focus();
+            return;
+          }
+          commit(
+            function () {
+              return window.DiyaGlEdits.deleteEntry(state.book, state.lines, entryNumber, reason);
+            },
+            "remove " + entryNumber,
+            "Removed " + entryNumber + ".",
+            { label: "Undo", onClick: undoLastEdit },
+            reason,
+          );
+        }
+        cell.querySelector("[data-delete-confirm]").addEventListener("click", confirmRemove);
+        input.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") confirmRemove();
+          if (event.key === "Escape") render();
+        });
+        input.focus();
       });
     });
 
@@ -3292,12 +3341,17 @@
   }
 
   // One offender's line in a check's detail. A check's offenders take one of
-  // seven shapes: an employee missing identity fields ({ name, missing }), a
+  // fourteen shapes: an employee missing identity fields ({ name, missing }), a
   // tax month's PAYE paid short ({ taxMonth, dueDay, due, paidByDueDay }), a
   // ledger line (entryNumber, postingDate, accountMainID, amount; a schedule
   // row with no date or account leaves those two blank), an employee's
   // missing month ({ name, month }), an overdrawn month ({ month, closing }),
-  // a band crossing ({ month, milesToDate }), or a bare month ({ month }).
+  // a band crossing ({ month, milesToDate }), a bare month ({ month }), a
+  // control account off zero ({ account, role, balance }), a history event
+  // out of sequence ({ seq, op, problem }), or one of a partnership's: a part
+  // of the period ({ start, end, partners, profitShares }), a partner
+  // ({ partnerID, name }), an LLP's designated members ({ designatedMembers,
+  // needed }), its basis ({ basisOfAccounting }) or a tax year ({ taxYear }).
   function offenderText(o) {
     if (o.missing !== undefined) return o.name + " · no " + o.missing.join(", ");
     if (o.taxMonth !== undefined) {
@@ -3310,6 +3364,17 @@
         })
         .join(" · ");
     }
+    if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
+    if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
+    if (o.partners !== undefined) {
+      return o.start + " to " + o.end + " · " + (o.partners.join(", ") || "no partners") + " · shares total " + o.profitShares;
+    }
+    if (o.designatedMembers !== undefined) {
+      return "Designated members " + (o.designatedMembers.join(", ") || "none") + " · " + o.needed + " needed";
+    }
+    if (o.basisOfAccounting !== undefined) return "Basis of accounting · " + o.basisOfAccounting;
+    if (o.partnerID !== undefined) return o.name + " · " + o.partnerID;
+    if (o.taxYear !== undefined) return "Tax year " + o.taxYear;
     if (o.name !== undefined) return o.name + " · " + o.month;
     if (o.closing !== undefined) return o.month + " · closes at " + fmtMoney(o.closing);
     if (o.milesToDate !== undefined) return o.month + " · " + o.milesToDate + " miles to date";

@@ -21,6 +21,7 @@ const SHARED_IDS = [
   "book-dates-in-period",
   "book-accounts-in-chart",
   "book-amounts-whole-pence",
+  "book-history-sequence",
   "book-vat-threshold",
   "book-duplicate-entries",
   "book-empty-detail",
@@ -33,6 +34,7 @@ const SHARED_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-revision-left-open",
+  "book-large-unapproved",
   "book-employee-identity-for-rti",
   "book-payroll-line-balances",
   "book-payroll-statutory-within-gross",
@@ -77,10 +79,16 @@ const COMPANY_WARNING_IDS = [
   "book-ltd-prior-year-period",
   "book-ltd-doubtful-debts-within-debtors",
   "book-ltd-directors-loan-always-long-term",
+  "book-ltd-directors-loan-s455",
+  "book-ltd-directors-loan-repaid-and-redrawn",
+  "book-ltd-directors-loan-repaid-while-15000-owed",
+  "book-ltd-directors-loan-beneficial",
+  "book-ltd-dividend-within-reserves-on-declaration",
   "book-ltd-loan-interest-in-administrative-expenses",
   "book-vat-filed-return-changed",
   "book-vat-control-differs-from-filed",
   "book-bank-statement-differs",
+  "book-control-accounts-at-zero",
 ];
 const ALL_IDS = SHARED_IDS.concat(LTD_IDS, COMPANY_WARNING_IDS);
 
@@ -106,7 +114,7 @@ const FULL = loadLtd("examples/precision-code-ltd/full");
 // Read as they stand, not as they are hoped to be.
 
 describe("the Ltd example books", () => {
-  it("Precision Code Ltd runs fifty-nine rules: every check passes", () => {
+  it("Precision Code Ltd runs sixty-seven rules: every check passes", () => {
     const { results, summary } = runBookChecks(clone(FULL));
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
@@ -144,17 +152,17 @@ describe("the Ltd example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("warn");
     }
-    expect(summary).toEqual({ pass: 53, warn: 6, fail: 0 });
+    expect(summary).toEqual({ pass: 61, warn: 6, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other fifty-eight rules pass", () => {
+  it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other sixty-six rules pass", () => {
     const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-nonvat"));
     const transfers = resultFor(results, "book-ltd-transfer-has-counter-leg");
     expect(transfers.result).toBe("warn");
     expect(transfers.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0167"]);
     for (const id of ALL_IDS.filter((id) => id !== "book-ltd-transfer-has-counter-leg"))
       expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 58, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 66, warn: 1, fail: 0 });
   });
 
   it("BrickWork Pro (Company, VAT): every rule but the shared VAT threshold passes", () => {
@@ -255,7 +263,11 @@ describe("each Ltd rule is breakable by one crafted change, and only that rule f
   it("ltd-dividend-within-distributable-profits: a dividend far above the year's profits", () => {
     const fixture = baseline();
     fixture.book.dividends[0].amount = 10000000;
-    assertOnlyTheseRulesFlip(fixture, ["book-ltd-dividend-within-distributable-profits"], "warn");
+    assertOnlyTheseRulesFlip(
+      fixture,
+      ["book-ltd-dividend-within-distributable-profits", "book-ltd-dividend-within-reserves-on-declaration"],
+      "warn",
+    );
   });
 
   it("ltd-cis-on-subcontractor-line: a CIS deduction on a materials purchase", () => {
@@ -464,7 +476,7 @@ describe("bookChecksJson over a Company book", () => {
     expect(bookChecksJson(runBookChecks(reversed).results)).toBe(bookChecksJson(runBookChecks(fixture).results));
   });
 
-  it("lists the fifty-nine ids in id order", () => {
+  it("lists the sixty-seven ids in id order", () => {
     const parsed = JSON.parse(bookChecksJson(runBookChecks(baseline()).results));
     expect(parsed.map((r) => r.id)).toEqual(ALL_IDS.slice().sort());
   });

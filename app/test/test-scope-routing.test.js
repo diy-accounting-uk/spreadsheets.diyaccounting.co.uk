@@ -17,6 +17,7 @@ import {
   REPRESENTATIVE_CALC,
   select,
   chooseBrowserSpecs,
+  chooseCalcFiles,
   workingTreeHash,
   writeGreenMarker,
   tiersAfterGates,
@@ -154,6 +155,41 @@ describe("browser spec routing: the diya-gl.co.uk site root", () => {
 // unit, calc, browser and infra behind it. tiersAfterGates is the pure
 // decision main() acts on; it is tested directly here rather than by
 // forcing a real gates failure through a subprocess.
+describe("chooseCalcFiles", () => {
+  const calcFiles = [
+    "app/test/ltd-precision-code.test.js",
+    "app/test/ltd-journals-recalc.test.js",
+    "app/test/se-precision-code.test.js",
+    "app/test/roundtrip-verify.test.js",
+  ];
+
+  it("runs a changed LibreOffice-gated test file when no route sends its product", () => {
+    expect(chooseCalcFiles(calcFiles, [], [], ["app/test/ltd-journals-recalc.test.js", "app/test/plain.test.js"])).toEqual({
+      full: [],
+      representative: [],
+      changed: ["app/test/ltd-journals-recalc.test.js"],
+    });
+  });
+
+  it("lists a changed file once, under the products a route already runs in full", () => {
+    const chosen = chooseCalcFiles(calcFiles, ["ltd"], [], ["app/test/ltd-journals-recalc.test.js"]);
+    expect(chosen.full).toEqual([
+      "app/test/ltd-precision-code.test.js",
+      "app/test/ltd-journals-recalc.test.js",
+      "app/test/roundtrip-verify.test.js",
+    ]);
+    expect(chosen.changed).toEqual([]);
+  });
+
+  it("runs only the representative file of a product owed that alone", () => {
+    expect(chooseCalcFiles(calcFiles, [], ["se"], [])).toEqual({
+      full: [],
+      representative: ["app/test/se-precision-code.test.js"],
+      changed: [],
+    });
+  });
+});
+
 describe("tiersAfterGates", () => {
   it("lists only the tiers flagged to run, in tier order, excluding gates", () => {
     expect(tiersAfterGates({ unit: true, calc: false, browser: true, infra: false })).toEqual(["unit", "browser"]);

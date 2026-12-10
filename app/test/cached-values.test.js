@@ -130,6 +130,146 @@ describe("refreshing the cached values a write leaves behind", () => {
   });
 });
 
+describe("SUMIFS in a refreshed workbook", () => {
+  // Admin rows 1 to 4: A the amount, B the row a journal posts to, C its month.
+  const adminRows = (amounts) =>
+    amounts
+      .map(
+        ([amount, row, month], i) =>
+          `<row r="${i + 1}"><c r="A${i + 1}"><v>${amount}</v></c><c r="B${i + 1}"><v>${row}</v></c><c r="C${i + 1}"><v>${month}</v></c></row>`,
+      )
+      .join("");
+  const report =
+    '<row r="1"><c r="A1"><f>SUMIFS(Admin!$A$1:$A$4,Admin!$B$1:$B$4,43,Admin!$C$1:$C$4,1)</f><v>0</v></c>' +
+    '<c r="B1"><f>SUMIFS(Admin!$A$1:$A$4,Admin!$B$1:$B$4,"&gt;40")</f><v>0</v></c>' +
+    '<c r="C1"><f>SUMIFS(Admin!$A$1:$A$4,Admin!$B$1:$B$3,43)</f><v>0</v></c></row>';
+
+  it("sums the cells whose every criteria range meets its criterion, and gives #VALUE! for ranges of another shape", async () => {
+    const before = await workbook({
+      admin: adminRows([
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ]),
+      report,
+    });
+    const after = await workbook({
+      admin: adminRows([
+        [100, 43, 1],
+        [20, 43, 2],
+        [5, 44, 1],
+        [7, 12, 1],
+      ]),
+      report,
+    });
+
+    const { bytes } = await analyseCachedValues(before, after);
+
+    expect(await cell(bytes, "Report", "A1")).toBe(100);
+    expect(await cell(bytes, "Report", "B1")).toBe(125);
+    expect(await cell(bytes, "Report", "C1")).toBe("#VALUE!");
+  });
+});
+
+describe("dates and types in a refreshed workbook", () => {
+  const admin = '<row r="1"><c r="A1"><v>45762</v></c><c r="B1" t="inlineStr"><is><t>text</t></is></c></row>';
+  const report =
+    '<row r="1"><c r="A1"><f>TODAY()</f><v>45000</v></c><c r="B1"><f>A1-Admin!A1</f><v>0</v></c>' +
+    '<c r="C1"><f>EOMONTH(Admin!A1,0)</f><v>0</v></c><c r="D1"><f>EOMONTH(Admin!A1,-2)</f><v>0</v></c>' +
+    '<c r="E1" t="b"><f>ISNUMBER(Admin!A1)</f><v>0</v></c><c r="F1" t="b"><f>ISNUMBER(Admin!B1)</f><v>1</v></c>' +
+    '<c r="G1" t="b"><f>ISNUMBER(Admin!Z9)</f><v>1</v></c>' +
+    '<c r="H1" t="str"><f>IF(Admin!A1&gt;0," ","x")</f><v xml:space="preserve"> </v></c></row>';
+
+  it("stores TODAY() as the day named and every formula reading it from that day", async () => {
+    const bytes = await workbook({ admin, report });
+    const { bytes: refreshed } = await analyseCachedValues(null, bytes, { today: 45800 });
+    expect(await cell(refreshed, "Report", "A1")).toBe(45800);
+    expect(await cell(refreshed, "Report", "B1")).toBe(38);
+  });
+
+  it("keeps TODAY()'s cached value, and that of what reads it, when no day is named", async () => {
+    const bytes = await workbook({ admin, report });
+    const { bytes: refreshed, unevaluated } = await analyseCachedValues(null, bytes);
+    expect(await cell(refreshed, "Report", "A1")).toBe(45000);
+    expect(await cell(refreshed, "Report", "B1")).toBe(0);
+    expect(unevaluated.map((u) => u.cell)).toEqual(["A1", "B1"]);
+  });
+
+  it("evaluates a TODAY() cell no write reaches once a day is named", async () => {
+    const before = await workbook({ admin, report });
+    const after = await workbook({ admin: admin.replace("text", "word"), report });
+    const { bytes: refreshed } = await analyseCachedValues(before, after, { today: 45800 });
+    expect(await cell(refreshed, "Report", "A1")).toBe(45800);
+  });
+
+  it("gives EOMONTH the month end so many months on, and ISNUMBER true for a number alone", async () => {
+    const { bytes: refreshed } = await analyseCachedValues(null, await workbook({ admin, report }), { today: 45800 });
+    // 45762 is 15 April 2025.
+    expect(await cell(refreshed, "Report", "C1")).toBe(45777);
+    expect(await cell(refreshed, "Report", "D1")).toBe(45716);
+    expect(await cell(refreshed, "Report", "E1")).toBe(true);
+    expect(await cell(refreshed, "Report", "F1")).toBe(false);
+    expect(await cell(refreshed, "Report", "G1")).toBe(false);
+  });
+
+  it("reads a text result saved with xml:space=preserve as text, trimmed as every text result is", async () => {
+    const bytes = await workbook({ admin, report });
+    expect(await cell(bytes, "Report", "H1")).toBe("");
+  });
+});
+
+describe("formula results a template left out or left as noise", () => {
+  const admin = '<row r="1"><c r="A1"><v>0.1</v></c><c r="B1"><v>0.2</v></c><c r="C1"><v>0.3</v></c><c r="D1"><v>1</v></c></row>';
+  const report =
+    '<row r="1"><c r="A1"><f>Admin!A1+Admin!B1-Admin!C1</f><v>0</v></c>' +
+    '<c r="B1" t="str"><f>IF(A1=0," ","Check")</f><v xml:space="preserve"> </v></c>' +
+    '<c r="C1"><f>Admin!D1*3000</f></c><c r="D1"><f>C1+1</f><v>0</v></c></row>';
+
+  it("gives a sum that differs from zero only past the fifteenth digit as 0", async () => {
+    const { bytes: refreshed } = await analyseCachedValues(null, await workbook({ admin, report }));
+    expect(await cell(refreshed, "Report", "A1")).toBe(0);
+    expect(await cell(refreshed, "Report", "B1")).toBe("");
+  });
+
+  it("gives a formula saved with no result its result, and what reads it the result's", async () => {
+    const { bytes: refreshed } = await analyseCachedValues(null, await workbook({ admin, report }));
+    expect(await cell(refreshed, "Report", "C1")).toBe(3000);
+    expect(await cell(refreshed, "Report", "D1")).toBe(3001);
+  });
+
+  it("gives a formula saved with no result its result when a write reaches other cells", async () => {
+    const before = await workbook({ admin, report });
+    const after = await workbook({ admin: admin.replace("<v>0.3</v>", "<v>0.4</v>"), report });
+    const { bytes: refreshed } = await analyseCachedValues(before, after);
+    expect(await cell(refreshed, "Report", "C1")).toBe(3000);
+    expect(await cell(refreshed, "Report", "D1")).toBe(3001);
+  });
+});
+
+describe("a refreshed cell holds one value", () => {
+  const admin = '<row r="1"><c r="A1"><v>0</v></c><c r="B1"><v>5</v></c></row>';
+  const report =
+    '<row r="1"><c r="A1" t="str"><f>IF(Admin!A1&gt;0,Admin!A1,"")</f><v/></c>' +
+    '<c r="B1"><f>Admin!B1*2</f><v xml:space="preserve"/></c>' +
+    '<c r="C1" t="inlineStr"><f>Admin!B1+1</f><is><t>stale</t></is></c>' +
+    '<c r="D1"><f>Admin!B1+2</f><v>1</v><v>2</v></c></row>';
+
+  it("replaces an empty <v/>, an inline string or a second value, leaving one <v> after the <f>", async () => {
+    const { bytes: refreshed } = await analyseCachedValues(null, await workbook({ admin, report }));
+    const xml = await sheetText(refreshed, "xl/worksheets/sheet2.xml");
+    const cells = Object.fromEntries([...xml.matchAll(/<c r="([A-D]1)"[^>]*>([\s\S]*?)<\/c>/g)].map((m) => [m[1], m[2]]));
+    for (const ref of ["A1", "B1", "C1", "D1"]) {
+      expect(cells[ref].match(/<v[\s>/]/g), ref).toHaveLength(1);
+      expect(cells[ref], ref).toMatch(/^<f>[^<]*<\/f><v[\s>]/);
+      expect(cells[ref], ref).not.toContain("<is>");
+    }
+    expect(await cell(refreshed, "Report", "B1")).toBe(10);
+    expect(await cell(refreshed, "Report", "C1")).toBe(6);
+    expect(await cell(refreshed, "Report", "D1")).toBe(7);
+  });
+});
+
 describe("a shared formula's text read from another cell", () => {
   it("moves every reference without a $ and nothing inside a string", () => {
     expect(shiftFormula("IF((G6<>0),\"Enter A1\",'Profit & Loss'!$D4+SUM($A$1:B2))", 2, 1)).toBe(

@@ -114,6 +114,49 @@ describe("new_book", () => {
     }
   });
 
+  it("starts a partnership book on its chosen basis and an LLP book on accruals, each with an empty partners register", async () => {
+    const methods = createMethods();
+    const partnership = await callTool(methods, "new_book", {
+      product: "se",
+      businessName: "Lark Lane Partners",
+      yearEnd: "2027-04-05",
+      businessStructure: "partnership",
+    });
+    expect(partnership.book.entityInformation["diya-gl:businessStructure"]).toBe("partnership");
+    expect(partnership.book.entityInformation["diya-gl:basisOfAccounting"]).toBe("cash");
+    expect(partnership.book.partners).toEqual([]);
+    expect(validateBook(partnership.book).valid).toBe(true);
+
+    const llp = await callTool(methods, "new_book", {
+      product: "se",
+      businessName: "Lark Lane LLP",
+      yearEnd: "2027-04-05",
+      businessStructure: "llp",
+    });
+    expect(llp.book.entityInformation["diya-gl:businessStructure"]).toBe("llp");
+    expect(llp.book.entityInformation["diya-gl:basisOfAccounting"]).toBe("accrual");
+    expect(llp.book.partners).toEqual([]);
+    expect(llp.bookChecks.summary.fail).toBe(0);
+    const twoPartners = llp.bookChecks.results.find((check) => check.id === "book-partnership-two-partners");
+    expect(twoPartners.result).toBe("warn");
+  });
+
+  it("starts a sole trader's book without a partners register, and refuses a businessStructure on bst, taxi or ltd", async () => {
+    const methods = createMethods();
+    const soleTrader = await callTool(methods, "new_book", {
+      product: "se",
+      businessName: "X",
+      yearEnd: "2027-04-05",
+      businessStructure: "soleTrader",
+    });
+    expect(soleTrader.book.partners).toBeUndefined();
+    for (const product of ["bst", "taxi", "ltd"]) {
+      await expect(
+        callTool(methods, "new_book", { product, businessName: "X", yearEnd: "2027-04-05", businessStructure: "partnership" }),
+      ).rejects.toThrow(/Only a Self Employed book takes a businessStructure/);
+    }
+  });
+
   it("refuses a year whose tax tables are not carried, naming the file", async () => {
     await expect(
       callTool(createMethods(), "new_book", { product: "se", businessName: "Lark Lane", yearEnd: "2041-04-05" }),

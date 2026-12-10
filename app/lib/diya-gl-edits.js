@@ -17,12 +17,13 @@
 // double-entry pair the way a full ledger journal would post it), so adding
 // one line needs no separate counter-leg entry.
 
-import { validateLines } from "./diya-gl-schema.js";
+import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
+import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -207,6 +208,7 @@ export function changeLineAmount(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLineAmount");
+    refuseReversalPair(lines, line, "changeLineAmount");
     if (isOpeningBalanceLine(line)) {
       refuseOpeningLine(book, line, "changeLineAmount", "one leg of the opening balances cannot change alone");
     }
@@ -222,25 +224,51 @@ export function changeLineAmount(book, lines, params) {
 }
 
 /**
- * Remove one existing line, identified by its entryNumber. Refuses an
- * opening journal line: one leg of the opening balances cannot go alone.
+ * Remove one existing line, identified by its entryNumber, for a reason. A
+ * posted line stays and is reversed (reverseEntry, with the reason), so the
+ * record of it is kept; a proposed or cancelled line, or one with no
+ * opposite form to reverse it by, is removed. Refuses a line a filing or a
+ * period close locks, and an opening journal line: one leg of the opening
+ * balances cannot go alone.
  * @param {Object} book - parsed book.toml, for its product and period
  * @param {Array} lines - the book's current lines.jsonl entries
- * @param {{entryNumber: string}} params
- * @returns {Array} a new lines array with the named line removed
+ * @param {{entryNumber: string, reason: string}} params
+ * @returns {Array} a new lines array with the line reversed or removed
  */
 export function removeLine(book, lines, params) {
-  const { entryNumber } = params;
-  let found = false;
-  const filtered = lines.filter((line) => {
-    if (line.entryNumber !== entryNumber) return true;
-    found = true;
-    refuseLockedLine(book, line, "removeLine");
-    if (isOpeningBalanceLine(line)) refuseOpeningLine(book, line, "removeLine", "one leg of the opening balances cannot go alone");
+  const { entryNumber, reason } = params;
+  if (typeof reason !== "string" || reason.trim() === "") throw new Error("removeLine needs a reason for removing the line");
+  const line = lines.find((one) => one.entryNumber === entryNumber);
+  if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  refuseLockedLine(book, line, "removeLine");
+  if (isOpeningBalanceLine(line)) refuseOpeningLine(book, line, "removeLine", "one leg of the opening balances cannot go alone");
+  const posted = line.postingStatus === undefined || line.postingStatus === "posted";
+  if (posted && hasMirror(book, line)) return reverseEntry(book, lines, { entryNumber, reason });
+  return lines.filter((one) => one.entryNumber !== entryNumber);
+}
+
+// A reversed line and its reversal net to nothing only while both stay as the
+// reversal wrote them, so a change to either is refused.
+function refuseReversalPair(lines, line, edit) {
+  const reverses = line["diya-gl:reversesEntry"];
+  if (reverses !== undefined) {
+    throw new Error(`${edit} refuses ${line.entryNumber}: it is the reversal of ${reverses}, and the two net to nothing only as they are`);
+  }
+  const reversal = lines.find((one) => one["diya-gl:reversesEntry"] === line.entryNumber);
+  if (reversal) {
+    throw new Error(
+      `${edit} refuses ${line.entryNumber}: it is reversed by ${reversal.entryNumber}, and the two net to nothing only as they are; enter the corrected line as a new one`,
+    );
+  }
+}
+
+function hasMirror(book, line) {
+  try {
+    mirrorOf(book, line);
+    return true;
+  } catch {
     return false;
-  });
-  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
-  return filtered;
+  }
 }
 
 // YYYY-MM-DD, and a real calendar date under it -- "2025-02-30" matches the
@@ -289,6 +317,7 @@ export function changeLinePostingDate(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLinePostingDate");
+    refuseReversalPair(lines, line, "changeLinePostingDate");
     refuseOpeningLine(book, line, "changeLinePostingDate", "an opening balance stays on the first day of the year");
     const moved = { ...line, postingDate: newPostingDate };
     refuseLockedAddition(book, moved, "changeLinePostingDate");
@@ -320,6 +349,7 @@ export function changeLineAccount(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLineAccount");
+    refuseReversalPair(lines, line, "changeLineAccount");
     return { ...line, accountMainID: newAccountMainID };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -353,6 +383,7 @@ export function changeLineBankAccount(book, lines, params) {
     }
     found = true;
     refuseLockedLine(book, line, "changeLineBankAccount");
+    refuseReversalPair(lines, line, "changeLineBankAccount");
     return { ...line, "accountMainID": newBankAccountID, "diya-gl:bankAccountID": newBankAccountID };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
@@ -406,6 +437,7 @@ export function setLineReference(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "setLineReference");
+    refuseReversalPair(lines, line, "setLineReference");
     if (isOpeningBalanceLine(line)) {
       refuseOpeningLine(book, line, "setLineReference", "its OB- reference is what makes it part of the opening balances");
     }
@@ -447,6 +479,7 @@ export function changeLineQuantity(book, lines, params) {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
     refuseLockedLine(book, line, "changeLineQuantity");
+    refuseReversalPair(lines, line, "changeLineQuantity");
     const next = { ...line };
     if (quantity) {
       next.measurableQuantity = quantity;
@@ -527,8 +560,11 @@ function revisingFilingField(revisesFiling) {
  * @returns {Array} a new lines array with the entry appended
  */
 export function addJournalEntry(book, lines, params) {
-  const { lines: entryLines, documentReference, reason, entryType, reverseOn, revisesFiling, priorPeriodAdjustment } = params;
+  const { lines: entryLines, documentReference, reason, entryType, reverseOn, revisesFiling, priorPeriodAdjustment, workings } = params;
   if (typeof reason !== "string" || reason.trim() === "") throw new Error("addJournalEntry needs a reason for the entry");
+  if (workings !== undefined && (typeof workings !== "string" || workings.trim() === "")) {
+    throw new Error("addJournalEntry expects workings as the text of the calculation behind the entry");
+  }
   if (!ENTRY_TYPES.has(entryType))
     throw new Error(`addJournalEntry expects entryType one of ${[...ENTRY_TYPES].join(", ")}, got "${entryType}"`);
   if (typeof documentReference !== "string" || documentReference.trim() === "")
@@ -608,6 +644,7 @@ export function addJournalEntry(book, lines, params) {
     ...(reverseOn !== undefined ? { "diya-gl:reverseOn": reverseOn } : {}),
     ...(revisesFiling !== undefined ? { "diya-gl:revisesFiling": revisingFilingField(revisesFiling) } : {}),
     ...(priorPeriodAdjustment ? { "diya-gl:priorPeriodAdjustment": true } : {}),
+    ...(workings !== undefined ? { "diya-gl:workings": workings } : {}),
   }));
   if (revisesFiling !== undefined) {
     for (const line of entry) {
@@ -729,6 +766,303 @@ export function reverseEntry(book, lines, params) {
   return [...lines, ...mirrors];
 }
 
+// ── Due dates and payment terms ─────────────────────────────────────────
+
+/**
+ * Set or remove the day a sale or purchase is due to be paid, identified by
+ * its entryNumber. A due date of null removes it, so the book's payment terms
+ * set the day again. Refuses a day before the line's own postingDate.
+ * @param {Object} book - parsed book.toml, for its filings
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, dueDate: string|null}} params
+ * @returns {Array} a new lines array with the line's due date set
+ */
+export function setLineDueDate(book, lines, params) {
+  const { entryNumber, dueDate } = params;
+  if (dueDate !== null && !isValidIsoDate(dueDate))
+    throw new Error(`setLineDueDate expects dueDate as YYYY-MM-DD or null, got "${dueDate}"`);
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") {
+      throw new Error(`setLineDueDate refuses ${entryNumber}: only a sale or purchase is due to be paid`);
+    }
+    if (dueDate !== null && dueDate < line.postingDate) {
+      throw new Error(`setLineDueDate refuses ${entryNumber}: ${dueDate} is before its postingDate ${line.postingDate}`);
+    }
+    const { "diya-gl:dueDate": _previous, ...rest } = line;
+    return dueDate === null ? rest : { ...rest, "diya-gl:dueDate": dueDate };
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
+/**
+ * Set the days after an invoice that a sale or purchase with no due date of
+ * its own is due. Either may be left out, and then it is 30 days.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{salesDays?: number, purchasesDays?: number}} params
+ * @returns {Object} a new book carrying the terms
+ */
+export function setPaymentTerms(book, lines, params) {
+  const terms = {};
+  for (const key of ["salesDays", "purchasesDays"]) {
+    if (params[key] === undefined) continue;
+    if (!Number.isInteger(params[key]) || params[key] < 0)
+      throw new Error(`setPaymentTerms expects ${key} as a whole number of days, got "${params[key]}"`);
+    terms[key] = params[key];
+  }
+  const { "diya-gl:paymentTerms": _previous, ...rest } = book;
+  const changed = Object.keys(terms).length > 0 ? { ...rest, "diya-gl:paymentTerms": terms } : rest;
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setPaymentTerms would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+// ── Projects ────────────────────────────────────────────────────────────
+
+/**
+ * Add a project to the register, or replace the one with its projectID.
+ * @param {Object} book
+ * @param {Array} lines - the book's current lines (unchanged)
+ * @param {{project: {projectID: string, name: string, kind?: string, funder?: string, reference?: string, startDate?: string, endDate?: string}}} params
+ * @returns {Object} the new book
+ */
+export function setProject(book, lines, { project }) {
+  if (!project || typeof project.projectID !== "string") throw new Error("setProject expects a project with a projectID");
+  const projects = book.projects || [];
+  const at = projects.findIndex((existing) => existing.projectID === project.projectID);
+  const changed = { ...book, projects: at < 0 ? [...projects, project] : projects.map((existing, i) => (i === at ? project : existing)) };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setProject would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+/**
+ * Remove a project from the register. Refused while a line names it.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{projectID: string}} params
+ * @returns {Object} the new book
+ */
+export function removeProject(book, lines, { projectID }) {
+  const projects = book.projects || [];
+  if (!projects.some((project) => project.projectID === projectID))
+    throw new Error(`removeProject: no project has projectID "${projectID}"`);
+  const tagged = lines.filter((line) => line["diya-gl:projectID"] === projectID).map((line) => line.entryNumber);
+  if (tagged.length > 0) throw new Error(`removeProject refuses ${projectID}: lines ${tagged.join(", ")} name it`);
+  const kept = projects.filter((project) => project.projectID !== projectID);
+  const { projects: _projects, ...rest } = book;
+  return kept.length > 0 ? { ...rest, projects: kept } : rest;
+}
+
+/**
+ * Tag a line with a project from the register, or untag it with null. Every
+ * line of the entry is tagged, so an entry's legs stay together.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{entryNumber: string, projectID: string|null}} params
+ * @returns {Array} the new lines
+ */
+export function setLineProject(book, lines, { entryNumber, projectID }) {
+  if (projectID !== null && !(book.projects || []).some((project) => project.projectID === projectID))
+    throw new Error(`setLineProject: no project has projectID "${projectID}"`);
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    const { "diya-gl:projectID": _previous, ...rest } = line;
+    return projectID === null ? rest : { ...rest, "diya-gl:projectID": projectID };
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
+// ── Budget ──────────────────────────────────────────────────────────────
+
+/**
+ * Set the budget (or forecast) for one account in one month, replacing the
+ * row for the same account, month and kind, or remove it with a null amount.
+ * @param {Object} book
+ * @param {Array} lines - the book's current lines (unchanged)
+ * @param {{accountMainID: string, month: string, amount: number|null, kind?: "budget"|"forecast"}} params - amount is the figure as the profit and loss account shows it: income and expense both positive
+ * @returns {Object} the new book
+ */
+export function setBudget(book, lines, { accountMainID, month, amount, kind }) {
+  if (typeof accountMainID !== "string" || accountMainID === "") throw new Error("setBudget expects the accountMainID of the account");
+  if (amount !== null && (typeof amount !== "number" || !Number.isFinite(amount)))
+    throw new Error("setBudget expects amount as a number, or null to remove the row");
+  const rows = book.budget || [];
+  const same = (row) => row.accountMainID === accountMainID && row.month === month && (row.kind ?? "budget") === (kind ?? "budget");
+  const { budget: _budget, ...rest } = book;
+  if (amount === null) {
+    if (!rows.some(same)) throw new Error(`setBudget: no budget row for ${accountMainID} in ${month}`);
+    const kept = rows.filter((row) => !same(row));
+    return kept.length > 0 ? { ...rest, budget: kept } : rest;
+  }
+  const row = { accountMainID, month, amount, ...(kind !== undefined && { kind }) };
+  const at = rows.findIndex(same);
+  const changed = { ...book, budget: at < 0 ? [...rows, row] : rows.map((existing, i) => (i === at ? row : existing)) };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setBudget would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+// ── Retention ───────────────────────────────────────────────────────────
+
+/**
+ * Keep the book past the day the law asks for, with the reason (an HMRC
+ * enquiry still open, a grant's conditions); null goes back to the law's day.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{keepUntil: {date: string, reason: string}|null}} params
+ * @returns {Object} the new book
+ */
+export function setKeepUntil(book, lines, { keepUntil }) {
+  const { "diya-gl:keepUntil": _previous, ...rest } = book;
+  if (keepUntil === null) return rest;
+  if (!isValidIsoDate(keepUntil?.date))
+    throw new Error(`setKeepUntil expects keepUntil.date as an ISO 8601 date, got "${keepUntil?.date}"`);
+  if (typeof keepUntil.reason !== "string" || keepUntil.reason.trim() === "")
+    throw new Error("setKeepUntil needs the reason the book is kept that long");
+  const changed = { ...rest, "diya-gl:keepUntil": { date: keepUntil.date, reason: keepUntil.reason } };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setKeepUntil would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+// ── Bank matches and match rules ────────────────────────────────────────
+
+const MATCH_STATES = ["suggested", "confirmed"];
+
+function bankLineOf(lines, entryNumber, edit) {
+  const line = lines.find((candidate) => candidate.entryNumber === entryNumber);
+  if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  if (line.sourceJournalID !== "bank")
+    throw new Error(`${edit} refuses ${entryNumber}: only a bank line settles a sale, purchase, refund or tax`);
+  return line;
+}
+
+function withMatch(lines, entryNumber, match) {
+  return lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    const { [MATCH_FIELD]: _previous, ...rest } = line;
+    return match === undefined ? rest : { ...rest, [MATCH_FIELD]: match };
+  });
+}
+
+/**
+ * Store the match between a bank line and what its money settles, suggested
+ * or confirmed, replacing any match the bank line carried. An entry names a
+ * sale, purchase, credit note, payslip or tax journal line by its
+ * entryNumber, or a filed VAT return by its periodEnd in vatReturn (see
+ * settleables in diya-gl-match.js). The money goes the right way for each
+ * entry; the entries' amounts add up to the bank line's amount; and nothing
+ * is settled by confirmed matches beyond what it owes. A match moves no
+ * figure, so a bank line in a filed period can carry one.
+ * @param {Object} book - parsed book.toml, for its filed VAT returns
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, entries: Array<{entryNumber?: string, vatReturn?: string, amount: number}>, state: "suggested"|"confirmed", reasons?: string[]}} params
+ * @returns {Array} a new lines array with the bank line's match set
+ */
+export function setMatch(book, lines, params) {
+  const { entryNumber, entries, state, reasons } = params;
+  bankLineOf(lines, entryNumber, "setMatch");
+  if (!MATCH_STATES.includes(state)) throw new Error(`setMatch expects state "suggested" or "confirmed", got "${state}"`);
+  if (!Array.isArray(entries) || entries.length === 0) throw new Error("setMatch expects the entries the bank line settles");
+  for (const entry of entries) {
+    const names = typeof entry?.entryNumber === "string" ? !("vatReturn" in entry) : /^\d{4}-\d{2}-\d{2}$/.test(entry?.vatReturn);
+    if (!names || typeof entry.amount !== "number" || !(entry.amount > 0)) {
+      throw new Error(`setMatch expects each entry as { entryNumber or vatReturn, amount above zero }, got ${JSON.stringify(entry)}`);
+    }
+  }
+  if (reasons !== undefined && (!Array.isArray(reasons) || reasons.some((reason) => typeof reason !== "string"))) {
+    throw new Error("setMatch expects reasons as an array of sentences");
+  }
+  const match = {
+    state,
+    entries: entries.map(({ entryNumber: settled, vatReturn, amount }) =>
+      vatReturn !== undefined ? { vatReturn, amount } : { entryNumber: settled, amount },
+    ),
+    ...(reasons !== undefined && { reasons }),
+  };
+  const changed = withMatch(lines, entryNumber, match);
+  const before = matchFaults(lines, book);
+  const faults = matchFaults(changed, book).filter((fault) => !before.includes(fault));
+  if (faults.length > 0) throw new Error(`setMatch refuses ${entryNumber}: ${faults.join("; ")}`);
+  return changed;
+}
+
+/**
+ * Confirm the suggested match a bank line carries: the person agrees the
+ * money settles the entries it names.
+ * @param {Object} book - parsed book.toml, for its filed VAT returns
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string}} params - the bank line's entryNumber
+ * @returns {Array} a new lines array with the match confirmed
+ */
+export function confirmMatch(book, lines, params) {
+  const { entryNumber } = params;
+  const line = bankLineOf(lines, entryNumber, "confirmMatch");
+  const match = line[MATCH_FIELD];
+  if (!match) throw new Error(`confirmMatch refuses ${entryNumber}: it carries no match to confirm`);
+  if (match.state === "confirmed") throw new Error(`confirmMatch refuses ${entryNumber}: its match is already confirmed`);
+  return setMatch(book, lines, { entryNumber, entries: match.entries, state: "confirmed", reasons: match.reasons });
+}
+
+/**
+ * Take a bank line's match away, suggested or confirmed: the line is
+ * unmatched again and what it settled is open again.
+ * @param {Object} book - parsed book.toml (unused; see addSaleLine)
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string}} params - the bank line's entryNumber
+ * @returns {Array} a new lines array with the match removed
+ */
+export function clearMatch(book, lines, params) {
+  const { entryNumber } = params;
+  const line = bankLineOf(lines, entryNumber, "clearMatch");
+  if (!line[MATCH_FIELD]) throw new Error(`clearMatch refuses ${entryNumber}: it carries no match`);
+  return withMatch(lines, entryNumber, undefined);
+}
+
+/**
+ * Save a match rule, such as "SHELL is fuel", replacing the rule of the same
+ * ruleID. Refuses a rule whose account the chart does not declare.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{rule: {ruleID: string, contains: string, costKind: string, direction?: "in"|"out", accountMainID?: string, detailComment?: string}}} params
+ * @returns {Object} a new book carrying the rule
+ */
+export function setMatchRule(book, lines, params) {
+  const { rule } = params;
+  if (!rule || typeof rule.ruleID !== "string") throw new Error("setMatchRule expects a rule with a ruleID");
+  const rules = book[MATCH_RULES_FIELD] || [];
+  const at = rules.findIndex((existing) => existing.ruleID === rule.ruleID);
+  const changed = { ...book, [MATCH_RULES_FIELD]: at < 0 ? [...rules, rule] : rules.map((existing, i) => (i === at ? rule : existing)) };
+  const { valid, errors } = validateBook(changed);
+  if (!valid) throw new Error(`setMatchRule would leave the book invalid: ${errors.join("; ")}`);
+  return changed;
+}
+
+/**
+ * Remove a saved match rule by its ruleID. The matches it suggested stay as
+ * they are.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
+ * @param {{ruleID: string}} params
+ * @returns {Object} a new book without the rule
+ */
+export function removeMatchRule(book, lines, params) {
+  const { ruleID } = params;
+  const rules = book[MATCH_RULES_FIELD] || [];
+  if (!rules.some((rule) => rule.ruleID === ruleID)) throw new Error(`removeMatchRule: no rule has ruleID "${ruleID}"`);
+  const kept = rules.filter((rule) => rule.ruleID !== ruleID);
+  const { [MATCH_RULES_FIELD]: _rules, ...rest } = book;
+  return kept.length > 0 ? { ...rest, [MATCH_RULES_FIELD]: kept } : rest;
+}
+
 /**
  * Run one line edit and stamp each line it adds or changes with the day it
  * was entered and who entered it. A line the edit leaves as it was keeps its
@@ -744,4 +1078,60 @@ export function enteredEdit(edit, book, lines, params, { author, today = new Dat
   if (typeof author !== "string" || author.trim() === "") throw new Error("An edit needs the author who makes it");
   const before = new Set(lines);
   return edit(book, lines, params).map((line) => (before.has(line) ? line : { ...line, enteredDate: today, enteredBy: author.trim() }));
+}
+
+// The lines an approval or the workings of an entry apply to: a journal
+// line's whole entry (the journal lines sharing its document reference),
+// any other line alone.
+function entryLinesOf(lines, line) {
+  if (line.sourceJournalID !== "journal") return [line];
+  return lines.filter((one) => one.sourceJournalID === "journal" && one.documentReference === line.documentReference);
+}
+
+/**
+ * Approve a line, or every line of the journal entry it is one line of: a
+ * line edit that marks diya-gl:approvedBy and diya-gl:approvedDate. It
+ * changes no figure, so a filing or a period close does not refuse it.
+ * Refuses a line already approved.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{entryNumber: string, approver: string, approvedDate?: string}} params
+ *   - approvedDate defaults to today
+ * @returns {Array}
+ */
+export function approveEntry(book, lines, params) {
+  const { entryNumber, approver, approvedDate = new Date().toISOString().slice(0, 10) } = params;
+  if (typeof approver !== "string" || approver.trim() === "") throw new Error("approveEntry needs the approver's name");
+  if (!isValidIsoDate(approvedDate)) throw new Error(`approveEntry expects approvedDate as YYYY-MM-DD, got "${approvedDate}"`);
+  const line = lines.find((one) => one.entryNumber === entryNumber);
+  if (!line) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  const entry = new Set(entryLinesOf(lines, line));
+  const approved = [...entry].find((one) => one["diya-gl:approvedBy"] !== undefined);
+  if (approved) {
+    throw new Error(
+      `approveEntry refuses ${entryNumber}: ${approved.entryNumber} is already approved by ${approved["diya-gl:approvedBy"]}`,
+    );
+  }
+  return lines.map((one) =>
+    entry.has(one) ? { ...one, "diya-gl:approvedBy": approver.trim(), "diya-gl:approvedDate": approvedDate } : one,
+  );
+}
+
+/**
+ * Set the workings of a journal entry: the calculation behind it, written to
+ * each of its lines as diya-gl:workings. It changes no figure, so a filing
+ * or a period close does not refuse it.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {{documentReference: string, workings: string}} params
+ * @returns {Array}
+ */
+export function setEntryWorkings(book, lines, params) {
+  const { documentReference, workings } = params;
+  if (typeof workings !== "string" || workings.trim() === "") {
+    throw new Error("setEntryWorkings expects workings as the text of the calculation behind the entry");
+  }
+  const carries = (line) => line.sourceJournalID === "journal" && line.documentReference === documentReference;
+  if (!lines.some(carries)) throw new Error(`setEntryWorkings finds no journal entry with documentReference ${documentReference}`);
+  return lines.map((line) => (carries(line) ? { ...line, "diya-gl:workings": workings } : line));
 }

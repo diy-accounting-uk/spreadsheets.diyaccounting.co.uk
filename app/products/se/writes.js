@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
 import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
@@ -437,7 +438,8 @@ export function composeWrites(scenario, targetStartYear) {
   }
 
   const fixedAssetsWrites = {};
-  const existingAssetRowsUsed = Object.fromEntries(Object.keys(EXISTING_ASSET_ROWS).map((category) => [category, []]));
+  const seatedByCategory = Object.fromEntries(Object.keys(EXISTING_ASSET_ROWS).map((category) => [category, []]));
+  const rowOfAsset = new Map();
 
   if (scenario.opening_fixed_assets) {
     fixedAssetsWrites.Schedule = {};
@@ -479,7 +481,8 @@ export function composeWrites(scenario, targetStartYear) {
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
       if (asset.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       if (asset.single_asset_pool) fa[`${SINGLE_ASSET_POOL_MARKER_COLUMN}${row}`] = SINGLE_ASSET_POOL_MARKER;
-      existingAssetRowsUsed[asset.category].push(row);
+      seatedByCategory[asset.category].push(asset);
+      rowOfAsset.set(asset, row);
     }
   }
 
@@ -522,11 +525,11 @@ export function composeWrites(scenario, targetStartYear) {
     });
   }
 
-  // Fixed asset disposals (Sales.xlsx code "fs") pair with the existing
-  // asset row they disposed of, in declaration order -- the sale value
-  // (net of VAT) lands on the same row as the asset's original cost so the
-  // Schedule's own disposal formulas (cost and depreciation at disposal)
-  // resolve against the right asset.
+  // Fixed asset disposals (Sales.xlsx code "fs") land on the row of the asset
+  // brought forward they sell, which the sale line names (see
+  // pairDisposalsWithAssets) -- the sale value (net of VAT) sits on the same
+  // row as the asset's original cost so the Schedule's own disposal formulas
+  // (cost and depreciation at disposal) resolve against the right asset.
   const fsDisposals = [];
   if (scenario.sales) {
     for (const transactions of Object.values(scenario.sales)) {
@@ -536,17 +539,23 @@ export function composeWrites(scenario, targetStartYear) {
   if (fsDisposals.length > 0) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
-    const disposalRows = DISPOSAL_CATEGORY_ORDER.flatMap((category) => existingAssetRowsUsed[category]);
-    for (const tx of fsDisposals.slice(disposalRows.length)) {
-      const why = `${disposalRows.length} asset(s) brought forward have a row for a disposal to be written on`;
-      skips.push(skipped("assetDisposal", tx, why));
+    const seated = DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]);
+    const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated);
+    for (const { disposal, reason } of unpaired) {
+      const why =
+        reason === "unknownAsset"
+          ? `the sale names asset ${disposal.asset_id}, which has no row brought forward on the Schedule`
+          : `${seated.length} asset(s) brought forward have a row for a disposal to be written on`;
+      skips.push(skipped("assetDisposal", disposal, why));
     }
-    fsDisposals.slice(0, disposalRows.length).forEach((tx, i) => {
-      const row = disposalRows[i];
+    for (const tx of fsDisposals) {
+      const asset = assetOf.get(tx);
+      if (!asset) continue;
+      const row = rowOfAsset.get(asset);
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       fa[`V${row}`] = netOfVat(tx.amount, rate);
-    });
+    }
   }
 
   // Structures and Buildings Allowance claims (SA103F boxes 53 and 53.1).

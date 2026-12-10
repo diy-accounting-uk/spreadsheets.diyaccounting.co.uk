@@ -170,6 +170,23 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
   }
 }
 
+// A Self Employed sale on 4006 naming a fixedAssets entry with
+// diya-gl:assetID is the disposal of that asset, so the Schedule puts its
+// date and proceeds on that asset's row.
+function markAssetDisposals(salesByMonth, lines, fixedAssets) {
+  const declared = new Set((fixedAssets || []).map((asset) => asset.assetID));
+  if (declared.size === 0) return;
+  const assetIDByEntry = new Map(
+    lines.filter((line) => declared.has(line["diya-gl:assetID"])).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
+  );
+  for (const transactions of Object.values(salesByMonth || {})) {
+    for (const transaction of transactions) {
+      const assetID = transaction.code === "fs" ? assetIDByEntry.get(entryOf(transaction)) : undefined;
+      if (assetID !== undefined) transaction.asset_id = assetID;
+    }
+  }
+}
+
 // A Company purchase line whose fixedAssets entry states its own depreciation
 // rate depreciates at that rate, on its entry's class block of the Schedule,
 // as an asset brought forward with a rate of its own does. A purchase whose
@@ -422,6 +439,7 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
   if (product === "ltd") markExemptLoanFees(grouped.purchases, filteredLines);
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
+  if (product === "se") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");

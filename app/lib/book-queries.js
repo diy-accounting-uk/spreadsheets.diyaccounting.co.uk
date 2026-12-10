@@ -11,6 +11,7 @@
 import { isStraddlingLine } from "./scenario-extractor.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
 import { accountClassesOfBook } from "./account-classes.js";
+import { provisionalTotal } from "./posting-status.js";
 
 function isoDate(value) {
   if (!value) return "";
@@ -269,7 +270,9 @@ export function chartOfAccounts(book, lines, attributedReport, product) {
  * rules list apart (an in-year journal entry on an account a register owns,
  * a VAT-straddling line, a bank account's opening balance line) is listed in `apart` with its reason and
  * is not totalled. Year-end postings (yearEndPostings) are summed with the
- * lines when they are given and dated in the range.
+ * lines when they are given and dated in the range. When the range holds
+ * provisional lines (bank lines expected after the last statement), which
+ * are listed apart, `provisional` gives their total.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @param {Object} [range]
@@ -298,6 +301,7 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
     add(postingsOf(book, line, lines));
   }
   for (const entry of yearEndPostings) if (inRange(entry.date)) add(entry.postings);
+  const provisional = provisionalTotal(lines, { from, to });
 
   const names = postingAccountNames(book);
   const accounts = [...balances.keys()]
@@ -318,6 +322,7 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
     })),
     totals,
     apart,
+    ...(provisional && { provisional }),
   };
 }
 
@@ -327,14 +332,14 @@ export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {
 // workbook sums those unrounded, so each posting is counted exactly in
 // hundredths of a penny and each figure goes back as pounds from that count.
 const EXACT_PER_POUND = 10000;
-const exactOf = (pounds) => Math.round(pounds * EXACT_PER_POUND);
-const poundsOf = (exact) => exact / EXACT_PER_POUND;
+export const exactOf = (pounds) => Math.round(pounds * EXACT_PER_POUND);
+export const poundsOf = (exact) => exact / EXACT_PER_POUND;
 
 // A figure answered to a reader rounds to the penny, half away from zero, on
 // its exact count. The engine's own figures stay exact, so they tie to the
 // workbook, which carries balances between pennies.
 const EXACT_PER_PENNY = EXACT_PER_POUND / 100;
-const toPenny = (pounds) => {
+export const toPenny = (pounds) => {
   const exact = exactOf(pounds);
   return (Math.sign(exact) * Math.round(Math.abs(exact) / EXACT_PER_PENNY)) / 100;
 };
@@ -452,6 +457,7 @@ export function trialBalanceReport(book, lines, taxData, selection = {}) {
     accounts: balance.accounts.map(sidesToPenny),
     totals: sidesToPenny(balance.totals),
     apart: balance.apart,
+    ...(balance.provisional && { provisional: balance.provisional }),
     periods: trialBalancePeriods(book),
   };
   if (selection.account !== undefined && selection.account !== null && selection.account !== "") {

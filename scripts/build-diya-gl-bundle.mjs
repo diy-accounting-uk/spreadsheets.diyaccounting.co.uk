@@ -120,6 +120,8 @@ const NODE_STUBS = {
     "statSync",
     "appendFileSync",
     "renameSync",
+    "lstatSync",
+    "realpathSync",
   ],
   path: ["resolve", "dirname", "basename", "join", "extname", "relative"],
   url: ["fileURLToPath", "pathToFileURL"],

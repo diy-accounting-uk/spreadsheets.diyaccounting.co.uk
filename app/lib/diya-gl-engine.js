@@ -163,6 +163,8 @@ export {
   addJournalEntry,
   reverseEntry,
   enteredEdit,
+  approveEntry,
+  setEntryWorkings,
 } from "./diya-gl-edits.js";
 export { changePayrollLine } from "./diya-gl-edits-ltd.js";
 
@@ -175,7 +177,15 @@ export {
   lockingFiling,
   firstOpenDayFor,
   LockedPeriodError,
+  closePeriod,
+  reopenPeriod,
+  periodClosesOf,
+  locksOf,
 } from "./diya-gl-filings.js";
+
+// The book's audit history: an event for every recorded change, and the
+// year-end adjustments with their workings and approvals.
+export { recordChange, recordedEdit, historyOf, yearEndAdjustments, HISTORY_FIELD, REASON_REQUIRED_OPS } from "./diya-gl-history.js";
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.
@@ -202,8 +212,84 @@ export { headlinesFromReport } from "./headlines.js";
 export { POSTING_RULES, POSTING_ACCOUNTS, postingsOf, yearEndPostings, reasonApart, exchangeDifferenceEntries } from "./posting-rules.js";
 export { trialBalance, trialBalancePeriods, trialBalanceRange, trialBalanceReport, trialBalanceAccountLines } from "./book-queries.js";
 
+// The nominal ledger, day books, statements, top customers and suppliers, spend by category, aged debtors and creditors, the cost of each project, cash flow, key figures and budget against actual.
+export {
+  nominalLedger,
+  dayBook,
+  statement,
+  statements,
+  topCounterparties,
+  spendByCategory,
+  agedBalances,
+  projectCosts,
+  ledgerReport,
+} from "./ledger-reports.js";
+
 // The PAYE each tax month owes HMRC against the payments made to HMRC PAYE.
 export { payeReport, payeByTaxMonth, taxMonthOf, payeDueDay } from "./paye-report.js";
+
+// The CIS a contractor deducts from its subcontractors, by tax month, with
+// each subcontractor's payment and deduction statement.
+export { cisReport, cisDeductedByTaxMonth, cisReturnDueDay, taxMonthEndDay } from "./cis-report.js";
+
+// The P11D figures for the benefits in kind the employees register holds,
+// and the P11D(b) Class 1A totals.
+export { p11dReport, taxYearOf, P11D_SECTIONS } from "./p11d-report.js";
+
+// A bank statement read into proposed bank lines, after the balance check
+// and the overlap check.
+export {
+  importStatement,
+  detectStatementFormat,
+  statementBalanceCheck,
+  statementOverlap,
+  parseCsvStatement,
+  parseXlsxStatement,
+  xlsxStatementRows,
+  parseOfxStatement,
+  parseQifStatement,
+  parseCamt053Statement,
+  parseMt940Statement,
+  parseStatementText,
+  pdfTextItems,
+  ocrTextItems,
+  parseStatementDate,
+  parseStatementAmount,
+  bankStatementPreset,
+  BANK_STATEMENT_PRESETS,
+  STATEMENT_FORMATS,
+} from "./statement-import.js";
+
+// Stripe, PayPal and a mailbox read for a period: the first two through the
+// statement importer, the mailbox's bills kept as source files.
+export { connectSource, pullSource, localCredential, SOURCE_NAMES, SOURCES_DIRECTORY } from "./source-connectors.js";
+
+// Matching over a whole book, the labels suggested for imported bank lines,
+// and the rules learned from confirmed matches.
+export { matchLines, suggestLabels, learnRules, transferCodeOf } from "./diya-gl-matching.js";
+
+// The bank lines a book expects after its last statement, and their total,
+// which no figure takes.
+export { provisionalLines, lastStatementDay, matchProvisional, PROVISIONAL, PROVISIONAL_FIELD } from "./provisional-lines.js";
+export { provisionalTotal } from "./posting-status.js";
+
+// Whether a book is ready to close a month: statements, reconciliation and
+// provisional lines, account by account.
+export { monthEndStatus, statementReach, takesStatement, NO_STATEMENT_FIELD, MONTH_END_KINDS } from "./month-end-checks.js";
+// The book as it stands on a day, with the provisional lines up to it
+// counted and marked.
+export { bookAsAt, markProvisionalFigures, provisionalByAccount } from "./book-as-at.js";
+export {
+  invoiceFieldsFromText,
+  invoiceFieldsFromName,
+  readInvoiceFields,
+  documentText,
+  matchInvoice,
+  planDocumentImport,
+  applyDocumentImport,
+  documentOfFile,
+  attachDocumentFile,
+} from "./document-import.js";
 
 // What kind of account each account of a product's chart is, and for a
 // Company account the filed concept it feeds.

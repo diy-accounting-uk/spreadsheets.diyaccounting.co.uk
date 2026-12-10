@@ -57,6 +57,9 @@ describe("diya-gl package", () => {
     expect(Object.keys(pkg.bin).sort()).toEqual(
       [
         "diya-gl",
+        "diya-gl-edit",
+        "diya-gl-attach",
+        "diya-gl-history",
         "diya-gl-link",
         "diya-gl-mcp",
         "diya-gl-new-book",
@@ -77,6 +80,7 @@ describe("diya-gl package", () => {
       "app/bin/link.js",
       "app/bin/new-book.js",
       "app/bin/roll-forward.js",
+      "app/bin/edit.js",
       "app/bin/view.js",
       "app/bin/diya-gl-mcp.js",
     ];

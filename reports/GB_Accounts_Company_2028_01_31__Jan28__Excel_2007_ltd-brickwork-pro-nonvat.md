@@ -245,7 +245,8 @@ Trade: Bricklaying, plastering and general building
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 10800 | 10800 | 0 | PASS |
 | Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
-| CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool | 10800 | 10800 | 0 | PASS |
+| Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances | 0 | 0 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool | 10800 | 10800 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 75000 | 75000 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -1067,6 +1068,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 900 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan Account | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year (in E31) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 27,090 |
 | **Accuracy Check** | 0 |
@@ -1290,7 +1292,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Dividends Creditor | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC CIS | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Vat | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Paye | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Corporation Tax | -900 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Called Up Share Capital Not Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
@@ -2009,7 +2013,9 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
 | D31 | Opening: Dividends Creditor | 0 | accounts.capital.3200 (opening) |
+| D32 | Opening: Creditor HMRC CIS | 0 | openingBalance.cis_due |
 | D33 | Opening: Creditor HMRC Vat | 0 | accounts.liabilities.2200 (opening) |
+| D34 | Opening: Creditor HMRC Paye | 0 | openingBalance.paye_due |
 | D35 | Opening: Creditor HMRC Corporation Tax | -900 | accounts.liabilities.2300 (opening) |
 | D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (opening) |
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
@@ -2871,6 +2877,7 @@ The book charges VAT at 0%. Gross equals net for all 9 journal categories that c
 | AB1 |  | 0 |  |
 | AF1 |  | 0 |  |
 | AG1 |  | 0 |  |
+| AI1 |  | 0 |  |
 | E57 | Cost of the assets owned at the start of the year | 0 |  |
 | E110 | Cost of the assets bought during the year | 12000 |  |
 | E11 |  | 0 |  |

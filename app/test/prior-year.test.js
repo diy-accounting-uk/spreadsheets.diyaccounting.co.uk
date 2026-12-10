@@ -21,6 +21,7 @@ import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { rollForward, rollForwardChecks } from "../lib/diya-gl-roll-forward.js";
+import { loanYears, withLoanYearEndLines } from "../lib/loans.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
@@ -48,6 +49,11 @@ async function report(book, lines) {
 
 const checkOf = (book, lines, id) => runBookChecks({ book, lines }).results.find((result) => result.id === id);
 const values = (facts) => Object.fromEntries(Object.entries(facts).map(([line, fact]) => [line, fact.value]));
+
+const CREDITOR_LINES = {
+  frs105: ["creditorsWithinOneYear", "creditorsAfterOneYear"],
+  frs102: ["bankLoansOverdrafts", "tradeCreditors", "corporationTax", "taxationSocialSecurity", "otherCreditors", "creditorsAfterOneYear"],
+};
 
 const rolled = rollForward(example.book, example.lines, rateData);
 const before = results(example.book, example.lines);
@@ -88,13 +94,103 @@ describe("rolling Precision Code Ltd forward", () => {
   it("gives the rolled book's previous year the old book's own profit and loss lines, both standards", () => {
     const old = accountsFacts(before);
     const next = accountsFacts(after);
-    expect(Object.keys(next.priorYear.frs105)).toEqual(["turnover", "profit"]);
+    expect(Object.keys(next.priorYear.frs105).filter((line) => !CREDITOR_LINES.frs105.includes(line))).toEqual(["turnover", "profit"]);
     for (const standard of ["frs105", "frs102"]) {
       for (const [line, fact] of Object.entries(next.priorYear[standard])) {
+        if (CREDITOR_LINES[standard].includes(line)) continue;
         expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 4);
         expect(fact.concept).toBe(old[standard][line].concept);
       }
     }
+  });
+
+  it("gives the rolled book's previous year the creditors split the old year closed on, in both columns", () => {
+    const old = accountsFacts(before);
+    const next = accountsFacts(after);
+    // The 11,350 of hire purchase due within one year: it closes within one year, so it opens within one year.
+    expect(old.frs102.otherCreditors.value).toBe(11350);
+    expect(rolled.book.openingBalances.longTermCreditors).toBe(45000);
+    for (const standard of ["frs105", "frs102"]) {
+      for (const line of CREDITOR_LINES[standard]) {
+        const fact = next.priorYear[standard][line];
+        expect(fact, `${standard} ${line}`).toBeDefined();
+        expect(fact.value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 1);
+        expect(fact.concept).toBe(old[standard][line].concept);
+        expect(fact.dimension).toBe(old[standard][line].dimension);
+        expect(fact.member).toBe(old[standard][line].member);
+      }
+    }
+    expect(next.priorYear.frs105.creditorsAfterOneYear.value).toBeCloseTo(46650, 2);
+    expect(next.priorYear.frs102.otherCreditors.value).toBeCloseTo(11350, 2);
+  });
+
+  describe("with a bank loan", () => {
+    // 10,000.00 at 6% over 24 months from 1 April 2025, eleven monthly
+    // payments of 443.21 made in the year. At 31 March 2026 the twelve
+    // payments due by 31 March 2027 repay 5,151.79 of the balance.
+    const LOAN = {
+      loanID: "LN-BANK",
+      lender: "High street bank",
+      principal: 10000,
+      arrangementFees: 0,
+      startDate: "2025-04-01",
+      termMonths: 24,
+      annualRate: 0.06,
+      repayment: "amortising",
+      paymentFrequency: "monthly",
+    };
+    const loanLine = (entryNumber, postingDate, side, amount) => ({
+      entryNumber,
+      "sourceJournalID": "bank",
+      postingDate,
+      "accountMainID": "1200",
+      "debitCreditCode": side,
+      amount,
+      "documentType": "bank-statement",
+      "documentReference": entryNumber,
+      "detailComment": LOAN.lender,
+      "taxCode": "OS",
+      "taxRate": 0,
+      "diya-gl:bankCode": "LCR",
+      "diya-gl:bankAccountID": "1200",
+      "diya-gl:loanID": LOAN.loanID,
+    });
+    const book = { ...example.book, loans: [LOAN] };
+    const lines = [
+      ...example.lines,
+      loanLine("TXN-9100", "2025-04-01", "D", LOAN.principal),
+      ...Array.from({ length: 11 }, (_, index) =>
+        loanLine(`TXN-91${index + 11}`, new Date(Date.UTC(2025, 4 + index, 1)).toISOString().slice(0, 10), "C", 443.21),
+      ),
+    ];
+    const rolledWithLoan = rollForward(book, lines, rateData);
+    const old = accountsFacts(results(book, lines));
+    const next = accountsFacts(results(rolledWithLoan.book, rolledWithLoan.lines));
+
+    it("files the old year's 5,151.79 loan part as bank loans in both years", () => {
+      expect(old.frs102.bankLoansOverdrafts.value).toBeCloseTo(5151.79, 2);
+      expect(next.priorYear.frs102.bankLoansOverdrafts.value).toBeCloseTo(5151.79, 2);
+      expect(rolledWithLoan.book.openingBalances.loansDueWithinOneYear).toBeCloseTo(5151.79, 2);
+    });
+
+    it("gives the rolled book's previous year the creditors split the old year closed on, in both columns", () => {
+      for (const standard of ["frs105", "frs102"]) {
+        for (const line of CREDITOR_LINES[standard]) {
+          expect(next.priorYear[standard][line].value, `${standard} ${line}`).toBeCloseTo(old[standard][line].value, 2);
+        }
+      }
+      expect(next.priorYear.frs105.creditorsWithinOneYear.value).toBeCloseTo(66038.41, 2);
+      expect(next.priorYear.frs105.creditorsAfterOneYear.value).toBeCloseTo(47090.95, 2);
+    });
+
+    it("closes the rolled year's loan part on its own year's figure, the opening part returned to the loan", () => {
+      const closing = accountsFacts(results(rolledWithLoan.book, withLoanYearEndLines(rolledWithLoan.book, rolledWithLoan.lines)));
+      const [year] = loanYears(rolledWithLoan.book, rolledWithLoan.lines);
+      expect(closing.frs102.bankLoansOverdrafts.value).toBeCloseTo(year.dueWithinOneYear, 2);
+      // The last payment falls in April 2027, so the whole balance is due within one year.
+      expect(year.closing).toBeGreaterThan(0);
+      expect(year.dueWithinOneYear).toBeCloseTo(year.closing, 2);
+    });
   });
 
   it("ties column B to the old year's column F in the roll forward's own check", async () => {

@@ -208,9 +208,9 @@ Trade: IT consultancy and software development
 | VAT: periods more than one of the five returns declares | 0 | 0 | 0 | PASS |
 | VAT: output VAT declared on more than one of the five returns | 0 | 0 | 0 | PASS |
 | Fixed assets: closing NBV = cost less disposals, less depreciation carried forward less depreciation on disposals | 208990 | 208990 | 0 | PASS |
-| Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped | 2959.2000000000003 | 2959.2 | -4.547473508864641e-13 | PASS |
-| Schedule: motor vehicle pool after WDA = opening tax value less WDA | 21040.8 | 21040.8 | 0 | PASS |
-| Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds | 8540.8 | 8540.8 | 0 | PASS |
+| Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale | 0 | 0 | 0 | PASS |
+| Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold | 0 | 0 | 0 | PASS |
+| Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds | 11500 | 11500 | 0 | PASS |
 | Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds | 11500 | 11500 | 0 | PASS |
 | Fixed asset note (land): cost brought forward = Schedule | 200000 | 200000 | 0 | PASS |
 | Fixed asset note (land): additions = Schedule | 0 | 0 | 0 | PASS |
@@ -270,7 +270,8 @@ Trade: IT consultancy and software development
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 208990 | 208990 | 0 | PASS |
 | Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
-| CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool | 187949.2 | 187949.2 | 0 | PASS |
+| Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances | 160000 | 160000 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool | 48990 | 48990 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 341283.333333333 | 341283.333333333 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -1034,8 +1035,8 @@ Trade: IT consultancy and software development
 | CT: add-backs = depreciation + goodwill + entertainment | 16531.666666666668 | 16531.6666666667 | +3.2741809263825417e-11 | PASS |
 | CT: profit plus add-backs | 187480.39166666672 | 187480.391666666 | -7.275957614183426e-10 | PASS |
 | CT: annual investment allowance = Schedule annual investment allowance | 52500 | 52500 | 0 | PASS |
-| CT: writing down allowances = Schedule writing down allowances | 2959.2 | 2959.2 | 0 | PASS |
-| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 8540.8 | 8540.8 | 0 | PASS |
+| CT: writing down allowances = Schedule writing down allowances | 0 | 0 | 0 | PASS |
+| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 11500 | 11500 | 0 | PASS |
 | CT: capital allowances = the allowance lines | 64000 | 64000 | 0 | PASS |
 | CT: profit after capital allowances | 123480.391666666 | 123480.391666666 | 0 | PASS |
 | CT: chargeable profit = profit after allowances + interest - losses brought forward | 123819.90166666599 | 123819.901666666 | +1.4551915228366852e-11 | PASS |
@@ -1205,6 +1206,7 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 4,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 1,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan Account | 20,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year (in E31) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 181,062 |
 | **Accuracy Check** | 0 |
@@ -1271,7 +1273,7 @@ Journal amounts include VAT at 20%.
 | **Augmented profits** | 143,819.9 |
 | **Corporation Tax** | 29,583.76 |
 | Tax Outstanding | 29,519.25 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: timing difference | 187,949.2 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: timing difference | 48,990 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: rate | 0.24 |
 | Deferred tax provision | 0 |
 
@@ -1428,7 +1430,9 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Dividends Creditor | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC CIS | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Vat | -1,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Paye | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Corporation Tax | -4,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Called Up Share Capital Not Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
@@ -1905,15 +1909,15 @@ Journal amounts include VAT at 20%.
 | K30 | **Augmented profits** | 143819.901666666 | gl-cor:amount (ct600.augmentedProfits) |
 | K35 | **Corporation Tax** | 29583.76 | gl-cor:taxAmount (ct600.box430) |
 | K39 | Tax Outstanding | 29519.25 | gl-cor:taxAmount (ct600.box600) |
-| K41 | Deferred tax: timing difference | 187949.2 | gl-cor:amount (deferredTax.timingDifference) |
+| K41 | Deferred tax: timing difference | 48990 | gl-cor:amount (deferredTax.timingDifference) |
 | K42 | Deferred tax: rate | 0.238925726816049 | gl-cor:amount (deferredTax.rate) |
 | K43 | Deferred tax provision | 0 | accounts.liabilities.2710 (final) |
 | E5 |  | 46419 |  |
 | H5 |  | 46783 |  |
 | I15 |  | 52500 |  |
 | I16 |  | 0 |  |
-| I17 |  | 2959.2 |  |
-| I18 |  | 8540.8 |  |
+| I17 |  | 0 |  |
+| I18 |  | 11500 |  |
 | A33 |  | 59 |  |
 | A34 |  | 306 |  |
 | A35 |  | 365 |  |
@@ -2155,7 +2159,9 @@ Journal amounts include VAT at 20%.
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
 | D31 | Opening: Dividends Creditor | 0 | accounts.capital.3200 (opening) |
+| D32 | Opening: Creditor HMRC CIS | 0 | openingBalance.cis_due |
 | D33 | Opening: Creditor HMRC Vat | -1500 | accounts.liabilities.2200 (opening) |
+| D34 | Opening: Creditor HMRC Paye | 0 | openingBalance.paye_due |
 | D35 | Opening: Creditor HMRC Corporation Tax | -4500 | accounts.liabilities.2300 (opening) |
 | D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (opening) |
 | D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
@@ -3007,16 +3013,17 @@ Journal amounts include VAT at 20%.
 | J1 | Total accumulated depreciation carried forward (brought forward plus the charge) | 63838 |  |
 | K1 | Total net book value carried forward, disposals removed | 208990 |  |
 | Q1 | Total annual investment allowance claimed | 52500 |  |
-| R1 | Total writing down allowance claimed | 2959.2 |  |
-| S1 |  | 21040.8 |  |
+| R1 | Total writing down allowance claimed | 0 |  |
+| S1 |  | 0 |  |
 | V1 | Sale proceeds of the assets sold in the year, net of VAT | 12500 |  |
 | W1 | Cost of the assets sold in the year | 30000 |  |
 | X1 | Accumulated depreciation on the assets sold in the year | 17328 |  |
-| Y1 | Balancing allowance on the disposals | 8540.8 |  |
+| Y1 | Balancing allowance on the disposals | 11500 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
 | AB1 |  | 0 |  |
 | AF1 |  | 0 |  |
 | AG1 |  | 0 |  |
+| AI1 |  | 160000 |  |
 | E57 | Cost of the assets owned at the start of the year | 233000 |  |
 | E110 | Cost of the assets bought during the year | 52500 |  |
 | E11 |  | 200000 |  |
@@ -3086,9 +3093,9 @@ Journal amounts include VAT at 20%.
 | H43 |  | 0.25 |  |
 | O50 |  | 24000 |  |
 | V50 |  | 12500 |  |
-| R50 |  | 2959.2 |  |
-| S50 |  | 21040.8 |  |
-| Y50 |  | 8540.8 |  |
+| R50 |  | 0 |  |
+| S50 |  | 0 |  |
+| Y50 |  | 11500 |  |
 
 ### Fixedassets.xlsx!FAreconciliation
 

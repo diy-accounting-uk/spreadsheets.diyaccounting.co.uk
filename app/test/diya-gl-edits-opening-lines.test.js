@@ -61,7 +61,7 @@ describe("edits on the opening lines a roll forward writes", () => {
     expect(() => changeLineAmount(book, lines, { entryNumber, newAmount: OPENING_JOURNAL.amount + 1 })).toThrow(
       `changeLineAmount refuses ${entryNumber}: it is an opening journal line, and one leg of the opening balances cannot change alone`,
     );
-    expect(() => removeLine(book, lines, { entryNumber })).toThrow(
+    expect(() => removeLine(book, lines, { entryNumber, reason: "Entered in error" })).toThrow(
       `removeLine refuses ${entryNumber}: it is an opening journal line, and one leg of the opening balances cannot go alone`,
     );
     expect(() => setLineReference(book, lines, { entryNumber, documentReference: "JNL-9" })).toThrow(
@@ -72,7 +72,7 @@ describe("edits on the opening lines a roll forward writes", () => {
   it("leaves the book the engine wrote unchanged when it refuses", () => {
     for (const attempt of [
       () => changeLinePostingDate(book, lines, { entryNumber: OPENING_BANK.entryNumber, newPostingDate: SECOND_DAY }),
-      () => removeLine(book, lines, { entryNumber: OPENING_JOURNAL.entryNumber }),
+      () => removeLine(book, lines, { entryNumber: OPENING_JOURNAL.entryNumber, reason: "Entered in error" }),
     ]) {
       expect(attempt).toThrow();
     }

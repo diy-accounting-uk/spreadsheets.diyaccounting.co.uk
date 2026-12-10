@@ -18,7 +18,9 @@ import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine } from 
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
+import { LTD_DIRECTORS_LOAN_WARNINGS } from "./ltd-directors-loan.js";
 import { trialBalance } from "../book-queries.js";
+import { controlAccounts } from "../diya-gl-reconcile.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
 import { leaseOnBalanceSheet, leaseAtCommencement } from "../leases.js";
 import {
@@ -28,6 +30,7 @@ import {
   SCHEDULE_NEW_ASSET_CLASS,
 } from "../../products/ltd/layout.js";
 import { isLoanFeeLine, loanYears } from "../loans.js";
+import { sheetNetOfVat } from "../product-sheets/vat-rate.js";
 
 // The bank account each transfer letter names: Currentaccount is BB, so a
 // BB-coded line on any other workbook is a transfer to or from the current
@@ -659,8 +662,8 @@ function deferredTaxFrs105Warning(ctx) {
   };
 }
 
-// The timing difference (CorporationTax K41, the asset schedule's net book
-// value less its pool) below nil is a deferred tax asset, which FRS 102 29.7
+// The timing difference (CorporationTax K41, the net book value of the assets
+// that claim allowances less their pool) below nil is a deferred tax asset, which FRS 102 29.7
 // recognises only to the extent it is probable it will be recovered; the
 // provision is floored at nil and the asset is left out.
 function deferredTaxAssetUnrecognisedWarning(ctx, taxData, results) {
@@ -833,14 +836,19 @@ function goodwillReliefMayApplyWarning(ctx) {
 
 // Each intangible asset the register acquires in the year is paid for by
 // purchase lines on 5802 naming it, to the penny; a line naming an asset
-// the register lacks finds nothing to capitalise.
+// the register lacks finds nothing to capitalise. The Purchases sheet holds
+// a VAT-registered company's purchase net of VAT at the standard rate, so the
+// register's cost is compared with that net figure.
 function intangibleRegisterMatchesWarning(ctx) {
   const start = ctx.book && ctx.book.documentInfo ? isoDayOf(ctx.book.documentInfo.periodCoveredStart) : "";
+  const vatRegistered = ctx.book && ctx.book.entityInformation && ctx.book.entityInformation["diya-gl:vatRegistered"] === true;
+  const rate = vatRegistered ? STANDARD_VAT_RATE : 0;
   const purchased = {};
   for (const line of goodwillPurchaseLines(ctx)) {
     const assetID = line["diya-gl:assetID"];
     if (!assetID) continue;
-    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -line.amount : line.amount);
+    const net = sheetNetOfVat(line.amount, isLoanFeeLine(line) ? 0 : rate);
+    purchased[assetID] = (purchased[assetID] || 0) + (line.debitCreditCode === "C" ? -net : net);
   }
   const offenders = [];
   const registered = new Set();
@@ -866,7 +874,13 @@ function intangibleRegisterMatchesWarning(ctx) {
       ? offenders
           .map(function (o) {
             return (
-              o.assetID + " costs " + formatMoney(o.cost) + " on the register and " + formatMoney(o.purchased) + " in purchases on 5802."
+              o.assetID +
+              " costs " +
+              formatMoney(o.cost) +
+              " on the register and " +
+              formatMoney(o.purchased) +
+              (vatRegistered ? " net of VAT" : "") +
+              " in purchases on 5802."
             );
           })
           .join(" ") + " The capitalised cost and the expense in the year move apart by the difference."
@@ -1246,6 +1260,42 @@ function bankStatementDiffersWarning(ctx) {
   };
 }
 
+// The clearing accounts (net wages, wage deductions) and any suspense
+// account stand at zero at the year end: a balance left there is a payment
+// or a posting not yet made, or one coded to the wrong account.
+// A book whose lines cannot be posted is not worked; the check that names
+// the bad line reports it.
+function controlAccountsAtZeroWarning(ctx) {
+  const id = "book-control-accounts-at-zero";
+  let offenders;
+  try {
+    offenders = controlAccounts(ctx.book, ctx.lines).atZero;
+  } catch (error) {
+    return {
+      id,
+      tier: "warning",
+      label: "Not worked while the book cannot be posted: " + error.message,
+      result: "pass",
+      actual: 0,
+      consequence: null,
+      offenders: [],
+    };
+  }
+  const warn = offenders.length > 0;
+  return {
+    id,
+    tier: "warning",
+    label: "The clearing accounts and suspense stand at zero at the year end",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? offenders.map((o) => `Account ${o.account} (${o.role}) holds ${formatMoney(o.balance)}.`).join(" ") +
+        " A payment or posting is missing, or a line is coded to the wrong account."
+      : null,
+    offenders,
+  };
+}
+
 export const LTD_WARNINGS = [
   transferCounterLegWarning,
   dividendsWarning,
@@ -1269,9 +1319,11 @@ export const LTD_WARNINGS = [
   priorYearPeriodWarning,
   doubtfulDebtsWithinDebtorsWarning,
   directorsLoanAlwaysLongTermWarning,
+  ...LTD_DIRECTORS_LOAN_WARNINGS,
   loanInterestInAdministrativeExpensesWarning,
   ...LTD_FILING_WARNINGS,
   bankStatementDiffersWarning,
+  controlAccountsAtZeroWarning,
 ];
 
 // ============================== the shared checks Ltd reads differently ==============================

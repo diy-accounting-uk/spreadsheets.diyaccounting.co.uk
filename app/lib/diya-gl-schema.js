@@ -6,8 +6,13 @@
 // ajv, validates each book against the version its own diya-gl:formatVersion
 // selects (schemaVersionOf), and adds the two rules JSON Schema itself cannot
 // state: that every line's accountMainID names a declared account, and that
-// every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID and diya-gl:loanID names an
-// entry on the matching book.toml register.
+// every diya-gl:hpAgreement, diya-gl:assetID, diya-gl:memberID, diya-gl:leaseID, diya-gl:loanID and
+// diya-gl:projectID names an entry on the matching book.toml register. A bank line's stored match has to
+// name sales or purchase lines the book carries and add up to the bank line,
+// a saved match rule has to name an account the chart declares, a due date
+// falls on or after the day of the sale or purchase, a book's stated
+// keep-until day falls after the day the law asks for, and each import log
+// entry names a declared bank account and an importID of its own.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -16,6 +21,9 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
+import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
+import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
+import { importLogFaults } from "./diya-gl-import-log.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -214,10 +222,108 @@ export function validateBook(book) {
       `book/documentInfo/defaultCurrency is "${currency}": a ${book.documentInfo["diya-gl:formatVersion"]} book is kept in pounds sterling (GBP)`,
     );
   }
+  errors.push(...matchRuleFaults(book));
+  errors.push(...keepUntilFaults(book));
+  errors.push(...importLogFaults(book));
+  errors.push(...projectFaults(book));
+  errors.push(...partnerFaults(book));
+  errors.push(...budgetFaults(book));
   return { valid: errors.length === 0, errors };
 }
 
+const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
+
+const SELF_EMPLOYED_PRODUCT = "SelfEmployed";
+const LLP_ONLY_PARTNER_FIELDS = ["designatedMember", "capitalClass"];
+
+// A business structure belongs to a Self Employed book, a partners register
+// to a partnership or an LLP, and a member's designation and capital class
+// to an LLP.
+function partnerFaults(book) {
+  const faults = [];
+  const structure = book?.entityInformation?.["diya-gl:businessStructure"];
+  const product = book?.entityInformation?.["diya-gl:product"];
+  if (structure !== undefined && product !== SELF_EMPLOYED_PRODUCT) {
+    faults.push(
+      `entityInformation: diya-gl:businessStructure belongs to a ${SELF_EMPLOYED_PRODUCT} book, got diya-gl:product ${product === undefined ? "none" : `"${product}"`}`,
+    );
+  }
+  if (!Array.isArray(book?.partners)) return faults;
+  if (!PARTNERSHIP_STRUCTURES.has(structure)) {
+    faults.push(
+      `partners: a partners register needs entityInformation diya-gl:businessStructure "partnership" or "llp", got ${structure === undefined ? "none" : `"${structure}"`}`,
+    );
+  }
+  if (structure !== "llp") {
+    book.partners.forEach((partner, index) => {
+      for (const field of LLP_ONLY_PARTNER_FIELDS) {
+        if (partner?.[field] !== undefined)
+          faults.push(`partners[${index}]: ${field} belongs to an LLP member, and this book is not an LLP`);
+      }
+    });
+  }
+  return faults;
+}
+
 const POUNDS_STERLING = "GBP";
+
+// A saved match rule's ID is unique in the book, and the account it posts
+// to is one the chart declares.
+// Each budget row once for its account, month and kind.
+function budgetFaults(book) {
+  if (!Array.isArray(book?.budget)) return [];
+  const seen = new Set();
+  const faults = [];
+  for (const row of book.budget) {
+    const kind = row.kind ?? "budget";
+    const key = `${row.accountMainID}|${row.month}|${kind}`;
+    if (seen.has(key)) faults.push(`budget: account ${row.accountMainID} in ${row.month} is declared more than once as a ${kind}`);
+    seen.add(key);
+  }
+  return faults;
+}
+
+// Each project once in the register, and ending on or after its start.
+function projectFaults(book) {
+  if (!Array.isArray(book?.projects)) return [];
+  const seen = new Set();
+  const faults = [];
+  for (const project of book.projects) {
+    if (seen.has(project.projectID)) faults.push(`projects: projectID "${project.projectID}" is declared more than once`);
+    seen.add(project.projectID);
+    const start = withIsoDates(project.startDate);
+    const end = withIsoDates(project.endDate);
+    if (start && end && end < start) faults.push(`projects: ${project.projectID} ends on ${end}, before it starts on ${start}`);
+  }
+  return faults;
+}
+
+// A stated keep-until day only lengthens how long the book is kept.
+function keepUntilFaults(book) {
+  if (!book?.[KEEP_UNTIL_FIELD]?.date || !book?.documentInfo?.periodCoveredEnd) return [];
+  const { stated, lawKeepUntil } = retention(book);
+  return stated.date > lawKeepUntil
+    ? []
+    : [`${KEEP_UNTIL_FIELD}: ${stated.date} is not after ${lawKeepUntil}, the day the law asks the book to be kept until`];
+}
+
+function matchRuleFaults(book) {
+  const rules = book?.[MATCH_RULES_FIELD];
+  if (!Array.isArray(rules)) return [];
+  const faults = [];
+  const seen = new Set();
+  const accounts = declaredAccountCodes(book);
+  for (const rule of rules) {
+    if (seen.has(rule.ruleID)) faults.push(`book/${MATCH_RULES_FIELD}: the ruleID "${rule.ruleID}" names more than one rule`);
+    seen.add(rule.ruleID);
+    if (rule.accountMainID !== undefined && !accounts.has(rule.accountMainID)) {
+      faults.push(
+        `book/${MATCH_RULES_FIELD}: rule "${rule.ruleID}" posts to account "${rule.accountMainID}", which book.toml accounts does not declare`,
+      );
+    }
+  }
+  return faults;
+}
 
 // The fields a line in another currency states beside its amount in pounds:
 // the original amount and currency, and the rate and day it was translated
@@ -269,7 +375,8 @@ function declaredIDs(entries, idField) {
  * diya-gl:hpAgreement / diya-gl:assetID / diya-gl:memberID / diya-gl:leaseID / diya-gl:loanID has to name an
  * entry on the book's own hpAgreements / fixedAssets / members / leases / loans register. A register the book does
  * not declare is not checked, because a product subset with no such
- * register carries no lines that could name one either.
+ * register carries no lines that could name one either. A diya-gl:projectID
+ * has to name a projects[] entry, since any book may tag a line with one.
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {Object} book - parsed book.toml, for the referential checks
  * @returns {{valid: boolean, errors: string[]}}
@@ -282,8 +389,10 @@ export function validateLines(lines, book) {
   const hpAgreementIDs = book?.hpAgreements ? declaredIDs(book.hpAgreements, "agreementID") : null;
   const assetIDs = book?.fixedAssets ? declaredIDs(book.fixedAssets, "assetID") : null;
   const memberIDs = book?.members ? declaredIDs(book.members, "memberID") : null;
+  const partnerIDs = book?.partners ? declaredIDs(book.partners, "partnerID") : null;
   const leaseIDs = book?.leases ? declaredIDs(book.leases, "leaseID") : null;
   const loanIDs = book?.loans ? declaredIDs(book.loans, "loanID") : null;
+  const projectIDs = declaredIDs(book?.projects || [], "projectID");
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
@@ -304,11 +413,17 @@ export function validateLines(lines, book) {
     if (memberIDs && line["diya-gl:memberID"] !== undefined && !memberIDs.has(line["diya-gl:memberID"])) {
       errors.push(`${label}: diya-gl:memberID "${line["diya-gl:memberID"]}" does not match any members[].memberID in book.toml`);
     }
+    if (partnerIDs && line["diya-gl:partnerID"] !== undefined && !partnerIDs.has(line["diya-gl:partnerID"])) {
+      errors.push(`${label}: diya-gl:partnerID "${line["diya-gl:partnerID"]}" does not match any partners[].partnerID in book.toml`);
+    }
     if (leaseIDs && line["diya-gl:leaseID"] !== undefined && !leaseIDs.has(line["diya-gl:leaseID"])) {
       errors.push(`${label}: diya-gl:leaseID "${line["diya-gl:leaseID"]}" does not match any leases[].leaseID in book.toml`);
     }
     if (loanIDs && line["diya-gl:loanID"] !== undefined && !loanIDs.has(line["diya-gl:loanID"])) {
       errors.push(`${label}: diya-gl:loanID "${line["diya-gl:loanID"]}" does not match any loans[].loanID in book.toml`);
+    }
+    if (line["diya-gl:projectID"] !== undefined && !projectIDs.has(line["diya-gl:projectID"])) {
+      errors.push(`${label}: diya-gl:projectID "${line["diya-gl:projectID"]}" does not match any projects[].projectID in book.toml`);
     }
   });
 
@@ -325,6 +440,15 @@ export function validateLines(lines, book) {
       if (stated.length > 0 && stated.length < ORIGINAL_AMOUNT_FIELDS.length) {
         const missing = ORIGINAL_AMOUNT_FIELDS.filter((field) => line[field] === undefined);
         errors.push(`${label}: states ${stated.join(", ")} but not ${missing.join(", ")}: a line in another currency states all four`);
+      }
+    });
+    for (const fault of matchFaults(lines, book)) errors.push(`diya-gl:settlesEntry: ${fault}`);
+    lines.forEach((line, index) => {
+      const due = line["diya-gl:dueDate"];
+      if (due !== undefined && line.postingDate !== undefined && due < line.postingDate) {
+        errors.push(
+          `line ${index + 1} (${line.entryNumber || "no entryNumber"}): diya-gl:dueDate ${due} is before its postingDate ${line.postingDate}`,
+        );
       }
     });
     if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {

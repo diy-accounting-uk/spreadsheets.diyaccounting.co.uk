@@ -941,6 +941,32 @@ async function runSteps(steps, env, tierName) {
   return { code: worst, durationMs: Date.now() - start };
 }
 
+/**
+ * The LibreOffice-gated files the calc tier runs: every file of the products
+ * a route sent in full (a file with no product in its name belongs to
+ * whichever products are running: it is the shared roundtrip, stability and
+ * payslip coverage the routing table calls "roundtrip verify"), the one
+ * representative file of each product owed only that, and each changed
+ * LibreOffice-gated test file not already among them, which no route names
+ * but which the diff itself asks to run.
+ * @param {string[]} calcFiles
+ * @param {string[]} calcProducts
+ * @param {string[]} calcRepProducts
+ * @param {string[]} changedTests
+ * @returns {{full: string[], representative: string[], changed: string[]}}
+ */
+function chooseCalcFiles(calcFiles, calcProducts, calcRepProducts, changedTests) {
+  const full = calcProducts.length
+    ? calcFiles.filter((f) => {
+        const tokens = productsIn(f.split("/").pop());
+        return tokens.length === 0 || tokens.some((t) => calcProducts.includes(t));
+      })
+    : [];
+  const representative = calcRepProducts.map((p) => REPRESENTATIVE_CALC[p]).filter((f) => f && calcFiles.includes(f) && !full.includes(f));
+  const changed = changedTests.filter((f) => calcFiles.includes(f) && !full.includes(f) && !representative.includes(f));
+  return { full, representative, changed };
+}
+
 // Exported for app/test/test-scope-routing.test.js: the routing table is
 // pure (no git, no filesystem beyond reading the module itself), so it is
 // tested directly rather than through a subprocess.
@@ -950,6 +976,7 @@ export {
   REPRESENTATIVE_CALC,
   select,
   productsIn,
+  chooseCalcFiles,
   chooseBrowserSpecs,
   MARKER_DIR,
   workingTreeHash,
@@ -1077,22 +1104,13 @@ async function main() {
   }
 
   const calcProducts = [...sel.calcProducts];
-  // A LibreOffice-gated file with no product in its name belongs to whichever
-  // products are running: it is the shared roundtrip, stability and payslip
-  // coverage the routing table calls "roundtrip verify".
-  const chosenCalcFull = calcProducts.length
-    ? calcFiles.filter((f) => {
-        const tokens = productsIn(f.split("/").pop());
-        return tokens.length === 0 || tokens.some((t) => calcProducts.includes(t));
-      })
-    : [];
-  // Products that owe only their one representative file, because a route
-  // already covering them with the full set (above) makes this redundant.
   const calcRepProducts = [...sel.calcRepProducts].filter((p) => !sel.calcProducts.has(p));
-  const chosenCalcRepresentative = calcRepProducts
-    .map((p) => REPRESENTATIVE_CALC[p])
-    .filter((f) => f && calcFiles.includes(f) && !chosenCalcFull.includes(f));
-  const chosenCalc = [...chosenCalcFull, ...chosenCalcRepresentative];
+  const {
+    full: chosenCalcFull,
+    representative: chosenCalcRepresentative,
+    changed: chosenCalcChanged,
+  } = chooseCalcFiles(calcFiles, calcProducts, calcRepProducts, escalated ? [] : routingChanged.filter((p) => TEST_FILE.test(p)));
+  const chosenCalc = [...chosenCalcFull, ...chosenCalcRepresentative, ...chosenCalcChanged];
 
   const plan = [];
   plan.push({ tier: "gates", run: true, what: "fixture sync, diya-gl parity, deploy filter coverage, prettier", est: "~2m" });
@@ -1106,11 +1124,12 @@ async function main() {
           chosenCalcRepresentative.length
             ? `${chosenCalcRepresentative.length} representative file(s) for ${calcRepProducts.join(", ")}`
             : null,
+          chosenCalcChanged.length ? `${chosenCalcChanged.length} changed LibreOffice file(s)` : null,
         ]
           .filter(Boolean)
           .join("; ")
       : "nothing in the diff reaches a generator, template, tax data file or fixture",
-    est: `~${Math.max(1, calcProducts.length * 4 + chosenCalcRepresentative.length)}m`,
+    est: `~${Math.max(1, calcProducts.length * 4 + chosenCalcRepresentative.length + chosenCalcChanged.length)}m`,
   });
   plan.push({
     tier: "browser",

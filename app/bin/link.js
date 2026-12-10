@@ -53,7 +53,7 @@ async function readBookText(source) {
     return { toml, lines, book: parseDiyaGlData(toml, lines).book };
   }
   const { book, lines } = await readBookSource(readFileSync(path), source, { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
-  return { toml: canonicalBookToml(book), lines: canonicalLinesJsonl(lines), book };
+  return { toml: canonicalBookToml(book), lines: canonicalLinesJsonl(lines, book), book };
 }
 
 export async function readBookFragment(source) {

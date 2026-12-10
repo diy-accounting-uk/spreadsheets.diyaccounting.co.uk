@@ -1,0 +1,319 @@
+{
+  "source": {
+    "forms": ["SA800 2026", "SA800(PS) 2026", "SA850 2026"],
+    "url": "https://www.gov.uk/government/publications/self-assessment-partnership-tax-return-sa800",
+    "sa103f": "sa103-mtd-mapping.json; boxes 32 to 45 are SE Full O66 to O118, on the rows of boxes 17 to 30"
+  },
+  "taxYears": {
+    "2025-26": {
+      "periodEndsFrom": "2025-04-06",
+      "periodEndsTo": "2026-04-05",
+      "boxes": {
+        "3.1": {
+          "label": "Partnership business name",
+          "book": "name"
+        },
+        "3.2": {
+          "label": "Description of partnership trade or profession",
+          "book": "description"
+        },
+        "3.4": {
+          "label": "Start of the accounting period",
+          "book": "periodStart"
+        },
+        "3.5": {
+          "label": "End of the accounting period",
+          "book": "periodEnd"
+        },
+        "3.9": {
+          "label": "Traditional accounting rather than the cash basis: X",
+          "book": "accrualBasis"
+        },
+        "3.13A": {
+          "label": "Annual Investment Allowance",
+          "sa103f": ["49"]
+        },
+        "3.14": {
+          "label": "Zero-emission goods vehicle allowance",
+          "sa103f": ["52"]
+        },
+        "3.14A": {
+          "label": "Capital allowances at 18% on equipment, including cars with lower CO2 emissions",
+          "sa103f": ["50"]
+        },
+        "3.16": {
+          "label": "Capital allowances at 6% on equipment, including cars with higher CO2 emissions",
+          "sa103f": ["51"]
+        },
+        "3.16A": {
+          "label": "Zero-emission car allowance",
+          "sa103f": ["52.1"]
+        },
+        "3.18": {
+          "label": "Electric charge-point allowance",
+          "sa103f": ["54"]
+        },
+        "3.18A": {
+          "label": "The Structures and Buildings Allowance",
+          "sa103f": ["53"]
+        },
+        "3.18B": {
+          "label": "Freeport Structures and Buildings Allowance",
+          "sa103f": ["53.1"]
+        },
+        "3.20": {
+          "label": "100% and other enhanced capital allowances, and allowances on sale or cessation",
+          "sa103f": ["55", "56"]
+        },
+        "3.15A": {
+          "label": "Balancing charge on the main pool",
+          "formula": "box 59 by pool: the Schedule gives no pool split, so nil"
+        },
+        "3.17": {
+          "label": "Balancing charge on the special rate pool and single asset pools",
+          "formula": "box 59, whole"
+        },
+        "3.21": {
+          "label": "Balancing charge on other assets",
+          "formula": "box 59 by pool: the Schedule gives no pool split, so nil"
+        },
+        "3.22": {
+          "label": "Total capital allowances",
+          "sa103f": ["57"]
+        },
+        "3.23": {
+          "label": "Balancing charge on sales of assets or on the cessation of business use (including where Business Premises Renovation Allowance has been claimed)",
+          "sa103f": ["59"]
+        },
+        "3.29": {
+          "label": "Your turnover - the takings, fees, sales or money earned by your business",
+          "sa103f": ["15"]
+        },
+        "3.50": {
+          "label": "Other income and grants",
+          "sa103f": ["16", "75"]
+        },
+        "3.30": {
+          "label": "Disallowable: cost of goods bought for resale or goods used",
+          "sa103f": ["32"]
+        },
+        "3.31": {
+          "label": "Disallowable: construction industry - payments to subcontractors",
+          "sa103f": ["33"]
+        },
+        "3.33": {
+          "label": "Disallowable: wages, salaries and other staff costs",
+          "sa103f": ["34"]
+        },
+        "3.34": {
+          "label": "Disallowable: rent, rates, power and insurance costs",
+          "sa103f": ["36"]
+        },
+        "3.35": {
+          "label": "Disallowable: repairs and maintenance of property and equipment",
+          "sa103f": ["37"]
+        },
+        "3.36": {
+          "label": "Disallowable: phone, fax, stationery and other office costs",
+          "sa103f": ["38"]
+        },
+        "3.37": {
+          "label": "Disallowable: car, van and travel expenses",
+          "sa103f": ["35"]
+        },
+        "3.39": {
+          "label": "Disallowable: advertising and business entertainment costs",
+          "sa103f": ["39"]
+        },
+        "3.40": {
+          "label": "Disallowable: accountancy, legal and other professional fees",
+          "sa103f": ["43"]
+        },
+        "3.41": {
+          "label": "Disallowable: irrecoverable debts written off",
+          "sa103f": ["42"]
+        },
+        "3.42": {
+          "label": "Disallowable: interest on bank and other loans",
+          "sa103f": ["40"]
+        },
+        "3.43": {
+          "label": "Disallowable: bank, credit card and other financial charges",
+          "sa103f": ["41"]
+        },
+        "3.44": {
+          "label": "Disallowable: depreciation and loss or profit on sale of assets",
+          "sa103f": ["44"]
+        },
+        "3.45": {
+          "label": "Disallowable: other business expense",
+          "sa103f": ["45"]
+        },
+        "3.46": {
+          "label": "Cost of goods bought for resale or goods used",
+          "sa103f": ["17"]
+        },
+        "3.47": {
+          "label": "Construction industry - payments to subcontractors",
+          "sa103f": ["18"]
+        },
+        "3.51": {
+          "label": "Wages, salaries and other staff costs",
+          "sa103f": ["19"]
+        },
+        "3.52": {
+          "label": "Rent, rates, power and insurance costs",
+          "sa103f": ["21"]
+        },
+        "3.53": {
+          "label": "Repairs and maintenance of property and equipment",
+          "sa103f": ["22"]
+        },
+        "3.54": {
+          "label": "Phone, fax, stationery and other office costs",
+          "sa103f": ["23"]
+        },
+        "3.55": {
+          "label": "Car, van and travel expenses",
+          "sa103f": ["20"]
+        },
+        "3.57": {
+          "label": "Advertising and business entertainment costs",
+          "sa103f": ["24"]
+        },
+        "3.58": {
+          "label": "Accountancy, legal and other professional fees",
+          "sa103f": ["28"]
+        },
+        "3.59": {
+          "label": "Irrecoverable debts written off",
+          "sa103f": ["27"]
+        },
+        "3.60": {
+          "label": "Interest on bank and other loans",
+          "sa103f": ["25"]
+        },
+        "3.61": {
+          "label": "Bank, credit card and other financial charges",
+          "sa103f": ["26"]
+        },
+        "3.62": {
+          "label": "Depreciation and loss or profit on sale of assets",
+          "sa103f": ["29"]
+        },
+        "3.63": {
+          "label": "Other business expense",
+          "sa103f": ["30"]
+        },
+        "3.32": {
+          "label": "Disallowable: other direct costs",
+          "zero": true
+        },
+        "3.38": {
+          "label": "Disallowable: travel and subsistence",
+          "zero": true
+        },
+        "3.48": {
+          "label": "Other direct costs",
+          "zero": true
+        },
+        "3.56": {
+          "label": "Travel and subsistence",
+          "zero": true
+        },
+        "3.49": {
+          "label": "Gross profit or loss",
+          "formula": "3.29 - 3.46 - 3.47 - 3.48"
+        },
+        "3.64": {
+          "label": "Total expenses after cost of sales",
+          "formula": "3.51 + ... + 3.63"
+        },
+        "3.65": {
+          "label": "Net profit or loss",
+          "formula": "3.49 + 3.50 - 3.64"
+        },
+        "3.66": {
+          "label": "Total disallowable expenses",
+          "sa103f": ["46"]
+        },
+        "3.67": {
+          "label": "Goods and services for your own use",
+          "sa103f": ["60"]
+        },
+        "3.68": {
+          "label": "Balancing charge on sales of assets or on the cessation of business use (including where Business Premises Renovation Allowance has been claimed)",
+          "sa103f": ["59"]
+        },
+        "3.69": {
+          "label": "Total additions to net profit or deductions from net loss",
+          "sa103f": ["61"]
+        },
+        "3.70": {
+          "label": "Total capital allowances",
+          "sa103f": ["57"]
+        },
+        "3.71": {
+          "label": "Income, receipts and other profits included in business income or expenses but not taxable as business profits",
+          "sa103f": ["62"]
+        },
+        "3.72": {
+          "label": "Total deductions from net profit or additions to net loss",
+          "sa103f": ["63"]
+        },
+        "3.73": {
+          "label": "Net profit or loss for tax purposes",
+          "formula": "3.65 + 3.69 - 3.72"
+        },
+        "3.82": {
+          "label": "Adjustment for change of accounting practice",
+          "sa103f": ["71"]
+        },
+        "3.24": {
+          "label": "Total income and balancing charges",
+          "formula": "3.29 + 3.50 + 3.67 + 3.68 - 3.71"
+        },
+        "3.25": {
+          "label": "Total deductions",
+          "formula": "3.46 + 3.47 + 3.48 + 3.64 - 3.66 + 3.70"
+        },
+        "3.26": {
+          "label": "Net profit or loss for tax purposes, from the totals",
+          "formula": "3.24 - 3.25"
+        },
+        "3.83": {
+          "label": "Profit from this trade",
+          "formula": "3.73 when a profit, else 0"
+        },
+        "3.84": {
+          "label": "Loss from this trade",
+          "formula": "the loss in 3.73, else 0"
+        },
+        "3.97": {
+          "label": "CIS deductions made by contractors on account of tax",
+          "formula": "CIS deducted on sales lines dated in the tax year"
+        },
+        "3.111": {
+          "label": "Partners' accounts: balance at the start of the period",
+          "formula": "sum of the partners' opening capital and current accounts"
+        },
+        "3.112": {
+          "label": "Partners' accounts: share of the profit or loss",
+          "formula": "the accounting profit, Profit & Loss Account B39"
+        },
+        "3.113": {
+          "label": "Partners' accounts: capital introduced",
+          "formula": "DL bank lines in, by partner"
+        },
+        "3.114": {
+          "label": "Partners' accounts: drawings",
+          "formula": "DL bank lines out, by partner"
+        },
+        "3.115": {
+          "label": "Partners' accounts: balance at the end of the period",
+          "formula": "3.111 + 3.112 + 3.113 - 3.114"
+        }
+      }
+    }
+  }
+}

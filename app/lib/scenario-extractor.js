@@ -273,6 +273,7 @@ export const OPENING_BALANCE_LINES = {
   2410: { key: "cis_due", normalSide: "C" },
   2500: { key: "directors_loan", normalSide: "C" },
   2600: { key: "long_term_creditors", normalSide: "C" },
+  2610: { key: "loans_due_within_one_year", normalSide: "C" },
   2620: { key: "finance_lease_liabilities", normalSide: "C" },
   2700: { key: "provisions_for_liabilities", normalSide: "C" },
   2710: { key: "deferred_tax", normalSide: "C" },
@@ -353,6 +354,7 @@ const OPENING_BALANCE_V2_SCALARS = {
   long_term_debtors: "longTermDebtors",
   long_term_creditors: "longTermCreditors",
   finance_lease_liabilities: "financeLeaseLiabilities",
+  loans_due_within_one_year: "loansDueWithinOneYear",
   share_capital_not_paid: "shareCapitalNotPaid",
   provisions_for_liabilities: "provisionsForLiabilities",
   deferred_tax: "deferredTax",
@@ -943,6 +945,10 @@ export const CIS_DEDUCTION_FIELD = "diya-gl:cisDeduction";
 // The Basic Sole Trader and Taxi Driver sheets keep a payment column beside
 // each entry, which reads Bank or Cash. Every other way of settling reaches
 // the bank, so only a line settled in cash reads Cash.
+// A line documented by a receipt was paid on the day: the Sales or Purchases
+// sheet takes the whole amount as received (or paid) on the line's own row.
+const RECEIPT_DOCUMENT_TYPE = "receipt";
+
 function paymentLabel(line) {
   if (!line.paymentMethod) return undefined;
   return line.paymentMethod === "cash" ? "Cash" : "Bank";
@@ -997,6 +1003,7 @@ export function buildGrouped(
         if (line.lineItemComment) sale.description = line.lineItemComment;
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
+      if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1017,6 +1024,7 @@ export function buildGrouped(
         if (line.lineItemComment) purchase.description = line.lineItemComment;
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
+      if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;

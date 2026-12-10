@@ -125,6 +125,8 @@ const NON_VAT_PRODUCT_NAMES = { bst: "Basic Sole Trader", taxi: "Taxi Driver" };
 // A Company keeps accruals accounts; the sole trader products start on the
 // cash basis the books pages start them on.
 const CASH_BASIS_PRODUCTS = new Set(["bst", "taxi", "se"]);
+const BUSINESS_STRUCTURES = new Set(["soleTrader", "partnership", "llp"]);
+const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -162,14 +164,21 @@ export function newBookChart(product) {
  * @param {string} params.businessName
  * @param {string} params.yearEnd - YYYY-MM-DD
  * @param {boolean} [params.vatRegistered] - Self Employed and Company only
+ * @param {string} [params.businessStructure] - Self Employed only: soleTrader (the default), partnership or llp
  * @param {Object} [rateData] - the parsed app/data/<year>.toml the year end falls in
  * @returns {Object} the book
  */
-export function buildNewBook({ product, businessName, yearEnd, vatRegistered = false }, rateData) {
+export function buildNewBook({ product, businessName, yearEnd, vatRegistered = false, businessStructure }, rateData) {
   const accounts = newBookChart(product);
   if (typeof businessName !== "string" || businessName.trim() === "") throw new Error("A new book needs a businessName");
   if (vatRegistered && !VAT_PRODUCTS.has(product)) {
     throw new Error(`A ${NON_VAT_PRODUCT_NAMES[product]} book carries no VAT return, so it cannot be VAT registered`);
+  }
+  if (businessStructure !== undefined && !BUSINESS_STRUCTURES.has(businessStructure)) {
+    throw new Error(`businessStructure is one of ${[...BUSINESS_STRUCTURES].join(", ")}, got "${businessStructure}"`);
+  }
+  if (businessStructure !== undefined && product !== "se") {
+    throw new Error(`Only a Self Employed book takes a businessStructure; a ${product} book cannot be a partnership or an LLP`);
   }
   const period = periodFromYearEnd(yearEnd);
   const entityInformation = {
@@ -177,7 +186,10 @@ export function buildNewBook({ product, businessName, yearEnd, vatRegistered = f
     "diya-gl:product": SCHEMA_PRODUCT_NAMES[product],
     "diya-gl:vatRegistered": Boolean(vatRegistered),
   };
-  if (CASH_BASIS_PRODUCTS.has(product)) entityInformation["diya-gl:basisOfAccounting"] = "cash";
+  if (businessStructure) entityInformation["diya-gl:businessStructure"] = businessStructure;
+  // An LLP's trade is excluded from the cash basis (ITTOIA 2005 s25B).
+  if (businessStructure === "llp") entityInformation["diya-gl:basisOfAccounting"] = "accrual";
+  else if (CASH_BASIS_PRODUCTS.has(product)) entityInformation["diya-gl:basisOfAccounting"] = "cash";
   const book = {
     documentInfo: {
       entriesType: "journal",
@@ -190,6 +202,7 @@ export function buildNewBook({ product, businessName, yearEnd, vatRegistered = f
     entityInformation,
     accounts,
   };
+  if (PARTNERSHIP_STRUCTURES.has(businessStructure)) book.partners = [];
   if (rateData) book.tax = taxTablesForProduct(rateData, product);
   return bookAsV4(book);
 }

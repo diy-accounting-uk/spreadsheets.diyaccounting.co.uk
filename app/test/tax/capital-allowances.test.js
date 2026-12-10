@@ -32,13 +32,39 @@ describe("assetCapitalAllowance", () => {
 
   it("throws off a balancing allowance when the proceeds fall short of the pool", () => {
     const claim = assetCapitalAllowance({ acquiredInYear: false, cost: 30000, taxWrittenDownValue: 24000, disposalProceeds: 15000 }, RATES);
-    expect(claim.balancingAllowance).toBe(4200);
+    expect(claim.balancingAllowance).toBe(9000);
     expect(claim.balancingCharge).toBe(0);
+  });
+
+  it("claims no writing down allowance in the year of sale, and ends the pool", () => {
+    // The proceeds come off the written-down value before any writing down
+    // allowance (CAA 2001 s.55, s.56): 24,000 less 15,000 is all relieved as a
+    // balancing allowance, and nothing is carried forward.
+    const claim = assetCapitalAllowance({ acquiredInYear: false, cost: 30000, taxWrittenDownValue: 24000, disposalProceeds: 15000 }, RATES);
+    expect(claim).toEqual({
+      investmentAllowance: 0,
+      writingDownAllowance: 0,
+      poolCarriedForward: 0,
+      balancingAllowance: 9000,
+      balancingCharge: 0,
+    });
+  });
+
+  it("settles a car bought and sold in the year against its cost, with no writing down allowance", () => {
+    const claim = assetCapitalAllowance({ acquiredInYear: true, car: true, cost: 20000, disposalProceeds: 18000 }, RATES);
+    expect(claim).toEqual({
+      investmentAllowance: 0,
+      writingDownAllowance: 0,
+      poolCarriedForward: 0,
+      balancingAllowance: 2000,
+      balancingCharge: 0,
+    });
   });
 
   it("settles a scrapped asset's whole pool as a balancing allowance", () => {
     const claim = assetCapitalAllowance({ acquiredInYear: false, taxWrittenDownValue: 24000, disposed: true }, RATES);
-    expect(claim.balancingAllowance).toBe(19200);
+    expect(claim.balancingAllowance).toBe(24000);
+    expect(claim.writingDownAllowance).toBe(0);
   });
 
   it("claims the writing down allowance on the cost of a car bought in the year, and no investment allowance", () => {
@@ -64,8 +90,8 @@ describe("assetCapitalAllowance", () => {
       { acquiredInYear: false, car: true, taxWrittenDownValue: 24000, disposalProceeds: 15000, privateUse: 0.5 },
       RATES,
     );
-    // 24,000 less half of its 20% allowance leaves a pool of 21,600; the 6,600 shortfall counts for half.
-    expect(claim.balancingAllowance).toBe(3300);
+    // The 9,000 shortfall of the proceeds against the 24,000 pool counts for half.
+    expect(claim.balancingAllowance).toBe(4500);
   });
 
   it("claims nothing on an asset with no cost and no written-down value", () => {
@@ -95,7 +121,7 @@ describe("calculateCapitalAllowances", () => {
       [{ acquiredInYear: false, cost: 30000, taxWrittenDownValue: 24000, disposalProceeds: 15000 }],
       RATES,
     );
-    expect(claim.total).toBe(4800 + 4200);
+    expect(claim.total).toBe(9000);
   });
 
   it("claims nothing when there are no assets", () => {

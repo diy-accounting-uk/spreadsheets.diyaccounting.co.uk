@@ -121,7 +121,8 @@ describeCalc(
       expect(schedule.AF1).toBeCloseTo(ASSET_COST / 3, 1);
       expect(schedule.AG1).toBeCloseTo(ASSET_COST - ASSET_COST / 3, 1);
       expect(ct.I8).toBeCloseTo(plain.workbook["MnthP&L"].B40 - schedule.AF1, 2);
-      expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AG1 - schedule.S1, 2);
+      expect(schedule.AI1).toBeGreaterThanOrEqual(schedule.AG1 - 0.005);
+      expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 2);
     });
 
     it("puts a long funding lease's asset in the pool and adds its depreciation back", () => {

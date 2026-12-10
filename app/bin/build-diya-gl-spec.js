@@ -257,6 +257,13 @@ const CHECK_DESCRIPTIONS = {
   "book-cash-never-overdrawn": "The cash book closes every month at zero or more.",
   "book-bank-overdrawn": "The bank book closes every month at zero or more.",
   "book-employee-paid-every-month": "Every employee is paid in each month between their first and last payslip.",
+  "book-partnership-drawings-name-partner": "Every drawings or capital line of a partnership or LLP names the partner it belongs to.",
+  "book-partnership-two-partners": "A partnership or LLP has two or more partners on every day of the period.",
+  "book-partnership-shares-total-100": "The profit shares of the partners present on each day total 100.",
+  "book-llp-designated-members": "An LLP has two or more designated members (LLP Act 2000 s8).",
+  "book-llp-accrual-basis": "An LLP keeps its books on the accruals basis (ITTOIA 2005 s25B).",
+  "book-partner-has-utr": "Every partner of a partnership or LLP has a Unique Taxpayer Reference.",
+  "book-sa800-tax-year-known": "The SA800 box map carries the tax year a partnership's period ends in.",
   "book-taxi-fare-miles": "Every fare day that carries miles elsewhere carries its own.",
   "book-taxi-vehicle-register": "Every vehicle bought is on the fixed asset register.",
   "book-taxi-miles-band": "Business miles stay inside the higher-rate mileage band.",
@@ -277,6 +284,9 @@ const CHECK_DESCRIPTIONS = {
   "book-paye-paid-as-due": "Each tax month's PAYE is paid to HMRC by the 22nd of the month the tax month ends in.",
   "book-revision-left-open":
     "No filed accounts period stays open for revision: correcting lines that name a filing are followed by the revised accounts recorded against it.",
+  "book-history-sequence": "The book's history counts its events 1, 2, 3 with no gap or repeat, each made no earlier than the one before.",
+  "book-large-unapproved":
+    "With an approval threshold set, every journal entry whose debits reach it, and every bank payment that reaches it, carries an approval.",
   "book-employee-identity-for-rti":
     "Every employee whose payroll entry names its tax month or tax week has a National Insurance number, date of birth, address and gender, which a Full Payment Submission reports.",
   "book-payroll-line-balances":
@@ -320,12 +330,24 @@ const CHECK_DESCRIPTIONS = {
     "Long-term debtors close in debit or at nil; the published balance sheet carries them on its debtors due after more than one year line.",
   "book-ltd-directors-loan-always-long-term":
     "The directors' loan account closes at nil; the published balance sheet shows it as due after more than one year.",
+  "book-ltd-directors-loan-s455":
+    "No loan made to the directors in the year is still owed at the year end; one that is carries tax under CTA 2010 s455, less the relief under s458 for the part the book shows repaid within nine months.",
+  "book-ltd-directors-loan-repaid-and-redrawn":
+    "No repayments totalling £5,000 or more within 30 days to the directors' loan account are followed within 30 days by new loans of £5,000 or more (CTA 2010 s464ZA).",
+  "book-ltd-directors-loan-repaid-while-15000-owed":
+    "No repayment of £5,000 or more made while the directors owe £15,000 or more is followed, at any time, by new loans of £5,000 or more; if arrangements for them were made when it was repaid, CTA 2010 s464ZA(3) matches the repayment against them.",
+  "book-ltd-directors-loan-beneficial":
+    "The balance each director owes stays at £10,000 or less; above it that director's loan is a taxable benefit (ITEPA 2003 s175 and s180).",
+  "book-ltd-dividend-within-reserves-on-declaration":
+    "Each dividend is within the distributable reserves on the day it was declared (CA 2006 s830).",
   "book-ltd-loan-interest-in-administrative-expenses":
     "No line is coded as loan interest (5803); the published profit and loss shows it in administrative expenses.",
   "book-vat-filed-return-changed": "Each VAT return filed from the book still has the boxes the book derives for its period.",
   "book-vat-control-differs-from-filed":
     "The VAT control account equals the opening balance, plus box 5 of each filed return, less the payments to HMRC.",
   "book-bank-statement-differs": "Every bank statement balance agrees with the account's balance in the books at the end of that day.",
+  "book-control-accounts-at-zero":
+    "A Company's clearing accounts (net wages, wage deductions) and any suspense account stand at zero at the year end.",
 };
 
 // One example book per product, taken in path order so the same book is read
@@ -692,6 +714,41 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         postings, and the debit and credit columns total the same. The Trial balance view on the Company bookkeeping page and the MCP
         server's <code>trial_balance</code> tool read it over the year, one month, one VAT quarter or a date range, and name the
         lines behind any one account's balance.
+      </p>
+      <p>
+        A contractor's book reports the CIS it deducted from its subcontractors: the MCP server's <code>cis_returns</code> tool gives each
+        tax month's return figures, by subcontractor, and each subcontractor's payment and deduction statement, from the purchase lines
+        that carry <code>diya-gl:cisDeduction</code> or <code>diya-gl:cisRate</code>. The deduction is the rate on the labour part of
+        the payment, the payment less VAT and less <code>diya-gl:cisMaterials</code> (Finance Act 2004 s61; HMRC CIS340): a line
+        that states no deduction has it worked out, and a stated deduction that differs is named in the tool's warnings. Each
+        payment is reported for the tax month the bank line that settles it by a confirmed match is dated in (HMRC CIS340); a
+        purchase not yet paid is listed apart and goes on no return. The <code>p11d</code> tool gives the P11D and P11D(b) figures for the benefits in
+        kind the employees register holds; 2026-27 is the last tax year a P11D is filed for.
+        The MCP server's <code>directors_loan</code> tool gives a company book's directors' loan account statement, with the
+        balance after each posting. The loans made to the directors in the year and still owed at the year end carry tax under
+        CTA 2010 s455 (form CT600A), less the relief under s458 for the part the book's lines show repaid within nine months; a
+        repayment followed within 30 days by a new loan is matched under s464ZA(1) and relieves nothing, as is one made while
+        £15,000 or more is owed when new loans to replace it were arranged, with no 30-day limit (s464ZA(3)); and a director's balance above £10,000 at any time in a tax year is a beneficial loan to that director (ITEPA 2003 s175 and s180),
+        reported on form P11D. Its <code>dividend_reserves</code> tool sets each dividend against the distributable reserves on
+        the day it was declared (CA 2006 s830). The book checks warn on each.
+      </p>
+      <p>
+        A bank statement comes into a book through the package's <code>importStatement</code> function: a bank's CSV export (with a
+        preset for each of the common UK banks, and header detection for the rest) or the same columns in an Excel workbook, OFX, QIF,
+        camt.053 or MT940, or a PDF statement's text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
+        its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. Each new
+        line is a proposed bank line until the person answers it, with a suggested match to the sale or purchase it settles.
+        Each import, accepted or refused, leaves an entry in the book's <code>diya-gl:importLog</code>: the file's SHA-256 digest,
+        its rows, the dates it covers and the balance check, and the earlier import it repeats when the same file is read again.
+        <code>provisionalLines</code> gives the bank lines a book expects after its last statement: payments its history shows going
+        out each month, Stripe and PayPal payouts at their cadence, and the VAT, PAYE and Corporation Tax due. They reach no figure;
+        the trial balance and the report give their total apart, and the statement line that matches one replaces it.
+        <code>pullSource</code> reads a Stripe or PayPal balance the same way, as the statement of the bank account the book keeps
+        for it, and supplier bills from the person's mailbox as files beside the book, with credentials the person holds.
+        <code>matchLines</code> then pairs each payment with the invoice it settles, each payout with its arrival in the bank and
+        the lines read twice, and <code>suggestLabels</code> labels the new lines from the book's saved rules and its own history.
+        <code>monthEndStatus</code> says whether a month is ready to close: a statement missing, a reconciliation difference, or
+        provisional lines to refresh.
       </p>
       <p>
         Every green deploy of this site publishes the next version to all three, and each release is listed on the

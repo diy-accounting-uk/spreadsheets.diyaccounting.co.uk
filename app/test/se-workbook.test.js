@@ -32,6 +32,10 @@ import { unrepresentableScope, lineScopeBlock } from "../bin/verify-roundtrip.js
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(APP_DIR, "..");
+
+// The day both paths store TODAY() as, so the comparison does not depend on
+// the clock between the two writes.
+const WRITE_DAY = 46000;
 const NODE = process.execPath;
 
 const ADVANCED = "examples/precision-code-ltd/advanced";
@@ -136,7 +140,8 @@ async function packageTheGeneratePathComposes(book, lines, targetStartYear) {
     if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig);
     else buffer = await applyCoreProperties(buffer);
     buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, 0, endDate, taxData.tax_year);
-    if (writes[templateFile]) buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile]));
+    if (writes[templateFile])
+      buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile], { today: WRITE_DAY }));
     files.push({ name: templateFile, bytes: await withoutAbsolutePaths(await setFullCalcOnLoad(buffer)) });
   }
 
@@ -155,7 +160,7 @@ describe("the nine workbooks a Self Employed book is written into", () => {
   ]) {
     it(`writes ${name} to the same bytes the generate path composes`, async () => {
       const { book, lines } = bookAt(dir);
-      const saved = await saveWorkbookFiles(book, lines);
+      const saved = await saveWorkbookFiles(book, lines, { today: WRITE_DAY });
       const composed = await packageTheGeneratePathComposes(book, lines, targetStartYearOf(book));
 
       expect(saved.dirName).toBe(DIR_NAME);

@@ -216,6 +216,98 @@ describe("roll_forward on the Company example with a pay run", async () => {
   });
 });
 
+describe("roll_forward on a Company book holding every register account", () => {
+  const prior = example("precision-code-ltd/full");
+  const openingLine = (number, account, side, amount) => ({
+    entryNumber: `TXN-9${number}`,
+    lineNumber: 40 + number,
+    sourceJournalID: "journal",
+    postingDate: "2025-04-01",
+    accountMainID: account,
+    debitCreditCode: side,
+    amount,
+    documentType: "journal",
+    documentReference: "OB-001",
+    detailComment: "Opening balances",
+    lineItemComment: "Opening balance",
+    taxCode: "OS",
+    taxRate: 0,
+  });
+  const declare = (book, entries) => {
+    for (const [table, account, description] of entries) {
+      book.accounts[table] ??= {};
+      book.accounts[table][account] = { accountMainDescription: description };
+    }
+  };
+  // Opening balances on the six accounts, the retained earnings opening
+  // moved by their net so the opening journal still balances.
+  const bookHolding = (openingLines, net, extra = () => {}) => {
+    const book = structuredClone(prior.book);
+    book.entityInformation["diya-gl:accountsFramework"] = "frs102-section-1a";
+    book.members[0].amountUnpaid = 40;
+    declare(book, [
+      ["assets", "0050", "Intangible assets"],
+      ["assets", "1400", "Long term debtors"],
+      ["assets", "1500", "Called up share capital not paid"],
+      ["liabilities", "2700", "Provisions for liabilities"],
+    ]);
+    extra(book);
+    const lines = prior.lines
+      .map((line) => (line.accountMainID === "3100" && line.documentReference === "OB-001" ? { ...line, amount: line.amount + net } : line))
+      .concat(openingLines);
+    return { book, lines };
+  };
+  const longTermDebtors = openingLine(1, "1400", "D", 5000);
+  const notPaid = openingLine(2, "1500", "D", 40);
+  const provisions = openingLine(3, "2700", "C", 3000);
+  const cost = openingLine(5, "0050", "D", 10000);
+  const amortisation = openingLine(6, "0050", "C", 2000);
+  const balance = (lines, account) =>
+    lineOn(lines, account).reduce((total, line) => total + (line.debitCreditCode === "D" ? line.amount : -line.amount), 0);
+
+  it("opens each of the six on the balance the year closed on, deferred tax included, and passes every check", async () => {
+    const held = bookHolding([longTermDebtors, notPaid, provisions, cost, amortisation], 5000 + 40 + 10000 - 3000 - 2000, (book) => {
+      book.intangibleAssets = [
+        {
+          assetID: "IA-1",
+          description: "Licence",
+          kind: "other",
+          acquiredDate: "2023-04-01",
+          cost: 10000,
+          accumulatedAmortisation: 2000,
+          usefulLifeYears: 5,
+        },
+      ];
+    });
+    const rolled = await callTool("roll_forward", held);
+    expect(balance(rolled.lines, "1400")).toBe(5000);
+    expect(balance(rolled.lines, "1500")).toBe(40);
+    expect(balance(rolled.lines, "2700")).toBe(-3000);
+    expect(balance(rolled.lines, "2710")).toBeLessThan(0);
+    expect(balance(rolled.lines, "0050")).toBe(10000 - 4000);
+    expect(rolled.book.openingBalances).toMatchObject({
+      longTermDebtors: 5000,
+      shareCapitalNotPaid: 40,
+      provisionsForLiabilities: 3000,
+      intangibleAssetCost: 10000,
+      intangibleAssetAmortisation: 4000,
+    });
+    expect(rolled.book.openingBalances.deferredTax).toBeGreaterThan(0);
+    expect(failing(rolled.rollChecks)).toEqual([]);
+    expect(rolled.bookChecks.summary.fail).toBe(0);
+  });
+
+  it("carries an intangible asset that opens on 0050 with no register entry, at the closing cost and amortisation", async () => {
+    const held = bookHolding([cost, amortisation], 10000 - 2000);
+    const rolled = await callTool("roll_forward", held);
+    expect(rolled.book.intangibleAssets).toBeUndefined();
+    expect(balance(rolled.lines, "0050")).toBe(8000);
+    expect(rolled.book.openingBalances).toMatchObject({ intangibleAssetCost: 10000, intangibleAssetAmortisation: 2000 });
+    expect(failing(rolled.rollChecks)).toEqual([]);
+    expect(rolled.bookChecks.summary.fail).toBe(0);
+  });
+});
+
 describe("roll_forward on the sole trader products", () => {
   it("Self Employed: opens the bank on a brought-forward line, and the stock and schedule on what the year closed on", async () => {
     const rolled = await callTool("roll_forward", example("brickwork-pro/se-nonvat"));
@@ -334,4 +426,45 @@ describe("diya-gl roll-forward", () => {
     expect(failure.stderr).toContain("Usage: diya-gl roll-forward --data");
     expect(failure.stderr).toMatch(/Answers: .+\?/);
   }, 30000);
+});
+
+describe("roll_forward on a partnership book", async () => {
+  const prior = loadDiyaGlData(resolve(ROOT, "app", "test", "fixtures", "partnership"));
+  const rolled = await callTool("roll_forward", prior);
+
+  it("opens each continuing partner on their closing capital and current accounts and drops the partner who left", () => {
+    expect(rolled.book.partners.map((partner) => [partner.partnerID, partner.capitalOpening, partner.currentOpening])).toEqual([
+      ["P1", 10000, 7198],
+      ["P3", 5000, -1639.39],
+    ]);
+    expect(rolled.book.entityInformation["diya-gl:businessStructure"]).toBe("partnership");
+    expect(validateBook(rolled.book).valid).toBe(true);
+  });
+
+  it("checks each opening against the year's partners' accounts, and fails a partner's opening moved by five pence", async () => {
+    const priorReport = (await callTool("report", prior)).report;
+    const partnerChecks = rolled.rollChecks.filter((check) => check.key.startsWith("partners/"));
+    expect(partnerChecks.map((check) => [check.key, check.result])).toEqual([
+      ["partners/P1/capitalOpening", "pass"],
+      ["partners/P1/currentOpening", "pass"],
+      ["partners/P3/capitalOpening", "pass"],
+      ["partners/P3/currentOpening", "pass"],
+    ]);
+    const moved = {
+      ...rolled.book,
+      partners: rolled.book.partners.map((partner) =>
+        partner.partnerID === "P1" ? { ...partner, currentOpening: partner.currentOpening + 0.05 } : partner,
+      ),
+    };
+    const checks = rollForwardChecks({
+      priorBook: prior.book,
+      priorLines: prior.lines,
+      priorReport,
+      rolledBook: moved,
+      rolledReport: rolled.report,
+    });
+    expect(failing(checks.filter((check) => check.key.startsWith("partners/"))).map((check) => check.key)).toEqual([
+      "partners/P1/currentOpening",
+    ]);
+  });
 });

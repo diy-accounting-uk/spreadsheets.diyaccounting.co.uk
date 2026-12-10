@@ -217,7 +217,13 @@ function carryOut(plan, writers) {
       taxRate: taxed ? 0.2 : 0,
     };
   };
-  const editable = () => lines.filter((line) => line.sourceJournalID !== "journal");
+  // A reversed line and its reversal stay as the record of the correction, so no action edits either.
+  const editable = () => {
+    const reversed = new Set(lines.map((line) => line["diya-gl:reversesEntry"]).filter(Boolean));
+    return lines.filter(
+      (line) => line.sourceJournalID !== "journal" && line["diya-gl:reversesEntry"] === undefined && !reversed.has(line.entryNumber),
+    );
+  };
   const target = (action) => {
     const candidates = editable();
     return candidates.length === 0 ? undefined : pick(candidates, action.target);
@@ -259,7 +265,7 @@ function carryOut(plan, writers) {
           if (hit) lines = writers.changeLineAmount(book, lines, { entryNumber: hit.entryNumber, newAmount: action.amount });
           break;
         case "remove":
-          if (hit) lines = writers.removeLine(book, lines, { entryNumber: hit.entryNumber });
+          if (hit) lines = writers.removeLine(book, lines, { entryNumber: hit.entryNumber, reason: "Entered in error" });
           break;
         case "changeDate":
           if (hit && isLtdBookOpeningBankLine(book, hit)) {

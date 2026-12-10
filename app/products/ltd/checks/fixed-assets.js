@@ -27,29 +27,33 @@ export function checkFixedAssets(ctx) {
   // Row 50's opening tax value (O50) and disposal proceeds (V50, read via
   // Y50's own inputs) are values this module wrote from the fixture, not
   // sheet arithmetic, so recomputing the WDA and balancing allowance from
-  // them independently pins the disposal-year split: WDA claimed in full
-  // even in the year of sale, then the remaining pool measured against the
-  // sale proceeds. A reintroduced cap or threshold on the motor vehicle
-  // formulas would move R50/Y50 away from this figure without moving O50.
+  // them independently pins the split. The year of sale is the asset pool's
+  // final chargeable period (CAA 2001 s.55, s.56): the proceeds come off the
+  // opening tax value before any WDA, so that year claims no WDA, the
+  // shortfall is a balancing allowance, and the pool ends. A year with no
+  // sale claims the WDA in full and carries the rest forward.
   if (schedule && taxData && num(schedule.O50) > 0) {
     const openingTaxValue = num(schedule.O50);
     const proceeds = num(schedule.V50) || 0;
+    const sold = proceeds > 0;
     const wdaRate = SCHEDULE_EXISTING_WRITING_DOWN_PERCENT(taxData, excelSerialToUtcDate(num(results.Admin.F21)));
-    const expectedWda = openingTaxValue * wdaRate;
-    const expectedPool = openingTaxValue - expectedWda;
-    const expectedBalancingAllowance = expectedPool - proceeds;
-    check("Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped", num(schedule.R50), expectedWda);
-    check("Schedule: motor vehicle pool after WDA = opening tax value less WDA", num(schedule.S50), expectedPool);
+    const expectedWda = sold ? 0 : openingTaxValue * wdaRate;
+    const expectedPool = sold ? 0 : openingTaxValue - expectedWda;
+    const expectedBalancingAllowance = sold ? Math.max(openingTaxValue - proceeds, 0) : 0;
+    check("Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale", num(schedule.R50), expectedWda);
+    check("Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold", num(schedule.S50), expectedPool);
     check(
-      "Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds",
+      "Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds",
       num(schedule.Y50),
       expectedBalancingAllowance,
     );
-    check(
-      "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
-      num(schedule.R50) + num(schedule.Y50),
-      openingTaxValue - proceeds,
-    );
+    if (sold) {
+      check(
+        "Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds",
+        num(schedule.R50) + num(schedule.Y50),
+        openingTaxValue - proceeds,
+      );
+    }
   }
   if (schedule && notes) {
     for (const [className, layout] of Object.entries(SCHEDULE_ASSET_CLASSES)) {
@@ -133,11 +137,34 @@ export function checkFixedAssets(ctx) {
       );
     }
   }
+  if (schedule) {
+    // Land and buildings claim no allowances, so the whole land block's net
+    // book value carried forward joins the leased assets without allowances
+    // in AI1. The land block's figure is worked from its own cost,
+    // depreciation and disposal columns, never from its K cells.
+    const land = SCHEDULE_ASSET_CLASSES.land;
+    const existingLand =
+      num(schedule[`E${land.existingTotalRow}`]) -
+      num(schedule[`W${land.existingTotalRow}`]) -
+      (num(schedule[`F${land.existingTotalRow}`]) +
+        num(schedule[`I${land.existingTotalRow}`]) +
+        num(schedule[`AB${land.existingTotalRow}`]) -
+        num(schedule[`X${land.existingTotalRow}`]));
+    const newLand =
+      num(schedule[`E${land.newTotalRow}`]) -
+      num(schedule[`W${land.newTotalRow}`]) -
+      (num(schedule[`I${land.newTotalRow}`]) - num(schedule[`X${land.newTotalRow}`]));
+    check(
+      "Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances",
+      num(schedule.AI1),
+      existingLand + newLand + num(schedule.AG1),
+    );
+  }
   if (schedule && corporationTax) {
     check(
-      "CT: deferred tax timing difference = net book value less leased assets without allowances, less the pool",
+      "CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool",
       num(corporationTax.K41),
-      num(schedule.K1) - num(schedule.AG1) - num(schedule.S1),
+      num(schedule.K1) - num(schedule.AI1) - num(schedule.S1),
     );
   }
 

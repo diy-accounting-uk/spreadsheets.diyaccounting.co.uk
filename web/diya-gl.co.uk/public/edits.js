@@ -164,9 +164,28 @@
     return entered(api, api.changeLineAccount, book, lines, { entryNumber: entryNumber, newAccountMainID: newAccountMainID });
   }
 
-  async function deleteEntry(book, lines, entryNumber) {
+  // A posted line is reversed and stays in the book; a proposed line, or one
+  // with no opposite form, is taken out. Either way the reason goes in the
+  // book's history.
+  async function deleteEntry(book, lines, entryNumber, reason) {
     var api = await engine();
-    return entered(api, api.removeLine, book, lines, { entryNumber: entryNumber });
+    return entered(api, api.removeLine, book, lines, { entryNumber: entryNumber, reason: reason });
+  }
+
+  // One event in the book's history for a change the page commits: the state
+  // replaced, the state after, the undo label as the edit, and its reason.
+  // Returns the state after, its book carrying the event.
+  async function record(before, after, op, reason, restoredVersion) {
+    var api = await engine();
+    return api.recordChange({
+      before: before,
+      after: after,
+      op: op,
+      by: author(),
+      via: "books-page",
+      reason: reason,
+      restoredVersion: restoredVersion,
+    });
   }
 
   async function changeDetail(book, lines, entryNumber, detail) {
@@ -394,6 +413,8 @@
     changePayslip: changePayslip,
     deleteEntry: deleteEntry,
     reverseEntry: reverseEntry,
+    lockedReversalReason: LOCKED_REVERSAL_REASON,
+    record: record,
     undo: undo,
   };
 })(window);

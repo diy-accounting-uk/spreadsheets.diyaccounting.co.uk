@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// book-checks-se.test.js -- the Self Employed book's five checks and three
-// warnings beside the shared rules, over the three Self Employed example
-// books, with one crafted change per rule proving each of them breakable
-// and nothing else moving with it.
+// book-checks-se.test.js -- the Self Employed book's checks and warnings
+// beside the shared rules, the partnership and LLP rules among them, over the
+// three Self Employed example books and the partnership fixture, with one
+// crafted change per rule proving each of them breakable and nothing else
+// moving with it.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -21,6 +22,7 @@ const SHARED_IDS = [
   "book-dates-in-period",
   "book-accounts-in-chart",
   "book-amounts-whole-pence",
+  "book-history-sequence",
   "book-vat-threshold",
   "book-duplicate-entries",
   "book-empty-detail",
@@ -33,6 +35,7 @@ const SHARED_IDS = [
   "book-exchange-rate-has-source",
   "book-paye-paid-as-due",
   "book-revision-left-open",
+  "book-large-unapproved",
   "book-employee-identity-for-rti",
   "book-payroll-line-balances",
   "book-payroll-statutory-within-gross",
@@ -51,6 +54,13 @@ const SE_IDS = [
   "book-cash-never-overdrawn",
   "book-bank-overdrawn",
   "book-employee-paid-every-month",
+  "book-partnership-two-partners",
+  "book-partnership-shares-total-100",
+  "book-partnership-drawings-name-partner",
+  "book-llp-designated-members",
+  "book-llp-accrual-basis",
+  "book-partner-has-utr",
+  "book-sa800-tax-year-known",
 ];
 const ALL_IDS = SHARED_IDS.concat(SE_IDS);
 
@@ -72,11 +82,11 @@ function brickworkNonVat() {
 // Read as they stand, not as they are hoped to be.
 
 describe("the three Self Employed example books", () => {
-  it("BrickWork Pro not registered: all thirty-one rules pass, turnover under the threshold", () => {
+  it("BrickWork Pro not registered: all forty rules pass, turnover under the threshold", () => {
     const { results, summary } = runBookChecks(brickworkNonVat());
 
     expect(results.map((r) => r.id).sort()).toEqual(ALL_IDS.slice().sort());
-    expect(summary).toEqual({ pass: 31, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 40, warn: 0, fail: 0 });
     expect(resultFor(results, "book-vat-threshold").label).toBe(
       "Turnover for the year is £75,000.00, against a £90,000.00 VAT registration threshold.",
     );
@@ -85,7 +95,7 @@ describe("the three Self Employed example books", () => {
   it("BrickWork Pro registered: turnover is measured net of VAT and the threshold warning passes", () => {
     const { results, summary } = runBookChecks(loadSe("examples/brickwork-pro/se-vat"));
 
-    expect(summary).toEqual({ pass: 31, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 40, warn: 0, fail: 0 });
     const vat = resultFor(results, "book-vat-threshold");
     expect(vat.result).toBe("pass");
     expect(vat.label).toBe(
@@ -97,7 +107,7 @@ describe("the three Self Employed example books", () => {
   it("Precision Code advanced: two bank accounts, three employees, five new assets and two agreements all fit", () => {
     const { results, summary } = runBookChecks(loadSe("examples/precision-code-ltd/advanced"));
 
-    expect(summary).toEqual({ pass: 31, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 40, warn: 0, fail: 0 });
     expect(resultFor(results, "book-vat-threshold").label).toBe(
       "Turnover for the year is £353,483.33 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
     );
@@ -574,5 +584,117 @@ describe("bookChecksJson over a Self Employed book", () => {
 
     expect(a).toBe(b);
     expect(JSON.parse(a).map((r) => r.id)).toEqual(ALL_IDS.slice().sort());
+  });
+});
+
+// ============================== partnership and LLP rules ==============================
+
+function partnershipFixture() {
+  return loadSe("app/test/fixtures/partnership");
+}
+
+function asLlp(fixture, { designated = ["P1", "P3"], basis = "accrual" } = {}) {
+  fixture.book = {
+    ...fixture.book,
+    entityInformation: {
+      ...fixture.book.entityInformation,
+      "diya-gl:businessStructure": "llp",
+      "diya-gl:basisOfAccounting": basis,
+    },
+    partners: fixture.book.partners.map((partner) => ({ ...partner, designatedMember: designated.includes(partner.partnerID) })),
+  };
+  return fixture;
+}
+
+function withPartners(fixture, change) {
+  fixture.book = { ...fixture.book, partners: fixture.book.partners.map(change) };
+  return fixture;
+}
+
+describe("the partnership fixture", () => {
+  it("passes every rule: two partners every day, shares of 100, each drawings line named, a UTR each", () => {
+    const { summary } = runBookChecks(partnershipFixture());
+    expect(summary).toEqual({ pass: 40, warn: 0, fail: 0 });
+  });
+
+  it("passes every rule as an LLP on accruals with two designated members", () => {
+    const { summary } = runBookChecks(asLlp(partnershipFixture()));
+    expect(summary).toEqual({ pass: 40, warn: 0, fail: 0 });
+  });
+});
+
+describe("each partnership and LLP rule is breakable by one crafted change, and only that rule flips", () => {
+  it("book-partnership-two-partners: the joining partner's date moved a month later leaves October with one partner", () => {
+    const mutated = withPartners(partnershipFixture(), (partner) =>
+      partner.partnerID === "P3" ? { ...partner, appointedDate: "2025-11-01" } : partner,
+    );
+    assertOnlyTheseRulesFlip(partnershipFixture(), mutated, ["book-partnership-two-partners"], "warn");
+    const result = resultFor(runBookChecks(mutated).results, "book-partnership-two-partners");
+    expect(result.offenders).toEqual([{ start: "2025-10-01", end: "2025-10-31", partners: ["P1"], profitShares: 60 }]);
+  });
+
+  it("book-partnership-shares-total-100: the leaving partner kept on gives three partners sharing 140", () => {
+    const mutated = withPartners(partnershipFixture(), ({ ceasedDate, ...partner }) => partner);
+    assertOnlyTheseRulesFlip(partnershipFixture(), mutated, ["book-partnership-shares-total-100"], "warn");
+    const result = resultFor(runBookChecks(mutated).results, "book-partnership-shares-total-100");
+    expect(result.offenders).toEqual([{ start: "2025-10-01", end: "2026-03-31", partners: ["P1", "P2", "P3"], profitShares: 140 }]);
+  });
+
+  it("book-partnership-drawings-name-partner: a drawings line with no partner", () => {
+    const fixture = partnershipFixture();
+    fixture.lines = fixture.lines.concat([
+      bankLine({
+        "entryNumber": "BREAK-DRAWINGS",
+        "postingDate": "2025-08-01",
+        "debitCreditCode": "C",
+        "amount": 300,
+        "detailComment": "Drawings",
+        "diya-gl:bankCode": "DL",
+      }),
+    ]);
+    assertOnlyTheseRulesFlip(partnershipFixture(), fixture, ["book-partnership-drawings-name-partner"], "fail");
+  });
+
+  it("book-llp-designated-members: an LLP with one designated member", () => {
+    const mutated = asLlp(partnershipFixture(), { designated: ["P1"] });
+    assertOnlyTheseRulesFlip(asLlp(partnershipFixture()), mutated, ["book-llp-designated-members"], "warn");
+  });
+
+  it("book-llp-accrual-basis: an LLP on the cash basis", () => {
+    const mutated = asLlp(partnershipFixture(), { basis: "cash" });
+    assertOnlyTheseRulesFlip(asLlp(partnershipFixture()), mutated, ["book-llp-accrual-basis"], "warn");
+  });
+
+  it("book-partner-has-utr: a partner with no UTR warns", () => {
+    const mutated = withPartners(partnershipFixture(), ({ utr, ...partner }) =>
+      partner.partnerID === "P2" ? partner : { ...partner, utr },
+    );
+    assertOnlyTheseRulesFlip(partnershipFixture(), mutated, ["book-partner-has-utr"], "warn");
+    expect(resultFor(runBookChecks(mutated).results, "book-partner-has-utr").offenders).toEqual([{ partnerID: "P2", name: "Bea Shah" }]);
+  });
+
+  it("book-sa800-tax-year-known: a period ending in a tax year the box map does not carry warns", () => {
+    const fixture = partnershipFixture();
+    const shifted = (day) => `${Number(String(day).slice(0, 4)) + 3}${String(day).slice(4, 10)}`;
+    const mutated = {
+      ...fixture,
+      book: {
+        ...fixture.book,
+        documentInfo: {
+          ...fixture.book.documentInfo,
+          periodCoveredStart: shifted(
+            fixture.book.documentInfo.periodCoveredStart.toISOString?.() ?? fixture.book.documentInfo.periodCoveredStart,
+          ),
+          periodCoveredEnd: shifted(
+            fixture.book.documentInfo.periodCoveredEnd.toISOString?.() ?? fixture.book.documentInfo.periodCoveredEnd,
+          ),
+        },
+        partners: [],
+      },
+      lines: [],
+    };
+    const result = resultFor(runBookChecks(mutated).results, "book-sa800-tax-year-known");
+    expect(result.result).toBe("warn");
+    expect(result.offenders).toEqual([{ taxYear: "2028-29" }]);
   });
 });

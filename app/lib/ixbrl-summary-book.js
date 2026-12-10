@@ -86,12 +86,13 @@ function sheetOf(balanceSheet) {
   const corporationTax = n(balanceSheet.corporationTax);
   const calledUp = n(balanceSheet.calledUpShareCapital);
   const fixedAssets = n(balanceSheet.fixedAssets);
-  const afterOneYear = n(balanceSheet.creditorsAfterOneYear) + n(balanceSheet.provisionsForLiabilities);
+  const afterOneYear = n(balanceSheet.creditorsAfterOneYear);
+  const provisions = n(balanceSheet.provisionsForLiabilities);
   const accrualsDeferredIncome = n(balanceSheet.accrualsDeferredIncome);
   const equity =
     balanceSheet.capitalAndReserves ??
     balanceSheet.netAssets ??
-    fixedAssets + currentAssets + outsideDebtors - within - afterOneYear - accrualsDeferredIncome;
+    fixedAssets + currentAssets + outsideDebtors - within - afterOneYear - provisions - accrualsDeferredIncome;
   return {
     fixedAssets,
     stock: stocks,
@@ -100,6 +101,7 @@ function sheetOf(balanceSheet) {
     creditors: within - corporationTax + accrualsDeferredIncome,
     corporationTax,
     afterOneYear,
+    provisions,
     shareCapital: calledUp,
     retained: equity - calledUp,
     equity,
@@ -317,7 +319,7 @@ class LineWriter {
     this.lines.push({ entryNumber: this.next(), ...line });
   }
 
-  journal(date, reference, account, side, signedAmount, comment) {
+  journal(date, reference, account, side, signedAmount, comment, detail = "Opening balances") {
     if (!(Math.abs(signedAmount) > 0)) return;
     // A balance on the other side of its usual one posts to the other side.
     const amount = Math.abs(signedAmount);
@@ -330,7 +332,7 @@ class LineWriter {
       amount: money(amount),
       documentType: "journal",
       documentReference: reference,
-      detailComment: "Opening balances",
+      detailComment: detail,
       lineItemComment: comment,
       taxCode: "OS",
       taxRate: 0,
@@ -396,6 +398,7 @@ function openingJournal(writer, date, opening, assetClasses, openingGap) {
   writer.journal(date, reference, "2100", "C", opening.creditors, "Creditors falling due within one year");
   writer.journal(date, reference, "2300", "C", opening.corporationTax, "Corporation Tax");
   writer.journal(date, reference, "2600", "C", opening.afterOneYear, "Creditors falling due after more than one year");
+  writer.journal(date, reference, "2700", "C", opening.provisions, "Provisions for liabilities");
   writer.journal(date, reference, "3000", "C", opening.shareCapital, "Called up share capital");
   writer.journal(date, reference, "3100", opening.retained >= 0 ? "C" : "D", Math.abs(opening.retained), "Profit and loss account");
   if (openingGap) {
@@ -499,6 +502,7 @@ function bookShell(accounts, period, taxData, extras) {
     2100: { accountMainDescription: "Trade creditors" },
     2300: { accountMainDescription: "Corporation Tax liability" },
     2600: { accountMainDescription: "Creditors due after more than one year" },
+    2700: { accountMainDescription: "Provisions for liabilities" },
   };
   if (accounts.directors.length > 0) book.directors = accounts.directors.map((name) => ({ name, role: "Director" }));
   return book;
@@ -654,7 +658,28 @@ async function buildYear(accounts, which, deps) {
         interest,
         "Bank interest received",
       );
-    const paymentsToSuppliers = openingSheet.creditors + posted.usablePurchases - closingSheet.creditors;
+    // The provisions' movement is a charge the year accrued rather than paid:
+    // it moves from the creditors the purchases built up to the provisions.
+    const provisionsMovement = closingSheet.provisions - openingSheet.provisions;
+    writer.journal(
+      period.end,
+      referenceFor("ProvisionsForLiabilitiesBalanceSheetSubtotal"),
+      "2100",
+      "D",
+      provisionsMovement,
+      "Provisions for liabilities made in the year",
+      "Provisions for liabilities",
+    );
+    writer.journal(
+      period.end,
+      referenceFor("ProvisionsForLiabilitiesBalanceSheetSubtotal"),
+      "2700",
+      "C",
+      provisionsMovement,
+      "Provisions for liabilities made in the year",
+      "Provisions for liabilities",
+    );
+    const paymentsToSuppliers = openingSheet.creditors + posted.usablePurchases - closingSheet.creditors - provisionsMovement;
     if (paymentsToSuppliers >= 0)
       writer.bank(period.end, referenceFor("Creditors"), "CR", false, paymentsToSuppliers, "Payments to suppliers");
     else writer.bank(period.end, referenceFor("Creditors"), "CR", true, -paymentsToSuppliers, "Refunds from suppliers");
@@ -729,7 +754,8 @@ async function buildYear(accounts, which, deps) {
     const taxOpening = Math.max(closingSheet.corporationTax - (closingTax - first.openingSheet.corporationTax), 0);
     flows.taxPaid = taxOpening + (closingTax - first.openingSheet.corporationTax) - closingSheet.corporationTax;
     const receipts = posted.usableSales - (closingSheet.debtors - opening.debtors) + interest;
-    const payments = opening.creditors + posted.usablePurchases - closingSheet.creditors + flows.taxPaid;
+    const payments =
+      opening.creditors + posted.usablePurchases - closingSheet.creditors - (closingSheet.provisions - opening.provisions) + flows.taxPaid;
     const longTerm = closingSheet.afterOneYear - opening.afterOneYear;
     flows.opening = { retained, corporationTax: taxOpening, cash: closingSheet.cash - (receipts - payments + longTerm) };
   }

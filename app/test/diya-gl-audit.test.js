@@ -101,7 +101,8 @@ async function reversalRestores(plan, pick, reason) {
     try {
       reversed = reverseEntry(written, writtenLines, { entryNumber, reason });
     } catch (refusal) {
-      expect(refusal.message).toMatch(/refuses|no opposite form/);
+      // A removed line is reversed, so the plan can hand back an entry already reversed.
+      expect(refusal.message).toMatch(/refuses|no opposite form|already reversed/);
       continue;
     }
     const without = writtenLines.filter((line) => line.entryNumber !== entryNumber);
@@ -265,6 +266,21 @@ describe("reverseEntry", () => {
         numRuns: 1,
         seed: -467225192,
         path: "19:0:3:3:13:12:12:12:12:12:22:21:21:28:23:23:22:22:22:22:22:22:23:23:28:20:20:22:21:22:20:20:21:20:20:33:33:31:31:31:46:1:29:29:31:30:29:29:29:30:30",
+        endOnFailure: true,
+      },
+    );
+  }, 120000);
+
+  // A company book with one 0.01 purchase that is then removed: removing a
+  // posted line reverses its entry, so reversing that entry again is refused
+  // as already reversed, and the property skips it.
+  it("skips an entry that removing a line has already reversed", async () => {
+    await fc.assert(
+      fc.asyncProperty(companyBookPlans, fc.nat(), (plan, pick) => reversalRestores(plan, pick, reason)),
+      {
+        numRuns: 1,
+        seed: 919011513,
+        path: "11:0:0:0:3:2:2:2:2:5:5:5:5:5:8:10:10:10:10:10:10:10:7:7:7:1:3",
         endOnFailure: true,
       },
     );

@@ -9,6 +9,7 @@
 // within one year to 2610.
 
 import { isPosted } from "./posting-status.js";
+import { isOpeningBalanceLine } from "./scenario-extractor.js";
 
 const LONG_TERM_CREDITORS = "2600";
 const LOANS_WITHIN_ONE_YEAR = "2610";
@@ -18,6 +19,9 @@ const INTEREST_PAYABLE = "bank-interest-paid";
 export const LOAN_JOURNAL_ACCOUNTS = [LONG_TERM_CREDITORS, LOANS_WITHIN_ONE_YEAR, INTEREST_PAYABLE];
 const PAYMENTS_A_YEAR = { monthly: 12, quarterly: 4, annually: 1 };
 const PENNY = 0.005;
+// The name the year-end journal that returns the opening loans' part to 2600
+// goes by, in place of a loan's own id.
+const OPENING_PART_ID = "OPENING";
 
 /**
  * Whether a line is a loan's arrangement fee: a purchase line naming a loan.
@@ -269,7 +273,9 @@ function journalLine(loanID, index, date, account, side, amount, reason) {
  * account onto 2600; the interest charge less the interest paid on bank code
  * J, debited to interest payable (TrialBalance row 82) and credited to 2600;
  * and the part the lender can require within twelve months (dueWithinOneYear)
- * moved from 2600 to 2610. Each pair balances.
+ * moved from 2600 to 2610. The part the opening journal carried on 2610 goes
+ * back to 2600 first, so 2610 closes on the year's own parts. Each pair
+ * balances.
  * @param {Object} book - a Company book
  * @param {Array} lines
  * @returns {Array<Object>} journal lines
@@ -277,6 +283,16 @@ function journalLine(loanID, index, date, account, side, amount, reason) {
 export function loanYearEndLines(book, lines) {
   const date = isoDay(book?.documentInfo?.periodCoveredEnd);
   const journals = [];
+  const openedWithinOneYear = lines
+    .filter((line) => isOpeningBalanceLine(line) && isPosted(line) && String(line.accountMainID) === LOANS_WITHIN_ONE_YEAR)
+    .reduce((total, line) => total + (line.debitCreditCode === "C" ? line.amount : -line.amount), 0);
+  const opened = Math.round(openedWithinOneYear * 100) / 100;
+  if (Math.abs(opened) >= PENNY) {
+    const [debit, credit] = opened > 0 ? [LOANS_WITHIN_ONE_YEAR, LONG_TERM_CREDITORS] : [LONG_TERM_CREDITORS, LOANS_WITHIN_ONE_YEAR];
+    const reason = "Loans due within one year at the year start back to the loans";
+    journals.push(journalLine(OPENING_PART_ID, 1, date, debit, "D", Math.abs(opened), reason));
+    journals.push(journalLine(OPENING_PART_ID, 2, date, credit, "C", Math.abs(opened), reason));
+  }
   for (const year of loanYears(book, lines)) {
     const id = year.loan.loanID;
     let index = 0;

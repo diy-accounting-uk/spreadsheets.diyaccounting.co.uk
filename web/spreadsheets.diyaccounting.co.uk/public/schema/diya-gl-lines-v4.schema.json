@@ -10,6 +10,29 @@
   "allOf": [
     {
       "if": {
+        "required": ["postingStatus"],
+        "properties": {
+          "postingStatus": {
+            "const": "provisional"
+          }
+        }
+      },
+      "then": {
+        "required": ["diya-gl:provisional"],
+        "properties": {
+          "sourceJournalID": {
+            "const": "bank"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "diya-gl:provisional": false
+        }
+      }
+    },
+    {
+      "if": {
         "required": ["sourceJournalID"],
         "properties": { "sourceJournalID": { "const": "journal" } }
       },
@@ -44,6 +67,40 @@
           "diya-gl:class1ANI": false,
           "diya-gl:otherDeductions": false,
           "diya-gl:yearToDate": false
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": {
+          "sourceJournalID": {
+            "not": {
+              "const": "bank"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:settlesEntry": false
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["sourceJournalID"],
+        "properties": {
+          "sourceJournalID": {
+            "not": {
+              "enum": ["sales", "purchases"]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "diya-gl:dueDate": false
         }
       }
     }
@@ -166,8 +223,8 @@
     },
     "postingStatus": {
       "type": "string",
-      "enum": ["posted", "proposed", "cancelled"],
-      "description": "gl-cor:postingStatus — Entry status, in the GL words. v2's draft is proposed here, and v2's voided is cancelled."
+      "enum": ["posted", "proposed", "cancelled", "provisional"],
+      "description": "gl-cor:postingStatus — Entry status, in the GL words. v2's draft is proposed here, and v2's voided is cancelled. provisional is a diya-gl value: a bank line expected after the last statement, which a statement line replaces when it arrives."
     },
     "taxCode": {
       "type": "string",
@@ -395,7 +452,12 @@
     "diya-gl:cisDeduction": {
       "type": "number",
       "minimum": 0,
-      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
+      "description": "diya-gl: extension — CIS deduction amount. On a purchases line, the tax this business withheld from a sub-contractor and owes to HMRC: diya-gl:cisRate times the payment less its VAT and less diya-gl:cisMaterials. A purchases line with a diya-gl:cisRate and no deduction has it worked out from them. On a sales line, the tax a contractor customer withheld from this business (CIS deductions suffered)."
+    },
+    "diya-gl:cisMaterials": {
+      "type": "number",
+      "minimum": 0,
+      "description": "diya-gl: extension — On a purchases line paying a sub-contractor: the cost of the materials in the payment, excluding VAT, that the sub-contractor bought. No CIS deduction is made from it."
     },
     "diya-gl:hpAgreement": {
       "type": "string",
@@ -405,7 +467,7 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1,
-      "description": "diya-gl: extension — CIS deduction rate (0.20=20% standard, 0.30=30% higher, 0=gross payment). CIS lines only."
+      "description": "diya-gl: extension — CIS deduction rate, by the sub-contractor's status: 0.20 registered for payment under deduction, 0.30 unregistered or not verified, 0 registered for gross payment. CIS lines only."
     },
     "diya-gl:vatPeriodEnd": {
       "type": "string",
@@ -420,6 +482,11 @@
       "type": "string",
       "description": "diya-gl: extension — The book.toml leases[] id a purchase line pays. On a lease on the balance sheet the year end moves the payment off 5701 as interest and capital."
     },
+    "diya-gl:projectID": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — The book.toml projects[] id this line's income, cost or staff time belongs to: a grant-funded project or a research and development claim. Any journal's line may carry it."
+    },
     "diya-gl:loanID": {
       "type": "string",
       "description": "diya-gl: extension — The book.toml loans[] id a line moves: a bank line coded LCR drawing or repaying it, a bank line coded J paying its interest, or the purchase line paying its arrangement fee."
@@ -428,9 +495,160 @@
       "type": "string",
       "description": "diya-gl: extension — The book.toml members[] id a dividend payment line settles."
     },
+    "diya-gl:partnerID": {
+      "type": "string",
+      "description": "diya-gl: extension — The book.toml partners[] id of a DL bank line's partner: money out (C) is drawings, money in (D) is capital introduced."
+    },
+    "diya-gl:receiptRead": {
+      "type": "object",
+      "description": "diya-gl: extension — A purchase read from a receipt photo: the cost kind read, how sure the reader was of each field it filled, who or what read it, and the fields the person corrected when confirming. The line stays proposed until the person confirms it.",
+      "required": ["costKind", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "costKind": {
+          "type": "string",
+          "enum": [
+            "Stock and materials",
+            "Tools and equipment",
+            "Travel and fuel",
+            "Phone and internet",
+            "Premises",
+            "Professional fees",
+            "Something else"
+          ],
+          "description": "The kind of cost, in the one list of words the pages and the assistant share."
+        },
+        "confidence": {
+          "type": "object",
+          "description": "How sure the reader was of each field it filled, from 0 to 1.",
+          "additionalProperties": false,
+          "properties": {
+            "postingDate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "amount": { "type": "number", "minimum": 0, "maximum": 1 },
+            "taxAmount": { "type": "number", "minimum": 0, "maximum": 1 },
+            "detailComment": { "type": "number", "minimum": 0, "maximum": 1 },
+            "documentReference": { "type": "number", "minimum": 0, "maximum": 1 },
+            "costKind": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "readBy": { "type": "string", "description": "Who or what read the receipt." },
+        "corrected": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The fields the person corrected when confirming the line."
+        }
+      }
+    },
+    "diya-gl:documents": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The source documents attached to the line: an invoice, a receipt photo, a statement. Each file is kept beside the book under documents/.",
+      "items": {
+        "type": "object",
+        "required": ["file", "sha256", "size", "mediaType", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^documents/[0-9a-f]{12}-[A-Za-z0-9_][A-Za-z0-9._-]*$",
+            "description": "Where the file is kept beside the book: documents/, the first twelve characters of its SHA-256, a dash and its name."
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the file's bytes, in hex." },
+          "size": { "type": "integer", "minimum": 0, "description": "The file's size in bytes." },
+          "mediaType": { "type": "string", "description": "The file's media type, such as application/pdf or image/jpeg." },
+          "name": { "type": "string", "description": "The file's own name when it was attached." },
+          "kind": {
+            "type": "string",
+            "enum": ["invoice", "receipt", "statement", "contract", "other"],
+            "description": "What the document is."
+          },
+          "attachedDate": { "type": "string", "format": "date", "description": "The day the document was attached." }
+        }
+      }
+    },
+    "diya-gl:clearedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension \u2014 The day of the bank statement that shows the line's money: a line dated on or before a reconciliation's day and not cleared by then is an open item."
+    },
     "diya-gl:reversesEntry": {
       "type": "string",
       "description": "diya-gl: extension — The entryNumber of the entry this line reverses."
+    },
+    "diya-gl:provisional": {
+      "type": "object",
+      "description": "diya-gl: extension — On a provisional bank line: what it was made from. recurring: a payment the book's own history shows going out on the same day each month; payout: a Stripe or PayPal payout at the cadence and amount of the ones before it; tax: a VAT, Corporation Tax or PAYE payment on the day it is due.",
+      "required": ["kind", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["recurring", "payout", "tax"],
+          "description": "recurring, payout or tax, as above."
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the line is expected, in one plain sentence: the pattern or the due date, and the amount."
+        },
+        "fromEntries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The entryNumbers of the book's lines the pattern was read from."
+        }
+      }
+    },
+    "diya-gl:settlesEntry": {
+      "type": "object",
+      "description": "diya-gl: extension — On a bank line: what the money settles, and whether the person has confirmed the match or it is only suggested. A receipt (debitCreditCode D) settles sales lines, a supplier's credit note (its refund) or tax HMRC repays; a payment (C) settles purchase lines, a customer's credit note (the refund) or tax paid to HMRC. Tax is a payroll line's PAYE and National Insurance, a journal line on a tax account (2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance, 2410 CIS), or a filed VAT return's box 5. The entries' amounts add up to the bank line's amount.",
+      "required": ["state", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["suggested", "confirmed"],
+          "description": "suggested: the engine or a rule proposed the match and the person has not yet agreed it. confirmed: the person agreed it, and the entries it names are paid by this amount."
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["amount"],
+            "oneOf": [{ "required": ["entryNumber"] }, { "required": ["vatReturn"] }],
+            "additionalProperties": false,
+            "properties": {
+              "entryNumber": {
+                "type": "string",
+                "description": "The entryNumber of the sale, purchase, credit note, payslip or tax journal line this bank line settles."
+              },
+              "vatReturn": {
+                "type": "string",
+                "format": "date",
+                "description": "The periodEnd of the filed VAT return (diya-gl:filings) whose box 5 this bank line pays or HMRC repays."
+              },
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "The part of the bank line's amount that settles it, in pounds."
+              }
+            }
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Why the match was suggested, one plain sentence each (the same amount, the name on the bank line, the days between)."
+        }
+      }
+    },
+    "diya-gl:dueDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — On a sales or purchase line: the day the invoice is due to be paid (ISO 8601), on or after its postingDate."
     },
     "diya-gl:reverseOn": {
       "type": "string",
@@ -450,6 +668,20 @@
     "diya-gl:priorPeriodAdjustment": {
       "type": "boolean",
       "description": "diya-gl: extension — On a journal line dated the book's first day: the line corrects a material error in an earlier period's filed accounts, and restates the opening balances, which are the comparatives (FRS 102 10.21, FRS 105 8.16)."
+    },
+    "diya-gl:approvedBy": {
+      "type": "string",
+      "minLength": 1,
+      "description": "diya-gl: extension — Who approved the line, or the journal entry it is one line of. A change to the line's figures removes the approval."
+    },
+    "diya-gl:approvedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "diya-gl: extension — The day the line was approved (ISO 8601)."
+    },
+    "diya-gl:workings": {
+      "type": "string",
+      "description": "diya-gl: extension — The calculation behind a journal line, such as how a year-end accrual or depreciation charge was worked out."
     }
   }
 }

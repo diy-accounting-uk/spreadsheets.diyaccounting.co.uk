@@ -22,11 +22,18 @@ import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
-import { JOURNALS_COLUMNS, JOURNALS_FIRST_ROW, JOURNALS_LAST_ROW, JOURNALS_SHEET } from "../products/ltd/layout.js";
+import {
+  JOURNALS_COLUMNS,
+  JOURNALS_FIRST_ROW,
+  JOURNALS_LAST_ROW,
+  JOURNALS_SHEET,
+  OPENING_LOANS_WITHIN_ONE_YEAR_CELL,
+} from "../products/ltd/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
+  PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET,
   payslipsMonthEntryRows,
   payslipsWagesPaidCell,
 } from "./payslips-layout.js";
@@ -1381,11 +1388,12 @@ async function fixedAssetRegisterFrom(set, product) {
     }
   }
 
-  // A writer pairs an in-year disposal with an asset by declaration order, so
-  // an asset the Schedule shows a disposal against has to be declared ahead
-  // of one it does not; otherwise the next pass works the balancing allowance
-  // out on a different asset. Inside each group the register keeps the
-  // Schedule's own reading order.
+  // The Company writer pairs an in-year disposal with an asset by declaration
+  // order, so an asset the Schedule shows a disposal against has to be
+  // declared ahead of one it does not; otherwise the next pass works the
+  // balancing allowance out on a different asset. (The Self Employed sale
+  // writer pairs by the disposal date instead: see nameAssetDisposals.) Inside each group
+  // the register keeps the Schedule's own reading order.
   const ordered = [...assets.filter((entry) => entry.disposed), ...assets.filter((entry) => !entry.disposed)];
 
   // The Schedule has no cell for an asset's own identifier, so the register
@@ -1752,6 +1760,25 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     else Object.assign(longTerm, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
   }
 
+  // OpenAccounts G31 is the part of E31 the loans owe within one year, 2610's
+  // opening.
+  const loansWithinOneYear = readCellValue(xml, OPENING_LOANS_WITHIN_ONE_YEAR_CELL, sharedStrings);
+  const longTermLeft = lines.find((line) => line.accountMainID === "2600" && line.documentReference === "OB-001");
+  if (typeof loansWithinOneYear === "number" && Math.abs(loansWithinOneYear) >= 0.005 && longTermLeft) {
+    const rest = (longTermLeft.debitCreditCode === "C" ? longTermLeft.amount : -longTermLeft.amount) - loansWithinOneYear;
+    lines.push({
+      ...longTermLeft,
+      accountMainID: "2610",
+      amount: Math.abs(loansWithinOneYear),
+      debitCreditCode: loansWithinOneYear >= 0 ? "C" : "D",
+      lineItemComment: "Loans due within one year",
+      lineNumber: lineNum++,
+      entryNumber: nextEntryNumber("journal"),
+    });
+    if (Math.abs(rest) < 0.005) lines.splice(lines.indexOf(longTermLeft), 1);
+    else Object.assign(longTermLeft, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
+  }
+
   // The stock movement is one figure derived from two cells on two
   // different sheets of the hub -- there is no single row that produced it
   // the way an ordinary transaction row does. Its "stock" line gets a real,
@@ -1953,12 +1980,36 @@ export async function extractLines(set, product, extractionMap) {
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
+  if (product === "se") nameAssetDisposals(journalLines, await fixedAssetRegisterFrom(set, product));
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
     await extractPayrollTransactions(set, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
+}
+
+// The Sales sheet has no column for the asset a disposal sells. The register
+// carries each sold asset's disposal date, and the Self Employed writer pairs
+// an unnamed sale with the asset sold on its date, so a sale needs its asset
+// named only where two assets were sold on the same day: such a sale on the
+// disposals account is matched to the asset whose Schedule row carries its
+// date and net proceeds, the earliest such sale to each asset.
+function nameAssetDisposals(lines, fixedAssets) {
+  const sold = fixedAssets.filter((asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined);
+  const soldOn = new Map();
+  for (const asset of sold) soldOn.set(asset.disposedDate, (soldOn.get(asset.disposedDate) || 0) + 1);
+  const shared = sold.filter((asset) => soldOn.get(asset.disposedDate) > 1);
+  for (const line of lines) {
+    if (line.sourceJournalID !== "sales" || LTD_SALES_CODE_MAP[line.accountMainID] !== "fs") continue;
+    const net = Math.round((line.amount / (1 + (line.taxRate || 0))) * 100) / 100;
+    const index = shared.findIndex(
+      (asset) => asset.disposedDate === String(line.postingDate).slice(0, 10) && Math.abs(asset.disposalProceeds - net) < 0.005,
+    );
+    if (index < 0) continue;
+    line["diya-gl:assetID"] = shared[index].assetID;
+    shared.splice(index, 1);
+  }
 }
 
 // The Purchases sheet has no column for the loan a fee pays, so an exempt
@@ -2696,6 +2747,13 @@ async function openingBalancesFrom(hubZip, leaseOpening = 0) {
     if (Math.abs(rest) < 0.005) delete balances.longTermCreditors;
     else balances.longTermCreditors = rest;
   }
+  const loansWithinOneYear = numberAt(xml, OPENING_LOANS_WITHIN_ONE_YEAR_CELL, sharedStrings);
+  if (loansWithinOneYear !== undefined && Math.abs(loansWithinOneYear) >= 0.005) {
+    balances.loansDueWithinOneYear = loansWithinOneYear;
+    const rest = (balances.longTermCreditors || 0) - loansWithinOneYear;
+    if (Math.abs(rest) < 0.005) delete balances.longTermCreditors;
+    else balances.longTermCreditors = rest;
+  }
 
   return Object.keys(balances).length > 0 ? balances : undefined;
 }
@@ -2766,6 +2824,7 @@ async function employeesFrom(payslipsZip, payrollLines) {
       isDirector: category === "D",
     };
     assign(employee, "startDate", dateAt(xml, `D${base + PAYSLIPS_EMPLOYEE_START_DATE_OFFSET}`, sharedStrings));
+    assign(employee, "leavingDate", dateAt(xml, `D${base + PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET}`, sharedStrings));
     // The sheet's own director flag and NI category share one cell: when the
     // writer marks a director it enters "D" there instead of the category
     // letter, so a director's real NI category is not on the sheet to read

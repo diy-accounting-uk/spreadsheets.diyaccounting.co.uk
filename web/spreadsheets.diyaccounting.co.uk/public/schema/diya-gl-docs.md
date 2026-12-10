@@ -664,6 +664,7 @@ optional:
 | `irregularPayment` | the FPS irregular payment pattern indicator |
 | `starterDeclaration` | `A`, `B` or `C`, the starter checklist statement |
 | `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate` |
+| `benefitsInKind` | an array of tables, one a benefit not taxed through payroll: `taxYear` (such as `2026-27`), `section` (the P11D section, `A` to `N`), `description`, `cost`, `amountMadeGood`, `cashEquivalent` (the figure the section's rules give; without it, cost less amount made good) and `class1A` (without it, as the section is: `B`, `C`, `E` and `N` are not liable). 2026-27 is the last tax year a P11D is filed for; from 6 April 2027 benefits go through payroll |
 
 ```toml
 [[employees]]
@@ -684,6 +685,12 @@ postcode = "SW1A 1AA"
 [employees.pension]
 scheme = "Workplace Pension Trust"
 basis = "net-pay"
+
+[[employees.benefitsInKind]]
+taxYear = "2026-27"
+section = "I"
+description = "Private medical insurance"
+cost = 1200
 ```
 
 **`employerPaymentSummaries[]`** — each Employer Payment Summary sent to HMRC, in tax
@@ -818,8 +825,20 @@ This receipt (opening balance, `bankCode` BC) credits account 1200 (current acco
   The customer pays `amount - diya-gl:cisDeduction`. The business does not remit it.
   It reduces the tax still owed: SA103 box 38 for Self Employed, the Less: CIS Deducted line for Basic Sole Trader, and a CIS account in a company's ledger.
 
-`diya-gl:cisRate` is the deduction rate (0.20 standard, 0.30 higher, 0 for gross payment).
-The engine does not compute the deduction from the rate. A purchase line carrying either field is treated as a
+`diya-gl:cisRate` is the deduction rate, set by the sub-contractor's status: 0.20 registered for payment
+under deduction, 0.30 unregistered or not verified, 0 registered for gross payment.
+`diya-gl:cisMaterials` is the cost of the materials in a purchase, excluding VAT, that the sub-contractor
+bought. The deduction is made only from the labour part: the payment less its VAT and less the materials
+(Finance Act 2004 s61; HMRC CIS340). A purchase line with a rate and no `cisDeduction` has its deduction
+worked out at the rate on the labour part. A purchase line that states a deduction is checked against it,
+and the `cis_returns` tool warns when the two differ, so a deduction taken on materials or VAT shows.
+The deduction is reported for the tax month (the 6th to the 5th) in which the sub-contractor is paid
+(HMRC CIS340): the date of the bank line that settles the purchase by a confirmed match
+(`diya-gl:settlesEntry`, section 19). A purchase no confirmed match settles is on no return yet;
+`cis_returns` lists it as unpaid. A part payment carries its share of the purchase's figures (the cash
+paid over the amount less the deduction), and the rest waits for the next payment. A credit note is
+reported in the tax month of its own date.
+A purchase line carrying either field is treated as a
 construction reverse-charge purchase on the VAT return (tax code RC). A sale line's `cisRate` has no effect.
 
 **CIS purchase example:**
@@ -830,7 +849,7 @@ construction reverse-charge purchase on the VAT return (tax code RC). A sale lin
   "sourceJournalID": "purchases",
   "postingDate": "2025-06-15",
   "accountMainID": "5001",
-  "amount": 5000.00,
+  "amount": 6000.00,
   "documentType": "invoice",
   "documentReference": "PUR-CIS-001",
   "detailComment": "BuildTech Solutions",
@@ -842,8 +861,8 @@ construction reverse-charge purchase on the VAT return (tax code RC). A sale lin
 }
 ```
 
-This purchase from a sub-contractor has £1,000 (20%) withheld for CIS, so the net
-payment is £4,000. The full purchase amount of £5,000 posts to the purchase account.
+This purchase from a sub-contractor is £5,000 plus £1,000 VAT, with no materials. It has £1,000
+(20% of the £5,000 excluding VAT) withheld for CIS, so the sub-contractor is paid £5,000.
 
 **CIS sale example:**
 
@@ -1076,6 +1095,7 @@ Not all fields are used by all products. Each product uses a subset:
 | **CIS (diya-gl:)** | | | | |
 | `diya-gl:cisDeduction`       | ✓ (sales) | ✓ |   | ✓ |
 | `diya-gl:cisRate`            |   | ✓ |   | ✓ |
+| `diya-gl:cisMaterials`       |   | ✓ |   | ✓ |
 | **Finance (diya-gl:)** | | | | |
 | `diya-gl:hpAgreement`        |   | ✓ |   | ✓ |
 | `diya-gl:leaseID`            |   |   |   | ✓ |
@@ -1128,8 +1148,9 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
 
 ### 7.6 CIS Rules (CompanyAccounts)
 
-15. **CIS deduction**: on a purchase or a sale line, if `diya-gl:cisRate` > 0, then `diya-gl:cisDeduction` must equal
-    `round(amount * diya-gl:cisRate, 2)`. A sale line's deduction is the tax a customer withheld from this business.
+15. **CIS deduction**: on a purchase line with a `diya-gl:cisRate`, `diya-gl:cisDeduction` must equal
+    `round((amount excluding VAT - diya-gl:cisMaterials) * diya-gl:cisRate, 2)`; when the line states no
+    deduction, this is its deduction. A sale line's deduction is the tax a customer withheld from this business.
 16. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
     in `book.toml`.
 
@@ -1224,6 +1245,30 @@ fields, v3 is v2.
 | line | `diya-gl:loanID` | on a bank or purchase line, the loan it draws, repays or pays a fee on (5.13) |
 | line | `diya-gl:revisesFiling` | `{ filedDate, reference }`: on a correcting journal line dated in a filed accounts period, the accounts filing it corrects (section 14) |
 | line | `diya-gl:priorPeriodAdjustment` | `true` on a journal line dated the book's first day that restates the opening balances for an error in an earlier period's filed accounts (section 14) |
+| bank line | `diya-gl:settlesEntry` | `{ state, entries, reasons }`: the sales, purchases, credit notes or tax the bank line's money settles (section 19) |
+| book | `diya-gl:matchRules[]` | the saved rules for bank lines, such as "SHELL is fuel" (section 19) |
+| sales or purchase line | `diya-gl:dueDate` | the day the invoice is due to be paid (section 20) |
+| book | `diya-gl:paymentTerms` | `{ salesDays, purchasesDays }`: the days after an invoice it falls due when the line gives no day (section 20) |
+| book | `diya-gl:keepUntil` | `{ date, reason }`: a day later than the law's to keep the book until (section 21) |
+| book | `diya-gl:importLog[]` | each bank statement, file or source pull read into the book: its SHA-256 digest, rows, dates and balance check (section 30) |
+| any line | `diya-gl:projectID` | the `projects[]` entry the line's income, cost or staff time belongs to (section 22) |
+| book | `budget[]` | the budget or forecast rows: `accountMainID`, `month`, `amount`, `kind` (section 36) |
+| book | `projects[]` | the project register: `projectID`, `name`, `kind`, `funder`, `reference`, `startDate`, `endDate` (section 22) |
+| book | `diya-gl:periodCloses[]` | `{ periodStart, periodEnd, closedDate, reason }`: a period closed by hand, which locks its lines as a filing does (section 24) |
+| book | `diya-gl:controls` | `{ approvalThreshold }`: the amount at or above which a journal entry or payment wants an approval (section 24) |
+| book | `diya-gl:history[]` | the audit history: one event for each change to the book or its lines (section 24) |
+| line | `diya-gl:approvedBy`, `diya-gl:approvedDate` | who approved the line's entry, and on what day (section 24) |
+| journal line | `diya-gl:workings` | the calculation behind a year-end adjustment (section 24) |
+| `entityInformation` | `diya-gl:businessStructure` | `soleTrader` (the default when absent), `partnership` or `llp`: the business a Self Employed book keeps (section 25) |
+| book | `partners[]` | the partners or LLP members: `partnerID`, `name`, `profitShare` and the optional fields of section 25 |
+| bank line | `diya-gl:partnerID` | on a `DL` line, the partner whose drawings (`C`) or capital introduced (`D`) it is (section 25) |
+| purchase line | `diya-gl:receiptRead` | `{ costKind, confidence, readBy, corrected }`: a purchase read from a receipt photo, proposed until the person confirms it (section 26) |
+| line | `diya-gl:documents[]` | the source documents attached to the line, each kept beside the book under `documents/` (section 27) |
+| line | `diya-gl:clearedDate` | the day of the bank statement that shows the line's money (section 28) |
+| book | `diya-gl:bankReconciliations[]` | each month's bank reconciliation signed off (section 28) |
+| history event | `undoes` | the `seq` of the change an undo from the history put back (section 24) |
+| line | `postingStatus` `provisional` | a bank line expected after the last statement, left out of every figure (section 16) |
+| bank line | `diya-gl:provisional` | `{ kind, basis, fromEntries }`: what a provisional line was made from (section 16) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -1610,6 +1655,18 @@ not there. The trial balance lists it under `apart` as "A proposed line" or "A c
 A line with no `postingStatus`, or marked `posted`, is totalled. The book check
 `book-posting-status-counted` names each line left out.
 
+A `provisional` line (a `diya-gl/4` value) is a bank line the book expects after the last
+statement: a recurring payment, a Stripe or PayPal payout, or a tax payment on its due day. Like a
+proposed line it reaches no figure. It carries `diya-gl:provisional`, what it was made from:
+
+```jsonl
+{"entryNumber":"TXN-0920","sourceJournalID":"bank","postingDate":"2026-02-01","accountMainID":"1200","debitCreditCode":"C","amount":1200,"documentType":"other","documentReference":"PRV-2026-02-01-1","detailComment":"WorkSpace Ltd","taxCode":"OS","taxRate":0,"postingStatus":"provisional","diya-gl:bankCode":"CR","diya-gl:bankAccountID":"1200","diya-gl:provisional":{"kind":"recurring","basis":"WorkSpace Ltd is paid £1,200.00 on the 1st of each month: the last on 2026-01-01.","fromEntries":["TXN-0520","TXN-0580"]}}
+```
+
+`kind` is `recurring`, `payout` or `tax`; `basis` says why in one sentence; `fromEntries` names the
+lines the pattern was read from. A `diya-gl/4` book refuses a provisional line on any journal but
+`bank`, one without the record, and the record on a line that is not provisional.
+
 ## 17. Bank Statement Balances
 
 `diya-gl:statementBalances` records, for each bank account the chart declares under
@@ -1640,3 +1697,759 @@ still open at the year end retranslates at the closing rate, on the last day of 
 30.9(a) and 30.10; FRS 105 25.5(a) and 25.6). `exchangeDifferenceEntries(book, lines, { closingRates })`
 works out the entries, each named `FX-` and numbered, for `addJournalEntry` to post. 4900 reaches
 trial balance row 63, and the management profit and loss shows it with bank charges.
+
+## 19. Bank Matches and Match Rules
+
+A bank line records what its money settles in `diya-gl:settlesEntry` (a `diya-gl/4` line):
+
+```jsonl
+{"entryNumber":"TXN-0064","sourceJournalID":"bank","postingDate":"2025-04-25","accountMainID":"1200","debitCreditCode":"D","amount":2400,"detailComment":"TechStart Ltd","diya-gl:bankCode":"DR","diya-gl:bankAccountID":"1200","diya-gl:settlesEntry":{"state":"confirmed","entries":[{"entryNumber":"TXN-0053","amount":2400}]}}
+```
+
+- `state` is `suggested` until the person agrees the match, then `confirmed`. Only a confirmed
+  match settles anything.
+- `entries` names each thing settled and the part of the bank line's amount that settles it. An
+  entry names a line by its `entryNumber`, or a filed VAT return by its period end in `vatReturn`
+  (`{"vatReturn":"2025-06-30","amount":13808.17}`). The amounts add up to the bank line's amount,
+  so one payment can settle two invoices, or part of one.
+- `reasons` holds why a match was suggested, one plain sentence each.
+
+What a bank line can settle, and which way its money goes:
+
+| Settled | Money in (`D`) | Money out (`C`) | What it owes |
+| --- | --- | --- | --- |
+| sales line | an invoice | a credit note (the refund to the customer) | its amount |
+| purchase line | a credit note (the supplier's refund) | an invoice | its amount |
+| payroll line | | its PAYE to HMRC | `incomeTax`, `employeeNI`, `employerNI`, `class1ANI`, `studentLoan` and `postgraduateLoan` |
+| journal line on 2200 VAT, 2300 Corporation Tax, 2400 PAYE and National Insurance or 2410 CIS | a debit: tax HMRC repays | a credit: tax owed to HMRC | its amount |
+| filed VAT return (`diya-gl:filings`, section 14) | box 5 below zero: a repayment | box 5 above zero | box 5, without its sign |
+
+A `diya-gl/4` book refuses a match whose entries name nothing a bank line settles, go the wrong way
+for what they settle, do not add up to the bank line, or settle anything by confirmed matches beyond
+what it owes. Only a bank line carries the field. A match moves no figure in the accounts, so a bank
+line in a filed period can carry one.
+
+`suggestMatches(book, lines, entryNumber)` in `diya-gl-match.js` ranks what a bank line can settle,
+best first. A suggestion is one open thing whose amount left to pay is the bank line's amount, two
+with the same name whose amounts left add up to it, or the payslips of one payroll day whose PAYE
+adds up to it. Tax carries the name HMRC. Each comes with a score and its reasons: the same amount,
+the name or the invoice reference on the bank line, and how many days after the sale, purchase,
+payslip or VAT period end the money moved. The candidates are those the money goes the right way
+for, dated from 400 days before the bank line to 31 days after it. `openEntries(lines, { book })`
+gives everything a bank line can settle with what confirmed matches have left open, and
+`unmatchedBankLines(lines)` the bank lines with no match.
+
+The edits are `setMatch` (store a suggested or confirmed match), `confirmMatch` (agree a suggested
+one), and `clearMatch` (take it away).
+
+`diya-gl:matchRules` holds the person's saved rules:
+
+```toml
+[["diya-gl:matchRules"]]
+ruleID = "R-1"
+contains = "SHELL"
+direction = "out"
+costKind = "Travel and fuel"
+accountMainID = "5300"
+```
+
+A bank line whose `detailComment`, `lineItemComment` or `documentReference` contains the rule's
+text, without regard to case, and whose money goes the rule's `direction` (`in` or `out`; absent,
+either), meets the rule. `suggestMatches` returns the rules a line meets beside its suggestions,
+each with a reason. `costKind` is one of the cost kinds of section 26. `accountMainID` has to name
+an account the chart declares, and each `ruleID` is unique. The edits `setMatchRule` (save or
+replace by `ruleID`) and `removeMatchRule` change the table. A rolled book carries its rules into
+the next year.
+
+### 19.1 Matching a Whole Book, and Labels
+
+`matchLines(book, lines, { entryNumbers, store })` in `diya-gl-matching.js` works over every line at
+once and gives three lists, each item with a `confidence` from 0 to 1 and its reasons:
+
+- `payments`: each unmatched bank line coded `DR` or `CR` with the sale or purchase it pays, the
+  best of `suggestMatches`. One sale or purchase goes to the bank line it fits best.
+- `transfers`: money leaving one of the book's bank accounts and the same amount arriving in
+  another within 7 days, at least one side read in by an import. A Stripe or PayPal payout to the
+  bank is one. `bankCodes` gives each side the code of the account across: `BB`, `BS`, `BC` or `BD`
+  for the four bank workbooks, `X` for an account they have no column for.
+- `duplicates`: two lines of one journal and account, the same amount and direction, dated at most
+  3 days apart, naming the same thing.
+
+With `store`, the payments and transfers at a confidence of 0.7 or more are written into the
+lines: a payment as a `suggested` match for the person to confirm, a transfer as the bank codes.
+Duplicates are only reported.
+
+`suggestLabels(book, lines, { entryNumbers })` labels each bank line an import proposed that has
+no match and still carries `DR` or `CR`: the bank code, the name (`detailComment`), and where it
+can tell, the `accountMainID` and the `costKind`. A saved rule the line meets gives the label at
+confidence 1. Otherwise the bank lines the book already holds that share at least half their words
+with it vote, and the confidence is how far they agree and how many there are. A line nothing reads
+like is listed in `unlabelled`.
+
+`learnRules(book, lines, { save })` turns the book's confirmed payments into rules: where two or more
+bank lines paying one supplier share a word no other supplier's payments carry, and what they
+settled posts to one account, that word becomes a rule `learned-<word>` with the supplier's name
+and account. Its `costKind` is the one a saved rule on that account names, else Something else.
+With `save`, the rules go into `diya-gl:matchRules`, so a run on the person's computer and a run on
+the server read the same rules. The MCP tools are `match_lines` and `suggest_labels` (with `learn`).
+
+## 20. Who Owes You and What You Owe
+
+A sales or purchase line may carry `diya-gl:dueDate`, the day the invoice is due to be paid. It
+falls on or after the line's `postingDate`; a `diya-gl/4` book refuses one before it, and only a
+sales or purchase line carries the field. A line with no due date of its own is due the book's
+`diya-gl:paymentTerms` days after its `postingDate`: `salesDays` for a sale, `purchasesDays` for a
+purchase, 30 days where the book states none (the period the Late Payment of Commercial Debts
+(Interest) Act 1998 sets when none is agreed).
+
+```toml
+["diya-gl:paymentTerms"]
+salesDays = 14
+purchasesDays = 30
+```
+
+`whoOwesYou(book, lines, { asOf })` and `whatYouOwe(book, lines, { asOf })` in `diya-gl-owed.js`
+list the open sales and purchases at a day, the book's period end when `asOf` is absent, soonest
+due first. Each item gives the line's `entryNumber`, `postingDate`, due date, name, reference,
+`amount`, what is left to pay (`open`, the amount less what confirmed bank matches dated on or
+before that day settle, section 19) and the days it is overdue. Each list gives its `open` and `overdue` totals. A Company book
+records every sale and purchase as an invoice, so each one counts until it is settled. A sole
+trader's book records a sale or purchase as banked, so there only a line carrying a due date counts.
+
+The edits are `setLineDueDate` (set a day, or `null` to go back to the payment terms) and
+`setPaymentTerms`.
+
+## 21. How Long to Keep a Book
+
+`retention(book)` in `diya-gl-retention.js` gives the day the law asks the business to keep the
+book until, and each record kind behind it with its own day and its source. A record kind applies
+by the book's product and settings: a sole trader's or company's sales and purchase records, bank
+statements, asset records, private use workings and cash takings; a VAT-registered business's VAT
+account and import VAT records; an employer's payroll, minimum wage and auto-enrolment records
+(a book with employees, or a payslip book); CIS records when the book is CIS registered; a
+company's registers, minutes and dividend records.
+
+| Records | Kept until |
+| --- | --- |
+| Sole trader's business records | 5 years after the 31 January filing deadline for the tax year the period ends in |
+| Company's business records | 6 years after the period end |
+| VAT records, minimum wage, auto-enrolment | 6 years after the period end |
+| Payroll and CIS records | 3 years after the tax year the period ends in |
+| Minutes and resolutions | 10 years after the period end |
+| Statutory registers | for as long as the company exists |
+| The purchase of an asset claiming capital allowances | while the allowances are claimed, then as the business records, from the end of the period the claim ends in |
+
+A VAT-registered sole trader keeps the business records 6 years when that is later. Each kind
+says whether the book holds it (`inBook`: the sales, purchase, VAT, payroll and CIS entries, the
+fixed asset register, the dividends and the registers) or it is kept beside the book (the
+statements, minutes, workings, till rolls and import certificates themselves). The book's day is
+the latest of the kinds it holds. `diya-gl:keepUntil` states a later day and why, for an HMRC enquiry
+still open or a grant's conditions; a `diya-gl/4` book refuses one on or before the law's day, and a
+rolled book does not carry it, since it concerns the year it was set in.
+
+A book holds an asset's purchase when its `fixedAssets` register has the asset with an
+`acquiredDate` in the book's period. The claim on it ends in the period the asset is disposed of
+(`disposedDate`), or at the end of the last period before its tax written-down value is nil (its
+pool written off) or it leaves the register. `retention(book, { laterBooks })` reads the later
+years' books of the same business for this; the asset kind lists each purchase with `claimEnds` and
+its own `keepUntil`. An asset that no book shows has stopped claiming is still claimed: its
+`claimEnds` and `keepUntil` are `null`, `whileClaimed` names it, and the book has no day to delete
+it on yet. A leased asset with no tax written-down value claims no allowances and is left out.
+
+```toml
+["diya-gl:keepUntil"]
+date = 2034-03-31
+reason = "Grant conditions: records kept 8 years after the project ends"
+```
+
+`deletionWarning(book, { today, laterBooks })` gives what to tell the person before the book is deleted:
+the day and the source when it is early, the assets still claimed, a note to keep a copy of a
+company's registers, or `null`. The
+`book` tool answers `retention` with the rest of the book's profile. The edit is `setKeepUntil`.
+
+## 22. Projects
+
+A business with a grant-funded project or a research and development claim tags each line that
+belongs to it with `diya-gl:projectID`: a sale of the project's output, a purchase for it, a bank
+line, a journal, or a pay-run line for the staff time spent on it. The id names an entry on the
+book's `projects` register, which a `diya-gl/4` book requires of any line carrying one. A register
+entry gives the project's `projectID` and `name`, and may give its `kind` (`grant`,
+`research-and-development` or `other`), its `funder`, the funder's `reference` and its
+`startDate` and `endDate`. Each `projectID` is declared once, and a project ends on or after the day
+it starts. A rolled book carries the register, since a project can run over more than one year.
+
+```toml
+[[projects]]
+projectID = "SMART-1"
+name = "Route optimiser prototype"
+kind = "grant"
+funder = "Innovate UK"
+reference = "10012345"
+startDate = 2025-06-01
+endDate = 2026-11-30
+```
+
+The edits are `setProject` (add a project, or replace the one with its id), `removeProject`
+(refused while a line names it) and `setLineProject` (tag every line of an entry, or untag it with
+`null`). The `edit_lines` tool runs all three.
+---
+
+## 23. The Directors' Loan Account and Dividends Against Reserves
+
+`directorsLoanStatement(book, lines, taxData)` in `app/lib/directors-loan.js`, and the MCP
+server's `directors_loan` tool, give a Company book's directors' loan account (2500) as a
+statement: the balance brought forward from the opening entries, each posting in date order with
+the balance after it, and the part of each posting lent to or repaid by the directors. A balance
+is positive when the company owes the directors and negative when the account is overdrawn.
+
+- `s455`: the loans made in the year and still owed at the year end. A repayment clears the oldest
+  debt first, so what is still owed is the latest of the year's loans. Each carries tax under CTA
+  2010 s455 at the rate for the day it was made: 32.5%, 33.75% from 6 April 2022 and 35.75% from
+  6 April 2026 (`charge`). The charge goes on form CT600A. The book's lines dated after the year
+  end, up to `repayBy` nine months on, relieve it (s458(1) and (2)): `repaidByRepayBy` is the part
+  of the year's loans they repay, oldest debt first, `relief` the tax that takes off, and `tax` what
+  is still due on `taxDue`, the day after `repayBy`. A repayment that new loans of £5,000 or more
+  follow within 30 days is matched against them (s464ZA(1), which replaced s464C) and relieves
+  nothing (`matchedToNewLoans`). `linesHeldTo` is the last day the book's lines reach, up to
+  `repayBy`. A repayment after `repayBy` is relieved only nine months after the end of the
+  accounting period it falls in (s458(4) and (5)).
+- `bedAndBreakfast`: repayments of £5,000 or more followed within 30 days by new loans of £5,000
+  or more, which s464ZA(1) matches against the new loans.
+- `repaidWhile15000Owed`: repayments of £5,000 or more, up to `repayBy`, made while the directors
+  owed £15,000 or more and followed more than 30 days later by new loans of £5,000 or more. Where
+  arrangements for the new loans had been made when the repayment was made, s464ZA(3) matches it
+  against them with no 30-day limit. The book cannot show arrangements, so these are flagged and
+  the s455 relief is not changed.
+- `beneficialLoan`: for each director and each tax year the book touches, the largest balance that
+  director owed. A line names its director in `detailComment`, as the name stands in `directors[]`;
+  in a book with one director every line is theirs, and otherwise the lines naming no director are
+  taken together under `director` null. Each statement row carries its `director`. A director's
+  loans totalling above £10,000 at any time in the tax year are a beneficial loan (ITEPA 2003 s175
+  and s180), reported on form P11D. The benefit is worked for that director from each day's balance
+  at the official rate (ITEPA 2003 s181), before any interest they paid, with Class 1A National
+  Insurance on it.
+
+`dividendsAgainstReserves(book, lines, taxData)`, and the `dividend_reserves` tool, set each
+dividend in the register against the distributable reserves on the day it was declared: its
+`declaredDate`, or its `boardMeetingDate` when it states none (CA 2006 s830, worked as interim
+accounts would show them under s836 and s838). The reserves are the retained profit brought
+forward on 3100, plus the profit of the year to that day, less the corporation tax on it, less the
+dividends already declared. Capital reserves (3300) are not counted. On the year end the
+registers' year-end postings and the book's own corporation tax charge are counted; before it the
+tax is the year's rates on the profit to that day, scaled to a whole year.
+
+The book checks `book-ltd-directors-loan-s455`, `book-ltd-directors-loan-repaid-and-redrawn`,
+`book-ltd-directors-loan-repaid-while-15000-owed`,
+`book-ltd-directors-loan-beneficial` and `book-ltd-dividend-within-reserves-on-declaration` warn on
+each. The `setDividend` edit takes an optional `declaredDate`, on or after the board meeting. It
+refuses a book that is not a company's, and a dividend, new or replaced, dated in a period that a
+close or an accounts filing locks.
+
+## 24. The Audit History, Period Closes and Approvals
+
+`diya-gl:history` is the last table of `book.toml`, after `tax`. Each change to the book or its
+lines adds one event, oldest first:
+
+| Field | Value |
+| --- | --- |
+| `seq` | 1 for the first event, counting up |
+| `at` | when, in UTC to the second, such as `2026-05-01T09:30:00Z` |
+| `by` | who made the change |
+| `via` | the route: the books page, the MCP server, the command line or the hosted connector |
+| `op` | the edit's name, such as `changeLineAmount`, `removeLine` or `closePeriod`; `restore` for an undo |
+| `tool` | the MCP tool that made it, when one did |
+| `reason` | why; required for `reverseEntry`, `removeLine`, `closePeriod` and `reopenPeriod` |
+| `lines[]` | `{ entryNumber, change, index, before, after }`: `change` is `added`, `changed` or `removed`. A changed line carries the fields that changed, before and after; a removed line carries the whole line in `before` and its place among the lines in `index`; an added line carries no copy, since the line is in `lines.jsonl` |
+| `book[]` | `{ path, before, after }`: each changed key of `book.toml` as a JSON Pointer, such as `/diya-gl:periodCloses` |
+| `restoredVersion` | on an undo, the saved version it put back |
+| `undoes` | on an undo from the history (`op` `undoLastChange`), the `seq` of the change it put back |
+
+The history leaves out the provenance stamps a save writes in `documentInfo` and a line's
+`enteredBy` and `enteredDate`, which `by` and `at` record. A change that changes nothing writes no
+event. `recordChange` and `recordedEdit` in `app/lib/diya-gl-history.js` write the events;
+`historyOf(book, { from, to, entryNumber, op })` reads them back.
+
+`removeLine` keeps the record. A posted line with an opposite form is reversed, as `reverseEntry`
+reverses it, and stays in the book. A proposed or cancelled line, or one with no opposite form such
+as a payroll line, is taken out, and its event keeps the whole line.
+
+`closePeriod(book, lines, { periodStart, periodEnd, closedDate, reason })` adds a close to
+`diya-gl:periodCloses`. The period lies inside the book's own and overlaps no other close. Every
+line dated in it is then locked as a filing locks its period (section 14): an edit or a new line
+there is refused, and a correction is a reversal dated on the first open day. `reopenPeriod` takes
+the close away; the history keeps both.
+
+`approveEntry(book, lines, { entryNumber, approver, approvedDate })` marks a line, or every line of
+its journal entry, with `diya-gl:approvedBy` and `diya-gl:approvedDate`. A change to a line's
+figures (amount, sign, account, date, tax, status or journal) takes the mark off; a change to its
+wording keeps it. `diya-gl:controls.approvalThreshold` is the amount at or above which a journal
+entry or payment wants one.
+
+`addJournalEntry` takes an optional `workings`, the calculation behind the entry, and
+`setEntryWorkings` adds it later. `yearEndAdjustments(book, lines)` lists each adjusting entry, or
+one that reverses on a later day, with its date, reason, accounts, amount, workings, reverse date
+and approval.
+
+`lastChange(book)` is the change Undo would put back: the newest event that is not an undo from
+the history and that no such undo has put back. `undoLastChange(book, lines, { by, via, reason })`
+puts that change back from the event alone: a line it added is taken out, a field it changed goes
+back to its value before, a line it removed comes back, and a book key goes back to its value
+before. It records the undo as an event with `op` `undoLastChange` and `undoes` naming the change.
+Each Undo walks back one more change; an undo is not itself undone. It refuses when the history
+holds no change to put back, or when a line or book key no longer reads as the change left it. The
+MCP `edit_lines` tool runs it as the edit `undoLastChange`, and the `history` tool with `kind`
+`last` gives the change it would put back.
+
+A book saved before these fields reads with an empty history and the same figures.
+
+## 25. Partnerships and LLPs
+
+A partnership or an LLP keeps a Self Employed book with `entityInformation`
+`diya-gl:businessStructure` set to `partnership` or `llp`. A book without the field is a sole
+trader's. The book keeps its partners, or an LLP's members, in `partners[]`:
+
+| Field | Value |
+| --- | --- |
+| `partnerID`, `name` | required; a `DL` bank line names its partner in `diya-gl:partnerID` |
+| `profitShare` | required, 0 to 100: the partner's percentage of the profit left after salaries and interest on capital |
+| `salary` | the partner's prior share for the whole period |
+| `interestOnCapitalRate` | percent a year on `capitalOpening` |
+| `capitalOpening`, `currentOpening` | the opening capital and current accounts; `currentOpening` is negative when the partner owes the business |
+| `appointedDate`, `ceasedDate` | the days a partner joined or left inside the period |
+| `utr`, `nino`, `addressLine`, `postcode` | the partner's details for the Partnership Statement |
+| `designatedMember` | an LLP's designated member |
+| `capitalClass` | an LLP member's capital: `debt` (the default) or `equity` |
+
+A `partners` register on a book whose `diya-gl:businessStructure` is absent or `soleTrader` does
+not validate, and a line's `diya-gl:partnerID` names a partner on the register.
+`setPartners(book, lines, { partners })` replaces the register; it refuses a sole trader's book
+a register that drops a partner a line still names, and any register while a period close or an
+accounts filing covers a day of the book's period, because the register sets that period's shares.
+
+`new_book` takes `businessStructure` on a Self Employed book only. A partnership book starts on
+the cash basis like a sole trader's; an LLP starts on accruals, because an LLP's trade is excluded
+from the cash basis (ITTOIA 2005 s25B). Both start with an empty `partners[]`.
+
+The Self Employed results of a partnership or LLP book carry four more sheets, and its report
+drops the SA103S, SA103F and Income Tax Calculation sections, because each partner's personal tax
+is on their own return:
+
+| Sheet | Keys |
+| --- | --- |
+| `SA800 Trading` | SA800 boxes `3.1` to `3.115`, from the SA103F figures by `app/data/hmrc/sa800-boxes.json`, keyed by tax year |
+| `Partnership Statement` | boxes `1`, `2`, `3`, `11`, `11A`, `12`, `24`, `24A`; each partner's `<partnerID>:6` to `:12`, `:24`, `:24A` |
+| `Partners' Accounts` | each partner's opening capital and current, salary, interest, share, profit, introduced, drawings and closing balances |
+| `Members' Interests` | an LLP's remuneration charged, loans and debts due to members, other interests, amounts due from members and the total |
+
+The SA800 figures are for the accounting period ending in the tax year (6 April to 5 April):
+3.65 is the accounting profit (`Profit & Loss Account` B39) and 3.73 the profit for tax. Box 59's
+balancing charge goes in 3.17 whole, because the Schedule gives no split by pool. 3.97 is the CIS
+deducted on the sales lines dated in the tax year. The person fills 3.7, 3.8, 3.98, 3.117, the
+balance sheet boxes 3.99 to 3.110, and statement boxes 13 and 29.
+
+The profit is divided under ITTOIA 2005 s850. The period splits at each `appointedDate` and the
+day after each `ceasedDate`; each part takes the profit by days; the partners present take their
+salary for the days and interest on `capitalOpening` at the rate a year, then the rest in their
+`profitShare` ratios. Days with no partner on the register take the `profitShare` ratios in
+force: those of the partners before them, or after them when the gap opens the period. Each share
+is rounded to the penny, the difference going to the first partner present in the period with the
+largest `profitShare`. The accounting profit fills the partners'
+accounts; 3.73 fills statement boxes 11 and 12, where a partner whose share is a loss while the
+total is a profit takes nil and the others' profits go down in proportion (s850A; s850B for a
+loss). Box 11A divides 3.82 in the `profitShare` ratios alone. Box 24 divides 3.97 in the ratios of
+the box 11 or 12 shares.
+
+A closing current account is the opening plus the partner's share of the accounting profit less
+drawings; a closing capital account is the opening plus capital introduced. `rollForward` opens
+each continuing partner on those closings and drops a partner whose `ceasedDate` is in the year,
+and its checks compare each opening with the year's `Partners' Accounts`.
+
+| Rule | Tier | What it asks |
+| --- | --- | --- |
+| `book-partnership-drawings-name-partner` | check | every `DL` bank line names a partner |
+| `book-partnership-two-partners` | warning | two or more partners on every day of the period |
+| `book-partnership-shares-total-100` | warning | the profit shares of the partners present total 100 |
+| `book-llp-designated-members` | warning | an LLP has two or more designated members (LLP Act 2000 s8) |
+| `book-llp-accrual-basis` | warning | an LLP keeps its books on accruals |
+| `book-partner-has-utr` | warning | every partner has a UTR |
+| `book-sa800-tax-year-known` | warning | `sa800-boxes.json` carries the tax year the period ends in |
+
+The register rules warn rather than fail because a new partnership book starts with an empty
+register.
+
+## 26. Cost Kinds and Receipts
+
+One list of cost kinds serves the pages, the assistant, a match rule (section 19) and a receipt:
+
+| Cost kind | Basic Sole Trader | Taxi Driver | Self Employed | Company |
+| --- | --- | --- | --- | --- |
+| Stock and materials | 5000, 5001 | 6200 | 5000, 5002 | 5000, 5401 |
+| Tools and equipment | 5900 | 7000 | 5900 | 5301, 5900 |
+| Travel and fuel | 5601, 5600 | 5100 | 5601, 5600 | 5601, 5600 |
+| Phone and internet | 5501 | 5700 | 5501 | 5501 |
+| Premises | 5200 | 5600 | 5201, 5200 | 5200 |
+| Professional fees | 5800 | 5900 | 5800 | 5800 |
+| Something else | 5002 | 6200 | 5801 | 5002 |
+
+A kind posts to the first of its accounts that the book's chart declares under purchases.
+`costKindAccount(book, costKind)` gives it, or undefined when the chart declares none of them, and
+`costKindOfAccount(book, accountMainID)` reads back from an account to its kind. Both are in
+`app/lib/diya-gl-cost-kinds.js`.
+
+A purchase read from a receipt photo is a purchase line whose `postingStatus` is `proposed`, so
+no total counts it (section 16), carrying `diya-gl:receiptRead`:
+
+```jsonl
+{"entryNumber":"RCP-0001","sourceJournalID":"purchases","postingDate":"2025-06-14","accountMainID":"5601","amount":48.2,"documentReference":"SHELL-7781","detailComment":"Shell","postingStatus":"proposed","diya-gl:receiptRead":{"costKind":"Travel and fuel","confidence":{"postingDate":0.97,"amount":0.91,"detailComment":0.99,"documentReference":0.62,"costKind":0.88},"readBy":"assistant"}}
+```
+
+| Field | Value |
+| --- | --- |
+| `costKind` | required: the cost kind read |
+| `confidence` | required: how sure the reader was of each field it filled, 0 to 1, keyed by `postingDate`, `amount`, `taxAmount`, `detailComment`, `documentReference` and `costKind` |
+| `readBy` | who or what read the receipt |
+| `corrected` | the fields the person corrected when confirming |
+
+`addReceiptLine(book, lines, { line, costKind, confidence, readBy })` adds the line proposed, on
+the kind's account unless the line names one. `confirmReceiptLine(book, lines, { entryNumber,
+corrections })` posts it, taking corrections to `postingDate`, `amount`, `taxAmount`,
+`detailComment`, `documentReference`, `accountMainID` or `costKind`; a corrected kind moves the
+line to that kind's account unless the corrections name the account. The confidence stays as it
+was read. Both are in `app/lib/diya-gl-edits-receipt.js`, and the MCP `edit_lines` tool runs them.
+
+## 27. Source Documents
+
+A source document, such as an invoice, a receipt photo, a bank statement or a contract, is a
+file kept beside the book in `documents/`. Its name is the first twelve characters of the
+file's SHA-256, a dash, and its own name with every character outside letters, digits, dot,
+dash and underscore made a dash. The line lists it in `diya-gl:documents`:
+
+```jsonl
+{"entryNumber":"TXN-0009","sourceJournalID":"purchases","postingDate":"2025-04-01","accountMainID":"5501","amount":60,"documentReference":"PUR-600","diya-gl:documents":[{"file":"documents/3f1c9a7e02b4-vodafone-april.pdf","sha256":"3f1c9a7e02b4…","size":48211,"mediaType":"application/pdf","name":"vodafone-april.pdf","kind":"invoice","attachedDate":"2026-05-01"}]}
+```
+
+| Field | Value |
+| --- | --- |
+| `file` | required: where the file is kept beside the book |
+| `sha256` | required: the SHA-256 of the file's bytes, in hex |
+| `size` | required: the file's size in bytes |
+| `mediaType` | required: such as `application/pdf` or `image/jpeg` |
+| `name` | required: the file's own name when it was attached |
+| `kind` | `invoice`, `receipt`, `statement`, `contract` or `other` |
+| `attachedDate` | the day it was attached |
+
+A book folder holds `book.toml`, `lines.jsonl` and `documents/`; a diya-gl zip carries the same
+files, and reading one brings its documents with it. `attachDocument(book, lines, { entryNumber,
+document })` lists a document on a line and refuses one the line already lists;
+`detachDocument(book, lines, { entryNumber, file })` takes it off the list and leaves the file.
+Neither moves a figure, so a filed or closed period does not refuse them, and the history
+records both. `documentsByEntry(lines, { entryNumber })` lists each line with its documents.
+`verifyDocuments(dir, lines)` names each listed file a folder is missing or holds with other
+bytes.
+
+The MCP `attach_document` tool takes the document's bytes as base64 and attaches it; the
+`documents` tool lists them by entry, with `held` saying whether the session holds the file;
+`save_workbook` format `diya-gl-zip` writes the files into the zip. On the command line,
+`diya-gl attach <folder> --entry <entryNumber> --file <path> --by <name>` copies the file in and
+attaches it, and `diya-gl attach <folder> --list` lists them.
+
+Section 34 brings a folder of documents in and attaches each to its line.
+
+## 28. Reconciliations
+
+A bank account is reconciled against its statement at a day. A book that declares bank accounts
+(Self Employed, Company) reconciles each one from its bank journal. A Basic Sole Trader or Taxi
+Driver book keeps no bank journal: its account `bank` is the sales and purchases not paid in
+cash, starting from the statement balance recorded the day before the period.
+`diya-gl:statementBalances` takes `bank` as its key in such a book.
+
+`bankReconciliation(book, lines, { account, date, statementBalance })` gives:
+
+| Field | Value |
+| --- | --- |
+| `ledgerBalance` | the book's balance of the account at the end of the day |
+| `openItems[]` | each line dated on or before the day whose `diya-gl:clearedDate` is absent or later: `entryNumber`, `postingDate`, `detailComment`, `amount` (in positive, out negative) |
+| `expectedStatement` | the book's balance less the open items: what the statement should show |
+| `statementBalance` | the one given, else the one recorded for that day in `diya-gl:statementBalances`, else null |
+| `difference`, `reconciled` | the statement less the expected balance, and whether it is zero |
+
+`markCleared(book, lines, { entryNumbers, clearedDate })` sets `diya-gl:clearedDate` on lines the
+statement shows, and `markUncleared` takes it off; neither moves a figure. Both refuse a mark set
+or taken off on or before the day of a signed-off reconciliation of the line's account while a
+period close covers that day, because it would change the open items the sign-off recorded:
+`reopenPeriod`, then sign the month off again.
+`signOffBankReconciliation(book, lines, { account, month, signedOffBy, signedOffDate,
+statementBalance })` records the reconciliation at the month's last day in
+`diya-gl:bankReconciliations` (`account`, `date`, `statementBalance`, `ledgerBalance`,
+`openItems`, `signedOffBy`, `signedOffDate`) and closes the month as `closePeriod` does
+(section 24). It refuses a difference left unexplained or a day with no statement balance.
+
+A Company book also gives `vatControlAccount(book, lines)`: for each VAT return in the filings
+register (or the book's year when there is none) the output and input VAT posted to 2200, their
+net against the return's box 5, the payments through the bank, and the balance at the period's
+end. `controlAccounts(book, lines, { to })` lists trade debtors and creditors, VAT, PAYE, CIS,
+net wages, wage deductions, pension contributions and any suspense account the chart declares
+(9999, or a name with "suspense"), each with its balance and what it should be. The book check
+`book-control-accounts-at-zero` warns when net wages, wage deductions or suspense hold a balance
+at the year end. The MCP `reconciliation` tool gives all three, by `kind` `bank`, `vat` or
+`control`.
+
+## 29. Portable History
+
+A book's saved versions move between an account and a person's computer as one versions file,
+which the person downloads from and uploads to the Submit records page. The `diya-gl history`
+command turns that file into a git repository or a `.diya-gl-history/` folder and back, with no
+sign-in.
+
+The versions file is JSON:
+
+| Field | Value |
+| --- | --- |
+| `format`, `version` | `"diya-gl-history"`, `1` |
+| `versions[]` | oldest first, numbered from 1 |
+| `versions[].version` | the version's number |
+| `versions[].savedAt` | when it was saved, an ISO 8601 instant |
+| `versions[].savedBy` | who saved it |
+| `versions[].message` | what changed: by default the reasons of the history events (section 24) the version adds, else their ops, else `Version <n>` |
+| `versions[].bookToml`, `versions[].linesJsonl` | the version's two files as canonical text |
+
+Each version's two files must read as a valid book. Each version is saved no earlier than the
+one before it, its history counts its events 1, 2, 3 in the order they were made, and it keeps
+every event of the version before it unchanged; a file that breaks any of these is refused. In a git repository each version is one
+commit of `book.toml` and `lines.jsonl`, its saver as the author, its `savedAt` as the dates and
+its message as the commit message. Reading a repository takes every commit that changed the two
+files in the book's folder, a person's own commits included. A `.diya-gl-history/` folder sits
+beside `book.toml` and `lines.jsonl`, which hold the latest version. It holds `versions.json`
+(each version without its files, and the folder they are in) and a folder for each version,
+`0001`, `0002` and on, with its two files. When the book beside it differs from the latest version,
+it was changed by hand, and reading the folder makes that change one more version. Written and
+read back, a book nobody changed gives the same bytes. The functions are in
+`app/lib/diya-gl-portable-history.js` and, for the disk and git, in
+`app/lib/diya-gl-portable-history-files.js`.
+
+## 30. The Import Log
+
+`diya-gl:importLog` records each bank statement or file read into the book, one entry per import,
+in the order they were made:
+
+```toml
+[["diya-gl:importLog"]]
+importID = "IMP-0001"
+importedAt = "2026-04-02T09:15:00.000Z"
+bankAccountID = "1200"
+fileName = "lloyds-march.csv"
+format = "csv"
+preset = "lloyds"
+hash = "b5bdb716d3ae5aa694c16654528e9485a5ea5b322f78fb2cc060db7c7c9919c0"
+rowCount = 5
+newRowCount = 2
+alreadyInBookCount = 3
+fromDate = 2026-03-28
+toDate = 2026-03-31
+balanceCheck = "agrees"
+openingBalance = 20000.00
+closingBalance = 14952.60
+openingSource = "runningBalance"
+accepted = true
+entryNumbers = ["TXN-0920", "TXN-0921"]
+```
+
+- `hash` is the SHA-256 digest of the file's bytes, as 64 lower-case hex digits. A file read from
+  its text is hashed as that text's UTF-8 bytes.
+- `format` is `csv`, `xlsx`, `ofx`, `qif`, `camt053`, `mt940`, `pdf` or `image`, or a source of
+  section 30.1 (`stripe`, `paypal`, `mailbox`). An Excel statement's sheet is read by
+  `xlsxStatementRows` (the first sheet, or the one named; a date cell holding a number is an Excel
+  serial day) and then as a CSV export is, by the bank presets or the usual header words.
+- `rowCount` is the statement's rows; `newRowCount` those the book did not hold, and
+  `alreadyInBookCount` those it held from an overlapping statement.
+- `fromDate` and `toDate` are the statement's first and last days.
+- `balanceCheck` is `agrees`, `differs` or `unknown` (an opening or closing balance missing), with
+  the balances the check used, the `difference` when it differs, and where the opening balance
+  came from (`statement`, `runningBalance` for the first row's running balance less its amount,
+  `given`, or the book's recorded statement balance of a day).
+- `accepted` is true when the check agreed and the new rows were added; `entryNumbers` names them.
+- `repeatOf` names an earlier import of a file with the same digest on the same bank account.
+
+A `diya-gl/4` book refuses two entries with one `importID`, an entry other than a mailbox pull
+that names no bank account, an entry on a bank account `accounts.bank` does not declare, and an
+entry marked `accepted` whose balance check did not agree.
+
+### 30.1 Source connectors
+
+A source connector reads records from a service the person authorises and keeps the credentials
+for, and logs each pull as an import. `format` names the source:
+
+| `format` | Reads | Onto |
+| --- | --- | --- |
+| `stripe` | the Stripe balance's transactions, each fee as a row of its own | the bank account the book keeps for the Stripe balance |
+| `paypal` | the PayPal balance's transactions, each fee as a row of its own | the bank account the book keeps for the PayPal balance |
+| `mailbox` | supplier bills with their attachments, from the person's mailbox | no bank account; the bills are kept as files and add no line |
+
+A Stripe or PayPal pull is a statement: the overlap check leaves out the rows the book holds, and
+the closing balance the service states is checked against the opening balance and the rows. Only
+GBP records are read. The records a pull read are kept beside the book under
+`sources/<format>/<importID>/` (`records.json`, or `bills.json` and each bill's attachments), and
+`fileName` names the records file there.
+
+No tool takes a credential as input. On the person's computer the connector reads it from the
+environment (`STRIPE_API_KEY`; `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENVIRONMENT`;
+`GMAIL_ACCESS_TOKEN`) or from the JSON file `DIYA_GL_CREDENTIALS` names, which has to lie outside
+the book's folder. On the hosted connector the account's stored consent supplies it.
+
+## 31. Provisional Lines
+
+`provisionalLines(book, lines, { bankAccountID, after, through, taxData, results })` in
+`provisional-lines.js` gives the provisional lines (section 16) one bank account expects from the
+day after its last statement through a later day:
+
+- `after` is the last statement's day: `lastStatementDay` takes the latest of the account's bank
+  lines (not provisional or cancelled), its recorded statement balances and the last day of each
+  import of it in the import log. `through` is a month after it unless given.
+- `recurring`: a payee paid out on the same day of each of its last three months in a row, on that
+  day (or the month's last day) at the last amount. VAT, PAYE, CIS and Corporation Tax payments
+  (bank codes `RV`, `RP`, `RC`, `RT`) are left to the tax kind.
+- `payout`: money in whose name or description holds Stripe or PayPal, every median gap between the
+  last six, at the average of the last four.
+- `tax`: each tax month's PAYE still unpaid, on the 22nd (`payeByTaxMonth`); with the tax data and
+  the calculated results, each VAT return's box 5 on its due day, for the quarters of the book's
+  stagger group (or of its last VAT payment), and a Company's Corporation Tax at the year end on the
+  day after nine months from it, each less what the book has paid since.
+
+The account's earlier provisional lines give way to the new ones in `bookLines`. No figure takes a
+provisional line. `provisionalTotal(lines, { from, to })` gives their count, money in, money out and
+net, in all and by bank account; the trial balance and the report document carry it as
+`provisional` when the book holds one.
+
+`importStatement` (section 30) replaces a provisional line with the statement line that stands for
+it: the same direction within seven days, by amount first and then by name. The statement line
+takes the provisional line's `entryNumber` and bank code and stays `proposed` until the person
+answers it. `replacedProvisional` names each, and `bookLines` holds the book's lines with the
+import in place. The overlap check never counts a provisional line as one the book already holds.
+
+## 32. Month-End Checks
+
+`monthEndStatus(book, lines, { month, today })` in `month-end-checks.js` says whether a month is
+ready to close, for each bank account the book reconciles (section 28). `month` is `YYYY-MM`; by
+default the month before `today`. Each item in the way has a `kind` and a sentence:
+
+- `statement-missing`: no statement reaches the month's last day. A statement reaches the latest
+  day of the account's recorded statement balances and of its accepted imports in the import log
+  (section 30); the lines the book holds are not a statement.
+  An account that takes no statement is never statement-missing: one whose
+  `diya-gl:noStatement` is true, or, with the field absent, one named as cash. `false` makes an
+  account named as cash take one. Each account gives `takesStatement`.
+- `reconciliation-difference`: at the latest statement balance on or before the month's last day,
+  `bankReconciliation` finds a difference.
+- `provisional-stale`: provisional lines (section 31) dated on or before the statement's last day,
+  which the statement's lines should have replaced.
+- `provisional-refresh`: the provisional lines after the statement's last day differ from the ones
+  `provisionalLines` makes now, by day, direction, amount and name.
+
+Each account also gives its reconciliation figures, its provisional lines held and expected, and
+`signedOff` when `diya-gl:bankReconciliations` holds that month's sign-off. `ready` is true when no
+item is in the way. The MCP tool is `month_end_status`; the server runs the same function on a
+schedule for a saved book and sends an alert when a month is not ready.
+
+## 33. A Book as at a Day
+
+`bookAsAt(book, lines, asAt)` in `book-as-at.js` gives the book as it stands on a day: the lines
+dated on or before it, each provisional line among them counted (`postingStatus` `posted`) and
+marked (its `lineItemComment` starts `Provisional: ` with why it was expected), and the book's
+`entriesComment` ending "As at <day>, with <n> provisional lines counted and marked." The day is
+refused when it is not `YYYY-MM-DD` or falls before the book's first day.
+
+The `report`, `trial_balance` and `save_workbook` tools take `asAt`:
+
+- `report` gives the figures over those lines, each figure the provisional lines reach marked
+  `provisional: true`, and `asAt` `{ date, provisional }` with their total.
+- `trial_balance` runs from the book's first day to the day, and each account row the provisional
+  lines reach carries what they put on it as `provisional { debit, credit }`.
+- `save_workbook` writes the workbook or the package from those lines. The diya-gl files (`json`,
+  `diya-gl-zip`) hold the lines up to the day as the book holds them, each provisional line still
+  `provisional`, so a book loaded from them tells an expected line from a posted one; the report in
+  the zip counts them as at the day.
+
+## 34. Documents into the Book
+
+`document-import.js` brings documents (invoices, receipts, emailed bills saved as files) into a
+book and attaches each to the sale or purchase line it stands for:
+
+- `readInvoiceFields({ name, text })` reads `supplier`, `invoiceDate`, `invoiceNumber`, `amount`
+  (the total) and `taxAmount` (the VAT) from the document's text where it names them, else from
+  its file name (`2025-04-01 GitHub 45.00.pdf`, `workspace-ltd_WS-2402_20250324_1200.00.pdf`),
+  and `readFrom` says which for each. `documentText` gives a text, email, CSV or XML file's text,
+  an HTML file's without its tags, and a PDF's text layer when the caller passes pdf.js; a PDF
+  without pdf.js and an image are read by their file name.
+- `matchInvoice(lines, fields, { days })` matches the one line whose `documentReference` is the
+  invoice number; else the one line of the same total whose `detailComment` names the supplier
+  (company words such as Ltd aside) within `days` (7) of the invoice's day; else the one line of
+  the same total within those days. When more than one line fits, none is matched and the
+  `candidates` are named.
+- `planDocumentImport(lines, documents, { pdfjs, kind, attachedDate, days })` gives each
+  document's file under `documents/` (section 27), and splits the documents into `attached`
+  (with the line and how it matched), `unmatched` (with the fields read and the candidates) and
+  `alreadyAttached` (a line already lists the same SHA-256). `applyDocumentImport` attaches the
+  matched ones through `attachDocument`, one history event each.
+- `attachDocumentFile(book, lines, { file, entryNumber }, files)` attaches a file already kept
+  under `documents/` to a line. The file's name has to be the one its bytes give: the first
+  twelve characters of their SHA-256, a dash and the document's name.
+
+Every document stays a file beside the book, matched or not. The MCP `import_documents` tool
+reads a folder on the person's computer into the loaded book; `attach_document` with `file`
+attaches one left unmatched. On the command line,
+`diya-gl attach <book folder> --folder <folder> --by <name>` copies every file in under
+`documents/` and attaches the ones that match.
+
+## 35. Packs
+
+`packs.js` builds the packs a business hands to others, each a view over the book's report (each
+figure with the entries behind it), its VAT returns, ledger, history and documents.
+`packContext(book, lines)` loads what they read; `buildPack(name, book, lines, context)` builds
+one:
+
+| Pack | What it holds |
+| --- | --- |
+| `compliance` | Each VAT return the book's return forms are filled in for (and each its filings register records), with boxes 1, 4, 6 and 7 traced to the entries whose VAT or value makes them up, the accounts those post to and the documents attached; boxes 2, 3 and 5 from the boxes they are made of; the boxes as filed set against the book's. Each CT600 box with the entries behind it, the Corporation Tax working sheet that builds the profit chargeable, and the turnover traced to its accounts. HMRC can ask for the records behind a return under Schedule 36 to the Finance Act 2008. |
+| `accountant` | The year-end handover by structure: the items every structure hands over, then a company's, a sole trader's, or a partnership's or LLP's own. Each item is `inBook`, with what the book gives for it, or `notInBook`, with why. |
+| `lender` | The accounts, the management profit and loss, who owes the business (each open sale with its days overdue), cash flow, and the tax overviews. |
+| `insurer` | The turnover, the wage roll (the payroll lines' gross pay and the people paid) and the asset values the balance sheet carries. |
+| `dueDiligence` | The accounts, the filings register and period closes, the history (events by edit, approvals, year-end adjustments), the book checks, the documents behind the sales and purchase entries, who owes and is owed, and a company's directors' loan account and dividends against reserves. |
+
+A traced VAT box gives each entry's figure to the penny, their `total`, and `rounding`, the box
+less that total: the box is rounded once from the exact sum, so it can differ from the entries by
+half a penny each, and half a pound more for a box in whole pounds. A traced report figure
+(`traceFigure`) gives each account's lines net of VAT by their tax code, and `difference`, the
+figure less their total. A figure that is not a sum of its entries, such as a profit, differs by
+its nature.
+
+The MCP `pack` tool takes the pack's `name`.
+
+## 36. Management Reports
+
+The MCP server's `ledger` tool answers three management reports, each a function in
+`app/lib/ledger-reports.js` that an engine caller runs the same way. `cashFlow` gives the receipts,
+payments and closing balance of the bank accounts month by month (a transfer between the book's own
+bank accounts, bank code `X`, is shown apart) and the runway: the closing balance over the average
+monthly fall in cash across the last months, or nothing when cash did not fall. `keyFigures` (Company
+books) gives turnover, cost of sales, gross profit and margin, overheads, and debtor and creditor days:
+the aged balance at the end of the range over the gross invoiced in it, times the days. `budget`
+(Company books) sets the book's `budget` rows against what the lines posted.
+
+A `budget` row is for one profit and loss account in one calendar month, as the profit and loss
+account shows it (income and expense both positive), and is a `budget` unless it says `forecast`.
+Each account, month and kind has one row. A rolled book starts without them.
+
+```toml
+[[budget]]
+accountMainID = "4000"
+month = "2025-04"
+amount = 28000.00
+
+[[budget]]
+accountMainID = "4000"
+month = "2025-04"
+amount = 30000.00
+kind = "forecast"
+```
+
+The edit is `setBudget` (set a row, or remove it with a `null` amount); the `edit_lines` tool runs it.

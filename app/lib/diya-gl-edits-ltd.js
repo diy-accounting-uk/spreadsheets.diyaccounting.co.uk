@@ -16,7 +16,8 @@
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
 import { memberNominalValue } from "./share-nominal.js";
-import { refuseLockedLine } from "./diya-gl-filings.js";
+import { describeFiling, isoDay, locksOf, refuseLockedLine } from "./diya-gl-filings.js";
+import { reconcilableAccounts } from "./diya-gl-reconcile.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -120,14 +121,21 @@ export function changePayrollLine(book, lines, params) {
  * Set the dividend the board declared. The register holds one declaration,
  * which the minute, the trial balance and the published profit and loss
  * account all read; an amount of nil takes it off the book, for a company
- * that declared none.
+ * that declared none. A declaredDate later than the board meeting is the day
+ * the members approved a final dividend; the distributable reserves are
+ * worked on that day, or on the board meeting's day when none is named.
+ * Refuses a book that is not a company's, and a dividend, new or replaced,
+ * dated in a period a close or an accounts filing locks.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
- * @param {{boardMeetingDate: string, amount: number}} params
+ * @param {{boardMeetingDate: string, amount: number, declaredDate?: string}} params
  * @returns {Object} a new book carrying the declaration
  */
 export function setDividend(book, lines, params) {
-  const { boardMeetingDate, amount } = params;
+  const { boardMeetingDate, amount, declaredDate } = params;
+  const product = book?.entityInformation?.["diya-gl:product"];
+  if (product !== "Company")
+    throw new Error(`setDividend refuses a ${product ?? "book with no product"} book: only a company declares a dividend`);
   if (typeof amount !== "number" || !Number.isFinite(amount)) {
     throw new Error(`setDividend expects an amount as a number, got "${amount}"`);
   }
@@ -137,10 +145,25 @@ export function setDividend(book, lines, params) {
   if (amount === 0) {
     delete changed.dividends;
   } else {
-    changed.dividends = [{ boardMeetingDate, amount }];
+    if (declaredDate !== undefined && declaredDate < boardMeetingDate) {
+      throw new Error(`setDividend expects a declaredDate on or after the board meeting, got ${declaredDate} before ${boardMeetingDate}`);
+    }
+    changed.dividends = [declaredDate === undefined ? { boardMeetingDate, amount } : { declaredDate, boardMeetingDate, amount }];
   }
   refuseInvalidBook("setDividend", changed);
+  for (const dividend of [...(book.dividends || []), ...(changed.dividends || [])]) refuseLockedDividend(book, dividend);
   return changed;
+}
+
+// A dividend is dated on its declaration, or on the board meeting when none
+// is named. A period close or an accounts filing over that day locks it, as
+// it locks a line dated there, whether the edit adds, changes or removes it.
+function refuseLockedDividend(book, dividend) {
+  const day = isoDay(dividend.declaredDate ?? dividend.boardMeetingDate);
+  const lock = locksOf(book).find(
+    (filing) => (filing.kind === "close" || filing.kind === "accounts") && filing.periodStart <= day && day <= filing.periodEnd,
+  );
+  if (lock) throw new Error(`setDividend refuses the dividend dated ${day}: it is in a period locked by ${describeFiling(lock)}`);
 }
 
 /**
@@ -183,7 +206,8 @@ export function setCharges(book, lines, params) {
 /**
  * Record the balance one bank statement shows for a bank account at the end
  * of a day, replacing any balance already recorded for that account and day.
- * The account has to be one the book's chart declares under accounts.bank.
+ * The account has to be one the book's chart declares under accounts.bank,
+ * or "bank" in a book that declares none and so keeps no bank journal.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - the book's current lines.jsonl entries (unchanged)
  * @param {{account: string, date: string, balance: number}} params
@@ -191,8 +215,10 @@ export function setCharges(book, lines, params) {
  */
 export function setStatementBalance(book, lines, params) {
   const { account, date, balance } = params;
-  if (!Object.keys(book.accounts?.bank ?? {}).includes(account)) {
-    throw new Error(`setStatementBalance expects a bank account declared in the book's own chart, got "${account}"`);
+  if (!reconcilableAccounts(book).includes(account)) {
+    throw new Error(
+      `setStatementBalance expects a bank account declared in the book's own chart, or "bank" in a book with none, got "${account}"`,
+    );
   }
   if (typeof balance !== "number" || !Number.isFinite(balance))
     throw new Error(`setStatementBalance expects balance to be a number, got "${balance}"`);

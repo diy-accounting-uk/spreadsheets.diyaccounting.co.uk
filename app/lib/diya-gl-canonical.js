@@ -254,12 +254,42 @@ function sortById(items, itemSchema) {
   return [...items].sort((a, b) => String(a[idField]).localeCompare(String(b[idField])));
 }
 
+// A basic TOML string: backslash and quote escaped, and every control
+// character too, since a reason or a journal's workings can hold a newline
+// or a tab.
+const TOML_ESCAPES = { "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r", '"': '\\"', "\\": "\\\\" };
+
 function tomlString(value) {
-  return `"${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  const escaped = String(value).replace(
+    /[\u0000-\u001f\u007f"\\]/g,
+    (ch) => TOML_ESCAPES[ch] ?? `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+  return `"${escaped}"`;
+}
+
+const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
+
+// A value the schema gives no type of its own: a history event's before and
+// after, which hold whatever line or book field changed. An object prints as
+// an inline table with its keys sorted, a number as itself, a Date as a
+// date, a string quoted; an absent or null member is left out.
+function tomlFreeValue(value) {
+  if (Array.isArray(value)) return `[${value.map(tomlFreeValue).join(", ")}]`;
+  if (value instanceof Date) return formatDate(value);
+  if (isPlainObject(value)) {
+    const members = Object.keys(value)
+      .filter((key) => value[key] !== undefined && value[key] !== null)
+      .sort()
+      .map((key) => `${tomlKey(key)} = ${tomlFreeValue(value[key])}`);
+    return members.length === 0 ? "{}" : `{ ${members.join(", ")} }`;
+  }
+  if (typeof value === "boolean" || typeof value === "number") return String(value);
+  return tomlString(value);
 }
 
 function tomlScalar(value, propSchema) {
   if (Array.isArray(value)) return `[${value.map((item) => tomlScalar(item, propSchema?.items || {})).join(", ")}]`;
+  if (isPlainObject(value)) return tomlFreeValue(value);
   if (isDateField(propSchema) || value instanceof Date) return formatDate(value);
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number") return formatNumber(value, propSchema);

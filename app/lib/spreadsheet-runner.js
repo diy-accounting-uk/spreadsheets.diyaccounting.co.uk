@@ -174,7 +174,7 @@ function insertCellString(xml, cellRef, str) {
  * @param {Object} [options] - { saveRecalculatedTo: "/path/to/save.xlsx" }
  * @returns {Object} - { "SheetName": { "A1": value, "C4": value, ... }, ... }
  */
-export async function applyCellWrites(xlsxBuffer, cellWrites, { refreshFormulaResults = true } = {}) {
+export async function applyCellWrites(xlsxBuffer, cellWrites, { refreshFormulaResults = true, today = null } = {}) {
   const zip = await JSZip.loadAsync(xlsxBuffer);
   const sheetMap = await buildSheetMap(zip);
 
@@ -198,7 +198,7 @@ export async function applyCellWrites(xlsxBuffer, cellWrites, { refreshFormulaRe
   // values the cells held before, and the template caches some results its
   // formulas do not produce; a workbook LibreOffice recalculates anyway can
   // skip bringing them up to date.
-  if (refreshFormulaResults) await refreshZipCachedValues(zip);
+  if (refreshFormulaResults) await refreshZipCachedValues(zip, null, { today });
 
   return zip.generateAsync({
     type: "uint8array",

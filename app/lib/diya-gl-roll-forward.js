@@ -14,6 +14,7 @@
 
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
+import { PARTNERS_ACCOUNTS, isPartnershipBook } from "./calculators/partnership.js";
 import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfitAndLossLines } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
 import { bstAdditionsWrittenDown } from "./calculators/bst.js";
@@ -28,6 +29,8 @@ import { migrateToV4 } from "./diya-gl-v4.js";
 import { trialBalance } from "./book-queries.js";
 import { reverseEntry } from "./diya-gl-edits.js";
 import { isInYearJournalLine } from "./journal-accounts.js";
+import { KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
+import { IMPORT_LOG_FIELD } from "./diya-gl-import-log.js";
 
 const OPENING_DOCUMENT_REFERENCE = "OB-001";
 const OPENING_BANK_REFERENCE = "BNK-BC-001";
@@ -381,7 +384,7 @@ function postedClosing(book, lines, account) {
   return row ? row.debit - row.credit : 0;
 }
 
-function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets, periodStart, priorOpening }) {
+function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, priorOpening }) {
   const tb = results.TrialBalance || {};
   const pub = results.PubBalSht || {};
   const balances = {};
@@ -414,9 +417,18 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets
   // Row 40 holds the long term creditors and the lease liabilities after the
   // year's move of the parts due within one year to row 41; the next year
   // opens with each whole, the leases at the Leases sheet's closing liability.
+  // Row 41 less the hire purchase (HPfinance M2) and lease (Leases AC15) parts
+  // is the loans' part due within one year, which opens on 2610 so the next
+  // year's previous-year column keeps it within one year.
   const leaseLiability = results["Fixedassets.xlsx!Leases"]?.W15 || 0;
+  const loansDueWithinOneYear =
+    -(tb.EJ41 || 0) - (results["Fixedassets.xlsx!HPfinance"]?.M2 || 0) - (results["Fixedassets.xlsx!Leases"]?.AC15 || 0);
   set("finance_lease_liabilities", leaseLiability);
-  set("long_term_creditors", -((tb.EJ40 || 0) + (tb.EJ41 || 0)) - leaseLiability);
+  set("loans_due_within_one_year", loansDueWithinOneYear);
+  set(
+    "long_term_creditors",
+    -((tb.EJ40 || 0) + (tb.EJ41 || 0)) - leaseLiability - (Math.abs(loansDueWithinOneYear) >= PENNY ? loansDueWithinOneYear : 0),
+  );
   set("share_capital_not_paid", tb.EJ36 || 0);
   set("provisions_for_liabilities", -(tb.EJ38 || 0));
   set("deferred_tax", -(tb.EJ45 || 0));
@@ -440,10 +452,12 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, intangibleAssets
       });
     }
   }
-  // The intangible assets open on account 0050: the cost the register
-  // carries as a debit, its accumulated amortisation as a credit.
-  const intangibleCost = intangibleAssets.reduce((total, asset) => total + asset.cost, 0);
-  const intangibleAmortisation = intangibleAssets.reduce((total, asset) => total + (asset.accumulatedAmortisation || 0), 0);
+  // The intangible assets open on account 0050: the cost the year closes on
+  // as a debit, its accumulated amortisation as a credit. They come from the
+  // trial balance, not the register, so an asset the book opens on 0050
+  // without a register entry carries too.
+  const intangibleCost = tb.EJ4 || 0;
+  const intangibleAmortisation = -(tb.EJ5 || 0);
   if (Math.abs(intangibleCost) >= PENNY) {
     entries.push({ journal: "journal", ...journalLine("0050", intangibleCost, "D", "Intangible assets cost") });
   }
@@ -674,9 +688,13 @@ export function rollForward(book, lines, rateData, deps = {}) {
   rolled.documentInfo = documentInfo;
   rolled.tax = rolledTax(book, rateData, product, results);
   delete rolled.dividends;
+  delete rolled.budget;
+  delete rolled[KEEP_UNTIL_FIELD];
+  delete rolled[IMPORT_LOG_FIELD];
   setOrDelete(rolled, "debtors", rolledLedger(book.debtors));
   setOrDelete(rolled, "creditors", rolledLedger(book.creditors));
   setOrDelete(rolled, "hpAgreements", rolledHireAgreements(book, period.start));
+  if (isPartnershipBook(book)) rolled.partners = rolledPartners(book, results);
 
   let fixedAssets;
   if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);
@@ -712,7 +730,6 @@ export function rollForward(book, lines, rateData, deps = {}) {
       results,
       lines,
       fixedAssets,
-      intangibleAssets,
       periodStart: priorStart,
       priorOpening,
     });
@@ -749,6 +766,20 @@ export function rollForward(book, lines, rateData, deps = {}) {
   }
 
   return migrateToV4(withDayDates(rolled), rolledLines);
+}
+
+// Each partner still in the business at the year end opens the next year on
+// their closing capital and current accounts; a partner who left is dropped.
+function rolledPartners(book, results) {
+  const priorEnd = isoDay(book.documentInfo.periodCoveredEnd);
+  const accounts = results[PARTNERS_ACCOUNTS] || {};
+  return (book.partners || [])
+    .filter((partner) => !partner.ceasedDate || isoDay(partner.ceasedDate) > priorEnd)
+    .map((partner) => ({
+      ...partner,
+      capitalOpening: roundPence(accounts[`${partner.partnerID}:closingCapital`] ?? partner.capitalOpening ?? 0),
+      currentOpening: roundPence(accounts[`${partner.partnerID}:closingCurrent`] ?? partner.currentOpening ?? 0),
+    }));
 }
 
 // ── The roll's own check ───────────────────────────────────────────────────
@@ -873,6 +904,20 @@ function sePairs(prior, rolled) {
   return pairs;
 }
 
+// Each continuing partner's opening accounts in the rolled book, against
+// the closing accounts the year's report printed for them.
+function partnerPairs(prior, rolledBook) {
+  const keys = [...prior.keys()];
+  const at = (key) => {
+    const found = keys.find((name) => name.startsWith("cell/") && name.endsWith(`${PARTNERS_ACCOUNTS}!${key}`));
+    return found ? prior.get(found) : 0;
+  };
+  return (rolledBook.partners || []).flatMap((partner) => [
+    [`partners/${partner.partnerID}/capitalOpening`, at(`${partner.partnerID}:closingCapital`), Number(partner.capitalOpening ?? 0)],
+    [`partners/${partner.partnerID}/currentOpening`, at(`${partner.partnerID}:closingCurrent`), Number(partner.currentOpening ?? 0)],
+  ]);
+}
+
 function bstPairs(prior, rolled) {
   const dc = "section/debtors-creditors/";
   const at = (map, key) => map.get(key) ?? 0;
@@ -962,8 +1007,10 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
     if (rolledLines) pairs.push(...registerAccountPairs(prior, rolledLines));
     if (rolledLines) pairs.push(...accrualPairs(priorBook, priorLines, rolledLines));
     if (rolledBook?.["diya-gl:priorYear"]?.profitAndLoss) pairs.push(...priorYearPairs(prior, rolled));
-  } else if (product === "se") pairs = sePairs(prior, rolled);
-  else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
+  } else if (product === "se") {
+    pairs = sePairs(prior, rolled);
+    if (rolledBook && isPartnershipBook(priorBook)) pairs.push(...partnerPairs(prior, rolledBook));
+  } else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];
   return pairs.map(([key, expected, actual]) => ({
     key,

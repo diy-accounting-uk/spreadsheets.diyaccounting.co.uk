@@ -16,6 +16,7 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
+import { closePeriod } from "../lib/diya-gl-filings.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { buildReportDocument } from "../lib/report-serializer.js";
 import {
@@ -261,6 +262,26 @@ describe("setDividend", () => {
     // leaves R rather than reading nil.
     expect(clearedMoved.get("cell/Companysecretary.xlsx!Boardmeeting!E4")).toMatchObject({ before: "15000", after: null });
     expect(failingCheckNames(clearedReport.checks)).toEqual([]);
+  });
+
+  it("refuses a book that is not a company's", () => {
+    const soleTrader = { ...book, entityInformation: { ...book.entityInformation, "diya-gl:product": "SelfEmployed" } };
+    expect(() => setDividend(soleTrader, lines, { boardMeetingDate: "2026-03-31", amount: 100 })).toThrow(
+      "setDividend refuses a SelfEmployed book: only a company declares a dividend",
+    );
+  });
+
+  it("refuses a dividend dated in a closed period, and taking one off it, and takes one dated after the close", () => {
+    const close = { periodStart: "2024-04-01", periodEnd: "2024-12-31", closedDate: "2025-01-20", reason: "Quarters reviewed" };
+    const closed = closePeriod(book, lines, close);
+    expect(() => setDividend(closed, lines, { boardMeetingDate: "2024-12-15", amount: 100 })).toThrow(
+      /setDividend refuses the dividend dated 2024-12-15: it is in a period locked by the period close for 2024-04-01 to 2024-12-31/,
+    );
+    const declared = closePeriod(setDividend(book, lines, { boardMeetingDate: "2024-12-15", amount: 100 }), lines, close);
+    expect(() => setDividend(declared, lines, { boardMeetingDate: "2025-03-31", amount: 0 })).toThrow(/dated 2024-12-15/);
+    expect(setDividend(closed, lines, { boardMeetingDate: "2025-03-31", amount: 100 }).dividends).toEqual([
+      { boardMeetingDate: "2025-03-31", amount: 100 },
+    ]);
   });
 
   it("refuses a negative amount", () => {

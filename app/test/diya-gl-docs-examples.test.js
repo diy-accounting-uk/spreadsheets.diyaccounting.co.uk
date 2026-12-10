@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-docs-examples.test.js — Validate that JSON examples in the schema
-// documentation conform to the published v2 JSON Schema.
+// documentation conform to the published v4 lines JSON Schema, the version a book is written in.
 
 import { describe, it, expect } from "vitest";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -20,7 +20,7 @@ function loadSchema(fileName) {
   return JSON.parse(readFileSync(resolve(SCHEMA_DIR, fileName), "utf8"));
 }
 
-const linesSchema = loadSchema("diya-gl-lines-v2.schema.json");
+const linesSchema = loadSchema("diya-gl-lines-v4.schema.json");
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 const validateLineSchema = ajv.compile(linesSchema);
@@ -52,12 +52,11 @@ function extractJsonExamples(markdown) {
         try {
           parsed = JSON.parse(json);
         } catch {
-          // Skip invalid JSON
-          return;
+          parsed = undefined;
         }
         // Skip schema definitions (they have $schema property)
         // Only extract transaction examples
-        if (!parsed.$schema) {
+        if (parsed === undefined || !parsed.$schema) {
           examples.push({
             json,
             lineNumber: blockStartLine,
@@ -88,7 +87,7 @@ describe("diya-gl-docs.md examples", () => {
       }).not.toThrow();
     });
 
-    it(`example ${idx + 1} at line ${example.lineNumber} should validate against diya-gl-lines-v2.schema.json`, () => {
+    it(`example ${idx + 1} at line ${example.lineNumber} should validate against diya-gl-lines-v4.schema.json`, () => {
       let parsed;
       try {
         parsed = JSON.parse(example.json);

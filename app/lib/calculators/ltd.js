@@ -34,7 +34,7 @@ import {
   ltdBankPlacement,
 } from "../ltd-layout.js";
 import { apportionCorporationTax, financialYearsInPeriod, financialYearNumber, financialYearRatesFor } from "../tax/corporation-tax.js";
-import { calculateCapitalAllowances, mainWritingDownPercent } from "../tax/capital-allowances.js";
+import { assetCapitalAllowance, mainWritingDownPercent } from "../tax/capital-allowances.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_FIRST_ROW,
@@ -365,7 +365,9 @@ const TRIAL_BALANCE_READS = [
   "D29",
   "D30",
   "D31",
+  "D32",
   "D33",
+  "D34",
   "D35",
   "D36",
   "D38",
@@ -769,33 +771,28 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     row.disposalCost = row.disposed ? row.cost : 0;
     row.disposalDepreciation = row.disposed ? row.depreciationCarriedForward : 0;
 
+    // Land and buildings claim no allowances (their rows carry no allowance
+    // formula), and neither does a leased asset the lessee claims none on.
+    row.claimsAllowances = row.assetClass !== "land" && !row.noCapitalAllowance;
     const claimRates = {
       investmentAllowancePercent: row.acquiredInYear && row.leaseID === undefined ? investmentAllowancePercent : 0,
       writingDownPercent,
     };
-    const claim = calculateCapitalAllowances(
-      [
-        {
-          acquiredInYear: row.acquiredInYear,
-          car: row.car,
-          cost: row.cost,
-          taxWrittenDownValue: row.taxWrittenDownValue,
-          disposalProceeds: row.disposalProceeds || 0,
-        },
-      ],
-      claimRates,
-    );
+    const claim = row.claimsAllowances
+      ? assetCapitalAllowance(
+          {
+            acquiredInYear: row.acquiredInYear,
+            car: row.car,
+            cost: row.cost,
+            taxWrittenDownValue: row.taxWrittenDownValue,
+            disposalProceeds: row.disposalProceeds || 0,
+          },
+          claimRates,
+        )
+      : { investmentAllowance: 0, writingDownAllowance: 0, poolCarriedForward: 0, balancingAllowance: 0, balancingCharge: 0 };
     row.investmentAllowance = claim.investmentAllowance;
     row.writingDownAllowance = claim.writingDownAllowance;
-    row.poolCarriedForward = row.noCapitalAllowance
-      ? 0
-      : row.acquiredInYear
-        ? row.cost > 0
-          ? row.cost - claim.investmentAllowance - claim.writingDownAllowance
-          : 0
-        : row.taxWrittenDownValue > 0
-          ? row.taxWrittenDownValue - claim.writingDownAllowance
-          : 0;
+    row.poolCarriedForward = claim.poolCarriedForward;
     row.balancingAllowance = claim.balancingAllowance;
     row.balancingCharge = claim.balancingCharge;
   }
@@ -809,7 +806,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
 // value brought forward, Q the investment allowance, R the writing down
 // allowance, S the pool carried forward, V disposal proceeds, W disposal
 // cost, X disposal depreciation, Y the balancing allowance, Z the balancing
-// charge.
+// charge, AI the net book value of the assets that claim no allowances.
 function scheduleTotals(rows) {
   return {
     E: sum(rows.map((row) => row.cost)),
@@ -832,6 +829,9 @@ function scheduleTotals(rows) {
     // (AF1) and net book value (AG1).
     AF: sum(rows.filter((row) => row.noCapitalAllowance).map((row) => row.depreciationCharge)),
     AG: sum(rows.filter((row) => row.noCapitalAllowance).map((row) => row.netBookValueCarriedForward)),
+    // Every asset that claims no allowances, land and buildings included:
+    // the net book value the deferred tax timing difference leaves out (AI1).
+    AI: sum(rows.filter((row) => !row.claimsAllowances).map((row) => row.netBookValueCarriedForward)),
   };
 }
 
@@ -1538,7 +1538,7 @@ function buildScheduleSheet(blocks, openingBalance, depreciationRates) {
   }
   sheet.E57 = blocks.allExisting.E;
   sheet.E110 = blocks.allNew.E;
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG"]) {
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG", "AI"]) {
     sheet[`${column}1`] = blocks.whole[column];
   }
   // Net book value brought forward is stated for an asset already owned and
@@ -2087,6 +2087,7 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     (openingBalance.directors_loan || 0) +
     (openingBalance.long_term_creditors || 0) +
     (openingBalance.finance_lease_liabilities || 0) +
+    (openingBalance.loans_due_within_one_year || 0) +
     (openingBalance.share_capital || 0) +
     (openingBalance.retained_earnings || 0) +
     (openingBalance.capital_reserves || 0) +
@@ -2114,6 +2115,8 @@ function buildOpenAccounts(book, scenario, openingBalance) {
     // return's own box.
     Q6: business.franked_investment_income ?? 0,
   };
+  // The writer enters G31 only for a book that opens a loans' part.
+  if (openingBalance.loans_due_within_one_year !== undefined) sheet.G31 = openingBalance.loans_due_within_one_year;
   if (business.company_number) sheet.E3 = business.company_number;
   if (business.phone) sheet.E4 = business.phone;
   const description = business.description || entity.organizationDescription;
@@ -2208,12 +2211,20 @@ function buildTrialBalance(input) {
   tb.D37 = openingBalance.long_term_debtors || 0;
   tb.D38 = -(openingBalance.provisions_for_liabilities || 0);
   tb.D39 = -(openingBalance.directors_loan || 0);
-  // Long-term creditors and finance lease liabilities share row 40
-  // (OpenAccounts E31), less the hire purchase and leases due within one
-  // year at the year start, which open on row 41.
+  // Long-term creditors, finance lease liabilities and the loans' part due
+  // within one year share row 40 (OpenAccounts E31), less the hire purchase,
+  // leases and loans due within one year at the year start (the loans' part
+  // is OpenAccounts G31), which open on row 41.
+  // The year-end journals of the loan register move only the change in the
+  // loans' part, so row 41's year-end column reverses the hire purchase and
+  // lease parts alone (openingDueWithinOneYear).
   const openingDueWithinOneYear = hp.openingCurrentPortion + leases.AH;
-  tb.D40 = -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0)) + openingDueWithinOneYear;
-  tb.D41 = -openingDueWithinOneYear;
+  const openingLoansDueWithinOneYear = openingBalance.loans_due_within_one_year || 0;
+  tb.D40 =
+    -((openingBalance.long_term_creditors || 0) + (openingBalance.finance_lease_liabilities || 0) + openingLoansDueWithinOneYear) +
+    openingDueWithinOneYear +
+    openingLoansDueWithinOneYear;
+  tb.D41 = -openingDueWithinOneYear - openingLoansDueWithinOneYear;
   tb.D42 = -(openingBalance.share_capital || 0);
   tb.D43 = -(openingBalance.retained_earnings || 0);
   tb.D44 = -(openingBalance.capital_reserves || 0);
@@ -2768,13 +2779,16 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   sheet.K37 = trialBalance.EH35;
   sheet.K39 = sheet.K35 - sheet.K37;
   sheet.marginalRelief = charge.marginalRelief;
-  // Deferred tax: the timing difference is the asset schedule's net book
-  // value carried forward less its pool carried forward (Schedule K1 - S1),
-  // at the year's average rate (K35 / K28), or the small profits rate when
+  // Deferred tax: the timing difference is the net book value carried
+  // forward of the assets that claim allowances less their pool carried
+  // forward (Schedule K1 - AI1 - S1). An asset that claims none, such as
+  // office premises, never reverses through the tax computation, so its net
+  // book value is a permanent difference (FRS 102 29.6, 29.9); it goes in at
+  // the year's average rate (K35 / K28), or the small profits rate when
   // there is no taxable profit to average over (FRS 102 29.12, 29.13). The
   // provision is recognised under FRS 102 Section 1A only, and never as an
   // asset (29.7).
-  sheet.K41 = blocks.whole.K - blocks.whole.AG - blocks.whole.S;
+  sheet.K41 = blocks.whole.K - blocks.whole.AI - blocks.whole.S;
   sheet.K42 = sheet.K28 > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
   sheet.K43 = accountsFramework === FRS_102_SECTION_1A_LABEL ? Math.max(0, Math.round(sheet.K41 * sheet.K42 * 100) / 100) : 0;
   return sheet;
@@ -2928,9 +2942,11 @@ function straddlingTotals(scenario, row, rate) {
 // also follow the sale that disposed of it.
 const SCHEDULE_ASSET_ONLY_COLUMNS = new Set(["E", "F", "G", "I", "J", "O"]);
 const SCHEDULE_DISPOSAL_ONLY_COLUMNS = new Set(["V"]);
-const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG"];
-// Columns that total only the leased assets with no allowances.
+const SCHEDULE_TOTAL_COLUMNS = ["E", "F", "G", "I", "J", "K", "O", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG", "AI"];
+// Columns that total only the leased assets with no allowances, and (AI)
+// every asset that claims none.
 const SCHEDULE_NO_ALLOWANCE_COLUMNS = { AF: "I", AG: "K" };
+const SCHEDULE_NO_CLAIM_COLUMNS = { AI: "K" };
 
 function rowColumnEntries(rowEntries, row, column) {
   const entries = rowEntries.get(row);
@@ -2944,8 +2960,14 @@ function rowColumnEntries(rowEntries, row, column) {
 function scheduleTotalEntries(rows, rowEntries) {
   return Object.fromEntries(
     SCHEDULE_TOTAL_COLUMNS.map((column) => {
-      const source = SCHEDULE_NO_ALLOWANCE_COLUMNS[column];
-      const totalled = source ? rows.filter((row) => row.noCapitalAllowance) : rows;
+      const leasedSource = SCHEDULE_NO_ALLOWANCE_COLUMNS[column];
+      const noClaimSource = SCHEDULE_NO_CLAIM_COLUMNS[column];
+      const source = leasedSource ?? noClaimSource;
+      const totalled = leasedSource
+        ? rows.filter((row) => row.noCapitalAllowance)
+        : noClaimSource
+          ? rows.filter((row) => !row.claimsAllowances)
+          : rows;
       return [column, unionOf(...totalled.map((row) => rowColumnEntries(rowEntries, row, source ?? column)))];
     }),
   );
@@ -3058,7 +3080,7 @@ function attributeLtdResults(attribution, context) {
   }
   a.set(SCHEDULE, "E57", blocks.allExisting.E);
   a.set(SCHEDULE, "E110", blocks.allNew.E);
-  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG"])
+  for (const column of ["E", "F", "I", "J", "K", "Q", "R", "S", "V", "W", "X", "Y", "Z", "AB", "AF", "AG", "AI"])
     a.set(SCHEDULE, `${column}1`, blocks.whole[column]);
   a.set(SCHEDULE, "G1", blocks.allExisting.G);
   const firstMotorRow = SCHEDULE_CLASSES.motor.existingRows[0];
@@ -3189,7 +3211,8 @@ function attributeLtdResults(attribution, context) {
     D37: openingField("long_term_debtors"),
     D38: openingField("provisions_for_liabilities"),
     D39: openingField("directors_loan"),
-    D40: unionOf(openingField("long_term_creditors"), openingField("finance_lease_liabilities")),
+    D40: unionOf(openingField("long_term_creditors"), openingField("finance_lease_liabilities"), openingField("loans_due_within_one_year")),
+    D41: openingField("loans_due_within_one_year"),
     D42: openingField("share_capital"),
     D43: openingField("retained_earnings"),
     D44: openingField("capital_reserves"),
@@ -3365,7 +3388,7 @@ function attributeLtdResults(attribution, context) {
   a.set(CT, "K35", charged);
   a.set(CT, "K37", tb.EH35);
   a.set(CT, "K39", a.cells(CT, "K35", "K37"));
-  a.set(CT, "K41", blocks.whole.K, blocks.whole.AG, blocks.whole.S);
+  a.set(CT, "K41", blocks.whole.K, blocks.whole.AI, blocks.whole.S);
   a.set(CT, "K42", a.cells(CT, "K35", "K28"));
   a.set(CT, "K43", a.cells(CT, "K41", "K42"));
 

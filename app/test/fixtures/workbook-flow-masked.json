@@ -1,0 +1,116 @@
+[
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!SE Short!D85",
+    "formula": "IF(([1]Schedule!$R$1-[1]Schedule!$AE$1+[1]Schedule!$AH$1)<1000,[1]Schedule!$AH$1,0)+IF(([1]Schedule!$AC$1-[1]Schedule!$AF$1+[1]Schedule!$AI$1)<1000,[1]Schedule!$AI$1,0)",
+    "reason": "The small pool guard: a main or special rate pool under 1000 is written off, so moving the pool and its additions by 1000 or more takes it over the limit and the write-off stays 0."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!SE Full!O144",
+    "formula": "IF(([1]Schedule!$R$1-[1]Schedule!$AE$1+[1]Schedule!$AH$1)<1000,[1]Schedule!$AH$1,0)+IF(([1]Schedule!$AC$1-[1]Schedule!$AF$1+[1]Schedule!$AI$1)<1000,[1]Schedule!$AI$1,0)",
+    "reason": "The small pool guard: a main or special rate pool under 1000 is written off, so moving the pool and its additions by 1000 or more takes it over the limit and the write-off stays 0."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F8",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Apr!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F10",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]May!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F12",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Jun!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F14",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Jul!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F16",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Aug!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F18",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Sep!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F20",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Oct!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F22",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Nov!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F24",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Dec!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F26",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Jan!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F28",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]OpeningCreditors!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Financialaccounts.xlsx!StockControl!F30",
+    "formula": "IF((H$4+N$4+T$4)=0,0,[3]Mar!$P$1)",
+    "reason": "The guard IF((H$4+N$4+T$4)=0,0,...): the fixture book records no stock, so the month purchases figure reads 0 whatever the purchases are."
+  },
+  {
+    "product": "se",
+    "target": "Fixedassets.xlsx!Schedule!H117",
+    "formula": "IF(E117>0,IF(G117=\"F\",[1]Admin!$G$10,[1]Admin!$G$9),\" \")",
+    "reason": "The guard IF(E<row>>0,...): the asset row is empty, so the rate cell stays blank whatever the Admin rates are."
+  },
+  {
+    "product": "se",
+    "target": "Fixedassets.xlsx!Schedule!H118",
+    "formula": "IF(E118>0,IF(G118=\"F\",[1]Admin!$G$10,[1]Admin!$G$9),\" \")",
+    "reason": "The guard IF(E<row>>0,...): the asset row is empty, so the rate cell stays blank whatever the Admin rates are."
+  },
+  {
+    "product": "se",
+    "target": "Fixedassets.xlsx!Schedule!H119",
+    "formula": "IF(E119>0,IF(G119=\"F\",[1]Admin!$G$10,[1]Admin!$G$9),\" \")",
+    "reason": "The guard IF(E<row>>0,...): the asset row is empty, so the rate cell stays blank whatever the Admin rates are."
+  },
+  {
+    "product": "ltd",
+    "target": "Fixedassets.xlsx!HPfinance!N8",
+    "formula": "IF(AND(E8>0,H8>0,B8<[1]Admin!$L$6),J8*MIN(12,MAX(0,H8-MAX(0,((YEAR(([1]Admin!$L$6-1))-YEAR(B8))*12+MONTH(([1]Admin!$L$6-1))-MONTH(B8))))),0)",
+    "reason": "The guard MAX(0, instalments left after the year): the agreement ends within the year, so a later year end leaves no instalments and the figure stays 0."
+  },
+  {
+    "product": "ltd",
+    "target": "Fixedassets.xlsx!HPfinance!N10",
+    "formula": "IF(AND(E10>0,H10>0,B10<[1]Admin!$L$6),J10*MIN(12,MAX(0,H10-MAX(0,((YEAR(([1]Admin!$L$6-1))-YEAR(B10))*12+MONTH(([1]Admin!$L$6-1))-MONTH(B10))))),0)",
+    "reason": "The guard MAX(0, instalments left after the year): the agreement ends within the year, so a later year end leaves no instalments and the figure stays 0."
+  }
+]

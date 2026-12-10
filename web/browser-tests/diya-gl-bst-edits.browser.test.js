@@ -104,6 +104,14 @@ async function addEntry(page, journal, { date, account, detail, amount }) {
   await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="amount"]`)).toHaveValue("");
 }
 
+// The × opens a reason field in the row; the reason is typed and Remove
+// commits it.
+async function removeRow(row, reason = "Entered in error") {
+  await row.locator("[data-delete-entry]").click();
+  await row.locator("[data-delete-reason]").fill(reason);
+  await row.locator("[data-delete-confirm]").click();
+}
+
 async function expectYearTable(page, text) {
   await expect.poll(() => page.locator(".year-table").innerText()).toBe(text);
 }
@@ -217,12 +225,28 @@ test.describe("DIYA-GL page — in-place edits", () => {
     const removedAmount = Number(await firstRow.locator(".entry-amount-input").inputValue());
     const removedEntry = await firstRow.getAttribute("data-entry");
 
-    await firstRow.locator("[data-delete-entry]").click();
+    await removeRow(firstRow);
     await expect(page.locator("#toast")).toContainText("Removed " + removedEntry);
 
+    // A posted line is reversed: it stays, and its credit note takes the amount back out.
     await expectYearTotal(page, "sales", salesBefore - removedAmount);
-    await expect(page.locator(`tr.entry-row[data-entry="${removedEntry}"]`)).toHaveCount(0);
+    await expect(page.locator(`tr.entry-row[data-entry="${removedEntry}"]`)).toHaveCount(1);
+    await expect(page.locator(`tr.entry-row[data-entry="${removedEntry}-R1"]`)).toHaveCount(1);
     await allChecksPass(page);
+  });
+
+  test("removing a line asks why, and refuses to go ahead without a reason", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+
+    const salesBefore = await yearTotal(page, "sales");
+    const firstRow = page.locator('.entries-table[data-journal="sales"] tbody tr.entry-row').first();
+    const entryNumber = await firstRow.getAttribute("data-entry");
+    await firstRow.locator("[data-delete-entry]").click();
+    await expect(firstRow.locator("[data-delete-reason]")).toHaveAttribute("aria-label", "Why remove entry " + entryNumber);
+    await firstRow.locator("[data-delete-confirm]").click();
+    await expect(page.locator("#toast")).toContainText("Say why " + entryNumber + " is being removed");
+    await expectYearTotal(page, "sales", salesBefore);
   });
 
   test("an entry names its account, keeps its detail on one line, and offers undo when removed", async ({ page }) => {
@@ -244,7 +268,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
     await expect(remove).toHaveAttribute("aria-label", /Remove entry/);
 
     const profitBefore = await yearTotal(page, "netProfit");
-    await remove.click();
+    await removeRow(row);
     const toast = page.locator("#toast");
     await expect(toast).toContainText("Removed");
     await toast.locator(".toast-action-btn").click();
@@ -359,14 +383,16 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     const entryNumber = await firstRow.getAttribute("data-entry");
     const removedAmount = Number(await firstRow.locator(".entry-amount-input").inputValue());
 
-    await firstRow.locator("[data-delete-entry]").click();
+    await removeRow(firstRow, "Invoice raised twice");
     await expect(page.locator("#toast")).toContainText("Removed " + entryNumber);
 
     await expectYearTotal(page, "sales", salesBefore - removedAmount);
     expect(await monthCell(page, "2025-04", "sales")).toBe(aprilSalesBefore - removedAmount);
 
     const browserReport = await downloadDiyaGlReport(page);
-    const nodeReport = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) => removeLine(book, lines, { entryNumber }));
+    const nodeReport = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) =>
+      removeLine(book, lines, { entryNumber, reason: "Invoice raised twice" }),
+    );
     expect(browserReport).toBe(nodeReport.text);
   });
 

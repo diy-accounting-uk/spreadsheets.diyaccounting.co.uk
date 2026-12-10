@@ -1074,6 +1074,42 @@ td.entry-actions {
   color: var(--correction);
   border-color: var(--correction);
 }
+/* The reason field opens leftwards over the row, inside the table: the
+   actions column is too narrow to hold it. */
+td.entry-actions:has(.entry-delete-ask) {
+  position: relative;
+}
+.entry-delete-ask {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  background: var(--paper);
+  padding: 0.15rem 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+.entry-delete-reason {
+  border: 1px solid var(--correction);
+  border-radius: 2px;
+  padding: 0.1rem 0.3rem;
+  font-size: 0.82rem;
+  width: 12rem;
+}
+.entry-delete-confirm {
+  border: 1px solid var(--correction);
+  border-radius: 2px;
+  background: none;
+  color: var(--correction);
+  cursor: pointer;
+  font-size: 0.82rem;
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.4rem;
+}
 
 .entry-row.is-unposted {
   background: rgba(220, 53, 69, 0.07);
