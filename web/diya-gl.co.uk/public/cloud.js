@@ -943,6 +943,25 @@
         "</div>"
       );
     }
+    if (confirm.kind === "early-delete") {
+      return (
+        '<p class="account-panel-head account-early-delete">' +
+        esc(confirm.message) +
+        "</p>" +
+        '<p class="account-panel-head">' +
+        esc(confirm.title) +
+        " is kept until " +
+        '<span class="account-keep-until">' +
+        esc(keepUntilDate(confirm.keepUntil)) +
+        "</span>.</p>" +
+        '<div class="account-row-actions">' +
+        '<button type="button" class="btn btn-primary" data-action="confirm-early-delete" data-book-id="' +
+        esc(confirm.bookId) +
+        '">Delete anyway</button>' +
+        '<button type="button" class="btn" data-action="cancel-confirm">Keep the book</button>' +
+        "</div>"
+      );
+    }
     if (confirm.store === "drive") {
       return (
         '<p class="account-panel-head">Delete ' +
@@ -1295,28 +1314,49 @@
       });
   }
 
-  function performDelete(bookId) {
+  // Submit refuses to delete a book the law still asks the business to keep: a 409 with the code
+  // early-delete, the date it is kept until and the words to show. The reader then chooses to
+  // delete it anyway, which repeats the DELETE with confirm=early, or to keep it.
+  function earlyDeleteRefusal(status, body) {
+    var detail = body && body.error && typeof body.error === "object" ? body.error : body;
+    if (status !== 409 || !detail || detail.code !== "early-delete") return null;
+    return { message: (body && body.message) || "", keepUntil: detail.keepUntil || "" };
+  }
+
+  function keepUntilDate(value) {
+    return new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  }
+
+  function performDelete(bookId, confirmEarly) {
     var book = findBookInPanel(bookId);
     if (book && book.store === "drive") {
       performDriveDelete(book);
       return;
     }
-    // The tab holds this book's bookId and latestETag. Once it is deleted that
-    // points at nothing, so a later save would send an If-Match for a book the
-    // account no longer has and the API would answer 412. Forget it here, in
-    // the same breath as the panel going to loading, rather than when the
-    // response lands: the panel's rows disappear now, so anything reading the
-    // stored link between now and then would read a link the screen has
-    // already stopped showing. A save after a delete that then fails creates a
-    // new book, which is recoverable; a save that 412s is not.
-    var link = getLink();
-    if (link && link.bookId === bookId) clearLink();
+    var listed = panelState.previous || { status: panelState.status, books: panelState.books };
+    var title = panelState.confirm ? panelState.confirm.title : (book && book.title) || "";
     panelState = { status: "loading" };
     renderPanel();
-    apiFetch("/books/" + encodeURIComponent(bookId), { method: "DELETE" })
+    apiFetch("/books/" + encodeURIComponent(bookId) + (confirmEarly ? "?confirm=early" : ""), { method: "DELETE" })
       .then(function (response) {
         return parseJsonBody(response).then(function (body) {
+          var refusal = earlyDeleteRefusal(response.status, body);
+          if (refusal && !confirmEarly) {
+            panelState = {
+              status: listed.status,
+              books: listed.books,
+              confirm: { kind: "early-delete", bookId: bookId, title: title, message: refusal.message, keepUntil: refusal.keepUntil },
+              previous: listed,
+            };
+            renderPanel();
+            return null;
+          }
           if (!response.ok) throw apiError(response.status, body);
+          // The tab's link names this book's bookId and latestETag, which now point at nothing: a
+          // later save would send an If-Match the API answers with 412. A refused or kept book
+          // keeps its link.
+          var link = getLink();
+          if (link && link.bookId === bookId) clearLink();
           removeStorage(LAST_BOOK_COUNT_KEY);
           return fetchBooksList();
         });
@@ -1820,7 +1860,9 @@
     } else if (action === "confirm-open") {
       performOpen(bookId, target.getAttribute("data-version") || null);
     } else if (action === "confirm-delete") {
-      performDelete(bookId);
+      performDelete(bookId, false);
+    } else if (action === "confirm-early-delete") {
+      performDelete(bookId, true);
     } else if (action === "cancel-confirm") {
       panelState = panelState.previous || { status: panelState.status, books: panelState.books };
       renderPanel();
