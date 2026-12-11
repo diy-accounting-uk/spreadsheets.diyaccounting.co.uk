@@ -51,6 +51,7 @@ web/spreadsheets.diyaccounting.co.uk/public/references.toml
 # Generated donate page (built per environment from donate.template.html
 # and donate-links.toml by scripts/build-donate-page.mjs)
 web/spreadsheets.diyaccounting.co.uk/public/donate.html
+web/spreadsheets.diyaccounting.co.uk/public/lib/donate-links.js
 
 # The engine and the Company package templates scripts/build-diya-gl-bundle.mjs
 # copies into the spreadsheets site for the download page's generate option
