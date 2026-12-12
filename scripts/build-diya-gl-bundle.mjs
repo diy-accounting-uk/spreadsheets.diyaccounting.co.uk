@@ -337,6 +337,10 @@ function copyGenerateAssets() {
   const ltdFiles = ["meta.toml", ...ltdMeta.template.files];
   for (const name of ltdFiles) cpSync(resolve(ltdDir, name), resolve(ltdOut, name));
 
+  // The one-byte file the page requests when a generated package's download starts, so the
+  // site's CloudFront access log holds one line per generated download.
+  writeFileSync(resolve(GENERATE_DIR, "downloaded.txt"), "1");
+
   const bytes = walk(GENERATE_DIR).reduce((sum, file) => sum + statSync(file).size, 0);
   return { bytes, engineBytes: statSync(resolve(engineOut, "diya-gl-engine.js")).size };
 }

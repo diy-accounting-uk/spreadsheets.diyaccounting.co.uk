@@ -1571,6 +1571,27 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
   // the row afterwards so the case leaves nothing behind in the account.
   const isBookDeleteResponse = (response) => response.request().method() === "DELETE" && /\/api\/v1\/books\//.test(response.url());
 
+  // Clicks the panel's delete confirmation and answers Submit's early-delete refusal (a 409 for a
+  // book the law still asks the business to keep) with "Delete anyway". Resolves to the response
+  // of the delete that landed. The response has to be awaited from before the click that causes it.
+  async function confirmBookDelete(page, panel, label) {
+    const firstLanded = page.waitForResponse(isBookDeleteResponse, { timeout: 20000 });
+    await panel.locator('[data-action="confirm-delete"]').click();
+    const first = await firstLanded;
+    if (first.status() !== 409) return first;
+    const deleteAnyway = panel.locator('[data-action="confirm-early-delete"]');
+    await expect(deleteAnyway, `${label} failed: the delete answered 409 and the early-delete box never appeared`).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(panel.locator(".account-keep-until"), `${label} failed: the early-delete box named no keep-until date`).not.toBeEmpty();
+    const confirmedLanded = page.waitForResponse(
+      (response) => isBookDeleteResponse(response) && new URL(response.url()).searchParams.get("confirm") === "early",
+      { timeout: 20000 },
+    );
+    await deleteAnyway.click();
+    return confirmedLanded;
+  }
+
   // #account-btn is a strict toggle: clicking it with the panel already open
   // closes it. Every step that wants the list has to know which way the panel
   // is facing, and a step that leaves it open silently disarms the next one's
@@ -1648,9 +1669,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await rowToDelete.getByRole("button", { name: "Delete", exact: true }).click();
     const confirmDelete = panel.locator('[data-action="confirm-delete"]');
     await expect(confirmDelete, `${sizeLabel} case failed: the delete confirmation never appeared`).toBeVisible({ timeout: 10000 });
-    const deleteLanded = page.waitForResponse(isBookDeleteResponse, { timeout: 20000 });
-    await confirmDelete.click();
-    const deleteResponse = await deleteLanded;
+    const deleteResponse = await confirmBookDelete(page, panel, `${sizeLabel} case`);
     expect(deleteResponse.status(), `${sizeLabel} case failed: the delete answered ${deleteResponse.status()}`).toBeLessThan(300);
     await expect(
       panel.locator(".account-row", { hasText: bookTitle }),
@@ -1967,11 +1986,8 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       await expect(confirmDelete, "STEP 10 failed: the delete confirmation never appeared").toBeVisible({ timeout: 10000 });
       // The panel empties before the request is even sent, so the row count
       // below would pass on the optimistic render rather than on a finished
-      // delete. The response itself is what proves it landed, and it has to be
-      // awaited from before the click that causes it.
-      const deleteLanded = page.waitForResponse(isBookDeleteResponse, { timeout: 20000 });
-      await confirmDelete.click();
-      const deleteResponse = await deleteLanded;
+      // delete. The response itself is what proves it landed.
+      const deleteResponse = await confirmBookDelete(page, panel, "STEP 10");
       expect(deleteResponse.status(), `STEP 10 failed: the delete answered ${deleteResponse.status()}`).toBeLessThan(300);
       await expect(
         panel.locator(".account-row", { hasText: bookTitle }),

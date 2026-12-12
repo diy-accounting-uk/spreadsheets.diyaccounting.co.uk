@@ -8,12 +8,16 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
+import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../../app/lib/xlsx-parts.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const deadlinesUrl = "https://submit.diyaccounting.co.uk/api/v1/public/company-deadlines**";
 const registerUrl = "https://submit.diyaccounting.co.uk/api/v1/public/company-register**";
+const ciDonateLinks = parseTOML(
+  fs.readFileSync(path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/donate-links.toml"), "utf8"),
+).ci;
 const filedAccounts = fs.readFileSync(path.join(process.cwd(), "app/test/fixtures/ixbrl/diya-2025-accounts.xhtml"), "utf8");
 
 const catalogue = `generated = "2026-11-22"
@@ -150,10 +154,22 @@ async function cellReader(zip, entries, workbookName, sheetName) {
   return (cell) => readCellValue(xml, cell, sharedStrings);
 }
 
+function markerRequest(page, donation) {
+  return page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === "/generate/downloaded.txt" && url.searchParams.get("ye") === "2026-03-31" && url.searchParams.get("d") === donation
+    );
+  });
+}
+
 async function downloadedZip(page) {
-  const download = page.waitForEvent("download");
   await page.locator("#company-generate-download").click();
+  const download = page.waitForEvent("download");
+  const marker = markerRequest(page, "0");
+  await page.locator("#company-generate-skip").click();
   const saved = await download;
+  await marker;
   const zip = await JSZip.loadAsync(fs.readFileSync(await saved.path()));
   return { name: saved.suggestedFilename(), entries: Object.keys(zip.files), zip };
 }
@@ -184,6 +200,8 @@ test.describe("Download page generate option", () => {
     await expect(contents).toContainText("Register of members: left for you. The public Companies House data lists no shareholders.");
     await page.screenshot({ path: "target/browser-test-results/download-generate-ready.png", fullPage: true });
 
+    await expect(page.locator("#company-generate-download")).toHaveText("Download with optional donation");
+    await expect(page.locator("#company-generate-filename")).toHaveText("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
     const { name, entries, zip } = await downloadedZip(page);
     expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
     expect(entries.filter((entry) => entry.endsWith("Financialaccounts.xlsx"))).toHaveLength(1);
@@ -198,6 +216,50 @@ test.describe("Download page generate option", () => {
     expect(opening("E18")).toBe(3353);
     expect(opening("E20")).toBe(3219);
     expect(opening("E34")).toBe(134);
+  });
+
+  test("the download offers donate.html's amounts and Payment Links, and each link downloads the package", async ({ page, context }) => {
+    await context.route("https://buy.stripe.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<p>Stripe</p>" }),
+    );
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+
+    const choice = page.locator("#company-generate-donate");
+    await expect(choice).toBeHidden();
+    await page.locator("#company-generate-download").click();
+    await expect(choice).toBeVisible();
+    await expect(page.locator("#company-generate-download")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#company-generate-skip")).toHaveText("Download without donating");
+    await choice.scrollIntoViewIfNeeded();
+    await page.locator("#company-generate").screenshot({ path: "target/browser-test-results/download-generate-donate-choice.png" });
+
+    const links = choice.locator(".stripe-donate-link");
+    const expected = [
+      ["£10", "10", ciDonateLinks.amount10],
+      ["£20", "20", ciDonateLinks.amount20],
+      ["£45", "45", ciDonateLinks.amount45],
+      ["Any amount", "custom", ciDonateLinks.custom],
+    ];
+    await expect(links).toHaveCount(expected.length);
+    for (const [index, [label, amount, url]] of expected.entries()) {
+      const link = links.nth(index);
+      await expect(link).toHaveText(label);
+      await expect(link).toHaveAttribute("href", url);
+      await expect(link).toHaveAttribute("target", "_blank");
+
+      const opened = context.waitForEvent("page");
+      const download = page.waitForEvent("download");
+      const marker = markerRequest(page, amount);
+      await link.click();
+      const stripePage = await opened;
+      await stripePage.waitForLoadState();
+      expect(stripePage.url()).toBe(url);
+      expect((await download).suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+      await marker;
+      await stripePage.close();
+    }
   });
 
   test("a company whose last accounts are a PDF gets a package with no opening figures and the reason", async ({ page }) => {

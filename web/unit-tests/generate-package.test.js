@@ -91,3 +91,30 @@ describe("notTwelveMonthsMessage", () => {
     expect(message).toContain("twelve whole months");
   });
 });
+
+describe("downloadedMarkerUrl", () => {
+  it("names the year end and the donation amount", () => {
+    expect(run('downloadedMarkerUrl("2026-03-31", 0)')).toBe("/generate/downloaded.txt?ye=2026-03-31&d=0");
+    expect(run('downloadedMarkerUrl("2026-03-31", "45")')).toBe("/generate/downloaded.txt?ye=2026-03-31&d=45");
+    expect(run('downloadedMarkerUrl("2026-03-31", "custom")')).toBe("/generate/downloaded.txt?ye=2026-03-31&d=custom");
+  });
+});
+
+describe("generatedDownloadEvent", () => {
+  const filename = "GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip";
+
+  it("carries the generated file name as the item", () => {
+    expect(run(`generatedDownloadEvent(${JSON.stringify(filename)}, 0)`)).toEqual({
+      currency: "GBP",
+      value: 0,
+      items: [{ item_id: filename, item_name: filename, price: 0, currency: "GBP" }],
+    });
+  });
+
+  it("carries the amount and the payment method of a Stripe donation", () => {
+    const event = run(`generatedDownloadEvent(${JSON.stringify(filename)}, 20, "stripe")`);
+    expect(event.value).toBe(20);
+    expect(event.payment_method).toBe("stripe");
+    expect(event.items[0]).toEqual({ item_id: filename, item_name: filename, price: 20, currency: "GBP" });
+  });
+});

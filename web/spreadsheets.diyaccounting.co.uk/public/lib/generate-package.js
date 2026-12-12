@@ -13,6 +13,7 @@ var GENERATE_ENGINE_URL = "/generate/engine/diya-gl-engine.js";
 var GENERATE_ASSET_ROOT = "/generate/assets";
 var GENERATE_SCHEMA_ROOT = "/schema";
 var GENERATE_LOAD_SIZE = "about 5 MB";
+var GENERATE_DOWNLOADED_URL = "/generate/downloaded.txt";
 
 function GenerateError(message) {
   this.message = message;
@@ -105,6 +106,7 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
             kind: "package",
             zip: saved.zip,
             filename: saved.filename,
+            yearEnd: yearEnd,
             book: built.result.book,
             lastAccounts: built.lastAccounts,
             filed: built.filed,
@@ -121,6 +123,28 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
         "The package could not be built from what Companies House holds. You can still download a package from the list.",
       );
     });
+}
+
+// The one-byte file requested when a generated package's download starts, so the site's CloudFront
+// access log holds one line per generated download: the year end, and the donation amount the
+// reader chose (0 for none, "custom" for "Any amount", whose amount Stripe's page sets).
+function downloadedMarkerUrl(yearEnd, donation) {
+  return GENERATE_DOWNLOADED_URL + "?ye=" + encodeURIComponent(yearEnd) + "&d=" + encodeURIComponent(donation);
+}
+
+// The GA4 ecommerce payload donate-page.js sends, with the generated file name as the item.
+function generatedDownloadEvent(filename, value, paymentMethod) {
+  var params = {
+    currency: "GBP",
+    value: value,
+    items: [{ item_id: filename, item_name: filename, price: value, currency: "GBP" }],
+  };
+  if (paymentMethod) params.payment_method = paymentMethod;
+  return params;
+}
+
+function sendGenerateEvent(eventName, params) {
+  if (typeof gtag === "function") gtag("event", eventName, params);
 }
 
 // The lines that say what the package holds, each from the answer and the book.
@@ -208,15 +232,77 @@ function initGeneratePackage() {
     status.append(" ", link);
   }
 
-  function showPackage(result) {
-    objectUrl = URL.createObjectURL(new Blob([result.zip], { type: "application/zip" }));
+  function startDownload(result, donation) {
     var link = document.createElement("a");
-    link.id = "company-generate-download";
-    link.className = "btn-download btn-primary";
     link.href = objectUrl;
     link.download = result.filename;
-    link.textContent = "Download " + result.filename;
-    resultBox.append(link);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    fetch(downloadedMarkerUrl(result.yearEnd, donation), { cache: "no-store", keepalive: true }).catch(function () {});
+  }
+
+  // The donation choice donate.html gives, in place: leaving the page would lose the package.
+  function donateChoice(result) {
+    var choice = document.createElement("div");
+    choice.id = "company-generate-donate";
+    choice.className = "generate-donate hidden";
+    var intro = document.createElement("p");
+    intro.className = "donate-suggested";
+    intro.textContent = "Choose a donation amount. Stripe opens in a new tab and the package downloads here.";
+    var amounts = document.createElement("div");
+    amounts.className = "amount-options";
+    (typeof DONATE_LINKS === "undefined" ? [] : DONATE_LINKS).forEach(function (option) {
+      var link = document.createElement("a");
+      link.className = "btn-stripe-amount stripe-donate-link";
+      link.href = option.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = option.label;
+      link.setAttribute("data-amount", option.amount);
+      link.addEventListener("click", function () {
+        var value = option.amount === "custom" ? 0 : parseFloat(option.amount);
+        sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, value, "stripe"));
+        startDownload(result, option.amount);
+      });
+      amounts.append(link);
+    });
+    var skip = document.createElement("p");
+    skip.className = "donate-skip";
+    var skipLink = document.createElement("a");
+    skipLink.id = "company-generate-skip";
+    skipLink.href = objectUrl;
+    skipLink.download = result.filename;
+    skipLink.textContent = "Download without donating";
+    skipLink.addEventListener("click", function () {
+      sendGenerateEvent("add_to_cart", generatedDownloadEvent(result.filename, 0));
+      fetch(downloadedMarkerUrl(result.yearEnd, 0), { cache: "no-store", keepalive: true }).catch(function () {});
+    });
+    skip.append(skipLink);
+    choice.append(intro, amounts, skip);
+    return choice;
+  }
+
+  function showPackage(result) {
+    objectUrl = URL.createObjectURL(new Blob([result.zip], { type: "application/zip" }));
+    var name = document.createElement("p");
+    name.id = "company-generate-filename";
+    name.textContent = result.filename;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.id = "company-generate-download";
+    button.className = "btn-download btn-primary";
+    button.textContent = "Download with optional donation";
+    button.setAttribute("aria-expanded", "false");
+    var choice = donateChoice(result);
+    button.setAttribute("aria-controls", choice.id);
+    button.addEventListener("click", function () {
+      if (!choice.classList.contains("hidden")) return;
+      choice.classList.remove("hidden");
+      button.setAttribute("aria-expanded", "true");
+      sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, 0));
+    });
+    resultBox.append(name, button, choice);
     list("What is in the package", packageContents(result));
     var differences = packageDifferences(result);
     if (differences.length > 0) list("Check these before you rely on the package", differences);

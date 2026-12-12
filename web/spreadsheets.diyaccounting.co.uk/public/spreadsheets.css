@@ -1582,6 +1582,24 @@ footer {
   overflow-wrap: anywhere;
 }
 
+#company-generate-filename {
+  margin: var(--spacing-sm) 0 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.generate-donate {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.generate-donate .donate-skip {
+  margin: var(--spacing-md) 0 0;
+}
+
 .generate-list {
   margin: 0;
   padding-left: 1.2em;

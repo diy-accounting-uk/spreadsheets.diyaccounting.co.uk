@@ -818,6 +818,64 @@ test.describe("DIYA-GL page — signed in", () => {
   });
 });
 
+test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
+  const refusal = {
+    message: "The law asks the business to keep these records for six years after the period ends.",
+    error: { code: "early-delete", keepUntil: "2032-03-31" },
+  };
+
+  async function openEarlyDeleteBox(page, deletes) {
+    await withTestClientId(page);
+    await withSignedInSession(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    let listed = [unsubscribedBook(), Object.assign({}, unsubscribedBook(), { bookId: "book-2", title: "Kept Trading Ltd" })];
+    await page.route(`${PROD_API_BASE}/books`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: listed }) }),
+    );
+    await page.route(`${PROD_API_BASE}/books/book-2**`, (route) => {
+      if (route.request().method() !== "DELETE") return route.continue();
+      const url = new URL(route.request().url());
+      deletes.push(url.search);
+      if (url.searchParams.get("confirm") !== "early") {
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify(refusal) });
+      }
+      listed = [unsubscribedBook()];
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
+    });
+
+    await openAccountPanel(page);
+    await expect(page.locator(".account-row")).toHaveCount(2);
+    await page.locator('.account-row[data-book-id="book-2"] [data-action="delete"]').click();
+    const refused = page.waitForResponse((response) => response.request().method() === "DELETE" && response.status() === 409);
+    await page.locator('[data-action="confirm-delete"]').click();
+    await refused;
+    await expect(page.locator(".account-early-delete")).toHaveText(refusal.message);
+    await expect(page.locator(".account-keep-until")).toHaveText("31 March 2032");
+    await expect(page.getByRole("button", { name: "Delete anyway" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Keep the book" })).toBeVisible();
+  }
+
+  test("a 409 early-delete shows the words and the date; delete anyway repeats the DELETE with confirm=early", async ({ page }) => {
+    const deletes = [];
+    await openEarlyDeleteBox(page, deletes);
+    const confirmed = page.waitForResponse((response) => response.request().method() === "DELETE" && response.status() === 200);
+    await page.getByRole("button", { name: "Delete anyway" }).click();
+    await confirmed;
+    expect(deletes).toEqual(["", "?confirm=early"]);
+    await expect(page.locator(".account-row")).toHaveCount(1);
+    await expect(page.locator('.account-row[data-book-id="book-2"]')).toHaveCount(0);
+  });
+
+  test("keep the book sends nothing more and leaves the book listed", async ({ page }) => {
+    const deletes = [];
+    await openEarlyDeleteBox(page, deletes);
+    await page.getByRole("button", { name: "Keep the book" }).click();
+    await expect(page.locator(".account-row")).toHaveCount(2);
+    await expect(page.locator('.account-row[data-book-id="book-2"]')).toBeVisible();
+    expect(deletes).toEqual([""]);
+  });
+});
+
 test.describe("DIYA-GL page — on this device", () => {
   test("no device row renders while nothing is saved", async ({ page }) => {
     await withTestClientId(page);
