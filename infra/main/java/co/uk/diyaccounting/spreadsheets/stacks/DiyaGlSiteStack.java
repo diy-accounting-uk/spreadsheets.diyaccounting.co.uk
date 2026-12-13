@@ -84,6 +84,12 @@ import software.constructs.Construct;
  */
 public class DiyaGlSiteStack extends Stack {
 
+    // Test fixtures the browser tests open from the doc root; they are not pages for visitors.
+    public static final List<String> PROBE_PAGES =
+            List.of("probe.html", "probe.js", "save-probe.html", "save-probe.js", "headlines-probe.html");
+    // The prefix the deploy workflow syncs the offline runners into after the stack.
+    public static final String RUNNERS_PREFIX = "runners/*";
+
     public final Bucket originBucket;
     public final Distribution distribution;
     public final BucketDeployment webDeployment;
@@ -363,19 +369,25 @@ public class DiyaGlSiteStack extends Stack {
                         .build());
         logsDelivery.addResourceDependency(logsSource);
 
-        // Deploy static site files to S3 and invalidate distribution. prune(false) because
-        // the offline runners sync into /runners/ separately.
+        // Deploy static site files to S3 and invalidate distribution. The probe pages stay in
+        // the doc root for the browser tests that serve it, and are left out of the site. The
+        // prune removes any file the doc root no longer holds; the offline runners sync into
+        // /runners/ after the stack, so the prune leaves that prefix alone.
         infof("Using diya-gl doc root: %s".formatted(publicDir));
         var webDocRootSource = Source.asset(
                 publicDir.toString(),
-                AssetOptions.builder().assetHashType(AssetHashType.SOURCE).build());
+                AssetOptions.builder()
+                        .assetHashType(AssetHashType.SOURCE)
+                        .exclude(PROBE_PAGES)
+                        .build());
         this.webDeployment = BucketDeployment.Builder.create(this, resourcePrefix + "-DeployWebContent")
                 .sources(List.of(webDocRootSource))
                 .destinationBucket(this.originBucket)
                 .distribution(distribution)
                 .distributionPaths(List.of("/*"))
                 .retainOnDelete(true)
-                .prune(false)
+                .prune(true)
+                .exclude(List.of(RUNNERS_PREFIX))
                 .build();
 
         // Outputs
