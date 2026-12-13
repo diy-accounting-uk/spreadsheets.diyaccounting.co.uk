@@ -48,6 +48,9 @@ const EXCLUDED_FILES = new Set([
   "web/diya-gl.co.uk/public/BingSiteAuth.xml",
   "web/spreadsheets.diyaccounting.co.uk/public/sitemap.xml",
   "web/spreadsheets.diyaccounting.co.uk/public/catalogue.toml",
+  // Apple's and Google's acceptance marks, served as their owners issue them.
+  "web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg",
+  "web/spreadsheets.diyaccounting.co.uk/public/images/google-pay-mark.svg",
 ]);
 
 function isExcluded(path) {

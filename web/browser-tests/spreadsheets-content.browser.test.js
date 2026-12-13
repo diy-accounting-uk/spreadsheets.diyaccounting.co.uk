@@ -168,6 +168,16 @@ test.describe("Spreadsheets donate.html", () => {
     await expect(paypalForm.locator('input[name="hosted_button_id"]')).toHaveCount(1);
   });
 
+  test("says how Stripe takes the donation, with the Apple Pay and Google Pay marks", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const line = page.locator(".donate-amounts .donate-wallets");
+    await expect(line).toContainText("Card, Apple Pay or Google Pay through Stripe");
+    await expect(line.locator('img[alt="Apple Pay"]')).toHaveAttribute("src", "images/apple-pay-mark.svg");
+    await expect(line.locator('img[alt="Google Pay"]')).toHaveAttribute("src", "images/google-pay-mark.svg");
+    await expect(page.getByText("Secure payment via Stripe")).toHaveCount(0);
+  });
+
   test("offers the Stripe amounts on PayPal too, Any amount sending none", async ({ page }) => {
     await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
 

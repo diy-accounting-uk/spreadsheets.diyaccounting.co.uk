@@ -736,6 +736,30 @@ main {
   color: var(--color-text-muted);
 }
 
+.donate-wallets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Both marks draw 26px tall. Apple's keeps a quarter of its height clear on
+   every side. Google's artwork carries its own clear space inside the file:
+   the mark fills 400 of the 742 units of its height, so the file is 48px. */
+.wallet-mark {
+  width: auto;
+}
+
+.wallet-mark-apple {
+  height: 26px;
+  margin: 7px;
+}
+
+.wallet-mark-google {
+  height: 48px;
+}
+
 .donate-divider {
   display: flex;
   align-items: center;
