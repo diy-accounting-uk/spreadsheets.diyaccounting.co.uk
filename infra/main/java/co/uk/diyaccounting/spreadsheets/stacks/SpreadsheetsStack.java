@@ -537,8 +537,8 @@ public class SpreadsheetsStack extends Stack {
         // prod distribution's access log group, from one Lambda role in each Submit account. The
         // role name is fixed and the log group is prod's, so only the prod stack creates it.
         if ("prod".equals(props.envName())) {
-            String downloadsLogGroupArn = "arn:aws:logs:%s:%s:log-group:%s"
-                    .formatted(DOWNLOADS_LOG_REGION, this.getAccount(), logGroupName);
+            String downloadsLogGroupArn =
+                    "arn:aws:logs:%s:%s:log-group:%s".formatted(DOWNLOADS_LOG_REGION, this.getAccount(), logGroupName);
             Role downloadsLogReadRole = Role.Builder.create(this, resourcePrefix + "-DownloadsLogReadRole")
                     .roleName(DOWNLOADS_LOG_READ_ROLE_NAME)
                     .assumedBy(pullerPrincipal(DOWNLOADS_PULL_ROLE_ARNS.get(0)))

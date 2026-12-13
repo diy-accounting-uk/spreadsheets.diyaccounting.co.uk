@@ -265,13 +265,14 @@ class SpreadsheetsStackTest {
 
     private static Map<String, Object> pullerTrust(String account, String roleName) {
         return Map.of(
-                "Action", "sts:AssumeRole",
-                "Effect", "Allow",
-                "Principal", Map.of("AWS", "arn:aws:iam::" + account + ":root"),
+                "Action",
+                "sts:AssumeRole",
+                "Effect",
+                "Allow",
+                "Principal",
+                Map.of("AWS", "arn:aws:iam::" + account + ":root"),
                 "Condition",
-                        Map.of(
-                                "ArnEquals",
-                                Map.of("aws:PrincipalArn", "arn:aws:iam::" + account + ":role/" + roleName)));
+                Map.of("ArnEquals", Map.of("aws:PrincipalArn", "arn:aws:iam::" + account + ":role/" + roleName)));
     }
 
     @Test
@@ -288,18 +289,25 @@ class SpreadsheetsStackTest {
                         "Effect", "Allow",
                         "Resource", List.of(logGroupArn, logGroupArn + ":*")),
                 Map.of(
-                        "Action", List.of("logs:GetQueryResults", "logs:StopQuery"),
-                        "Effect", "Allow",
-                        "Resource", "*",
-                        "Condition", Map.of("StringEquals", Map.of("aws:RequestedRegion", "us-east-1"))));
+                        "Action",
+                        List.of("logs:GetQueryResults", "logs:StopQuery"),
+                        "Effect",
+                        "Allow",
+                        "Resource",
+                        "*",
+                        "Condition",
+                        Map.of("StringEquals", Map.of("aws:RequestedRegion", "us-east-1"))));
 
         Template prodTemplate = synth("prod", publicDir, PROD_DOMAIN_NAMES);
         prodTemplate.hasResourceProperties(
                 "AWS::IAM::Role",
                 Match.objectLike(Map.of(
-                        "RoleName", "spreadsheets-downloads-log-read",
-                        "MaxSessionDuration", 3600,
-                        "AssumeRolePolicyDocument", Match.objectLike(Map.of("Statement", trust)))));
+                        "RoleName",
+                        "spreadsheets-downloads-log-read",
+                        "MaxSessionDuration",
+                        3600,
+                        "AssumeRolePolicyDocument",
+                        Match.objectLike(Map.of("Statement", trust)))));
         prodTemplate.hasResourceProperties(
                 "AWS::IAM::Policy",
                 Match.objectLike(Map.of("PolicyDocument", Match.objectLike(Map.of("Statement", permissions)))));
