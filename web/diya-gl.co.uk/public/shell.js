@@ -3364,6 +3364,7 @@
         .join(" · ");
     }
     if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
+    if (o.listing !== undefined) return "Listed " + fmtMoney(o.listing) + " · ledger " + fmtMoney(o.ledger);
     if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
     if (o.partners !== undefined) {
       return o.start + " to " + o.end + " · " + (o.partners.join(", ") || "no partners") + " · shares total " + o.profitShares;

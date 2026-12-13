@@ -304,6 +304,8 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-vat-code-not-applied": "Every sale and purchase of a VAT-registered company is standard rated at 20%.",
   "book-ltd-impairment-within-carrying-amount": "No fixed asset impairment exceeds the asset's carrying amount before it.",
   "book-ltd-doubtful-debts-within-debtors": "The doubtful debts provision (1310) is within the trade debtors it is made against.",
+  "book-ltd-closing-debtors-listing":
+    "The closing debtors the book lists add up to the trade debtors (1300) the ledger carries at the year end, in-year journals on 1300 aside. Its helper lists the unpaid sales as the closing debtors, newest first.",
   "book-ltd-goodwill-expensed":
     "Every purchase on goodwill written off (5802) names an intangible asset on the register, so its cost is capitalised and amortised.",
   "book-ltd-intangible-register-matches":

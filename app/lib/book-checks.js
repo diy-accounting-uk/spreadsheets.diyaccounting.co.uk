@@ -1150,6 +1150,7 @@ export function previewBookHelper({ book, lines }, checkId) {
   return {
     title: plan.title,
     summary:
+      plan.summary ||
       "This will add " + plan.changes.length + (plan.changes.length === 1 ? " entry" : " entries") + " to the book. Nothing else moves.",
     changes: plan.changes,
   };

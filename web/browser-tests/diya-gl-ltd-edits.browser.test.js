@@ -290,8 +290,11 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
   // line edit writes to (settlement-helpers-ltd.test.js's own comment on the
   // same fixture): a brand-new, never-banked sale parts it from the
   // calculated trade debtors by the invoice's own gross, the one check this
-  // edit is expected to move.
-  test("add a sale of X to Product A: browser and Node agree, and turnover and profit both rise by X net of VAT", async ({ page }) => {
+  // edit is expected to move, until the closing-debtors helper rewrites the
+  // listing.
+  test("add a sale of X to Product A: browser and Node agree, turnover and profit both rise by X net of VAT, and the closing-debtors helper clears the one check it parts", async ({
+    page,
+  }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "sales");
@@ -319,6 +322,17 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(LTD_FULL_DIR, (book, lines) => addSaleLine(book, lines, { line }), "ltd", await ltdTaxData());
     expect(browserReport).toBe(nodeReport.text);
+
+    // The book warning names the gap and offers the helper that lists the
+    // unpaid sales as the closing debtors; after Apply every check passes.
+    const listing = page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]');
+    await expect(listing).toHaveClass(/warn/);
+    await listing.locator("[data-helper-preview]").click();
+    await expect(listing.locator(".helper-changes li").first()).toContainText("closing debtor");
+    await listing.locator("[data-helper-apply]").click();
+    await expect(page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]')).toHaveClass(/pass/);
+    await expect.poll(() => engineFailingLabels(page)).toEqual([]);
+    await allChecksPassExcept(page, []);
   });
 
   // The same flat gross/1.2 stripping as the sale above, on the purchases

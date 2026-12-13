@@ -189,6 +189,15 @@
     "offenders": []
   },
   {
+    "id": "book-ltd-closing-debtors-listing",
+    "tier": "warning",
+    "label": "The closing debtors listed agree with the trade debtors the ledger carries",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-ltd-deferred-tax-asset-unrecognised",
     "tier": "warning",
     "label": "No deferred tax asset is left out of the accounts",
