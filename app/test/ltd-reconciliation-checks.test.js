@@ -884,7 +884,7 @@ describeCalc(
       expect(ct.L33).toBeCloseTo((250000 - augmented) * (ct.K28 / augmented) * 0.015, 6);
       expect(ct.K35).toBe(Math.round(statutory * 100) / 100);
       expect(statutory).toBeCloseTo(ct.K28 * 0.25 - (250000 - augmented) * (ct.K28 / augmented) * 0.015, 6);
-      expect(ct.K35).toBe(29583.76);
+      expect(ct.K35).toBe(29566.9);
     });
 
     it("files the gross tax in box 63, the relief in box 64 and the charge in box 65", () => {
@@ -893,8 +893,8 @@ describeCalc(
       expect(ct.I34).toBe(0);
       expect(ct600.AJ126).toBeCloseTo(ct.J33, 6);
       expect(ct600.AJ128).toBeCloseTo(0, 6);
-      expect(ct600.AJ131).toBeCloseTo(30954.975416667, 4);
-      expect(ct600.Y133).toBeCloseTo(1371.215928627, 4);
+      expect(ct600.AJ131).toBeCloseTo(30938.847916667, 4);
+      expect(ct600.Y133).toBeCloseTo(1371.949562829, 4);
       expect(ct600.Y135).toBeCloseTo(ct.K35, 6);
       expect(ct600.AJ145).toBeCloseTo(ct.K35, 6);
       // The period lies in one financial year, so the second row is blank
@@ -1432,8 +1432,8 @@ describeCalc(
       // RP, month by month.
       expect(tb.EJ34).toBeCloseTo(0, 2);
       // Corporation tax: 4,500 brought forward and paid off under RT, leaving
-      // this year's charge less the tax credit on interest received.
-      expect(tb.EJ35).toBeCloseTo(-29519.25, 2);
+      // this year's charge.
+      expect(tb.EJ35).toBeCloseTo(-29566.9, 2);
     });
 
     it("writes each CIS certificate into the purchase journal's own column", () => {

@@ -126,15 +126,15 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
 describe("the compliance check pack: each CT600 figure to the working sheet, accounts and entries", () => {
   it("gives each CT600 box the return carries, with its figure and the entries behind it", () => {
     const box440 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 440"));
-    expect(box440.figure).toBe(29583.76);
+    expect(box440.figure).toBe(29566.9);
     expect(box440.entries).toBeGreaterThan(0);
     const box335 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 335"));
-    expect(penny(box335.figure)).toBe(penny(123819.901666667));
+    expect(penny(box335.figure)).toBe(penny(123755.391666667));
   });
 
   it("builds the profit chargeable from the working sheet's rows, which close to box 335", () => {
     const row = (label) => compliance.ct600.bridge.find((one) => one.label === label).figure;
-    expect(row("Profit Chargeable to CT")).toBeCloseTo(123819.9017, 3);
+    expect(row("Profit Chargeable to CT")).toBeCloseTo(123755.3917, 3);
     expect(row("Profit after capital allowances") + row("Add: gross bank interest") - row("Less: losses brought forward")).toBeCloseTo(
       row("Profit Chargeable to CT"),
       2,

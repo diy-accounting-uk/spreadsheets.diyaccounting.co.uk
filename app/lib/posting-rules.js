@@ -531,8 +531,9 @@ export function yearEndPostings(book, lines, taxData) {
     ["dividends-declared", dividendDeclared],
     [DIVIDENDS_CREDITOR, -dividendDeclared],
   ]);
-  // EH58 and EH35: interest received arrives net of tax deducted at source;
-  // the computation charges the gross and gives the tax back against the charge.
+  // EH58 and EH35: interest received that arrived net of tax deducted at
+  // source; the computation charges the gross and gives the tax back against
+  // the charge. Interest paid gross leaves both nil.
   entry("tax.corporationTax", "Tax deducted from interest received", [
     ["interest-received", trialBalance.EH58],
     [CORPORATION_TAX, trialBalance.EH35],

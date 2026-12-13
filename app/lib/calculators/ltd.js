@@ -1253,7 +1253,6 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
     dividendDeclared,
     shareIssue,
     shareCapitalNotPaid,
-    smallProfitsRatePercent: admin.P7,
   });
 
   const monthlyPl = buildMonthlyProfitAndLoss(trialBalance, tabs);
@@ -2308,12 +2307,12 @@ function buildTrialBalance(input) {
   for (const [row, values] of Object.entries(journals)) if (monthly[row]) monthly[row] = added(monthly[row], values);
   for (const [row, values] of Object.entries(monthly)) tb[`EJ${row}`] = sum(values) + (tb[`D${row}`] || 0);
 
-  // Interest received arrives net of the tax deducted at source, and the
-  // computation charges the gross figure. EH58 is the grossing-up and EH35
-  // gives the same tax back as a credit against the charge.
-  tb.EH58 = Math.round((tb.EJ58 / ((100 - input.smallProfitsRatePercent) / 100) - tb.EJ58) * 100) / 100;
-  tb.EJ58 += tb.EH58;
-  tb.EH35 = -tb.EH58;
+  // Banks have paid interest gross since 6 April 2016, so the computation
+  // charges interest received as it is recorded. EH58 grosses it up, and EH35
+  // gives the tax back against the charge, only when OpenAccounts!P8 says it
+  // arrived net of tax, which a book never states.
+  tb.EH58 = 0;
+  tb.EH35 = 0;
 
   // The fixed asset rows. Cost carries the additions and drops the disposals,
   // accumulated depreciation carries the year's charge and drops the
@@ -3312,8 +3311,8 @@ function attributeLtdResults(attribution, context) {
   }
   for (const [row, months] of Object.entries(tbMonthly)) tb[`EJ${row}`] = unionOf(all(months), D(row));
   const journal = (row) => all(journalEntries[row] || []);
-  tb.EH58 = tb.EJ58;
-  tb.EH35 = tb.EJ58;
+  tb.EH58 = unionOf();
+  tb.EH35 = unionOf();
 
   for (const [className, row] of Object.entries(SCHEDULE_COST_ROWS)) {
     const block = blocks[className];
