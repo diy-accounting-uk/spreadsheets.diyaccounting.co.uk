@@ -39,9 +39,19 @@ describe("the packages' line", () => {
     expect(line).toBe("Updated on 1 day since 6 April 2026, the latest on 6 April, with the 2026-27 rates.");
   });
 
-  it("refuses when git log gives no day in the tax year", () => {
-    expect(() => packageFactsLine({ changeDays: ["2026-04-05"], packageDirs: DIRS, today: new Date("2026-12-13T12:00:00Z") })).toThrow(
-      "git log shows no change to packages/ since 2026-04-06",
+  it("says no change has come yet between 6 April and the first change of the tax year, naming the last one", () => {
+    const line = packageFactsLine({
+      changeDays: [],
+      lastChangeDay: "2026-03-30",
+      packageDirs: DIRS,
+      today: new Date("2026-04-06T08:00:00Z"),
+    });
+    expect(line).toBe("Not updated since 6 April 2026 yet, the latest on 30 March 2026, with the 2026-27 rates.");
+  });
+
+  it("refuses when git log gives no change to packages/ at all", () => {
+    expect(() => packageFactsLine({ changeDays: [], packageDirs: DIRS, today: new Date("2026-12-13T12:00:00Z") })).toThrow(
+      "git log shows no change to packages/",
     );
   });
 

@@ -218,6 +218,16 @@ test.describe("Spreadsheets donate.html", () => {
     const stripe = await page.locator(".stripe-donate-link").evaluateAll((links) => links.map((link) => link.textContent.trim()));
     expect(stripe).toEqual(["£12", "£24", "£45", "Any amount"]);
   });
+
+  test("names each set of amounts by how it pays, so a screen reader tells Stripe's £12 from PayPal's", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const stripe = page.getByRole("group", { name: "Choose a donation amount:" });
+    const paypal = page.getByRole("group", { name: "Donate with PayPal:" });
+    await expect(stripe.getByRole("link", { name: "£12", exact: true })).toHaveCount(1);
+    await expect(paypal.getByRole("button", { name: "£12", exact: true })).toHaveCount(1);
+    await expect(paypal.getByRole("button", { name: "Any amount", exact: true })).toHaveCount(1);
+  });
 });
 
 test.describe("Spreadsheets knowledge-base.html", () => {

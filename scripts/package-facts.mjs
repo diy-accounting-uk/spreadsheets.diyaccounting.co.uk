@@ -28,27 +28,33 @@ export function taxYearStart(today) {
 
 /**
  * The line, from the days packages/ changed and the package folder names.
- * @param {{changeDays: string[], packageDirs: string[], today: Date}} input -
- *   changeDays: the YYYY-MM-DD days since the tax year began on which packages/ changed
+ * Between 6 April and the first change of the new tax year the line says no
+ * change has come yet and names the last one before it.
+ * @param {{changeDays: string[], lastChangeDay?: string, packageDirs: string[], today: Date}} input -
+ *   changeDays: the YYYY-MM-DD days since the tax year began on which packages/ changed;
+ *   lastChangeDay: the YYYY-MM-DD day of the latest change to packages/ at any time
  * @returns {string}
  */
-export function packageFactsLine({ changeDays, packageDirs, today }) {
+export function packageFactsLine({ changeDays, lastChangeDay, packageDirs, today }) {
   const start = taxYearStart(today);
   const days = [...new Set(changeDays.filter((day) => day >= start))].sort();
-  if (days.length === 0) throw new Error(`package-facts: git log shows no change to packages/ since ${start}`);
+  if (days.length === 0 && !lastChangeDay) throw new Error("package-facts: git log shows no change to packages/");
   const yearEnds = packageDirs
     .map((dir) => dir.match(TAX_YEAR_PACKAGE))
     .filter(Boolean)
     .map((match) => Number(match[1]));
   if (yearEnds.length === 0) throw new Error("package-facts: packages/ holds no tax-year package");
   const ratesYearEnd = Math.max(...yearEnds);
-  const latest = days[days.length - 1];
-  const latestText = `${Number(latest.slice(8, 10))} ${MONTHS[Number(latest.slice(5, 7)) - 1]}`;
+  const rates = `${ratesYearEnd - 1}-${String(ratesYearEnd).slice(2)}`;
+  if (days.length === 0) {
+    return `Not updated since 6 April ${start.slice(0, 4)} yet, the latest on ${dayText(lastChangeDay, true)}, with the ${rates} rates.`;
+  }
   const dayWord = days.length === 1 ? "day" : "days";
-  return (
-    `Updated on ${days.length} ${dayWord} since 6 April ${start.slice(0, 4)}, the latest on ${latestText}, ` +
-    `with the ${ratesYearEnd - 1}-${String(ratesYearEnd).slice(2)} rates.`
-  );
+  return `Updated on ${days.length} ${dayWord} since 6 April ${start.slice(0, 4)}, the latest on ${dayText(days[days.length - 1])}, with the ${rates} rates.`;
+}
+
+function dayText(day, withYear = false) {
+  return `${Number(day.slice(8, 10))} ${MONTHS[Number(day.slice(5, 7)) - 1]}${withYear ? ` ${day.slice(0, 4)}` : ""}`;
 }
 
 /**
@@ -66,6 +72,7 @@ export function readPackageFacts(root, today) {
   const changeDays = git("log", "--format=%cs", `--since=${taxYearStart(today)}T00:00:00`, "--", "packages")
     .split("\n")
     .filter(Boolean);
+  const lastChangeDay = git("log", "-1", "--format=%cs", "--", "packages");
   const packageDirs = readdirSync(resolve(root, "packages"));
-  return packageFactsLine({ changeDays, packageDirs, today });
+  return packageFactsLine({ changeDays, lastChangeDay, packageDirs, today });
 }

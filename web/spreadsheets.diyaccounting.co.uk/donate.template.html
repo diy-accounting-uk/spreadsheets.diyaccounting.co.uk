@@ -61,8 +61,8 @@
         <p class="donate-facts">{{PACKAGE_FACTS}}</p>
 
         <div class="donate-amounts">
-          <p class="donate-suggested">Choose a donation amount:</p>
-          <div class="amount-options">
+          <p class="donate-suggested" id="donate-stripe-label">Choose a donation amount:</p>
+          <div class="amount-options" role="group" aria-labelledby="donate-stripe-label">
             <a href="{{DONATE_LINK_12}}" class="btn-stripe-amount stripe-donate-link" data-amount="12">&pound;12</a>
             <a href="{{DONATE_LINK_24}}" class="btn-stripe-amount stripe-donate-link" data-amount="24">&pound;24</a>
             <a href="{{DONATE_LINK_45}}" class="btn-stripe-amount stripe-donate-link" data-amount="45">&pound;45</a>
@@ -80,11 +80,11 @@
         <div class="paypal-container">
           <form action="https://www.paypal.com/donate" method="post" target="_top" id="paypal-donate-form" class="paypal-donate-form">
             <input type="hidden" name="hosted_button_id" value="XTEQ73HM52QQW" />
-            <p class="donate-suggested">
+            <p class="donate-suggested" id="donate-paypal-label">
               <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-mark-color.svg" alt="" width="20" height="20" />
               Donate with PayPal:
             </p>
-            <div class="amount-options">
+            <div class="amount-options" role="group" aria-labelledby="donate-paypal-label">
               <button type="submit" class="btn-paypal-donate btn-paypal-secondary" name="amount" value="12">&pound;12</button>
               <button type="submit" class="btn-paypal-donate btn-paypal-secondary" name="amount" value="24">&pound;24</button>
               <button type="submit" class="btn-paypal-donate btn-paypal-secondary" name="amount" value="45">&pound;45</button>

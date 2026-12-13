@@ -4247,7 +4247,7 @@
 
   // Two nudges, never more than once a browser ever sees them: one the first
   // time the year view shows real figures, one after a save completes. Same
-  // Stripe link donate.html's own £10 button carries, plus a link to that
+  // Stripe link donate.html's own £12 button carries, plus a link to that
   // page for another amount or PayPal. Showing the prompt itself does not
   // gate on consent -- it is not analytics -- though it also sends the same
   // donation_prompt GA4 event every other page's trackEvent call sends.
@@ -4255,7 +4255,7 @@
   //
   // The link itself comes from donate-config.js, generated per environment
   // by scripts/build-donate-page.mjs from the same donate-links.toml
-  // donate.html's own £10 button reads -- one source, so ci can never carry
+  // donate.html's own £12 button reads -- one source, so ci can never carry
   // a live Payment Link here either. donate-config.js's script tag sits
   // before this one on every DIYA-GL page, so window.DIYA_GL_DONATE_LINK is
   // already set by the time this runs; there is no fallback link to fall
@@ -4314,7 +4314,7 @@
     donateLink.href = DONATE_STRIPE_LINK;
     donateLink.target = "_blank";
     donateLink.rel = "noopener";
-    donateLink.textContent = "Donate £10";
+    donateLink.textContent = "Donate £12";
     donateLink.addEventListener("click", function () {
       sendDonationPromptEvent(id, "followed");
     });

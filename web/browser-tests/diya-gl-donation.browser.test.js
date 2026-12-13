@@ -85,6 +85,7 @@ test.describe("DIYA-GL page — the figures donation prompt", () => {
 
     const donateLink = prompt.locator("a.btn-primary");
     await expect(donateLink).toHaveAttribute("href", await donateStripeLink(page));
+    await expect(donateLink).toHaveText("Donate £12");
     await expect(donateLink).toHaveAttribute("target", "_blank");
     await expect(donateLink).toHaveAttribute("rel", "noopener");
 
