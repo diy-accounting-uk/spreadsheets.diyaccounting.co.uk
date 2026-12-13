@@ -63,9 +63,8 @@ describe("the Taxi view manifest", () => {
     expect(manifest.schemaName).toBe("TaxiDriver");
   });
 
-  it("lists the ten view ids in the plan's order, and none of BST's three", () => {
+  it("lists the nine view ids in order, and none of BST's three", () => {
     expect(manifest.views.map((v) => v.id)).toEqual([
-      "home",
       "year",
       "profit-loss",
       "fixed-assets",

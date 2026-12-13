@@ -54,7 +54,7 @@ async function openBook(page, example) {
 
 async function openView(page, viewId) {
   await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
   await expect(page.locator("#view-root .form-render").first()).toBeVisible();
 }
 

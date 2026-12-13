@@ -29,6 +29,7 @@ import { applyNamedEdit, parseFigure } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { changeLineAmount } from "../../app/lib/diya-gl-edits.js";
 import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -129,10 +130,11 @@ async function cellValue(page, key) {
 
 async function openView(page, viewId) {
   await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
 }
 
 async function openMonthEntries(page, monthKey) {
+  await yearTab(page);
   await openView(page, "year");
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
@@ -142,22 +144,24 @@ async function openMonthEntries(page, monthKey) {
 }
 
 async function switchJournal(page, journalId) {
+  await yearTab(page);
   await page.locator(`.journal-switch-btn[data-journal-switch="${journalId}"]`).click();
   await expect(page.locator(`table.entries-table[data-journal="${journalId}"]`)).toBeVisible();
 }
 
 async function allChecksPass(page) {
-  await expect(page.locator("#inspector .check-item.fail")).toHaveCount(0);
+  await expect((await checksTab(page)).locator(".check-item.fail")).toHaveCount(0);
 }
 
-function bookCheck(page, id) {
-  return page.locator(`#inspector [data-book-check="${id}"]`);
+async function bookCheck(page, id) {
+  return (await checksTab(page)).locator(`[data-book-check="${id}"]`);
 }
 
 // Every book-check id's own verdict class, read straight off the DOM --
 // a passing row is still present (folded behind the passing disclosure),
 // so this sees all sixteen whichever way the panel is open.
 async function ruleStates(page) {
+  await checksTab(page);
   return page.evaluate(() => {
     const out = {};
     document.querySelectorAll("[data-book-check]").forEach((el) => {
@@ -391,6 +395,7 @@ function addRow(page, journal) {
 }
 
 async function fillAddRow(page, journal, fields) {
+  await yearTab(page);
   const row = addRow(page, journal);
   for (const [name, value] of Object.entries(fields)) {
     const field = row.locator(`[data-add-field="${name}"]`);
@@ -402,6 +407,7 @@ async function fillAddRow(page, journal, fields) {
 }
 
 async function clickAdd(page, journal) {
+  await yearTab(page);
   await addRow(page, journal).locator("[data-add-entry]").click();
 }
 
@@ -604,7 +610,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     await expect.poll(() => ruleState(page, id)).toBe("fail");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
 
-    const check = bookCheck(page, id);
+    const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("account 1210 → 1200 — Current account");
     await check.locator("[data-helper-apply]").click();
@@ -639,7 +645,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     ]);
     await expect.poll(() => ruleState(page, id)).toBe("fail");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
-    await expect(bookCheck(page, id).locator("[data-helper-preview]")).toHaveCount(0);
+    await expect((await bookCheck(page, id)).locator("[data-helper-preview]")).toHaveCount(0);
 
     await undo(page);
     await expect.poll(() => ruleState(page, id)).toBe("pass");
@@ -753,7 +759,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     await expect.poll(() => ruleState(page, id)).toBe("fail");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
 
-    const check = bookCheck(page, id);
+    const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("Nobody Here");
     await check.locator("[data-helper-apply]").click();
@@ -858,7 +864,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
     await expect.poll(() => ruleState(page, id)).toBe("fail");
     assertOnlyThisRuleFlips(before, await ruleStates(page), id);
 
-    const check = bookCheck(page, id);
+    const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("date 2026-04-15 → 2026-03-31");
     await check.locator("[data-helper-apply]").click();
@@ -966,6 +972,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     await undo(page);
     await expect.poll(() => lineCount(page)).toBe(before);
+    await openView(page, "bank");
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(1);
   });
 
@@ -985,6 +992,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     await undo(page);
     await expect.poll(() => lineCount(page)).toBe(before);
+    await openView(page, "bank");
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(1);
   });
 
@@ -1004,6 +1012,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     await undo(page);
     await expect.poll(() => lineCount(page)).toBe(before);
+    await openView(page, "bank");
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(1);
   });
 
@@ -1023,6 +1032,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     await undo(page);
     await expect.poll(() => lineCount(page)).toBe(before);
+    await openView(page, "bank");
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(1);
   });
 });
@@ -1056,6 +1066,7 @@ function amountsByEntryNumber(page) {
 
 // The first month whose grid offers an editable amount in both journals.
 async function monthOfferingBoth(page, journals) {
+  await yearTab(page);
   const months = await page.locator(".year-row").count();
   for (let i = 0; i < months; i++) {
     const monthKey = await page.locator(".year-row").nth(i).getAttribute("data-month");
@@ -1072,6 +1083,7 @@ async function monthOfferingBoth(page, journals) {
 }
 
 async function editAmountBy(page, monthKey, journal, entryNumber, delta) {
+  await yearTab(page);
   await openMonthEntries(page, monthKey);
   await switchJournal(page, journal);
   const field = page.locator(`table.entries-table[data-journal="${journal}"] [data-amount-entry="${entryNumber}"]`);

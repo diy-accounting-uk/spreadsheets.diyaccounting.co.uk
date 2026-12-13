@@ -12,6 +12,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -50,11 +51,13 @@ function parseMoney(text) {
 }
 
 async function yearTotal(page, column) {
+  await yearTab(page);
   const cells = page.locator("tfoot.year-totals td");
   return parseMoney(await cells.nth(COLUMNS[column] - 1).innerText());
 }
 
 async function monthCell(page, monthKey, column) {
+  await yearTab(page);
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   return parseMoney(await row.locator("td").nth(COLUMNS[column]).innerText());
 }
@@ -68,6 +71,7 @@ async function openBook(page) {
 
 // April is the month the fixture opens on and carries entries for.
 async function openAprilEntries(page) {
+  await yearTab(page);
   const april = page.locator('.year-row[data-month="2025-04"]');
   if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
   const toggle = page.locator("#entries-toggle");
@@ -76,13 +80,17 @@ async function openAprilEntries(page) {
 }
 
 async function enableAllCategories(page) {
+  await yearTab(page);
+  // The corner donation card can sit over the toggle on a wide screen.
+  const donationDismiss = page.locator(".donation-prompt .donation-prompt-dismiss");
+  if (await donationDismiss.isVisible()) await donationDismiss.click();
   const checkbox = page.locator("#all-categories-toggle");
   if (!(await checkbox.isChecked())) await checkbox.check();
   await expect(page.locator(".year-table-scroll")).toHaveClass(/show-all-categories/);
 }
 
-function bookCheck(id) {
-  return `#inspector [data-book-check="${id}"]`;
+async function bookCheck(page, id) {
+  return (await checksTab(page)).locator(`[data-book-check="${id}"]`);
 }
 
 // Calls window.DiyaGlPage.undo() directly instead of clicking #undo-btn:
@@ -151,13 +159,14 @@ test.describe("DIYA-GL page — entry date editing", () => {
   test("an out-of-period date is now reachable from the entries grid, and undo restores it", async ({ page }) => {
     await openBook(page);
     await openAprilEntries(page);
-    await expect(page.locator(bookCheck("book-dates-in-period"))).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
 
+    await yearTab(page);
     const dateField = page.locator('[data-date-entry="TXN-0022"]');
     await dateField.fill("2026-04-15");
     await expect(page.locator("#toast")).toContainText("Changed");
 
-    const check = page.locator(bookCheck("book-dates-in-period"));
+    const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
 
     await check.locator("[data-helper-preview]").click();
@@ -165,7 +174,8 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await expect(check).toContainText("2026-04-15");
 
     await undo(page);
-    await expect(page.locator(bookCheck("book-dates-in-period"))).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
+    await yearTab(page);
     await expect(page.locator('[data-date-entry="TXN-0022"]')).toHaveValue("2025-04-01");
   });
 

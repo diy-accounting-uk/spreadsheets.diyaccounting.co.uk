@@ -3,7 +3,7 @@
 
 // web/browser-tests/diya-gl-se-layouts.browser.test.js
 //
-// The Self Employed page at four viewports: the year, bank, payroll, SA103F
+// The Self Employed page at five viewports down to 320 wide: the year, bank, payroll, SA103F
 // and VAT views each clean under axe with a loaded book and none of them
 // scrolling the page sideways; the journal switch and the account switch
 // one tab row on a phone; the VAT return one form per card; and one
@@ -34,6 +34,7 @@ const VIEWPORTS = {
   "laptop": { width: 1280, height: 800 },
   "tablet": { width: 1024, height: 1366 },
   "mobile-portrait": { width: 390, height: 844 },
+  "phone-320": { width: 320, height: 568 },
 };
 
 const VIEWS = ["year", "bank", "payroll", "sa103f", "vat"];
@@ -77,7 +78,7 @@ async function openLoadedBook(page, viewport) {
 async function openView(page, viewId) {
   const tab = page.locator(`.tab-btn[data-view="${viewId}"]`);
   await tab.click();
-  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(tab).toHaveAttribute("aria-current", "page");
   await settle(page);
 }
 
@@ -93,7 +94,7 @@ async function sidewaysOverflow(page) {
   });
 }
 
-// ── axe, five views at four viewports ────────────────────────────────────
+// ── axe, five views at five viewports ────────────────────────────────────
 
 test.describe("DIYA-GL Self Employed page — accessibility per viewport and view", () => {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
@@ -120,7 +121,7 @@ test.describe("DIYA-GL Self Employed page — accessibility per viewport and vie
   }
 });
 
-// ── layout, five views at four viewports ─────────────────────────────────
+// ── layout, five views at five viewports ─────────────────────────────────
 
 test.describe("DIYA-GL Self Employed page — layout per viewport", () => {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {

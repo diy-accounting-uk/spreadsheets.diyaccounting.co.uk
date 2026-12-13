@@ -105,7 +105,7 @@ async function openPackage(page, corrupt) {
 
 async function openView(page, viewId) {
   await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
   await expect(page.locator("#view-root .form-render").first()).toBeVisible();
 }
 
@@ -202,7 +202,7 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
     await openPackage(page);
     for (const viewId of ["accounts", "corporation-tax", "ct600", "vat-returns", "payroll", "company"]) {
       await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-      await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
       const root = page.locator("#view-root");
       await expect(root).toBeVisible();
       expect((await root.innerHTML()).trim().length, `${viewId} renders something`).toBeGreaterThan(0);
@@ -258,7 +258,7 @@ test.describe("DIYA-GL Ltd VAT returns view — VAT registration", () => {
   async function openVatReturns(page, key) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/ltd.html?example=${key}&view=vat-returns`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator('.tab-btn[data-view="vat-returns"]')).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="vat-returns"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect(page.locator("#view-root h2")).toHaveText("VAT returns");
   }
 

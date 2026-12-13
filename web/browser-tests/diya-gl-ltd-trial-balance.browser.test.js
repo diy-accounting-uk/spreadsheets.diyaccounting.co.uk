@@ -64,7 +64,7 @@ async function openTrialBalance(page, viewport = { width: 1440, height: 900 }) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
   await dropFile(page, await diyaGlZipOf(LTD_FULL_DIR), "precision-code-ltd-full.zip");
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-  await page.locator('.tab-btn[data-view="trial-balance"], #mobile-tabbar [data-view="trial-balance"]').first().click();
+  await page.locator('.tab-btn[data-view="trial-balance"]').click();
   await expect(page.locator("#trial-balance-table")).toBeVisible();
 }
 

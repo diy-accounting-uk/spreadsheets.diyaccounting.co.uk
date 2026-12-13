@@ -790,7 +790,6 @@
         "Open a Basic Sole Trader workbook as an editable DIYA-GL book in your browser. Nothing is uploaded; the file never leaves your machine.",
     },
     views: [
-      { id: "home", label: "Home", sheets: "Home", shared: "home" },
       { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
       { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock },

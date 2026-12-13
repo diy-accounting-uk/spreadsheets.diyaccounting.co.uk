@@ -722,7 +722,6 @@
         "Open a Limited Company package as an editable DIYA-GL book in your browser. Nothing is uploaded; the files never leave your machine.",
     },
     views: [
-      { id: "home", label: "Home", sheets: "Home", shared: "home" },
       {
         id: "year",
         label: "Year",

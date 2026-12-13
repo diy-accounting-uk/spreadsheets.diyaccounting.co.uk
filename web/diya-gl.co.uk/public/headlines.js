@@ -490,7 +490,6 @@
 
   // ============================== through the year ==============================
 
-  var THROUGH_YEAR_KEY = "diyaGlHeadlinesThroughYearOpen";
   // The monthly columns chart carries twelve categories and stays legible
   // scrolled on a mobile card, matching the year table's own horizontal
   // scroll elsewhere in this app. The outgoings bar and the cumulative
@@ -501,25 +500,6 @@
   // the viewBox and it was silently clipped).
   var CHART_W_WIDE = 480;
   var CHART_W_COMPACT = 300;
-
-  // Closed until the reader asks for it, so the year table starts within
-  // the first screen; the choice is then remembered.
-  function readStoredOpen() {
-    try {
-      return global.localStorage.getItem(THROUGH_YEAR_KEY) === "1";
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function writeStoredOpen(open) {
-    try {
-      global.localStorage.setItem(THROUGH_YEAR_KEY, open ? "1" : "0");
-    } catch (e) {
-      // localStorage unavailable (private browsing, blocked storage) --
-      // the through-year block just stops remembering its state.
-    }
-  }
 
   var OUTGOINGS_BAR_LEFT_COL = 108;
   var OUTGOINGS_BAR_RIGHT_ZONE = 78;
@@ -763,16 +743,14 @@
   }
 
   function renderThroughYear(headlines, snapshot, formatMoney) {
-    var open = readStoredOpen();
     return (
-      '<details class="headline-through-year"' +
-      (open ? " open" : "") +
-      "><summary>Through the year</summary>" +
+      '<section class="headline-through-year" aria-labelledby="headline-through-year-heading">' +
+      '<h3 id="headline-through-year-heading">Through the year</h3>' +
       '<div class="headline-through-year-body">' +
       renderOutgoingsBarChart(headlines, formatMoney) +
       renderMonthlyColumnsChart(snapshot) +
       renderCumulativeProfitChart(snapshot, formatMoney) +
-      "</div></details>"
+      "</div></section>"
     );
   }
 
@@ -836,19 +814,10 @@
     });
   }
 
-  function bindThroughYear(root) {
-    var details = root.querySelector(".headline-through-year");
-    if (!details) return;
-    details.addEventListener("toggle", function () {
-      writeStoredOpen(details.open);
-    });
-  }
-
   function bindInteractions(root) {
     var pieBlocks = root.querySelectorAll("[data-pie-block]");
     Array.prototype.forEach.call(pieBlocks, bindTooltip);
     bindTableToggle(root);
-    bindThroughYear(root);
   }
 
   // ============================== mount ==============================

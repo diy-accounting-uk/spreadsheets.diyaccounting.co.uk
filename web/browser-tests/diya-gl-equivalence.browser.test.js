@@ -49,7 +49,19 @@ function bstUrl() {
 // element's class alongside its text -- A4 reads a check/ key's verdict off
 // the class, not the text, since a check-item prints its figures in prose.
 
-const VIEWS = ["year", "profit-loss", "stock", "debtors-creditors", "fixed-assets", "income-tax", "sa103s", "business-details", "admin"];
+const VIEWS = [
+  "summary",
+  "checks",
+  "year",
+  "profit-loss",
+  "stock",
+  "debtors-creditors",
+  "fixed-assets",
+  "income-tax",
+  "sa103s",
+  "business-details",
+  "admin",
+];
 
 async function collectRenderedFigures(page, running) {
   await waitForRenderSettled(page);

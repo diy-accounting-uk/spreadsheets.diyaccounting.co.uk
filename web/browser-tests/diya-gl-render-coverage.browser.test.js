@@ -101,6 +101,8 @@ function s2KeysFor(outDir, dataDir, product = "bst", years) {
 }
 
 const BST_VIEWS = [
+  "summary",
+  "checks",
   "year",
   "profit-loss",
   "stock",
@@ -112,7 +114,8 @@ const BST_VIEWS = [
   "admin",
 ];
 const SE_VIEWS = [
-  "home",
+  "summary",
+  "checks",
   "year",
   "bank",
   "payroll",

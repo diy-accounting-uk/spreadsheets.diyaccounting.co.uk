@@ -15,6 +15,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const DESKTOP_LANDSCAPE = { width: 1440, height: 900 };
@@ -39,6 +40,7 @@ async function openExample(page, product, key) {
 }
 
 async function openPayrollEntries(page, monthKey) {
+  await yearTab(page);
   await page.locator('.tab-btn[data-view="year"]').click();
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
@@ -69,6 +71,7 @@ async function lineNumbered(page, entryNumber) {
 }
 
 async function bookCheckStates(page) {
+  await checksTab(page);
   return page.evaluate(() => {
     const out = {};
     document.querySelectorAll("[data-book-check]").forEach((el) => {
@@ -82,6 +85,7 @@ const PAYSLIP = { grossPay: 2400, incomeTax: 270.3, employeeNI: 108.16, studentL
 const PAYSLIP_NET = PAYSLIP.grossPay - PAYSLIP.incomeTax - PAYSLIP.employeeNI - PAYSLIP.studentLoan - PAYSLIP.pensionEmployee;
 
 async function addPayslip(page, { account, employee }) {
+  await yearTab(page);
   const row = payrollRow(page);
   await expect(row.locator(".entry-add-payrun")).not.toHaveAttribute("open", "");
   await row.locator(".entry-add-payrun summary").click();
@@ -129,11 +133,11 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
   test("the Company example with a pay run opens with no book check and no engine check failing", async ({ page }) => {
     await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
     await expect(page.locator("#app-title")).toContainText("BrickWork Pro Ltd");
-    await expect(page.locator('#inspector [data-book-check="book-employee-identity-for-rti"]')).toHaveClass(/pass/);
+    await expect((await checksTab(page)).locator('[data-book-check="book-employee-identity-for-rti"]')).toHaveClass(/pass/);
     const states = await bookCheckStates(page);
     expect(Object.keys(states).length).toBeGreaterThan(0);
     expect(Object.entries(states).filter(([, state]) => state === "fail")).toEqual([]);
-    await expect(page.locator("#inspector .check-item.fail")).toHaveCount(0);
+    await expect((await checksTab(page)).locator(".check-item.fail")).toHaveCount(0);
   });
 
   test("a Company payslip keeps its student loan, pension and tax period, and net pay takes every employee deduction off", async ({
@@ -155,7 +159,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
 
     // The new payslip's PAYE is not paid by its due day, and the warning
     // names the tax month it falls short in.
-    const paye = page.locator('#inspector [data-book-check="book-paye-paid-as-due"]');
+    const paye = (await checksTab(page)).locator('[data-book-check="book-paye-paid-as-due"]');
     await expect(paye).toHaveClass(/warn/);
     await expect(paye).toContainText("Tax month 2025-04");
   });
@@ -189,6 +193,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
 });
 
 async function openPayslipChange(page, entryNumber) {
+  await yearTab(page);
   const form = page.locator(`.entry-payslip-row[data-payslip-entry="${entryNumber}"] .entry-payslip`);
   await expect(form).not.toHaveAttribute("open", "");
   await form.locator("summary").click();

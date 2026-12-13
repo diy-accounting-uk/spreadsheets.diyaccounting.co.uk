@@ -20,6 +20,7 @@ import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { applyNamedEdit } from "./r-sources.js";
 import { addSaleLine, changeLineQuantity } from "../../app/lib/diya-gl-edits.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -56,21 +57,25 @@ async function openBook(page, example) {
 }
 
 async function openMonth(page, monthKey) {
+  await yearTab(page);
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
 }
 
 async function openWeek(page, weekStart) {
+  await yearTab(page);
   const row = page.locator(`tr.week-row[data-week="${weekStart}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
 }
 
 async function openEntries(page) {
+  await yearTab(page);
   const toggle = page.locator("#entries-toggle");
   if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
 }
 
 async function addFareViaUI(page, date, { amount, detail, miles }) {
+  await yearTab(page);
   await page.locator(`[data-add-fare="${date}"]`).click();
   if (detail !== undefined) await page.locator('[data-draft-field="detail"]').fill(detail);
   if (miles !== undefined) await page.locator('[data-draft-field="miles"]').fill(String(miles));
@@ -79,6 +84,7 @@ async function addFareViaUI(page, date, { amount, detail, miles }) {
 }
 
 async function addCaptionViaUI(page, kind, weekStart, amount) {
+  await yearTab(page);
   await page.locator(`[data-add-caption="${kind}"][data-week="${weekStart}"]`).click();
   await page.locator('[data-draft-field="amount"]').fill(String(amount));
   await page.locator("[data-draft-commit]").click();
@@ -101,8 +107,8 @@ async function downloadDiyaGlReport(page) {
   return zip.file("report.json").async("string");
 }
 
-function bookCheck(page, id) {
-  return page.locator(`#inspector [data-book-check="${id}"]`);
+async function bookCheck(page, id) {
+  return (await checksTab(page)).locator(`[data-book-check="${id}"]`);
 }
 
 // ── E1a: add a fare on a day that already has one ───────────────────────────
@@ -119,6 +125,7 @@ function bookCheck(page, id) {
 // selector chasing both shapes is more fragile than reading the same
 // numbers the page itself renders from.
 async function dayTakings(page, date) {
+  await yearTab(page);
   return page.evaluate((date) => {
     for (const month of Object.values(window.DIYA_GL_SNAPSHOT.takings.months)) {
       for (const week of month.weeks) {
@@ -131,10 +138,12 @@ async function dayTakings(page, date) {
 }
 
 async function monthSales(page, monthKey) {
+  await yearTab(page);
   return page.evaluate((monthKey) => window.DIYA_GL_SNAPSHOT.monthly[monthKey].sales, monthKey);
 }
 
 async function annualSales(page) {
+  await yearTab(page);
   return page.evaluate(() => window.DIYA_GL_SNAPSHOT.annual.sales);
 }
 
@@ -298,7 +307,7 @@ test.describe("DIYA-GL Taxi books page — E1: change a day's miles", () => {
 test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () => {
   test("a purchases entry dated outside the period is caught and moved back into it", async ({ page }) => {
     await openBook(page, /taxi-scenario-kestrel/);
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
 
     await page.evaluate(async () => {
       const snapshot = window.DIYA_GL_SNAPSHOT;
@@ -315,7 +324,7 @@ test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () 
     });
     await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
-    const check = bookCheck(page, "book-dates-in-period");
+    const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
     await expect(check).toContainText("2024-05-10");
 
@@ -323,14 +332,14 @@ test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () 
     await expect(check.locator(".helper-changes li")).toContainText("date 2024-05-10 →");
     await check.locator("[data-helper-apply]").click();
     await expect(page.locator("#toast")).toContainText("applied");
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
   });
 });
 
 test.describe("DIYA-GL Taxi books page — E2: a fare day has no miles", () => {
   test("clearing a fare day's miles trips the warning; the helper focuses it, and typing new miles clears it", async ({ page }) => {
     await openBook(page, /taxi-scenario-sp-sixty/);
-    await expect(bookCheck(page, "book-taxi-fare-miles")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-taxi-fare-miles")).toHaveClass(/pass/);
 
     await openMonth(page, "2025-04");
     await openWeek(page, "2025-04-07");
@@ -338,17 +347,19 @@ test.describe("DIYA-GL Taxi books page — E2: a fare day has no miles", () => {
     await milesInput.fill("");
     await milesInput.press("Enter");
 
-    const check = bookCheck(page, "book-taxi-fare-miles");
+    const check = await bookCheck(page, "book-taxi-fare-miles");
     await expect(check).toHaveClass(/fail|warn/);
     await expect(check).toContainText("TXN-0001");
 
     await check.locator('[data-helper-focus="book-taxi-fare-miles"][data-focus-entry="TXN-0001"]').click();
+    // Go to the line leaves the Checks tab for the Year view, on the line.
+    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-current", "page");
     const focused = page.locator('[data-miles-entry="TXN-0001"]');
     await expect(focused).toBeFocused();
 
     await focused.fill("94");
     await focused.press("Enter");
-    await expect(bookCheck(page, "book-taxi-fare-miles")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-taxi-fare-miles")).toHaveClass(/pass/);
   });
 });
 
@@ -356,7 +367,7 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
   test("every offender line names its month or its date and amount, and none reads undefined or NaN", async ({ page }) => {
     await openBook(page, /taxi-scenario-sp-sixty/);
 
-    const band = bookCheck(page, "book-taxi-miles-band");
+    const band = await bookCheck(page, "book-taxi-miles-band");
     await expect(band).toHaveClass(/warn/);
     await expect(band.locator(".check-offenders li").first()).toHaveText(/^\d{4}-\d{2} · [\d.]+ miles to date$/);
 
@@ -366,11 +377,11 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
     await milesInput.fill("");
     await milesInput.press("Enter");
 
-    const fareMiles = bookCheck(page, "book-taxi-fare-miles");
+    const fareMiles = await bookCheck(page, "book-taxi-fare-miles");
     await expect(fareMiles).toHaveClass(/warn/);
     await expect(fareMiles.locator(".check-offenders li").first()).toHaveText(/^TXN-0001 · \d{4}-\d{2}-\d{2} · \d+ · £[\d,.]+$/);
 
-    const lines = await page.locator("#inspector .check-offenders li").allInnerTexts();
+    const lines = await (await checksTab(page)).locator(".check-offenders li").allInnerTexts();
     expect(lines.length).toBeGreaterThan(1);
     for (const line of lines) {
       expect(line).not.toContain("undefined");
@@ -385,7 +396,7 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
 test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the register", () => {
   test("a second 7000 line with no matching register entry warns; the helper registers it", async ({ page }) => {
     await openBook(page, /taxi-scenario-basic/);
-    await expect(bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
 
     await page.evaluate(async () => {
       const snapshot = window.DIYA_GL_SNAPSHOT;
@@ -402,14 +413,14 @@ test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the re
     });
     await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
-    const check = bookCheck(page, "book-taxi-vehicle-register");
+    const check = await bookCheck(page, "book-taxi-vehicle-register");
     await expect(check).toHaveClass(/fail|warn/);
     await expect(check).toContainText("E2-VEHICLE");
 
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("asset");
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
 
     await page.locator('.tab-btn[data-view="fixed-assets"]').click();
     await expect(page.locator("table.register-table tbody tr")).toHaveCount(2);
@@ -419,7 +430,7 @@ test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the re
 test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts to 6200, never 5100", () => {
   test("a line posted to 5002 is caught and reposted to 6200", async ({ page }) => {
     await openBook(page, /taxi-scenario-basic/);
-    await expect(bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
     await page.evaluate(async () => {
       const snapshot = window.DIYA_GL_SNAPSHOT;
@@ -436,14 +447,14 @@ test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts t
     });
     await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
-    const check = bookCheck(page, "book-accounts-in-chart");
+    const check = await bookCheck(page, "book-accounts-in-chart");
     await expect(check).toHaveClass(/fail/);
     await expect(check).toContainText("5002");
 
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("account 5002 → 6200");
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
     await openMonth(page, "2025-07");
     await openEntries(page);

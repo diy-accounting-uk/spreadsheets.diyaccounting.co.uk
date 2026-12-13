@@ -3,8 +3,8 @@
 
 // web/browser-tests/diya-gl-ltd-layouts.browser.test.js
 //
-// LT-T14 from PLAN_DIYA_GL_LTD_CLI_MCP_WEB.md's test approach: the four
-// layout viewports, each clean under axe with the CT600 view open and the
+// The page's two layouts -- wide and phone portrait -- at five viewports down
+// to 320 wide, each clean under axe with the CT600 view open and the
 // Bank view open on ltd-scenario-full, a keyboard-only traversal through a
 // payroll figure edit and a Bank view settlement helper to the save menu,
 // and the CT600 form's two financial-year groups stacking at mobile
@@ -35,6 +35,7 @@ const VIEWPORTS = {
   "desktop-portrait": { width: 1024, height: 1366 },
   "mobile-landscape": { width: 844, height: 390 },
   "mobile-portrait": { width: 390, height: 844 },
+  "phone-320": { width: 320, height: 568 },
 };
 
 let closeServer;
@@ -69,7 +70,7 @@ async function openLoadedBook(page, viewport, viewId) {
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
   if (viewId) {
     await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-    await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
   }
   await settle(page);
 }
@@ -257,7 +258,7 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await tabTo(page, '.tab-btn[data-view="bank"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-current", "page");
 
     // Stop 7: a settlement's own helper -- Preview reveals the missing half
     // it would add.

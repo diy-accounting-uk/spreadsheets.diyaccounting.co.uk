@@ -3,9 +3,10 @@
 
 // web/browser-tests/diya-gl-layouts.browser.test.js
 //
-// E6 from PLAN_DIYA_GL_BST_CLI_MCP_WEB.md's test approach: the four layout
-// viewports, each clean under axe with a loaded book, plus one keyboard-only
-// traversal through load, drill, edit and save.
+// The page's two layouts -- wide (the year table) and phone portrait (the
+// month cards) -- at five viewports down to 320 wide, each clean under axe
+// with a loaded book, plus one keyboard-only traversal through load, drill,
+// edit and save.
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -32,6 +33,7 @@ const VIEWPORTS = {
   "desktop-portrait": { width: 1024, height: 1366 },
   "mobile-landscape": { width: 844, height: 390 },
   "mobile-portrait": { width: 390, height: 844 },
+  "phone-320": { width: 320, height: 568 },
 };
 
 let closeServer;

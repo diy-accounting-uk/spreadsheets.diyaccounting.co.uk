@@ -76,15 +76,6 @@
         >
           &#128100;<span class="btn-label">Sign in</span>
         </button>
-        <button
-          type="button"
-          id="drawer-toggle-btn"
-          class="icon-btn drawer-toggle-btn"
-          title="Checks &amp; charts"
-          aria-label="Open checks and charts"
-        >
-          &#128203;<span class="btn-label">Checks</span>
-        </button>
         <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
           &#8630;<span class="btn-label">Undo</span>
         </button>
@@ -96,17 +87,12 @@
         </button>
       </header>
 
-      <nav id="sheet-tabs" class="sheet-tabs hidden" role="tablist" aria-label="Book sheets"></nav>
+      <nav id="sheet-tabs" class="sheet-tabs hidden" aria-label="Book views"></nav>
 
-      <div class="app-body">
+      <div class="app-body" role="region" aria-label="Book view" tabindex="0">
         <main id="view-root" class="view-root" aria-live="polite"></main>
-        <aside id="inspector" class="inspector" aria-label="Checks, drift and charts"></aside>
       </div>
 
-      <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-      <div id="inspector-drawer" class="inspector-drawer" aria-label="Checks, drift and charts"></div>
-
-      <nav id="mobile-tabbar" class="mobile-tabbar" aria-label="Book sections"></nav>
       <div id="mobile-action-bar" class="mobile-action-bar">
         <button type="button" id="undo-btn-mobile" class="btn hidden">Undo</button>
         <button type="button" id="new-btn-mobile" class="btn btn-primary action-bar-main">New book</button>

@@ -58,9 +58,8 @@ describe("the BST view manifest", () => {
     expect(manifest.schemaName).toBe("BasicSoleTrader");
   });
 
-  it("lists the ten view ids the page had, in order", () => {
+  it("lists the nine view ids the page has, in order", () => {
     expect(manifest.views.map((v) => v.id)).toEqual([
-      "home",
       "year",
       "profit-loss",
       "stock",

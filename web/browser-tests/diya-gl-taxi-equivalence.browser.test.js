@@ -132,7 +132,8 @@ test.describe("DIYA-GL Taxi books page — same information, same results (A1, A
 // Mirrors diya-gl-equivalence.browser.test.js's own sweep.
 
 const VIEWS = [
-  "home",
+  "summary",
+  "checks",
   "year",
   "profit-loss",
   "fixed-assets",

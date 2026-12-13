@@ -19,6 +19,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { parseFigure } from "./r-sources.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -46,6 +47,7 @@ async function openBook(page, example) {
 }
 
 async function openAprilEntries(page) {
+  await yearTab(page);
   const april = page.locator('.year-row[data-month="2025-04"]');
   if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
   const toggle = page.locator("#entries-toggle");
@@ -54,6 +56,7 @@ async function openAprilEntries(page) {
 }
 
 async function addEntry(page, journal, { date, account, detail, amount, reference }) {
+  await yearTab(page);
   const row = page.locator(`.entry-add-row[data-add-journal="${journal}"]`);
   if (date) await row.locator('[data-add-field="date"]').fill(date);
   if (account) await row.locator('[data-add-field="account"]').selectOption(account);
@@ -64,8 +67,8 @@ async function addEntry(page, journal, { date, account, detail, amount, referenc
   await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="amount"]`)).toHaveValue("");
 }
 
-function bookCheck(page, id) {
-  return page.locator(`#inspector [data-book-check="${id}"]`);
+async function bookCheck(page, id) {
+  return (await checksTab(page)).locator(`[data-book-check="${id}"]`);
 }
 
 // Every book check and warning the panel can show, in the order
@@ -85,7 +88,7 @@ const BOOK_CHECK_IDS = [
 async function bookCheckStates(page) {
   const states = {};
   for (const id of BOOK_CHECK_IDS) {
-    const cls = (await bookCheck(page, id).getAttribute("class")) || "";
+    const cls = (await (await bookCheck(page, id)).getAttribute("class")) || "";
     states[id] = cls.includes(" fail") ? "fail" : cls.includes(" warn") ? "warn" : "pass";
   }
   return states;
@@ -100,7 +103,7 @@ function flippedIds(before, after) {
 // engine checks fold behind a disclosure, but a fail never does, so this
 // never needs to open it.
 async function engineFailingSet(page) {
-  const items = page.locator("#inspector .checks-list .check-item.fail");
+  const items = (await checksTab(page)).locator(".checks-list .check-item.fail");
   const count = await items.count();
   const labels = [];
   for (let i = 0; i < count; i++) {
@@ -151,16 +154,16 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-dates-in-period"]);
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
 
-    const check = bookCheck(page, "book-dates-in-period");
+    const check = await bookCheck(page, "book-dates-in-period");
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("date 2024-05-10 → 2025-04-01");
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
 
     await undo(page);
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
   });
 
   test("an entry posted outside the chart flips book-accounts-in-chart alone", async ({ page }) => {
@@ -185,16 +188,16 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-accounts-in-chart"]);
-    await expect(bookCheck(page, "book-accounts-in-chart")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/fail/);
 
-    const check = bookCheck(page, "book-accounts-in-chart");
+    const check = await bookCheck(page, "book-accounts-in-chart");
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("account 5999 → 5002");
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
     await undo(page);
-    await expect(bookCheck(page, "book-accounts-in-chart")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/fail/);
   });
 
   // 100.006, not 100.005: at 100.005 the whole-pound round the P&L side
@@ -225,7 +228,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-amounts-whole-pence"]);
-    await expect(bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/fail/);
 
     const engineAfter = await engineFailingSet(page);
     expect(engineAfter).toEqual(["Accounting profit to tax profit bridge closes to zero", "SA103S: Net profit close to P&L Net"]);
@@ -237,11 +240,11 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
       expect(entry.result).toBe(panelState[id]);
     }
 
-    const check = bookCheck(page, "book-amounts-whole-pence");
+    const check = await bookCheck(page, "book-amounts-whole-pence");
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("amount 100.006 → 100.01");
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/pass/);
     // The book check is clean, but rounding to the penny does not round to
     // the pound: the same two engine checks are still failed here, not a
     // regression -- see the comment above this test.
@@ -251,7 +254,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     ]);
 
     await undo(page);
-    await expect(bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/fail/);
     expect(await engineFailingSet(page)).toEqual([
       "Accounting profit to tax profit bridge closes to zero",
       "SA103S: Net profit close to P&L Net",
@@ -276,7 +279,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-missing-document-reference", "book-vat-threshold"]);
-    const vat = bookCheck(page, "book-vat-threshold");
+    const vat = await bookCheck(page, "book-vat-threshold");
     await expect(vat).toHaveClass(/warn/);
     await expect(vat).toContainText("VAT registration threshold");
 
@@ -301,7 +304,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await addEntry(page, "sales", entry);
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-duplicate-entries", "book-missing-document-reference"]);
-    await expect(bookCheck(page, "book-duplicate-entries")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-duplicate-entries")).toHaveClass(/warn/);
   });
 
   test("an entry with no detail flips book-empty-detail alone", async ({ page }) => {
@@ -313,7 +316,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-empty-detail"]);
-    await expect(bookCheck(page, "book-empty-detail")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-empty-detail")).toHaveClass(/warn/);
   });
 
   test("a sale added on the page without a reference flips book-missing-document-reference alone", async ({ page }) => {
@@ -325,13 +328,14 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-missing-document-reference"]);
-    await expect(bookCheck(page, "book-missing-document-reference")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-missing-document-reference")).toHaveClass(/warn/);
   });
 
   test("a sale added on the page with a reference flips nothing", async ({ page }) => {
     await openBook(page, /bst-brickwork-pro-nonvat/);
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
+    await openAprilEntries(page);
 
     const row = page.locator('.entry-add-row[data-add-journal="sales"]');
     await row.locator('[data-add-field="date"]').fill("2025-04-09");
@@ -345,7 +349,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual([]);
-    await expect(bookCheck(page, "book-missing-document-reference")).toHaveClass(/ pass/);
+    await expect(await bookCheck(page, "book-missing-document-reference")).toHaveClass(/ pass/);
   });
 
   test("a negative amount flips book-negative-amount alone", async ({ page }) => {
@@ -357,7 +361,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-negative-amount"]);
-    await expect(bookCheck(page, "book-negative-amount")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-negative-amount")).toHaveClass(/warn/);
   });
 
   // The mileage route: bst-sp-sixty carries its whole year's business miles

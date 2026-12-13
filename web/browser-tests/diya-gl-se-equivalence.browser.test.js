@@ -197,13 +197,13 @@ async function openEveryMonth(page, running, keysByView) {
 
 async function sweepPage(page, example) {
   await openBook(page, example);
-  const viewIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
+  const viewIds = ["summary", "checks", ...(await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id)))];
 
   const running = new Map();
   const keysByView = new Map(viewIds.map((view) => [view, new Set()]));
   for (const view of viewIds) {
     await page.locator(`.tab-btn[data-view="${view}"]`).click();
-    await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
     await collectRenderedFigures(page, view, running, keysByView);
     if (view === "year") await openEveryMonth(page, running, keysByView);
   }
@@ -373,9 +373,10 @@ test.describe("DIYA-GL page — the screen agrees (A4)", () => {
         }
       }
 
-      // Home is a navigation list, not a set of figures; every other view of
-      // the manifest prints at least one figure R carries.
-      const silentViews = viewIds.filter((view) => view !== "home" && ![...keysByView.get(view)].some((key) => s2Map.has(key)));
+      // Summary's tiles carry headline/ keys, which S2 does not hold (the
+      // shell's headlines test checks them against R); every other view
+      // prints at least one figure S2 carries.
+      const silentViews = viewIds.filter((view) => view !== "summary" && ![...keysByView.get(view)].some((key) => s2Map.has(key)));
       console.log(`A4 (${example.scenario}): ${compared} figures compared across ${viewIds.length} views`);
 
       expect(mismatches, `A4 mismatches:\n${mismatches.join("\n")}`).toEqual([]);
