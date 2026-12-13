@@ -23,6 +23,7 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#158484" />
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="ltd.css" />
     <script src="lib/analytics.js"></script>
     <script src="lib/consent-banner.js"></script>
@@ -166,13 +167,14 @@
         <h1 id="app-title" class="app-title">DIYA-GL — Limited Company bookkeeping</h1>
         <button
           type="button"
-          id="theme-toggle"
-          class="icon-btn"
-          aria-pressed="false"
-          title="Toggle dark theme"
-          aria-label="Toggle dark theme"
+          class="icon-btn theme-toggle"
+          data-theme-mode="device"
+          title="Colour scheme: device setting. Switch to light."
+          aria-label="Colour scheme: device setting. Switch to light."
         >
-          &#9788;<span class="btn-label">Theme</span>
+          <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z" />
+          </svg>
         </button>
         <button
           type="button"

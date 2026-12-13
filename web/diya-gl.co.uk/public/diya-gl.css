@@ -291,6 +291,19 @@ body[data-default-example] .sheet-tabs.hidden {
   }
 }
 
+/* The colour scheme control: Submit's icon button, at least 2.75rem square,
+   the icon in the brand colour. theme.js sets its label and icon. */
+.icon-btn.theme-toggle {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.theme-toggle .theme-icon {
+  width: 24px;
+  height: 24px;
+  fill: var(--rule);
+  flex-shrink: 0;
+}
+
 .save-btn,
 .new-btn {
   border-color: var(--rule);

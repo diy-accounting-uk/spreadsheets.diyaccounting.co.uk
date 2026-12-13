@@ -103,7 +103,6 @@
     els.mobileTabbar = document.getElementById("mobile-tabbar");
     els.mobileActionBar = document.getElementById("mobile-action-bar");
     els.toast = document.getElementById("toast");
-    els.themeToggle = document.getElementById("theme-toggle");
     els.saveBtn = document.getElementById("save-btn");
     els.saveBtnMobile = document.getElementById("save-btn-mobile");
     els.newBtn = document.getElementById("new-btn");
@@ -3537,28 +3536,6 @@
   // ============================== global controls ==============================
 
   function bindGlobalControls() {
-    els.themeToggle.addEventListener("click", function () {
-      var root = document.documentElement;
-      var current = root.getAttribute("data-theme");
-      var next = current === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try {
-        window.localStorage.setItem("diya-books-theme", next);
-      } catch (e) {
-        /* private browsing or storage disabled: theme just won't persist */
-      }
-      els.themeToggle.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
-    });
-    try {
-      var saved = window.localStorage.getItem("diya-books-theme");
-      if (saved) {
-        document.documentElement.setAttribute("data-theme", saved);
-        els.themeToggle.setAttribute("aria-pressed", saved === "dark" ? "true" : "false");
-      }
-    } catch (e) {
-      /* no persisted theme available */
-    }
-
     els.saveBtn.addEventListener("click", handleSave);
     els.saveBtnMobile.addEventListener("click", handleSave);
     els.newBtn.addEventListener("click", startNewBook);
