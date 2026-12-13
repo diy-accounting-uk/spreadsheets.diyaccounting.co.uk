@@ -8,6 +8,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { readPackageFacts } from "../../scripts/package-facts.mjs";
+import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const booksDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -21,6 +22,21 @@ function readBooksHtml(filename) {
 }
 
 test.describe("Spreadsheets index.html", () => {
+  test("every reviews link is a touch target at least 24px high", async ({ page }) => {
+    const server = await startStaticServer(publicDir);
+    try {
+      await page.goto(`${server.baseUrl}/index.html`, { waitUntil: "load" });
+      const links = page.locator("#mainContent a.reviews-link");
+      await expect(links).toHaveCount(2);
+      for (const link of await links.all()) {
+        const box = await link.boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(24);
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
   test("has correct meta tags", async ({ page }) => {
     await page.setContent(readHtml("index.html"), { waitUntil: "domcontentloaded" });
 

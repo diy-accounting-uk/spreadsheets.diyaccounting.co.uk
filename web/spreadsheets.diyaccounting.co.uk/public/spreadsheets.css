@@ -294,6 +294,9 @@ main {
 }
 
 .reviews-link {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
   font-size: 0.85rem;
   color: var(--color-brand-primary);
 }
