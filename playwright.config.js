@@ -72,6 +72,7 @@ export default defineConfig({
         "**/diya-gl-payroll-form.browser.test.js",
         "**/diya-gl-theme.browser.test.js",
         "**/diya-gl-spec.browser.test.js",
+        "**/diya-gl-ltd-ledgers.browser.test.js",
       ],
       workers: 1,
       outputDir: "./target/browser-test-results/",

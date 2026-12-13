@@ -442,17 +442,21 @@
   // several opening and closing balances (bank, creditors, share capital,
   // stock, HMRC) that the debtors/creditors panels below do not name; this
   // is where the rest of them render, both directions covered at once.
-  function sectionCardFromCellMap(snap, helpers, sectionName, title) {
+  // extraCells: [sheet, cell, label] rows the cell map does not carry for
+  // the section, shown after its own, in the cell's own sign.
+  function sectionCardFromCellMap(snap, helpers, sectionName, title, extraCells) {
     var productMod = snap.context.productMod;
     var rows = productMod.CELL_MAP.filter(function (entry) {
       return entry[4] === sectionName;
-    }).map(function (entry) {
-      return {
-        label: labelFor(productMod, entry[0], entry[1], entry[0] + "!" + entry[1]),
-        text: formatByUnit(cellValue(snap.results, entry[0], entry[1]), unitOf(productMod, entry[0], entry[1]), helpers),
-        rKeyAttr: cellRk(snap, helpers, entry[0], entry[1]),
-      };
-    });
+    })
+      .concat(extraCells || [])
+      .map(function (entry) {
+        return {
+          label: labelFor(productMod, entry[0], entry[1], entry[2] || entry[0] + "!" + entry[1]),
+          text: formatByUnit(cellValue(snap.results, entry[0], entry[1]), unitOf(productMod, entry[0], entry[1]), helpers),
+          rKeyAttr: cellRk(snap, helpers, entry[0], entry[1]),
+        };
+      });
     return '<div class="panel-card"><h3>' + helpers.esc(title) + "</h3>" + helpers.kvRows(rows) + "</div>";
   }
 
@@ -465,17 +469,21 @@
     // The listing's own total and the trial balance cell named for it are
     // the same figure for the debtors listings and the opening creditors
     // one -- the balance is nothing more than what was outstanding at that
-    // moment. The closing creditors listing is not: the trial balance nets
-    // a year of invoices, payments, CIS withholding and the hire purchase
-    // agreements moved off the row, none of which the listing carries, so
-    // it lands on a different figure from EJ28's signed balance. Where the
-    // two agree the listing carries the key; where they do not, the listing
-    // stays unkeyed (it is not EJ28's figure) and the trial balance's own
-    // figure gets a row of its own, keyed to EJ28.
-    function side(title, ledger, trialBalanceCell) {
+    // moment. The trial balance holds a creditor as a credit, a negative
+    // figure, so a creditors listing is compared with that figure negated.
+    // The closing creditors listing can still land elsewhere: the trial
+    // balance nets a year of invoices, payments, CIS withholding and the hire
+    // purchase agreements moved off the row, none of which the listing
+    // carries. A figure keyed to the cell shows the cell's own value, so only
+    // a debtors listing, which shares the cell's sign, carries the key: on
+    // its total where the two agree, on the trial balance row where they do
+    // not. The trial balance card below shows every cell with its key.
+    function side(title, ledger, trialBalanceCell, listingSign) {
       var listingTotal = total(ledger.rows);
-      var trialBalanceValue = cellValue(snap.results, S.TRIAL_BALANCE_SHEET, trialBalanceCell);
-      var listingIsTrialBalanceFigure = Math.round(listingTotal * 100) === Math.round(trialBalanceValue * 100);
+      var trialBalanceValue = listingSign * cellValue(snap.results, S.TRIAL_BALANCE_SHEET, trialBalanceCell);
+      var differencePence = Math.round(trialBalanceValue * 100) - Math.round(listingTotal * 100);
+      var listingIsTrialBalanceFigure = differencePence === 0;
+      var trialBalanceKey = listingSign === 1 ? cellRk(snap, helpers, S.TRIAL_BALANCE_SHEET, trialBalanceCell) : "";
       var body = ledger.rows.length
         ? ledger.rows
             .map(function (entry) {
@@ -493,14 +501,16 @@
         : '<tr><td colspan="3">This book records none.</td></tr>';
       var totalRow =
         '<tr class="total"><th colspan="2">Total</th><td class="num"' +
-        (listingIsTrialBalanceFigure ? cellRk(snap, helpers, S.TRIAL_BALANCE_SHEET, trialBalanceCell) : "") +
+        (listingIsTrialBalanceFigure ? trialBalanceKey : "") +
         ">" +
         helpers.fmtMoney(listingTotal) +
         "</td></tr>";
       var trialBalanceRow = listingIsTrialBalanceFigure
         ? ""
-        : '<tr class="total"><th colspan="2">Per trial balance</th><td class="num"' +
-          cellRk(snap, helpers, S.TRIAL_BALANCE_SHEET, trialBalanceCell) +
+        : '<tr class="total"><th colspan="2">Per trial balance, differs by ' +
+          helpers.fmtMoney(Math.abs(differencePence) / 100) +
+          '</th><td class="num"' +
+          trialBalanceKey +
           ">" +
           helpers.fmtMoney(trialBalanceValue) +
           "</td></tr>";
@@ -521,13 +531,39 @@
       "<h2>Ledgers</h2>" +
       '<p class="view-lede">Who owed the business and who it owed, at the start of the year and at the end.</p>' +
       '<div class="panel-grid">' +
-      side("Debtors brought forward", ledgers.debtors.opening, tb.debtors.opening) +
-      side("Debtors carried forward", ledgers.debtors.closing, tb.debtors.closing) +
-      side("Creditors brought forward", ledgers.creditors.opening, tb.creditors.opening) +
-      side("Creditors carried forward", ledgers.creditors.closing, tb.creditors.closing) +
+      side("Debtors brought forward", ledgers.debtors.opening, tb.debtors.opening, 1) +
+      side("Debtors carried forward", ledgers.debtors.closing, tb.debtors.closing, 1) +
+      side("Creditors brought forward", ledgers.creditors.opening, tb.creditors.opening, -1) +
+      side("Creditors carried forward", ledgers.creditors.closing, tb.creditors.closing, -1) +
       "</div>" +
-      sectionCardFromCellMap(snap, helpers, "Trial Balance", "Trial balance, brought and carried forward")
+      sectionCardFromCellMap(
+        snap,
+        helpers,
+        "Trial Balance",
+        "Trial balance, brought and carried forward",
+        trialBalanceCellsOffTheMap(snap.context.productMod),
+      )
     );
+  }
+
+  // The ledger cells the Trial Balance section of the cell map leaves out, so
+  // each shows on this view with its key in its own sign.
+  function trialBalanceCellsOffTheMap(productMod) {
+    var tb = S.LEDGER_TRIAL_BALANCE_CELLS;
+    var labels = {};
+    labels[tb.debtors.opening] = "Opening: Trade Debtors";
+    labels[tb.debtors.closing] = "Final: Trade Debtors";
+    labels[tb.creditors.opening] = "Opening: Trade Creditors";
+    labels[tb.creditors.closing] = "Final: Trade Creditors";
+    return Object.keys(labels)
+      .filter(function (cell) {
+        return !productMod.CELL_MAP.some(function (entry) {
+          return entry[0] === S.TRIAL_BALANCE_SHEET && entry[1] === cell && entry[4] === "Trial Balance";
+        });
+      })
+      .map(function (cell) {
+        return [S.TRIAL_BALANCE_SHEET, cell, labels[cell]];
+      });
   }
 
   // ============================== profit and loss ==============================
