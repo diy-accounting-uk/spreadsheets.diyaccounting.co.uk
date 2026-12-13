@@ -156,13 +156,13 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(Object.keys(sent.figures)).toHaveLength(7);
   });
 
-  test("the VAT view of a book that is not VAT registered still links to Submit's VAT page with its tag", async ({ page }) => {
+  test("the VAT view of a book that is not VAT registered says it makes no VAT return and offers no filing", async ({ page }) => {
     await openBook(page, "ltd", "ltd-brickwork-pro-nonvat");
     await page.locator('.tab-btn[data-view="vat-returns"]').click();
-    await expect(page.getByRole("link", { name: "File this VAT return" }).first()).toHaveAttribute(
-      "href",
-      /\/hmrc\/vat\/submitVat\.html\?utm_source=diya-gl&utm_medium=book-vat&utm_campaign=ltd$/,
+    await expect(page.locator("#view-root .vat-not-registered")).toHaveText(
+      "This company is not VAT registered, so it makes no VAT return.",
     );
+    await expect(page.getByRole("link", { name: "File this VAT return" })).toHaveCount(0);
   });
 
   test("a company book that is not VAT registered offers no filing", async ({ page }) => {

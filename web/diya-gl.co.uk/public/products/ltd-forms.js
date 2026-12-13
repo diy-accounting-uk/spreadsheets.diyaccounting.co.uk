@@ -587,9 +587,10 @@
     return numberOf(sheet[vat.flatRate.column + row]);
   }
 
-  // Which months each return covers, and which month no return covers: the
-  // same three-month window app/lib/report-generator.js's vatReturnCoverage
-  // walks, rendered as prose above the forms.
+  // Each return's period, start and end, and which month of the accounting
+  // year no return covers: the same three-month window
+  // app/lib/report-generator.js's vatReturnCoverage walks, rendered as prose
+  // above the forms.
   function vatCoverageHtml(snap, helpers, vat, quarterRows) {
     var sheet = snap.results[vat.coverage.sheet];
     if (!sheet) return "";
@@ -598,40 +599,42 @@
     vat.quarters.forEach(function (quarter) {
       var end = quarterRows[quarter];
       if (end === null) return;
-      var months = [end - 2, end - 1, end].filter(function (row) {
-        return row >= vat.coverage.firstRow && row <= vat.coverage.lastRow && typeof sheet[vat.coverage.endColumn + row] === "number";
-      });
-      months.forEach(function (row) {
+      [end - 2, end - 1, end].forEach(function (row) {
         covered[row] = (covered[row] || 0) + 1;
       });
+      var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
       lines.push(
-        "<li>Quarter " +
-          quarter +
-          " covers the periods ending " +
-          months
-            .map(function (row) {
-              return excelDate(sheet[vat.coverage.endColumn + row]);
-            })
-            .join(", ") +
-          ".</li>",
+        "<li>Quarter " + quarter + ": " + helpers.esc(quarterStart(periodEnd)) + " to " + helpers.esc(excelDate(periodEnd)) + ".</li>",
       );
     });
+    if (lines.length === 0) return "";
     var missed = [];
     for (var row = vat.coverage.firstAccountingRow; row < vat.coverage.firstAccountingRow + 12; row++) {
       if (typeof sheet[vat.coverage.endColumn + row] === "number" && !covered[row])
         missed.push(excelDate(sheet[vat.coverage.endColumn + row]));
     }
+    var notes =
+      "<p>The " +
+      lines.length +
+      " quarters overlap the accounting year because the VAT quarters follow the company's VAT stagger, not its year end.</p>";
     if (missed.length > 0) {
-      lines.push(
-        "<li>No return above covers the " +
-          (missed.length === 1 ? "month" : "months") +
-          " ending " +
-          missed.join(", ") +
-          ". That month sat on the previous return of the same cycle, which is why the quarters below fall short of the year's own VAT lines.</li>",
-      );
+      notes +=
+        "<p>No return here covers the " +
+        (missed.length === 1 ? "month" : "months") +
+        " ending " +
+        helpers.esc(missed.join(", ")) +
+        ". That month sat on the previous return of the same cycle, which is why the quarters below fall short of the year's own VAT lines.</p>";
     }
-    if (lines.length === 0) return "";
-    return '<div class="panel-card"><h3>What the five returns cover</h3><ul class="vat-coverage">' + lines.join("") + "</ul></div>";
+    return (
+      '<div class="panel-card"><h3>What the five returns cover</h3>' + notes + '<ul class="vat-coverage">' + lines.join("") + "</ul></div>"
+    );
+  }
+
+  // A VAT quarter is three whole months ending on its period end, so it
+  // starts on the first day of the month two months before that end.
+  function quarterStart(periodEnd) {
+    var end = new Date(EXCEL_EPOCH_MS + periodEnd * MS_PER_DAY);
+    return new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
   }
 
   function renderVatQuarter(snap, helpers, vat, quarter, flatRate) {
@@ -665,8 +668,16 @@
     );
   }
 
+  function isVatRegistered(book) {
+    var entity = (book && book.entityInformation) || {};
+    return entity["diya-gl:vatRegistered"] === true;
+  }
+
   function renderVatReturns(snap, state, helpers) {
     if (!layout) return loadingPanel("VAT returns");
+    if (!isVatRegistered(snap.book)) {
+      return "<h2>VAT returns</h2>" + '<p class="vat-not-registered">This company is not VAT registered, so it makes no VAT return.</p>';
+    }
     var vat = layout.forms.vat;
     var quarterRows = {};
     vat.quarters.forEach(function (quarter) {

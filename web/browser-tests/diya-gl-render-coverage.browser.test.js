@@ -70,12 +70,22 @@ const BST_EXAMPLES = [
 const SE_YEARS = "se-2025-2026";
 const SE_EXAMPLES = [
   { button: /se-scenario-advanced/, dataDir: "examples/precision-code-ltd/advanced", outDir: "se-advanced" },
-  { button: /se-brickwork-pro-nonvat/, dataDir: "examples/brickwork-pro/se-nonvat", outDir: "se-brickwork-nonvat" },
+  { button: /se-brickwork-pro-nonvat/, dataDir: "examples/brickwork-pro/se-nonvat", outDir: "se-brickwork-nonvat", vatRegistered: false },
   { button: /se-brickwork-pro-vat/, dataDir: "examples/brickwork-pro/se-vat", outDir: "se-brickwork-vat" },
 ];
 
 const BST_DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/render-unrepresentable/bst.json"), "utf-8"));
 const SE_DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/render-unrepresentable/se.json"), "utf-8"));
+
+// A business that is not VAT registered makes no VAT return, so the VAT view
+// draws none of the return sheets' cells on purpose. S2 still carries them,
+// because the package's workbook holds the sheets.
+const SE_VAT_LAYOUT = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/hmrc/form-layouts/se.json"), "utf-8")).forms.vat;
+const SE_VAT_RETURN_PREFIX = `cell/${SE_VAT_LAYOUT.file}!${SE_VAT_LAYOUT.sheetPrefix}`;
+
+function notDrawnOnPurpose(example, key) {
+  return example.vatRegistered === false && key.startsWith(SE_VAT_RETURN_PREFIX);
+}
 
 function s2KeysFor(outDir, dataDir, product = "bst", years) {
   const outputDir = path.join(targetDir, outDir);
@@ -235,7 +245,7 @@ test.describe("DIYA-GL SE page — render-key coverage (A5)", () => {
       const s2Keys = s2KeysFor(example.outDir, example.dataDir, "se", SE_YEARS);
       const renderedKeys = await sweepPage(page, example.button, "se.html", SE_VIEWS);
 
-      const missing = [...s2Keys].filter((k) => !renderedKeys.has(k) && !(k in SE_DECLARED));
+      const missing = [...s2Keys].filter((k) => !renderedKeys.has(k) && !(k in SE_DECLARED) && !notDrawnOnPurpose(example, k));
       const invented = [...renderedKeys].filter((k) => !s2Keys.has(k) && !k.startsWith("headline/"));
 
       expect(missing, `S2 keys neither rendered nor declared:\n${missing.join("\n")}`).toEqual([]);

@@ -56,10 +56,25 @@ test.afterAll(async () => {
 const LTD_EXAMPLES = [
   { button: /ltd-scenario-full/, dataDir: "examples/precision-code-ltd/full", outDir: "ltd-full" },
   { button: /ltd-brickwork-pro-vat/, dataDir: "examples/brickwork-pro/ltd-vat", outDir: "ltd-brickwork-vat" },
-  { button: /ltd-brickwork-pro-nonvat/, dataDir: "examples/brickwork-pro/ltd-nonvat", outDir: "ltd-brickwork-nonvat" },
+  {
+    button: /ltd-brickwork-pro-nonvat/,
+    dataDir: "examples/brickwork-pro/ltd-nonvat",
+    outDir: "ltd-brickwork-nonvat",
+    vatRegistered: false,
+  },
 ];
 
 const LTD_DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/render-unrepresentable/ltd.json"), "utf-8"));
+
+// A company that is not VAT registered makes no VAT return, so the VAT
+// returns view draws none of the return sheets' cells on purpose. S2 still
+// carries them, because the package's workbook holds the sheets.
+const LTD_VAT_LAYOUT = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/hmrc/form-layouts/ltd.json"), "utf-8")).forms.vat;
+const LTD_VAT_RETURN_PREFIX = `cell/${LTD_VAT_LAYOUT.file}!${LTD_VAT_LAYOUT.sheetPrefix}`;
+
+function notDrawnOnPurpose(example, key) {
+  return example.vatRegistered === false && key.startsWith(LTD_VAT_RETURN_PREFIX);
+}
 
 function s2KeysFor(outDir, dataDir, product = "ltd") {
   const outputDir = path.join(targetDir, outDir);
@@ -173,7 +188,7 @@ test.describe("DIYA-GL Ltd page — render-key coverage (T9)", () => {
       const s2Keys = s2KeysFor(example.outDir, example.dataDir, "ltd");
       const renderedKeys = await sweepPage(page, example.button, "ltd.html", LTD_VIEWS);
 
-      const missing = [...s2Keys].filter((k) => !renderedKeys.has(k) && !(k in LTD_DECLARED));
+      const missing = [...s2Keys].filter((k) => !renderedKeys.has(k) && !(k in LTD_DECLARED) && !notDrawnOnPurpose(example, k));
       // headline/* keys are the year-at-a-glance strip's own derived figures
       // (headlinesFromReport() over R, not a row R itself carries), so S2's
       // report.json never names them -- skipped by prefix rather than
