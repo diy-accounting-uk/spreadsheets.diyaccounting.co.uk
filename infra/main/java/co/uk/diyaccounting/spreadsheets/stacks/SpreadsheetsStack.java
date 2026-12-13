@@ -61,6 +61,7 @@ import software.amazon.awscdk.services.cognito.CfnIdentityPool;
 import software.amazon.awscdk.services.cognito.CfnIdentityPoolRoleAttachment;
 import software.amazon.awscdk.services.iam.ArnPrincipal;
 import software.amazon.awscdk.services.iam.FederatedPrincipal;
+import software.amazon.awscdk.services.iam.IPrincipal;
 import software.amazon.awscdk.services.iam.PolicyStatement;
 import software.amazon.awscdk.services.iam.Role;
 import software.amazon.awscdk.services.iam.ServicePrincipal;
@@ -98,6 +99,12 @@ public class SpreadsheetsStack extends Stack {
     private static final String CONSOLE_CAPTURE_CALLER_ROLE_ARN =
             "arn:aws:iam::972912397388:role/prod-env-console-capture";
     private static final String CONSOLE_CAPTURE_EXTERNAL_ID = "submit-console-capture";
+    private static final String DOWNLOADS_LOG_READ_ROLE_NAME = "spreadsheets-downloads-log-read";
+    private static final String DOWNLOADS_LOG_REGION = "us-east-1";
+    // The Submit Lambda in each Submit account that pulls the zip downloads from the access logs.
+    private static final List<String> DOWNLOADS_PULL_ROLE_ARNS = List.of(
+            "arn:aws:iam::972912397388:role/prod-env-spreadsheets-downloads-pull",
+            "arn:aws:iam::367191799875:role/ci-env-spreadsheets-downloads-pull");
 
     public final Bucket originBucket;
     public final Distribution distribution;
@@ -526,6 +533,39 @@ public class SpreadsheetsStack extends Stack {
             cfnOutput(this, "ConsoleCaptureReadRoleArn", consoleCaptureRole.getRoleArn());
         }
 
+        // Read role for Submit's daily pull of the zip downloads: Logs Insights queries over this
+        // prod distribution's access log group, from one Lambda role in each Submit account. The
+        // role name is fixed and the log group is prod's, so only the prod stack creates it.
+        if ("prod".equals(props.envName())) {
+            String downloadsLogGroupArn = "arn:aws:logs:%s:%s:log-group:%s"
+                    .formatted(DOWNLOADS_LOG_REGION, this.getAccount(), logGroupName);
+            Role downloadsLogReadRole = Role.Builder.create(this, resourcePrefix + "-DownloadsLogReadRole")
+                    .roleName(DOWNLOADS_LOG_READ_ROLE_NAME)
+                    .assumedBy(pullerPrincipal(DOWNLOADS_PULL_ROLE_ARNS.get(0)))
+                    .maxSessionDuration(Duration.hours(1))
+                    .build();
+            for (String pullRoleArn : DOWNLOADS_PULL_ROLE_ARNS.subList(1, DOWNLOADS_PULL_ROLE_ARNS.size())) {
+                downloadsLogReadRole
+                        .getAssumeRolePolicy()
+                        .addStatements(PolicyStatement.Builder.create()
+                                .actions(List.of("sts:AssumeRole"))
+                                .principals(List.of(pullerPrincipal(pullRoleArn)))
+                                .build());
+            }
+            downloadsLogReadRole.addToPolicy(PolicyStatement.Builder.create()
+                    .actions(List.of("logs:StartQuery"))
+                    .resources(List.of(downloadsLogGroupArn, downloadsLogGroupArn + ":*"))
+                    .build());
+            // A query's results and its stop are addressed by the query id StartQuery returns;
+            // these two actions take no resource narrower than "*".
+            downloadsLogReadRole.addToPolicy(PolicyStatement.Builder.create()
+                    .actions(List.of("logs:GetQueryResults", "logs:StopQuery"))
+                    .resources(List.of("*"))
+                    .conditions(Map.of("StringEquals", Map.of("aws:RequestedRegion", DOWNLOADS_LOG_REGION)))
+                    .build());
+            cfnOutput(this, "DownloadsLogReadRoleArn", downloadsLogReadRole.getRoleArn());
+        }
+
         // Cross-account metrics link: shares this account's CloudWatch metrics with Submit's
         // us-east-1 monitoring sink, gated on the sink ARN as the redirect function is gated
         // on its file.
@@ -545,5 +585,12 @@ public class SpreadsheetsStack extends Stack {
         cfnOutput(this, "OriginBucketName", this.originBucket.getBucketName());
 
         infof("SpreadsheetsStack %s created for %s", this.getNode().getId(), String.join(", ", props.domainNames()));
+    }
+
+    // The account of a role, trusted only for that role: aws:PrincipalArn names it.
+    private static IPrincipal pullerPrincipal(String roleArn) {
+        String account = roleArn.split(":")[4];
+        return new ArnPrincipal("arn:aws:iam::%s:root".formatted(account))
+                .withConditions(Map.of("ArnEquals", Map.of("aws:PrincipalArn", roleArn)));
     }
 }

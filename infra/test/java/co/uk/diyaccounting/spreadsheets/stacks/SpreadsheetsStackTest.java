@@ -262,4 +262,50 @@ class SpreadsheetsStackTest {
         ciTemplate.resourcePropertiesCountIs(
                 "AWS::IAM::Role", Match.objectLike(Map.of("RoleName", "spreadsheets-console-capture-read")), 0);
     }
+
+    private static Map<String, Object> pullerTrust(String account, String roleName) {
+        return Map.of(
+                "Action", "sts:AssumeRole",
+                "Effect", "Allow",
+                "Principal", Map.of("AWS", "arn:aws:iam::" + account + ":root"),
+                "Condition",
+                        Map.of(
+                                "ArnEquals",
+                                Map.of("aws:PrincipalArn", "arn:aws:iam::" + account + ":role/" + roleName)));
+    }
+
+    @Test
+    void downloadsLogReadRoleTrustsOnePullRolePerSubmitAccountAndQueriesOnlyTheProdAccessLogs(@TempDir Path tempDir)
+            throws IOException {
+        Path publicDir = writeDocRoot(tempDir);
+        String logGroupArn = "arn:aws:logs:us-east-1:064390746177:log-group:distribution-prod-spreadsheets-logs";
+        List<Map<String, Object>> trust = List.of(
+                pullerTrust("972912397388", "prod-env-spreadsheets-downloads-pull"),
+                pullerTrust("367191799875", "ci-env-spreadsheets-downloads-pull"));
+        List<Map<String, Object>> permissions = List.of(
+                Map.of(
+                        "Action", "logs:StartQuery",
+                        "Effect", "Allow",
+                        "Resource", List.of(logGroupArn, logGroupArn + ":*")),
+                Map.of(
+                        "Action", List.of("logs:GetQueryResults", "logs:StopQuery"),
+                        "Effect", "Allow",
+                        "Resource", "*",
+                        "Condition", Map.of("StringEquals", Map.of("aws:RequestedRegion", "us-east-1"))));
+
+        Template prodTemplate = synth("prod", publicDir, PROD_DOMAIN_NAMES);
+        prodTemplate.hasResourceProperties(
+                "AWS::IAM::Role",
+                Match.objectLike(Map.of(
+                        "RoleName", "spreadsheets-downloads-log-read",
+                        "MaxSessionDuration", 3600,
+                        "AssumeRolePolicyDocument", Match.objectLike(Map.of("Statement", trust)))));
+        prodTemplate.hasResourceProperties(
+                "AWS::IAM::Policy",
+                Match.objectLike(Map.of("PolicyDocument", Match.objectLike(Map.of("Statement", permissions)))));
+
+        Template ciTemplate = synth("ci", publicDir, CI_DOMAIN_NAMES);
+        ciTemplate.resourcePropertiesCountIs(
+                "AWS::IAM::Role", Match.objectLike(Map.of("RoleName", "spreadsheets-downloads-log-read")), 0);
+    }
 }
