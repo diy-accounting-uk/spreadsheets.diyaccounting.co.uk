@@ -3223,6 +3223,32 @@
           "scorecard": "102741 passed, 0 warnings, 0 failed"
         }
       }
+    },
+    {
+      "tag": "diya-gl-v1.2.115",
+      "date": "2026-12-13",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.115+e0454473f",
+      "taxDataHash": "e190eee9be84",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "be7f5ad48325",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d7683186f411",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "da2aa1f8b08a",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "2e4a62ce64af",
+          "scorecard": "102741 passed, 0 warnings, 0 failed"
+        }
+      }
     }
   ]
 }
