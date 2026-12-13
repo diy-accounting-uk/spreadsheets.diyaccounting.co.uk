@@ -25,6 +25,7 @@ import { startStaticServer } from "./serve.js";
 import { s1, s2ForPackage, s3, s3YearEnd, canonical, parseFigure, SCENARIOS_LTD } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { externalLinks, HUB_FILE } from "../../app/lib/link-caches.js";
+import { waitForRenderSettled } from "./render-settled.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -154,6 +155,7 @@ function namesOneCell(raw) {
 }
 
 async function collectRenderedFigures(page, running) {
+  await waitForRenderSettled(page);
   const found = await page.evaluate(() => {
     return Array.from(document.querySelectorAll("[data-r-key]")).map((el) => ({
       raw: el.getAttribute("data-r-key"),

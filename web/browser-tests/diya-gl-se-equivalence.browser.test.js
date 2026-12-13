@@ -31,6 +31,7 @@ import { readXlsxCellValues } from "../../app/lib/xlsx-reader.js";
 import { parse as parseTOML } from "smol-toml";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
+import { waitForRenderSettled } from "./render-settled.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -164,6 +165,7 @@ async function triggerSaveDownload(page, menuItemName) {
 // both print still counts for both.
 
 async function collectRenderedFigures(page, view, running, keysByView) {
+  await waitForRenderSettled(page);
   const found = await page.evaluate(() => {
     return Array.from(document.querySelectorAll("[data-r-key]")).map((el) => ({
       raw: el.getAttribute("data-r-key"),

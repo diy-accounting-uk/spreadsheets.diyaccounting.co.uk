@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
+import { waitForRenderSettled } from "./render-settled.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const targetDir = path.join(process.cwd(), "target", "render-coverage");
@@ -113,6 +114,7 @@ const LTD_VIEWS = [
 // must be non-empty: a key hooked onto nothing real would pass a naive
 // "attribute exists" check and still tell a reader nothing.
 async function collectRenderedKeys(page, runningKeys) {
+  await waitForRenderSettled(page);
   const found = await page.evaluate(() => {
     return Array.from(document.querySelectorAll("[data-r-key]")).map((el) => ({
       raw: el.getAttribute("data-r-key"),
