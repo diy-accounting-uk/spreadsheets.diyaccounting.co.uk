@@ -400,9 +400,11 @@ export function buildTaxiCellEdits(taxData, startYear) {
   numericEdits.L23 = ni.class4_upper_rate;
   numericEdits.N23 = ni.class4_upper_limit;
 
-  // Capital allowances — same as BST
+  // Capital allowances — as BST, with the special rate a car marked S in
+  // Fixed Assets column R claims
   numericEdits.G4 = ca.annual_investment_allowance;
   numericEdits.G5 = ca.writing_down_allowance;
+  numericEdits.G6 = ca.writing_down_allowance_special;
 
   // Depreciation — same as BST
   numericEdits.G13 = dep.land_and_property;

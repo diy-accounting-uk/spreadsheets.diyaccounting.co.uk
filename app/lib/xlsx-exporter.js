@@ -434,10 +434,10 @@ const TAXI_OTHER_INCOME_CAPTION = "Any other income";
 // A Taxi Driver Purchases tab, read off its own row 2 and 3 headings: A the
 // purchase date, B the supplier, C the invoice reference, D the expense code
 // letter the analysis columns key on, E the miles a mileage-log entry claims
-// and F what a bought purchase cost. Entries run from row 5 to row 199, where
+// and F what a bought purchase cost. Entries run from row 5 to row 204, where
 // the sheet's own column sums stop.
 const TAXI_PURCHASE_COLUMNS = { date: "A", supplier: "B", reference: "C", code: "D", mileage: "E", amount: "F" };
-const TAXI_PURCHASE_LAST_ROW = 199;
+const TAXI_PURCHASE_LAST_ROW = 204;
 
 // The account a taxi purchase falls to when its row carries a code letter the
 // chart does not name. Other expenses is the column the sheet itself keeps
@@ -1264,7 +1264,9 @@ const SCHEDULE_PRIVATE_USE_COLUMN = "M";
 // The single-file products keep one Fixed Assets sheet inside the workbook
 // and their writers fill only its in-year addition blocks: BST the Plant &
 // Machinery "NEW FIXED ASSETS Bought AFTER" rows and the Cars rows, Taxi the
-// "Vehicles under £12,000 bought after" rows and the plant block above them. Each block's extent is its own sub-total
+// "Cars bought in the year" rows and the plant block above them. Taxi's
+// column F is the private use share on every row, and column R holds S on a
+// car that claims the special rate. Each block's extent is its own sub-total
 // formula (BST "Fixed Assets"!E72 = SUM(E67:E71), Taxi D52 = SUM(D47:D51)),
 // and each sheet heads its own columns in rows 1 and 2. The reference column
 // beside each row (BST D, Taxi C) takes the buying document's reference, not
@@ -1287,6 +1289,8 @@ const SINGLE_FILE_ASSET_BLOCKS = {
     sheet: "Fixed Assets",
     rows: [47, 48, 49, 50, 51],
     purposeBuiltTaxiRows: [36, 37, 38, 39, 40, 41, 42, 43],
+    privateUseEveryRow: "F",
+    specialRateMarker: "R",
     acquiredDate: "A",
     description: "B",
     cost: "D",
@@ -1329,6 +1333,19 @@ async function singleFileAssetRegisterFrom(set, product) {
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
     }
     if (purposeBuiltTaxi) asset.purposeBuiltTaxi = true;
+    if (layout.privateUseEveryRow) {
+      const privateUse = numberAt(xml, `${layout.privateUseEveryRow}${row}`, sharedStrings);
+      if (privateUse > 0) asset.privateUseProportion = privateUse;
+    }
+    if (layout.specialRateMarker && !purposeBuiltTaxi) {
+      const marker = textAt(xml, `${layout.specialRateMarker}${row}`, sharedStrings);
+      if (
+        String(marker ?? "")
+          .trim()
+          .toUpperCase() === "S"
+      )
+        asset.capitalAllowancePool = "special";
+    }
     assign(asset, "description", textAt(xml, `${layout.description}${row}`, sharedStrings));
     assign(asset, "acquiredDate", dateAt(xml, `${layout.acquiredDate}${row}`, sharedStrings));
     assign(asset, "disposedDate", dateAt(xml, `${layout.disposedDate}${row}`, sharedStrings));
@@ -2407,11 +2424,12 @@ export function packageTaxDataFile(adminXml, adminSharedStrings, product) {
 //   entityInformation.diya-gl:vatRegistered stays absent for the same
 //   reason -- so restating the year file's VAT rates on their books would
 //   carry a rate the package never entered.
-// The products whose fixed asset schedule keeps a special rate pool of its
-// own: Ltd's two-pool Schedule and the Self Employed Schedule's AC column at
-// Admin!G6. The BST and Taxi sheets keep one pool at one rate, so the year
-// file's special rate is not a rate their package entered.
-const SPECIAL_RATE_POOL_PRODUCTS = new Set(["se", "ltd"]);
+// The products whose fixed asset schedule claims a special rate: Ltd's
+// two-pool Schedule, the Self Employed Schedule's AC column at Admin!G6, and
+// the Taxi Driver car rows marked S, at Admin!G6. The BST sheets keep one
+// pool at one rate, so the year file's special rate is not a rate its
+// package entered.
+const SPECIAL_RATE_POOL_PRODUCTS = new Set(["se", "ltd", "taxi"]);
 
 function taxTablesFromRateData(raw, { includeVat = true, includeSpecialRate = true } = {}) {
   const tax = {};

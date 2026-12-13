@@ -978,16 +978,22 @@ describe("isTaxiInputCell", () => {
     expect(isTaxiInputCell("SalesApr", "F5")).toBe(false);
   });
 
-  it("counts a Purchases row's expense-code prompt and account carrier as input, past row 199 as not", () => {
+  it("counts a Purchases row's expense-code prompt and account carrier as input to row 204, past it as not", () => {
     expect(isTaxiInputCell("PurchasesApr", "D5")).toBe(true);
     expect(isTaxiInputCell("PurchasesApr", `${ACCOUNT_ID_COLUMN}5`)).toBe(true);
-    expect(isTaxiInputCell("PurchasesApr", "D200")).toBe(false);
+    expect(isTaxiInputCell("PurchasesApr", "D204")).toBe(true);
+    expect(isTaxiInputCell("PurchasesApr", "D205")).toBe(false);
   });
 
-  it("counts the Fixed Assets vehicle block's cost and personal-use columns as input, its header row as not", () => {
+  it("counts the Fixed Assets cost, personal-use and marker columns of the blocks the writer fills as input, their header rows as not", () => {
     expect(isTaxiInputCell("Fixed Assets", "D47")).toBe(true);
     expect(isTaxiInputCell("Fixed Assets", "F47")).toBe(true);
+    expect(isTaxiInputCell("Fixed Assets", "R47")).toBe(true);
+    expect(isTaxiInputCell("Fixed Assets", "D36")).toBe(true);
+    expect(isTaxiInputCell("Fixed Assets", "F36")).toBe(true);
+    expect(isTaxiInputCell("Fixed Assets", "R36")).toBe(true);
     expect(isTaxiInputCell("Fixed Assets", "D46")).toBe(false);
+    expect(isTaxiInputCell("Fixed Assets", "I36")).toBe(false);
   });
 });
 

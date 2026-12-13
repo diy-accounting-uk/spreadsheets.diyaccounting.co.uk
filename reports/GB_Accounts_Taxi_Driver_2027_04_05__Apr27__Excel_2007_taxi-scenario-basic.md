@@ -36,14 +36,14 @@ Trade: Owner-driver private hire and taxi services
 | VitalTax: annual other income = P&L annual other income | 500 | 500 | 0 | PASS |
 | VitalTax: annual total allowable expenses = P&L Cost of Sales + Total Expenses | 7480 | 7480 | 0 | PASS |
 | Purchases: cash journal total = general expenses + vehicle running costs + capitalised vehicles | 14360 | 14360 | 0 | PASS |
-| P&L: the comparison figure = running costs plus the schedule's allowances | 6100 | 6100 | 0 | PASS |
+| P&L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks' | 6100 | 6100 | 0 | PASS |
 | P&L: the route follows the comparison |  |  |  | PASS |
 | SA103S: Turnover = P&L Sales | 36045 | 36045 | 0 | PASS |
 | SA103S: Net profit (pre-capital-allowance) = P&L Net + Capital Allowances | 29685 | 29685 | 0 | PASS |
 | SA103S: Other business income (box 30) = P&L other income | 500 | 500 | 0 | PASS |
 | Fixed Assets: New asset cost recorded | 8000 | 8000 | 0 | PASS |
-| Fixed Assets: written-down value = cost less the allowance | 6880 | 6880 | 0 | PASS |
 | Fixed Assets: WDA claimed = cost x Admin WDA rate | 1120 | 1120 | 0 | PASS |
+| Fixed Assets: written-down value = cost less the allowance | 6880 | 6880 | 0 | PASS |
 | Fixed Assets: Schedule capital allowance total = P&L Capital Allowances | 1120 | 1120 | 0 | PASS |
 | Admin: Personal Allowance = tax data | 12570 | 12570 | 0 | PASS |
 | Admin: Personal Allowance Taper Threshold = tax data | 100000 | 100000 | 0 | PASS |
@@ -61,6 +61,7 @@ Trade: Owner-driver private hire and taxi services
 | Admin: NI Class 4 Upper Limit = tax data | 50270 | 50270 | 0 | PASS |
 | Admin: AIA Rate = tax data | 1 | 1 | 0 | PASS |
 | Admin: WDA Rate = tax data | 0.14 | 0.14 | 0 | PASS |
+| Admin: Special Rate WDA = tax data | 0.06 | 0.06 | 0 | PASS |
 | Admin: Mileage Higher Rate Limit = tax data | 10000 | 10000 | 0 | PASS |
 | Admin: Mileage Higher Rate Pence = tax data | 0.55 | 0.55 | 0 | PASS |
 | Admin: Mileage Lower Rate Start = tax data | 10001 | 10001 | 0 | PASS |
@@ -319,7 +320,7 @@ Trade: Owner-driver private hire and taxi services
 
 | | Amount |
 |---|------:|
-| &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Vehicle under £12,000) | 8,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Car bought in the year) | 8,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Purpose-built taxi) | — |
 | Total Annual Investment Allowance | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 1,120 |
@@ -347,6 +348,7 @@ Trade: Owner-driver private hire and taxi services
 | NI Class 4 Upper Limit | 50,270 |
 | Annual Investment Allowance Rate | 1 |
 | Writing Down Allowance Rate | 0.14 |
+| Special Rate Writing Down Allowance | 0.06 |
 | Mileage Higher Rate Limit | 10,000 |
 | Mileage Higher Rate Pence | 0.55 |
 | Mileage Lower Rate Start | 10,001 |
@@ -531,12 +533,20 @@ Trade: Owner-driver private hire and taxi services
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| D47 | New Asset Cost (Vehicle under £12,000) | 8000 | fixedAssets[0].cost |
+| D47 | New Asset Cost (Car bought in the year) | 8000 | fixedAssets[0].cost |
 | I1 | Total Annual Investment Allowance | 0 | tax.capitalAllowances.aia (schedule) |
 | J1 | Total Writing Down Allowance | 1120 | tax.capitalAllowances.wda (schedule) |
 | P1 | Total Capital Allowance on Disposal | 0 | tax.capitalAllowances.disposals (schedule) |
 | Q1 | Total Balancing Charge | 0 | tax.capitalAllowances.balancingCharge (schedule) |
 | K1 | Written-down value carried forward | 6880 | fixedAssets (writtenDownValue) |
+| I15 |  | 0 |  |
+| I44 |  | 0 |  |
+| J15 |  | 0 |  |
+| J44 |  | 0 |  |
+| P15 |  | 0 |  |
+| P44 |  | 0 |  |
+| Q15 |  | 0 |  |
+| Q44 |  | 0 |  |
 
 ### Admin
 
@@ -558,6 +568,7 @@ Trade: Owner-driver private hire and taxi services
 | N23 | NI Class 4 Upper Limit | 50270 | tax.nationalInsurance.class4UpperProfits |
 | G4 | Annual Investment Allowance Rate | 1 | tax.capitalAllowances.annualInvestmentAllowance |
 | G5 | Writing Down Allowance Rate | 0.14 | tax.capitalAllowances.mainRateWDA |
+| G6 | Special Rate Writing Down Allowance | 0.06 | tax.capitalAllowances.specialRateWDA |
 | F21 | Mileage Higher Rate Limit | 10000 | tax.mileage.higherRateLimit |
 | G21 | Mileage Higher Rate Pence | 0.55 | tax.mileage.carFirst10000 |
 | F22 | Mileage Lower Rate Start | 10001 | tax.mileage.lowerRateStart |

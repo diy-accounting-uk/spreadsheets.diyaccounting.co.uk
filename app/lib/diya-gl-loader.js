@@ -125,9 +125,14 @@ function assertStatedAssetKinds(fixedAssets, product) {
   }
 }
 
-// The fixedAssets entries a purchase line can state a kind for, by assetID.
+// The fixedAssets entries a purchase line can state a kind, a pool or a
+// private use share for, by assetID.
 function statedAssetsByID(fixedAssets) {
-  return new Map((fixedAssets || []).filter((asset) => asset.car || asset.purposeBuiltTaxi).map((asset) => [asset.assetID, asset]));
+  return new Map(
+    (fixedAssets || [])
+      .filter((asset) => asset.car || asset.purposeBuiltTaxi || asset.capitalAllowancePool === "special" || asset.privateUseProportion > 0)
+      .map((asset) => [asset.assetID, asset]),
+  );
 }
 
 function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
@@ -994,11 +999,10 @@ export function diyaGlToScenario(book, bookLines, product) {
           cost: l.amount,
         };
         const stated = statedAssets.get(l["diya-gl:assetID"]);
-        if (stated?.car) {
-          addition.car = true;
-          if (stated.privateUseProportion > 0) addition.private_use = stated.privateUseProportion;
-        }
+        if (stated?.car) addition.car = true;
+        if (stated?.capitalAllowancePool === "special") addition.special_rate = true;
         if (stated?.purposeBuiltTaxi) addition.purpose_built_taxi = true;
+        if (stated && stated.privateUseProportion > 0) addition.private_use = stated.privateUseProportion;
         return tagEntry(addition, l.entryNumber);
       });
     if (additions.length > 0) {
@@ -1208,17 +1212,19 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
     };
   } else {
     // SE/BST/Taxi use a single writing_down_allowance key; the Self Employed
-    // schedule also keeps a special rate pool.
+    // schedule and the Taxi Driver car rows also claim a special rate.
     baseTaxData.capital_allowances = {
       annual_investment_allowance: annualInvestmentAllowance,
       writing_down_allowance: capitalAllowance(ca.mainRateWDA, "writing_down_allowance", "mainRateWDA"),
     };
-    if (product === "se") {
+    if (product === "se" || product === "taxi") {
       baseTaxData.capital_allowances.writing_down_allowance_special = capitalAllowance(
         ca.specialRateWDA,
         "writing_down_allowance_special",
         "specialRateWDA",
       );
+    }
+    if (product === "se") {
       baseTaxData.capital_allowances.structures_and_buildings_allowance = capitalAllowance(
         ca.structuresAndBuildingsAllowance,
         "structures_and_buildings_allowance",

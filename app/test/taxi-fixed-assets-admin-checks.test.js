@@ -5,7 +5,7 @@
 // additions for Taxi actually catch a broken workbook:
 //
 // 1. The fixed-asset chain: registering the scenario's vehicle purchase on
-//    the Fixed Assets sheet's "Vehicles under £12,000 bought after" block
+//    the Fixed Assets sheet's "Cars bought in the year" block
 //    claims a Writing Down Allowance at the main rate, which must
 //    reach P&L Capital Allowances (B10). Before this fixture's vehicle was
 //    registered there (it previously only reached a dead Purchases analysis
