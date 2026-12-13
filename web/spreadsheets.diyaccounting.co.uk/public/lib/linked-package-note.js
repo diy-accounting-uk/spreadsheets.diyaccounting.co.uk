@@ -9,6 +9,8 @@ var LINKED_PACKAGE_PRODUCTS = ["Company", "SelfEmployed"];
 
 var LINKED_PACKAGE_ARTICLE = "articles/linked-workbooks-show-blank-or-wrong-figures.html";
 
+var LINKED_PACKAGE_IMAGE = "images/workbook-links-panel.png";
+
 function isLinkedPackage(productId) {
   return LINKED_PACKAGE_PRODUCTS.indexOf(productId) !== -1;
 }
@@ -18,7 +20,7 @@ function linkedPackageNote() {
   note.className = "linked-note";
   note.setAttribute("data-linked-note", "");
   var image = document.createElement("img");
-  image.src = "images/workbook-links-panel.png";
+  image.src = LINKED_PACKAGE_IMAGE;
   image.alt = "Excel's Workbook Links panel: The linked workbook is open and will refresh automatically.";
   image.width = 142;
   image.height = 209;

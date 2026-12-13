@@ -121,6 +121,36 @@ test.describe("donate.html — the linked package note", () => {
   });
 });
 
+test("a page on another host sets absolute image and article addresses, and the note carries both", async ({ page }) => {
+  const hostPage = "http://host.example/spreadsheets/";
+  const siteOrigin = "http://spreadsheets.example";
+  const image = `${siteOrigin}/images/workbook-links-panel.png`;
+  const article = `${siteOrigin}/${ARTICLE}`;
+  await page.route(`${siteOrigin}/**`, async (route) => {
+    const response = await route.fetch({ url: route.request().url().replace(siteOrigin, baseUrl) });
+    await route.fulfill({ response });
+  });
+  await page.route(hostPage, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: `<!doctype html><html><body><div id="note"></div>
+<script src="${siteOrigin}/lib/linked-package-note.js"></script>
+<script>
+LINKED_PACKAGE_IMAGE = ${JSON.stringify(image)};
+LINKED_PACKAGE_ARTICLE = ${JSON.stringify(article)};
+showLinkedPackageNote(document.getElementById("note"), "Company");
+</script></body></html>`,
+    }),
+  );
+  await page.goto(hostPage, { waitUntil: "domcontentloaded" });
+  const note = page.locator("#note");
+  await expect(note).toContainText(NOTE_TEXT);
+  await expect(note.locator("a")).toHaveAttribute("href", article);
+  await expect(note.locator("img")).toHaveAttribute("src", image);
+  await expect.poll(() => note.locator("img").evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+});
+
 test("the article explains the banner, Refresh all and not Break all, with the panel image", async ({ page }) => {
   await page.goto(`${baseUrl}/${ARTICLE}`, { waitUntil: "domcontentloaded" });
   const article = page.locator("article");
