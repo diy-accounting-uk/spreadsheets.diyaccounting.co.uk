@@ -652,9 +652,9 @@
             <tr><td><code>diya-gl:history[].book[].after</code></td><td></td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>diya-gl:history[].restoredVersion</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The saved version of the book an undo restored.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:history[].undoes</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>The seq of the event an undo from the history put back.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:sample</code></td><td>table</td><td><em>diya-gl extension</em></td><td>Marks a sample book the engine made for a tutorial, a test or a demo: the scenario it was made from and the day it stands at. A sample book is not a business's own records, so nothing is filed from it.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:sample</code></td><td>table</td><td><em>diya-gl extension</em></td><td>Marks a sample book the engine made for a tutorial, a test or a demo: the scenario it was made from and the day it stands at. A sample book is not a business's own records, so no live filing is made from it.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:sample.scenario</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The sample scenario's name, such as marlow-joinery or priya-shah-photography.</td><td>required</td></tr>
-            <tr><td><code>diya-gl:sample.asOf</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the sample book stands at (ISO 8601): it holds the scenario's lines up to and including this day.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:sample.asOf</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the sample book stands at (ISO 8601): it holds the scenario's lines up to and including this day. After a roll forward it names the day of the year before that the sample was made from.</td><td>required</td></tr>
             </tbody>
           </table>
         </div>

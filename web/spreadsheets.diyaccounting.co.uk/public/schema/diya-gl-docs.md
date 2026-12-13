@@ -2461,7 +2461,10 @@ The edit is `setBudget` (set a row, or remove it with a `null` amount); the `edi
 A sample book is a book the engine makes for a tutorial, a test or a demo. `sampleBook(scenario,
 asOf)` in `app/lib/diya-gl-sample-book.js` makes one: the scenario's whole year of lines, kept up to
 and including `asOf`, which is a day in the scenario's year. The same scenario and day always give
-the same book and lines.
+the same book and lines. Each scenario names its year's rate data as `rates` in `SAMPLE_SCENARIOS`; a
+caller that passes that file's data as a third argument gets the book's tax tables, and a browser
+page that reads no file calls it with two and gets a book without them, as a new book started there
+has.
 
 | Scenario | Business | Year |
 | --- | --- | --- |
@@ -2473,11 +2476,13 @@ A sample book carries the marker in `book.toml`:
 ```toml
 ["diya-gl:sample"]
 scenario = "marlow-joinery"
-asOf = "2026-04-22"
+asOf = 2026-04-22
 ```
 
-The marker says the book is not a business's own records. A page shows it as sample records, and
-nothing is filed from it. A rolled forward sample book keeps the marker.
+The marker says the book is not a business's own records. A page shows it as sample records, and no
+live filing is made from it; a filing to HMRC's sandbox may take it. A rolled forward sample book
+keeps the marker, and its `asOf` then names the day of the year before that the sample was made
+from.
 
 ## 38. Deadlines and Payments
 

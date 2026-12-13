@@ -406,7 +406,9 @@ function dividendsWarning(ctx, taxData, results) {
   }
 
   const available = (openAccounts.E34 || 0) + (publishedPl.F51 || 0);
-  const warn = declared > available;
+  // A book that declares no dividend has nothing to set against its reserves,
+  // however far below nil they are.
+  const warn = declared > 0 && declared > available;
   return {
     id: "book-ltd-dividend-within-distributable-profits",
     tier: "warning",

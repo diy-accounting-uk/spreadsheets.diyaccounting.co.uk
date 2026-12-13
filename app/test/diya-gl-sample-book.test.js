@@ -22,6 +22,7 @@ import { runBookChecks } from "../lib/book-checks.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 import { calculatedResultsFor } from "../bin/export.js";
+import { taxTablesForProduct, productIdOf } from "../lib/xlsx-exporter.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const rateData = (name) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `${name}.toml`), "utf8"));
@@ -32,18 +33,16 @@ const SCENARIOS = [
     product: "Company",
     start: "2026-04-01",
     end: "2027-03-31",
-    rates: "ltd-2026",
     nextRates: "ltd-2027",
-    days: ["2026-04-22", "2026-06-30", "2026-09-30", "2026-12-31", "2027-03-31"],
+    days: ["2026-04-01", "2026-04-22", "2026-06-30", "2026-09-30", "2026-12-31", "2027-03-31"],
   },
   {
     scenario: "priya-shah-photography",
     product: "SelfEmployed",
     start: "2026-04-06",
     end: "2027-04-05",
-    rates: "se-2026-2027",
     nextRates: "se-2027-2028",
-    days: ["2026-04-22", "2026-07-05", "2026-10-05", "2027-01-05", "2027-04-05"],
+    days: ["2026-04-06", "2026-04-22", "2026-07-05", "2026-10-05", "2027-01-05", "2027-04-05"],
   },
 ];
 
@@ -59,7 +58,8 @@ describe("sampleBook", () => {
     expect(engine.SAMPLE_FIELD).toBe("diya-gl:sample");
   });
 
-  for (const { scenario, product, start, end, rates, days } of SCENARIOS) {
+  for (const { scenario, product, start, end, days } of SCENARIOS) {
+    const { rates } = SAMPLE_SCENARIOS[scenario];
     describe(scenario, () => {
       for (const asOf of days) {
         it(`on ${asOf} is a valid book whose checks pass, holding its lines to that day`, async () => {
@@ -87,6 +87,14 @@ describe("sampleBook", () => {
 
       it("is the same book and lines every time", () => {
         expect(sampleBook(scenario, days[2], rateData(rates))).toEqual(sampleBook(scenario, days[2], rateData(rates)));
+      });
+
+      it("carries no tax tables from two arguments, and its year's tables from the rate file it names", () => {
+        const bare = sampleBook(scenario, days[1]).book;
+        expect(bare.tax).toBeUndefined();
+        expect(validateBook(bare).errors).toEqual([]);
+        const rated = sampleBook(scenario, days[1], rateData(rates)).book;
+        expect(rated.tax).toEqual(taxTablesForProduct(rateData(rates), productIdOf(product)));
       });
 
       it("refuses a day outside its year", () => {
@@ -118,6 +126,15 @@ describe("sampleBook", () => {
     ]);
   });
 
+  it("pays every line from the current account by a method that leaves the current account", () => {
+    for (const { scenario, end } of SCENARIOS) {
+      const { lines } = sampleBook(scenario, end);
+      const paid = lines.filter((line) => line.sourceJournalID !== "bank");
+      expect(paid.filter((line) => line.paymentMethod === "credit-card").map((line) => line.entryNumber)).toEqual([]);
+      expect(lines.filter((line) => line.sourceJournalID === "bank").every((line) => line["diya-gl:bankAccountID"] === "1200")).toBe(true);
+    }
+  });
+
   it("refuses an unknown scenario and a day that is not a date", () => {
     expect(() => sampleBook("cheese-shop", "2026-04-22")).toThrow('Unknown sample scenario "cheese-shop"');
     expect(() => sampleBook("marlow-joinery", "2026-02-30")).toThrow('asOf "2026-02-30" is not a YYYY-MM-DD date');
@@ -139,7 +156,8 @@ describe("sampleBook", () => {
     expect(validateBook({ ...book, [SAMPLE_FIELD]: { scenario: "Priya Shah", asOf: "2026-04-22" } }).valid).toBe(false);
   });
 
-  for (const { scenario, end, rates, nextRates } of SCENARIOS) {
+  for (const { scenario, end, nextRates } of SCENARIOS) {
+    const { rates } = SAMPLE_SCENARIOS[scenario];
     it(`keeps the marker when ${scenario}'s year is rolled forward`, () => {
       const { book, lines } = sampleBook(scenario, end, rateData(rates));
       const rolled = rollForward(book, lines, rateData(nextRates));

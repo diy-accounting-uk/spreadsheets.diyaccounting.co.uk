@@ -297,7 +297,7 @@ function priyaLines(start, end) {
         amount: 40.0,
         supplier: "Meta",
         item: "Instagram adverts",
-        paymentMethod: "credit-card",
+        paymentMethod: "debit-card",
       }),
     );
   });
@@ -324,13 +324,15 @@ function priyaLines(start, end) {
 }
 
 /**
- * The sample scenarios by name: the new book each starts from, its chart's
- * own wording, and its whole year of lines.
+ * The sample scenarios by name: the new book each starts from, the rate data
+ * file of its year (app/data/<rates>.toml), its chart's own wording, and its
+ * whole year of lines.
  */
 export const SAMPLE_SCENARIOS = {
   "marlow-joinery": {
     business: "Marlow Joinery Ltd",
     newBook: { product: "ltd", businessName: "Marlow Joinery Ltd", yearEnd: "2027-03-31", vatRegistered: true },
+    rates: "ltd-2026",
     description: "Joinery, staircases and fitted furniture",
     accounts: { sales: { 4000: "Joinery work", 4001: "Fitted furniture" } },
     lines: marlowLines,
@@ -338,6 +340,7 @@ export const SAMPLE_SCENARIOS = {
   "priya-shah-photography": {
     business: "Priya Shah Photography",
     newBook: { product: "se", businessName: "Priya Shah Photography", yearEnd: "2027-04-05" },
+    rates: "se-2026-2027",
     description: "Wedding and portrait photography",
     accounts: { sales: { 4000: "Weddings", 4001: "Portraits", 4002: "Prints and albums" } },
     lines: priyaLines,
@@ -347,10 +350,13 @@ export const SAMPLE_SCENARIOS = {
 /**
  * A sample book as it stands on a day of its scenario's year: the scenario's
  * lines up to and including asOf, numbered in date order, and the book
- * marked with diya-gl:sample.
+ * marked with diya-gl:sample. Called with two arguments, as a browser page
+ * that reads no file calls it, the book carries no tax tables, as a new book
+ * started there does; a caller that loads app/data/<rates>.toml for the
+ * scenario's `rates` and passes it gets the year's tax tables.
  * @param {string} scenario - a name from SAMPLE_SCENARIOS
  * @param {string} asOf - YYYY-MM-DD, a day in the scenario's year
- * @param {Object} [rateData] - the parsed app/data/<year>.toml the year end falls in, for the book's tax tables
+ * @param {Object} [rateData] - the parsed app/data/<rates>.toml of SAMPLE_SCENARIOS[scenario].rates, for the book's tax tables
  * @returns {{book: Object, lines: Array}}
  */
 export function sampleBook(scenario, asOf, rateData) {
