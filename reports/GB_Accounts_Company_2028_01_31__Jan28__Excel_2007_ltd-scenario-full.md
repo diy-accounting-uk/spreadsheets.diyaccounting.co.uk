@@ -678,29 +678,29 @@ Trade: IT consultancy and software development
 | Payslips calendar: the payroll months are numbered one to twelve in order | 0 | 0 | 0 | PASS |
 | Payslips calendar: every payroll month opens on its own first week | 12 | 12 | 0 | PASS |
 | Payslips!Payment B4 tax month 1 ends on the last day of Apr | 46507 | 46507 | 0 | PASS |
-| Payslips!Payment C4 tax month 1 is due on the 19th after it | 46526 | 46526 | 0 | PASS |
+| Payslips!Payment C4 tax month 1 is due on the 22nd after it | 46529 | 46529 | 0 | PASS |
 | Payslips!Payment B5 tax month 2 ends on the last day of May | 46538 | 46538 | 0 | PASS |
-| Payslips!Payment C5 tax month 2 is due on the 19th after it | 46557 | 46557 | 0 | PASS |
+| Payslips!Payment C5 tax month 2 is due on the 22nd after it | 46560 | 46560 | 0 | PASS |
 | Payslips!Payment B6 tax month 3 ends on the last day of Jun | 46568 | 46568 | 0 | PASS |
-| Payslips!Payment C6 tax month 3 is due on the 19th after it | 46587 | 46587 | 0 | PASS |
+| Payslips!Payment C6 tax month 3 is due on the 22nd after it | 46590 | 46590 | 0 | PASS |
 | Payslips!Payment B7 tax month 4 ends on the last day of Jul | 46599 | 46599 | 0 | PASS |
-| Payslips!Payment C7 tax month 4 is due on the 19th after it | 46618 | 46618 | 0 | PASS |
+| Payslips!Payment C7 tax month 4 is due on the 22nd after it | 46621 | 46621 | 0 | PASS |
 | Payslips!Payment B8 tax month 5 ends on the last day of Aug | 46630 | 46630 | 0 | PASS |
-| Payslips!Payment C8 tax month 5 is due on the 19th after it | 46649 | 46649 | 0 | PASS |
+| Payslips!Payment C8 tax month 5 is due on the 22nd after it | 46652 | 46652 | 0 | PASS |
 | Payslips!Payment B9 tax month 6 ends on the last day of Sep | 46660 | 46660 | 0 | PASS |
-| Payslips!Payment C9 tax month 6 is due on the 19th after it | 46679 | 46679 | 0 | PASS |
+| Payslips!Payment C9 tax month 6 is due on the 22nd after it | 46682 | 46682 | 0 | PASS |
 | Payslips!Payment B10 tax month 7 ends on the last day of Oct | 46691 | 46691 | 0 | PASS |
-| Payslips!Payment C10 tax month 7 is due on the 19th after it | 46710 | 46710 | 0 | PASS |
+| Payslips!Payment C10 tax month 7 is due on the 22nd after it | 46713 | 46713 | 0 | PASS |
 | Payslips!Payment B11 tax month 8 ends on the last day of Nov | 46721 | 46721 | 0 | PASS |
-| Payslips!Payment C11 tax month 8 is due on the 19th after it | 46740 | 46740 | 0 | PASS |
+| Payslips!Payment C11 tax month 8 is due on the 22nd after it | 46743 | 46743 | 0 | PASS |
 | Payslips!Payment B12 tax month 9 ends on the last day of Dec | 46752 | 46752 | 0 | PASS |
-| Payslips!Payment C12 tax month 9 is due on the 19th after it | 46771 | 46771 | 0 | PASS |
+| Payslips!Payment C12 tax month 9 is due on the 22nd after it | 46774 | 46774 | 0 | PASS |
 | Payslips!Payment B13 tax month 10 ends on the last day of Jan | 46783 | 46783 | 0 | PASS |
-| Payslips!Payment C13 tax month 10 is due on the 19th after it | 46802 | 46802 | 0 | PASS |
+| Payslips!Payment C13 tax month 10 is due on the 22nd after it | 46805 | 46805 | 0 | PASS |
 | Payslips!Payment B14 tax month 11 ends on the last day of Feb | 46812 | 46812 | 0 | PASS |
-| Payslips!Payment C14 tax month 11 is due on the 19th after it | 46831 | 46831 | 0 | PASS |
+| Payslips!Payment C14 tax month 11 is due on the 22nd after it | 46834 | 46834 | 0 | PASS |
 | Payslips!Payment B15 tax month 12 ends on the last day of Mar | 46843 | 46843 | 0 | PASS |
-| Payslips!Payment C15 tax month 12 is due on the 19th after it | 46862 | 46862 | 0 | PASS |
+| Payslips!Payment C15 tax month 12 is due on the 22nd after it | 46865 | 46865 | 0 | PASS |
 | Payslips!Feb K49 the monthly payroll opens in the accounting period's Feb | 46419 | 46419 | 0 | PASS |
 | Payslips!Mar K49 the monthly payroll opens in the accounting period's Mar | 46447 | 46447 | 0 | PASS |
 | Payslips!Apr K59 the monthly payroll opens in the accounting period's Apr | 46478 | 46478 | 0 | PASS |
@@ -1889,6 +1889,150 @@ Journal amounts include VAT at 20%.
 | L40 |  | 1145 |  |
 | M40 |  | 1145 |  |
 | N40 |  | 1145 |  |
+| C11 |  | 759.999999999999 |  |
+| D11 |  | 768.999999999999 |  |
+| E11 |  | 795.999999999999 |  |
+| F11 |  | 768.999999999999 |  |
+| G11 |  | 813.999999999999 |  |
+| H11 |  | 750.999999999999 |  |
+| I11 |  | 813.999999999999 |  |
+| J11 |  | 768.999999999999 |  |
+| K11 |  | 795.999999999999 |  |
+| L11 |  | 768.999999999999 |  |
+| M11 |  | 789.999999999998 |  |
+| N11 |  | 853.000000000015 |  |
+| C14 |  | 997.499999999999 |  |
+| D14 |  | 976.499999999999 |  |
+| E14 |  | 5200.16666666667 |  |
+| F14 |  | 976.499999999999 |  |
+| G14 |  | 1051.5 |  |
+| H14 |  | 958.499999999999 |  |
+| I14 |  | 1051.5 |  |
+| J14 |  | 3476.5 |  |
+| K14 |  | 1033.5 |  |
+| L14 |  | 976.499999999999 |  |
+| M14 |  | 1027.5 |  |
+| N14 |  | 1060.50000000001 |  |
+| C16 |  | 26835.8333333333 |  |
+| D16 |  | 26456.8333333333 |  |
+| E16 |  | 24133.1666666666 |  |
+| F16 |  | 27156.8333333333 |  |
+| G16 |  | 28965.1666666666 |  |
+| H16 |  | 27174.8333333333 |  |
+| I16 |  | 28581.8333333333 |  |
+| J16 |  | 25956.8333333333 |  |
+| K16 |  | 26299.8333333333 |  |
+| L16 |  | 28556.8333333333 |  |
+| M16 |  | 27605.8333333333 |  |
+| N16 |  | 24772.8333333333 |  |
+| C18 |  | 5700 |  |
+| D18 |  | 5700 |  |
+| E18 |  | 5700 |  |
+| F18 |  | 5700 |  |
+| G18 |  | 6366.66666666667 |  |
+| H18 |  | 5700 |  |
+| I18 |  | 5700 |  |
+| J18 |  | 5700 |  |
+| K18 |  | 5700 |  |
+| L18 |  | 5700 |  |
+| M18 |  | 5700 |  |
+| N18 |  | 5700.00000000001 |  |
+| C19 |  | 1048 |  |
+| D19 |  | 1048 |  |
+| E19 |  | 1048 |  |
+| F19 |  | 1048 |  |
+| G19 |  | 1048 |  |
+| H19 |  | 1048 |  |
+| I19 |  | 1048 |  |
+| J19 |  | 1048 |  |
+| K19 |  | 5214.66666666667 |  |
+| L19 |  | 1048 |  |
+| M19 |  | 1048 |  |
+| N19 |  | 1048 |  |
+| C20 |  | 577.2 |  |
+| D20 |  | 577.2 |  |
+| E20 |  | 577.2 |  |
+| F20 |  | 577.2 |  |
+| G20 |  | 577.2 |  |
+| H20 |  | 577.2 |  |
+| I20 |  | 577.2 |  |
+| J20 |  | 577.2 |  |
+| K20 |  | 577.2 |  |
+| L20 |  | 577.2 |  |
+| M20 |  | 577.2 |  |
+| N20 |  | 577.2 |  |
+| C35 |  | 0 |  |
+| D35 |  | 0 |  |
+| E35 |  | 0 |  |
+| F35 |  | 0 |  |
+| G35 |  | 0 |  |
+| H35 |  | 0 |  |
+| I35 |  | 0 |  |
+| J35 |  | 0 |  |
+| K35 |  | 0 |  |
+| L35 |  | 0 |  |
+| M35 |  | 0 |  |
+| N35 |  | 0 |  |
+| C36 |  | 0 |  |
+| D36 |  | 60 |  |
+| E36 |  | 2250 |  |
+| F36 |  | 0 |  |
+| G36 |  | 0 |  |
+| H36 |  | 1308 |  |
+| I36 |  | 0 |  |
+| J36 |  | 25 |  |
+| K36 |  | 167 |  |
+| L36 |  | 0 |  |
+| M36 |  | 0 |  |
+| N36 |  | 125 |  |
+| C41 |  | 12006.4083333333 |  |
+| D41 |  | 11549.5333333333 |  |
+| E41 |  | 13577.8666666667 |  |
+| F41 |  | 14226.4083333333 |  |
+| G41 |  | 11759.7416666667 |  |
+| H41 |  | 13530.8666666667 |  |
+| I41 |  | 13685.1583333333 |  |
+| J41 |  | 10867.0333333333 |  |
+| K41 |  | 15890.2833333333 |  |
+| L41 |  | 11536.4083333333 |  |
+| M41 |  | 11360.7833333333 |  |
+| N41 |  | 11557.45 |  |
+| C43 |  | 14829.425 |  |
+| D43 |  | 14907.3 |  |
+| E43 |  | 10555.3 |  |
+| F43 |  | 12930.425 |  |
+| G43 |  | 17205.425 |  |
+| H43 |  | 13643.9666666666 |  |
+| I43 |  | 14896.675 |  |
+| J43 |  | 15089.8 |  |
+| K43 |  | 10409.55 |  |
+| L43 |  | 17020.425 |  |
+| M43 |  | 16245.05 |  |
+| N43 |  | 13215.3833333333 |  |
+| C44 |  | 0 |  |
+| D44 |  | 0 |  |
+| E44 |  | 0 |  |
+| F44 |  | 0 |  |
+| G44 |  | 0 |  |
+| H44 |  | 125 |  |
+| I44 |  | 0 |  |
+| J44 |  | 0 |  |
+| K44 |  | 0 |  |
+| L44 |  | 0 |  |
+| M44 |  | 0 |  |
+| N44 |  | 150 |  |
+| C45 |  | 14829.425 |  |
+| D45 |  | 14907.3 |  |
+| E45 |  | 10555.3 |  |
+| F45 |  | 12930.425 |  |
+| G45 |  | 17205.425 |  |
+| H45 |  | 13768.9666666666 |  |
+| I45 |  | 14896.675 |  |
+| J45 |  | 15089.8 |  |
+| K45 |  | 10409.55 |  |
+| L45 |  | 17020.425 |  |
+| M45 |  | 16245.05 |  |
+| N45 |  | 13365.3833333333 |  |
 
 ### CorporationTax
 
@@ -3182,62 +3326,62 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B4 |  | 46507 |  |
-| C4 |  | 46526 |  |
+| C4 |  | 46529 |  |
 | D4 |  | 873.2 |  |
 | E4 |  | 800 |  |
 | I4 |  | 1673.2 |  |
 | B5 |  | 46538 |  |
-| C5 |  | 46557 |  |
+| C5 |  | 46560 |  |
 | D5 |  | 873.2 |  |
 | E5 |  | 800 |  |
 | I5 |  | 1673.2 |  |
 | B6 |  | 46568 |  |
-| C6 |  | 46587 |  |
+| C6 |  | 46590 |  |
 | D6 |  | 873.2 |  |
 | E6 |  | 800 |  |
 | I6 |  | 1673.2 |  |
 | B7 |  | 46599 |  |
-| C7 |  | 46618 |  |
+| C7 |  | 46621 |  |
 | D7 |  | 873.2 |  |
 | E7 |  | 800 |  |
 | I7 |  | 1673.2 |  |
 | B8 |  | 46630 |  |
-| C8 |  | 46649 |  |
+| C8 |  | 46652 |  |
 | D8 |  | 873.2 |  |
 | E8 |  | 800 |  |
 | I8 |  | 1673.2 |  |
 | B9 |  | 46660 |  |
-| C9 |  | 46679 |  |
+| C9 |  | 46682 |  |
 | D9 |  | 873.2 |  |
 | E9 |  | 800 |  |
 | I9 |  | 1673.2 |  |
 | B10 |  | 46691 |  |
-| C10 |  | 46710 |  |
+| C10 |  | 46713 |  |
 | D10 |  | 873.2 |  |
 | E10 |  | 800 |  |
 | I10 |  | 1673.2 |  |
 | B11 |  | 46721 |  |
-| C11 |  | 46740 |  |
+| C11 |  | 46743 |  |
 | D11 |  | 873.2 |  |
 | E11 |  | 800 |  |
 | I11 |  | 1673.2 |  |
 | B12 |  | 46752 |  |
-| C12 |  | 46771 |  |
+| C12 |  | 46774 |  |
 | D12 |  | 873.2 |  |
 | E12 |  | 800 |  |
 | I12 |  | 1673.2 |  |
 | B13 |  | 46783 |  |
-| C13 |  | 46802 |  |
+| C13 |  | 46805 |  |
 | D13 |  | 873.2 |  |
 | E13 |  | 800 |  |
 | I13 |  | 1673.2 |  |
 | B14 |  | 46812 |  |
-| C14 |  | 46831 |  |
+| C14 |  | 46834 |  |
 | D14 |  | 873.2 |  |
 | E14 |  | 800 |  |
 | I14 |  | 1673.2 |  |
 | B15 |  | 46843 |  |
-| C15 |  | 46862 |  |
+| C15 |  | 46865 |  |
 | D15 |  | 873.2 |  |
 | E15 |  | 800 |  |
 | I15 |  | 1673.2 |  |

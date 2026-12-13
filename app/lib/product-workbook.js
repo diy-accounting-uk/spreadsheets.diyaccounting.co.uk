@@ -34,6 +34,7 @@ import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { nodeResourceLoader } from "./app-resources.js";
+import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
 import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
@@ -156,7 +157,12 @@ export async function loadTaxDataForBook(book, options = {}) {
   const resources = options.resources || nodeResourceLoader();
   const { taxRegime } = PRODUCT_MODULES[productOf(book)].PRODUCT;
   const taxYearName = options.taxYearName || taxYearFileName(periodCoveredEnd(book), taxRegime);
-  return parseTOML(await resources.readText(`data/${taxYearName}.toml`));
+  const taxData = parseTOML(await resources.readText(`data/${taxYearName}.toml`));
+  // The Payslips workbook every SE and Ltd package carries runs on the payroll
+  // year the tax data opens in, so its rules are held before anything is written.
+  const yearInfo = taxData.tax_year || taxData.financial_year;
+  await loadPayrollYear(new Date(yearInfo.start).getUTCFullYear(), resources);
+  return taxData;
 }
 
 /**

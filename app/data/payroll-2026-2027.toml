@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# PAYE, statutory pay and Employment Allowance for the 2026-27 tax year
+# Period: 6 April 2026 – 5 April 2027
+# Sources: https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027
+#          https://www.gov.uk/pay-paye-tax
+
+[tax_year]
+label = "2026-27"
+start = 2026-04-06
+end = 2027-04-05
+
+[paye]
+# A monthly PAYE bill is due by the 22nd of the next tax month when paid
+# electronically; a cheque through the post must reach HMRC by the 19th.
+due_day = 22
+cheque_due_day = 19
+
+[statutory_pay]
+# The share of SMP, SPP, ShPP, SAP, SPBP and SNCP an employer recovers from
+# HMRC: the standard rate, or the Small Employers' Relief rate when the
+# employer's Class 1 NI for the previous tax year was the threshold or lower.
+recovery_standard = 0.92
+recovery_small_employers = 1.09
+small_employers_threshold = 45000
+# The weekly flat rate of SMP and SAP after the first 6 weeks, and of SPP,
+# ShPP, SPBP and SNCP: this rate or 90% of average weekly earnings, whichever
+# is lower.
+weekly_flat_rate = 194.32
+
+[ssp]
+# Statutory Sick Pay is not recovered from HMRC.
+weekly_rate = 123.25
+# Paid from the first day of sickness, at the weekly rate or 80% of average weekly earnings, whichever is lower.
+paid_from_first_day = true
+earnings_fraction_cap = 0.80
+
+[employment_allowance]
+amount = 10500

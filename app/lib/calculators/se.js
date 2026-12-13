@@ -67,8 +67,8 @@ import {
   payrollMonthOf,
   payrollRecordOpened,
   payslipsWagesPaidCell,
-  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
+import { payrollYear, statutoryPayRecoveryRate } from "../payroll-year.js";
 import { SHEET_BLANK, sheetNumber, sheetSum, excelSerial, dateFromExcelSerial } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf, unionOf } from "../entry-attribution.js";
 import { partnershipSheets } from "./partnership.js";
@@ -1130,10 +1130,14 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   const bank = bankBook(scenario.bank, "Bank.xlsx", bankEntries);
   const cash = bankBook(scenario.bank, "Cash.xlsx", cashEntries);
   const payroll = payrollMonths(scenario.payroll);
-  // Each month tab recovers its statutory pay but SSP from HMRC (G1): 109%
-  // under Small Employers' Relief, 92% without.
-  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
-  for (const month of payroll) month.recovered = month.recoverableStatutoryPay * recoveryRate;
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at the
+  // payroll year's rate with or without Small Employers' Relief.
+  for (const month of payroll) {
+    month.recovered =
+      month.recoverableStatutoryPay === 0
+        ? 0
+        : month.recoverableStatutoryPay * statutoryPayRecoveryRate(startYear, scenario.small_employers_relief === true);
+  }
   const scheduleEntries = attribution ? {} : null;
   const schedule = buildSchedule(scenario, taxData, rate, scheduleEntries);
   const scheduleNumber = (column) => sheetNumber(schedule.totals[column]);
@@ -1383,9 +1387,12 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   const payment = {};
   payroll.forEach((month, index) => {
     const row = WAGES_MONTH_ROWS[index];
-    const taxMonth = payeTaxMonthDates(payrollYearStart(startYear), index);
-    payment[`B${row}`] = excelSerial(taxMonth.ends);
-    payment[`C${row}`] = excelSerial(taxMonth.due);
+    // A book that states no tax year has no payroll year to date the schedule by.
+    if (startYear) {
+      const taxMonth = payeTaxMonthDates(payrollYearStart(startYear), index, payrollYear(startYear).paye.due_day);
+      payment[`B${row}`] = excelSerial(taxMonth.ends);
+      payment[`C${row}`] = excelSerial(taxMonth.due);
+    }
     payment[`D${row}`] = month.employerNI + month.employeeNI;
     payment[`E${row}`] = month.incomeTax;
     payment[`I${row}`] = payment[`D${row}`] + payment[`E${row}`] - month.recovered + month.studentLoan;

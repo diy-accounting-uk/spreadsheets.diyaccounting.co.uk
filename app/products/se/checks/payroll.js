@@ -10,13 +10,14 @@ import {
   payslipsMonthEntryRows,
 } from "../../../lib/payslips-layout.js";
 import { PAYSLIPS_WEEKLY_ROWS, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
+import { payrollStartYearOf, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
 import { MONTH_SHEETS, parseDate } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
 import { MONTH_KEYS } from "../layout.js";
 import { WAGES_MONTH_ROWS } from "../reads.js";
 
 export function checkPayroll(ctx) {
-  const { blank, check, checkText, expected, num, pl, rate, results, shiftDate } = ctx;
+  const { blank, check, checkText, expected, num, pl, rate, results, shiftDate, taxData } = ctx;
 
   // ── Payroll: Wagesinterface monthly ties (item 4) ──
   //
@@ -25,6 +26,7 @@ export function checkPayroll(ctx) {
   // gross pay, income tax, employee NI and employer NI ties straight to the
   // scenario's payroll entries for that month.
   if (expected.payroll) {
+    const recoveryRate = () => statutoryPayRecoveryRate(payrollStartYearOf(taxData), expected.small_employers_relief === true);
     let totalGross = 0;
     let totalEmployerNI = 0;
     let totalPensionAndRecovery = 0;
@@ -42,7 +44,7 @@ export function checkPayroll(ctx) {
       totalGross += sums.grossPay;
       totalEmployerNI += sums.employerNI;
       totalPensionAndRecovery +=
-        entries.reduce((total, entry) => total + (entry.pensionEmployer || 0), 0) - statutoryPayRecoveredOf(entries, expected);
+        entries.reduce((total, entry) => total + (entry.pensionEmployer || 0), 0) - statutoryPayRecoveredOf(entries, recoveryRate);
       const row = WAGES_MONTH_ROWS[i];
       const wi = results.Wagesinterface || {};
       check(`Wagesinterface ${MONTH_KEYS[i]} C${row} gross pay`, wi[`C${row}`] || 0, sums.grossPay);
@@ -63,7 +65,7 @@ export function checkPayroll(ctx) {
       check(
         `Payslips!Payment ${MONTH_KEYS[i]} I${row} total amount payable`,
         payment[`I${row}`] || 0,
-        niDue + sums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, expected),
+        niDue + sums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, recoveryRate),
       );
 
       // The same figures read off the tab the row is supposed to be reading.

@@ -4,6 +4,7 @@
 import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import { BANK_ACCOUNT_FILES } from "../../../lib/ltd-layout.js";
 import { loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
+import { payrollStartYearOfDay, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
 import { shiftMonths } from "../../../lib/period-shift.js";
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
@@ -20,10 +21,25 @@ import {
   SALES_MONTH_TOTAL_CELLS,
   monthTabsFromPeriodStart,
 } from "../reads.js";
-import { getMonthTabNames } from "../writes.js";
+import { getMonthTabNames, payrollYearFromAccountingYearEnd } from "../writes.js";
 
 export function checkLedgers(ctx) {
-  const { check, expected, hp, journalDebit, netBankPayments, notes, num, pl, pubBalSht, rate, results, schedule } = ctx;
+  const {
+    check,
+    expected,
+    hp,
+    journalDebit,
+    netBankPayments,
+    notes,
+    num,
+    packageYearEnd,
+    pl,
+    pubBalSht,
+    rate,
+    results,
+    schedule,
+    taxData,
+  } = ctx;
 
   // ── The creditor rows the bank codes settle ─────────────────────────────
   const finalBalances = results.TrialBalance;
@@ -82,10 +98,21 @@ export function checkLedgers(ctx) {
   if (finalBalances && expected.payroll && expected.bank) {
     // The loans and Class 1A are paid with PAYE; the statutory pay recovered
     // and the Employment Allowance and CIS deductions set off reduce it.
+    // The payroll year's own recovery rate, asked for by a month that paid
+    // statutory pay.
+    const recoveryRate = (entries) =>
+      statutoryPayRecoveryRate(
+        taxData?.financial_year?.start
+          ? new Date(taxData.financial_year.start).getUTCFullYear()
+          : packageYearEnd
+            ? payrollYearFromAccountingYearEnd(new Date(packageYearEnd))
+            : payrollStartYearOfDay(parseDate(entries[0].date)),
+        expected.small_employers_relief === true,
+      );
     let payrollDue = 0;
     for (const entries of Object.values(expected.payroll)) {
       for (const entry of entries) payrollDue += entry.incomeTax + entry.employeeNI + entry.employerNI + (entry.class1ANI || 0);
-      payrollDue += loansOf(entries) - statutoryPayRecoveredOf(entries, expected);
+      payrollDue += loansOf(entries) - statutoryPayRecoveredOf(entries, recoveryRate);
     }
     for (const setOffs of Object.values(expected.payroll_set_offs || {})) payrollDue -= setOffs.employmentAllowance + setOffs.cisSetOff;
     check(

@@ -61,8 +61,8 @@ import {
   payslipsPeriodStartCell,
   payslipsWagesPaidCell,
   payrollYearStart,
-  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
+import { payrollYear, statutoryPayRecoveryRate } from "../payroll-year.js";
 import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
@@ -1153,14 +1153,17 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
   const payroll = payrollByTab(payrollEntries);
   const employeePayroll = payrollByTab(payrollEntries, (entry) => !isDirectorsLine(entry));
   const directorPayroll = payrollByTab(payrollEntries, isDirectorsLine);
-  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at
-  // 109% under Small Employers' Relief and 92% without; the Employer Payment
-  // Summaries set the Employment Allowance used and the CIS deductions
-  // suffered off against PAYE.
-  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at the
+  // payroll year's rate with or without Small Employers' Relief; the Employer
+  // Payment Summaries set the Employment Allowance used and the CIS
+  // deductions suffered off against PAYE.
   for (const tab of tabs) {
     const setOffs = (scenario.payroll_set_offs || {})[tab.toLowerCase()] || {};
-    payroll[tab].recovered = payroll[tab].recoverableStatutoryPay * recoveryRate;
+    const recoverable = payroll[tab].recoverableStatutoryPay;
+    payroll[tab].recovered =
+      recoverable === 0
+        ? 0
+        : recoverable * statutoryPayRecoveryRate(payrollYearOf(taxData, period), scenario.small_employers_relief === true);
     payroll[tab].employmentAllowance = setOffs.employmentAllowance || 0;
     payroll[tab].cisSetOff = setOffs.cisSetOff || 0;
   }
@@ -1748,7 +1751,7 @@ function buildPayslipsPayment(payroll, payrollYearOpens) {
   const sheet = {};
   PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
     const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
-    const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth);
+    const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth, payrollYear(payrollYearOpens.getUTCFullYear()).paye.due_day);
     sheet[`B${row}`] = serialOf(ends);
     sheet[`C${row}`] = serialOf(due);
     const nationalInsurance = payroll[tab].employerNI + payroll[tab].employeeNI;

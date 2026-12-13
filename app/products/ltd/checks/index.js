@@ -276,7 +276,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // monthly ties above prove each month landed in the right column; these
   // prove the year's gross figure reaches the statement with the VAT taken
   // off and nothing else lost on the way.
-  const netting = categoryNetting(results, expected);
+  const netting = categoryNetting(results, expected, taxData);
   for (const row of netting?.rows || []) check(categoryNettingCheckName(row), row.residue, 0, 0.01);
 
   checkSalesinvoice({ check, num }, results, expected, taxData, rate);

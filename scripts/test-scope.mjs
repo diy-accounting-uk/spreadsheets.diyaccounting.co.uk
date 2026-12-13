@@ -143,6 +143,12 @@ const ROUTES = [
     adds: { calc: ["ltd"] },
   },
   {
+    id: "payroll year data",
+    match: (p) => /^app\/data\/payroll-\d{4}-\d{4}\.toml$/.test(p),
+    // Every SE and Company package carries a Payslips workbook written from its payroll year.
+    adds: { calc: ["se", "ltd"], browser: ["se", "ltd"] },
+  },
+  {
     id: "report shape",
     match: (p) => /^app\/data\/render-unrepresentable\//.test(p),
     adds: { browser: "product" },
