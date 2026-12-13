@@ -33,6 +33,7 @@ export const COMPANIES_HOUSE_ARTICLE_LINES = {
   "limited-liability-company-formation-next-steps": CONFIRMATION_STATEMENT_LINE,
   "limited-company-directors-report": ACCOUNTS_LINE,
   "audit-exemptions-for-small-companies": ACCOUNTS_LINE,
+  "how-to-correct-company-accounts-after-you-have-filed-them": ACCOUNTS_LINE,
 };
 
 export function submitStepUrl({ medium, campaign, path = "" }) {
