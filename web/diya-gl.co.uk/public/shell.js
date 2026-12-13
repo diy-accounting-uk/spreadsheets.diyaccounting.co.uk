@@ -3382,6 +3382,16 @@
     throw new Error("A check offender has no known shape: " + JSON.stringify(o));
   }
 
+  // A change with no previous value (an addition) shows what it becomes; a
+  // change with nothing after it (a removal) shows what it was.
+  function changeText(change) {
+    var was = change.was === undefined || change.was === null ? "" : String(change.was);
+    var becomes = change.becomes === undefined || change.becomes === null ? "" : String(change.becomes);
+    if (was === "") return esc(becomes);
+    if (becomes === "") return esc(was);
+    return esc(was) + " → " + esc(becomes);
+  }
+
   function renderBookCheckDetail(check) {
     var offenders = !check.offenders.length
       ? ""
@@ -3409,9 +3419,7 @@
         '</p><ul class="helper-changes">' +
         preview.changes
           .map(function (change) {
-            return (
-              "<li>" + esc(change.entryNumber) + " — " + esc(change.what) + " " + esc(change.was) + " → " + esc(change.becomes) + "</li>"
-            );
+            return "<li>" + esc(change.entryNumber) + " — " + esc(change.what) + " " + changeText(change) + "</li>";
           })
           .join("") +
         '</ul><div class="helper-actions">' +

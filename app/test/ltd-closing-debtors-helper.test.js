@@ -81,11 +81,44 @@ describe("the closing debtors listed against the trade debtors the ledger carrie
     expect(preview.summary).toBe(
       "This will replace the closing debtors with 3 entries totalling £13,260.00. The opening debtors and the lines do not move.",
     );
+    // The example lists its closing debtors under invoice numbers the sales
+    // lines do not carry, so each of them is removed and each unpaid sale added.
     expect(preview.changes).toEqual([
-      { entryNumber: "INV-111", what: "closing debtor", becomes: "Acme Developments £8,442.00" },
-      { entryNumber: "INV-211", what: "closing debtor", becomes: "HomeStyle Renovations £3,618.00" },
-      { entryNumber: "INV-NEW", what: "closing debtor", becomes: "Northgate Contracts £1,200.00" },
+      { entryNumber: "INV-1510", what: "closing debtor removed", was: "Acme Developments £8,442.00", becomes: "" },
+      { entryNumber: "INV-1520", what: "closing debtor removed", was: "HomeStyle Renovations £3,618.00", becomes: "" },
+      { entryNumber: "INV-111", what: "closing debtor added", was: "", becomes: "Acme Developments £8,442.00" },
+      { entryNumber: "INV-211", what: "closing debtor added", was: "", becomes: "HomeStyle Renovations £3,618.00" },
+      { entryNumber: "INV-NEW", what: "closing debtor added", was: "", becomes: "Northgate Contracts £1,200.00" },
     ]);
+  });
+
+  it("the preview shows what an invoice already listed was, and names only the new sale an addition", () => {
+    const listedBySale = {
+      ...book,
+      debtors: book.debtors
+        .filter((entry) => entry.timing === "opening")
+        .concat([
+          { counterparty: "Acme Developments", invoice: "INV-111", amount: 8000, timing: "closing" },
+          { counterparty: "HomeStyle Renovations", invoice: "INV-211", amount: 3618, timing: "closing" },
+        ]),
+    };
+    const added = addSaleLine(listedBySale, lines, { line: SALE });
+    const { changes } = previewBookHelper({ book: listedBySale, lines: added }, ID);
+
+    expect(changes).toEqual([
+      { entryNumber: "INV-111", what: "closing debtor", was: "Acme Developments £8,000.00", becomes: "Acme Developments £8,442.00" },
+      {
+        entryNumber: "INV-211",
+        what: "closing debtor",
+        was: "HomeStyle Renovations £3,618.00",
+        becomes: "HomeStyle Renovations £3,618.00",
+      },
+      { entryNumber: "INV-NEW", what: "closing debtor added", was: "", becomes: "Northgate Contracts £1,200.00" },
+    ]);
+    for (const change of changes) {
+      expect(change.was, change.entryNumber).not.toBeUndefined();
+      expect(change.becomes, change.entryNumber).not.toBeUndefined();
+    }
   });
 
   it("after Apply the listing and the ledger agree, and every engine check passes", () => {

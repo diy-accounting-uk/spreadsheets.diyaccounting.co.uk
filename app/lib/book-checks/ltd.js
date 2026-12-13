@@ -1421,14 +1421,45 @@ function closingDebtorsPlan(ctx, offenders) {
       " totalling " +
       formatMoney(offenders[0].ledger) +
       ". The opening debtors and the lines do not move.",
-    changes: listing.map(function (entry) {
-      return {
-        entryNumber: entry.invoice,
-        what: "closing debtor",
-        becomes: (entry.counterparty ? entry.counterparty + " " : "") + formatMoney(entry.amount),
-      };
-    }),
+    changes: closingDebtorsChanges(ctx.book.debtors, listing),
   };
+}
+
+function debtorText(entry) {
+  return (entry.counterparty ? entry.counterparty + " " : "") + formatMoney(entry.amount);
+}
+
+// What the new listing does to the old one, invoice by invoice: an invoice
+// listed before shows what it was, a new one is named an addition with no
+// previous value, and an invoice the new listing drops is named a removal.
+function closingDebtorsChanges(debtors, listing) {
+  const before = debtors.filter(function (entry) {
+    return entry.timing === "closing";
+  });
+  const listedBefore = new Map(
+    before.map(function (entry) {
+      return [entry.invoice, entry];
+    }),
+  );
+  const listedAfter = new Set(
+    listing.map(function (entry) {
+      return entry.invoice;
+    }),
+  );
+  const kept = listing.map(function (entry) {
+    const previous = listedBefore.get(entry.invoice);
+    return previous
+      ? { entryNumber: entry.invoice, what: "closing debtor", was: debtorText(previous), becomes: debtorText(entry) }
+      : { entryNumber: entry.invoice, what: "closing debtor added", was: "", becomes: debtorText(entry) };
+  });
+  const removed = before
+    .filter(function (entry) {
+      return !listedAfter.has(entry.invoice);
+    })
+    .map(function (entry) {
+      return { entryNumber: entry.invoice, what: "closing debtor removed", was: debtorText(entry), becomes: "" };
+    });
+  return removed.concat(kept);
 }
 
 function closingDebtorsApply(ctx, offenders) {

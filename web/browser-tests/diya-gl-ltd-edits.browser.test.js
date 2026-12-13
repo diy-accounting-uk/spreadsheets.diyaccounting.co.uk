@@ -329,6 +329,8 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     await expect(listing).toHaveClass(/warn/);
     await listing.locator("[data-helper-preview]").click();
     await expect(listing.locator(".helper-changes li").first()).toContainText("closing debtor");
+    await expect(listing.locator(".helper-changes")).toContainText("closing debtor added");
+    await expect(listing.locator(".helper-changes")).not.toContainText("undefined");
     await listing.locator("[data-helper-apply]").click();
     await expect(page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]')).toHaveClass(/pass/);
     await expect.poll(() => engineFailingLabels(page)).toEqual([]);
