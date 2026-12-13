@@ -278,6 +278,23 @@ against the opening reserve, the profit and the dividends declared. `rollchecks.
 `openingJournal.3100`, the retained earnings the new year's opening journal brings forward
 against that closing reserve.
 
+## The engine for a browser
+
+`dist/browser/` holds the engine the books page at diya-gl.co.uk runs, for a site that copies it
+from a pinned version of this package and does not build the bundle itself:
+
+- `diya-gl-engine.js`, the engine as one ES module, with the schema validators compiled in.
+- `diya-gl-validators.js`, the same validators as a module of their own: `validateBookV2` to
+  `validateBookV4` and `validateLinesV2` to `validateLinesV4`, each checking one book or one line.
+- `assets/data/`, the tax year, form layout and filing data the engine reads.
+- `schema/`, the published book and lines schemas.
+
+The engine reads its files through a resource loader with `readText(path)` and
+`readBinary(path)`. A path that starts with `schema/` is a file under `schema/`, and any other
+path is a file under `assets/`. Hand the loader to `loadSchemasFrom(resources)` and
+`loadTaxDataForBook(book, { resources })`. Workbook templates are not included. A save that
+needs one fetches it from spreadsheets.diyaccounting.co.uk.
+
 ## The format
 
 A diya-gl book's fields are drawn from the XBRL Global Ledger Taxonomy Framework 2015 and

@@ -4,7 +4,9 @@
 #
 # smoke.sh — pack this package, install the tarball into a scratch project,
 # and run each of the four bins once against a fixture from the parent
-# repository's examples/ directory (never shipped in the tarball itself).
+# repository's examples/ directory (never shipped in the tarball itself), then
+# import the browser engine under dist/browser/ and run the same fixture
+# through it.
 # CI runs this after `npm run build:provenance-data`; a local run works the
 # same way. Fails on the first bin that errors or writes nothing.
 #
@@ -61,4 +63,13 @@ TOOLS=$(echo "$RESPONSE" | node -e '
 echo "tools: $TOOLS"
 test "$TOOLS" = "attach_document book chart checks cis_returns connect_source directors_loan dividend_reserves documents edit_lines extract_book history import_documents ledger lines match_lines month_end_status new_book new_book_from_register p11d pack pull_source reconciliation report roll_forward save_workbook suggest_labels trial_balance"
 
-echo "=== all four bins ran from the packed tarball ==="
+echo "--- browser engine ---"
+BROWSER_DIR=$(dirname "$BIN")/@diy-accounting-uk/diya-gl/dist/browser
+test -f "$BROWSER_DIR/diya-gl-engine.js" || { echo "no dist/browser/diya-gl-engine.js in the packed tarball" >&2; exit 1; }
+BROWSER=$(node "$DIYA_GL_DIR/scripts/browser-engine-smoke.mjs" "$BROWSER_DIR" "$REPO_ROOT/examples/precision-code-ltd/bst")
+echo "$BROWSER"
+echo "$BROWSER" | node -e '
+  const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
+  if (!r.bookValid || !r.linesValid || r.resultKeys === 0 || r.validators.length !== 6) process.exit(1);'
+
+echo "=== all four bins and the browser engine ran from the packed tarball ==="
