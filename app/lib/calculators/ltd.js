@@ -65,6 +65,7 @@ import {
 } from "../payslips-layout.js";
 import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
+import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import { isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
@@ -961,14 +962,12 @@ function payrollEntriesByTab(scenario, tabs) {
   return buckets;
 }
 
-// A month tab gives an employee their line by position, so the first entry in
-// a month's block belongs to the first employee on the Employee sheet. `keep`
-// picks the positions a bucket counts, which is how the employees' and
-// directors' halves of the month are told apart.
+// A month's payslips summed. `keep` picks the payslips a bucket counts, which
+// is how the employees' and directors' halves of the month are told apart.
 function payrollByTab(entriesByTab, keep = () => true) {
   const buckets = {};
   for (const [tab, allEntries] of Object.entries(entriesByTab)) {
-    const entries = allEntries.filter((entry, index) => keep(index));
+    const entries = allEntries.filter((entry) => keep(entry));
     buckets[tab] = entries.reduce(
       (sums, entry) => ({
         grossPay: sums.grossPay + (entry.grossPay || 0),
@@ -1149,9 +1148,10 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
   results["Fixedassets.xlsx!Intangibles"] = intangibles.sheet;
 
   const payrollEntries = payrollEntriesByTab(scenario, tabs);
-  const isDirectorsLine = (index) => Boolean((scenario.employees || [])[index]?.isDirector);
+  const payslipLinesByTab = Object.fromEntries(tabs.map((tab) => [tab, payslipLines(scenario.employees || [], payrollEntries[tab] || [])]));
+  const isDirectorsLine = (entry) => isDirectorsPayslip(scenario.employees || [], entry);
   const payroll = payrollByTab(payrollEntries);
-  const employeePayroll = payrollByTab(payrollEntries, (index) => !isDirectorsLine(index));
+  const employeePayroll = payrollByTab(payrollEntries, (entry) => !isDirectorsLine(entry));
   const directorPayroll = payrollByTab(payrollEntries, isDirectorsLine);
   // Each month tab recovers its statutory pay but SSP from HMRC (G1), at
   // 109% under Small Employers' Relief and 92% without; the Employer Payment
@@ -1169,7 +1169,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
   results["Payslips.xlsx!Payment"] = buildPayslipsPayment(payroll, yearStart);
   results["Payslips.xlsx!Admin"] = buildPayslipsCalendar(taxData, period, tabs);
   for (const monthIndex of PAYSLIPS_DIRECTLY_READ_MONTH_INDEXES) {
-    const monthTab = buildPayslipsMonthTab(monthIndex, payrollEntries[tabs[monthIndex]] || []);
+    const monthTab = buildPayslipsMonthTab(monthIndex, payslipLinesByTab[tabs[monthIndex]], payrollEntries[tabs[monthIndex]] || []);
     addPayslipsWeeklyRemnants(monthTab, monthIndex);
     results[`Payslips.xlsx!${tabs[monthIndex]}`] = monthTab;
   }
@@ -1318,6 +1318,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
       bankEntries,
       payrollEntries,
       isDirectorsLine,
+      payslipLinesByTab,
       scheduleRows,
       scheduleRowEntries,
       openingBalance,
@@ -1775,11 +1776,13 @@ const PAYSLIPS_BROUGHT_FORWARD_LATE_COLUMN = { column: "K", firstRow: 12 };
 // 3, with the wages-paid date above them. A row the scenario has no employee
 // for keeps the three columns the template ships as a literal zero and stays
 // blank in the other five, which is what the workbook itself carries there.
-function buildPayslipsMonthTab(monthIndex, entries) {
+// lines: the month's payslips on the tab's employee lines (payslipLines);
+// entries: the month's payslips as the book lists them.
+function buildPayslipsMonthTab(monthIndex, lines, entries) {
   const sheet = {};
   const columns = PAYSLIPS_ENTRY_COLUMNS;
   payslipsMonthEntryRows(monthIndex).forEach((row, index) => {
-    const entry = entries[index];
+    const entry = lines[index]?.entry;
     if (!entry) {
       for (const column of PAYSLIPS_ZERO_FILLED_COLUMNS) sheet[`${column}${row}`] = 0;
       return;
@@ -3010,6 +3013,7 @@ function attributeLtdResults(attribution, context) {
   const {
     payrollEntries,
     isDirectorsLine,
+    payslipLinesByTab,
     scheduleRows,
     scheduleRowEntries,
     openingBalance,
@@ -3034,9 +3038,9 @@ function attributeLtdResults(attribution, context) {
   const bankFileMonths = (file) => Object.values(file.months).map((month) => unionOf(month.receipts, month.payments));
 
   const payrollTab = (keep = () => true) =>
-    Object.fromEntries(tabs.map((tab) => [tab, entriesOf((payrollEntries[tab] || []).filter((entry, index) => keep(index)))]));
+    Object.fromEntries(tabs.map((tab) => [tab, entriesOf((payrollEntries[tab] || []).filter((entry) => keep(entry)))]));
   const payroll = payrollTab();
-  const employeePayroll = payrollTab((index) => !isDirectorsLine(index));
+  const employeePayroll = payrollTab((entry) => !isDirectorsLine(entry));
   const directorPayroll = payrollTab(isDirectorsLine);
   const studentLoanEntries = Object.fromEntries(
     tabs.map((tab) => [tab, entriesOf((payrollEntries[tab] || []).filter((entry) => entry.studentLoan))]),
@@ -3117,10 +3121,11 @@ function attributeLtdResults(attribution, context) {
     const key = `Payslips.xlsx!${tab}`;
     const entries = payrollEntries[tab] || [];
     if (PAYSLIPS_DIRECTLY_READ_MONTH_INDEXES.includes(monthIndex)) {
+      const lines = payslipLinesByTab[tab];
       payslipsMonthEntryRows(monthIndex).forEach((row, index) => {
-        if (!entries[index]) return;
+        if (!lines[index]) return;
         for (const column of Object.values(PAYSLIPS_ENTRY_COLUMNS)) {
-          if (results[key][`${column}${row}`] !== undefined) a.set(key, `${column}${row}`, [entries[index]]);
+          if (results[key][`${column}${row}`] !== undefined) a.set(key, `${column}${row}`, lines[index].entries);
         }
       });
       if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [entries[0]]);

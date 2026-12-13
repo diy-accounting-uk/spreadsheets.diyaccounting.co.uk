@@ -838,3 +838,34 @@ test.describe("DIYA-GL Ltd page — a transfer entered on both accounts", () => 
     await expect.poll(() => reportValue(page, EJ91_AUDIT_ACCURACY)).toBeCloseTo(0, 2);
   });
 });
+
+// ============================== a second payslip for one employee ==============================
+
+test.describe("DIYA-GL Ltd page — a second payslip for one employee in a month", () => {
+  test("the Payroll view's April puts it with the employees and leaves the directors' pay alone", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
+    await dropFile(page, await diyaGlZipOf("examples/brickwork-pro-payroll/ltd"), "brickwork-pro-payroll.zip");
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await openAprilEntries(page);
+    await switchJournal(page, "payroll");
+
+    await addEntry(page, "payroll", {
+      date: "2025-04-28",
+      account: "5101",
+      employee: "EMP002",
+      detail: "Apr overtime",
+      amount: 500,
+    });
+    await expect(page.locator("#toast")).toContainText("£500.00");
+
+    await openView(page, "payroll");
+    const wages = page.locator(".panel-card").filter({ has: page.locator("h3", { hasText: "Wages by month" }) });
+    const april = wages.locator("tbody tr").filter({ has: page.locator("th", { hasText: /Apr/ }) });
+    await expect(april).toHaveCount(1);
+    const cells = april.locator("td");
+    // Four columns a block: gross, PAYE, employee NI, employer NI.
+    await expect(cells.nth(0)).toHaveText("£3,100.00");
+    await expect(cells.nth(4)).toHaveText("£1,048.00");
+  });
+});

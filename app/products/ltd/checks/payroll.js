@@ -16,7 +16,13 @@ import {
   payslipsPeriodStartCell,
 } from "../../../lib/payslips-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
-import { PAYSLIPS_WEEKLY_ROWS, checkPayeSchedule, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
+import {
+  PAYSLIPS_WEEKLY_ROWS,
+  checkPayeSchedule,
+  isDirectorsPayslip,
+  loansOf,
+  statutoryPayRecoveredOf,
+} from "../../../lib/product-sheets/payslips.js";
 import { excelSerialToUtcDate, formatSerialDate } from "../../../lib/product-sheets/serial-dates.js";
 import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
@@ -189,15 +195,15 @@ export function checkPayroll(ctx) {
         { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, pensionEmployer: 0, class1ANI: 0 },
       );
     const employeeList = expected.employees || [];
-    const isDirectorsLine = (index) => Boolean(employeeList[index]?.isDirector);
+    const isDirectorsLine = (entry) => isDirectorsPayslip(employeeList, entry);
 
     let totalEmployeeGross = 0;
     let totalDirectorGross = 0;
     let totalEmployerNI = 0;
     fiscalTabs.forEach((tab, i) => {
       const entries = payrollByTab[tab] || [];
-      const employeeSums = sumPayroll(entries.filter((entry, index) => !isDirectorsLine(index)));
-      const directorSums = sumPayroll(entries.filter((entry, index) => isDirectorsLine(index)));
+      const employeeSums = sumPayroll(entries.filter((entry) => !isDirectorsLine(entry)));
+      const directorSums = sumPayroll(entries.filter(isDirectorsLine));
       // The wages rows take the employer's pension, the employees' row less the
       // tab's statutory pay recovered; employer NI takes Class 1A less the
       // Employment Allowance used.

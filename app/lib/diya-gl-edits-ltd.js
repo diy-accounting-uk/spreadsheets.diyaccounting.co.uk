@@ -18,6 +18,7 @@ import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
 import { memberNominalValue } from "./share-nominal.js";
 import { describeFiling, isoDay, locksOf, refuseLockedLine } from "./diya-gl-filings.js";
 import { reconcilableAccounts } from "./diya-gl-reconcile.js";
+import { payslipLineOf } from "./product-sheets/payslips.js";
 
 const PAYROLL_FIGURE_FIELDS = {
   grossPay: "diya-gl:grossPay",
@@ -105,6 +106,7 @@ export function changePayrollLine(book, lines, params) {
   if (employeeID !== undefined) {
     const employee = (book.employees || []).find((entry) => entry.employeeID === employeeID);
     if (!employee) throw new Error(`changePayrollLine expects an employee the book declares, got "${employeeID}"`);
+    payslipLineOf(book.employees, { employeeID, name: employee.name, date: line.postingDate });
     changed["diya-gl:employeeID"] = employeeID;
     changed.detailComment = employee.name;
   }
