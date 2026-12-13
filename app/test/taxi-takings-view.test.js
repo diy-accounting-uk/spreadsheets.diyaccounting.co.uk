@@ -57,7 +57,7 @@ function stubHelpers(opts = {}) {
 }
 
 function render(fixture, monthKey, { bag = {}, state = {}, mobilePortrait = false } = {}) {
-  globalThis.DIYA_GL_SNAPSHOT = { takings: fixture.takings, lines: fixture.lines };
+  globalThis.DIYA_GL_SNAPSHOT = { takings: fixture.takings, lines: fixture.lines, vehicle: { route: fixture.route } };
   const helpers = stubHelpers({ mobilePortrait });
   Object.assign(helpers.viewState("taxi-takings", { openWeek: null, openDay: null, draft: null, pendingFocus: null }), bag);
   const html = view.renderMonthDetail(monthKey, { focusEntry: null, focusField: null, ...state }, helpers);
@@ -76,11 +76,12 @@ function rowWith(html, attribute) {
 }
 
 const basicData = loadBook("basic-taxi-driver");
-const basic = { ...basicData, takings: takingsOf(basicData.book, basicData.lines) };
+// Each example's vehicle route, as its calculated P&L takes it.
+const basic = { ...basicData, takings: takingsOf(basicData.book, basicData.lines), route: "actual" };
 const spSixtyData = loadBook("sp-sixty-driving");
-const spSixty = { ...spSixtyData, takings: takingsOf(spSixtyData.book, spSixtyData.lines) };
+const spSixty = { ...spSixtyData, takings: takingsOf(spSixtyData.book, spSixtyData.lines), route: "mileage" };
 const kestrelData = loadBook("kestrel-executive-cars");
-const kestrel = { ...kestrelData, takings: takingsOf(kestrelData.book, kestrelData.lines) };
+const kestrel = { ...kestrelData, takings: takingsOf(kestrelData.book, kestrelData.lines), route: "actual" };
 
 const APRIL = "2025-04";
 const MAY = "2025-05";
@@ -315,6 +316,17 @@ describe("the takings view", () => {
     expect(closedDay).toContain(`data-day-card="2025-04-13" data-lines="0"`);
   });
 
+  it("on a book that takes the mileage allowance, the new fare's miles carry the label and no actual-cost hint", () => {
+    const fareDraft = { kind: "fare", day: "2025-04-08", weekStart: null, amount: "45", detail: "Station run", miles: "12" };
+    const html = render(spSixty, APRIL, { bag: { openWeek: SECOND_WEEK, draft: fareDraft } }).html;
+    expect(html).toContain('aria-label="Business miles (for the mileage claim)"');
+    expect(html).not.toContain("fare-draft-hint");
+    expect(html).not.toContain("aria-describedby");
+
+    const rentalDraft = { kind: "rental", day: null, weekStart: SECOND_WEEK, amount: "150" };
+    expect(render(basic, APRIL, { bag: { openWeek: SECOND_WEEK, draft: rentalDraft } }).html).not.toContain("fare-draft-hint");
+  });
+
   it("a draft renders where its control was, keeps its text, and gives the amount field its label", () => {
     const fareDraft = { kind: "fare", day: ONE_FARE_DAY, weekStart: null, amount: "45", detail: "Station run", miles: "12" };
     const closed = render(basic, APRIL, { bag: { openWeek: SECOND_WEEK, draft: fareDraft } }).html;
@@ -325,7 +337,10 @@ describe("the takings view", () => {
     );
     expect(closed).toContain('data-draft-field="detail" placeholder="Name" aria-label="Name for the new fare" value="Station run"');
     expect(closed).toContain(
-      'data-draft-field="miles" inputmode="numeric" placeholder="miles" aria-label="Miles for the new fare" value="12"',
+      'data-draft-field="miles" inputmode="numeric" placeholder="Business miles" aria-label="Business miles (for the mileage claim)" title="Business miles (for the mileage claim)" aria-describedby="fare-draft-miles-hint" value="12"',
+    );
+    expect(closed).toContain(
+      '<p class="fare-draft-hint" id="fare-draft-miles-hint">This book claims actual costs; miles are kept for the record</p>',
     );
     expect(count(closed, "data-draft-commit")).toBe(1);
     expect(count(closed, "data-draft-cancel")).toBe(1);
