@@ -260,7 +260,7 @@
   var STAGGER_NAMES = ["March, June, September and December", "April, July, October and January", "May, August, November and February"];
 
   function trialBalanceViewState(helpers) {
-    return helpers.viewState("trial-balance", { period: "year", account: null });
+    return helpers.viewState("trial-balance", { period: "year", account: null, focus: null });
   }
 
   // The picker's value names a period the way the engine does: "year",
@@ -316,7 +316,10 @@
     return amount ? helpers.fmtMoney(amount) : "";
   }
 
-  function trialBalanceAccountPanel(report, helpers) {
+  // An account's lines, in a row of their own directly under the account.
+  // They end with their own total and the account's balance, on the side
+  // the trial balance shows it.
+  function trialBalanceAccountLinesRow(report, helpers) {
     var detail = report.accountLines;
     var rows = detail.rows.length
       ? detail.rows
@@ -337,14 +340,27 @@
           })
           .join("")
       : '<tr><td colspan="5">Nothing posts to this account in this period.</td></tr>';
+    var net = detail.totals.debit - detail.totals.credit;
     return (
-      '<div class="panel-card" id="trial-balance-lines"><h3>' +
+      '<tr class="trial-balance-lines-row"><td colspan="3">' +
+      '<section class="trial-balance-lines" id="trial-balance-lines" aria-labelledby="trial-balance-lines-heading">' +
+      '<h3 id="trial-balance-lines-heading" tabindex="-1">Lines for ' +
       helpers.esc(detail.account + (detail.name ? " " + detail.name : "") + ", " + report.label) +
       "</h3>" +
-      '<table class="register-table"><thead><tr><th>Date</th><th>Source</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
+      '<table class="register-table" id="trial-balance-lines-table"><thead><tr><th>Date</th><th>Source</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
       rows +
-      "</tbody></table>" +
-      '<button type="button" class="btn" data-trial-balance-close>Close</button></div>'
+      '</tbody><tfoot><tr class="total"><th colspan="3">Total</th><td class="num">' +
+      helpers.fmtMoney(detail.totals.debit) +
+      '</td><td class="num">' +
+      helpers.fmtMoney(detail.totals.credit) +
+      '</td></tr><tr class="total" id="trial-balance-lines-balance"><th colspan="3">Balance</th><td class="num">' +
+      (net > 0 ? helpers.fmtMoney(net) : "") +
+      '</td><td class="num">' +
+      (net < 0 ? helpers.fmtMoney(-net) : "") +
+      "</td></tr></tfoot></table>" +
+      '<button type="button" class="btn" data-trial-balance-close>Close the lines for ' +
+      helpers.esc(detail.account) +
+      "</button></section></td></tr>"
     );
   }
 
@@ -353,37 +369,40 @@
     var report = snap.context.engine.trialBalanceReport(snap.book, snap.lines, snap.context.taxData, trialBalanceSelection(view));
     var rows = report.accounts
       .map(function (row) {
+        var open = view.account === row.account;
         return (
-          "<tr><th>" +
+          '<tr class="trial-balance-account"><th scope="row"><button type="button" class="trial-balance-account-btn" data-trial-balance-account="' +
           helpers.esc(row.account) +
-          "</th><td>" +
+          '" aria-expanded="' +
+          (open ? "true" : "false") +
+          (open ? '" aria-controls="trial-balance-lines' : "") +
+          '"><span class="trial-balance-code">' +
+          helpers.esc(row.account) +
+          '</span> <span class="trial-balance-name">' +
           helpers.esc(row.name || "") +
-          '</td><td class="num">' +
+          '</span><span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
           trialBalanceSide(helpers, row.debit) +
           '</td><td class="num">' +
           trialBalanceSide(helpers, row.credit) +
-          '</td><td><button type="button" class="btn" data-trial-balance-account="' +
-          helpers.esc(row.account) +
-          '" aria-expanded="' +
-          (view.account === row.account ? "true" : "false") +
-          '">Lines</button></td></tr>'
+          "</td></tr>" +
+          (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers) : "")
         );
       })
       .join("");
     var balanced = Math.abs(report.totals.debit - report.totals.credit) < 0.005;
     var apart = report.apart.length
-      ? '<p class="entries-note">' +
+      ? '<div class="entries-note" id="trial-balance-apart"><p>' +
         report.apart.length +
-        (report.apart.length === 1 ? " line posts to no account" : " lines post to no account") +
-        " and is left out of the totals: " +
-        helpers.esc(
-          report.apart
-            .map(function (entry) {
-              return entry.entryNumber + " (" + entry.reason + ")";
-            })
-            .join("; "),
-        ) +
-        "</p>"
+        (report.apart.length === 1
+          ? " line posts to no account and is left out of the totals:"
+          : " lines post to no account and are left out of the totals:") +
+        "</p><ul>" +
+        report.apart
+          .map(function (entry) {
+            return "<li>" + helpers.esc(entry.entryNumber + " (" + entry.reason + ")") + "</li>";
+          })
+          .join("") +
+        "</ul></div>"
       : "";
     return (
       "<h2>Trial balance</h2>" +
@@ -391,25 +410,53 @@
       helpers.esc(report.label) +
       ".</p>" +
       trialBalancePicker(report, view, helpers) +
-      '<div class="panel-card"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Name</th><th>Debit</th><th>Credit</th><th></th></tr></thead><tbody>' +
+      '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
       rows +
-      '</tbody><tfoot><tr class="total"><th colspan="2">Total</th><td class="num" id="trial-balance-total-debit">' +
+      '</tbody><tfoot><tr class="total"><th>Total</th><td class="num" id="trial-balance-total-debit">' +
       helpers.fmtMoney(report.totals.debit) +
       '</td><td class="num" id="trial-balance-total-credit">' +
       helpers.fmtMoney(report.totals.credit) +
-      "</td><td></td></tr></tfoot></table>" +
+      "</td></tr></tfoot></table></div>" +
       '<p class="entries-note" id="trial-balance-status">' +
       (balanced
         ? "Debits equal credits."
         : "Debits and credits differ by " + helpers.fmtMoney(Math.abs(report.totals.debit - report.totals.credit)) + ".") +
-      "</p></div>" +
+      "</p>" +
       apart +
-      (report.accountLines ? trialBalanceAccountPanel(report, helpers) : "")
+      "</div>"
     );
+  }
+
+  // A press re-renders the view, so the bind step puts focus where the press
+  // left it: view.focus names the lines heading or the account button.
+  function restoreTrialBalanceFocus(root, view) {
+    var focus = view.focus;
+    view.focus = null;
+    if (!focus) return;
+    if (focus.target === "lines") {
+      var heading = root.querySelector("#trial-balance-lines-heading");
+      if (!heading) return;
+      heading.focus({ preventScroll: true });
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // The shell mounts the headline strip above the view after the bind
+      // step, so the scroll waits for that layout.
+      window.requestAnimationFrame(function () {
+        heading.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      });
+      return;
+    }
+    var button = root.querySelector('[data-trial-balance-account="' + focus.account + '"]');
+    if (button) button.focus();
   }
 
   function bindTrialBalance(root, state, helpers) {
     var view = trialBalanceViewState(helpers);
+    function closeLines() {
+      var account = view.account;
+      view.account = null;
+      view.focus = { target: "account", account: account };
+      helpers.render();
+    }
     var picker = root.querySelector("#trial-balance-period");
     if (picker) {
       picker.addEventListener("change", function () {
@@ -419,19 +466,31 @@
       });
     }
     Array.prototype.forEach.call(root.querySelectorAll("[data-trial-balance-account]"), function (button) {
+      var account = button.getAttribute("data-trial-balance-account");
       button.addEventListener("click", function () {
-        var account = button.getAttribute("data-trial-balance-account");
-        view.account = view.account === account ? null : account;
+        if (view.account === account) {
+          closeLines();
+          return;
+        }
+        view.account = account;
+        view.focus = { target: "lines" };
         helpers.render();
       });
+      if (view.account === account) {
+        button.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeLines();
+        });
+      }
     });
-    var close = root.querySelector("[data-trial-balance-close]");
-    if (close) {
-      close.addEventListener("click", function () {
-        view.account = null;
-        helpers.render();
+    var lines = root.querySelector("#trial-balance-lines");
+    if (lines) {
+      lines.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closeLines();
       });
     }
+    var close = root.querySelector("[data-trial-balance-close]");
+    if (close) close.addEventListener("click", closeLines);
+    restoreTrialBalanceFocus(root, view);
   }
 
   // ============================== ledgers ==============================
