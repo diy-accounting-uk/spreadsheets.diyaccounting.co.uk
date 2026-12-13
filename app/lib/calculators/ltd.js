@@ -2447,15 +2447,22 @@ function trialBalanceReads(tb) {
 // ── Management profit and loss ─────────────────────────────────────────────
 
 // Column B is the year and columns C to N the twelve months. A month column
-// is that month's own movement on the trial balance row the line reads.
+// is that month's own movement on the trial balance row the line reads. Where
+// column B takes a year-end figure no month saw (row 11 the closing stock,
+// row 36 trial balance row 63), the months leave it out.
 function buildMonthlyProfitAndLoss(tb, tabs) {
   const pl = {};
-  const setRow = (row, values) => {
+  const setMonths = (row, values) => {
     tabs.forEach((tab, index) => {
       pl[`${MONTH_COLS[index]}${row}`] = values[index];
     });
+  };
+  const setRow = (row, values) => {
+    setMonths(row, values);
     pl[`B${row}`] = sum(values);
   };
+  const monthsOf = (row) => tabs.map((tab, index) => pl[`${MONTH_COLS[index]}${row}`] || 0);
+  const byMonth = (combine) => tabs.map((tab, index) => combine(index));
   const negated = (values) => values.map((value) => -value);
 
   // The five turnover lines sit 49 rows above their trial balance rows, and
@@ -2467,14 +2474,29 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
     tabs.map((_, index) => sum(SALES_PL_ROWS.map((row) => pl[`${MONTH_COLS[index]}${row}`]))),
   );
 
+  setMonths(11, tb.monthly[60]);
   pl.B11 = tb.EJ60;
   setRow(12, tb.monthly[61]);
   setRow(13, tb.monthly[62]);
+  setMonths(
+    14,
+    byMonth((index) => monthsOf(11)[index] + monthsOf(12)[index] + monthsOf(13)[index]),
+  );
   pl.B14 = pl.B11 + pl.B12 + pl.B13;
+  setMonths(
+    16,
+    byMonth((index) => monthsOf(9)[index] - monthsOf(14)[index]),
+  );
   pl.B16 = pl.B9 - pl.B14;
 
+  setMonths(
+    18,
+    byMonth((index) => tb.monthly[64][index] + tb.monthly[65][index]),
+  );
   pl.B18 = tb.EJ64 + tb.EJ65;
+  setMonths(19, tb.monthly[66]);
   pl.B19 = tb.EJ66;
+  setMonths(20, tb.monthly[67]);
   pl.B20 = tb.EJ67;
   for (const [row, source] of Object.entries(EXPENSE_PL_ROWS)) {
     const values =
@@ -2484,19 +2506,38 @@ function buildMonthlyProfitAndLoss(tb, tabs) {
     setRow(row, values);
   }
   setRow(SALES_BAD_DEBT_ROW, tb.monthly[81]);
+  setMonths(35, tb.monthly[82]);
   pl.B35 = tb.EJ82;
+  setMonths(
+    36,
+    byMonth((index) => tb.monthly[83][index] + tb.monthly[88][index] + tb.monthly[89][index]),
+  );
   pl.B36 = tb.EJ83 + tb.EJ88 + tb.EJ89 + tb.EJ63;
   setRow(37, tb.monthly[84]);
   setRow(38, tb.monthly[85]);
   setRow(39, tb.monthly[86]);
   setRow(40, tb.monthly[87]);
 
-  pl.B41 = sum(Array.from({ length: 23 }, (_, index) => pl[`B${18 + index}`] || 0));
+  const overheadRows = Array.from({ length: 23 }, (_, index) => 18 + index);
+  setMonths(
+    41,
+    byMonth((index) => sum(overheadRows.map((row) => monthsOf(row)[index]))),
+  );
+  pl.B41 = sum(overheadRows.map((row) => pl[`B${row}`] || 0));
+  setMonths(
+    43,
+    byMonth((index) => monthsOf(16)[index] - monthsOf(41)[index]),
+  );
   pl.B43 = pl.B16 - pl.B41;
   // The month columns carry the interest as the accounts received it. The
   // grossing-up for tax deducted at source is a year-end adjustment the
   // working sheet reads, not a movement any month saw.
+  setMonths(44, negated(tb.monthly[58]));
   pl.B44 = -sum(tb.monthly[58]);
+  setMonths(
+    45,
+    byMonth((index) => monthsOf(43)[index] + monthsOf(44)[index]),
+  );
   pl.B45 = pl.B43 + pl.B44;
   return pl;
 }
@@ -3323,22 +3364,36 @@ function attributeLtdResults(attribution, context) {
 
   // ── Management profit and loss ──
   const PL = "MnthP&L";
+  const setMonths = (row, months) => tabs.forEach((_, index) => a.set(PL, `${MONTH_COLS[index]}${row}`, months[index]));
   const setRow = (row, months) => {
-    tabs.forEach((_, index) => a.set(PL, `${MONTH_COLS[index]}${row}`, months[index]));
+    setMonths(row, months);
     a.set(PL, `B${row}`, ...months);
   };
+  // A computed month cell is computed from the same month's cells of the rows it reads.
+  const setMonthsFrom = (row, rows) =>
+    setMonths(
+      row,
+      tabs.map((_, index) => a.cells(PL, ...rows.map((source) => `${MONTH_COLS[index]}${source}`))),
+    );
+  const monthsOfRows = (...rows) => tabs.map((_, index) => unionOf(...rows.map((source) => tbMonthly[source][index])));
   for (const row of SALES_PL_ROWS) setRow(row, tbMonthly[row + SALES_ROW_OFFSET]);
   setRow(
     9,
     tabs.map((_, index) => unionOf(...SALES_PL_ROWS.map((row) => a.get(PL, `${MONTH_COLS[index]}${row}`)))),
   );
+  setMonths(11, tbMonthly[60]);
   a.set(PL, "B11", EJ(60));
   setRow(12, tbMonthly[61]);
   setRow(13, tbMonthly[62]);
+  setMonthsFrom(14, [11, 12, 13]);
   a.set(PL, "B14", a.cells(PL, "B11", "B12", "B13"));
+  setMonthsFrom(16, [9, 14]);
   a.set(PL, "B16", a.cells(PL, "B9", "B14"));
+  setMonths(18, monthsOfRows(64, 65));
   a.set(PL, "B18", EJ(64), EJ(65));
+  setMonths(19, tbMonthly[66]);
   a.set(PL, "B19", EJ(66));
+  setMonths(20, tbMonthly[67]);
   a.set(PL, "B20", EJ(67));
   for (const [row, source] of Object.entries(EXPENSE_PL_ROWS)) {
     const months =
@@ -3348,15 +3403,22 @@ function attributeLtdResults(attribution, context) {
     setRow(row, months);
   }
   setRow(SALES_BAD_DEBT_ROW, tbMonthly[81]);
+  setMonths(35, tbMonthly[82]);
   a.set(PL, "B35", EJ(82));
+  setMonths(36, monthsOfRows(83, 88, 89));
   a.set(PL, "B36", EJ(83), EJ(88), EJ(89), EJ(63));
   setRow(37, tbMonthly[84]);
   setRow(38, tbMonthly[85]);
   setRow(39, tbMonthly[86]);
   setRow(40, tbMonthly[87]);
-  a.set(PL, "B41", a.cells(PL, ...Array.from({ length: 23 }, (_, index) => `B${18 + index}`)));
+  const overheadRows = Array.from({ length: 23 }, (_, index) => 18 + index);
+  setMonthsFrom(41, overheadRows);
+  a.set(PL, "B41", a.cells(PL, ...overheadRows.map((row) => `B${row}`)));
+  setMonthsFrom(43, [16, 41]);
   a.set(PL, "B43", a.cells(PL, "B16", "B41"));
+  setMonths(44, tbMonthly[58]);
   a.set(PL, "B44", ...tbMonthly[58]);
+  setMonthsFrom(45, [43, 44]);
   a.set(PL, "B45", a.cells(PL, "B43", "B44"));
 
   // ── Published profit and loss, the tax charge, and the closing rows ──
