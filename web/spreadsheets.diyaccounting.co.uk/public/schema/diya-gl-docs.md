@@ -1269,6 +1269,7 @@ fields, v3 is v2.
 | history event | `undoes` | the `seq` of the change an undo from the history put back (section 24) |
 | line | `postingStatus` `provisional` | a bank line expected after the last statement, left out of every figure (section 16) |
 | bank line | `diya-gl:provisional` | `{ kind, basis, fromEntries }`: what a provisional line was made from (section 16) |
+| book | `diya-gl:sample` | `{ scenario, asOf }`: a sample book the engine made, and the day it stands at (section 37) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -2453,3 +2454,26 @@ kind = "forecast"
 ```
 
 The edit is `setBudget` (set a row, or remove it with a `null` amount); the `edit_lines` tool runs it.
+
+## 37. Sample Books
+
+A sample book is a book the engine makes for a tutorial, a test or a demo. `sampleBook(scenario,
+asOf)` in `app/lib/diya-gl-sample-book.js` makes one: the scenario's whole year of lines, kept up to
+and including `asOf`, which is a day in the scenario's year. The same scenario and day always give
+the same book and lines.
+
+| Scenario | Business | Year |
+| --- | --- | --- |
+| `marlow-joinery` | Marlow Joinery Ltd, a joinery company registered for VAT | 1 April 2026 to 31 March 2027 |
+| `priya-shah-photography` | Priya Shah Photography, a sole trader on the cash basis, not registered for VAT | 6 April 2026 to 5 April 2027 |
+
+A sample book carries the marker in `book.toml`:
+
+```toml
+["diya-gl:sample"]
+scenario = "marlow-joinery"
+asOf = "2026-04-22"
+```
+
+The marker says the book is not a business's own records. A page shows it as sample records, and
+nothing is filed from it. A rolled forward sample book keeps the marker.

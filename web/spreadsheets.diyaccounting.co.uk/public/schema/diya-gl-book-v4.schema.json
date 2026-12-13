@@ -2277,6 +2277,24 @@
           }
         }
       }
+    },
+    "diya-gl:sample": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 Marks a sample book the engine made for a tutorial, a test or a demo: the scenario it was made from and the day it stands at. A sample book is not a business's own records, so nothing is filed from it.",
+      "required": ["scenario", "asOf"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "The sample scenario's name, such as marlow-joinery or priya-shah-photography."
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "description": "The day the sample book stands at (ISO 8601): it holds the scenario's lines up to and including this day."
+        }
+      }
     }
   },
   "$defs": {

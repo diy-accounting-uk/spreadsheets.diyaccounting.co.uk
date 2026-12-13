@@ -141,6 +141,9 @@ export { PRODUCTS, productModule } from "./products.js";
 
 export { NEW_BOOK_CHARTS, newBookChart, buildNewBook } from "./diya-gl-new-book.js";
 
+// A sample book for a tutorial, a test or a demo, marked diya-gl:sample.
+export { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-book.js";
+
 // The book of a company's next period from what Companies House holds.
 export { buildBookFromRegister, RegisterBookError } from "./diya-gl-register-book.js";
 
