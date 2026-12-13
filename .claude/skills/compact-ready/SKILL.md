@@ -1,3 +1,7 @@
+---
+name: compact-ready
+description: Say whether now is a good time for a compaction and make it true — land reported agent work, write changed board rows back, then print the /compact line with its summary. /board runs it after every render. Invoke when the operator asks "can I compact", "compact ready", or whether the session is ready for a compaction.
+---
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
 
