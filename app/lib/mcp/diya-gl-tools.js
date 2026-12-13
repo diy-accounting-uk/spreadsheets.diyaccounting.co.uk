@@ -75,6 +75,7 @@ import {
   controlAccounts,
 } from "../diya-gl-reconcile.js";
 import { recordFiling, closePeriod, reopenPeriod, isoDay } from "../diya-gl-filings.js";
+import { recordPayment } from "../diya-gl-deadlines.js";
 import { recordedEdit, historyOf, yearEndAdjustments, lastChange, undoLastChange } from "../diya-gl-history.js";
 import { runBookChecks, bookChecksJson } from "../book-checks.js";
 import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalanceReport, LINE_GROUPINGS } from "../book-queries.js";
@@ -127,6 +128,7 @@ export const EDITS = {
   setEntryWorkings,
   closePeriod,
   reopenPeriod,
+  recordPayment,
 };
 
 // Edits that read the book's history and record their own event, so they run
@@ -373,8 +375,9 @@ async function report(session, params = {}) {
  * session's book and lines. Returns the edited book and lines, one R for
  * the end state, and the figures that moved between the report before the
  * first edit and the report after the last. A line edit replaces the lines
- * and a book edit (Ltd's setDividend, setMembers, setCharges, and
- * recordFiling, which adds a filing to the register) replaces the
+ * and a book edit (Ltd's setDividend, setMembers, setCharges,
+ * recordFiling, which adds a filing to the register, and recordPayment,
+ * which adds a tax payment to the payments register) replaces the
  * book; the session takes the result only when every edit succeeded, so a
  * refusal at any index leaves the session as it was before the batch. A
  * second edit_lines call builds on the first. Each edit adds one event to
@@ -878,7 +881,7 @@ export const TOOLS = {
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
       EDIT_NAMES.join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income (2350).",
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages (5101) or directors' wages (5100) and credits accruals and deferred income (2350).",
     inputSchema: {
       type: "object",
       properties: {

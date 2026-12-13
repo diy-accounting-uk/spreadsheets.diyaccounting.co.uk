@@ -95,7 +95,7 @@
         the framework is named in either schema. The framework's nested tuples are flattened: an entry header and its detail are one line,
         and <code>gl-cor:account</code> becomes the pair <code>accountMainID</code> and <code>accountMainDescription</code>. Where a UK
         small business needs something the framework has no element for, the schema declares a diya-gl extension: a
-        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 506 extension fields, and the tables
+        <code>diya-gl:</code> prefix on a field, or a whole table marked as one. There are 512 extension fields, and the tables
         below mark every one.
       </p>
       <p>
@@ -447,7 +447,7 @@
             <tr><td><code>charges[].terms</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>charges[].boardMeetingDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>&mdash;</td><td>optional</td></tr>
             <tr><td><code>diya-gl:filings</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The register of returns and accounts filed from this book: what was filed, for which period, when, the reference it was given, and the figures filed.</td><td>optional</td></tr>
-            <tr><td><code>diya-gl:filings[].kind</code></td><td>string, one of 3</td><td><em>diya-gl extension</em></td><td>What was filed: a VAT return, the annual accounts, or a CT600 company tax return.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:filings[].kind</code></td><td>string, one of 6</td><td><em>diya-gl extension</em></td><td>What was filed: a VAT return, the annual accounts, a CT600 company tax return, a Self Assessment return (SA100) for a tax year, a partnership return (SA800) for a tax year, or a confirmation statement for its review period.</td><td>required</td></tr>
             <tr><td><code>diya-gl:filings[].periodStart</code></td><td>string</td><td><em>diya-gl extension</em></td><td>First day of the period the filing covers (ISO 8601).</td><td>required</td></tr>
             <tr><td><code>diya-gl:filings[].periodEnd</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Last day of the period the filing covers (ISO 8601).</td><td>required</td></tr>
             <tr><td><code>diya-gl:filings[].filedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the filing was made (ISO 8601).</td><td>required</td></tr>
@@ -456,6 +456,12 @@
             <tr><td><code>diya-gl:filings[].revises</code></td><td>table</td><td><em>diya-gl extension</em></td><td>Set on revised accounts or an amended Company Tax Return: the filing of the same kind and period that this one revises, named by its filed date and, when it had one, its reference.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:filings[].revises.filedDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The filed date of the filing revised (ISO 8601).</td><td>required</td></tr>
             <tr><td><code>diya-gl:filings[].revises.reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The reference of the filing revised.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:payments</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>The register of tax payments made: what was paid, for which period, when and how much. The deadline list reads a payment here as Paid.</td><td>optional</td></tr>
+            <tr><td><code>diya-gl:payments[].kind</code></td><td>string, one of 5</td><td><em>diya-gl extension</em></td><td>What was paid: a VAT return's payment, Corporation Tax for an accounting period, a Self Assessment balancing payment, or the first or second payment on account of a tax year.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:payments[].periodEnd</code></td><td>string</td><td><em>diya-gl extension</em></td><td>Last day of the period the payment is for (ISO 8601): the VAT return's period, the company's accounting period, or the tax year (5 April) for Self Assessment and its payments on account.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:payments[].paidDate</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The day the payment was made (ISO 8601).</td><td>required</td></tr>
+            <tr><td><code>diya-gl:payments[].amount</code></td><td>number</td><td><em>diya-gl extension</em></td><td>The amount paid, in the book's currency.</td><td>required</td></tr>
+            <tr><td><code>diya-gl:payments[].reference</code></td><td>string</td><td><em>diya-gl extension</em></td><td>The payment reference used, e.g. the VAT number or the Corporation Tax payslip reference.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:statementBalances</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The balances the bank's own statements show, keyed by the account code declared in accounts.bank, or bank in a book with no bank journal.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:paymentTerms</code></td><td>table</td><td><em>diya-gl extension</em></td><td>The days after an invoice that a sale or purchase with no due date of its own is due. Absent, each is 30 days, the period the Late Payment of Commercial Debts (Interest) Act 1998 sets when none is agreed.</td><td>optional</td></tr>
             <tr><td><code>diya-gl:paymentTerms.salesDays</code></td><td>integer</td><td><em>diya-gl extension</em></td><td>Days after a sale's postingDate that the customer is to pay.</td><td>optional</td></tr>

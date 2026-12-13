@@ -186,6 +186,9 @@ export {
   locksOf,
 } from "./diya-gl-filings.js";
 
+// Every deadline of the business with its status, and the register of tax payments made.
+export { deadlinesOf, amountDueOn, recordPayment, paymentsOf, vatDueDate, PAYMENT_KINDS, STATUSES } from "./diya-gl-deadlines.js";
+
 // The book's audit history: an event for every recorded change, and the
 // year-end adjustments with their workings and approvals.
 export { recordChange, recordedEdit, historyOf, yearEndAdjustments, HISTORY_FIELD, REASON_REQUIRED_OPS } from "./diya-gl-history.js";

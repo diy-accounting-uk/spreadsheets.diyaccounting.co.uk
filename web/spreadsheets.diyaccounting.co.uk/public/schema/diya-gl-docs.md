@@ -2477,3 +2477,60 @@ asOf = "2026-04-22"
 
 The marker says the book is not a business's own records. A page shows it as sample records, and
 nothing is filed from it. A rolled forward sample book keeps the marker.
+
+## 38. Deadlines and Payments
+
+`deadlinesOf(book, options)` gives every deadline of the business for the book's year and the year
+before and after it, each with its official dates and one status. It makes no network call: the
+Companies House dates come in as `options.companiesHouse`, the answer of Submit's
+`company_filing_deadlines` tool.
+
+| Business | Deadlines |
+| --- | --- |
+| Company | each VAT return and its payment; the accounts (nine months after the period end, or the Companies House date for the period it names); the CT600 (twelve months); Corporation Tax (nine months and a day); the confirmation statement (the Companies House date) |
+| Sole trader | each VAT return and its payment; the Self Assessment return and balancing payment (31 January after the tax year); the first and second payments on account (31 January in the tax year and 31 July after it) |
+| Partnership or LLP | each VAT return and its payment; the partnership return (31 January after the tax year) |
+
+A VAT return and its payment are due one calendar month and seven days after the quarter ends. The
+quarters follow `documentInfo."diya-gl:vatStaggerGroup"` or `tax.vat.staggerGroup`, else the month
+of `tax.vat.firstPeriodEnd`. A sole trader's tax year is the one the book's period ends in.
+
+Each deadline has one status:
+
+| Status | When |
+| --- | --- |
+| Filed | the filings register, or Companies House, holds the filing, made by the deadline |
+| Filed late | the filing was made after the deadline. A VAT return filed late carries the note "A late filing penalty point is added. Late payment interest and penalties may follow." |
+| Paid | the payments register holds payments of at least the amount due, or any payment when the amount is not known |
+| Overdue | not filed or paid, and the deadline has passed; a payment also gives the days late and the day interest runs from |
+| Due soon | not filed or paid, and the deadline is within `options.dueSoonDays` (30) |
+| Waiting for you | the period has ended, so it can be filed or paid now, and the deadline is further off |
+| Not due yet | the period has not ended |
+
+The amounts come from the book where it holds them: a VAT payment is box 5 of the filed return (no
+payment is listed for a repayment). Corporation Tax comes from `options.corporationTax`, keyed by
+period end. Self Assessment comes from `options.incomeTax`, keyed by tax year (`"2025-26"`): the tax
+and Class 4 National Insurance the return gives. Each payment on account is half the year before's
+figure, and none is due when that figure is under £1,000; they are listed once the year before's
+figure is given. The balancing payment is the year's
+figure less both payments on account, whether or not they were paid; an unpaid payment on account
+stays its own debt. `amountDueOn(deadlines, day)` adds up what is unpaid on one day.
+
+`options.otherBooks` takes the books of the year before and after, whose filings and payments
+count too.
+
+`diya-gl:payments` records each tax payment made, which the list reads as Paid. `recordPayment`
+adds one; part payments add up.
+
+```toml
+[["diya-gl:payments"]]
+kind = "paymentOnAccount1"
+periodEnd = 2026-04-05
+paidDate = 2026-04-24
+amount = 1140.00
+```
+
+`kind` is `vat`, `corporationTax`, `selfAssessment` (the balancing payment), `paymentOnAccount1`
+or `paymentOnAccount2`. `periodEnd` is the VAT quarter's last day, the company's accounting period
+end, or 5 April of the tax year. The filings register also takes `selfAssessment`,
+`partnershipReturn` and `confirmationStatement`; these lock no lines.
