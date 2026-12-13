@@ -75,6 +75,7 @@ export default defineConfig({
         "**/diya-gl-spec.browser.test.js",
         "**/diya-gl-ltd-ledgers.browser.test.js",
         "**/diya-gl-examples-clean.browser.test.js",
+        "**/spreadsheets-donation-return.browser.test.js",
       ],
       workers: 1,
       outputDir: "./target/browser-test-results/",

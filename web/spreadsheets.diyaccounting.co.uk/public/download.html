@@ -53,6 +53,21 @@
         <a href="index.html">&larr; Back to products</a>
       </nav>
 
+      <section class="donation-thanks hidden" id="donation-thanks" aria-labelledby="donation-thanks-text">
+        <p id="donation-thanks-text">Thank you for your donation: it keeps these spreadsheets free for everyone.</p>
+        <h3>Tell someone who keeps their own records</h3>
+        <button type="button" id="share-native" class="btn-download btn-secondary hidden">Share</button>
+        <ul class="share-links" id="share-links">
+          <li><a data-network="x" target="_blank" rel="noopener noreferrer">X</a></li>
+          <li><a data-network="facebook" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+          <li><a data-network="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a data-network="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+          <li><a data-network="email">Email</a></li>
+          <li><button type="button" data-network="copy" class="share-copy">Copy link</button></li>
+        </ul>
+        <p id="share-status" role="status" aria-live="polite"></p>
+      </section>
+
       <div class="download-section">
         <h2 id="product-title">Download</h2>
         <p id="product-description">Select your product and accounting period below.</p>
