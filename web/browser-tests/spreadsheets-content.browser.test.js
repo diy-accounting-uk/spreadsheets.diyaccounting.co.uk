@@ -7,6 +7,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { readPackageFacts } from "../../scripts/package-facts.mjs";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const booksDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -166,6 +167,19 @@ test.describe("Spreadsheets donate.html", () => {
     const formAction = await paypalForm.getAttribute("action");
     expect(formAction).toBe("https://www.paypal.com/donate");
     await expect(paypalForm.locator('input[name="hosted_button_id"]')).toHaveCount(1);
+  });
+
+  test("states the packages' line the build read from git log", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    let expected = "";
+    try {
+      expected = readPackageFacts(process.cwd(), new Date());
+    } catch {
+      // A shallow clone gives no days, and the build writes the page without the line.
+    }
+    await expect(page.locator(".donate-section .donate-facts")).toHaveText(expected);
+    await expect(page.getByText("we rely on voluntary donations")).toHaveCount(0);
   });
 
   test("says how Stripe takes the donation, with the Apple Pay and Google Pay marks", async ({ page }) => {

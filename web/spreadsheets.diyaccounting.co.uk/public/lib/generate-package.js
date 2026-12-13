@@ -250,6 +250,9 @@ function initGeneratePackage() {
     var intro = document.createElement("p");
     intro.className = "donate-suggested";
     intro.textContent = "Choose a donation amount. Stripe opens in a new tab and the package downloads here.";
+    var facts = document.createElement("p");
+    facts.className = "donate-facts";
+    facts.textContent = typeof DONATE_FACTS === "undefined" ? "" : DONATE_FACTS;
     var amounts = document.createElement("div");
     amounts.className = "amount-options";
     (typeof DONATE_LINKS === "undefined" ? [] : DONATE_LINKS).forEach(function (option) {
@@ -279,6 +282,7 @@ function initGeneratePackage() {
       fetch(downloadedMarkerUrl(result.yearEnd, 0), { cache: "no-store", keepalive: true }).catch(function () {});
     });
     skip.append(skipLink);
+    if (facts.textContent) choice.append(facts);
     choice.append(intro, amounts, skip);
     return choice;
   }
