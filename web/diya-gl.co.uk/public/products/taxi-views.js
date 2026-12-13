@@ -95,13 +95,19 @@
 
   // ============================== the comparison panel ==============================
 
+  // On the actual-cost route the mileage allowance is a figure the accounts
+  // compare against and do not charge, so its label says so.
+  function comparisonLabel(snapshot, figure) {
+    return figure.name === "allowance" && snapshot.vehicle.route === "actual" ? figure.label + " (not claimed)" : figure.label;
+  }
+
   function comparisonFigure(snapshot, helpers, figure) {
     var value = snapshot.vehicle[figure.field];
     return (
       '<div class="comparison-figure" data-figure="' +
       figure.name +
       '"><span class="caps-label">' +
-      helpers.esc(figure.label) +
+      helpers.esc(comparisonLabel(snapshot, figure)) +
       '</span><span class="figure-value"' +
       keyed(snapshot, helpers, figure.sheet, figure.cell) +
       ">" +

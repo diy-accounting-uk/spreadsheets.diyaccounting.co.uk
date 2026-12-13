@@ -231,7 +231,9 @@ function checksNeedingAttention(page) {
 test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle route", () => {
   test("on a book that claims actual costs, a fare added with miles says so and raises no warning", async ({ page }) => {
     await openBook(page, /taxi-scenario-basic/);
-    await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"]')).toHaveClass(/pass/);
+    await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"] .check-label')).toHaveText(
+      "Fare days need no miles: this book's P&L claims actual costs",
+    );
     const before = await checksNeedingAttention(page).count();
 
     await openMonth(page, "2025-06");
@@ -249,6 +251,13 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
 
     await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"]')).toHaveClass(/pass/);
     await expect(checksNeedingAttention(page)).toHaveCount(before);
+
+    // 10 miles at the 45p approved rate is a £4.50 mileage allowance, which
+    // this book compares against its running costs and does not claim.
+    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    const allowance = page.locator('#view-root .comparison-figure[data-figure="allowance"]');
+    await expect(allowance.locator(".caps-label")).toHaveText("Mileage allowance (not claimed)");
+    await expect(allowance.locator(".figure-value")).toHaveText("£4.50");
   });
 
   test("on a book that claims the mileage allowance, a fare added without miles raises the warning", async ({ page }) => {
@@ -268,6 +277,7 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await expect.poll(() => lineCount(page)).toBe(linesBefore + 1);
 
     await expect(fareMiles).toHaveClass(/warn/);
+    await expect(fareMiles.locator(".check-label")).toHaveText("Every fare day carrying miles elsewhere carries its own");
     await expect(fareMiles.locator(".check-offenders li")).toHaveCount(1);
     await expect(fareMiles.locator(".check-offenders li").first()).toContainText("2025-04-09");
   });

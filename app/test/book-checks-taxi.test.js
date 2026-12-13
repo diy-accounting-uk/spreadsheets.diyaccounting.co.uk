@@ -215,7 +215,9 @@ describe("the fare-miles warning is raised only on the mileage route", () => {
     const fixture = sp60OneDayWithoutMiles();
     const results = calculatedResults(fixture);
     expect(results["Profit & Loss Acc"].C1).toBe("MILEAGE ALLOWANCE");
-    expect(resultFor(runBookChecks({ ...fixture, results }).results, "book-taxi-fare-miles").result).toBe("warn");
+    const fareMiles = resultFor(runBookChecks({ ...fixture, results }).results, "book-taxi-fare-miles");
+    expect(fareMiles.result).toBe("warn");
+    expect(fareMiles.label).toBe("Every fare day carrying miles elsewhere carries its own");
   });
 
   it("the same lines on a P&L that takes actual costs pass, with no offenders", () => {
@@ -226,6 +228,7 @@ describe("the fare-miles warning is raised only on the mileage route", () => {
 
     const fareMiles = resultFor(runBookChecks({ ...fixture, results: actualCost }).results, "book-taxi-fare-miles");
     expect(fareMiles.result).toBe("pass");
+    expect(fareMiles.label).toBe("Fare days need no miles: this book's P&L claims actual costs");
     expect(fareMiles.offenders).toEqual([]);
     expect(fareMiles.helper).toBeUndefined();
   });
@@ -233,7 +236,9 @@ describe("the fare-miles warning is raised only on the mileage route", () => {
   it("without the calculated accounts it passes and says the route is not known", () => {
     const fareMiles = resultFor(runBookChecks(sp60OneDayWithoutMiles()).results, "book-taxi-fare-miles");
     expect(fareMiles.result).toBe("pass");
-    expect(fareMiles.label).toContain("not known without the calculated accounts");
+    expect(fareMiles.label).toBe(
+      "Every fare day carrying miles elsewhere carries its own (route not known without the calculated accounts)",
+    );
   });
 
   it("on Basic Taxi Driver, which takes actual costs, a £250 fare with 10 miles adds no warning", () => {

@@ -78,6 +78,12 @@ function vehicleRouteOf(results) {
   return String(pl[ROUTE_CELL] || "").trim() === MILEAGE_ROUTE_TEXT ? "mileage" : "actual";
 }
 
+const FARE_MILES_LABELS = {
+  mileage: "Every fare day carrying miles elsewhere carries its own",
+  actual: "Fare days need no miles: this book's P&L claims actual costs",
+  unknown: "Every fare day carrying miles elsewhere carries its own (route not known without the calculated accounts)",
+};
+
 function fareDayNoMilesWarning(ctx, taxData, results) {
   const route = vehicleRouteOf(results);
   const fareLines = ctx.lines.filter(isFareLine);
@@ -87,10 +93,7 @@ function fareDayNoMilesWarning(ctx, taxData, results) {
   const result = {
     id: "book-taxi-fare-miles",
     tier: "warning",
-    label:
-      route === null
-        ? "Every fare day carrying miles elsewhere carries its own; whether the P&L takes the mileage allowance is not known without the calculated accounts."
-        : "Every fare day carrying miles elsewhere carries its own",
+    label: FARE_MILES_LABELS[route === null ? "unknown" : route],
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
