@@ -143,46 +143,6 @@
       "value": "123 High Street"
     },
     {
-      "key": "cell/Debtors & Creditors!C11",
-      "unit": "money",
-      "value": "33760"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C13",
-      "unit": "money",
-      "value": "36020"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C15",
-      "unit": "money",
-      "value": "33760"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C17",
-      "unit": "money",
-      "value": "35560"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C19",
-      "unit": "money",
-      "value": "35320"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C21",
-      "unit": "money",
-      "value": "32800"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C23",
-      "unit": "money",
-      "value": "35440"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C25",
-      "unit": "money",
-      "value": "34360"
-    },
-    {
       "key": "cell/Debtors & Creditors!C27",
       "unit": "money",
       "value": "30640"
@@ -190,67 +150,12 @@
     {
       "key": "cell/Debtors & Creditors!C29",
       "unit": "money",
-      "value": "420340"
+      "value": "41800"
     },
     {
       "key": "cell/Debtors & Creditors!C3",
       "unit": "money",
       "value": "11160"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C5",
-      "unit": "money",
-      "value": "33400"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C7",
-      "unit": "money",
-      "value": "32920"
-    },
-    {
-      "key": "cell/Debtors & Creditors!C9",
-      "unit": "money",
-      "value": "35200"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F11",
-      "unit": "money",
-      "value": "14739"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F13",
-      "unit": "money",
-      "value": "10067"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F15",
-      "unit": "money",
-      "value": "10603"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F17",
-      "unit": "money",
-      "value": "48663"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F19",
-      "unit": "money",
-      "value": "12537"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F21",
-      "unit": "money",
-      "value": "15102"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F23",
-      "unit": "money",
-      "value": "10173"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F25",
-      "unit": "money",
-      "value": "10065"
     },
     {
       "key": "cell/Debtors & Creditors!F27",
@@ -260,27 +165,12 @@
     {
       "key": "cell/Debtors & Creditors!F29",
       "unit": "money",
-      "value": "180998"
+      "value": "11588"
     },
     {
       "key": "cell/Debtors & Creditors!F3",
       "unit": "money",
       "value": "2220"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F5",
-      "unit": "money",
-      "value": "10773"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F7",
-      "unit": "money",
-      "value": "12021"
-    },
-    {
-      "key": "cell/Debtors & Creditors!F9",
-      "unit": "money",
-      "value": "14667"
     },
     {
       "key": "cell/Fixed Assets!E1",
@@ -875,112 +765,112 @@
       "key": "check/Debtors & Creditors: Apr purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "10773",
-      "actual": "10773",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Apr sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "33400",
-      "actual": "33400",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Aug purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "10067",
-      "actual": "10067",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Aug sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "36020",
-      "actual": "36020",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Dec purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "15102",
-      "actual": "15102",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Dec sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "32800",
-      "actual": "32800",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Feb purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "10065",
-      "actual": "10065",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Feb sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "34360",
-      "actual": "34360",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Jan purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "10173",
-      "actual": "10173",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Jan sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "35440",
-      "actual": "35440",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Jul purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "14739",
-      "actual": "14739",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Jul sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "33760",
-      "actual": "33760",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Jun purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "14667",
-      "actual": "14667",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Jun sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "35200",
-      "actual": "35200",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
@@ -1003,80 +893,80 @@
       "key": "check/Debtors & Creditors: May purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "12021",
-      "actual": "12021",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: May sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "32920",
-      "actual": "32920",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Nov purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "12537",
-      "actual": "12537",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Nov sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "35320",
-      "actual": "35320",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Oct purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "48663",
-      "actual": "48663",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Oct sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "35560",
-      "actual": "35560",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Sep purchases still to be paid = that month's purchases with no payment recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "10603",
-      "actual": "10603",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: Sep sales not yet received = that month's sales with no receipt recorded",
       "unit": "verdict",
       "value": "pass",
-      "expected": "33760",
-      "actual": "33760",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: amount owed by customers = the opening figure plus every month not yet received",
       "unit": "verdict",
       "value": "pass",
-      "expected": "420340",
-      "actual": "420340",
+      "expected": "41800",
+      "actual": "41800",
       "tolerance": "1"
     },
     {
       "key": "check/Debtors & Creditors: amount owed to suppliers = the opening figure plus every month still to be paid",
       "unit": "verdict",
       "value": "pass",
-      "expected": "180998",
-      "actual": "180998",
+      "expected": "11588",
+      "actual": "11588",
       "tolerance": "1"
     },
     {
@@ -1710,113 +1600,15 @@
       "key": "section/debtors-creditors/amount-owed-by-customers",
       "label": "Amount owed by customers",
       "unit": "money",
-      "value": "420340",
+      "value": "41800",
       "source": "cell/Debtors & Creditors!C29"
     },
     {
       "key": "section/debtors-creditors/amount-owed-to-suppliers",
       "label": "Amount owed to suppliers",
       "unit": "money",
-      "value": "180998",
+      "value": "11588",
       "source": "cell/Debtors & Creditors!F29"
-    },
-    {
-      "key": "section/debtors-creditors/apr-purchases-still-to-be-paid",
-      "label": "Apr purchases still to be paid",
-      "unit": "money",
-      "value": "10773",
-      "source": "cell/Debtors & Creditors!F5"
-    },
-    {
-      "key": "section/debtors-creditors/apr-sales-not-yet-received",
-      "label": "Apr sales not yet received",
-      "unit": "money",
-      "value": "33400",
-      "source": "cell/Debtors & Creditors!C5"
-    },
-    {
-      "key": "section/debtors-creditors/aug-purchases-still-to-be-paid",
-      "label": "Aug purchases still to be paid",
-      "unit": "money",
-      "value": "10067",
-      "source": "cell/Debtors & Creditors!F13"
-    },
-    {
-      "key": "section/debtors-creditors/aug-sales-not-yet-received",
-      "label": "Aug sales not yet received",
-      "unit": "money",
-      "value": "36020",
-      "source": "cell/Debtors & Creditors!C13"
-    },
-    {
-      "key": "section/debtors-creditors/dec-purchases-still-to-be-paid",
-      "label": "Dec purchases still to be paid",
-      "unit": "money",
-      "value": "15102",
-      "source": "cell/Debtors & Creditors!F21"
-    },
-    {
-      "key": "section/debtors-creditors/dec-sales-not-yet-received",
-      "label": "Dec sales not yet received",
-      "unit": "money",
-      "value": "32800",
-      "source": "cell/Debtors & Creditors!C21"
-    },
-    {
-      "key": "section/debtors-creditors/feb-purchases-still-to-be-paid",
-      "label": "Feb purchases still to be paid",
-      "unit": "money",
-      "value": "10065",
-      "source": "cell/Debtors & Creditors!F25"
-    },
-    {
-      "key": "section/debtors-creditors/feb-sales-not-yet-received",
-      "label": "Feb sales not yet received",
-      "unit": "money",
-      "value": "34360",
-      "source": "cell/Debtors & Creditors!C25"
-    },
-    {
-      "key": "section/debtors-creditors/jan-purchases-still-to-be-paid",
-      "label": "Jan purchases still to be paid",
-      "unit": "money",
-      "value": "10173",
-      "source": "cell/Debtors & Creditors!F23"
-    },
-    {
-      "key": "section/debtors-creditors/jan-sales-not-yet-received",
-      "label": "Jan sales not yet received",
-      "unit": "money",
-      "value": "35440",
-      "source": "cell/Debtors & Creditors!C23"
-    },
-    {
-      "key": "section/debtors-creditors/jul-purchases-still-to-be-paid",
-      "label": "Jul purchases still to be paid",
-      "unit": "money",
-      "value": "14739",
-      "source": "cell/Debtors & Creditors!F11"
-    },
-    {
-      "key": "section/debtors-creditors/jul-sales-not-yet-received",
-      "label": "Jul sales not yet received",
-      "unit": "money",
-      "value": "33760",
-      "source": "cell/Debtors & Creditors!C11"
-    },
-    {
-      "key": "section/debtors-creditors/jun-purchases-still-to-be-paid",
-      "label": "Jun purchases still to be paid",
-      "unit": "money",
-      "value": "14667",
-      "source": "cell/Debtors & Creditors!F9"
-    },
-    {
-      "key": "section/debtors-creditors/jun-sales-not-yet-received",
-      "label": "Jun sales not yet received",
-      "unit": "money",
-      "value": "35200",
-      "source": "cell/Debtors & Creditors!C9"
     },
     {
       "key": "section/debtors-creditors/mar-purchases-still-to-be-paid",
@@ -1833,48 +1625,6 @@
       "source": "cell/Debtors & Creditors!C27"
     },
     {
-      "key": "section/debtors-creditors/may-purchases-still-to-be-paid",
-      "label": "May purchases still to be paid",
-      "unit": "money",
-      "value": "12021",
-      "source": "cell/Debtors & Creditors!F7"
-    },
-    {
-      "key": "section/debtors-creditors/may-sales-not-yet-received",
-      "label": "May sales not yet received",
-      "unit": "money",
-      "value": "32920",
-      "source": "cell/Debtors & Creditors!C7"
-    },
-    {
-      "key": "section/debtors-creditors/nov-purchases-still-to-be-paid",
-      "label": "Nov purchases still to be paid",
-      "unit": "money",
-      "value": "12537",
-      "source": "cell/Debtors & Creditors!F19"
-    },
-    {
-      "key": "section/debtors-creditors/nov-sales-not-yet-received",
-      "label": "Nov sales not yet received",
-      "unit": "money",
-      "value": "35320",
-      "source": "cell/Debtors & Creditors!C19"
-    },
-    {
-      "key": "section/debtors-creditors/oct-purchases-still-to-be-paid",
-      "label": "Oct purchases still to be paid",
-      "unit": "money",
-      "value": "48663",
-      "source": "cell/Debtors & Creditors!F17"
-    },
-    {
-      "key": "section/debtors-creditors/oct-sales-not-yet-received",
-      "label": "Oct sales not yet received",
-      "unit": "money",
-      "value": "35560",
-      "source": "cell/Debtors & Creditors!C17"
-    },
-    {
       "key": "section/debtors-creditors/owed-by-customers-at-start-of-year",
       "label": "Owed by customers at start of year",
       "unit": "money",
@@ -1887,20 +1637,6 @@
       "unit": "money",
       "value": "2220",
       "source": "cell/Debtors & Creditors!F3"
-    },
-    {
-      "key": "section/debtors-creditors/sep-purchases-still-to-be-paid",
-      "label": "Sep purchases still to be paid",
-      "unit": "money",
-      "value": "10603",
-      "source": "cell/Debtors & Creditors!F15"
-    },
-    {
-      "key": "section/debtors-creditors/sep-sales-not-yet-received",
-      "label": "Sep sales not yet received",
-      "unit": "money",
-      "value": "33760",
-      "source": "cell/Debtors & Creditors!C15"
     },
     {
       "key": "section/fixed-assets/new-asset-cost-plant-machinery",

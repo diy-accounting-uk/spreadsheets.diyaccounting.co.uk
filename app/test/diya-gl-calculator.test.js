@@ -190,12 +190,16 @@ describe("calculateFromDiyaGl — BST", () => {
     expect(ledger.C3).toBe(book.openingBalances.tradeDebtors);
     expect(ledger.F3).toBe(book.openingBalances.tradeCreditors);
 
-    const aprilSales = lines
-      .filter((l) => l.sourceJournalID === "sales" && l.postingDate.startsWith("2025-04"))
-      .reduce((sum, l) => sum + l.amount, 0);
-    expect(ledger.C5).toBe(aprilSales);
+    // Every sale is paid by bank except the last month's, so April owes
+    // nothing and its row holds the sheet's blank, while March's unpaid sales
+    // are what customers owe at the year end.
+    const marchSales = bstScenarioFor(book, lines).sales.mar.reduce((sum, tx) => sum + tx.amount, 0);
+    expect(marchSales).toBeGreaterThan(0);
+    expect(ledger.C5).toBeUndefined();
+    expect(ledger.C27).toBe(marchSales);
     expect(ledger.C29).toBe(
-      book.openingBalances.tradeDebtors + [5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27].reduce((sum, row) => sum + ledger[`C${row}`], 0),
+      book.openingBalances.tradeDebtors +
+        [5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27].reduce((sum, row) => sum + (ledger[`C${row}`] || 0), 0),
     );
   });
 

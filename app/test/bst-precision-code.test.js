@@ -176,28 +176,35 @@ describeCalc("BST end-to-end: Precision Code basic scenario", () => {
     expect(results["Debtors & Creditors"].F3).toBe(scenario.opening_balance.trade_creditors);
   });
 
-  // Every sale in this scenario goes out with no receipt beside it, so each
-  // month row carries that whole month's sales -- the sheet's own rule
-  // (IF(F<>0, IF(D>0, " ", F), " ")) with nothing in D to switch it off.
-  it("Debtors: each month row carries that month's unreceived sales", () => {
+  // Every sale and purchase is paid by bank except the last month's, so a
+  // paid month's row holds the sheet's blank -- IF(F<>0, IF(D>0, " ", F), " ")
+  // with the payment in D switching each row off -- and March's row carries
+  // that month's unpaid sales.
+  const unpaid = (transactions) => transactions.filter((tx) => !tx.payment && !tx.mileage).reduce((s, tx) => s + tx.amount, 0);
+
+  it("Debtors: a paid month's row is blank and the last month's carries its unreceived sales", () => {
     const dc = results["Debtors & Creditors"];
-    const april = scenario.sales.apr.reduce((s, tx) => s + tx.amount, 0);
-    expect(dc.C5).toBe(april);
-    expect(dc.C27).toBe(scenario.sales.mar.reduce((s, tx) => s + tx.amount, 0));
+    expect(scenario.sales.apr.every((tx) => tx.payment)).toBe(true);
+    expect(dc.C5).toBe("");
+    expect(unpaid(scenario.sales.mar)).toBeGreaterThan(0);
+    expect(dc.C27).toBe(unpaid(scenario.sales.mar));
   });
 
   // A mileage-log purchase writes miles rather than a value, so its row
   // leaves the outstanding column blank however it was settled.
-  it("Creditors: each month row carries that month's unpaid purchases, mileage aside", () => {
+  it("Creditors: a paid month's row is blank and the last month's carries its unpaid purchases, mileage aside", () => {
     const dc = results["Debtors & Creditors"];
-    const april = scenario.purchases.apr.filter((tx) => !tx.mileage).reduce((s, tx) => s + tx.amount, 0);
-    expect(dc.F5).toBe(april);
+    expect(dc.F5).toBe("");
+    expect(dc.F27).toBe(unpaid(scenario.purchases.mar));
   });
 
-  it("Debtors & Creditors: the column totals are the opening figure plus every month", () => {
+  it("Debtors & Creditors: the column totals are the opening figure plus every month still owed", () => {
     const dc = results["Debtors & Creditors"];
     const months = Object.keys(scenario.sales);
-    const salesOutstanding = months.reduce((s, m) => s + scenario.sales[m].reduce((t, tx) => t + tx.amount, 0), 0);
+    const salesOutstanding = months.reduce((s, m) => s + unpaid(scenario.sales[m]), 0);
+    const purchasesOutstanding = months.reduce((s, m) => s + unpaid(scenario.purchases[m]), 0);
     expect(dc.C29).toBe(scenario.opening_balance.trade_debtors + salesOutstanding);
+    expect(dc.F29).toBe(scenario.opening_balance.trade_creditors + purchasesOutstanding);
+    expect(dc.C29).toBe(41800);
   });
 });

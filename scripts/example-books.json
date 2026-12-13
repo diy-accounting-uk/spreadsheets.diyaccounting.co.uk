@@ -1,6 +1,13 @@
 {
   "bst": [
-    { "key": "bst-scenario-basic", "name": "Precision Code Trading", "note": "full ledger", "dir": "precision-code-ltd", "product": "bst" },
+    {
+      "key": "bst-scenario-basic",
+      "name": "Precision Code Trading",
+      "note": "full ledger; turnover over the VAT threshold",
+      "dir": "precision-code-ltd",
+      "product": "bst",
+      "attention": ["book-vat-threshold"]
+    },
     {
       "key": "bst-brickwork-pro-nonvat",
       "name": "BrickWork Pro Trading",
@@ -8,15 +15,29 @@
       "dir": "brickwork-pro",
       "product": "bst-nonvat"
     },
-    { "key": "bst-sp-sixty", "name": "SP Sixty Driving", "note": "no ledger, mileage route", "dir": "sp-sixty-driving", "product": "bst" }
+    {
+      "key": "bst-sp-sixty",
+      "name": "SP Sixty Driving",
+      "note": "no ledger, mileage route; sales carry no invoice number",
+      "dir": "sp-sixty-driving",
+      "product": "bst",
+      "attention": ["book-missing-document-reference"]
+    }
   ],
   "se": [
     {
       "key": "se-scenario-advanced",
       "name": "Precision Code Trading",
-      "note": "VAT, payroll, hire purchase",
+      "note": "VAT, payroll, hire purchase; 5 checks show where the sheets' tax return figures part",
       "dir": "precision-code-ltd",
-      "product": "advanced"
+      "product": "advanced",
+      "attention": [
+        "SA103F box 44 disallowable depreciation (O114) leaves the loss on disposal (row 33) out of the disallowable total that box 29 (D114) carries",
+        "VitalTax annual sales (G5) excludes the Other Income sales that SA103F box 15 (D55) includes",
+        "VitalTax other income (rows 8, 11 and 38 folded together) treats Investment Grants as ordinary other income, while SA103F reports them apart at box 75 (O204) rather than box 16 (O55)",
+        "SA103S box 28 net business profit for tax purposes (D99) leaves out the allowances and box 62 adjustment the trader states on SE Full alone",
+        "SA103S box 25 other capital allowances (O80) leaves out the allowances the trader states or claims on SE Full alone (boxes 52, 52.1, 53, 53.1 and 54)"
+      ]
     },
     {
       "key": "se-brickwork-pro-nonvat",
@@ -41,7 +62,14 @@
       "dir": "basic-taxi-driver",
       "product": "taxi"
     },
-    { "key": "taxi-scenario-sp-sixty", "name": "SP Sixty Driving", "note": "mileage route", "dir": "sp-sixty-driving", "product": "taxi" },
+    {
+      "key": "taxi-scenario-sp-sixty",
+      "name": "SP Sixty Driving",
+      "note": "mileage route; miles pass the higher-rate band",
+      "dir": "sp-sixty-driving",
+      "product": "taxi",
+      "attention": ["book-taxi-miles-band"]
+    },
     {
       "key": "taxi-scenario-kestrel",
       "name": "Kestrel Executive Cars",
@@ -54,9 +82,16 @@
     {
       "key": "ltd-scenario-full",
       "name": "Precision Code Ltd",
-      "note": "thirteen workbooks, VAT, payroll, dividends",
+      "note": "thirteen workbooks, VAT, payroll, dividends; 5 warnings: a stock journal, 23 purchases with no VAT code applied, goodwill written off, a directors' loan, loan interest in admin costs",
       "dir": "precision-code-ltd",
-      "product": "full"
+      "product": "full",
+      "attention": [
+        "book-journal-account-takes-journals",
+        "book-ltd-vat-code-not-applied",
+        "book-ltd-goodwill-expensed",
+        "book-ltd-directors-loan-always-long-term",
+        "book-ltd-loan-interest-in-administrative-expenses"
+      ]
     },
     {
       "key": "ltd-brickwork-pro-vat",
@@ -68,9 +103,10 @@
     {
       "key": "ltd-brickwork-pro-nonvat",
       "name": "BrickWork Pro Ltd",
-      "note": "not VAT registered",
+      "note": "not VAT registered; a transfer entered on one account only",
       "dir": "brickwork-pro",
-      "product": "ltd-nonvat"
+      "product": "ltd-nonvat",
+      "attention": ["book-ltd-transfer-has-counter-leg"]
     },
     {
       "key": "ltd-brickwork-pro-accruals",
@@ -82,9 +118,10 @@
     {
       "key": "ltd-brickwork-pro-payroll",
       "name": "BrickWork Pro Ltd",
-      "note": "student loan, pension, sick pay",
+      "note": "student loan, pension, sick pay; a transfer entered on one account only",
       "dir": "brickwork-pro-payroll",
-      "product": "ltd"
+      "product": "ltd",
+      "attention": ["book-ltd-transfer-has-counter-leg"]
     }
   ]
 }

@@ -147,13 +147,13 @@ describe("headlinesFromReport — outgoings pie folds the smallest categories in
     expect(labels.slice(0, 5)).toEqual(["Employee Costs", "Cost of sales", "Other Expenses", "Premises Costs", "Motor Expenses"]);
   });
 
-  it("keeps what customers owe out of the assets total, which it would otherwise dwarf", () => {
+  it("keeps what customers owe out of the assets total and states it apart", () => {
     const { report } = buildReport(resolve(ROOT, "examples", "precision-code-ltd", "bst"));
     const { tiles } = headlinesFromReport(report, bst.HEADLINES);
-    // This book records few settlements, so the sheet's "Amount owed by
-    // customers" runs close to the year's turnover -- far past anything the
-    // business actually holds.
-    expect(tiles.assets.debtors.value).toBeGreaterThan(tiles.assets.total.value * 10);
+    // The sheet's "Amount owed by customers" is the year's unpaid sales, the
+    // last month's in this book, which the assets tile shows beside the
+    // assets the business holds rather than inside their total.
+    expect(tiles.assets.debtors.value).toBe(41800);
     expect(tiles.assets.total.value).toBeCloseTo(tiles.assets.writtenDown.value + tiles.assets.stock.value, 6);
   });
 
