@@ -179,4 +179,18 @@ class DiyaGlSiteStackTest {
             assertFalse(Files.exists(docRootAssets.get(0).resolve(probe)), probe + " is not deployed");
         }
     }
+
+    @Test
+    void everyProbeFileInTheSiteDocRootIsLeftOutOfTheDeploy() throws IOException {
+        Path docRoot = Path.of("web", "diya-gl.co.uk", "public");
+        List<String> probeFiles;
+        try (Stream<Path> files = Files.walk(docRoot)) {
+            probeFiles = files.filter(Files::isRegularFile)
+                    .filter(file -> file.getFileName().toString().contains("probe"))
+                    .map(file -> docRoot.relativize(file).toString().replace('\\', '/'))
+                    .sorted()
+                    .toList();
+        }
+        assertEquals(DiyaGlSiteStack.PROBE_PAGES.stream().sorted().toList(), probeFiles);
+    }
 }
