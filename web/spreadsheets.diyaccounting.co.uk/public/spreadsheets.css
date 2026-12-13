@@ -1223,7 +1223,7 @@ footer {
 
 /* Inline reference markers in articles */
 .ref sup a {
-  color: var(--color-brand-primary);
+  color: var(--color-brand-primary-dark);
   text-decoration: none;
   font-size: 0.75em;
   vertical-align: super;

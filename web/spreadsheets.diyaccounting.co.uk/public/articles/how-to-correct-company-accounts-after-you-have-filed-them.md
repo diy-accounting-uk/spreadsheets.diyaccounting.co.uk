@@ -23,7 +23,7 @@ Revised accounts that replace the original accounts state these five matters in 
 4. The respects in which the original accounts did not comply with the Companies Act 2006.
 5. Any significant amendments made as a consequence of putting those defects right.
 
-A revision by supplementary note states two matters instead: that the note revises the original accounts and forms part of them, and that the accounts are revised as at the date of the original accounts.
+A revision by supplementary note states two matters instead: that the note revises the original accounts in certain respects and is to be treated as part of them, and that the accounts are revised as at the date of the original accounts and not as at the date of revision, so they do not deal with events between those dates. The note states the date on which the directors approve it, a director signs it, and it goes to Companies House within the same 28 days.
 
 
 **The 28 days**
@@ -37,7 +37,7 @@ Correct the entry in the Company Accounts workbook for the year the accounts cov
 **Correcting accounts with DIY Accounting Submit**
 DIY Accounting Submit files revised micro-entity, dormant company and small company accounts with Companies House. Open the accepted accounts filing from your receipts in Submit and choose Amend. The form opens filled with the accounts you filed. Correct what was wrong, then say what was wrong with the original accounts and what the revised accounts change. Submit puts the five statements and the date of the revision in the accounts it files. An accepted revision costs one token, as an accounts filing does.
 
-To file micro-entity or dormant company accounts, use the [micro-entity accounts form](https://submit.diyaccounting.co.uk/companies-house/fileMicroEntityAccounts.html).
+To file new micro-entity or dormant company accounts, use the [micro-entity accounts form](https://submit.diyaccounting.co.uk/companies-house/fileMicroEntityAccounts.html); small company accounts start at [How Submit files small company accounts](https://submit.diyaccounting.co.uk/small-company-accounts.html).
 
 
 **Related articles**
