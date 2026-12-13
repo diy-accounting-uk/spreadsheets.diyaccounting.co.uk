@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// manual.test.js — a product manual built from one markdown source: its fixed
+// heading ids against the committed list, the cells it names against the
+// product's example workbook, its reference footnotes against the registry,
+// the rate tables read from the tax data of every year its packages cover,
+// the sidecar index of its web page, and the manifest of the docs folder that
+// the download page reads.
+
+import { describe, it, expect, beforeAll } from "vitest";
+import { readFileSync, readdirSync } from "fs";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+import { parse as parseTOML } from "smol-toml";
+
+import {
+  MANIFEST_FILE,
+  isManual,
+  parseManual,
+  headingsOf,
+  anchorFaults,
+  readAnchorList,
+  cellsOf,
+  cellFaults,
+  referencesOf,
+  referenceFaults,
+  loadReferences,
+  packageTaxYears,
+  rateTable,
+  expandManual,
+  sidecarOf,
+  docsManifest,
+} from "../lib/manual.js";
+import { manualSource } from "../lib/guide.js";
+import { manualSources, manualFaults, exampleWorkbooks, pageUrlOf } from "../bin/build-manuals.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
+const BST_GUIDE = resolve(ROOT, "app", "templates", "bst", "bst-guide.md");
+const BST_ANCHORS = resolve(ROOT, "app", "templates", "bst", "bst-guide.anchors.toml");
+const taxData = (stem) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `${stem}.toml`), "utf8"));
+
+const { meta, body } = parseManual(readFileSync(BST_GUIDE, "utf8"));
+const headings = headingsOf(body);
+const listed = readAnchorList(BST_ANCHORS);
+
+describe("the manual sources", () => {
+  it("are the guides whose front matter names a product, the Basic Sole Trader manual among them", () => {
+    expect(manualSources().map((path) => path.slice(ROOT.length + 1))).toContain("app/templates/bst/bst-guide.md");
+    expect(isManual(readFileSync(resolve(ROOT, "app", "templates", "ltd", "ltd-guide.md"), "utf8"))).toBe(false);
+  });
+
+  it("read the front matter's title, product, tax data and document name", () => {
+    expect(meta).toMatchObject({ product: "bst", taxData: "se", docs: "Basic Sole Trader User Guide", videos: {} });
+    expect(() => parseManual("---\ntitle: A\n---\n# A\n")).toThrow("has no product");
+  });
+
+  it("find no fault in any manual", async () => {
+    for (const path of manualSources()) expect(await manualFaults(path)).toEqual([]);
+  });
+});
+
+describe("the fixed heading ids", () => {
+  it("give every heading of the Basic Sole Trader manual a bst- id that the list holds, once each", () => {
+    expect(headings.length).toBe(45);
+    expect(headings.every((heading) => heading.id?.startsWith("bst-"))).toBe(true);
+    expect(anchorFaults(headings, listed, "bst")).toEqual([]);
+    expect(listed).toEqual(headings.map((heading) => heading.id));
+  });
+
+  it("keep apart the sections whose titles repeat", () => {
+    const ids = (title) => headings.filter((heading) => heading.title === title).map((heading) => heading.id);
+    expect(ids("Fixed Assets")).toEqual(["bst-opening-fixed-assets", "bst-fixed-assets"]);
+    expect(ids("Mileage Allowances")).toEqual(["bst-purchases-mileage-allowances", "bst-mileage-allowances"]);
+    expect(ids("Data Entry")).toEqual(["bst-sales-entry", "bst-purchases-entry"]);
+  });
+
+  it("fail on a duplicate id", () => {
+    const twice = headings.map((heading, index) => (index === 5 ? { ...heading, id: headings[4].id } : heading));
+    expect(anchorFaults(twice, listed, "bst")).toContain(
+      `line ${headings[5].line}: the id ${headings[4].id} is also on line ${headings[4].line}`,
+    );
+  });
+
+  it("fail on a listed id that no heading carries any more", () => {
+    const lost = headings.filter((heading) => heading.id !== "bst-stock");
+    expect(anchorFaults(lost, listed, "bst")).toEqual(["the listed id bst-stock is on no heading"]);
+  });
+
+  it("fail on a heading whose id the list lacks, and on a heading with no id", () => {
+    const added = [...headings, { line: 999, level: 2, title: "New", id: "bst-new" }, { line: 1000, level: 2, title: "Bare" }];
+    expect(anchorFaults(added, listed, "bst")).toEqual([
+      'line 1000: "Bare" has no fixed id',
+      "line 999: the id bst-new is not in the list",
+    ]);
+  });
+});
+
+describe("the cells a manual names", () => {
+  let workbooks;
+  beforeAll(() => {
+    workbooks = exampleWorkbooks("bst");
+  });
+
+  it("are the Admin rate cells, each inside the example workbook's used range", async () => {
+    expect(cellsOf(body).map((cell) => `${cell.sheet}!${cell.cell}`)).toEqual(["Admin!G21", "Admin!G22", "Admin!G4", "Admin!G5"]);
+    expect(await cellFaults(cellsOf(body), workbooks)).toEqual([]);
+  });
+
+  it("fail on a sheet the workbook lacks and on a cell past the sheet's used range", async () => {
+    const faults = await cellFaults(cellsOf("`Adimn!G21` and `Admin!ZZ9000` and `Admin!G5`"), workbooks);
+    expect(faults).toHaveLength(2);
+    expect(faults[0]).toBe('Adimn!G21: the workbook has no sheet "Adimn"');
+    expect(faults[1]).toMatch(/^Admin!ZZ9000: outside the used range of sheet "Admin"/);
+  });
+});
+
+describe("the reference footnotes", () => {
+  const registry = loadReferences(PUBLIC_DIR);
+
+  it("cite the mileage and capital allowance rules the registry holds", () => {
+    expect(referencesOf(body)).toEqual(["REF199", "REF200", "REF010"]);
+    expect(referenceFaults(referencesOf(body), registry)).toEqual([]);
+  });
+
+  it("fail on an id the registry lacks", () => {
+    expect(referenceFaults(["REF010", "REF99999"], registry)).toEqual(["[^REF99999]: the reference registry has no REF99999"]);
+    expect(() => expandManual("A rule.[^REF99999]", { taxData: [], registry })).toThrow("the reference registry has no REF99999");
+  });
+
+  it("print each source's title, address and access date in the expanded manual", () => {
+    const { markdown } = manualSource(BST_GUIDE);
+    const source = registry.get("REF010").source[0];
+    expect(markdown).toContain(
+      `[^REF010]: ${registry.get("REF010").claim}. ${source.title}, <${source.url}>, accessed ${String(source.accessed).slice(0, 10)}.`,
+    );
+  });
+});
+
+describe("the rate tables", () => {
+  const folders = readdirSync(resolve(ROOT, "packages"));
+
+  it("cover the tax years of the Basic Sole Trader packages: a year ending 5 April 2021 is 2020-21", () => {
+    expect(
+      packageTaxYears(
+        ["GB Accounts Basic Sole Trader 2021-04-05 (Apr21) Excel 2007", "GB Accounts Taxi Driver 2022-04-05 (Apr22) Excel 2007"],
+        "Basic Sole Trader",
+        "se",
+      ),
+    ).toEqual(["se-2020-2021"]);
+    expect(packageTaxYears(folders, "Basic Sole Trader", "se")).toEqual([
+      "se-2020-2021",
+      "se-2021-2022",
+      "se-2022-2023",
+      "se-2023-2024",
+      "se-2024-2025",
+      "se-2025-2026",
+      "se-2026-2027",
+    ]);
+  });
+
+  it("give 45p then 25p a mile to 2025-26 and 55p then 25p from 2026-27, as the data files carry", () => {
+    const table = rateTable("mileage", [taxData("se-2025-2026"), taxData("se-2026-2027")]);
+    expect(table.split("\n").slice(2, 4)).toEqual(["| 2025-26 | 45p | 25p |", "| 2026-27 | 55p | 25p |"]);
+  });
+
+  it("give the 18% main rate to 2025-26 and 14% from 2026-27, with 100% AIA and the 6% special rate", () => {
+    const table = rateTable("capital-allowances", [taxData("se-2025-2026"), taxData("se-2026-2027")]);
+    expect(table.split("\n").slice(2, 4)).toEqual(["| 2025-26 | 100% | 18% | 6% |", "| 2026-27 | 100% | 14% | 6% |"]);
+  });
+
+  it("take the place of each marker in the expanded manual, and a marker inside a paragraph is refused", () => {
+    const { markdown } = manualSource(BST_GUIDE);
+    expect(markdown).not.toContain("{{rates");
+    expect(markdown).toContain("| 2020-21 | 45p | 25p |");
+    expect(markdown).toContain("| 2026-27 | 100% | 14% | 6% |");
+    expect(() => expandManual("Text {{rates mileage}} more.", { taxData: [], registry: new Map() })).toThrow(
+      "a rates marker stands on a line of its own",
+    );
+    expect(() => rateTable("vat", [])).toThrow('No rate table is called "vat"');
+  });
+});
+
+describe("the web page's sidecar index", () => {
+  const committed = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "guides", "bst.index.json"), "utf8"));
+
+  it("is the one the build writes from the manual as it stands", () => {
+    expect(committed).toEqual(JSON.parse(JSON.stringify(sidecarOf(body, { meta, pageUrl: pageUrlOf("bst") }))));
+  });
+
+  it("holds one record per section, with its anchor address, cells and references", () => {
+    expect(committed.sections.map((section) => section.anchor)).toEqual(listed);
+    const mileage = committed.sections.find((section) => section.anchor === "bst-purchases-mileage-allowances");
+    expect(mileage).toMatchObject({
+      url: "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-purchases-mileage-allowances",
+      title: "Mileage Allowances",
+      sheets: ["Admin"],
+      cells: ["Admin!G21", "Admin!G22"],
+      references: ["REF199", "REF200"],
+      videos: [],
+    });
+    expect(mileage.text).toContain("Purchase and sales mileage, if recorded");
+  });
+});
+
+describe("the web page", () => {
+  const page = readFileSync(resolve(PUBLIC_DIR, "guides", "bst.html"), "utf8");
+
+  it("carries every listed id as an anchor and links the two downloads", () => {
+    for (const id of listed) expect(page).toContain(`id="${id}"`);
+    expect(page).toContain('href="../docs/Basic%20Sole%20Trader%20User%20Guide.pdf"');
+    expect(page).toContain('href="../docs/Basic%20Sole%20Trader%20User%20Guide.docx"');
+    expect(page).toContain('<link rel="canonical" href="https://spreadsheets.diyaccounting.co.uk/guides/bst.html" />');
+  });
+});
+
+describe("the manifest of the docs folder", () => {
+  const docsDir = resolve(PUBLIC_DIR, "docs");
+  const committed = JSON.parse(readFileSync(resolve(docsDir, MANIFEST_FILE), "utf8"));
+
+  it("lists every file in the folder once, and nothing else", () => {
+    const listedFiles = committed.documents.flatMap((document) => document.files.map((file) => file.filename)).sort();
+    expect(listedFiles).toEqual(
+      readdirSync(docsDir)
+        .filter((file) => file !== MANIFEST_FILE)
+        .sort(),
+    );
+  });
+
+  it("is the one the build writes, with the Basic Sole Trader User Guide marked built", () => {
+    expect(committed).toEqual(docsManifest(readdirSync(docsDir), new Set(["Basic Sole Trader User Guide"])));
+    expect(committed.documents.find((document) => document.title === "Basic Sole Trader User Guide")).toEqual({
+      title: "Basic Sole Trader User Guide",
+      built: true,
+      files: [
+        { format: "PDF", filename: "Basic Sole Trader User Guide.pdf" },
+        { format: "DOCX", filename: "Basic Sole Trader User Guide.docx" },
+      ],
+    });
+  });
+
+  it("refuses a file it has no download format for", () => {
+    expect(() => docsManifest(["notes.txt"], new Set())).toThrow("docs/notes.txt: no download format for .txt");
+  });
+});

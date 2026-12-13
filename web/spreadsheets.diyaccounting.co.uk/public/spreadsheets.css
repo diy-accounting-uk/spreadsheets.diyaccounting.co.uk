@@ -1246,6 +1246,48 @@ footer {
   margin-bottom: 0.3rem;
 }
 
+/* A product manual's web page (guides/<product>.html) */
+.manual {
+  overflow-wrap: break-word;
+}
+.manual ul,
+.manual ol {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.5rem;
+}
+.manual li {
+  margin-bottom: 0.3rem;
+}
+.manual img {
+  max-width: 100%;
+  height: auto;
+}
+.manual table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+.manual th,
+.manual td {
+  border: 1px solid #ccd6d6;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.manual caption {
+  caption-side: bottom;
+  font-size: 0.9em;
+  padding-top: 0.3rem;
+  text-align: left;
+}
+.manual .footnotes a {
+  overflow-wrap: anywhere;
+}
+.manual-downloads {
+  margin: 1rem 0;
+}
+
 /* Article attribution for AI-generated content */
 .article-attribution {
   font-size: 0.85em;

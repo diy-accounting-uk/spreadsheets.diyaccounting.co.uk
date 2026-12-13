@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// manual.js — The parts of a product manual's build that need no pandoc: the
+// front matter, the fixed heading ids and their committed list, the cells and
+// the reference footnotes a manual names, the rate tables read from the tax
+// data, the markdown pandoc is given, the sidecar index of the web page, and
+// the manifest of the documents the download page lists. app/bin/build-manuals.js
+// and app/lib/guide.js put these through pandoc; the tests run them as they are.
+
+import { readFileSync, readdirSync } from "fs";
+import { resolve, extname, basename } from "path";
+import { load as loadYaml } from "js-yaml";
+import { parse as parseTOML } from "smol-toml";
+import JSZip from "jszip";
+import { mergeReferences } from "./references.js";
+import { buildSheetMap } from "./xlsx-parts.js";
+
+export const SITE_URL = "https://spreadsheets.diyaccounting.co.uk";
+export const MANIFEST_FILE = "manifest.json";
+
+const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/;
+const HEADING = /^(#{1,6}) (.*?)(?: \{#([a-z0-9-]+)\})?\s*$/;
+const CELL = /`([^`!]+)!(\$?[A-Z]{1,3}\$?[0-9]+)`/g;
+const FOOTNOTE = /\[\^(REF[0-9]+)\]/g;
+const RATES_MARKER = /^\{\{rates ([a-z-]+)\}\}$/;
+
+/**
+ * A manual's front matter and its markdown after it.
+ * @param {string} text - the manual source
+ * @returns {{meta: Object, body: string}}
+ */
+export function parseManual(text) {
+  const match = text.match(FRONT_MATTER);
+  if (!match) throw new Error("A manual starts with a front matter block between two --- lines");
+  const meta = loadYaml(match[1]);
+  for (const field of ["title", "product", "taxData", "docs"]) {
+    if (typeof meta?.[field] !== "string" || meta[field] === "") throw new Error(`The manual's front matter has no ${field}`);
+  }
+  if (meta.videos !== undefined && (typeof meta.videos !== "object" || Array.isArray(meta.videos))) {
+    throw new Error("The manual's front matter videos map a heading id to a video id");
+  }
+  return { meta: { ...meta, videos: meta.videos || {} }, body: text.slice(match[0].length) };
+}
+
+/**
+ * True when a markdown file starts with a manual's front matter: a block that
+ * names the product. A guide whose block gives only a title is built as it is.
+ */
+export function isManual(text) {
+  const match = text.match(FRONT_MATTER);
+  if (!match) return false;
+  const meta = loadYaml(match[1]);
+  return typeof meta?.product === "string";
+}
+
+/**
+ * The headings of a manual body, in order, outside fenced code.
+ * @returns {Array<{line: number, level: number, title: string, id: string|undefined}>}
+ */
+export function headingsOf(body) {
+  const headings = [];
+  let fenced = false;
+  body.split("\n").forEach((line, index) => {
+    if (/^(```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced) return;
+    const match = line.match(HEADING);
+    if (match) headings.push({ line: index + 1, level: match[1].length, title: match[2], id: match[3] });
+  });
+  return headings;
+}
+
+/**
+ * The faults between a manual's headings and its committed list of ids: a
+ * heading with no id, an id without the product's prefix, two headings with
+ * one id, an id in the list that no heading carries, and a heading's id that
+ * the list lacks.
+ * @param {Array} headings - from headingsOf
+ * @param {string[]} listed - the committed ids
+ * @param {string} product - the id prefix
+ * @returns {string[]}
+ */
+export function anchorFaults(headings, listed, product) {
+  const faults = [];
+  const seen = new Map();
+  for (const heading of headings) {
+    if (!heading.id) {
+      faults.push(`line ${heading.line}: "${heading.title}" has no fixed id`);
+      continue;
+    }
+    if (!heading.id.startsWith(`${product}-`)) faults.push(`line ${heading.line}: the id ${heading.id} does not start with ${product}-`);
+    if (seen.has(heading.id)) faults.push(`line ${heading.line}: the id ${heading.id} is also on line ${seen.get(heading.id)}`);
+    else seen.set(heading.id, heading.line);
+  }
+  const listedSet = new Set(listed);
+  for (const id of listed) if (!seen.has(id)) faults.push(`the listed id ${id} is on no heading`);
+  for (const [id, line] of seen) if (!listedSet.has(id)) faults.push(`line ${line}: the id ${id} is not in the list`);
+  return faults;
+}
+
+/** The ids of a committed anchor list (`ids = [...]` in TOML). */
+export function readAnchorList(path) {
+  const ids = parseTOML(readFileSync(path, "utf8")).ids;
+  if (!Array.isArray(ids)) throw new Error(`${path} holds no ids list`);
+  return ids;
+}
+
+/** The `Sheet!Cell` names a manual body writes, each once, in order. */
+export function cellsOf(body) {
+  const cells = [];
+  for (const match of body.matchAll(CELL)) {
+    const cell = { sheet: match[1], cell: match[2].replace(/\$/g, "") };
+    if (!cells.some((one) => one.sheet === cell.sheet && one.cell === cell.cell)) cells.push(cell);
+  }
+  return cells;
+}
+
+/** The reference ids a manual body cites as footnotes, each once, in order. */
+export function referencesOf(body) {
+  return [...new Set([...body.matchAll(FOOTNOTE)].map((match) => match[1]))];
+}
+
+function columnNumber(letters) {
+  return [...letters].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0);
+}
+
+function splitCell(ref) {
+  const [, letters, row] = ref.match(/^([A-Z]+)([0-9]+)$/);
+  return { column: columnNumber(letters), row: Number(row) };
+}
+
+/**
+ * The cells a manual names that its workbooks cannot show: a sheet no
+ * workbook has, or a cell outside the used range (the dimension) of every
+ * workbook's sheet of that name.
+ * @param {Array<{sheet: string, cell: string}>} cells
+ * @param {Array<Uint8Array|Buffer>} workbooks - the product's example workbooks
+ * @returns {Promise<string[]>}
+ */
+export async function cellFaults(cells, workbooks) {
+  const ranges = new Map();
+  for (const bytes of workbooks) {
+    const zip = await JSZip.loadAsync(bytes);
+    for (const [sheet, path] of await buildSheetMap(zip)) {
+      const xml = await zip.file(path).async("string");
+      const dimension = xml.match(/<dimension ref="([A-Z]+[0-9]+)(?::([A-Z]+[0-9]+))?"/);
+      if (!ranges.has(sheet)) ranges.set(sheet, []);
+      if (dimension) ranges.get(sheet).push([dimension[1], dimension[2] || dimension[1]]);
+    }
+  }
+  const faults = [];
+  for (const { sheet, cell } of cells) {
+    if (!ranges.has(sheet)) {
+      faults.push(`${sheet}!${cell}: the workbook has no sheet "${sheet}"`);
+      continue;
+    }
+    const at = splitCell(cell);
+    const inside = ranges.get(sheet).some(([fromRef, toRef]) => {
+      const from = splitCell(fromRef);
+      const to = splitCell(toRef);
+      return at.column >= from.column && at.column <= to.column && at.row >= from.row && at.row <= to.row;
+    });
+    if (!inside) {
+      faults.push(
+        `${sheet}!${cell}: outside the used range of sheet "${sheet}" (${ranges
+          .get(sheet)
+          .map((range) => range.join(":"))
+          .join(", ")})`,
+      );
+    }
+  }
+  return faults;
+}
+
+/** The reference registry: references-core.toml and every ref-additions file, merged. */
+export function loadReferences(publicDir) {
+  const dataDir = resolve(publicDir, "data");
+  const additions = resolve(dataDir, "ref-additions");
+  const files = [
+    { name: "data/references-core.toml", text: readFileSync(resolve(dataDir, "references-core.toml"), "utf8") },
+    ...readdirSync(additions)
+      .filter((file) => file.endsWith(".toml"))
+      .sort()
+      .map((file) => ({ name: `data/ref-additions/${file}`, text: readFileSync(resolve(additions, file), "utf8") })),
+  ];
+  return new Map(mergeReferences(files).map((record) => [record.id, record]));
+}
+
+/** The reference ids a manual cites that the registry lacks. */
+export function referenceFaults(ids, registry) {
+  return ids.filter((id) => !registry.has(id)).map((id) => `[^${id}]: the reference registry has no ${id}`);
+}
+
+function footnoteText(record) {
+  const source = (record.source || [])[0];
+  if (!source) return record.claim;
+  return `${record.claim}. ${source.title}, <${source.url}>, accessed ${String(source.accessed).slice(0, 10)}.`;
+}
+
+/**
+ * The tax years a product's packages cover, read from the package folder
+ * names (`... 2026-04-05 (Apr26) ...`) and matched to the tax data files of
+ * its regime: a year ending on 5 April YYYY is the file se-(YYYY-1)-YYYY.
+ * @param {string[]} packageFolders
+ * @param {string} productName - as in the folder names, e.g. "Basic Sole Trader"
+ * @returns {string[]} the tax data stems, oldest first
+ */
+export function packageTaxYears(packageFolders, productName, regime) {
+  const years = new Set();
+  for (const folder of packageFolders) {
+    const match = folder.match(/ (\d{4})-(\d{2})-(\d{2}) \(/);
+    if (!match || !folder.includes(` ${productName} `)) continue;
+    const endYear = Number(match[1]);
+    const startsBefore = Number(match[2]) < 4 || (Number(match[2]) === 4 && Number(match[3]) <= 5);
+    const first = startsBefore ? endYear - 1 : endYear;
+    years.add(`${regime}-${first}-${first + 1}`);
+  }
+  return [...years].sort();
+}
+
+const pence = (rate) => `${Math.round(rate * 100)}p`;
+const percent = (rate) => `${Math.round(rate * 10000) / 100}%`;
+
+// Each table: its columns, and for each tax year the row its tax data gives.
+const RATE_TABLES = {
+  "mileage": {
+    caption: "Approved mileage rates for cars and vans, by tax year (`Admin!G21`, `Admin!G22`)",
+    columns: ["Tax year", "First 10,000 business miles", "Each mile after that"],
+    row: (data) => [data.tax_year.label, pence(data.mileage.higher_rate_pence), pence(data.mileage.lower_rate_pence)],
+  },
+  "capital-allowances": {
+    caption: "Capital allowance rates, by tax year (`Admin!G4`, `Admin!G5`)",
+    columns: ["Tax year", "Annual Investment Allowance", "Main rate", "Special rate"],
+    row: (data) => [
+      data.tax_year.label,
+      percent(data.capital_allowances.annual_investment_allowance),
+      percent(data.capital_allowances.writing_down_allowance),
+      percent(data.capital_allowances.writing_down_allowance_special),
+    ],
+  },
+};
+
+/** A markdown pipe table of one rate table for the given tax data, one row a year. */
+export function rateTable(name, taxData) {
+  const table = RATE_TABLES[name];
+  if (!table) throw new Error(`No rate table is called "${name}"; give one of ${Object.keys(RATE_TABLES).join(", ")}`);
+  const rows = taxData.map((data) => table.row(data));
+  return [
+    `| ${table.columns.join(" | ")} |`,
+    `| ${table.columns.map(() => "---").join(" | ")} |`,
+    ...rows.map((row) => `| ${row.join(" | ")} |`),
+    "",
+    `: ${table.caption}`,
+  ].join("\n");
+}
+
+/**
+ * The markdown pandoc is given: the body with each rate marker replaced by
+ * its table and a footnote definition for each reference it cites.
+ * @param {string} body
+ * @param {{taxData: Object[], registry: Map}} context
+ * @returns {string}
+ */
+export function expandManual(body, { taxData, registry }) {
+  const expanded = body
+    .split("\n")
+    .map((line) => {
+      const marker = line.trim().match(RATES_MARKER);
+      return marker ? rateTable(marker[1], taxData) : line;
+    })
+    .join("\n");
+  const stray = expanded.split("\n").findIndex((line) => line.includes("{{rates"));
+  if (stray !== -1) throw new Error(`line ${stray + 1}: a rates marker stands on a line of its own, as {{rates <table>}}`);
+  const faults = referenceFaults(referencesOf(expanded), registry);
+  if (faults.length) throw new Error(faults.join("\n"));
+  const notes = referencesOf(expanded).map((id) => `[^${id}]: ${footnoteText(registry.get(id))}`);
+  return notes.length ? `${expanded.trimEnd()}\n\n${notes.join("\n")}\n` : expanded;
+}
+
+function plainText(markdown) {
+  return markdown
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[\^REF[0-9]+\]/g, "")
+    .replace(/^\{\{rates [a-z-]+\}\}$/gm, "")
+    .replace(/[*_`]/g, "")
+    .replace(/^\s*[-|:]+[-| :]*$/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * The sidecar index of a manual's web page: one record per section, with its
+ * anchor URL, title, text, the sheets and cells it names, the references it
+ * cites and the video of its section.
+ * @param {string} body
+ * @param {{meta: Object, pageUrl: string}} context
+ * @returns {{product: string, title: string, url: string, sections: Array}}
+ */
+export function sidecarOf(body, { meta, pageUrl }) {
+  const lines = body.split("\n");
+  const headings = headingsOf(body);
+  const sections = headings.map((heading, index) => {
+    const end = index + 1 < headings.length ? headings[index + 1].line - 1 : lines.length;
+    const text = lines.slice(heading.line, end).join("\n");
+    const cells = cellsOf(text);
+    return {
+      anchor: heading.id,
+      url: `${pageUrl}#${heading.id}`,
+      title: heading.title,
+      level: heading.level,
+      text: plainText(text),
+      sheets: [...new Set(cells.map((cell) => cell.sheet))],
+      cells: cells.map((cell) => `${cell.sheet}!${cell.cell}`),
+      references: referencesOf(text),
+      videos: meta.videos[heading.id] ? [meta.videos[heading.id]] : [],
+    };
+  });
+  return { product: meta.product, title: meta.title, url: pageUrl, sections };
+}
+
+const FORMATS = { ".pdf": "PDF", ".docx": "DOCX", ".doc": "DOC", ".xlsx": "XLSX" };
+
+/**
+ * The manifest of a docs folder: each document by title, with its files and
+ * their formats, and whether the manual build writes it.
+ * @param {string[]} files - the folder's file names
+ * @param {Set<string>} builtTitles - the titles the manual build writes
+ * @returns {{documents: Array<{title: string, built: boolean, files: Array<{format: string, filename: string}>}>}}
+ */
+export function docsManifest(files, builtTitles) {
+  const byTitle = new Map();
+  for (const filename of [...files].sort()) {
+    if (filename === MANIFEST_FILE || filename.startsWith(".")) continue;
+    const format = FORMATS[extname(filename).toLowerCase()];
+    if (!format) throw new Error(`docs/${filename}: no download format for ${extname(filename) || "a file with no extension"}`);
+    const title = basename(filename, extname(filename));
+    if (!byTitle.has(title)) byTitle.set(title, []);
+    byTitle.get(title).push({ format, filename });
+  }
+  const order = ["PDF", "DOCX", "DOC", "XLSX"];
+  return {
+    documents: [...byTitle]
+      .sort(([first], [second]) => first.localeCompare(second))
+      .map(([title, list]) => ({
+        title,
+        built: builtTitles.has(title),
+        files: list.sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format)),
+      })),
+  };
+}
+
+const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * A manual's web page: the site's head, navigation and footer around the
+ * HTML pandoc made from the manual, with a link to each download.
+ * @param {string} fragment - pandoc's HTML of the manual
+ * @param {{meta: Object, pageUrl: string, description: string, downloads: Array<{format: string, filename: string}>}} context
+ * @returns {string}
+ */
+export function manualPage(fragment, { meta, pageUrl, description, downloads }) {
+  const title = `${meta.title} - DIY Accounting Spreadsheets`;
+  const links = downloads
+    .map((file) => `<a href="../docs/${encodeURIComponent(file.filename)}">${escapeHtml(file.format)}</a>`)
+    .join(" &middot; ");
+  return `<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
+<!-- Written by app/bin/build-manuals.js from app/templates/${meta.product}/${meta.product}-guide.md: edit the markdown, then build. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>${escapeHtml(title)}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="${escapeHtml(description)}" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <meta property="og:title" content="${escapeHtml(title)}" />
+    <meta property="og:description" content="${escapeHtml(description)}" />
+    <link rel="canonical" href="${pageUrl}" />
+    <meta property="og:url" content="${pageUrl}" />
+    <meta property="og:site_name" content="DIY Accounting" />
+    <meta property="og:type" content="article" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../spreadsheets.css" />
+    <script src="../lib/analytics.js"></script>
+    <script src="../lib/consent-banner.js"></script>
+  </head>
+  <body>
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="../index.html">Products</a>
+      <a href="https://diya-gl.co.uk/">DIYA-GL</a>
+      <a href="../download.html">Download</a>
+      <a href="../knowledge-base.html">Knowledge Base</a>
+      <a href="../community.html">Community</a>
+      <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
+      <a href="../donate.html">Donate</a>
+    </nav>
+    <header>
+      <h1>DIY Accounting Spreadsheets</h1>
+      <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
+    </header>
+    <main id="mainContent">
+      <nav class="nav-back" aria-label="Breadcrumb">
+        <a href="../download.html">&larr; Download</a>
+      </nav>
+      <p class="manual-downloads">Download this manual: ${links}</p>
+      <article class="manual">
+${fragment.trimEnd()}
+      </article>
+    </main>
+    <footer>
+      <div class="footer-content">
+        <div class="footer-left">
+          <a href="https://diyaccounting.co.uk">diyaccounting.co.uk</a>
+          <a href="../knowledge-base.html">knowledge base</a>
+          <a href="https://submit.diyaccounting.co.uk/privacy.html">privacy</a>
+          <a href="https://submit.diyaccounting.co.uk/terms.html">terms</a>
+          <a href="https://submit.diyaccounting.co.uk/accessibility.html">accessibility</a>
+        </div>
+        <div class="footer-center">
+          <p>
+            DIY Accounting Spreadsheets&trade; is free to use, source available under the
+            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE">PolyForm Internal Use License</a>.
+            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a>.
+          </p>
+          <p>&copy; 2006-2026 DIY Accounting Limited</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
+`;
+}

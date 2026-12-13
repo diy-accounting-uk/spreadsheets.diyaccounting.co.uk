@@ -20,6 +20,9 @@ web/spreadsheets.diyaccounting.co.uk/public/reconciliation/
 # Generated diya-gl format spec page (built by app/bin/build-diya-gl-spec.js)
 web/diya-gl.co.uk/public/spec.html
 
+# Generated manual pages and their sidecar indexes (built by app/bin/build-manuals.js)
+web/spreadsheets.diyaccounting.co.uk/public/guides/
+
 # Books engine bundle and the app/ files it reads (built by scripts/build-diya-gl-bundle.mjs)
 web/diya-gl.co.uk/public/engine/
 web/diya-gl.co.uk/public/assets/

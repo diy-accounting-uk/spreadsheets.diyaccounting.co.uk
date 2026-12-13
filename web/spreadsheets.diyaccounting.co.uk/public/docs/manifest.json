@@ -1,0 +1,128 @@
+{
+  "documents": [
+    {
+      "title": "Basic Sole Trader - Getting Started",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Basic Sole Trader - Getting Started.pdf"
+        }
+      ]
+    },
+    {
+      "title": "Basic Sole Trader - Getting Started (Excel 2010)",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Basic Sole Trader - Getting Started (Excel 2010).pdf"
+        }
+      ]
+    },
+    {
+      "title": "Basic Sole Trader User Guide",
+      "built": true,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Basic Sole Trader User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Basic Sole Trader User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Company Accounts User Guide",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Company Accounts User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Company Accounts User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "CT600 User Guide",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "CT600 User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "CT600 User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Dividend Voucher",
+      "built": false,
+      "files": [
+        {
+          "format": "DOCX",
+          "filename": "Dividend Voucher.docx"
+        }
+      ]
+    },
+    {
+      "title": "Double Entry Accounts Guide",
+      "built": false,
+      "files": [
+        {
+          "format": "DOCX",
+          "filename": "Double Entry Accounts Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Payslip User Guide",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Payslip User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Payslip User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Self Employed User Guide",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Self Employed User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Self Employed User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Taxi Driver User Guide",
+      "built": false,
+      "files": [
+        {
+          "format": "PDF",
+          "filename": "Taxi Driver User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Taxi Driver User Guide.docx"
+        }
+      ]
+    }
+  ]
+}
