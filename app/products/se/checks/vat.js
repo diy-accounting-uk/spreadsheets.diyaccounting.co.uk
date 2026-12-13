@@ -3,6 +3,7 @@
 
 import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.js";
 import { checkVatChain } from "../../../lib/product-sheets/vat-chain.js";
+import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
 import { SE_VAT_LAYOUT } from "../layout.js";
 
@@ -76,7 +77,7 @@ export function checkVat(ctx) {
     let purchasesNet = 0;
     if (expected.sales) {
       for (const txs of Object.values(expected.sales)) {
-        for (const tx of txs) if (inQuarter(tx.date)) outputVat += tx.amount - tx.amount / (1 + rate);
+        for (const tx of txs) if (inQuarter(tx.date)) outputVat += tx.amount - tx.amount / (1 + transactionVatRate(tx, rate));
       }
     }
     if (expected.purchases) {
@@ -87,8 +88,9 @@ export function checkVat(ctx) {
           // no cell, and the claim the sheet makes of those miles is added
           // below, once for the month.
           if (tx.mileage) continue;
-          inputVat += tx.amount - tx.amount / (1 + rate);
-          purchasesNet += tx.amount / (1 + rate);
+          const net = tx.amount / (1 + transactionVatRate(tx, rate));
+          inputVat += tx.amount - net;
+          purchasesNet += net;
         }
       }
     }

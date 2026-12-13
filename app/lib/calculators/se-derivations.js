@@ -19,6 +19,7 @@ import { SE_YEAR_END_MONTH, SBA_CLAIM_ROWS } from "../../products/se.js";
 import { extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { splitVat } from "../tax/vat.js";
+import { transactionVatRate } from "../product-sheets/vat-rate.js";
 
 export function loadMapping() {
   return mapping;
@@ -247,7 +248,7 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
 
   for (const tx of flatten(scenario.sales)) {
     if (tx.mileage) continue;
-    const net = splitVat(tx.amount, rate).net;
+    const net = splitVat(tx.amount, transactionVatRate(tx, rate)).net;
     const quarter = quarterIndexFor(shiftedIso(tx.date), boundaries);
     if (tx.code in SALES_QUARTERLY_ROW) rows[SALES_QUARTERLY_ROW[tx.code]][quarter] += net;
     else if (tx.code === "o") rows[29][quarter] -= net;
@@ -256,7 +257,7 @@ function quarterlyFromLines(scenario, rawResults, rate, monthOffset, boundaries)
     if (tx.mileage) continue;
     const row = PURCHASES_QUARTERLY_ROW[tx.code];
     if (!row) continue;
-    const net = splitVat(tx.amount, rate).net;
+    const net = splitVat(tx.amount, transactionVatRate(tx, rate)).net;
     const quarter = quarterIndexFor(shiftedIso(tx.date), boundaries);
     rows[row][quarter] += net;
   }

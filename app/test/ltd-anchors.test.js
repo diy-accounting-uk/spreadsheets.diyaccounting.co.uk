@@ -262,6 +262,7 @@ describe("isLtdInputCell against the writer's own output", () => {
     "Sales.xlsx!OpeningDebtors!H",
     "Sales.xlsx!ClosingDebtors!H",
     "Purchases.xlsx!month!E",
+    "Purchases.xlsx!month!G",
     "Purchases.xlsx!OpeningCreditors!H",
     "Purchases.xlsx!ClosingCreditors!H",
     "Currentaccount.xlsx!month!E",

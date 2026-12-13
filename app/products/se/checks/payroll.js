@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import {
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
   PAYSLIP_PRINT_CELLS,
@@ -164,7 +165,7 @@ export function checkPayroll(ctx) {
       let wCodeNet = 0;
       if (expected.purchases) {
         for (const transactions of Object.values(expected.purchases)) {
-          for (const tx of transactions) if (tx.code === "w") wCodeNet += tx.amount / (1 + rate);
+          for (const tx of transactions) if (tx.code === "w") wCodeNet += tx.amount / (1 + transactionVatRate(tx, rate));
         }
       }
       check(

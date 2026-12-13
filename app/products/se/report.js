@@ -5,7 +5,7 @@ import { entryOf, unionOf } from "../../lib/entry-attribution.js";
 import { shiftMonths } from "../../lib/period-shift.js";
 import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
-import { netOfVat, sheetNetOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
+import { netOfVat, sheetNetOfVat, transactionVatRate, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { buildCategoryNetting, buildProfitBridge } from "../../lib/report-generator.js";
 import { parseDate } from "../../lib/scenario-loader.js";
 import { FIXTURE_CAR_MILEAGE_RATES, calculateMileageAllowance } from "../../lib/tax/mileage.js";
@@ -671,8 +671,9 @@ export function journalTotalsByCode(journal, rate, defaultCode) {
       if (tx.mileage) continue;
       const code = tx.code || defaultCode;
       gross[code] = (gross[code] || 0) + tx.amount;
-      net[code] = (net[code] || 0) + sheetNetOfVat(tx.amount, rate);
-      scheduleNet[code] = (scheduleNet[code] || 0) + netOfVat(tx.amount, rate);
+      const lineRate = transactionVatRate(tx, rate);
+      net[code] = (net[code] || 0) + sheetNetOfVat(tx.amount, lineRate);
+      scheduleNet[code] = (scheduleNet[code] || 0) + netOfVat(tx.amount, lineRate);
       entries[code] = unionOf(entries[code], [entryOf(tx)]);
     }
   }

@@ -752,6 +752,18 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   // rate to the row's gross, so a row of a registered company is standard
   // rated at it, and a company with the rate at zero charges no VAT at all.
   const ltdTaxCode = product === "ltd" ? { taxCode: taxRate > 0 ? "S" : "NA" } : {};
+  // A row whose VAT cell holds a nil value in place of the sheet's formula
+  // carries no VAT: the writer enters it for a zero-rated or exempt line and
+  // for a Company loan's arrangement fee. The sheet does not tell zero rated
+  // from exempt; both take the line whole in box 6 or box 7, so it reads as
+  // exempt.
+  const vatCol = product === "ltd" ? "G" : "H";
+  const markNilVat = (line, xml, row, strings) => {
+    if (!hasCellFormula(xml, `${vatCol}${row}`) && numberAt(xml, `${vatCol}${row}`, strings) === 0) {
+      line.taxCode = "E";
+      line.taxRate = 0;
+    }
+  };
 
   const salesRegionColumns = {
     "postingDate": "A",
@@ -803,6 +815,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       }
       const cisSuffered = numberAt(xml, `${salesCisColumn}${row}`, salesStrings);
       if (cisSuffered) line["diya-gl:cisDeduction"] = cisSuffered;
+      markNilVat(line, xml, row, salesStrings);
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Sales.xlsx");
     }
@@ -877,12 +890,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       if (description) line.lineItemComment = description;
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
-      // A Company row whose VAT cell is a nil value in place of the sheet's
-      // formula is exempt: the writer marks a loan's arrangement fee so.
-      if (product === "ltd" && !hasCellFormula(xml, `G${row}`) && numberAt(xml, `G${row}`, purchasesStrings) === 0) {
-        line.taxCode = "E";
-        line.taxRate = 0;
-      }
+      if (!claimsMileage) markNilVat(line, xml, row, purchasesStrings);
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Purchases.xlsx");
     }

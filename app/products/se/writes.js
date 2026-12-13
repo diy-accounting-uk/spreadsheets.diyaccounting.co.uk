@@ -117,6 +117,9 @@ export function composeWrites(scenario, targetStartYear) {
         if (tx.description) sheet[`E${row}`] = tx.description;
         sheet[`F${row}`] = tx.code || "a";
         sheet[`G${row}`] = tx.amount;
+        // A zero-rated or exempt sale carries no output VAT, so its VAT cell
+        // is nil and the row's net is its gross.
+        if (tx.vat_exempt) sheet[`H${row}`] = 0;
         // W is the sheet's "Sub contractors only / CIS Tax Deducted" column,
         // where a sub-contractor records the tax its contractor customer
         // withheld from this invoice. W1 totals the month and X1 runs the
@@ -153,6 +156,8 @@ export function composeWrites(scenario, targetStartYear) {
         if (tx.description) sheet[`E${row}`] = tx.description;
         sheet[`F${row}`] = tx.code;
         if (!tx.mileage) sheet[`G${row}`] = tx.amount;
+        // A zero-rated or exempt purchase carries no input VAT.
+        if (tx.vat_exempt && !tx.mileage) sheet[`H${row}`] = 0;
         // AD is the sheet's "CIS Certificates / Tax Paid" column, where a
         // contractor records the tax it withheld from a subcontractor's
         // invoice. It sits outside the month's own analysis check total, so

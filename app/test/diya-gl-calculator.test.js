@@ -284,13 +284,13 @@ describe("calculateFromDiyaGl — SE", () => {
     const pl = seResults()["Profit & Loss Account"];
     // 4,000 of the administrative expenses is the estate car's depreciation
     // and 3,125 the hatchback's.
-    expect(pl.B35).toBeCloseTo(157390.317, 3);
-    expect(pl.B39).toBeCloseTo(163756.35, 2);
+    expect(pl.B35).toBeCloseTo(157690.317, 3);
+    expect(pl.B39).toBeCloseTo(163456.35, 2);
   });
 
   it("E5: the tax sheet charges the full return's taxable profit", () => {
     const results = seResults();
-    // 130,018.81 before the book's own SA103F statements: plus 640 own use,
+    // 129,757.81 before the book's own SA103F statements: plus 640 own use,
     // less the 2,500 stated zero-emission car allowance, the Schedule's own
     // Structures and Buildings Allowance (1,800 standard, box 53, plus
     // 1,024.66 Freeport, box 53.1), 350 non-taxable income, the 540 special
@@ -298,16 +298,16 @@ describe("calculateFromDiyaGl — SE", () => {
     // allowance (8,000 at 18% on its 70% business share), plus the 90
     // adjustment for change of accounting practice (box 71) that box 73
     // adds to box 64.
-    expect(results["Income Tax"].E5).toBeCloseTo(123526.15, 2);
+    expect(results["Income Tax"].E5).toBeCloseTo(123265.15, 2);
     expect(results["Income Tax"].E5).toBe(results["SE Full"].O210);
   });
 
   it("E11: income tax is charged across the bands with the allowance all but tapered away", () => {
     const tax = seResults()["Income Tax"];
-    // Half the 23,526.15 over the taper threshold is 11,763.08, so 806.92
+    // Half the 23,265.15 over the taper threshold is 11,632.58, so 937.42
     // of the 12,570 allowance survives.
-    expect(tax.E6).toBeCloseTo(806.92, 2);
-    expect(tax.E11).toBeCloseTo(41547.69, 2);
+    expect(tax.E6).toBeCloseTo(937.42, 2);
+    expect(tax.E11).toBeCloseTo(41391.09, 2);
     expect(tax.E11).toBeCloseTo(tax.E8 + tax.E9 + tax.E10, 6);
   });
 

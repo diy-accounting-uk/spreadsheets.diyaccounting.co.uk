@@ -446,7 +446,12 @@ export function diyaGlToScenario(book, bookLines, product) {
   // separate Bank.xlsx/Cash.xlsx journal entry rather than a flag on the
   // sales/purchases row itself.
   const carriesPaymentLabels = product === "bst";
-  const grouped = buildGrouped(filteredLines, purchaseCodeMap, { carriesSourceFields: true, carriesMileage, carriesPaymentLabels });
+  const grouped = buildGrouped(filteredLines, purchaseCodeMap, {
+    carriesSourceFields: true,
+    carriesMileage,
+    carriesPaymentLabels,
+    marksZeroRatedAndExempt: product === "ltd" || product === "se",
+  });
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);

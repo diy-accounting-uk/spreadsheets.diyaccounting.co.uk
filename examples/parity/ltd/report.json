@@ -340,27 +340,27 @@
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ110",
       "unit": "money",
-      "value": "123755.391666667"
+      "value": "123455.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ126",
       "unit": "money",
-      "value": "5001.07404680365"
+      "value": "4988.95075913242"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ128",
       "unit": "money",
-      "value": "25937.773869863"
+      "value": "25874.8971575342"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ131",
       "unit": "money",
-      "value": "30938.8479166667"
+      "value": "30863.8479166667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ145",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ154",
@@ -370,17 +370,17 @@
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ159",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ166",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ74",
       "unit": "money",
-      "value": "123480.391666667"
+      "value": "123180.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ76",
@@ -390,7 +390,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AJ92",
       "unit": "money",
-      "value": "123755.391666667"
+      "value": "123455.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!AK66",
@@ -420,17 +420,17 @@
     {
       "key": "cell/Financialaccounts.xlsx!CT600!N126",
       "unit": "money",
-      "value": "20004.2961872146"
+      "value": "19955.8030365297"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!N128",
       "unit": "money",
-      "value": "103751.095479452"
+      "value": "103499.588630137"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!W137",
       "unit": "rate",
-      "value": "23.8914035193214"
+      "value": "23.88594746807"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!Y118",
@@ -445,12 +445,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CT600!Y133",
       "unit": "money",
-      "value": "1371.94956282938"
+      "value": "1375.35852075119"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!Y135",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CT600!Z114",
@@ -460,7 +460,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CT600!Z70",
       "unit": "money",
-      "value": "123480.391666667"
+      "value": "123180.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!A33",
@@ -495,12 +495,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!F33",
       "unit": "money",
-      "value": "20004.2961872146"
+      "value": "19955.8030365297"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!F34",
       "unit": "money",
-      "value": "103751.095479452"
+      "value": "103499.588630137"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!G33",
@@ -540,12 +540,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I33",
       "unit": "money",
-      "value": "4779.30685719561"
+      "value": "4766.63253249044"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I34",
       "unit": "money",
-      "value": "24787.5914966417"
+      "value": "24721.856863425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!I7",
@@ -565,12 +565,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!J33",
       "unit": "money",
-      "value": "5001.07404680365"
+      "value": "4988.95075913242"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!J34",
       "unit": "money",
-      "value": "25937.773869863"
+      "value": "25874.8971575342"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K10",
@@ -580,7 +580,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K12",
       "unit": "money",
-      "value": "187480.391666667"
+      "value": "187180.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K20",
@@ -590,7 +590,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K22",
       "unit": "money",
-      "value": "123480.391666667"
+      "value": "123180.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K24",
@@ -605,7 +605,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K28",
       "unit": "money",
-      "value": "123755.391666667"
+      "value": "123455.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K29",
@@ -615,12 +615,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K30",
       "unit": "money",
-      "value": "143755.391666667"
+      "value": "143455.391666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K35",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K37",
@@ -630,7 +630,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K39",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K41",
@@ -640,7 +640,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K42",
       "unit": "money",
-      "value": "0.238914035193214"
+      "value": "0.2388594746807"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K43",
@@ -650,17 +650,17 @@
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!K5",
       "unit": "money",
-      "value": "170948.725"
+      "value": "170648.725"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!L33",
       "unit": "money",
-      "value": "221.767189608036"
+      "value": "222.318226641973"
     },
     {
       "key": "cell/Financialaccounts.xlsx!CorporationTax!L34",
       "unit": "money",
-      "value": "1150.18237322134"
+      "value": "1153.04029410922"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B11",
@@ -755,7 +755,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B31",
       "unit": "money",
-      "value": "1500"
+      "value": "1800"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B32",
@@ -810,12 +810,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B41",
       "unit": "money",
-      "value": "151547.941666667"
+      "value": "151847.941666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B43",
       "unit": "money",
-      "value": "170948.725"
+      "value": "170648.725"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B44",
@@ -825,7 +825,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B45",
       "unit": "money",
-      "value": "171223.725"
+      "value": "170923.725"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!B5",
@@ -945,7 +945,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C31",
       "unit": "money",
-      "value": "1200"
+      "value": "1440"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C32",
@@ -1000,12 +1000,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C41",
       "unit": "money",
-      "value": "12006.4083333333"
+      "value": "12246.4083333333"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C43",
       "unit": "money",
-      "value": "14829.425"
+      "value": "14589.425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C44",
@@ -1015,7 +1015,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C45",
       "unit": "money",
-      "value": "14829.425"
+      "value": "14589.425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C5",
@@ -2085,7 +2085,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I31",
       "unit": "money",
-      "value": "300"
+      "value": "360"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I32",
@@ -2140,12 +2140,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I41",
       "unit": "money",
-      "value": "13685.1583333333"
+      "value": "13745.1583333333"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I43",
       "unit": "money",
-      "value": "14896.675"
+      "value": "14836.675"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I44",
@@ -2155,7 +2155,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I45",
       "unit": "money",
-      "value": "14896.675"
+      "value": "14836.675"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I5",
@@ -3280,12 +3280,12 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E17",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E18",
       "unit": "money",
-      "value": "8957.45499999999"
+      "value": "9257.45499999999"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E19",
@@ -3295,7 +3295,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E20",
       "unit": "money",
-      "value": "61056.605"
+      "value": "61278.195"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!E29",
@@ -3310,7 +3310,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F22",
       "unit": "money",
-      "value": "145478.825"
+      "value": "145257.235"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F24",
@@ -3320,7 +3320,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F26",
       "unit": "money",
-      "value": "354468.825"
+      "value": "354247.235"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F27",
@@ -3340,7 +3340,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F33",
       "unit": "money",
-      "value": "307818.825"
+      "value": "307597.235"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F36",
@@ -3350,7 +3350,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F39",
       "unit": "money",
-      "value": "307818.825"
+      "value": "307597.235"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubBalSht!F5",
@@ -3530,7 +3530,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubNotes!D41",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubNotes!D44",
@@ -3815,27 +3815,27 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F44",
       "unit": "money",
-      "value": "151547.941666667"
+      "value": "151847.941666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F46",
       "unit": "money",
-      "value": "170948.725"
+      "value": "170648.725"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F49",
       "unit": "money",
-      "value": "171223.725"
+      "value": "170923.725"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F50",
       "unit": "money",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F51",
       "unit": "money",
-      "value": "141656.825"
+      "value": "141435.235"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F52",
@@ -3845,7 +3845,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F54",
       "unit": "money",
-      "value": "126656.825"
+      "value": "126435.235"
     },
     {
       "key": "cell/Financialaccounts.xlsx!PubP&L!F7",
@@ -4195,7 +4195,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ33",
       "unit": "money",
-      "value": "-8957.45499999999"
+      "value": "-9257.45499999999"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ34",
@@ -4205,7 +4205,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ35",
       "unit": "money",
-      "value": "-29566.9"
+      "value": "-29488.49"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ36",
@@ -4270,7 +4270,7 @@
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!EJ91",
       "unit": "money",
-      "value": "-0.000000000059"
+      "value": "-0.000000000030"
     },
     {
       "key": "cell/Financialaccounts.xlsx!TrialBalance!L34",
@@ -7680,7 +7680,7 @@
     {
       "key": "cell/Purchases.xlsx!Aug!G1",
       "unit": "money",
-      "value": "7167.625"
+      "value": "7107.625"
     },
     {
       "key": "cell/Purchases.xlsx!Aug!G2",
@@ -7690,7 +7690,7 @@
     {
       "key": "cell/Purchases.xlsx!Aug!H1",
       "unit": "money",
-      "value": "35838.125"
+      "value": "35898.125"
     },
     {
       "key": "cell/Purchases.xlsx!Aug!O1",
@@ -7750,7 +7750,7 @@
     {
       "key": "cell/Purchases.xlsx!Feb!G1",
       "unit": "money",
-      "value": "851.875"
+      "value": "611.875"
     },
     {
       "key": "cell/Purchases.xlsx!Feb!G2",
@@ -7760,7 +7760,7 @@
     {
       "key": "cell/Purchases.xlsx!Feb!H1",
       "unit": "money",
-      "value": "4259.375"
+      "value": "4499.375"
     },
     {
       "key": "cell/Purchases.xlsx!Feb!O1",
@@ -8420,12 +8420,12 @@
     {
       "key": "cell/Vatreturns.xlsx!VATQtr1!G15",
       "unit": "money",
-      "value": "6023.875"
+      "value": "5783.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!VATQtr1!G17",
       "unit": "money",
-      "value": "10896.125"
+      "value": "11136.125"
     },
     {
       "key": "cell/Vatreturns.xlsx!VATQtr1!G21",
@@ -8435,7 +8435,7 @@
     {
       "key": "cell/Vatreturns.xlsx!VATQtr1!G23",
       "unit": "money",
-      "value": "30119.375"
+      "value": "30359.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!VATQtr1!G5",
@@ -8500,12 +8500,12 @@
     {
       "key": "cell/Vatreturns.xlsx!VATQtr3!G15",
       "unit": "money",
-      "value": "9895.875"
+      "value": "9835.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!VATQtr3!G17",
       "unit": "money",
-      "value": "9884.125"
+      "value": "9944.125"
     },
     {
       "key": "cell/Vatreturns.xlsx!VATQtr3!G21",
@@ -8515,7 +8515,7 @@
     {
       "key": "cell/Vatreturns.xlsx!VATQtr3!G23",
       "unit": "money",
-      "value": "49479.375"
+      "value": "49539.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!VATQtr3!G5",
@@ -9115,7 +9115,7 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!H12",
       "unit": "money",
-      "value": "35838.125"
+      "value": "35898.125"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!H13",
@@ -9170,7 +9170,7 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!H6",
       "unit": "money",
-      "value": "4259.375"
+      "value": "4499.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!H7",
@@ -9200,17 +9200,17 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I12",
       "unit": "money",
-      "value": "50946.6666666667"
+      "value": "51006.6666666667"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I13",
       "unit": "money",
-      "value": "52748.9583333333"
+      "value": "52808.9583333333"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I14",
       "unit": "money",
-      "value": "49479.375"
+      "value": "49539.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I15",
@@ -9245,17 +9245,17 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I6",
       "unit": "money",
-      "value": "4259.375"
+      "value": "4499.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I7",
       "unit": "money",
-      "value": "9571.875"
+      "value": "9811.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I8",
       "unit": "money",
-      "value": "30119.375"
+      "value": "30359.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!I9",
@@ -9275,7 +9275,7 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!J12",
       "unit": "money",
-      "value": "7167.625"
+      "value": "7107.625"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!J13",
@@ -9330,7 +9330,7 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!J6",
       "unit": "money",
-      "value": "851.875"
+      "value": "611.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!J7",
@@ -9360,17 +9360,17 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K12",
       "unit": "money",
-      "value": "10189.3333333333"
+      "value": "10129.3333333333"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K13",
       "unit": "money",
-      "value": "10549.7916666667"
+      "value": "10489.7916666667"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K14",
       "unit": "money",
-      "value": "9895.875"
+      "value": "9835.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K15",
@@ -9405,17 +9405,17 @@
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K6",
       "unit": "money",
-      "value": "851.875"
+      "value": "611.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K7",
       "unit": "money",
-      "value": "1914.375"
+      "value": "1674.375"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K8",
       "unit": "money",
-      "value": "6023.875"
+      "value": "5783.875"
     },
     {
       "key": "cell/Vatreturns.xlsx!Vatinterface!K9",
@@ -9779,8 +9779,8 @@
       "key": "check/CT600: amount of profit = first tax row profit",
       "unit": "verdict",
       "value": "pass",
-      "expected": "20004.2961872146",
-      "actual": "20004.2961872146",
+      "expected": "19955.8030365297",
+      "actual": "19955.8030365297",
       "tolerance": "1"
     },
     {
@@ -9803,16 +9803,16 @@
       "key": "check/CT600: corporation tax = first tax row gross tax",
       "unit": "verdict",
       "value": "pass",
-      "expected": "5001.07404680365",
-      "actual": "5001.07404680365",
+      "expected": "4988.95075913242",
+      "actual": "4988.95075913242",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: corporation tax chargeable = tax net of marginal relief",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.9",
-      "actual": "29566.9",
+      "expected": "29488.49",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
@@ -9851,32 +9851,32 @@
       "key": "check/CT600: marginal rate relief = the working sheet's relief",
       "unit": "verdict",
       "value": "pass",
-      "expected": "1371.94956282938",
-      "actual": "1371.94956282938",
+      "expected": "1375.35852075119",
+      "actual": "1375.35852075119",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: net trading profits = trading profits - losses brought forward",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123480.391666667",
-      "actual": "123480.391666667",
+      "expected": "123180.391666667",
+      "actual": "123180.391666667",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: profits before deductions = trading profits + interest",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123755.391666667",
-      "actual": "123755.391666667",
+      "expected": "123455.391666667",
+      "actual": "123455.391666667",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: profits chargeable = CT chargeable profit",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123755.391666667",
-      "actual": "123755.391666667",
+      "expected": "123455.391666667",
+      "actual": "123455.391666667",
       "tolerance": "1"
     },
     {
@@ -9907,8 +9907,8 @@
       "key": "check/CT600: second financial year profit = second tax row profit",
       "unit": "verdict",
       "value": "pass",
-      "expected": "103751.095479452",
-      "actual": "103751.095479452",
+      "expected": "103499.588630137",
+      "actual": "103499.588630137",
       "tolerance": "1"
     },
     {
@@ -9923,32 +9923,32 @@
       "key": "check/CT600: second financial year tax = second tax row gross tax",
       "unit": "verdict",
       "value": "pass",
-      "expected": "25937.773869863",
-      "actual": "25937.773869863",
+      "expected": "25874.8971575342",
+      "actual": "25874.8971575342",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: tax net of marginal relief = the working sheet's charge",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.9",
-      "actual": "29566.9",
+      "expected": "29488.49",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: tax outstanding",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.9",
-      "actual": "29566.9",
+      "expected": "29488.49",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
       "key": "check/CT600: tax payable = tax chargeable",
       "unit": "verdict",
       "value": "pass",
-      "expected": "30938.8479166667",
-      "actual": "30938.8479166667",
+      "expected": "30863.8479166667",
+      "actual": "30863.8479166667",
       "tolerance": "1"
     },
     {
@@ -9971,8 +9971,8 @@
       "key": "check/CT600: trading profits = CT profit after capital allowances",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123480.391666667",
-      "actual": "123480.391666667",
+      "expected": "123180.391666667",
+      "actual": "123180.391666667",
       "tolerance": "1"
     },
     {
@@ -9987,16 +9987,16 @@
       "key": "check/CT600: underlying rate of corporation tax = the tax it bears over the profits chargeable",
       "unit": "verdict",
       "value": "pass",
-      "expected": "23.8914035193214",
-      "actual": "23.8914035193214",
+      "expected": "23.88594746807",
+      "actual": "23.88594746807",
       "tolerance": "0.01"
     },
     {
       "key": "check/CT: Tax outstanding = CT less tax deducted at source",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.9",
-      "actual": "29566.9",
+      "expected": "29488.49",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
@@ -10019,8 +10019,8 @@
       "key": "check/CT: augmented profits = the chargeable profit and the franked investment income",
       "unit": "verdict",
       "value": "pass",
-      "expected": "143755.391666667",
-      "actual": "143755.391666667",
+      "expected": "143455.391666667",
+      "actual": "143455.391666667",
       "tolerance": "1"
     },
     {
@@ -10043,32 +10043,32 @@
       "key": "check/CT: charge for the year = the statutory computation with marginal relief",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.8983538373",
-      "actual": "29566.9",
+      "expected": "29488.4893959155",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
       "key": "check/CT: charge for the year = the two tax rows",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.8983538373",
-      "actual": "29566.9",
+      "expected": "29488.4893959155",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
       "key": "check/CT: chargeable profit = operating profit + add-backs - capital allowances + interest - losses",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123755.391666667",
-      "actual": "123755.391666667",
+      "expected": "123455.391666667",
+      "actual": "123455.391666667",
       "tolerance": "1"
     },
     {
       "key": "check/CT: chargeable profit = profit after allowances + interest - losses brought forward",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123755.391666667",
-      "actual": "123755.391666667",
+      "expected": "123455.391666667",
+      "actual": "123455.391666667",
       "tolerance": "1"
     },
     {
@@ -10099,8 +10099,8 @@
       "key": "check/CT: first tax row gross tax = its profit at its rate",
       "unit": "verdict",
       "value": "pass",
-      "expected": "5001.07404680365",
-      "actual": "5001.07404680365",
+      "expected": "4988.95075913242",
+      "actual": "4988.95075913242",
       "tolerance": "1"
     },
     {
@@ -10115,8 +10115,8 @@
       "key": "check/CT: first tax row marginal relief = its share of the augmented profits against its share of the limits",
       "unit": "verdict",
       "value": "pass",
-      "expected": "221.767189608036",
-      "actual": "221.767189608036",
+      "expected": "222.318226641973",
+      "actual": "222.318226641973",
       "tolerance": "1"
     },
     {
@@ -10147,8 +10147,8 @@
       "key": "check/CT: first tax row profit = chargeable profit by its share of those days",
       "unit": "verdict",
       "value": "pass",
-      "expected": "20004.2961872146",
-      "actual": "20004.2961872146",
+      "expected": "19955.8030365297",
+      "actual": "19955.8030365297",
       "tolerance": "1"
     },
     {
@@ -10171,8 +10171,8 @@
       "key": "check/CT: first tax row tax = its gross tax less its marginal relief",
       "unit": "verdict",
       "value": "pass",
-      "expected": "4779.30685719561",
-      "actual": "4779.30685719561",
+      "expected": "4766.63253249044",
+      "actual": "4766.63253249044",
       "tolerance": "1"
     },
     {
@@ -10195,32 +10195,32 @@
       "key": "check/CT: operating profit = published P&L operating profit",
       "unit": "verdict",
       "value": "pass",
-      "expected": "170948.725",
-      "actual": "170948.725",
+      "expected": "170648.725",
+      "actual": "170648.725",
       "tolerance": "1"
     },
     {
       "key": "check/CT: profit after capital allowances",
       "unit": "verdict",
       "value": "pass",
-      "expected": "123480.391666667",
-      "actual": "123480.391666667",
+      "expected": "123180.391666667",
+      "actual": "123180.391666667",
       "tolerance": "1"
     },
     {
       "key": "check/CT: profit plus add-backs",
       "unit": "verdict",
       "value": "pass",
-      "expected": "187480.391666667",
-      "actual": "187480.391666667",
+      "expected": "187180.391666667",
+      "actual": "187180.391666667",
       "tolerance": "1"
     },
     {
       "key": "check/CT: second tax row gross tax = its profit at its rate",
       "unit": "verdict",
       "value": "pass",
-      "expected": "25937.773869863",
-      "actual": "25937.773869863",
+      "expected": "25874.8971575342",
+      "actual": "25874.8971575342",
       "tolerance": "1"
     },
     {
@@ -10235,8 +10235,8 @@
       "key": "check/CT: second tax row marginal relief = its share of the augmented profits against its share of the limits",
       "unit": "verdict",
       "value": "pass",
-      "expected": "1150.18237322134",
-      "actual": "1150.18237322134",
+      "expected": "1153.04029410922",
+      "actual": "1153.04029410922",
       "tolerance": "1"
     },
     {
@@ -10267,8 +10267,8 @@
       "key": "check/CT: second tax row profit = chargeable profit by its share of those days",
       "unit": "verdict",
       "value": "pass",
-      "expected": "103751.095479452",
-      "actual": "103751.095479452",
+      "expected": "103499.588630137",
+      "actual": "103499.588630137",
       "tolerance": "1"
     },
     {
@@ -10291,8 +10291,8 @@
       "key": "check/CT: second tax row tax = its gross tax less its marginal relief",
       "unit": "verdict",
       "value": "pass",
-      "expected": "24787.5914966417",
-      "actual": "24787.5914966417",
+      "expected": "24721.856863425",
+      "actual": "24721.856863425",
       "tolerance": "1"
     },
     {
@@ -11163,8 +11163,8 @@
       "key": "check/Fixed asset note: corporation tax for the year = CT charge",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.9",
-      "actual": "29566.9",
+      "expected": "29488.49",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
@@ -11774,8 +11774,8 @@
       "key": "check/P&L Aug I31 = Purchases.xlsx \"n\" net",
       "unit": "verdict",
       "value": "pass",
-      "expected": "300",
-      "actual": "300",
+      "expected": "360",
+      "actual": "360",
       "tolerance": "1"
     },
     {
@@ -11862,8 +11862,8 @@
       "key": "check/P&L Aug expense lines = Purchases.xlsx Aug net less materials, wages and asset purchases",
       "unit": "verdict",
       "value": "pass",
-      "expected": "5438.125",
-      "actual": "5438.125",
+      "expected": "5498.125",
+      "actual": "5498.125",
       "tolerance": "1"
     },
     {
@@ -12174,8 +12174,8 @@
       "key": "check/P&L Feb C31 = Purchases.xlsx \"n\" net",
       "unit": "verdict",
       "value": "pass",
-      "expected": "1200",
-      "actual": "1200",
+      "expected": "1440",
+      "actual": "1440",
       "tolerance": "1"
     },
     {
@@ -12262,8 +12262,8 @@
       "key": "check/P&L Feb expense lines = Purchases.xlsx Feb net less materials, wages and asset purchases",
       "unit": "verdict",
       "value": "pass",
-      "expected": "3759.375",
-      "actual": "3759.375",
+      "expected": "3999.375",
+      "actual": "3999.375",
       "tolerance": "1"
     },
     {
@@ -13878,8 +13878,8 @@
       "key": "check/P&L: Admin lines sum = Total",
       "unit": "verdict",
       "value": "pass",
-      "expected": "151547.941666667",
-      "actual": "151547.941666667",
+      "expected": "151847.941666667",
+      "actual": "151847.941666667",
       "tolerance": "1"
     },
     {
@@ -13902,16 +13902,16 @@
       "key": "check/P&L: Operating = Gross - Admin",
       "unit": "verdict",
       "value": "pass",
-      "expected": "170948.725",
-      "actual": "170948.725",
+      "expected": "170648.725",
+      "actual": "170648.725",
       "tolerance": "1"
     },
     {
       "key": "check/P&L: PBT = Operating + Interest",
       "unit": "verdict",
       "value": "pass",
-      "expected": "171223.725",
-      "actual": "171223.725",
+      "expected": "170923.725",
+      "actual": "170923.725",
       "tolerance": "1"
     },
     {
@@ -15813,8 +15813,8 @@
       "key": "check/Published P&L: operating profit = management P&L operating profit",
       "unit": "verdict",
       "value": "pass",
-      "expected": "170948.725",
-      "actual": "170948.725",
+      "expected": "170648.725",
+      "actual": "170648.725",
       "tolerance": "1"
     },
     {
@@ -15901,8 +15901,8 @@
       "key": "check/Published balance sheet: net assets (F33) = shareholders' funds (F39)",
       "unit": "verdict",
       "value": "pass",
-      "expected": "307818.825",
-      "actual": "307818.825",
+      "expected": "307597.235",
+      "actual": "307597.235",
       "tolerance": "1"
     },
     {
@@ -16314,8 +16314,8 @@
       "key": "check/Statement ties: closing profit and loss reserve = opening reserve + profit for the year - dividends declared",
       "unit": "verdict",
       "value": "pass",
-      "expected": "307718.8244",
-      "actual": "307718.825",
+      "expected": "307497.2344",
+      "actual": "307497.235",
       "tolerance": "0.01"
     },
     {
@@ -16330,8 +16330,8 @@
       "key": "check/Statement ties: creditors due within one year = the trial balance of the accounts that feed it",
       "unit": "verdict",
       "value": "pass",
-      "expected": "61056.6056",
-      "actual": "61056.605",
+      "expected": "61278.1956",
+      "actual": "61278.195",
       "tolerance": "0.01"
     },
     {
@@ -16362,8 +16362,8 @@
       "key": "check/Statement ties: profit for the year = income less expense in the trial balance",
       "unit": "verdict",
       "value": "pass",
-      "expected": "141656.8244",
-      "actual": "141656.825",
+      "expected": "141435.2344",
+      "actual": "141435.235",
       "tolerance": "0.01"
     },
     {
@@ -16593,8 +16593,8 @@
       "key": "check/Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV",
       "unit": "verdict",
       "value": "pass",
-      "expected": "8957.45999999999",
-      "actual": "8957.45499999999",
+      "expected": "9257.45999999999",
+      "actual": "9257.45499999999",
       "tolerance": "1"
     },
     {
@@ -16602,15 +16602,15 @@
       "unit": "verdict",
       "value": "pass",
       "expected": "0",
-      "actual": "-0.000000000059",
+      "actual": "-0.000000000030",
       "tolerance": "1"
     },
     {
       "key": "check/Trial Balance: corporation tax creditor = opening plus the year's charge, less the interest tax credit and the payments coded RT",
       "unit": "verdict",
       "value": "pass",
-      "expected": "29566.9",
-      "actual": "29566.9",
+      "expected": "29488.49",
+      "actual": "29488.49",
       "tolerance": "1"
     },
     {
@@ -16665,16 +16665,16 @@
       "key": "check/VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8)",
       "unit": "verdict",
       "value": "pass",
-      "expected": "6023.875",
-      "actual": "6023.875",
+      "expected": "5783.875",
+      "actual": "5783.875",
       "tolerance": "1"
     },
     {
       "key": "check/VAT Q1: box 5 = box 3 - box 4",
       "unit": "verdict",
       "value": "pass",
-      "expected": "10896.125",
-      "actual": "10896.125",
+      "expected": "11136.125",
+      "actual": "11136.125",
       "tolerance": "1"
     },
     {
@@ -16689,8 +16689,8 @@
       "key": "check/VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8)",
       "unit": "verdict",
       "value": "pass",
-      "expected": "30119.375",
-      "actual": "30119.375",
+      "expected": "30359.375",
+      "actual": "30359.375",
       "tolerance": "1"
     },
     {
@@ -16777,16 +16777,16 @@
       "key": "check/VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14)",
       "unit": "verdict",
       "value": "pass",
-      "expected": "9895.875",
-      "actual": "9895.875",
+      "expected": "9835.875",
+      "actual": "9835.875",
       "tolerance": "1"
     },
     {
       "key": "check/VAT Q3: box 5 = box 3 - box 4",
       "unit": "verdict",
       "value": "pass",
-      "expected": "9884.125",
-      "actual": "9884.125",
+      "expected": "9944.125",
+      "actual": "9944.125",
       "tolerance": "1"
     },
     {
@@ -16801,8 +16801,8 @@
       "key": "check/VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14)",
       "unit": "verdict",
       "value": "pass",
-      "expected": "49479.375",
-      "actual": "49479.375",
+      "expected": "49539.375",
+      "actual": "49539.375",
       "tolerance": "1"
     },
     {
@@ -16937,8 +16937,8 @@
       "key": "check/VAT: Q1-Q4 box 4 = Purchases VAT",
       "unit": "verdict",
       "value": "pass",
-      "expected": "22557.0416666667",
-      "actual": "22557.0416666667",
+      "expected": "22257.0416666667",
+      "actual": "22257.0416666667",
       "tolerance": "1"
     },
     {
@@ -16993,8 +16993,8 @@
       "key": "check/VAT: annual input VAT = the purchase journal at the book's rate",
       "unit": "verdict",
       "value": "pass",
-      "expected": "22557",
-      "actual": "22557.0416666667",
+      "expected": "22257",
+      "actual": "22257.0416666667",
       "tolerance": "1"
     },
     {
@@ -17321,8 +17321,8 @@
       "key": "check/Vatinterface H12: Aug purchases net = Purchases.xlsx Aug",
       "unit": "verdict",
       "value": "pass",
-      "expected": "35838.125",
-      "actual": "35838.125",
+      "expected": "35898.125",
+      "actual": "35898.125",
       "tolerance": "1"
     },
     {
@@ -17369,8 +17369,8 @@
       "key": "check/Vatinterface H6: Feb purchases net = Purchases.xlsx Feb",
       "unit": "verdict",
       "value": "pass",
-      "expected": "4259.375",
-      "actual": "4259.375",
+      "expected": "4499.375",
+      "actual": "4499.375",
       "tolerance": "1"
     },
     {
@@ -17409,8 +17409,8 @@
       "key": "check/Vatinterface I14: quarter purchases net = its three period rows",
       "unit": "verdict",
       "value": "pass",
-      "expected": "49479.375",
-      "actual": "49479.375",
+      "expected": "49539.375",
+      "actual": "49539.375",
       "tolerance": "1"
     },
     {
@@ -17433,8 +17433,8 @@
       "key": "check/Vatinterface I8: quarter purchases net = its three period rows",
       "unit": "verdict",
       "value": "pass",
-      "expected": "30119.375",
-      "actual": "30119.375",
+      "expected": "30359.375",
+      "actual": "30359.375",
       "tolerance": "1"
     },
     {
@@ -17457,8 +17457,8 @@
       "key": "check/Vatinterface J12: Aug input VAT = Purchases.xlsx Aug",
       "unit": "verdict",
       "value": "pass",
-      "expected": "7167.625",
-      "actual": "7167.625",
+      "expected": "7107.625",
+      "actual": "7107.625",
       "tolerance": "1"
     },
     {
@@ -17505,8 +17505,8 @@
       "key": "check/Vatinterface J6: Feb input VAT = Purchases.xlsx Feb",
       "unit": "verdict",
       "value": "pass",
-      "expected": "851.875",
-      "actual": "851.875",
+      "expected": "611.875",
+      "actual": "611.875",
       "tolerance": "1"
     },
     {
@@ -17545,8 +17545,8 @@
       "key": "check/Vatinterface K14: quarter input VAT = its three period rows",
       "unit": "verdict",
       "value": "pass",
-      "expected": "9895.875",
-      "actual": "9895.875",
+      "expected": "9835.875",
+      "actual": "9835.875",
       "tolerance": "1"
     },
     {
@@ -17569,8 +17569,8 @@
       "key": "check/Vatinterface K8: quarter input VAT = its three period rows",
       "unit": "verdict",
       "value": "pass",
-      "expected": "6023.875",
-      "actual": "6023.875",
+      "expected": "5783.875",
+      "actual": "5783.875",
       "tolerance": "1"
     },
     {
@@ -18394,7 +18394,7 @@
       "key": "section/accounting-profit-to-tax-profit-bridge/profit-before-tax-per-the-management-profit-and-loss-account",
       "label": "Profit before tax per the management profit and loss account",
       "unit": "money",
-      "value": "171223.725",
+      "value": "170923.725",
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B45"
     },
     {
@@ -18407,7 +18407,7 @@
       "key": "section/accounting-profit-to-tax-profit-bridge/tax-profit-the-bridge-computes",
       "label": "Tax profit the bridge computes",
       "unit": "money",
-      "value": "123755.391666667",
+      "value": "123455.391666667",
       "derivedFrom": [
         "section/accounting-profit-to-tax-profit-bridge/profit-before-tax-per-the-management-profit-and-loss-account",
         "section/accounting-profit-to-tax-profit-bridge/less-bank-interest-received-net-of-tax-deducted-at-source",
@@ -18423,7 +18423,7 @@
       "key": "section/accounting-profit-to-tax-profit-bridge/tax-profit-the-sheet-carries",
       "label": "Tax profit the sheet carries",
       "unit": "money",
-      "value": "123755.391666667",
+      "value": "123455.391666667",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K28"
     },
     {
@@ -18542,13 +18542,13 @@
       "key": "section/corporation-tax-working-sheet/augmented-profits",
       "label": "Augmented profits",
       "unit": "money",
-      "value": "143755.391666667",
+      "value": "143455.391666667",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K30"
     },
     {
       "key": "section/corporation-tax-working-sheet/corporation-tax",
       "label": "Corporation Tax",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "section/corporation-tax-working-sheet/deferred-tax-provision",
@@ -18561,7 +18561,7 @@
       "key": "section/corporation-tax-working-sheet/deferred-tax-rate",
       "label": "Deferred tax: rate",
       "unit": "money",
-      "value": "0.238914035193214",
+      "value": "0.2388594746807",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K42"
     },
     {
@@ -18588,34 +18588,34 @@
     {
       "key": "section/corporation-tax-working-sheet/operating-profit",
       "label": "Operating Profit",
-      "value": "170948.73"
+      "value": "170648.73"
     },
     {
       "key": "section/corporation-tax-working-sheet/operational-profit-chargeable",
       "label": "Operational profit chargeable",
       "unit": "money",
-      "value": "187480.391666667",
+      "value": "187180.391666667",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K12"
     },
     {
       "key": "section/corporation-tax-working-sheet/profit-after-capital-allowances",
       "label": "Profit after capital allowances",
       "unit": "money",
-      "value": "123480.391666667",
+      "value": "123180.391666667",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K22"
     },
     {
       "key": "section/corporation-tax-working-sheet/profit-chargeable-to-ct",
       "label": "Profit Chargeable to CT",
       "unit": "money",
-      "value": "123755.391666667",
+      "value": "123455.391666667",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K28"
     },
     {
       "key": "section/corporation-tax-working-sheet/tax-outstanding",
       "label": "Tax Outstanding",
       "unit": "money",
-      "value": "29566.9",
+      "value": "29488.49",
       "source": "cell/Financialaccounts.xlsx!CorporationTax!K39"
     },
     {
@@ -18643,7 +18643,7 @@
       "key": "section/ct600-as-filed/box-335-amount-of-profit",
       "label": "Box 335: amount of profit",
       "unit": "money",
-      "value": "20004.2961872146",
+      "value": "19955.8030365297",
       "source": "cell/Financialaccounts.xlsx!CT600!N126"
     },
     {
@@ -18657,7 +18657,7 @@
       "key": "section/ct600-as-filed/box-345-tax",
       "label": "Box 345: tax",
       "unit": "money",
-      "value": "5001.07404680365",
+      "value": "4988.95075913242",
       "source": "cell/Financialaccounts.xlsx!CT600!AJ126"
     },
     {
@@ -18671,7 +18671,7 @@
       "key": "section/ct600-as-filed/box-385-amount-of-profit",
       "label": "Box 385: amount of profit",
       "unit": "money",
-      "value": "103751.095479452",
+      "value": "103499.588630137",
       "source": "cell/Financialaccounts.xlsx!CT600!N128"
     },
     {
@@ -18685,28 +18685,28 @@
       "key": "section/ct600-as-filed/box-395-tax",
       "label": "Box 395: tax",
       "unit": "money",
-      "value": "25937.773869863",
+      "value": "25874.8971575342",
       "source": "cell/Financialaccounts.xlsx!CT600!AJ128"
     },
     {
       "key": "section/ct600-as-filed/box-430-corporation-tax",
       "label": "Box 430: corporation tax",
       "unit": "money",
-      "value": "30938.8479166667",
+      "value": "30863.8479166667",
       "source": "cell/Financialaccounts.xlsx!CT600!AJ131"
     },
     {
       "key": "section/ct600-as-filed/box-435-marginal-rate-relief",
       "label": "Box 435: marginal rate relief",
       "unit": "money",
-      "value": "1371.94956282938",
+      "value": "1375.35852075119",
       "source": "cell/Financialaccounts.xlsx!CT600!Y133"
     },
     {
       "key": "section/ct600-as-filed/box-440-corporation-tax-net-of-marginal-rate-relief",
       "label": "Box 440: corporation tax net of marginal rate relief",
       "unit": "money",
-      "value": "29566.9",
+      "value": "29488.49",
       "source": "cell/Financialaccounts.xlsx!CT600!Y135"
     },
     {
@@ -18769,7 +18769,7 @@
       "key": "section/fixed-asset-note/corporation-tax-for-the-year",
       "label": "Corporation tax for the year",
       "unit": "money",
-      "value": "29566.9",
+      "value": "29488.49",
       "source": "cell/Financialaccounts.xlsx!PubNotes!D41"
     },
     {
@@ -19285,7 +19285,7 @@
       "key": "section/journal-category-vat-netting/insurance-costs-purchases-n/downstream",
       "label": "Insurance Costs (purchases n): Figure there",
       "unit": "money",
-      "value": "1500",
+      "value": "1800",
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B31"
     },
     {
@@ -19298,7 +19298,7 @@
       "key": "section/journal-category-vat-netting/insurance-costs-purchases-n/net",
       "label": "Insurance Costs (purchases n): Net",
       "unit": "money",
-      "value": "1500"
+      "value": "1800"
     },
     {
       "key": "section/journal-category-vat-netting/insurance-costs-purchases-n/residue",
@@ -19314,7 +19314,7 @@
       "key": "section/journal-category-vat-netting/insurance-costs-purchases-n/vat",
       "label": "Insurance Costs (purchases n): VAT stripped",
       "unit": "money",
-      "value": "300",
+      "value": "0",
       "derivedFrom": [
         "section/journal-category-vat-netting/insurance-costs-purchases-n/gross",
         "section/journal-category-vat-netting/insurance-costs-purchases-n/net"
@@ -20130,7 +20130,7 @@
       "key": "section/profit-loss-account/insurance-code-n",
       "label": "Insurance (code n)",
       "unit": "money",
-      "value": "1500",
+      "value": "1800",
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B31"
     },
     {
@@ -20185,7 +20185,7 @@
     {
       "key": "section/profit-loss-account/operating-profit",
       "label": "Operating Profit",
-      "value": "170948.73"
+      "value": "170648.73"
     },
     {
       "key": "section/profit-loss-account/other-direct-costs-code-o",
@@ -20239,7 +20239,7 @@
     {
       "key": "section/profit-loss-account/profit-before-tax",
       "label": "Profit Before Tax",
-      "value": "171223.73"
+      "value": "170923.73"
     },
     {
       "key": "section/profit-loss-account/repairs-maintenance-code-m",
@@ -20273,7 +20273,7 @@
       "key": "section/profit-loss-account/total-admin-expenses",
       "label": "Total Admin Expenses",
       "unit": "money",
-      "value": "151547.941666667",
+      "value": "151847.941666667",
       "source": "cell/Financialaccounts.xlsx!MnthP&L!B41"
     },
     {
@@ -20338,7 +20338,7 @@
     {
       "key": "section/published-balance-sheet/corporation-tax",
       "label": "Corporation Tax",
-      "value": "29566.9"
+      "value": "29488.49"
     },
     {
       "key": "section/published-balance-sheet/creditors-due-after-more-than-one-year",
@@ -20358,7 +20358,7 @@
       "key": "section/published-balance-sheet/current-liabilities",
       "label": "Current Liabilities",
       "unit": "money",
-      "value": "61056.605",
+      "value": "61278.195",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E20"
     },
     {
@@ -20393,14 +20393,14 @@
       "key": "section/published-balance-sheet/net-assets",
       "label": "Net Assets",
       "unit": "money",
-      "value": "307818.825",
+      "value": "307597.235",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F33"
     },
     {
       "key": "section/published-balance-sheet/net-current-assets",
       "label": "Net Current Assets",
       "unit": "money",
-      "value": "145478.825",
+      "value": "145257.235",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F22"
     },
     {
@@ -20426,7 +20426,7 @@
       "key": "section/published-balance-sheet/shareholders-funds",
       "label": "Shareholders' Funds",
       "unit": "money",
-      "value": "307818.825",
+      "value": "307597.235",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F39"
     },
     {
@@ -20440,14 +20440,14 @@
       "key": "section/published-balance-sheet/taxation-and-social-security",
       "label": "Taxation and Social Security",
       "unit": "money",
-      "value": "8957.45499999999",
+      "value": "9257.45499999999",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!E18"
     },
     {
       "key": "section/published-balance-sheet/total-assets-less-cl",
       "label": "Total Assets less CL",
       "unit": "money",
-      "value": "354468.825",
+      "value": "354247.235",
       "source": "cell/Financialaccounts.xlsx!PubBalSht!F26"
     },
     {
@@ -20468,7 +20468,7 @@
       "key": "section/published-p-l/administrative-expenses",
       "label": "Administrative Expenses",
       "unit": "money",
-      "value": "151547.941666667",
+      "value": "151847.941666667",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F44"
     },
     {
@@ -20498,25 +20498,25 @@
     {
       "key": "section/published-p-l/operating-profit",
       "label": "Operating Profit",
-      "value": "170948.73"
+      "value": "170648.73"
     },
     {
       "key": "section/published-p-l/profit-after-tax",
       "label": "Profit after Tax",
       "unit": "money",
-      "value": "141656.825",
+      "value": "141435.235",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F51"
     },
     {
       "key": "section/published-p-l/profit-before-tax",
       "label": "Profit Before Tax",
-      "value": "171223.73"
+      "value": "170923.73"
     },
     {
       "key": "section/published-p-l/retained-profit-for-the-year",
       "label": "Retained Profit for the year",
       "unit": "money",
-      "value": "126656.825",
+      "value": "126435.235",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F54"
     },
     {
@@ -20530,7 +20530,7 @@
       "key": "section/published-p-l/tax-on-profit",
       "label": "Tax on profit",
       "unit": "money",
-      "value": "29566.9",
+      "value": "29488.49",
       "source": "cell/Financialaccounts.xlsx!PubP&L!F50"
     },
     {
@@ -20579,7 +20579,7 @@
       "key": "section/trial-balance/audit-accuracy-check",
       "label": "Audit Accuracy Check",
       "unit": "money",
-      "value": "-0.000000000059",
+      "value": "-0.000000000030",
       "source": "cell/Financialaccounts.xlsx!TrialBalance!EJ91"
     },
     {
@@ -21013,7 +21013,7 @@
     {
       "key": "section/vat-returns/purchases-net-of-vat",
       "label": "Purchases net of VAT",
-      "value": "112785.21"
+      "value": "113085.21"
     },
     {
       "key": "section/vat-returns/q1-covers-the-periods-ending",
@@ -21028,12 +21028,12 @@
     {
       "key": "section/vat-returns/q1-period-ending-30-april-2027-box-4-vat-reclaimed-on-purchases",
       "label": "Q1 (period ending 30 April 2027) box 4: VAT reclaimed on purchases",
-      "value": "6023.88"
+      "value": "5783.88"
     },
     {
       "key": "section/vat-returns/q1-period-ending-30-april-2027-box-5-net-vat-due",
       "label": "Q1 (period ending 30 April 2027) box 5: net VAT due",
-      "value": "10896.13"
+      "value": "11136.13"
     },
     {
       "key": "section/vat-returns/q2-covers-the-periods-ending",
@@ -21068,12 +21068,12 @@
     {
       "key": "section/vat-returns/q3-period-ending-31-october-2027-box-4-vat-reclaimed-on-purchases",
       "label": "Q3 (period ending 31 October 2027) box 4: VAT reclaimed on purchases",
-      "value": "9895.88"
+      "value": "9835.88"
     },
     {
       "key": "section/vat-returns/q3-period-ending-31-october-2027-box-5-net-vat-due",
       "label": "Q3 (period ending 31 October 2027) box 5: net VAT due",
-      "value": "9884.13"
+      "value": "9944.13"
     },
     {
       "key": "section/vat-returns/q4-covers-the-periods-ending",
@@ -21133,12 +21133,12 @@
     {
       "key": "section/vat-returns/vat-due-for-the-year",
       "label": "VAT due for the year",
-      "value": "48139.63"
+      "value": "48439.63"
     },
     {
       "key": "section/vat-returns/vat-reclaimed-on-purchases",
       "label": "VAT reclaimed on purchases",
-      "value": "22557.04"
+      "value": "22257.04"
     }
   ]
 }

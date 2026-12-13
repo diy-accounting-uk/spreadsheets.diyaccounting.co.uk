@@ -406,7 +406,9 @@ export async function validateLtdAnchors(set) {
 // app/products/ltd.js's cellWrites() processJournal(). V is Sales' own CIS
 // column, AK is Purchases' own CIS column, both written only where a
 // transaction carries a cis_deduction.
-const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", ACCOUNT_ID_COLUMN];
+// G is a row's VAT, a formula the writer replaces with nil for a zero-rated
+// or exempt line and for a loan's arrangement fee.
+const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", ACCOUNT_ID_COLUMN];
 const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
 // The first Sales month tab's own VAT-rate cell, turned off for a business

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
+import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { TAX_SHEET } from "../cell-map.js";
 import { MONTH_KEYS } from "../layout.js";
 import { MONTH_COLS, PURCHASES_MONTHLY_TIE_ROWS, SALES_BAD_DEBT_ROW, SALES_MONTHLY_TIE_ROWS } from "../reads.js";
+
+const pence = (value) => Math.round(value * 100) / 100;
 
 export function checkLedgers(ctx) {
   const { check, expected, monthlyMileageClaims, num, pl, rate, results } = ctx;
@@ -51,14 +53,15 @@ export function checkLedgers(ctx) {
     for (let i = 0; i < MONTH_KEYS.length; i++) {
       const monthTx = expected.sales[MONTH_KEYS[i]] || [];
       const col = MONTH_COLS[i];
-      const byCode = {};
-      for (const tx of monthTx) byCode[tx.code] = (byCode[tx.code] || 0) + tx.amount;
+      // A zero-rated or exempt line's net is its gross.
+      const netByCode = {};
+      for (const tx of monthTx) netByCode[tx.code] = (netByCode[tx.code] || 0) + tx.amount / (1 + transactionVatRate(tx, rate));
 
       for (const [code, row] of Object.entries(SALES_MONTHLY_TIE_ROWS)) {
-        const net = netOfVat(byCode[code] || 0, rate);
+        const net = pence(netByCode[code] || 0);
         check(`P&L ${MONTH_KEYS[i]} col ${col}${row} = Sales.xlsx ${code}-coded net`, pl[`${col}${row}`] || 0, net);
       }
-      const badDebtNet = netOfVat(byCode.o || 0, rate);
+      const badDebtNet = pence(netByCode.o || 0);
       check(
         `P&L ${MONTH_KEYS[i]} col ${col}${SALES_BAD_DEBT_ROW} = -(Sales.xlsx o-coded net)`,
         pl[`${col}${SALES_BAD_DEBT_ROW}`] || 0,
@@ -77,19 +80,20 @@ export function checkLedgers(ctx) {
     for (let i = 0; i < MONTH_KEYS.length; i++) {
       const monthTx = expected.purchases[MONTH_KEYS[i]] || [];
       const col = MONTH_COLS[i];
-      const byCode = {};
+      const netByCode = {};
       // A mileage-log row states miles, not money, so its own figure reaches
       // no analysis column. The month's claim reaches the motoring one
-      // instead, through W2 = IF(F2="v",I2," ").
+      // instead, through W2 = IF(F2="v",I2," "). A zero-rated or exempt
+      // line's net is its gross.
       for (const tx of monthTx) {
         if (tx.mileage) continue;
-        byCode[tx.code] = (byCode[tx.code] || 0) + tx.amount;
+        netByCode[tx.code] = (netByCode[tx.code] || 0) + tx.amount / (1 + transactionVatRate(tx, rate));
       }
 
       for (const [code, row] of Object.entries(PURCHASES_MONTHLY_TIE_ROWS)) {
-        let net = netOfVat(byCode[code] || 0, rate) + (code === "v" ? monthlyMileageClaims[MONTH_KEYS[i]] || 0 : 0);
+        let net = pence(netByCode[code] || 0) + (code === "v" ? monthlyMileageClaims[MONTH_KEYS[i]] || 0 : 0);
         // Box 24 combines advertising and business entertainment in one row.
-        if (code === "a") net += netOfVat(byCode.e || 0, rate);
+        if (code === "a") net += pence(netByCode.e || 0);
         check(`P&L ${MONTH_KEYS[i]} col ${col}${row} = Purchases.xlsx ${code}-coded net`, pl[`${col}${row}`] || 0, net);
       }
     }

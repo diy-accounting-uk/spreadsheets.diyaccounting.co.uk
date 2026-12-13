@@ -43,6 +43,7 @@ import {
   VATINTERFACE_FIRST_ROW,
   VATINTERFACE_LAST_ROW,
 } from "../tax/vat.js";
+import { transactionVatRate } from "../product-sheets/vat-rate.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
@@ -209,7 +210,7 @@ function journalMonth(transactions, rate, analysisColumns, defaultCode, entries)
     // amount, and the sheet prices those miles itself. Its own figure never
     // reaches a cell, so it is left out here and the claim added below.
     if (tx.mileage) continue;
-    const { vat, net } = splitVat(tx.amount, rate);
+    const { vat, net } = splitVat(tx.amount, transactionVatRate(tx, rate));
     totals.gross += tx.amount;
     totals.vat += vat;
     totals.net += net;
@@ -271,7 +272,7 @@ function journalCodeTotal(journal, code, rate) {
   for (const transactions of Object.values(journal || {})) {
     for (const tx of transactions) {
       if (tx.code !== code) continue;
-      total += splitVat(tx.amount, rate).net;
+      total += splitVat(tx.amount, transactionVatRate(tx, rate)).net;
     }
   }
   return total;

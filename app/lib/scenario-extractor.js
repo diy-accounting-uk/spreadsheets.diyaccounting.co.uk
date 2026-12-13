@@ -635,11 +635,12 @@ export function computeNetSales(salesLines) {
   return Math.round(netTotal);
 }
 
-// SE/Ltd spreadsheets always divide gross by 1.2 to get net in the analysis columns
+// SE/Ltd spreadsheets divide gross by 1.2 to get net in the analysis columns,
+// and take a zero-rated or exempt line at its gross.
 export function computeSpreadsheetNetSales(salesLines) {
   let netTotal = 0;
   for (const line of salesLines) {
-    netTotal += signedAmount(line) / 1.2;
+    netTotal += isZeroRatedOrExempt(line) ? signedAmount(line) : signedAmount(line) / 1.2;
   }
   return Math.round(netTotal);
 }
@@ -973,15 +974,27 @@ function paymentLabel(line) {
 // reads; SE: PurchasesApr!W2 = IF(F2="v",I2," "), summed into W1, which
 // P&L!C25 reads) -- so a sales day's miles there would be claimed on top of
 // the fuel that actually paid for them.
-function lineMileage(line) {
+export function lineMileage(line) {
   if (line.measurableUnitOfMeasure !== "miles") return undefined;
   return typeof line.measurableQuantity === "number" ? line.measurableQuantity : undefined;
+}
+
+// A sale or purchase coded zero rated (Z) or exempt (E) carries no VAT: the
+// SE and Company journals take it at nil VAT, its gross being its net.
+export function isZeroRatedOrExempt(line) {
+  return line.taxCode === "Z" || line.taxCode === "E";
 }
 
 export function buildGrouped(
   filteredLines,
   purchaseCodeMap,
-  { carriesCisDeductions = true, carriesSourceFields = false, carriesPaymentLabels = false, carriesMileage = "none" } = {},
+  {
+    carriesCisDeductions = true,
+    carriesSourceFields = false,
+    carriesPaymentLabels = false,
+    carriesMileage = "none",
+    marksZeroRatedAndExempt = false,
+  } = {},
 ) {
   const sales = {};
   const purchases = {};
@@ -1007,6 +1020,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
+      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) sale.vat_exempt = true;
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1028,6 +1042,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
+      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) purchase.vat_exempt = true;
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;
@@ -1247,6 +1262,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`amount = ${txn.amount}`);
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
+      if (txn.vat_exempt) parts.push("vat_exempt = true");
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1267,6 +1283,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`amount = ${txn.amount}`);
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
+      if (txn.vat_exempt) parts.push("vat_exempt = true");
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
