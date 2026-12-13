@@ -39,13 +39,16 @@ const LEDGER_TOTAL_CELLS = { debtors: "C29", creditors: "F29" };
 const LEDGER_SHEET = "Debtors & Creditors";
 
 // The Fixed Assets sheet's rows for an asset bought in the year: Plant &
-// Machinery, and Motor Vehicles - Cars (the block under the "costing under"
-// heading, as on the Company and Self Employed Schedules). Verified against
-// the template: K67 = IF(E67>0,E67*J67," ") claims the AIA, and
-// L97 = IF(E97>0,E97*L$4*(1-G97)," ") claims the main rate with no AIA, where
-// G97 is the private use share and L4 = Admin!G5.
+// Machinery, Motor Vehicles - Cars (the block under the "costing under"
+// heading, as on the Company and Self Employed Schedules), and Motor Vehicles
+// - Vans & Lorries. Verified against the template: K67 =
+// IF(E67>0,E67*J67," ") claims the AIA, L97 = IF(E97>0,E97*L$4*(1-G97)," ")
+// claims the main rate with no AIA, where G97 is the private use share and
+// L4 = Admin!G5, and K103 = IF(E103>0,E103*J103," ") claims the AIA as the
+// plant rows do.
 const FIXED_ASSET_PLANT_ROWS = [67, 68, 69, 70, 71];
 const FIXED_ASSET_CAR_ROWS = [97, 98, 99, 100, 101];
+const FIXED_ASSET_VAN_ROWS = [103, 104, 105, 106, 107];
 
 // What a transaction contributes to its month's outstanding figure. The sheet
 // carries a row's value into the outstanding column only while nothing is
@@ -169,7 +172,9 @@ export function cellWrites(scenario, targetStartYear) {
   // (First Year Allowance / AIA claimed) is formula-driven from the cost in E.
   // An addition the book states is a car goes on the Motor Vehicles - Cars
   // rows (97-101) instead, which claim the main writing down rate in L and no
-  // AIA, less the private use share in G. The "EXISTING" (opening) block's
+  // AIA, less the private use share in G. A stated van goes on the Motor
+  // Vehicles - Vans & Lorries rows (103-107), which claim the AIA as the plant
+  // rows do. The "EXISTING" (opening) block's
   // non-vehicle categories carry no such formula in this template, so an
   // opening-balance asset there would give zero capital-allowance signal.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
@@ -178,8 +183,9 @@ export function cellWrites(scenario, targetStartYear) {
     const fa = writes["Fixed Assets"];
     let plantRow = FIXED_ASSET_PLANT_ROWS[0];
     let carRow = FIXED_ASSET_CAR_ROWS[0];
+    let vanRow = FIXED_ASSET_VAN_ROWS[0];
     for (const asset of assetAdditions) {
-      const row = asset.car ? carRow++ : plantRow++;
+      const row = asset.car ? carRow++ : asset.van ? vanRow++ : plantRow++;
       const d = shiftDate(parseDate(asset.date));
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (asset.description) fa[`C${row}`] = asset.description;
@@ -326,6 +332,7 @@ export const CELL_MAP = [
   ["PurchasesMar", "A1", "Mileage claimed for the year",          "tax.mileage (claim)",                 "Purchase Analysis", 0, "money"],
   // ── Fixed Assets schedule ──
   ["Fixed Assets", "E67",  "New Asset Cost (Plant & Machinery)",     "fixedAssets[0].cost",             "Fixed Assets", 1, "money"],
+  ["Fixed Assets", "E103", "New Van Cost (Vans & Lorries)",          "fixedAssets[van].cost",           "Fixed Assets", 1, "money"],
   ["Fixed Assets", "E1",   "Total Original Cost",                   "fixedAssets (totalCost)",          "Fixed Assets", 0, "money"],
   ["Fixed Assets", "K1",   "Total First Year Allowance / AIA",      "tax.capitalAllowances.aia (schedule)",           "Fixed Assets", 1, "money"],
   ["Fixed Assets", "L1",   "Total Writing Down Allowance",          "tax.capitalAllowances.wda (schedule)",           "Fixed Assets", 1, "money"],

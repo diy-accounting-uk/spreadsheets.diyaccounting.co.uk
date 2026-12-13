@@ -39,7 +39,7 @@ const LTD_DIR = resolve(ROOT, "app", "templates", "ltd");
 const BOOK_DIR = resolve(ROOT, "examples", "precision-code-ltd", "full");
 
 const LAPTOP_RATE = 0.5;
-const RIG = { assetID: "LTD-FA-4", class: "fixturesFittings", description: "Test rig", cost: 13000, depreciationRate: 0.2 };
+const RIG = { assetID: "LTD-FA-5", class: "fixturesFittings", description: "Test rig", cost: 13000, depreciationRate: 0.2 };
 const RIG_ENTRY = "TXN-0904";
 const CAPITAL_REPAYMENT = [
   "HP: first agreement capital and interest split sums to the monthly payment",

@@ -10,7 +10,10 @@
 // The Taxi Driver workbook claims the main rate on every vehicle already. A
 // purpose-built taxi (a hackney carriage) is not a car, so a Taxi book that
 // states one puts it on the plant block, rows 36 to 43, which claims the whole
-// cost. A book that states neither is written as it always was.
+// cost. A van is not a car either, so a Basic Sole Trader book that states one
+// puts it on the Vans & Lorries rows, 103 to 107, which claim the annual
+// investment allowance. A book that states none of these is written as it
+// always was.
 //
 // The recalculation cases require LibreOffice (https://www.libreoffice.org/download/)
 
@@ -71,6 +74,8 @@ const bstExample = example("brickwork-pro/bst-nonvat");
 const taxiExample = example("basic-taxi-driver/taxi");
 const seCarFiles = swapped(seExample, VAN_ENTRY, CAR_ENTRY, VAN_LINE, CAR_LINE);
 const bstCarFiles = swapped(bstExample, VAN_ENTRY, CAR_ENTRY, VAN_LINE, CAR_LINE);
+const STATED_VAN_ENTRY = VAN_ENTRY.replace('class = "motorVehicles"', 'class = "motorVehicles"\nvan = true');
+const bstVanFiles = swapped(bstExample, VAN_ENTRY, STATED_VAN_ENTRY, VAN_LINE, VAN_LINE);
 const taxiPlantFiles = {
   book: taxiExample.book.replace(TAXI_ENTRY, `${TAXI_ENTRY}\npurposeBuiltTaxi = true`),
   lines: taxiExample.lines,
@@ -184,13 +189,46 @@ describe("A Basic Sole Trader car bought in the year", () => {
   });
 });
 
-describe("A Basic Sole Trader van bought in the year", () => {
+describe("A Basic Sole Trader van the book does not state is a van", () => {
   it("keeps the Plant row and the annual investment allowance on its whole cost", () => {
     const { book, lines, scenario } = parsed(bstExample, "bst");
     const sheet = calculateBstResults(book, lines, taxData, { ...scenario, ...scenario.expected })["Fixed Assets"];
     expect(bstCellWrites(scenario, TAX_YEAR_START)["Fixed Assets"].E67).toBe(12000);
     expect(sheet.K1).toBe(12000 * AIA_RATE);
     expect(sheet.E97).toBeUndefined();
+  });
+});
+
+describe("A Basic Sole Trader van the book states is a van", () => {
+  const { book, lines, scenario } = parsed(bstVanFiles, "bst");
+  const sheet = calculateBstResults(book, lines, taxData, { ...scenario, ...scenario.expected })["Fixed Assets"];
+
+  it("is written to the first Vans & Lorries row and no Plant row", () => {
+    const written = bstCellWrites(scenario, TAX_YEAR_START)["Fixed Assets"];
+    expect(written.E103).toBe(12000);
+    expect(written.C103).toBe("Ford Transit Custom van");
+    expect(written.E67).toBeUndefined();
+    expect(written.E97).toBeUndefined();
+  });
+
+  it("claims the annual investment allowance on its whole cost", () => {
+    expect(sheet.E103).toBe(12000);
+    expect(sheet.K1).toBe(12000 * AIA_RATE);
+    expect(sheet.M1).toBe(12000 - 12000 * AIA_RATE);
+    expect(sheet.L1).toBe(0);
+    expect(sheet.E67).toBeUndefined();
+  });
+});
+
+describe("A fixed asset stated as a van", () => {
+  it("is refused when it is also stated as a car", () => {
+    const both = swapped(bstExample, VAN_ENTRY, `${STATED_VAN_ENTRY}\ncar = true`, VAN_LINE, VAN_LINE);
+    expect(() => parsed(both, "bst")).toThrow(/is marked a van and also a car/);
+  });
+
+  it("is refused in a class other than motor vehicles", () => {
+    const wrongClass = swapped(bstExample, VAN_ENTRY, STATED_VAN_ENTRY.replace("motorVehicles", "plantMachinery"), VAN_LINE, VAN_LINE);
+    expect(() => parsed(wrongClass, "bst")).toThrow(/is a van, so its class is motorVehicles/);
   });
 });
 
@@ -295,6 +333,37 @@ describeCalc("A Self Employed car on Fixedassets row 97, calculated and recalcul
       ["SE Full", "D144"],
     ]);
   }, 1500000);
+});
+
+describeCalc("A Basic Sole Trader van on Fixed Assets row 103, calculated and recalculated", () => {
+  it("gives the same annual investment allowance and the same tax computation", async () => {
+    const { book, lines, scenario } = parsed(bstVanFiles, "bst");
+    const calculated = calculateBstResults(book, lines, taxData, { ...scenario, ...scenario.expected });
+    const BST_DIR = resolve(APP_DIR, "templates", "bst");
+    const productMeta = parseTOML(readFileSync(resolve(BST_DIR, "meta.toml"), "utf8"));
+    const generated = await generateSpreadsheet(readFileSync(resolve(BST_DIR, "bst-excel.xlsx")), taxData, productMeta.sheets);
+    const reads = bstReads();
+    reads["Fixed Assets"] = [...new Set([...(reads["Fixed Assets"] || []), "E67", "E103", "K103", "M103", "E108", "L1", "K1", "M1"])];
+    reads["SE Short"] = [...new Set([...(reads["SE Short"] || []), "D80", "O80", "D85", "D99", "D106"])];
+    const sheets = await runSpreadsheet(generated, bstCellWrites(scenario, TAX_YEAR_START), reads);
+
+    expect(sheets["Fixed Assets"].E103).toBe(12000);
+    expect(sheets["Fixed Assets"].E108).toBe(12000);
+    expect(sheets["Fixed Assets"].K103).toBe(12000 * AIA_RATE);
+    expectSameCells(sheets, calculated, [
+      ["Fixed Assets", "E103"],
+      ["Fixed Assets", "L1"],
+      ["Fixed Assets", "K1"],
+      ["Fixed Assets", "M1"],
+      ["SE Short", "D80"],
+      ["SE Short", "O80"],
+      ["SE Short", "D85"],
+      ["SE Short", "D99"],
+      ["SE Short", "D106"],
+      ["Profit & Loss Acc", "C26"],
+      ["Profit & Loss Acc", "C28"],
+    ]);
+  }, 600000);
 });
 
 describeCalc("A Basic Sole Trader car on Fixed Assets row 97, calculated and recalculated", () => {

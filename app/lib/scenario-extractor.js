@@ -774,27 +774,30 @@ export function takingsOnlySales(grouped) {
  * The in-year capital purchases, as the Fixed Assets schedule takes them.
  * A purchase coded to the capital column capitalises out of the profit and
  * loss account; registering the same purchase on the schedule is what earns
- * it its allowance.
+ * it its allowance. A purchase whose diya-gl:assetID names an asset the book
+ * states is a van carries assetID and van, so the schedule puts it on its
+ * Vans & Lorries rows.
  *
  * @param {Array} lines - the filtered lines for one subset
  * @param {Object} purchaseCodeMap - accountMainID -> code letter
  * @param {string} capitalCode - the code letter the schedule reads
- * @returns {Array} {date, description, reference, cost}
+ * @param {Array} [fixedAssets] - the book's fixedAssets entries
+ * @returns {Array} {date, description, reference, cost, assetID?, van?}
  */
-export function fixedAssetAdditions(lines, purchaseCodeMap, capitalCode) {
+export function fixedAssetAdditions(lines, purchaseCodeMap, capitalCode, fixedAssets = []) {
+  const vans = new Set(fixedAssets.filter((asset) => asset.van).map((asset) => asset.assetID));
   return lines
     .filter((line) => line.sourceJournalID === "purchases" && purchaseCodeMap[line.accountMainID] === capitalCode)
-    .map((line) =>
-      tagEntry(
-        {
-          date: line.postingDate,
-          description: line.lineItemComment,
-          reference: line.documentReference,
-          cost: line.amount,
-        },
-        line.entryNumber,
-      ),
-    );
+    .map((line) => {
+      const addition = {
+        date: line.postingDate,
+        description: line.lineItemComment,
+        reference: line.documentReference,
+        cost: line.amount,
+      };
+      if (vans.has(line["diya-gl:assetID"])) Object.assign(addition, { assetID: line["diya-gl:assetID"], van: true });
+      return tagEntry(addition, line.entryNumber);
+    });
 }
 
 /**
@@ -1525,6 +1528,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`description = "${escapeTomlString(asset.description)}"`);
       parts.push(`reference = "${escapeTomlString(asset.reference)}"`);
       parts.push(`cost = ${asset.cost}`);
+      if (asset.van) parts.push("van = true");
       parts.push("");
     }
   }

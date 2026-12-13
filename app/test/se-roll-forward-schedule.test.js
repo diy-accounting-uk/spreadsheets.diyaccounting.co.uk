@@ -28,10 +28,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const prior = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "advanced"));
 const rolled = await TOOLS.roll_forward.handler(createSession(), prior);
 
-// The year's closing cost from the book alone: the four assets it brought
-// forward, the five it bought (net of VAT at 20%) and less the van it sold.
+// The year's closing cost from the book alone: the assets it brought forward,
+// the ones it bought (net of VAT at 20%) and less the van it sold. An asset a
+// purchase line names was bought in the year, so it counts once, as bought.
 const VAT_RATE = 0.2;
-const broughtForward = prior.book.fixedAssets.reduce((total, asset) => total + asset.cost, 0);
+const boughtAssetIDs = new Set(prior.lines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+const broughtForward = prior.book.fixedAssets
+  .filter((asset) => !boughtAssetIDs.has(asset.assetID))
+  .reduce((total, asset) => total + asset.cost, 0);
 const bought = prior.lines.filter((line) => line.accountMainID === "5900").reduce((total, line) => total + line.amount / (1 + VAT_RATE), 0);
 const sold = prior.book.fixedAssets.find((asset) => asset.assetID === "LTD-FA-1").cost;
 const CLOSING_COST = Math.round((broughtForward + bought - sold) * 100) / 100;
@@ -56,10 +60,10 @@ describe("a Self Employed book rolled forward, on the next year's Schedule", () 
     const scenario = diyaGlToScenario(rolled.book, rolled.lines, "se");
     expect(writerSkips(scenario)).toEqual([]);
     const schedule = cellWrites(scenario)["Fixedassets.xlsx"].Schedule;
-    const plantRows = [14, 15, 16, 17, 18];
+    const registered = rolled.book.fixedAssets.filter((asset) => asset.class === "plantMachinery");
+    const plantRows = registered.map((_, index) => 14 + index);
     const plantCosts = plantRows.map((row) => schedule[`E${row}`]);
     expect(plantCosts.every((cost) => cost > 0)).toBe(true);
-    const registered = rolled.book.fixedAssets.filter((asset) => asset.class === "plantMachinery");
     expect(plantCosts.reduce((a, b) => a + b, 0)).toBe(registered.reduce((total, asset) => total + asset.cost, 0));
     expect(rolled.bookChecks.results.find((result) => result.id === "book-fixed-asset-rows-fit").result).toBe("pass");
   });

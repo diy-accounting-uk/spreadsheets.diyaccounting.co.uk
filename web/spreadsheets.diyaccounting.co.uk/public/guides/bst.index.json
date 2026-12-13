@@ -408,7 +408,7 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-draft-tax-calculation",
       "title": "Draft Tax Calculation",
       "level": 3,
-      "text": "This section is provided as a Guide only to the income tax impact of the business profit. The actual tax payable is dependent on both individual tax allowances and income from other sources. Income Tax sheet — provisional tax calculation showing income tax and national insurance The Income Tax sheet shows: - Profit from Self employment — carried from the Profit & Loss Acc sheet - Personal Allowance — the tax-free amount for the tax year - Income Tax — calculated at the basic and higher rate bands - Class 4 National Insurance — calculated on profits above the lower threshold - Total Income Tax & NI Liability — the combined amount due - Future Tax Liability — payment on account dates and amounts (if liability exceeds £500)",
+      "text": "This section is provided as a Guide only to the income tax impact of the business profit. The actual tax payable is dependent on both individual tax allowances and income from other sources. Income Tax sheet — provisional tax calculation showing income tax and national insurance The Income Tax sheet shows: - Profit from Self employment — carried from the Profit & Loss Acc sheet - Personal Allowance — the tax-free amount for the tax year - Income Tax — calculated at the basic and higher rate bands - Class 4 National Insurance — calculated on profits above the lower threshold - Total Income Tax & NI Liability — the combined amount due - Payments on Account — payment on account dates and amounts (due unless last year's bill was under £1,000 or more than 80% was taxed at source)",
       "sheets": [],
       "cells": [],
       "references": [],

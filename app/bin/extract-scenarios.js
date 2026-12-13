@@ -318,19 +318,24 @@ const hpAgreements = book.hpAgreements.map((agreement) => ({
 // depreciation and is the register's own figure.
 const OPENING_ASSET_CATEGORIES = { motorVehicles: "motor", computerTechnology: "computer", landBuildings: "land" };
 
-const openingFixedAssets = book.fixedAssets.map((asset) => {
-  const opening = {
-    category: OPENING_ASSET_CATEGORIES[asset.class],
-    description: asset.description,
-    cost: asset.cost,
-    acc_dep: asset.accumulatedDepreciation,
-  };
-  if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
-  if (asset.capitalAllowancePool === "special") opening.pool = "special";
-  if (asset.singleAssetPool) opening.single_asset_pool = true;
-  if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
-  return opening;
-});
+// An asset a purchase line names by diya-gl:assetID is bought in the year, so
+// it reaches the Schedule through that line and is not held at the opening date.
+const purchasedAssetIDs = new Set(precisionLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+const openingFixedAssets = book.fixedAssets
+  .filter((asset) => !purchasedAssetIDs.has(asset.assetID))
+  .map((asset) => {
+    const opening = {
+      category: OPENING_ASSET_CATEGORIES[asset.class],
+      description: asset.description,
+      cost: asset.cost,
+      acc_dep: asset.accumulatedDepreciation,
+    };
+    if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
+    if (asset.capitalAllowancePool === "special") opening.pool = "special";
+    if (asset.singleAssetPool) opening.single_asset_pool = true;
+    if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+    return opening;
+  });
 
 // SE's Schedule has no land block (se.js EXISTING_ASSET_ROWS only carries
 // motor and computer), the same restriction filterAdvanced already applies
@@ -427,7 +432,7 @@ const bstEntity = precisionSubsetEntity("BasicSoleTrader", { vatRegistered: fals
 // Assets schedule is where they earn their capital allowance, so the same
 // purchases are registered there. A schedule short of the journal strands the
 // spend in neither statement.
-const bstFixedAssetAdditions = fixedAssetAdditions(bstLines, BST_PURCHASE_CODE_MAP, "f");
+const bstFixedAssetAdditions = fixedAssetAdditions(bstLines, BST_PURCHASE_CODE_MAP, "f", book.fixedAssets);
 const bstOpeningLedger = bstOpeningBalances(openingDebtors, openingCreditors);
 
 const bstToml = formatScenarioToml(
@@ -460,7 +465,8 @@ const bstV2 = {
   debtors: book.debtors,
   creditors: book.creditors,
   fixedAssets: bstFixedAssetAdditions.map((asset, index) => ({
-    assetID: `BST-FA-${index + 1}`,
+    assetID: asset.assetID ?? `BST-FA-${index + 1}`,
+    ...(asset.van ? { class: "motorVehicles", van: true } : {}),
     description: asset.description,
     cost: asset.cost,
     acquiredDate: asset.date,

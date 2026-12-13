@@ -239,7 +239,9 @@ cost = 1200.00
 acquiredDate = 2025-07-15
 
 [[fixedAssets]]
-assetID = "BST-FA-3"
+assetID = "LTD-FA-4"
+class = "motorVehicles"
+van = true
 description = "Ford Transit Custom van"
 cost = 36000.00
 acquiredDate = 2025-10-25

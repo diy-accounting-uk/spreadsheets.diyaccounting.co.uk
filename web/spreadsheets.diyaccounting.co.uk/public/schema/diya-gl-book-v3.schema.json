@@ -491,6 +491,11 @@
             "default": false,
             "description": "The asset is a car for capital allowances (CAA 2001 s.268A). On the Company Schedule and the Self Employed Schedule a car bought in the year goes on the Motor Vehicles - Cars rows 97 to 101, and on the Basic Sole Trader Fixed Assets sheet on its rows 97 to 101; each claims the main rate of writing down allowance, never the annual investment allowance. A Company car held at the opening balance sheet date goes on rows 44 to 48. A van, a lorry, a motorcycle and a hackney carriage are not cars. class must be motorVehicles where it is stated. The Taxi Driver workbook already claims the main rate on every vehicle, so a car there changes nothing."
           },
+          "van": {
+            "type": "boolean",
+            "default": false,
+            "description": "The asset is a van or a lorry: a goods vehicle, which is not a car for capital allowances, so it qualifies for the annual investment allowance. The Basic Sole Trader Fixed Assets sheet puts one bought in the year on its Motor Vehicles - Vans & Lorries rows 103 to 107 instead of the Plant & Machinery rows. class must be motorVehicles where it is stated, and an asset cannot be both a car and a van. The Self Employed and Company Schedules hold a van on their motor vehicle rows already, so a van there changes nothing."
+          },
           "purposeBuiltTaxi": {
             "type": "boolean",
             "default": false,

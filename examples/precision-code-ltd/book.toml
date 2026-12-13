@@ -462,6 +462,14 @@ description = "Office premises"
 cost = 200000
 accumulatedDepreciation = 40000
 
+[[fixedAssets]]
+assetID = "LTD-FA-4"
+class = "motorVehicles"
+van = true
+description = "Ford Transit Custom van"
+cost = 36000
+acquiredDate = 2025-10-25
+
 [[hpAgreements]]
 agreementID = "HP-2025-01"
 financeCompany = "Close Brothers Asset Finance"

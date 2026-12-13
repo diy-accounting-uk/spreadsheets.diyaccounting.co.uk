@@ -1263,7 +1263,7 @@ const SCHEDULE_PRIVATE_USE_COLUMN = "M";
 
 // The single-file products keep one Fixed Assets sheet inside the workbook
 // and their writers fill only its in-year addition blocks: BST the Plant &
-// Machinery "NEW FIXED ASSETS Bought AFTER" rows and the Cars rows, Taxi the
+// Machinery "NEW FIXED ASSETS Bought AFTER" rows, the Cars rows and the Vans & Lorries rows, Taxi the
 // "Cars bought in the year" rows and the plant block above them. Taxi's
 // column F is the private use share on every row, and column R holds S on a
 // car that claims the special rate. Each block's extent is its own sub-total
@@ -1278,6 +1278,7 @@ const SINGLE_FILE_ASSET_BLOCKS = {
     sheet: "Fixed Assets",
     rows: [67, 68, 69, 70, 71],
     carRows: [97, 98, 99, 100, 101],
+    vanRows: [103, 104, 105, 106, 107],
     privateUse: "G",
     acquiredDate: "B",
     description: "C",
@@ -1322,9 +1323,10 @@ async function singleFileAssetRegisterFrom(set, product) {
   const rows = [
     ...layout.rows.map((row) => ({ row })),
     ...(layout.carRows || []).map((row) => ({ row, car: true })),
+    ...(layout.vanRows || []).map((row) => ({ row, van: true })),
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
-  for (const { row, car, purposeBuiltTaxi } of rows) {
+  for (const { row, car, van, purposeBuiltTaxi } of rows) {
     const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
     if (cost === undefined || cost === 0) continue;
     const asset = { cost };
@@ -1332,6 +1334,7 @@ async function singleFileAssetRegisterFrom(set, product) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
     }
+    if (van) asset.van = true;
     if (purposeBuiltTaxi) asset.purposeBuiltTaxi = true;
     if (layout.privateUseEveryRow) {
       const privateUse = numberAt(xml, `${layout.privateUseEveryRow}${row}`, sharedStrings);
@@ -1906,7 +1909,11 @@ export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
 export async function extractLines(set, product, extractionMap) {
   if (product === "bst" || product === "taxi") {
     const workbook = await set.bytes(singleWorkbookName(set));
-    return product === "taxi" ? extractTaxiTransactions(workbook, extractionMap) : extractBstTransactions(workbook, extractionMap);
+    const lines = await (product === "taxi"
+      ? extractTaxiTransactions(workbook, extractionMap)
+      : extractBstTransactions(workbook, extractionMap));
+    nameStatedAssetPurchases(lines, await fixedAssetRegisterFrom(set, product));
+    return lines;
   }
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
@@ -1918,6 +1925,26 @@ export async function extractLines(set, product, extractionMap) {
     await extractPayrollTransactions(set, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
+}
+
+// The single-file Purchases sheets have no column for the asset a capital
+// purchase buys. An asset the Fixed Assets sheet holds on its Cars, Vans &
+// Lorries or purpose-built taxi rows is a kind the book states, and the loader
+// reads that statement through the purchase line's diya-gl:assetID, so the
+// purchase dated the asset's acquiredDate for its cost is named, the earliest
+// such purchase to each asset.
+function nameStatedAssetPurchases(lines, fixedAssets) {
+  const stated = fixedAssets.filter((asset) => asset.car || asset.van || asset.purposeBuiltTaxi);
+  for (const asset of stated) {
+    const line = lines.find(
+      (candidate) =>
+        candidate.sourceJournalID === "purchases" &&
+        candidate["diya-gl:assetID"] === undefined &&
+        String(candidate.postingDate).slice(0, 10) === String(asset.acquiredDate).slice(0, 10) &&
+        Math.abs(candidate.amount - asset.cost) < 0.005,
+    );
+    if (line) line["diya-gl:assetID"] = asset.assetID;
+  }
 }
 
 // The Sales sheet has no column for the asset a disposal sells. The register

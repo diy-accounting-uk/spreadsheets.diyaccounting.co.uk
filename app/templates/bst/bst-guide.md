@@ -384,7 +384,7 @@ The Income Tax sheet shows:
 - **Income Tax** — calculated at the basic and higher rate bands
 - **Class 4 National Insurance** — calculated on profits above the lower threshold
 - **Total Income Tax & NI Liability** — the combined amount due
-- **Future Tax Liability** — payment on account dates and amounts (if liability exceeds £500)
+- **Payments on Account** — payment on account dates and amounts (due unless last year's bill was under £1,000 or more than 80% was taxed at source)
 
 ## Taxation {#bst-taxation}
 
