@@ -243,10 +243,12 @@ describe("the MCP server over an imported payroll journal", () => {
         arguments: { edits: [{ edit: "confirmPayrollLines", params: { reference: "May 2025" } }], author: "Ada Mason" },
       })
     ).structuredContent;
-    // The journal's gross pay, 1,048.00 and 2,600.00, and the employer's pension of 62.40 reach the
-    // staff costs; its tax, employee NI and student loan, 310.50, 124.16 and 20.00, reach the PAYE owed.
+    // Tom Davies' gross pay of 2,600.00 and the employer's pension of 62.40 reach the employees'
+    // wages, and Mike Brown's 1,048.00 the directors' wages, as he is a director; the tax, employee
+    // NI and student loan, 310.50, 124.16 and 20.00, reach the PAYE owed.
     const delta = (key) => confirmed.movedFigures.find((figure) => figure.key === key)?.delta;
-    expect(delta("cell/Financialaccounts.xlsx!MnthP&L!B18")).toBeCloseTo(3710.4, 6);
+    expect(delta("cell/Financialaccounts.xlsx!MnthP&L!B18")).toBeCloseTo(2662.4, 6);
+    expect(delta("cell/Financialaccounts.xlsx!MnthP&L!B19")).toBeCloseTo(1048, 6);
     expect(delta("cell/Financialaccounts.xlsx!PubBalSht!E18")).toBeCloseTo(454.66, 6);
     expect(confirmed.book["diya-gl:history"].at(-1)).toMatchObject({ op: "confirmPayrollLines", by: "Ada Mason" });
   });
