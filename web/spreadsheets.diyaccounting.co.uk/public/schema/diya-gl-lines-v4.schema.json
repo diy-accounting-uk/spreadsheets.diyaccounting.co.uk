@@ -66,7 +66,8 @@
           "diya-gl:payrolledBenefits": false,
           "diya-gl:class1ANI": false,
           "diya-gl:otherDeductions": false,
-          "diya-gl:yearToDate": false
+          "diya-gl:yearToDate": false,
+          "diya-gl:payrollJournal": false
         }
       }
     },
@@ -498,6 +499,25 @@
     "diya-gl:partnerID": {
       "type": "string",
       "description": "diya-gl: extension — The book.toml partners[] id of a DL bank line's partner: money out (C) is drawings, money in (D) is capital introduced."
+    },
+    "diya-gl:payrollJournal": {
+      "type": "object",
+      "description": "diya-gl: extension — The payroll journal a payroll line was read from: the provider preset that read it, the journal's own reference and the row of the file. The line stays proposed until the person confirms it. Payroll lines only.",
+      "required": ["provider", "reference", "row"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The preset that read the file, such as brightpay, or generic when the columns were found by their usual words."
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The payroll journal's own reference: the pay run, or the file's name."
+        },
+        "row": { "type": "integer", "minimum": 1, "description": "The row of the file the line came from, counting the header row as 1." }
+      }
     },
     "diya-gl:receiptRead": {
       "type": "object",

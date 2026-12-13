@@ -266,6 +266,18 @@ export {
   STATEMENT_FORMATS,
 } from "./statement-import.js";
 
+// A payroll provider's journal or summary CSV read into proposed payroll
+// lines, after the net pay check.
+export {
+  importPayrollJournal,
+  parsePayrollJournal,
+  payrollNetPayCheck,
+  confirmPayrollLines,
+  payrollJournalPreset,
+  PAYROLL_JOURNAL_PRESETS,
+  PAYROLL_JOURNAL_FIELD,
+} from "./payroll-journal-import.js";
+
 // Stripe, PayPal and a mailbox read for a period: the first two through the
 // statement importer, the mailbox's bills kept as source files.
 export { connectSource, pullSource, localCredential, SOURCE_NAMES, SOURCES_DIRECTORY } from "./source-connectors.js";

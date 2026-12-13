@@ -1263,6 +1263,7 @@ fields, v3 is v2.
 | book | `partners[]` | the partners or LLP members: `partnerID`, `name`, `profitShare` and the optional fields of section 25 |
 | bank line | `diya-gl:partnerID` | on a `DL` line, the partner whose drawings (`C`) or capital introduced (`D`) it is (section 25) |
 | purchase line | `diya-gl:receiptRead` | `{ costKind, confidence, readBy, corrected }`: a purchase read from a receipt photo, proposed until the person confirms it (section 26) |
+| payroll line | `diya-gl:payrollJournal` | `{ provider, reference, row }`: the payroll journal a line was read from, proposed until the person confirms it (section 37) |
 | line | `diya-gl:documents[]` | the source documents attached to the line, each kept beside the book under `documents/` (section 27) |
 | line | `diya-gl:clearedDate` | the day of the bank statement that shows the line's money (section 28) |
 | book | `diya-gl:bankReconciliations[]` | each month's bank reconciliation signed off (section 28) |
@@ -2534,3 +2535,33 @@ amount = 1140.00
 or `paymentOnAccount2`. `periodEnd` is the VAT quarter's last day, the company's accounting period
 end, or 5 April of the tax year. The filings register also takes `selfAssessment`,
 `partnershipReturn` and `confirmationStatement`; these lock no lines.
+
+## 39. Payroll Journals
+
+A payroll provider's journal or summary CSV comes into a book through `importPayrollJournal`
+(`app/lib/payroll-journal-import.js`): BrightPay, Moneysoft, Sage, Xero, QuickBooks, or Basic PAYE
+Tools' figures saved as a CSV. One row of the file is one employee's pay for one period, and becomes
+one payroll line (section 5.10) for the `employees[]` entry it names, by the employee ID (works
+number), the National Insurance number or the name. No tax or National Insurance is worked out and
+nothing is filed: the figures are the provider's.
+
+The columns are read by a preset per provider, kept in `app/data/payroll-journal-presets.json`. A
+preset lists, for each figure, the column headings it accepts; anyone can add a provider or a heading
+to the file. A file no preset fits is read by the usual heading words (`generic`). A file must give
+an employee, gross pay and net pay; the pay date comes from the file or from the import's `payDate`.
+
+Before any line is added, each row passes the net pay check: gross pay less income tax, employee NI,
+the student and postgraduate loans, the employee's pension and other deductions equals the net pay
+the file states, to the penny. A row that fails it, or names no employee in the register, stops the
+import, and the import names each one. The lines that pass are added `proposed`, so no total counts
+them (section 16), each carrying `diya-gl:payrollJournal`:
+
+```json
+{"entryNumber":"TXN-0101","sourceJournalID":"payroll","postingDate":"2025-04-28","accountMainID":"5101","amount":2600,"documentType":"payslip","documentReference":"April 2025-EMP002","detailComment":"Tom Davies","lineItemComment":"Payroll journal April 2025","diya-gl:employeeID":"EMP002","diya-gl:grossPay":2600,"diya-gl:incomeTax":310.5,"diya-gl:employeeNI":124.16,"diya-gl:employerNI":0,"diya-gl:netPay":2062.14,"diya-gl:studentLoan":20,"diya-gl:pensionEmployee":83.2,"diya-gl:pensionEmployer":62.4,"diya-gl:taxMonth":1,"postingStatus":"proposed","diya-gl:payrollJournal":{"provider":"brightpay","reference":"April 2025","row":3}}
+```
+
+A director's line goes to the directors' wages account (5100) and anyone else's to wages and
+salaries (5101), whichever of the two the book's chart declares; the import's `accountMainID` names
+another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
+lines named by `entryNumbers`; the `edit_lines` tool runs it.
+
