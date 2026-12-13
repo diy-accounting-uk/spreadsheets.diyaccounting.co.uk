@@ -44,6 +44,12 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
+      - name: Node dependencies
+        # npm pack runs diya-gl's prepack, which builds the browser engine with
+        # the root's esbuild.
+        run: timeout 120 npm ci --prefer-offline || { sleep 30; timeout 180 npm ci; }
+        timeout-minutes: 6
+
       - name: Install and test the tap's formula from the packed tarball
         run: scripts/brew-formula-test.sh --scratch target/brew-formula
         timeout-minutes: 30
