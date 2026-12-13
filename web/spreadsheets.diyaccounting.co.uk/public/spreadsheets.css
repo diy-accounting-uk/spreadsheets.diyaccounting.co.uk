@@ -761,6 +761,18 @@ main {
   justify-content: center;
 }
 
+.paypal-donate-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.paypal-donate-form .donate-suggested {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .btn-paypal-secondary {
   padding: 0.55rem 1.5rem;
   font-size: 0.95rem;

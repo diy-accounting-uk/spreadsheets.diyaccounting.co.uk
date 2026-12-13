@@ -165,6 +165,18 @@ test.describe("Spreadsheets donate.html", () => {
 
     const formAction = await paypalForm.getAttribute("action");
     expect(formAction).toBe("https://www.paypal.com/donate");
+    await expect(paypalForm.locator('input[name="hosted_button_id"]')).toHaveCount(1);
+  });
+
+  test("offers the Stripe amounts on PayPal too, Any amount sending none", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const buttons = page.locator("#paypal-donate-form button[type=submit]");
+    await expect(buttons).toHaveText(["£12", "£24", "£45", "Any amount"]);
+    const amounts = await buttons.evaluateAll((list) => list.map((button) => (button.name === "amount" ? button.value : null)));
+    expect(amounts).toEqual(["12", "24", "45", null]);
+    const stripe = await page.locator(".stripe-donate-link").evaluateAll((links) => links.map((link) => link.textContent.trim()));
+    expect(stripe).toEqual(["£12", "£24", "£45", "Any amount"]);
   });
 });
 

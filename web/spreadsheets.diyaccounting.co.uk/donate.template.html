@@ -69,8 +69,8 @@
         <div class="donate-amounts">
           <p class="donate-suggested">Choose a donation amount:</p>
           <div class="amount-options">
-            <a href="{{DONATE_LINK_10}}" class="btn-stripe-amount stripe-donate-link" data-amount="10">&pound;10</a>
-            <a href="{{DONATE_LINK_20}}" class="btn-stripe-amount stripe-donate-link" data-amount="20">&pound;20</a>
+            <a href="{{DONATE_LINK_12}}" class="btn-stripe-amount stripe-donate-link" data-amount="12">&pound;12</a>
+            <a href="{{DONATE_LINK_24}}" class="btn-stripe-amount stripe-donate-link" data-amount="24">&pound;24</a>
             <a href="{{DONATE_LINK_45}}" class="btn-stripe-amount stripe-donate-link" data-amount="45">&pound;45</a>
             <a href="{{DONATE_LINK_CUSTOM}}" class="btn-stripe-amount stripe-donate-link" data-amount="custom">Any amount</a>
           </div>
@@ -80,12 +80,18 @@
         <div class="donate-divider"><span>or</span></div>
 
         <div class="paypal-container">
-          <form action="https://www.paypal.com/donate" method="post" target="_top" id="paypal-donate-form">
+          <form action="https://www.paypal.com/donate" method="post" target="_top" id="paypal-donate-form" class="paypal-donate-form">
             <input type="hidden" name="hosted_button_id" value="XTEQ73HM52QQW" />
-            <button type="submit" class="btn-paypal-donate btn-paypal-secondary">
+            <p class="donate-suggested">
               <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-mark-color.svg" alt="" width="20" height="20" />
-              Donate with PayPal
-            </button>
+              Donate with PayPal:
+            </p>
+            <div class="amount-options">
+              <button type="submit" class="btn-paypal-donate btn-paypal-secondary" name="amount" value="12">&pound;12</button>
+              <button type="submit" class="btn-paypal-donate btn-paypal-secondary" name="amount" value="24">&pound;24</button>
+              <button type="submit" class="btn-paypal-donate btn-paypal-secondary" name="amount" value="45">&pound;45</button>
+              <button type="submit" class="btn-paypal-donate btn-paypal-secondary">Any amount</button>
+            </div>
           </form>
         </div>
 

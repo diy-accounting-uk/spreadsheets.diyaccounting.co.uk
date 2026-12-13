@@ -237,8 +237,8 @@ test.describe("Download page generate option", () => {
 
     const links = choice.locator(".stripe-donate-link");
     const expected = [
-      ["£10", "10", ciDonateLinks.amount10],
-      ["£20", "20", ciDonateLinks.amount20],
+      ["£12", "12", ciDonateLinks.amount12],
+      ["£24", "24", ciDonateLinks.amount24],
       ["£45", "45", ciDonateLinks.amount45],
       ["Any amount", "custom", ciDonateLinks.custom],
     ];

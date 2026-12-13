@@ -40,16 +40,16 @@ const DIYA_GL_CONFIG_PATH = resolve(ROOT, "web", "diya-gl.co.uk", "public", "don
 
 // Placeholder in the template -> its key in donate-links.toml's section.
 const PLACEHOLDERS = {
-  "{{DONATE_LINK_10}}": "amount10",
-  "{{DONATE_LINK_20}}": "amount20",
+  "{{DONATE_LINK_12}}": "amount12",
+  "{{DONATE_LINK_24}}": "amount24",
   "{{DONATE_LINK_45}}": "amount45",
   "{{DONATE_LINK_CUSTOM}}": "custom",
 };
 
 // The amounts donate.html offers, in its order, for the download page's generated-package choice.
 const DONATE_AMOUNTS = [
-  { key: "amount10", amount: "10", label: "£10" },
-  { key: "amount20", amount: "20", label: "£20" },
+  { key: "amount12", amount: "12", label: "£12" },
+  { key: "amount24", amount: "24", label: "£24" },
   { key: "amount45", amount: "45", label: "£45" },
   { key: "custom", amount: "custom", label: "Any amount" },
 ];
@@ -124,7 +124,7 @@ function main() {
     "//",
     "// The Stripe Payment Link diya-gl/shell.js's donation prompts use, from",
     `// donate-links.toml's [${environment}] section.`,
-    `window.DIYA_GL_DONATE_LINK = ${JSON.stringify(links.amount10)};`,
+    `window.DIYA_GL_DONATE_LINK = ${JSON.stringify(links.amount12)};`,
     "",
   ].join("\n");
   writeFileSync(DIYA_GL_CONFIG_PATH, diyaGlConfig, "utf8");

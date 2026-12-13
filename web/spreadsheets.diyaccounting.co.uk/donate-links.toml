@@ -14,13 +14,13 @@
 # run with a test-mode Stripe key -- see its own PLACEHOLDER comment below.
 
 [prod]
-amount10 = "https://buy.stripe.com/5kQ7sK49X9bie0N0bN4F200"
-amount20 = "https://buy.stripe.com/3cI7sK7m94V24qd8Ij4F201"
+amount12 = "https://buy.stripe.com/5kQ7sK49X9bie0N0bN4F200"
+amount24 = "https://buy.stripe.com/3cI7sK7m94V24qd8Ij4F201"
 amount45 = "https://buy.stripe.com/8x23cueOB0EM4qdaQr4F202"
 custom = "https://buy.stripe.com/3cI28qbCpfzGf4RcYz4F204"
 
 [ci]
-amount10 = "https://buy.stripe.com/test_14AcN53C39anbqO90s3VC01"
-amount20 = "https://buy.stripe.com/test_3cI8wP5Kb9an8eCekM3VC02"
+amount12 = "https://buy.stripe.com/test_14AcN53C39anbqO90s3VC01"
+amount24 = "https://buy.stripe.com/test_3cI8wP5Kb9an8eCekM3VC02"
 amount45 = "https://buy.stripe.com/test_28EcN54G75Yb52qa4w3VC03"
 custom = "https://buy.stripe.com/test_fZu00j4G75Yb1QedgI3VC04"
