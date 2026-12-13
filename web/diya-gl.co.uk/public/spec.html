@@ -3,54 +3,57 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>The DIYA-GL format - DIY Accounting Spreadsheets</title>
+    <title>The DIYA-GL format - DIYA-GL</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="The diya-gl accounting file format: the fields it declares and the XBRL GL 2015 element each one comes from, the SA103S box every computed figure lands in, the check catalogue, the zip layout and the reconciliation evidence." />
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <meta property="og:title" content="The DIYA-GL format - DIY Accounting Spreadsheets" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <meta property="og:title" content="The DIYA-GL format - DIYA-GL" />
     <meta property="og:description" content="The diya-gl accounting file format: the fields it declares and the XBRL GL 2015 element each one comes from, the SA103S box every computed figure lands in, the check catalogue, the zip layout and the reconciliation evidence." />
     <meta property="og:url" content="https://diya-gl.co.uk/spec.html" />
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
     <link rel="canonical" href="https://diya-gl.co.uk/spec.html" />
-    <link rel="stylesheet" href="spreadsheets.css" />
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="diya-gl.css" />
     <style>
-      .spec-scroll { overflow-x: auto; }
-      .spec-table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 0.9em; }
-      .spec-table th, .spec-table td { border: 1px solid #ddd; padding: 0.35em 0.6em; text-align: left; vertical-align: top; }
-      .spec-table th { background: #f5f5f5; font-weight: 600; }
+      .spec-page { max-width: 64rem; margin: 0 auto; padding: 1rem; overflow-wrap: anywhere; }
+      .spec-page h1 { font-size: 1.6rem; margin: 0.5rem 0; }
+      .spec-page a { color: var(--rule-dark); }
+      .spec-page pre { white-space: pre-wrap; padding: 0.6em 0.8em; background: var(--paper-raised); border: 1px solid var(--rule-faint); border-radius: var(--radius); }
+      .spec-scroll { overflow-x: auto; margin: 0.8em 0; border: 1px solid var(--rule-faint); border-radius: var(--radius); background: var(--paper-raised); }
+      .spec-scroll:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+      .spec-table { border-collapse: collapse; width: 100%; font-size: 0.9em; overflow-wrap: normal; }
+      .spec-table caption { text-align: left; padding: 0.35em 0.6em; font-size: 0.85em; color: var(--ink-faint); }
+      .spec-table th, .spec-table td { border-top: 1px solid var(--rule-faint); padding: 0.35em 0.6em; text-align: left; vertical-align: top; }
+      .spec-table th { background: var(--tint); font-weight: 600; }
       .spec-table code { white-space: nowrap; }
-      .spec-toc { margin: 1em 0 2em; padding: 0.8em 1em; background: #f7f7f7; border-radius: 4px; }
+      .spec-toc { margin: 1em 0 2em; padding: 0.8em 1em; background: var(--paper-raised); border: 1px solid var(--rule-faint); border-radius: var(--radius); }
       .spec-toc ol { margin: 0; padding-left: 1.4em; }
     </style>
     <script src="lib/analytics.js"></script>
     <script src="lib/consent-banner.js"></script>
   </head>
-  <body>
+  <body class="diya-books">
     <a href="#mainContent" class="skip-link">Skip to main content</a>
 
-    <nav class="top-nav" aria-label="Main navigation">
-      <a href="https://spreadsheets.diyaccounting.co.uk/index.html">Products</a>
-      <a href="https://diya-gl.co.uk/">DIYA-GL</a>
-      <a href="https://spreadsheets.diyaccounting.co.uk/download.html">Download</a>
-      <a href="https://spreadsheets.diyaccounting.co.uk/knowledge-base.html">Knowledge Base</a>
-      <a href="https://spreadsheets.diyaccounting.co.uk/community.html">Community</a>
-      <a href="https://submit.diyaccounting.co.uk/?utm_source=diya-gl&amp;utm_medium=nav">Submit VAT MTD</a>
-      <a href="https://spreadsheets.diyaccounting.co.uk/donate.html">Donate</a>
-    </nav>
-
-    <header>
-      <h1>DIY Accounting Spreadsheets</h1>
-      <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
+    <header class="app-topbar">
+      <a class="app-mark" href="index.html">DIYA<span>-GL</span></a>
+      <p class="app-title">The file format</p>
+      <button
+        type="button"
+        class="icon-btn theme-toggle"
+        data-theme-mode="device"
+        title="Colour scheme: device setting. Switch to light."
+        aria-label="Colour scheme: device setting. Switch to light."
+      >
+        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z" /></svg>
+      </button>
     </header>
 
-    <main id="mainContent">
-      <nav class="nav-back" aria-label="Breadcrumb"><a href="https://spreadsheets.diyaccounting.co.uk/index.html">&larr; Products</a></nav>
-
-      <h2 class="kb-page-title">The DIYA-GL&trade; format</h2>
-      <p class="kb-page-description">A year of accounts in two text files, and the mapping, the checks and the evidence behind them.</p>
+    <main id="mainContent" class="spec-page">
+      <h1>The DIYA-GL&trade; format</h1>
+      <p>A year of accounts in two text files, and the mapping, the checks and the evidence behind them.</p>
 
       <nav class="spec-toc" aria-label="On this page">
         <ol>
@@ -66,7 +69,7 @@
         </ol>
       </nav>
 
-      <h3 id="what-it-is">What DIYA-GL&trade; is</h3>
+      <h2 id="what-it-is">What DIYA-GL&trade; is</h2>
       <p>
         DIYA-GL&trade; is the file format behind DIY Accounting's DIYA-GL pages, its command line tools and the spreadsheets it generates. A whole
         year of a small business's accounts is two text files in a zip. <code>book.toml</code> says who the business is, what period the
@@ -80,7 +83,7 @@
         with the spreadsheets we have shipped for twenty years.
       </p>
 
-      <h3 id="declared-subset">The declared subset</h3>
+      <h2 id="declared-subset">The declared subset</h2>
       <p>
         Every field name in the two schemas is taken from the XBRL Global Ledger Taxonomy Framework 2015, the XBRL Standards Board's
         recommendation of 25 March 2015. The tables below name the element each field comes from.
@@ -105,10 +108,11 @@
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>
 
-      <h4 id="document-info">Document info</h4>
+      <h3 id="document-info">Document info</h3>
       <p>The two tables at the head of book.toml: what period the file covers, and whose business it is.</p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Document info fields, scrolls sideways">
           <table class="spec-table">
+            <caption>Document info fields, scrolls sideways</caption>
             <thead><tr><th>Field</th><th>Type</th><th>XBRL GL 2015 element</th><th>Meaning</th><th>Required</th></tr></thead>
             <tbody>
             <tr><td><code>documentInfo</code></td><td>table</td><td><code>gl-cor:documentInfo</code></td><td>Metadata about this DIYA-GL book</td><td>required</td></tr>
@@ -151,10 +155,11 @@
           </table>
         </div>
 
-      <h4 id="accounts">Accounts and registers</h4>
+      <h3 id="accounts">Accounts and registers</h3>
       <p>The chart of accounts, the registers a year-end needs (assets, hire purchase, members, charges) and the tax rates the period was calculated at. The rate tables hold HMRC's published figures for the year; the framework has no element for a rate table, so those rows name none.</p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Accounts and registers fields, scrolls sideways">
           <table class="spec-table">
+            <caption>Accounts and registers fields, scrolls sideways</caption>
             <thead><tr><th>Field</th><th>Type</th><th>XBRL GL 2015 element</th><th>Meaning</th><th>Required</th></tr></thead>
             <tbody>
             <tr><td><code>directors</code></td><td>array of tables</td><td><em>diya-gl extension</em></td><td>Company directors and their shareholdings (Company Accounts only). Used to populate Companysecretary.xlsx sheets.</td><td>optional</td></tr>
@@ -653,10 +658,11 @@
             </tbody>
           </table>
         </div>
-      <h5>One account</h5>
+      <h4>One account</h4>
       <p>Each four-digit account code in a section holds one of these.</p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Accounts and registers: One account, scrolls sideways">
           <table class="spec-table">
+            <caption>Accounts and registers: One account, scrolls sideways</caption>
             <thead><tr><th>Field</th><th>Type</th><th>XBRL GL 2015 element</th><th>Meaning</th><th>Required</th></tr></thead>
             <tbody>
             <tr><td><code>accountMainDescription</code></td><td>string</td><td><code>gl-cor:accountMainDescription</code></td><td>Human-readable account name</td><td>required</td></tr>
@@ -675,10 +681,11 @@
           </table>
         </div>
 
-      <h4 id="lines">Transaction lines</h4>
+      <h3 id="lines">Transaction lines</h3>
       <p>One JSON object per line of lines.jsonl. Four fields are required on every line, and a journal line must also say which side it posts.</p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Transaction lines fields, scrolls sideways">
           <table class="spec-table">
+            <caption>Transaction lines fields, scrolls sideways</caption>
             <thead><tr><th>Field</th><th>Type</th><th>XBRL GL 2015 element</th><th>Meaning</th><th>Required</th></tr></thead>
             <tbody>
             <tr><td><code>entryNumber</code></td><td>string</td><td><code>gl-cor:entryNumber</code></td><td>Unique transaction identifier within this book</td><td>optional</td></tr>
@@ -817,7 +824,7 @@
           </table>
         </div>
 
-      <h3 id="sa103s">Computed figures and their SA103S boxes</h3>
+      <h2 id="sa103s">Computed figures and their SA103S boxes</h2>
       <p>
         The three sole trader products fill the short self-employment pages, SA103S. The table gives every box on the 2026 form.
         <em>figure</em> means the product computes the box. <em>derived</em> means the page works it out from the profit and loss account.
@@ -834,8 +841,9 @@
         book files a CT600 and micro-entity accounts rather than SA103S. Every one of those views is on the product's own DIYA-GL page, and
         the figures behind them are on its <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/index.html">reconciliation scorecard</a>.
       </p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="SA103S boxes, scrolls sideways">
           <table class="spec-table">
+            <caption>SA103S boxes, scrolls sideways</caption>
             <thead><tr><th>Box</th><th>Label</th><th>Basic Sole Trader</th><th>Taxi Driver</th><th>Self Employed</th><th>MTD API field</th></tr></thead>
             <tbody>
             <tr><td><code>9</code></td><td>Your turnover, the takings, fees, sales or money earned by your business</td><td>figure</td><td>figure</td><td>figure</td><td><code>periodIncome.turnover</code></td></tr>
@@ -876,7 +884,7 @@
           </table>
         </div>
 
-      <h3 id="checks">The check catalogue</h3>
+      <h2 id="checks">The check catalogue</h2>
       <p>
         A book is read in three stages. The two JSON Schemas validate <code>book.toml</code> and every line of <code>lines.jsonl</code>. The
         validator then refuses a file whose lines reach an account the book does not declare, or name a hire purchase agreement, an asset or
@@ -891,8 +899,9 @@
         Beside these, the engine runs its reconciliation checks: one for every figure the workbook and the engine both compute, compared to
         the penny. Those depend on the book in hand rather than on the format, and every one of them is published on the scorecards below.
       </p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Check catalogue, scrolls sideways">
           <table class="spec-table">
+            <caption>Check catalogue, scrolls sideways</caption>
             <thead><tr><th>Id</th><th>What it reads</th><th>Severity</th><th>Products</th></tr></thead>
             <tbody>
             <tr><td><code>book-accounts-in-chart</code></td><td>Every entry reaches an account the book's chart of accounts declares.</td><td>check</td><td>all</td></tr>
@@ -984,10 +993,11 @@
           </table>
         </div>
 
-      <h3 id="zip">The zip layout</h3>
+      <h2 id="zip">The zip layout</h2>
       <p>The zip has no directories. Its entries are:</p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Zip entries, scrolls sideways">
           <table class="spec-table">
+            <caption>Zip entries, scrolls sideways</caption>
             <thead><tr><th>Entry</th><th>What it holds</th></tr></thead>
             <tbody>
             <tr><td><code>book.toml</code></td><td>The business, the period, the chart of accounts and the registers. Always written.</td></tr>
@@ -1016,7 +1026,7 @@
         envelope, and as that JSON zipped. The DIYA-GL pages read all three, plus a workbook and a package zip.
       </p>
 
-      <h3 id="versioning">Versioning and provenance</h3>
+      <h2 id="versioning">Versioning and provenance</h2>
       <p>
         The format is <code>diya-gl</code> version 1. The two schemas are at v2, and the version is
         part of each schema's <code>$id</code> URL. A v1 existed but nothing outside this repository ever read it, so v2 replaced it in place.
@@ -1026,8 +1036,9 @@
         years later. Recalculate a 2026 book in 2030 and it either reproduces its <code>report.json</code> byte for byte, or names the
         stamp that differs.
       </p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Provenance stamps, scrolls sideways">
           <table class="spec-table">
+            <caption>Provenance stamps, scrolls sideways</caption>
             <thead><tr><th>Stamp</th><th>Value</th><th>What it answers</th><th>Status</th></tr></thead>
             <tbody>
             <tr><td>format version</td><td><code>diya-gl</code> 1</td><td>Can this tool read this file</td><td>written today</td></tr>
@@ -1039,15 +1050,16 @@
           </table>
         </div>
 
-      <h3 id="evidence">Reconciliation evidence</h3>
+      <h2 id="evidence">Reconciliation evidence</h2>
       <p>
         Every figure this format computes is checked against the same figure in the spreadsheet. For each product, CI generates the
         package from a DIYA-GL book, recalculates the workbook in LibreOffice, computes the same figures from the diya-gl data alone, and
         compares the two to the penny. Each scorecard carries the whole run: its status, the checks, the input transactions, screenshots
         of the recalculated sheets, the accounting statements and the tax review.
       </p>
-        <div class="spec-scroll">
+        <div class="spec-scroll" role="region" tabindex="0" aria-label="Featured scenarios, scrolls sideways">
           <table class="spec-table">
+            <caption>Featured scenarios, scrolls sideways</caption>
             <thead><tr><th>Product</th><th>Featured scenario</th></tr></thead>
             <tbody>
             <tr><td><a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/bst.html">Basic Sole Trader</a></td><td>bst-scenario-basic</td></tr>
@@ -1059,7 +1071,7 @@
         </div>
       <p><a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/index.html">All reconciliation reports</a></p>
 
-      <h3 id="tools">Getting the tools</h3>
+      <h2 id="tools">Getting the tools</h2>
       <p>
         The DIYA-GL pages read and write the format in your browser. Nothing you load leaves the machine.
       </p>
@@ -1144,7 +1156,7 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         <a href="https://spreadsheets.diyaccounting.co.uk/donate.html">chip in</a> if the tools earn it.
       </p>
 
-      <h3 id="licence">Licence</h3>
+      <h2 id="licence">Licence</h2>
       <p>
         Three licences cover the format, by layer. This page's text and the two JSON schemas it describes are
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> for the text and Apache-2.0 for the schemas: implement
@@ -1161,25 +1173,19 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
       </p>
     </main>
 
-    <footer>
-      <div class="footer-content">
-        <div class="footer-left">
-          <a href="https://diyaccounting.co.uk">diyaccounting.co.uk</a>
-          <a href="https://spreadsheets.diyaccounting.co.uk/knowledge-base.html">knowledge base</a>
-          <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/index.html">reconciliation</a>
-          <a href="https://submit.diyaccounting.co.uk/privacy.html">privacy</a>
-          <a href="https://submit.diyaccounting.co.uk/terms.html">terms</a>
-          <a href="https://submit.diyaccounting.co.uk/accessibility.html">accessibility</a>
-        </div>
-        <div class="footer-center">
-          <p>
-            DIY Accounting Spreadsheets&trade; is free to use, source available under the
-            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE">PolyForm Internal Use License</a>.
-            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a>.
-          </p>
-          <p>&copy; 2006-2026 DIY Accounting Limited</p>
-        </div>
-      </div>
+    <footer class="app-footer">
+      <p>
+        <a href="index.html">DIYA-GL</a> ·
+        <a href="https://spreadsheets.diyaccounting.co.uk/">spreadsheets.diyaccounting.co.uk</a> ·
+        <a href="https://submit.diyaccounting.co.uk/?utm_source=diya-gl&amp;utm_medium=footer">Submit VAT MTD</a> ·
+        <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/index.html">Reconciliation</a>
+      </p>
+      <p>
+        DIY Accounting Spreadsheets&trade; is free to use, source available under the
+        <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE">PolyForm Internal Use License</a>.
+        <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a>.
+      </p>
+      <p>&copy; 2006-2026 DIY Accounting Limited</p>
     </footer>
     <script type="application/ld+json">
       {

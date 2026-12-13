@@ -66,7 +66,20 @@ describe("the diya-gl spec page", () => {
     expect(published).toContain("two letters and six digits");
   });
 
-  it("carries a DIYA-GL entry in the top nav, linking back to diya-gl.co.uk", () => {
-    expect(published).toContain('<a href="https://diya-gl.co.uk/">DIYA-GL</a>');
+  it("wears the DIYA-GL header, theme control and stylesheet, linking back to the DIYA-GL home", () => {
+    expect(published).toContain('<a class="app-mark" href="index.html">DIYA<span>-GL</span></a>');
+    expect(published).toContain('<script src="theme.js"></script>');
+    expect(published).toContain('<link rel="stylesheet" href="diya-gl.css" />');
+    expect(published).toContain('class="icon-btn theme-toggle"');
+    expect(published).toContain('<link rel="icon" type="image/svg+xml" href="icon.svg" />');
+    expect(published).not.toContain("favicon");
+    expect(published).not.toContain("spreadsheets.css");
+  });
+
+  it("puts every table in a named scroll box a keyboard can reach", () => {
+    const tables = published.match(/<table\b/g).length;
+    const boxes = published.match(/<div class="spec-scroll" role="region" tabindex="0" aria-label="[^"]+, scrolls sideways">/g) || [];
+    expect(boxes).toHaveLength(tables);
+    expect(new Set(boxes).size).toBe(boxes.length);
   });
 });
