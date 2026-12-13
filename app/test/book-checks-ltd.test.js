@@ -131,15 +131,14 @@ describe("the Ltd example books", () => {
     const transfers = resultFor(results, "book-ltd-transfer-has-counter-leg");
     expect(transfers.offenders).toEqual([]);
 
-    // The one warning left is the shared rule reading a Company book:
-    // turnover well over the VAT threshold on a book that says it is
-    // registered. The opening, transfer and stock journals -- whose two
-    // legs share a journal, date, amount and detail by construction --
-    // still read as no duplicate.
-    expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
+    // Turnover is well over the VAT threshold, and the book says the company
+    // is registered, so the threshold warning passes. The opening, transfer
+    // and stock journals -- whose two legs share a journal, date, amount and
+    // detail by construction -- still read as no duplicate.
+    expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
     expect(resultFor(results, "book-duplicate-entries").actual).toBe(0);
 
-    // Precision Code Ltd's own books also trip five of the report-only
+    // Precision Code Ltd's own books trip five of the report-only
     // Company warnings: its stock journal, its VAT-exempt and outside-scope
     // purchases, its directors' loan, its loan interest and its goodwill
     // purchase written off with no register entry.
@@ -152,7 +151,7 @@ describe("the Ltd example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("warn");
     }
-    expect(summary).toEqual({ pass: 61, warn: 6, fail: 0 });
+    expect(summary).toEqual({ pass: 62, warn: 5, fail: 0 });
   });
 
   it("BrickWork Pro (Company, non-VAT): the year-end sweep's missing savings leg warns, and the other sixty-six rules pass", () => {
@@ -165,12 +164,18 @@ describe("the Ltd example books", () => {
     expect(summary).toEqual({ pass: 66, warn: 1, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, VAT): every rule but the shared VAT threshold passes", () => {
-    const { results } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-vat"));
-    for (const id of ALL_IDS) {
-      const expected = id === "book-vat-threshold" ? "warn" : "pass";
-      expect(resultFor(results, id).result, id).toBe(expected);
-    }
+  it("BrickWork Pro (Company, VAT): every rule passes, the VAT threshold on turnover net of VAT", () => {
+    const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-vat"));
+    for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
+    expect(summary).toEqual({ pass: 67, warn: 0, fail: 0 });
+    expect(resultFor(results, "book-vat-threshold").label).toBe(
+      "Turnover for the year is £112,500.00 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
+    );
+  });
+
+  it("BrickWork Pro (Company, VAT, accruals): the registered company passes the VAT threshold", () => {
+    const { results } = runBookChecks(loadLtd("examples/brickwork-pro-accruals/ltd"));
+    expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
   });
 
   it("a book naming another product runs the shared rules alone", () => {

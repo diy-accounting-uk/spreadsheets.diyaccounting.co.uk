@@ -334,9 +334,41 @@ function salesTotal(lines) {
   return total;
 }
 
+function isVatRegistered(book) {
+  return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
+}
+
+// A registered book charges VAT on top of its prices, so its sales journal
+// carries gross figures and the turnover is the net of them. A book that says
+// it is registered has already done what the warning asks, so it passes.
+function registeredVatResult(ctx, vat, threshold) {
+  const rate = typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
+  const turnover = Math.round((salesTotal(ctx.lines) / (1 + rate)) * 100) / 100;
+  const label =
+    threshold === null
+      ? "Turnover for the year is " + formatMoney(turnover) + " net of VAT; the book says the business is registered."
+      : "Turnover for the year is " +
+        formatMoney(turnover) +
+        " net of VAT, against a " +
+        formatMoney(threshold) +
+        " VAT registration threshold; the book says the business is registered.";
+  return {
+    id: "book-vat-threshold",
+    tier: "warning",
+    label: label,
+    result: "pass",
+    actual: turnover,
+    consequence: null,
+    offenders: [],
+  };
+}
+
+// An unregistered business charges no VAT, so its sales total is its taxable
+// turnover as it stands.
 function vatWarning(ctx, taxData) {
   const vat = (taxData && taxData.vat) || {};
   const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
+  if (isVatRegistered(ctx.book)) return registeredVatResult(ctx, vat, threshold);
   const turnover = salesTotal(ctx.lines);
   const warn = threshold !== null && turnover >= threshold;
   const label =

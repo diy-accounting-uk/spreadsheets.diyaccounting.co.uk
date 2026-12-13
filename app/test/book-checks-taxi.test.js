@@ -78,13 +78,13 @@ describe("the three Taxi example books", () => {
     expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 
-  it("Kestrel Executive Cars: all three Taxi rules pass; the shared VAT threshold is the book's only warning", () => {
+  it("Kestrel Executive Cars: all three Taxi rules pass, and the registered business passes the VAT threshold", () => {
     const { book, lines, taxData } = loadTaxi("examples/kestrel-executive-cars/taxi");
     const { results, summary } = runBookChecks({ book, lines, taxData });
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
-    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
+    expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
+    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 
   it("SP Sixty Driving: crosses the higher-rate mileage band in October and every fare day carries its miles", () => {

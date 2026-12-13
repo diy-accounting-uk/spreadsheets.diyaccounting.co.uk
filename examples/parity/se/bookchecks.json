@@ -355,7 +355,7 @@
     "tier": "warning",
     "label": "Turnover for the year is £353,483.33 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
     "result": "pass",
-    "actual": 353483.3333333333,
+    "actual": 353483.33,
     "consequence": null,
     "offenders": []
   }

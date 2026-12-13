@@ -563,12 +563,12 @@ describe("a book on another product carries none of the eight Self Employed ids"
     expect(results.map((r) => r.id).sort()).toEqual(SHARED_IDS.slice().sort());
   });
 
-  it("a registered Taxi book still measures turnover gross and warns", () => {
+  it("a registered Taxi book passes the VAT threshold as a registered Self Employed one does", () => {
     const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "kestrel-executive-cars", "taxi"));
     const taxData = extractTaxDataFromBook(book, "taxi");
     const { results } = runBookChecks({ book, lines, taxData });
 
-    expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
+    expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
   });
 });
 

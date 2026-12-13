@@ -248,7 +248,8 @@ const CHECK_DESCRIPTIONS = {
   "book-ltd-straddling-line-has-vat-period": "Every sale and purchase dated outside the period names the VAT return period it belongs to.",
   "book-ltd-payroll-line-names-employee": "Every payroll entry names someone on the payroll.",
   "book-ltd-fixed-asset-rows-fit-schedule": "Every asset, disposal and hire purchase agreement has a row on the fixed asset schedule.",
-  "book-vat-threshold": "Turnover for the year against the VAT registration threshold for that year.",
+  "book-vat-threshold":
+    "Turnover for the year against the VAT registration threshold for that year. A book that says it is VAT registered passes, its turnover stated net of VAT.",
   "book-duplicate-entries": "No two entries share the same journal, date, amount and detail without being each other's two sides.",
   "book-empty-detail": "Every entry names who or what it was with.",
   "book-missing-document-reference": "Every sale names its invoice or receipt.",

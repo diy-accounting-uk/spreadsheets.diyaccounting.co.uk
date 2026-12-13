@@ -732,10 +732,10 @@
   {
     "id": "book-vat-threshold",
     "tier": "warning",
-    "label": "Turnover for the year is £424,180.00, against a £90,000.00 VAT registration threshold.",
-    "result": "warn",
-    "actual": 424180,
-    "consequence": "Once a business's turnover passes the VAT registration threshold, it must register for VAT with HMRC within 30 days.",
+    "label": "Turnover for the year is £353,483.33 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
+    "result": "pass",
+    "actual": 353483.33,
+    "consequence": null,
     "offenders": []
   }
 ]

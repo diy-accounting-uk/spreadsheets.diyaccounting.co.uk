@@ -474,8 +474,7 @@ test.describe("DIYA-GL Ltd page — E2: the two editable engine checks, through 
     expect(bookAfter).toEqual({ ...bookBefore, "book-journal-balances": "warn" });
 
     // The downloaded bookchecks.json agrees with the panel on every one of
-    // the sixteen ids -- including the full fixture's own one pre-existing
-    // warning (book-vat-threshold's turnover), which this edit never touches.
+    // the sixteen ids.
     const bookChecksJson = await downloadBookChecksJson(page);
     for (const id of ALL_IDS) {
       expect(bookChecksJson.find((r) => r.id === id).result, id).toBe(bookAfter[id]);
