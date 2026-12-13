@@ -1263,7 +1263,7 @@ fields, v3 is v2.
 | book | `partners[]` | the partners or LLP members: `partnerID`, `name`, `profitShare` and the optional fields of section 25 |
 | bank line | `diya-gl:partnerID` | on a `DL` line, the partner whose drawings (`C`) or capital introduced (`D`) it is (section 25) |
 | purchase line | `diya-gl:receiptRead` | `{ costKind, confidence, readBy, corrected }`: a purchase read from a receipt photo, proposed until the person confirms it (section 26) |
-| payroll line | `diya-gl:payrollJournal` | `{ provider, reference, row }`: the payroll journal a line was read from, proposed until the person confirms it (section 37) |
+| payroll line | `diya-gl:payrollJournal` | `{ provider, reference, row }`: the payroll journal a line was read from, proposed until the person confirms it (section 39) |
 | line | `diya-gl:documents[]` | the source documents attached to the line, each kept beside the book under `documents/` (section 27) |
 | line | `diya-gl:clearedDate` | the day of the bank statement that shows the line's money (section 28) |
 | book | `diya-gl:bankReconciliations[]` | each month's bank reconciliation signed off (section 28) |
@@ -2569,4 +2569,34 @@ A director's line goes to the directors' wages account (5100) and anyone else's 
 salaries (5101), whichever of the two the book's chart declares; the import's `accountMainID` names
 another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
 lines named by `entryNumbers`; the `edit_lines` tool runs it.
+
+## 40. Answering a Check
+
+A check that does not pass keeps asking until the lines change or the owner answers it: "I have
+checked this", with the day and an optional note. The answer is stored in book.toml under
+`diya-gl:checkAnswers`, one per check:
+
+```toml
+[["diya-gl:checkAnswers"]]
+checkId = "book-vat-threshold"
+answeredOn = 2026-04-12
+note = "Registration applied for on 3 April."
+linesBehind = "9f2c5d0a4b7e1c3f8a6d2e5b0c9f4a7d1e3b6c8f2a5d9e0b4c7f1a3d6e8b2c5f"
+```
+
+`linesBehind` is the SHA-256 digest of what the check reported (its `actual` and `offenders`) and of
+every line its offenders name by entry number, as those lines stood when the answer was given. A
+change to any of them, or a new offender, gives a different digest, and the answer clears: the check
+asks again.
+
+`runBookChecks` reads the answers. A result that does not pass and whose answer still holds carries
+`answered` (`answeredOn` and `note`). A result whose answer no longer holds carries `answerCleared`
+(`answeredOn`), so the page can say the answer was cleared because the entries changed. A check that
+passes carries neither. The summary counts results as before; `checksAsking(results)` gives the
+results that do not pass and are not answered.
+
+`answerCheck({ book, lines, taxData, results }, checkId, { answeredOn, note })` returns a new book with
+the answer stored, replacing an earlier answer to the same check. It refuses a check the book does not
+run and a check that passes. `withdrawCheckAnswer(book, checkId)` returns a new book without it. A
+book rolled forward (section 11) starts with no answers.
 

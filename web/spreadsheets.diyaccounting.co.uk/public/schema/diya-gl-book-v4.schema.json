@@ -1465,6 +1465,25 @@
       },
       "additionalProperties": false
     },
+    "diya-gl:checkAnswers": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The owner's answers to the book's checks that do not pass: \"I have checked this\", with the day and an optional note. An answer holds only while the lines behind the check are as they were when it was given: linesBehind is the SHA-256 digest of what the check reported and of each line it named, and a change to any of them clears the answer. One answer per check; a rolled book starts without them.",
+      "items": {
+        "type": "object",
+        "required": ["checkId", "answeredOn", "linesBehind"],
+        "additionalProperties": false,
+        "properties": {
+          "checkId": { "type": "string", "minLength": 1, "description": "The id of the check answered, as runBookChecks gives it." },
+          "answeredOn": { "type": "string", "format": "date", "description": "The day the owner answered (ISO 8601)." },
+          "note": { "type": "string", "description": "What the owner checked, in their own words." },
+          "linesBehind": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 digest, as 64 lower-case hex digits, of the check's result and the lines it named when the answer was given."
+          }
+        }
+      }
+    },
     "diya-gl:paymentTerms": {
       "type": "object",
       "description": "diya-gl: extension \u2014 The days after an invoice that a sale or purchase with no due date of its own is due. Absent, each is 30 days, the period the Late Payment of Commercial Debts (Interest) Act 1998 sets when none is agreed.",

@@ -207,7 +207,10 @@ export {
   applyBookHelper,
   settlementSuggestions,
   applySettlement,
+  answerCheck,
 } from "./book-checks.js";
+// The owner's answers to the checks that do not pass.
+export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-answers.js";
 export { bankBalancesByMonth } from "./book-checks/se.js";
 
 // The year-at-a-glance headline figures, derived from R.
