@@ -29,19 +29,6 @@ const BOOKS = {
   ltd: "examples/brickwork-pro/ltd-vat",
 };
 
-// The Company package carries the opening stock on its opening balance sheet
-// only (roundtrip-unrepresentable.json declares stock.openingValue for ltd),
-// so the book read back has no [stock] table and the four checks that run
-// only when the book states one are not run.
-const CHECKS_ON_UNREPRESENTED_FIELDS = {
-  ltd: [
-    "check/Published P&L: prior year closing stock while no comparatives are entered",
-    "check/Published P&L: prior year retained profit while no comparatives are entered",
-    "check/Published P&L: prior year stock movement while no comparatives are entered",
-    "check/Stock: opening carried in from the opening balance sheet",
-  ],
-};
-
 function reportValues(book, lines, product) {
   const document = buildFileReportDocument(book, lines, product, productModule(product));
   return new Map(document.values.map((entry) => [entry.key, entry.value]));
@@ -80,7 +67,7 @@ describe("a package savePackageZip writes, read back by the package reader", () 
 
       expect(source.product).toBe(product);
       expect(comparison.moved).toEqual([]);
-      expect(comparison.lost).toEqual(CHECKS_ON_UNREPRESENTED_FIELDS[product] ?? []);
+      expect(comparison.lost).toEqual([]);
       expect(comparison.gained).toEqual([]);
       expect(asDay(source.book.documentInfo.periodCoveredStart)).toBe(asDay(book.documentInfo.periodCoveredStart));
       expect(asDay(source.book.documentInfo.periodCoveredEnd)).toBe(asDay(book.documentInfo.periodCoveredEnd));

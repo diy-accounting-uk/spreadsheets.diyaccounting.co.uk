@@ -2815,10 +2815,26 @@ function inventoryEntries() {
  * template caption), and the reason names the cell.
  * @param {Object} set - the package's workbooks
  * @param {Object} book - the book extractBook read from it
+ * @param {Array<{account: string, name: ?string}>} trialBalanceAccounts - the read book's trial balance rows
  * @returns {Promise<Array<{path: string, reason: string}>>}
  */
-export async function ltdNotCarried(set, book) {
+export async function ltdNotCarried(set, book, trialBalanceAccounts = []) {
   const entries = inventoryEntries();
+
+  // An account the lines post to through the posting rules (the CIS a
+  // purchase withholds, the net wages a payslip owes) has no line, column or
+  // opening cell of its own, so the reader declares no account for it and
+  // the trial balance row has no name.
+  const classes = accountClassesOfBook(book, "ltd");
+  for (const { account, name } of trialBalanceAccounts) {
+    if (name) continue;
+    const table = classes.get(account)?.chartTable;
+    if (!table) continue;
+    entries.push({
+      path: `accounts.${table}.${account}.accountMainDescription`,
+      reason: `Account ${account} takes only the postings other lines make through the posting rules; no line, analysis column or opening balance sheet cell is its own, so no sheet names it.`,
+    });
+  }
 
   for (const [table, accounts] of Object.entries(book.accounts || {})) {
     for (const [code, account] of Object.entries(accounts)) {
@@ -3278,6 +3294,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   if (product === "ltd") {
     const openingBalances = await openingBalancesFrom(hubZip, await openingLeaseLiability(set, period.start));
     if (openingBalances) book.openingBalances = openingBalances;
+    // The Stock sheet opens on the opening balance sheet's stock (D6 =
+    // OpenAccounts!E15), so the stock register's opening value is that cell.
+    if (book.stock && openingBalances?.stock !== undefined) book.stock = { openingValue: openingBalances.stock, ...book.stock };
 
     const priorYear = await priorYearFrom(hubZip, book.documentInfo.periodCoveredStart);
     if (priorYear) book["diya-gl:priorYear"] = priorYear;

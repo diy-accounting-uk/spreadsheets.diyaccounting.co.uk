@@ -352,7 +352,10 @@ async function readWorkbookSource(kind, bytes, name, deps) {
   const book = await extractBook(set, product, lines, productMod.CELL_MAP);
 
   const source = { kind, product, book, lines, workbookSet: set };
-  if (product === "ltd") source.notCarried = await ltdNotCarried(set, book);
+  if (product === "ltd") {
+    const { trialBalance } = await import("./book-queries.js");
+    source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
+  }
   if (product === "bst") {
     const { overtypedCells } = await import("./overtype-sidecar.js");
     source.overtyped = await overtypedCells(set, { extractionMap, reportLabels: productMod.cellLabels() });

@@ -303,11 +303,6 @@
       "reason": "The self-employment return prints the unique taxpayer reference from a pair of boxes on the Business Details sheet (\"SE Short\"!O8 and R8 read O5 and R5), each holding part of it. The sheet states nowhere how the reference divides between the two, so two halves do not join back into the one reference the book declares."
     },
     {
-      "path": "stock.openingValue",
-      "products": ["ltd"],
-      "reason": "The Company Stock sheet takes a physical count against each month end and reads its own opening value off the opening balance sheet (D6 = OpenAccounts!E15). The opening stock is that balance sheet figure, which the export carries as openingBalances.stock; the Stock sheet states none of its own."
-    },
-    {
       "path": "tax.capitalAllowances.annualInvestmentAllowance",
       "products": ["bst", "taxi", "se", "ltd"],
       "reason": "The year file's annual_investment_allowance is the relief scale HMRC allows (1.00 = full relief up to the cap), not the schema's cap in pounds. The cap itself has no home in the app/data file the package was generated from, so reconstructing it would mean assuming today's figure."

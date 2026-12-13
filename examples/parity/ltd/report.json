@@ -15818,6 +15818,30 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Published P&L: prior year closing stock while no comparatives are entered",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0"
+    },
+    {
+      "key": "check/Published P&L: prior year retained profit while no comparatives are entered",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0"
+    },
+    {
+      "key": "check/Published P&L: prior year stock movement while no comparatives are entered",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0"
+    },
+    {
       "key": "check/Published P&L: turnover = management P&L turnover",
       "unit": "verdict",
       "value": "pass",
@@ -16363,6 +16387,14 @@
       "value": "pass",
       "expected": "-102",
       "actual": "-102",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Stock: opening carried in from the opening balance sheet",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "10000",
+      "actual": "10000",
       "tolerance": "1"
     },
     {

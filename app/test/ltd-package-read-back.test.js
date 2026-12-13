@@ -5,8 +5,10 @@
 // package reader. Every chart account name, employee field and line tax code
 // the book states either reads back equal or is named in the read's
 // notCarried report, the year-end stock count reads back as the stock
-// register rather than as a journal, and the book checks give the original's
-// results.
+// register rather than as a journal, the opening stock reads back off the
+// opening balance sheet, every trial balance account keeps its name or is
+// named in the report on its own, and the engine and book checks give the
+// original's results.
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { resolve, dirname } from "path";
@@ -15,9 +17,10 @@ import { fileURLToPath } from "url";
 import { savePackageZip, loadTaxDataForBook } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { PRODUCTS } from "../lib/products.js";
+import { PRODUCTS, productModule } from "../lib/products.js";
 import { runBookChecks } from "../lib/book-checks.js";
-import { calculatedResultsFor } from "../bin/export.js";
+import { calculatedResultsFor, buildFileReportDocument } from "../bin/export.js";
+import { trialBalance } from "../lib/book-queries.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -150,10 +153,33 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
         (line) => line.sourceJournalID === "journal" && String(line.accountMainID) === "1100" && line.documentReference !== "OB-001",
       );
       expect(stockJournals).toEqual([]);
-      if (original.book.stock.openingValue !== source.book.stock.openingValue) {
-        expect(reportedAt(source.notCarried, "stock.openingValue")).toBeDefined();
-      }
     });
+
+    it("reads the opening stock back off the opening balance sheet", () => {
+      expect(source.book.stock.openingValue).toBe(original.book.stock.openingValue);
+    });
+
+    it("gives every trial balance account's name back, or names that account in the report", () => {
+      const read = new Map(trialBalance(source.book, source.lines).accounts.map((row) => [row.account, row.name ?? null]));
+      const ownEntry = (account) => source.notCarried.some((entry) => entry.path.split(".")[2] === account);
+      const unexplained = trialBalance(original.book, original.lines)
+        .accounts.filter((row) => read.has(row.account) && (row.name ?? null) !== read.get(row.account) && !ownEntry(row.account))
+        .map((row) => `${row.account} ${row.name} -> ${read.get(row.account)}`);
+      expect(unexplained).toEqual([]);
+    });
+
+    it("runs every engine check the original runs, with the same result", () => {
+      const engineChecks = (book, lines) =>
+        new Map(
+          buildFileReportDocument(book, lines, "ltd", productModule("ltd"))
+            .values.filter((entry) => entry.key.startsWith("check/"))
+            .map((entry) => [entry.key, entry.value]),
+        );
+      const before = engineChecks(original.book, original.lines);
+      const after = engineChecks(source.book, source.lines);
+      expect([...before.keys()].filter((key) => !after.has(key))).toEqual([]);
+      expect([...after.keys()].filter((key) => !before.has(key))).toEqual([]);
+    }, 600000);
 
     it("gives the original's book check results", async () => {
       const before = await checkResults(original.book, original.lines);
