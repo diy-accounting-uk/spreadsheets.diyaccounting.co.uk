@@ -17,7 +17,7 @@
 // up from the book's own entityInformation["diya-gl:product"].
 
 import { changeLineBankAccount } from "../diya-gl-edits.js";
-import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isStraddlingLine, signedAmount } from "../scenario-extractor.js";
+import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import {
   businessStructureOf,
   isPartnershipBook,
@@ -562,53 +562,6 @@ function employeePaidEveryMonthWarning(ctx) {
 
 export const SE_WARNINGS = [cashOverdrawnWarning, bankOverdrawnWarning, employeePaidEveryMonthWarning];
 
-// ============================== the shared rules Self Employed reads differently ==============================
-
-function isVatRegistered(book) {
-  return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
-}
-
-// Turnover for the year the book covers, as the shared rule counts it: a
-// straddling line's sale is returned on a VAT period either side of that
-// year and belongs to a different year's turnover.
-function netOfVatTurnover(lines, rate) {
-  let total = 0;
-  for (const line of lines) if (line.sourceJournalID === "sales" && !isStraddlingLine(line)) total += signedAmount(line) / (1 + rate);
-  return total;
-}
-
-// A registered book charges VAT on top of its prices, so the gross the
-// sales journal carries is not the turnover the threshold is measured
-// against -- the Sales.xlsx analysis columns read the net I column. And a
-// book that says it is registered has already done the thing the shared
-// warning asks for, so it passes and says so.
-function vatThresholdWarning(ctx, taxData, sharedResult) {
-  if (!isVatRegistered(ctx.book)) return sharedResult;
-  const vat = (taxData && taxData.vat) || {};
-  const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
-  const rate = typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
-  const turnover = netOfVatTurnover(ctx.lines, rate);
-  const label =
-    threshold === null
-      ? "Turnover for the year is " + formatMoney(turnover) + " net of VAT; the book says the business is registered."
-      : "Turnover for the year is " +
-        formatMoney(turnover) +
-        " net of VAT, against a " +
-        formatMoney(threshold) +
-        " VAT registration threshold; the book says the business is registered.";
-  return {
-    id: "book-vat-threshold",
-    tier: "warning",
-    label: label,
-    result: "pass",
-    actual: turnover,
-    consequence: null,
-    offenders: [],
-  };
-}
-
-export const SE_SHARED_WARNINGS = { "book-vat-threshold": vatThresholdWarning };
-
 export const SE_SHARED_OFFENDERS = {
   // Bank and payroll lines post to the bank and wage accounts the chart
   // lists under its other sections, not to the sales and purchases tables
@@ -900,6 +853,5 @@ export const SE_PRODUCT_RULES = {
   checks: SE_CHECK_SPECS.concat(PARTNERSHIP_CHECK_SPECS),
   warnings: SE_WARNINGS.concat(PARTNERSHIP_WARNINGS),
   sharedOffenders: SE_SHARED_OFFENDERS,
-  sharedWarnings: SE_SHARED_WARNINGS,
   bookHelpers: SE_BOOK_HELPERS,
 };

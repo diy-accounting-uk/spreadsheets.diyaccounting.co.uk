@@ -24,6 +24,7 @@ import { accountClassesOfBook } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 import { MATCH_FIELD, MATCH_RULES_FIELD, matchFaults } from "./diya-gl-match.js";
+import { payslipLineOf } from "./product-sheets/payslips.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -171,6 +172,11 @@ export function addPayrollLine(book, lines, params) {
   const employeeID = line["diya-gl:employeeID"];
   if (!(book?.employees || []).some((employee) => employee.employeeID === employeeID)) {
     throw new Error(`addPayrollLine expects a diya-gl:employeeID declared in the book's own employees, got "${employeeID}"`);
+  }
+  // A Company's payslip goes on its employee's line of the month tab, which
+  // holds the first five employees only.
+  if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
+    payslipLineOf(book.employees, { employeeID, name: line.detailComment, date: line.postingDate });
   }
   if (typeof line["diya-gl:grossPay"] !== "number" || !Number.isFinite(line["diya-gl:grossPay"])) {
     throw new Error(`addPayrollLine expects diya-gl:grossPay to be a number, got "${line["diya-gl:grossPay"]}"`);

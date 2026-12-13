@@ -326,6 +326,25 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     }
   });
 
+  test("a business that is not VAT registered gets the sentence and no box; a registered one gets the five returns", async ({ page }) => {
+    const errors = watchForErrors(page);
+    await openExample(page, "se-brickwork-pro-nonvat");
+    await page.locator('.tab-btn[data-view="vat"]').click();
+    await expect(page.locator("#view-root h2").first()).toHaveText("VAT return");
+    await expect(page.locator("#view-root .vat-not-registered")).toHaveText(
+      "This business is not VAT registered, so it makes no VAT return.",
+    );
+    await expect(page.locator("#view-root .form-render")).toHaveCount(0);
+    await expect(page.locator("#view-root .box-chip")).toHaveCount(0);
+    await expect(page.locator('#view-root [data-r-key*="cell/Vat.xlsx!VATQtr"]')).toHaveCount(0);
+
+    await openExample(page, "se-brickwork-pro-vat");
+    await page.locator('.tab-btn[data-view="vat"]').click();
+    await expect(page.locator("#view-root .vat-not-registered")).toHaveCount(0);
+    await expect(page.locator("#view-root .form-render")).toHaveCount(5);
+    expect(errors).toEqual([]);
+  });
+
   test("the VAT view carries the interface table under a disclosure", async ({ page }) => {
     await openExample(page, FEATURED_EXAMPLE);
     await page.locator('.tab-btn[data-view="vat"]').click();

@@ -94,11 +94,12 @@ async function openAprilEntries(page) {
 // re-renders -- so the helpers below wait on a rendered consequence rather
 // than on the click returning. The add row's own amount field clearing is
 // the signal that the entry landed and the grid was rebuilt.
-async function addEntry(page, journal, { date, account, detail, amount }) {
+async function addEntry(page, journal, { date, account, detail, amount, paidBy }) {
   const row = page.locator(`.entry-add-row[data-add-journal="${journal}"]`);
   if (date) await row.locator('[data-add-field="date"]').fill(date);
   if (account) await row.locator('[data-add-field="account"]').selectOption(account);
   if (detail) await row.locator('[data-add-field="detail"]').fill(detail);
+  if (paidBy) await row.locator('[data-add-field="paymentMethod"]').selectOption({ label: paidBy });
   await row.locator('[data-add-field="amount"]').fill(String(amount));
   await row.locator("[data-add-entry]").click();
   await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="amount"]`)).toHaveValue("");
@@ -348,6 +349,41 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) => addSaleLine(book, lines, { line }));
     expect(browserReport).toBe(nodeReport.text);
+  });
+
+  test("add a sale paid by bank: browser and Node agree, and the line carries its payment method", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const row = page.locator('.entry-add-row[data-add-journal="sales"]');
+    await expect(row.locator('[data-add-field="paymentMethod"] option')).toHaveText(["Not paid yet", "Bank", "Cash"]);
+    await expect(row.locator('[data-add-field="paymentMethod"]')).toHaveValue("");
+
+    const line = {
+      entryNumber: "NEW-0001",
+      sourceJournalID: "sales",
+      postingDate: "2025-04-20",
+      accountMainID: "4001",
+      amount: 400,
+      documentType: "invoice",
+      detailComment: "Extra licence",
+      paymentMethod: "bank-transfer",
+    };
+    await addEntry(page, "sales", {
+      date: line.postingDate,
+      account: line.accountMainID,
+      detail: line.detailComment,
+      amount: line.amount,
+      paidBy: "Bank",
+    });
+    await expect(page.locator("#toast")).toContainText("Added a sales entry of £400.00");
+
+    const browserReport = await downloadDiyaGlReport(page);
+    const paid = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) => addSaleLine(book, lines, { line }));
+    const { paymentMethod, ...unpaidLine } = line;
+    expect(paymentMethod).toBe("bank-transfer");
+    const unpaid = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) => addSaleLine(book, lines, { line: unpaidLine }));
+    expect(browserReport).toBe(paid.text);
+    expect(browserReport).not.toBe(unpaid.text);
   });
 
   test("change an amount: browser and Node agree, and the month and year move by the difference", async ({ page }) => {

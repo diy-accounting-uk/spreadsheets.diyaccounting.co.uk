@@ -1359,8 +1359,8 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["vat", "accounts", "ct600"],
-            "description": "What was filed: a VAT return, the annual accounts, or a CT600 company tax return."
+            "enum": ["vat", "accounts", "ct600", "selfAssessment", "partnershipReturn", "confirmationStatement"],
+            "description": "What was filed: a VAT return, the annual accounts, a CT600 company tax return, a Self Assessment return (SA100) for a tax year, a partnership return (SA800) for a tax year, or a confirmation statement for its review period."
           },
           "periodStart": {
             "type": "string",
@@ -1404,6 +1404,41 @@
         }
       }
     },
+    "diya-gl:payments": {
+      "type": "array",
+      "description": "diya-gl: extension — The register of tax payments made: what was paid, for which period, when and how much. The deadline list reads a payment here as Paid.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "periodEnd", "paidDate", "amount"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["vat", "corporationTax", "selfAssessment", "paymentOnAccount1", "paymentOnAccount2"],
+            "description": "What was paid: a VAT return's payment, Corporation Tax for an accounting period, a Self Assessment balancing payment, or the first or second payment on account of a tax year."
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "description": "Last day of the period the payment is for (ISO 8601): the VAT return's period, the company's accounting period, or the tax year (5 April) for Self Assessment and its payments on account."
+          },
+          "paidDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the payment was made (ISO 8601)."
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The amount paid, in the book's currency."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The payment reference used, e.g. the VAT number or the Corporation Tax payslip reference."
+          }
+        }
+      }
+    },
     "diya-gl:statementBalances": {
       "type": "object",
       "description": "diya-gl: extension \u2014 The balances the bank's own statements show, keyed by the account code declared in accounts.bank, or bank in a book with no bank journal.",
@@ -1429,6 +1464,25 @@
         }
       },
       "additionalProperties": false
+    },
+    "diya-gl:checkAnswers": {
+      "type": "array",
+      "description": "diya-gl: extension \u2014 The owner's answers to the book's checks that do not pass: \"I have checked this\", with the day and an optional note. An answer holds only while the lines behind the check are as they were when it was given: linesBehind is the SHA-256 digest of what the check reported and of each line it named, and a change to any of them clears the answer. One answer per check; a rolled book starts without them.",
+      "items": {
+        "type": "object",
+        "required": ["checkId", "answeredOn", "linesBehind"],
+        "additionalProperties": false,
+        "properties": {
+          "checkId": { "type": "string", "minLength": 1, "description": "The id of the check answered, as runBookChecks gives it." },
+          "answeredOn": { "type": "string", "format": "date", "description": "The day the owner answered (ISO 8601)." },
+          "note": { "type": "string", "description": "What the owner checked, in their own words." },
+          "linesBehind": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The SHA-256 digest, as 64 lower-case hex digits, of the check's result and the lines it named when the answer was given."
+          }
+        }
+      }
     },
     "diya-gl:paymentTerms": {
       "type": "object",
@@ -2275,6 +2329,24 @@
             "minimum": 1,
             "description": "The seq of the event an undo from the history put back."
           }
+        }
+      }
+    },
+    "diya-gl:sample": {
+      "type": "object",
+      "description": "diya-gl: extension \u2014 Marks a sample book the engine made for a tutorial, a test or a demo: the scenario it was made from and the day it stands at. A sample book is not a business's own records, so no live filing is made from it.",
+      "required": ["scenario", "asOf"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "The sample scenario's name, such as marlow-joinery or priya-shah-photography."
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date",
+          "description": "The day the sample book stands at (ISO 8601): it holds the scenario's lines up to and including this day. After a roll forward it names the day of the year before that the sample was made from."
         }
       }
     }

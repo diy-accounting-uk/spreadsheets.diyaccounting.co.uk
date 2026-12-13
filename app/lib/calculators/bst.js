@@ -380,6 +380,8 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   // Purchases tab's outstanding total (Sales H1 = SUM over H4 = IF(F4<>0,
   // IF(D4>0, " ", F4), " "), so a row counts while its payment column is
   // empty), and the column totals sum the opening figure with all twelve.
+  // A month row is IF(H1>0, H1, " "): a month with nothing owed holds a
+  // blank, which the column's SUM passes over, so it is left unset here.
   const ledger = results["Debtors & Creditors"];
   ledger.C3 = scenario.opening_balance?.trade_debtors ?? 0;
   ledger.F3 = scenario.opening_balance?.trade_creditors ?? 0;
@@ -389,10 +391,14 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     const row = 5 + index * 2;
     const salesOutstanding = outstandingTotal(scenario.sales?.[month]);
     const purchasesOutstanding = outstandingTotal(scenario.purchases?.[month]);
-    ledger[`C${row}`] = salesOutstanding;
-    ledger[`F${row}`] = purchasesOutstanding;
-    debtorsForYear += salesOutstanding;
-    creditorsForYear += purchasesOutstanding;
+    if (salesOutstanding > 0) {
+      ledger[`C${row}`] = salesOutstanding;
+      debtorsForYear += salesOutstanding;
+    }
+    if (purchasesOutstanding > 0) {
+      ledger[`F${row}`] = purchasesOutstanding;
+      creditorsForYear += purchasesOutstanding;
+    }
   });
   ledger.C29 = ledger.C3 + debtorsForYear;
   ledger.F29 = ledger.F3 + creditorsForYear;

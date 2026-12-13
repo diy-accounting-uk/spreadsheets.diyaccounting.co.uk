@@ -268,6 +268,13 @@ export function standardReads() {
     // table compares a journal category against.
     for (const col of ["B", ...MONTH_COLS]) add("MnthP&L", `${col}${row}`);
   }
+  // The rows the sheet computes month by month from the trial balance and
+  // from the rows above them: cost of sales, gross profit, the wages lines,
+  // the overheads, the operating profit, the interest and the profit before
+  // tax.
+  for (const row of [11, 14, 16, 18, 19, 20, 35, 36, 41, 43, 44, 45]) {
+    for (const col of MONTH_COLS) add("MnthP&L", `${col}${row}`);
+  }
 
   // Fixed asset note, class column by class column.
   for (const { noteColumn } of Object.values(SCHEDULE_ASSET_CLASSES)) {

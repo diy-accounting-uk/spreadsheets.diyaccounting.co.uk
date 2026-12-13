@@ -14,7 +14,8 @@
 // up from the book's own entityInformation["diya-gl:product"].
 
 import { changeLinePostingDate } from "../diya-gl-edits.js";
-import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine } from "../scenario-extractor.js";
+import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, isOpeningBalanceLine, isStraddlingLine } from "../scenario-extractor.js";
+import { isPosted } from "../posting-status.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
@@ -406,7 +407,9 @@ function dividendsWarning(ctx, taxData, results) {
   }
 
   const available = (openAccounts.E34 || 0) + (publishedPl.F51 || 0);
-  const warn = declared > available;
+  // A book that declares no dividend has nothing to set against its reserves,
+  // however far below nil they are.
+  const warn = declared > 0 && declared > available;
   return {
     id: "book-ltd-dividend-within-distributable-profits",
     tier: "warning",
@@ -1296,6 +1299,184 @@ function controlAccountsAtZeroWarning(ctx) {
   };
 }
 
+// ============================== book-ltd-closing-debtors-listing ==============================
+// The closing debtors the book lists are a register no line edit writes to,
+// so a sale added or a receipt removed leaves the listing behind the trade
+// debtors the ledger carries. The in-year journals on 1300 are left out of
+// the ledger side, because the balance sheet adds them to the listing itself.
+
+const TRADE_DEBTORS_ACCOUNT = "1300";
+const CLOSING_DEBTORS_ID = "book-ltd-closing-debtors-listing";
+const CLOSING_DEBTORS_HELPER = "List the unpaid sales as the closing debtors";
+
+const toPennies = (value) => Math.round(value * 100) / 100;
+
+function ledgerTradeDebtors(ctx) {
+  const lines = ctx.lines.filter(function (line) {
+    return !postsAsInYearJournal(line, ctx.lines);
+  });
+  const row = trialBalance(ctx.book, lines).accounts.find(function (entry) {
+    return entry.account === TRADE_DEBTORS_ACCOUNT;
+  });
+  return row ? toPennies(row.debit - row.credit) : 0;
+}
+
+function closingDebtorsListed(book) {
+  return book.debtors
+    .filter(function (entry) {
+      return entry.timing === "closing";
+    })
+    .reduce(function (total, entry) {
+      return total + (Number(entry.amount) || 0);
+    }, 0);
+}
+
+function closingDebtorsOffenders(ctx) {
+  if (!ctx.book || !Array.isArray(ctx.book.debtors)) return [];
+  const listing = toPennies(closingDebtorsListed(ctx.book));
+  const ledger = ledgerTradeDebtors(ctx);
+  const difference = toPennies(ledger - listing);
+  return Math.abs(difference) >= PENNY ? [{ listing: listing, ledger: ledger, difference: difference }] : [];
+}
+
+// The sales still unpaid at the year end, taken as the latest invoices: a
+// receipt is taken to settle the oldest invoice first, so what the ledger
+// still holds is made up from the newest back, the oldest of them in part.
+function unpaidSalesListing(ctx, ledger) {
+  const sales = ctx.lines
+    .filter(function (line) {
+      return (
+        line.sourceJournalID === "sales" &&
+        isPosted(line) &&
+        !isStraddlingLine(line) &&
+        line.amount > 0 &&
+        line.postingDate >= ctx.period.start &&
+        line.postingDate <= ctx.period.end
+      );
+    })
+    .sort(function (a, b) {
+      return a.postingDate < b.postingDate ? 1 : a.postingDate > b.postingDate ? -1 : byEntryNumber(b, a);
+    });
+  const listing = [];
+  let left = ledger;
+  for (const line of sales) {
+    if (left < PENNY) break;
+    const amount = toPennies(Math.min(line.amount, left));
+    listing.push({
+      counterparty: line.detailComment || line.lineItemComment || "",
+      invoice: line.documentReference || line.entryNumber,
+      amount: amount,
+      timing: "closing",
+    });
+    left = toPennies(left - amount);
+  }
+  if (left >= PENNY) listing.push({ counterparty: "Opening balance not itemised", invoice: "", amount: left, timing: "closing" });
+  if (left <= -PENNY) listing.push({ counterparty: "Paid ahead of invoicing", invoice: "", amount: left, timing: "closing" });
+  return listing.reverse();
+}
+
+function closingDebtorsWarning(ctx) {
+  let offenders;
+  try {
+    offenders = closingDebtorsOffenders(ctx);
+  } catch (error) {
+    return {
+      id: CLOSING_DEBTORS_ID,
+      tier: "warning",
+      label: "Not worked while the book cannot be posted: " + error.message,
+      result: "pass",
+      actual: 0,
+      consequence: null,
+      offenders: [],
+    };
+  }
+  const warn = offenders.length > 0;
+  const result = {
+    id: CLOSING_DEBTORS_ID,
+    tier: "warning",
+    label: "The closing debtors listed agree with the trade debtors the ledger carries",
+    result: warn ? "warn" : "pass",
+    actual: warn ? offenders[0].difference : 0,
+    consequence: warn
+      ? "The closing debtors list " +
+        formatMoney(offenders[0].listing) +
+        " but the ledger carries " +
+        formatMoney(offenders[0].ledger) +
+        " of trade debtors at the year end, so the published balance sheet's trade debtors disagree with the listing."
+      : null,
+    offenders: offenders,
+  };
+  if (warn) result.helper = { id: CLOSING_DEBTORS_ID, label: CLOSING_DEBTORS_HELPER, kind: "book" };
+  return result;
+}
+
+function closingDebtorsPlan(ctx, offenders) {
+  const listing = unpaidSalesListing(ctx, offenders[0].ledger);
+  return {
+    title: CLOSING_DEBTORS_HELPER,
+    summary:
+      "This will replace the closing debtors with " +
+      listing.length +
+      (listing.length === 1 ? " entry" : " entries") +
+      " totalling " +
+      formatMoney(offenders[0].ledger) +
+      ". The opening debtors and the lines do not move.",
+    changes: closingDebtorsChanges(ctx.book.debtors, listing),
+  };
+}
+
+function debtorText(entry) {
+  return (entry.counterparty ? entry.counterparty + " " : "") + formatMoney(entry.amount);
+}
+
+// What the new listing does to the old one, invoice by invoice: an invoice
+// listed before shows what it was, a new one is named an addition with no
+// previous value, and an invoice the new listing drops is named a removal.
+function closingDebtorsChanges(debtors, listing) {
+  const before = debtors.filter(function (entry) {
+    return entry.timing === "closing";
+  });
+  const listedBefore = new Map(
+    before.map(function (entry) {
+      return [entry.invoice, entry];
+    }),
+  );
+  const listedAfter = new Set(
+    listing.map(function (entry) {
+      return entry.invoice;
+    }),
+  );
+  const kept = listing.map(function (entry) {
+    const previous = listedBefore.get(entry.invoice);
+    return previous
+      ? { entryNumber: entry.invoice, what: "closing debtor", was: debtorText(previous), becomes: debtorText(entry) }
+      : { entryNumber: entry.invoice, what: "closing debtor added", was: "", becomes: debtorText(entry) };
+  });
+  const removed = before
+    .filter(function (entry) {
+      return !listedAfter.has(entry.invoice);
+    })
+    .map(function (entry) {
+      return { entryNumber: entry.invoice, what: "closing debtor removed", was: debtorText(entry), becomes: "" };
+    });
+  return removed.concat(kept);
+}
+
+function closingDebtorsApply(ctx, offenders) {
+  const kept = ctx.book.debtors.filter(function (entry) {
+    return entry.timing !== "closing";
+  });
+  return { ...ctx.book, debtors: kept.concat(unpaidSalesListing(ctx, offenders[0].ledger)) };
+}
+
+export const LTD_BOOK_HELPERS = {
+  [CLOSING_DEBTORS_ID]: {
+    offenders: closingDebtorsOffenders,
+    buildHelper: closingDebtorsPlan,
+    apply: closingDebtorsApply,
+  },
+};
+
 export const LTD_WARNINGS = [
   transferCounterLegWarning,
   dividendsWarning,
@@ -1324,6 +1505,7 @@ export const LTD_WARNINGS = [
   ...LTD_FILING_WARNINGS,
   bankStatementDiffersWarning,
   controlAccountsAtZeroWarning,
+  closingDebtorsWarning,
 ];
 
 // ============================== the shared checks Ltd reads differently ==============================
@@ -1350,4 +1532,9 @@ export const LTD_SHARED_OFFENDERS = {
   },
 };
 
-export const LTD_PRODUCT_RULES = { checks: LTD_CHECK_SPECS, warnings: LTD_WARNINGS, sharedOffenders: LTD_SHARED_OFFENDERS };
+export const LTD_PRODUCT_RULES = {
+  checks: LTD_CHECK_SPECS,
+  warnings: LTD_WARNINGS,
+  sharedOffenders: LTD_SHARED_OFFENDERS,
+  bookHelpers: LTD_BOOK_HELPERS,
+};

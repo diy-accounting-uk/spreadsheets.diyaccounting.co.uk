@@ -311,8 +311,16 @@
     return form.render(heading, v.notice, '<div class="form-period">' + dates + "</div>" + form.section("", rows) + fileAction);
   }
 
+  function isVatRegistered(book) {
+    var entity = (book && book.entityInformation) || {};
+    return entity["diya-gl:vatRegistered"] === true;
+  }
+
   function renderVat(snap, state, helpers) {
     if (!layout) return loadingForm("VAT return");
+    if (!isVatRegistered(snap.book)) {
+      return "<h2>VAT return</h2>" + '<p class="vat-not-registered">This business is not VAT registered, so it makes no VAT return.</p>';
+    }
     var v = layout.forms.vat;
     var form = helpers.form;
     return (

@@ -5,9 +5,7 @@
 // reference with an entry on an account a register owns. The engine takes the
 // journal lines sharing a reference as one entry, so the register's line pulls
 // the other entry apart. The book check names every line left out that way,
-// addJournalEntry refuses a reference a journal line already carries, and the
-// package reader gives the year's stock movement a reference no Journals sheet
-// row uses.
+// and addJournalEntry refuses a reference a journal line already carries.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";

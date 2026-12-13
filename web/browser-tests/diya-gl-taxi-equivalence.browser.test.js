@@ -23,6 +23,7 @@ import { s1, s2, s3, s3YearEnd, canonical, parseFigure, SCENARIOS_TAXI } from ".
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
+import { waitForRenderSettled } from "./render-settled.js";
 
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -144,6 +145,7 @@ const VIEWS = [
 ];
 
 async function collectRenderedFigures(page, running) {
+  await waitForRenderSettled(page);
   const found = await page.evaluate(() => {
     return Array.from(document.querySelectorAll("[data-r-key]")).map((el) => ({
       raw: el.getAttribute("data-r-key"),

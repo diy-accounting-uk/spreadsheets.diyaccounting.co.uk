@@ -6,8 +6,8 @@
 // it was written from: the reader accepts it, names the same product, and the
 // book it hands back reports every figure the original does. The report is
 // the comparison because a package states some things in its own form -- a
-// Taxi day's fares as one takings cell, a Company's stock count as a year-end
-// adjustment journal -- and the figures are what both forms have to agree on.
+// Taxi day's fares as one takings cell -- and the figures are what both forms
+// have to agree on.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -27,19 +27,6 @@ const BOOKS = {
   taxi: "examples/basic-taxi-driver/taxi",
   se: "examples/brickwork-pro/se-vat",
   ltd: "examples/brickwork-pro/ltd-vat",
-};
-
-// The Company package carries the opening stock on its opening balance sheet
-// only (roundtrip-unrepresentable.json declares stock.openingValue for ltd),
-// so the book read back has no [stock] table and the four checks that run
-// only when the book states one are not run.
-const CHECKS_ON_UNREPRESENTED_FIELDS = {
-  ltd: [
-    "check/Published P&L: prior year closing stock while no comparatives are entered",
-    "check/Published P&L: prior year retained profit while no comparatives are entered",
-    "check/Published P&L: prior year stock movement while no comparatives are entered",
-    "check/Stock: opening carried in from the opening balance sheet",
-  ],
 };
 
 function reportValues(book, lines, product) {
@@ -80,7 +67,7 @@ describe("a package savePackageZip writes, read back by the package reader", () 
 
       expect(source.product).toBe(product);
       expect(comparison.moved).toEqual([]);
-      expect(comparison.lost).toEqual(CHECKS_ON_UNREPRESENTED_FIELDS[product] ?? []);
+      expect(comparison.lost).toEqual([]);
       expect(comparison.gained).toEqual([]);
       expect(asDay(source.book.documentInfo.periodCoveredStart)).toBe(asDay(book.documentInfo.periodCoveredStart));
       expect(asDay(source.book.documentInfo.periodCoveredEnd)).toBe(asDay(book.documentInfo.periodCoveredEnd));

@@ -103,7 +103,6 @@
     els.mobileTabbar = document.getElementById("mobile-tabbar");
     els.mobileActionBar = document.getElementById("mobile-action-bar");
     els.toast = document.getElementById("toast");
-    els.themeToggle = document.getElementById("theme-toggle");
     els.saveBtn = document.getElementById("save-btn");
     els.saveBtnMobile = document.getElementById("save-btn-mobile");
     els.newBtn = document.getElementById("new-btn");
@@ -3365,6 +3364,7 @@
         .join(" · ");
     }
     if (o.role !== undefined) return o.account + " " + o.role + " · " + fmtMoney(o.balance);
+    if (o.listing !== undefined) return "Listed " + fmtMoney(o.listing) + " · ledger " + fmtMoney(o.ledger);
     if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
     if (o.partners !== undefined) {
       return o.start + " to " + o.end + " · " + (o.partners.join(", ") || "no partners") + " · shares total " + o.profitShares;
@@ -3380,6 +3380,16 @@
     if (o.milesToDate !== undefined) return o.month + " · " + o.milesToDate + " miles to date";
     if (o.month !== undefined) return o.month;
     throw new Error("A check offender has no known shape: " + JSON.stringify(o));
+  }
+
+  // A change with no previous value (an addition) shows what it becomes; a
+  // change with nothing after it (a removal) shows what it was.
+  function changeText(change) {
+    var was = change.was === undefined || change.was === null ? "" : String(change.was);
+    var becomes = change.becomes === undefined || change.becomes === null ? "" : String(change.becomes);
+    if (was === "") return esc(becomes);
+    if (becomes === "") return esc(was);
+    return esc(was) + " → " + esc(becomes);
   }
 
   function renderBookCheckDetail(check) {
@@ -3409,9 +3419,7 @@
         '</p><ul class="helper-changes">' +
         preview.changes
           .map(function (change) {
-            return (
-              "<li>" + esc(change.entryNumber) + " — " + esc(change.what) + " " + esc(change.was) + " → " + esc(change.becomes) + "</li>"
-            );
+            return "<li>" + esc(change.entryNumber) + " — " + esc(change.what) + " " + changeText(change) + "</li>";
           })
           .join("") +
         '</ul><div class="helper-actions">' +
@@ -3537,28 +3545,6 @@
   // ============================== global controls ==============================
 
   function bindGlobalControls() {
-    els.themeToggle.addEventListener("click", function () {
-      var root = document.documentElement;
-      var current = root.getAttribute("data-theme");
-      var next = current === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try {
-        window.localStorage.setItem("diya-books-theme", next);
-      } catch (e) {
-        /* private browsing or storage disabled: theme just won't persist */
-      }
-      els.themeToggle.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
-    });
-    try {
-      var saved = window.localStorage.getItem("diya-books-theme");
-      if (saved) {
-        document.documentElement.setAttribute("data-theme", saved);
-        els.themeToggle.setAttribute("aria-pressed", saved === "dark" ? "true" : "false");
-      }
-    } catch (e) {
-      /* no persisted theme available */
-    }
-
     els.saveBtn.addEventListener("click", handleSave);
     els.saveBtnMobile.addEventListener("click", handleSave);
     els.newBtn.addEventListener("click", startNewBook);

@@ -42,6 +42,7 @@ import { readFileSync as readSchemaFile, existsSync as fileExists } from "fs";
 import { resolve as resolvePath, dirname as directoryOf } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
+import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 
 // The column the writer parks a row's own accountMainID in and the exporter
 // reads back. Several accounts share one code letter -- SE sends 5501, 5301,
@@ -747,6 +748,10 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   const firstSalesXml = salesMonths.length > 0 ? await salesZip.file(salesSheetMap.get(salesMonths[0])).async("string") : null;
   const ratePercent = firstSalesXml === null ? 0 : readCellValue(firstSalesXml, VAT_RATE_CELLS[product], salesStrings);
   const taxRate = typeof ratePercent === "number" ? ratePercent / 100 : 0;
+  // Every Company sales and purchases row's VAT cell (G) applies that one
+  // rate to the row's gross, so a row of a registered company is standard
+  // rated at it, and a company with the rate at zero charges no VAT at all.
+  const ltdTaxCode = product === "ltd" ? { taxCode: taxRate > 0 ? "S" : "NA" } : {};
 
   const salesRegionColumns = {
     "postingDate": "A",
@@ -781,6 +786,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
         amount,
         detailComment: typeof customer === "string" ? customer : "",
         entryNumber: nextEntryNumber("sales"),
+        ...ltdTaxCode,
         taxRate,
       };
       const reference = textAt(xml, `C${row}`, salesStrings);
@@ -857,6 +863,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
         amount: claimsMileage ? Math.round(claimed * 100) / 100 : amount,
         detailComment: typeof supplier === "string" ? supplier : "",
         entryNumber: nextEntryNumber("purchases"),
+        ...ltdTaxCode,
         taxRate,
       };
       if (claimsMileage) {
@@ -1687,7 +1694,9 @@ function splitCellRef(cellRef) {
 /**
  * Extract journal entries: the opening balances -- Ltd from the OpenAccounts
  * sheet, SE from the Fixedassets.xlsx Schedule's existing-asset rows -- and,
- * for Ltd, the year's stock movement.
+ * for Ltd, the Journals sheet's rows. The Stock sheet's year-end count is the
+ * book's stock register (extractBook reads it as stock.closingValue), not a
+ * journal: the trial balance charges the movement from it.
  *
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - se or ltd; the other two keep no journal
@@ -1779,28 +1788,6 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     else Object.assign(longTermLeft, { amount: Math.abs(rest), debitCreditCode: rest >= 0 ? "C" : "D" });
   }
 
-  // The stock movement is one figure derived from two cells on two
-  // different sheets of the hub -- there is no single row that produced it
-  // the way an ordinary transaction row does. Its "stock" line gets a real,
-  // distinct address: the Stock sheet's own closing count, which nothing
-  // else here reads. Its "cost of sales" line has no cell of its own left
-  // to claim -- the movement's other input, OpenAccounts!E15, is already the
-  // real "Opening stock" line's own address above, and shadowing that with
-  // a second, unrelated line would make the earlier one unreachable by
-  // lineForCell -- so it stays unrecorded, the same as before this change.
-  const { col: closingCol, row: closingRow } = splitCellRef(STOCK_CELLS.ltd.closingValue);
-  const stockLineRegion = { sheet: STOCK_CELLS.ltd.sheet, sourceJournalID: "journal", columns: { amount: closingCol } };
-  const stockMovementLines = await stockMovementJournal(zip, xml, sharedStrings, period);
-  const recordedStockLines = [];
-  const journalsSheetLines = [];
-  stockMovementLines.forEach((line, index) => {
-    const recorded = { ...line, lineNumber: lineNum++, entryNumber: nextEntryNumber("journal") };
-    recordedStockLines.push(recorded);
-    lines.push(recorded);
-    if (extractionMap && index === 0)
-      extractionMap.recordLine(recorded, stockLineRegion, closingRow, lines.length - 1, "Financialaccounts.xlsx");
-  });
-
   const journalsSheet = await openSheet(zip, JOURNALS_SHEET);
   if (journalsSheet) {
     const region = { sheet: JOURNALS_SHEET, sourceJournalID: "journal", columns: JOURNALS_COLUMNS };
@@ -1835,84 +1822,11 @@ export async function extractJournalEntries(set, product, period, extractionMap)
       const reverseOn = at(JOURNALS_COLUMNS.reverseOn);
       if (typeof reverseOn === "number") line["diya-gl:reverseOn"] = excelSerialToDate(reverseOn);
       lines.push(line);
-      journalsSheetLines.push(line);
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Financialaccounts.xlsx");
     }
   }
-  keepStockMovementReferenceApart(recordedStockLines, journalsSheetLines);
 
   return lines;
-}
-
-// A Journals sheet row that already carries the stock movement's reference
-// keeps it; the stock movement's lines take the next free suffix.
-function keepStockMovementReferenceApart(stockLines, journalsSheetLines) {
-  if (stockLines.length === 0) return;
-  const reference = stockLines[0].documentReference;
-  const taken = new Set(journalsSheetLines.map((line) => line.documentReference));
-  if (!taken.has(reference)) return;
-  let suffix = 2;
-  while (taken.has(`${reference}-${suffix}`)) suffix++;
-  for (const line of stockLines) line.documentReference = `${reference}-${suffix}`;
-}
-
-// The year's stock movement's reference: a book's first journal reference, so
-// the movement comes back under the reference a book records it with in any
-// year end. keepStockMovementReferenceApart moves it to the next free suffix
-// when a Journals sheet row already carries it.
-const STOCK_MOVEMENT_REFERENCE = "JNL-001";
-
-// The two sides the year's stock movement posts to: the stock the balance
-// sheet carries, and the cost of sales it is charged against.
-const STOCK_MOVEMENT_ACCOUNTS = { stock: "1100", costOfSales: "5000" };
-
-/**
- * The year's stock movement, as the pair of journal lines a general ledger
- * records it in.
- *
- * A Ltd package states stock twice and never as a posting: the opening figure
- * on the opening balance sheet, and the count at the year end on the Stock
- * sheet. The difference between them is what the trial balance charges to
- * cost of sales, so the movement is in the package -- it just has no journal
- * to come back on until this one gives it one.
- *
- * @param {Object} hubZip - the Financialaccounts.xlsx archive
- * @param {string} openAccountsXml - the OpenAccounts sheet, already read
- * @param {Object} sharedStrings - that workbook's shared string table
- * @param {{start: string, end: string}} period - the accounting period the package covers
- */
-async function stockMovementJournal(hubZip, openAccountsXml, sharedStrings, period) {
-  const opening = numberAt(openAccountsXml, OPENING_SCALAR_CELLS.stock, sharedStrings);
-  const stockSheet = await openSheet(hubZip, STOCK_CELLS.ltd.sheet);
-  const closing = stockSheet ? numberAt(stockSheet.xml, STOCK_CELLS.ltd.closingValue, stockSheet.sharedStrings) : undefined;
-  if (opening === undefined || closing === undefined || opening === closing) return [];
-
-  const movement = opening - closing;
-  const stockFell = movement > 0;
-  const base = {
-    sourceJournalID: "journal",
-    postingDate: period.end,
-    amount: Math.abs(movement),
-    documentType: "journal",
-    documentReference: STOCK_MOVEMENT_REFERENCE,
-    detailComment: "Stock adjustment",
-    taxCode: "OS",
-    taxRate: 0,
-  };
-  return [
-    {
-      ...base,
-      accountMainID: STOCK_MOVEMENT_ACCOUNTS.stock,
-      debitCreditCode: stockFell ? "C" : "D",
-      lineItemComment: `Stock ${stockFell ? "reduction" : "increase"} (${opening} opening - ${closing} closing)`,
-    },
-    {
-      ...base,
-      accountMainID: STOCK_MOVEMENT_ACCOUNTS.costOfSales,
-      debitCreditCode: stockFell ? "D" : "C",
-      lineItemComment: "Cost of goods sold stock adjustment",
-    },
-  ];
 }
 
 /**
@@ -2835,6 +2749,135 @@ async function employeesFrom(payslipsZip, payrollLines) {
   return employees;
 }
 
+// The employee fields a Company package's Employee block has no cell for. The
+// block (rows 13 to 38 for the first employee) takes a surname (D15),
+// forenames (D16), a start date (D24), a leaving date (D26), a pay frequency
+// (D28), a payroll number (D29) and one cell (D30) that holds either "D" for
+// a director or the NI category letter.
+const EMPLOYEE_FIELDS_WITH_NO_CELL = [
+  "dateOfBirth",
+  "gender",
+  "address",
+  "studentLoanPlan",
+  "postgraduateLoan",
+  "pension",
+  "directorNIMethod",
+  "directorAppointed",
+  "hoursBand",
+  "irregularPayment",
+  "starterDeclaration",
+];
+
+// Where a Company account's name comes from when the package is read: the
+// template's caption over the analysis column the account is totalled in,
+// the bank workbook that keeps it, or the opening balance sheet cell it opens
+// from. None of them is a cell the writer puts the book's own name in.
+function accountNameSource(table, code, account) {
+  const column = account["diya-gl:column"];
+  if (column && (table === "sales" || table === "purchases")) {
+    const file = table === "sales" ? "Sales.xlsx" : "Purchases.xlsx";
+    return `${file} heads column ${column} of every month tab "${account.accountMainDescription}", the template's own caption`;
+  }
+  const bank = BANK_FILES.ltd.find((entry) => entry.accountID === code);
+  if (bank) return `The account is named after the workbook that keeps it, ${bank.file}`;
+  const opening = OA_JOURNAL_MAP.find((mapping) => mapping.accountMainID === code);
+  if (opening) return `The account is named after the opening balance sheet cell it opens from, OpenAccounts!${opening.cell}`;
+  return "No sheet names the account";
+}
+
+const NOT_CARRIED_INVENTORY_PRODUCT = "ltd";
+
+// The package-wide declarations of roundtrip-unrepresentable.json for a
+// Company package, as report entries: each book path it names, each line
+// field (lines[] for every journal, lines[<block>] for one block) and each
+// kind of line held outside the journals the reader opens.
+function inventoryEntries() {
+  const entries = [];
+  const forLtd = (entry) => (entry.products || []).includes(NOT_CARRIED_INVENTORY_PRODUCT);
+  for (const entry of unrepresentable.bookFields) if (forLtd(entry)) entries.push({ path: entry.path, reason: entry.reason });
+  for (const entry of unrepresentable.fields) {
+    if (forLtd(entry)) entries.push({ path: `lines[].${entry.field}`, reason: entry.reason });
+    for (const scope of entry.blocks || []) {
+      if (scope.product === NOT_CARRIED_INVENTORY_PRODUCT)
+        entries.push({ path: `lines[${scope.block}].${entry.field}`, reason: entry.reason });
+    }
+  }
+  for (const entry of unrepresentable.lines) if (forLtd(entry)) entries.push({ path: `lines[${entry.block}]`, reason: entry.reason });
+  return entries;
+}
+
+/**
+ * What a Company package read back does not carry of the book it was written
+ * from, each as {path, reason}. A path is a book path with "*" for any key
+ * and "[]" for any array index; on lines, "[]" is every journal and
+ * "[bank]" one journal or block. The reader fills nothing in for any of
+ * them: the field is absent, or holds what the sheet itself says (a column's
+ * template caption), and the reason names the cell.
+ * @param {Object} set - the package's workbooks
+ * @param {Object} book - the book extractBook read from it
+ * @param {Array<{account: string, name: ?string}>} trialBalanceAccounts - the read book's trial balance rows
+ * @returns {Promise<Array<{path: string, reason: string}>>}
+ */
+export async function ltdNotCarried(set, book, trialBalanceAccounts = []) {
+  const entries = inventoryEntries();
+
+  // An account the lines post to through the posting rules (the CIS a
+  // purchase withholds, the net wages a payslip owes) has no line, column or
+  // opening cell of its own, so the reader declares no account for it and
+  // the trial balance row has no name.
+  const classes = accountClassesOfBook(book, "ltd");
+  for (const { account, name } of trialBalanceAccounts) {
+    if (name) continue;
+    const table = classes.get(account)?.chartTable;
+    if (!table) continue;
+    entries.push({
+      path: `accounts.${table}.${account}.accountMainDescription`,
+      reason: `Account ${account} takes only the postings other lines make through the posting rules; no line, analysis column or opening balance sheet cell is its own, so no sheet names it.`,
+    });
+  }
+
+  for (const [table, accounts] of Object.entries(book.accounts || {})) {
+    for (const [code, account] of Object.entries(accounts)) {
+      entries.push({
+        path: `accounts.${table}.${code}.accountMainDescription`,
+        reason: `${accountNameSource(table, code, account)}; no cell takes the book's own name for account ${code}.`,
+      });
+    }
+  }
+
+  for (const field of EMPLOYEE_FIELDS_WITH_NO_CELL) {
+    entries.push({ path: `employees[].${field}`, reason: `The Payslips Employee block has no cell for ${field}.` });
+  }
+  entries.push({
+    path: "employees[].nationalInsuranceNumber",
+    reason:
+      'The Payslips Employee block keeps the number in M15 beside its "National Insurance number" label (K15), and the writer leaves that cell empty for a book\'s employee.',
+  });
+
+  const payslipsZip = await openWorkbook(set, "Payslips.xlsx");
+  const employeeSheet = payslipsZip ? await openSheet(payslipsZip, "Employee") : null;
+  const taxYearStart = employeeSheet ? dateAt(employeeSheet.xml, "M9", employeeSheet.sharedStrings) : undefined;
+  const startedEarlier = (book.employees || []).filter((employee) => taxYearStart && employee.startDate === taxYearStart);
+  if (startedEarlier.length > 0) {
+    entries.push({
+      path: "employees[].startDate",
+      reason:
+        `The Employee block's start date (D24 on the first block) holds the tax year's first day, ${taxYearStart} (Employee!M9), ` +
+        `for an employee who joined before it, so the day ${startedEarlier.map((employee) => employee.name).join(" and ")} joined is not on the sheet.`,
+    });
+  }
+
+  for (const field of ["taxCode", "taxRate"]) {
+    entries.push({
+      path: `lines[bank].${field}`,
+      reason:
+        "The bank, savings, cash and credit card books total each receipt and payment into an analysis column with no VAT column beside it.",
+    });
+  }
+
+  return entries;
+}
+
 async function registersFrom(companySecretaryZip) {
   const registers = {};
 
@@ -3251,6 +3294,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   if (product === "ltd") {
     const openingBalances = await openingBalancesFrom(hubZip, await openingLeaseLiability(set, period.start));
     if (openingBalances) book.openingBalances = openingBalances;
+    // The Stock sheet opens on the opening balance sheet's stock (D6 =
+    // OpenAccounts!E15), so the stock register's opening value is that cell.
+    if (book.stock && openingBalances?.stock !== undefined) book.stock = { openingValue: openingBalances.stock, ...book.stock };
 
     const priorYear = await priorYearFrom(hubZip, book.documentInfo.periodCoveredStart);
     if (priorYear) book["diya-gl:priorYear"] = priorYear;

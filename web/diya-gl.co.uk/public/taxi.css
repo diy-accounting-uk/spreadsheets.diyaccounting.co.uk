@@ -219,6 +219,15 @@ table.fare-list .btn,
   border-color: var(--rule-faint);
   background: var(--paper-raised);
 }
+.fare-draft-form .entry-miles-input {
+  width: 9rem;
+}
+.fare-draft-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--hint);
+}
 
 /* Entries the grid cannot hold: a red-ruled card above the strip. */
 .takings-offgrid {

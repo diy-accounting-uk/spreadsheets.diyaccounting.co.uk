@@ -18,6 +18,7 @@ import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { s1, s2, s2ForPackage, s3, s3YearEnd, canonical, parseFigure, SCENARIOS } from "./r-sources.js";
 import { provenanceStamps, provenanceHeader } from "../../app/lib/provenance.js";
+import { waitForRenderSettled } from "./render-settled.js";
 
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -51,6 +52,7 @@ function bstUrl() {
 const VIEWS = ["year", "profit-loss", "stock", "debtors-creditors", "fixed-assets", "income-tax", "sa103s", "business-details", "admin"];
 
 async function collectRenderedFigures(page, running) {
+  await waitForRenderSettled(page);
   const found = await page.evaluate(() => {
     return Array.from(document.querySelectorAll("[data-r-key]")).map((el) => ({
       raw: el.getAttribute("data-r-key"),

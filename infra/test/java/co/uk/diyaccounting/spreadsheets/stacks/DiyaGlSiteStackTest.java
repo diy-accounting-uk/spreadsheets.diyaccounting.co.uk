@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import software.amazon.awscdk.App;
@@ -34,8 +35,11 @@ class DiyaGlSiteStackTest {
     }
 
     private static Template synth(String envName, Path publicDir, List<String> domainNames) {
-        App app = new App();
-        DiyaGlSiteStack stack = new DiyaGlSiteStack(
+        return Template.fromStack(stack(new App(), envName, publicDir, domainNames));
+    }
+
+    private static DiyaGlSiteStack stack(App app, String envName, Path publicDir, List<String> domainNames) {
+        return new DiyaGlSiteStack(
                 app,
                 "Test" + envName + "DiyaGlSiteStack",
                 DiyaGlSiteStack.DiyaGlSiteStackProps.builder()
@@ -48,7 +52,6 @@ class DiyaGlSiteStackTest {
                         .docRootPath(publicDir.toString())
                         .domainNames(domainNames)
                         .build());
-        return Template.fromStack(stack);
     }
 
     @SuppressWarnings("unchecked")
@@ -143,5 +146,51 @@ class DiyaGlSiteStackTest {
         Template template = synth("ci", publicDir, CI_DOMAIN_NAMES);
 
         assertEquals(3, template.findOutputs("*", Match.anyValue()).size());
+    }
+
+    @Test
+    void webDeploymentPrunesEverythingButTheRunners(@TempDir Path tempDir) throws IOException {
+        Path publicDir = writeDocRoot(tempDir);
+        Template template = synth("ci", publicDir, CI_DOMAIN_NAMES);
+
+        template.hasResourceProperties(
+                "Custom::CDKBucketDeployment",
+                Match.objectLike(Map.of("Prune", true, "Exclude", List.of("runners/*"))));
+    }
+
+    @Test
+    void probePagesStayOutOfTheDeployedDocRoot(@TempDir Path tempDir) throws IOException {
+        Path publicDir = writeDocRoot(tempDir);
+        for (String probe : DiyaGlSiteStack.PROBE_PAGES) {
+            Files.writeString(publicDir.resolve(probe), "probe");
+        }
+        Path outDir = tempDir.resolve("cdk.out");
+        App app = App.Builder.create().outdir(outDir.toString()).build();
+        stack(app, "ci", publicDir, CI_DOMAIN_NAMES);
+        app.synth();
+
+        List<Path> docRootAssets;
+        try (Stream<Path> entries = Files.list(outDir)) {
+            docRootAssets = entries.filter(entry -> Files.exists(entry.resolve("index.html")))
+                    .toList();
+        }
+        assertEquals(1, docRootAssets.size(), "one staged doc root");
+        for (String probe : DiyaGlSiteStack.PROBE_PAGES) {
+            assertFalse(Files.exists(docRootAssets.get(0).resolve(probe)), probe + " is not deployed");
+        }
+    }
+
+    @Test
+    void everyProbeFileInTheSiteDocRootIsLeftOutOfTheDeploy() throws IOException {
+        Path docRoot = Path.of("web", "diya-gl.co.uk", "public");
+        List<String> probeFiles;
+        try (Stream<Path> files = Files.walk(docRoot)) {
+            probeFiles = files.filter(Files::isRegularFile)
+                    .filter(file -> file.getFileName().toString().contains("probe"))
+                    .map(file -> docRoot.relativize(file).toString().replace('\\', '/'))
+                    .sorted()
+                    .toList();
+        }
+        assertEquals(DiyaGlSiteStack.PROBE_PAGES.stream().sorted().toList(), probeFiles);
     }
 }

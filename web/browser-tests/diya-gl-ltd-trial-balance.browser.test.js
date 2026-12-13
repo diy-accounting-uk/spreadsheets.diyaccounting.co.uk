@@ -4,11 +4,14 @@
 // web/browser-tests/diya-gl-ltd-trial-balance.browser.test.js
 //
 // The Company books page's Trial balance view: the debit and credit totals
-// shown equal each other in the year, a month and a VAT quarter, an
-// account's lines open on demand and add up to its balance, and the view
-// stays inside the viewport on a phone.
+// shown equal each other in the year, a month and a VAT quarter; an
+// account's lines open in a row under the account, take focus clear of the
+// sticky header, close back to the account and add up to its balance; and
+// the view stays inside the viewport on a phone, with no axe violation
+// at 1440, 390 and 320 wide while the lines are open.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
@@ -75,8 +78,8 @@ async function totals(page) {
 }
 
 async function rowSums(page) {
-  const cells = await page.$$eval("#trial-balance-table tbody tr", (rows) =>
-    rows.map((row) => [row.children[2].textContent, row.children[3].textContent]),
+  const cells = await page.$$eval("#trial-balance-table tbody tr.trial-balance-account", (rows) =>
+    rows.map((row) => [row.children[1].textContent, row.children[2].textContent]),
   );
   const read = (text) => Number(String(text).replace(/[£,\s]/g, "") || 0);
   return { debit: cells.reduce((sum, [d]) => sum + read(d), 0), credit: cells.reduce((sum, [, c]) => sum + read(c), 0) };
@@ -101,7 +104,7 @@ test.describe("DIYA-GL Ltd page: the Trial balance view", () => {
       await expect(page.locator("#trial-balance-status")).toHaveText("Debits equal credits.");
       const summed = await rowSums(page);
       // Each row is shown to the penny, so the rows add to the total within a penny a row.
-      const rowCount = await page.locator("#trial-balance-table tbody tr").count();
+      const rowCount = await page.locator("#trial-balance-table tbody tr.trial-balance-account").count();
       expect(Math.abs(summed.debit - shown.debit), `${value} account rows add to the debit total`).toBeLessThanOrEqual(
         rowCount * 0.005 + 0.001,
       );
@@ -118,19 +121,19 @@ test.describe("DIYA-GL Ltd page: the Trial balance view", () => {
 
     const row = page.locator('#trial-balance-table tbody tr:has([data-trial-balance-account="1300"])');
     await expect(row).toBeVisible();
-    const balance = money(await row.locator("td").nth(1).innerText()) - money(await row.locator("td").nth(2).innerText());
+    const balance = money(await row.locator("td").nth(0).innerText()) - money(await row.locator("td").nth(1).innerText());
     await row.locator("[data-trial-balance-account]").click();
 
     const panel = page.locator("#trial-balance-lines");
     await expect(panel).toBeVisible();
     const lines = await panel
-      .locator("tbody tr")
+      .locator("#trial-balance-lines-table tbody tr")
       .evaluateAll((rows) => rows.map((r) => [r.children[3].textContent, r.children[4].textContent]));
     expect(lines.length).toBeGreaterThan(1);
     const net = lines.reduce((sum, [d, c]) => sum + Number(d.replace(/[£,\s]/g, "") || 0) - Number(c.replace(/[£,\s]/g, "") || 0), 0);
     expect(Math.round(net * 100)).toBe(Math.round(balance * 100));
 
-    await panel.getByRole("button", { name: "Close" }).click();
+    await panel.getByRole("button", { name: "Close the lines for 1300" }).click();
     await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
   });
 
@@ -141,4 +144,142 @@ test.describe("DIYA-GL Ltd page: the Trial balance view", () => {
     expect(overflow).toBeLessThanOrEqual(0);
     await expect(page.locator("#trial-balance-total-debit")).toBeAttached();
   });
+});
+
+const FULL_TRIAL_BALANCE = "/ltd.html?example=ltd-scenario-full&view=trial-balance";
+
+async function openFromLink(page, viewport) {
+  await page.setViewportSize(viewport);
+  await page.goto(`${baseUrl}${FULL_TRIAL_BALANCE}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#trial-balance-table")).toBeVisible({ timeout: 30_000 });
+}
+
+function accountButton(page, account) {
+  return page.locator(`#trial-balance-table [data-trial-balance-account="${account}"]`);
+}
+
+async function openLines(page, account) {
+  await accountButton(page, account).click();
+  await expect(page.locator("#trial-balance-lines")).toBeVisible();
+}
+
+// The bottom edge of the sticky topbar and tab strip, whichever is lower.
+async function stickyBottom(page) {
+  return page.evaluate(() =>
+    Math.max(
+      ...[".app-topbar", "#sheet-tabs"]
+        .map((selector) => document.querySelector(selector))
+        .filter((el) => el && el.getBoundingClientRect().height > 0)
+        .map((el) => el.getBoundingClientRect().bottom),
+    ),
+  );
+}
+
+test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () => {
+  test("open in the row directly after the account's row", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFromLink(page, { width: 1440, height: 900 });
+    const button = accountButton(page, "1200");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    const placement = await page.evaluate(() => {
+      const accountRow = document.querySelector('[data-trial-balance-account="1200"]').closest("tr");
+      const next = accountRow.nextElementSibling;
+      return {
+        nextHoldsLines: Boolean(next && next.querySelector("#trial-balance-lines")),
+        linesCount: document.querySelectorAll("#trial-balance-lines").length,
+      };
+    });
+    expect(placement).toEqual({ nextHoldsLines: true, linesCount: 1 });
+  });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`focus the lines heading, in view below the sticky header, at ${viewport.width} wide`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await openFromLink(page, viewport);
+      await openLines(page, "1200");
+      const heading = page.locator("#trial-balance-lines-heading");
+      await expect(heading).toBeFocused();
+      await expect
+        .poll(async () => {
+          const box = await heading.boundingBox();
+          const top = await stickyBottom(page);
+          return box.y >= top && box.y + box.height <= viewport.height;
+        })
+        .toBe(true);
+    });
+  }
+
+  test("close on Escape and on the Close button, with focus back on the account", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFromLink(page, { width: 1440, height: 900 });
+    await openLines(page, "1200");
+    await expect(page.locator("#trial-balance-lines-heading")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
+    await expect(accountButton(page, "1200")).toBeFocused();
+    await expect(accountButton(page, "1200")).toHaveAttribute("aria-expanded", "false");
+
+    await openLines(page, "1200");
+    await page.getByRole("button", { name: "Close the lines for 1200" }).click();
+    await expect(page.locator("#trial-balance-lines")).toHaveCount(0);
+    await expect(accountButton(page, "1200")).toBeFocused();
+  });
+
+  test("end with a total equal to the account's balance", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFromLink(page, { width: 1440, height: 900 });
+    const row = page.locator("#trial-balance-table tbody tr.trial-balance-account", {
+      has: page.locator('[data-trial-balance-account="1200"]'),
+    });
+    const balance = money(await row.locator("td").nth(0).innerText()) - money(await row.locator("td").nth(1).innerText());
+    expect(balance).not.toBe(0);
+    await openLines(page, "1200");
+    const shown = page.locator("#trial-balance-lines-balance td");
+    const shownBalance = money(await shown.nth(0).innerText()) - money(await shown.nth(1).innerText());
+    expect(Math.round(shownBalance * 100)).toBe(Math.round(balance * 100));
+    const lines = await page
+      .locator("#trial-balance-lines-table tbody tr")
+      .evaluateAll((rows) => rows.map((r) => [r.children[3].textContent, r.children[4].textContent]));
+    const net = lines.reduce((sum, [d, c]) => sum + money(d) - money(c), 0);
+    expect(Math.round(net * 100)).toBe(Math.round(balance * 100));
+  });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ]) {
+    test(`pass axe at WCAG 2.2 AA with the lines open at ${viewport.width} wide`, async ({ page }, testInfo) => {
+      test.setTimeout(120_000);
+      await openFromLink(page, viewport);
+      await openLines(page, "1200");
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      if (results.violations.length) {
+        await testInfo.attach(`axe-violations-${viewport.width}.json`, {
+          body: JSON.stringify(results.violations, null, 2),
+          contentType: "application/json",
+        });
+      }
+      expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+    });
+  }
+
+  for (const width of [320, 390]) {
+    test(`keep the document from scrolling sideways at ${width} wide with the lines open`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await openFromLink(page, { width, height: 800 });
+      await openLines(page, "1200");
+      const sizes = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.clientWidth);
+    });
+  }
 });

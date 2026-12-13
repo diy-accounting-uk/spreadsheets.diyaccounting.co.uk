@@ -253,3 +253,49 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
     await expect(owningRow.locator(".form-row-label")).toHaveText("Corporation tax chargeable");
   });
 });
+
+test.describe("DIYA-GL Ltd VAT returns view — VAT registration", () => {
+  async function openVatReturns(page, key) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/ltd.html?example=${key}&view=vat-returns`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator('.tab-btn[data-view="vat-returns"]')).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.locator("#view-root h2")).toHaveText("VAT returns");
+  }
+
+  for (const key of ["ltd-brickwork-pro-nonvat", "ltd-brickwork-pro-payroll"]) {
+    test(`${key} is not VAT registered: the view says so and draws no box`, async ({ page }) => {
+      const errors = watchForErrors(page);
+      await openVatReturns(page, key);
+      await expect(page.locator("#view-root .vat-not-registered")).toHaveText(
+        "This company is not VAT registered, so it makes no VAT return.",
+      );
+      await expect(page.locator("#view-root .form-render")).toHaveCount(0);
+      await expect(page.locator("#view-root .box-chip")).toHaveCount(0);
+      await expect(page.locator("#view-root .form-period")).toHaveCount(0);
+      await expect(page.locator("#view-root .vat-coverage")).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("ltd-brickwork-pro-vat draws the five returns, and the cover note names each quarter's start and end", async ({ page }) => {
+    await openVatReturns(page, "ltd-brickwork-pro-vat");
+    await expect(page.locator("#view-root .vat-not-registered")).toHaveCount(0);
+    await expect(page.locator("#view-root .form-render")).toHaveCount(5);
+    const chips = await page.locator("#view-root .form-render").first().locator(".box-chip").allTextContents();
+    expect(chips).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+
+    const periodEnds = await page.locator("#view-root .form-render .form-period-date").allTextContents();
+    const ends = periodEnds.filter((_, index) => index % 2 === 0).map((text) => text.trim());
+    expect(ends).toHaveLength(5);
+    const items = (await page.locator("#view-root .vat-coverage li").allTextContents()).map((text) => text.trim());
+    expect(items).toHaveLength(5);
+    items.forEach((item, index) => {
+      const end = new Date(`${ends[index]}T00:00:00Z`);
+      const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
+      expect(item).toBe(`Quarter ${index + 1}: ${start} to ${ends[index]}.`);
+    });
+    await expect(page.locator("#view-root .panel-card", { hasText: "What the five returns cover" })).toContainText(
+      "overlap the accounting year because the VAT quarters follow the company's VAT stagger",
+    );
+  });
+});

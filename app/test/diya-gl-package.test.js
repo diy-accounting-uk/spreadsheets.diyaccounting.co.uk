@@ -15,7 +15,7 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync } from "child_process";
-import { existsSync, mkdirSync, rmSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "fs";
 import { readFile } from "fs/promises";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -119,6 +119,24 @@ describe("diya-gl package", () => {
     expect(existsSync(resolve(DIYA_GL_DIR, "dist", "web", "diya-gl.co.uk"))).toBe(false);
   });
 
+  it("carries the browser engine, its validators, the data it reads and the schemas under dist/browser", () => {
+    const browser = resolve(DIYA_GL_DIR, "dist", "browser");
+    for (const file of [
+      "diya-gl-engine.js",
+      "diya-gl-validators.js",
+      "assets/data/hmrc/form-layouts",
+      "assets/data/filing",
+      "schema/diya-gl-book-v4.schema.json",
+      "schema/diya-gl-lines-v4.schema.json",
+    ]) {
+      expect(existsSync(resolve(browser, file)), file).toBe(true);
+    }
+    expect(
+      readdirSync(resolve(browser, "assets", "data")).filter((name) => /^(se-\d{4}-\d{4}|ltd-\d{4})\.toml$/.test(name)).length,
+    ).toBeGreaterThan(0);
+    expect(existsSync(resolve(browser, "assets", "templates"))).toBe(false);
+  });
+
   it("carries every module the entry points import", () => {
     for (const file of engineClosure(ROOT)) {
       expect(existsSync(resolve(DIYA_GL_DIR, "dist", file)), file).toBe(true);
@@ -171,6 +189,13 @@ describe("the packed diya-gl tarball", () => {
 
   it("ships none of the repository's build scripts", () => {
     expect(BUILD_SCRIPTS.filter((name) => packedPaths.includes(`dist/app/bin/${name}`))).toEqual([]);
+  });
+
+  it("ships the browser engine and its validators under dist/browser/", () => {
+    expect(packedPaths).toContain("dist/browser/diya-gl-engine.js");
+    expect(packedPaths).toContain("dist/browser/diya-gl-validators.js");
+    expect(packedPaths).toContain("dist/browser/schema/diya-gl-book-v4.schema.json");
+    expect(packedPaths.filter((path) => path.startsWith("dist/browser/assets/data/")).length).toBeGreaterThan(0);
   });
 
   it("ships the entry points and the two schemas", () => {
@@ -251,6 +276,22 @@ describe("the packed diya-gl package imported by name", () => {
     expect(answer.vat.vatDueSales).toBeGreaterThan(0);
     expect(answer.quarter.periodIncome.turnover).toBe(28050 + 27900);
     expect(answer.annual.annualInvestmentAllowance).toBe(12000);
+  });
+
+  it("runs an example book through the installed browser engine and its validators", () => {
+    const browser = resolve(IMPORT_DIR, "node_modules", "@diy-accounting-uk", "diya-gl", "dist", "browser");
+    const output = execFileSync(
+      process.execPath,
+      [resolve(DIYA_GL_DIR, "scripts", "browser-engine-smoke.mjs"), browser, resolve(ROOT, "examples", "precision-code-ltd", "bst")],
+      { encoding: "utf8" },
+    );
+    expect(JSON.parse(output)).toEqual({
+      bookValid: true,
+      lines: 528,
+      resultKeys: 9,
+      validators: ["validateBookV2", "validateBookV3", "validateBookV4", "validateLinesV2", "validateLinesV3", "validateLinesV4"],
+      linesValid: true,
+    });
   });
 
   it("still serves the dist modules by their own paths", () => {

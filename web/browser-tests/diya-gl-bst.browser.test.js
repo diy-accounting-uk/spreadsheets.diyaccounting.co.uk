@@ -326,13 +326,12 @@ test.describe("DIYA-GL page — loaded views", () => {
   test("the topbar controls carry a visible label at desktop widths and a name everywhere", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
     await expect(page.locator("#save-btn .btn-label")).toBeVisible();
-    await expect(page.locator("#theme-toggle .btn-label")).toBeVisible();
     await expect(page.locator("#save-btn")).toHaveAttribute("aria-label", "Save workbook");
 
     // On a phone the labels give way, but the accessible names do not.
     await page.setViewportSize(VIEWPORTS["mobile-portrait"]);
     await expect(page.locator("#save-btn .btn-label")).toBeHidden();
-    await expect(page.locator("#theme-toggle")).toHaveAttribute("aria-label", "Toggle dark theme");
+    await expect(page.locator(".theme-toggle")).toHaveAttribute("aria-label", "Colour scheme: device setting. Switch to light.");
   });
 
   test("the Fixed Assets view prints a register, one row an asset", async ({ page }) => {

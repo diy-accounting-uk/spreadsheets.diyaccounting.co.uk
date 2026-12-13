@@ -19,7 +19,7 @@ import {
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
-import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
 import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
@@ -582,9 +582,14 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       if (!payslipsWrites[tabName]) payslipsWrites[tabName] = {};
       const sheet = payslipsWrites[tabName];
       sheet[`M${blockRow + 1}`] = toExcelSerial(paidOn.getUTCFullYear(), paidOn.getUTCMonth() + 1, paidOn.getUTCDate());
-      for (let i = 0; i < Math.min(entries.length, 5); i++) {
+      // Each line of the block reads its name and director flag from the
+      // Employee sheet block at the same position, so a payslip goes on its
+      // own employee's line, and two payslips of one employee share it.
+      const lines = payslipLines(scenario.employees || [], entries);
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i]) continue;
         const row = blockRow + 3 + i;
-        const e = entries[i];
+        const e = lines[i].entry;
         if (e.name) sheet[`F${row}`] = e.name;
         // Column D is the block's own "Tax Code" column, headed in D3 and
         // read by no formula, so the code the employee is taxed under
@@ -628,8 +633,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     for (const entries of Object.values(scenario.payroll)) {
       if (entries.length === 0) continue;
       const index = monthIndexOfTab(getTabForDate(shiftDate(parseDate(entries[0].date))));
-      entries.forEach((e, position) => {
-        const director = scenario.employees?.[position]?.isDirector === true;
+      entries.forEach((e) => {
+        const director = isDirectorsPayslip(scenario.employees || [], e);
         add(`N${(director ? WAGES_INTERFACE_DIRECTOR_FIRST_ROW : WAGES_INTERFACE_EMPLOYEE_FIRST_ROW) + index}`, e.pensionEmployer);
         add(`O${WAGES_INTERFACE_EMPLOYEE_FIRST_ROW + index}`, e.class1ANI);
       });

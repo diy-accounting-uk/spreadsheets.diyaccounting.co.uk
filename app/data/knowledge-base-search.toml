@@ -649,3 +649,8 @@ keywords = ["year end", "accuracy check", "not zero", "company accounts", "balan
 id = "where-does-a-car-go-in-the-fixed-assets-workbook"
 priority = 133
 keywords = ["car", "cars rows", "fixed assets", "capital allowances", "plant", "writing down allowance", "taxi", "hackney carriage", "CO2"]
+
+[[article]]
+id = "how-to-correct-company-accounts-after-you-have-filed-them"
+priority = 134
+keywords = ["amended accounts", "revised accounts", "correct accounts", "amend accounts", "companies house", "28 days", "section 454", "micro-entity", "dormant company", "small company"]

@@ -402,6 +402,40 @@ describe("each rule is breakable by one crafted change, and only that rule flips
   });
 });
 
+describe("book-vat-threshold reads whether the book is VAT registered", () => {
+  it("an unregistered book over the threshold warns, measuring its sales total as it stands", () => {
+    const fixture = baseline();
+    fixture.taxData.vat = { registration_threshold: 2500, standard_rate: 0.2 };
+    const vat = resultFor(runBookChecks(fixture).results, "book-vat-threshold");
+
+    expect(vat.result).toBe("warn");
+    expect(vat.actual).toBe(3000);
+    expect(vat.label).toBe("Turnover for the year is £3,000.00, against a £2,500.00 VAT registration threshold.");
+    expect(vat.consequence).toMatch(/must register for VAT with HMRC within 30 days/);
+  });
+
+  it("a registered book over the threshold passes, measuring its turnover net of VAT", () => {
+    const fixture = baseline();
+    fixture.book.entityInformation = { "diya-gl:vatRegistered": true };
+    fixture.taxData.vat = { registration_threshold: 2000, standard_rate: 0.2 };
+    const vat = resultFor(runBookChecks(fixture).results, "book-vat-threshold");
+
+    expect(vat.result).toBe("pass");
+    expect(vat.actual).toBe(2500);
+    expect(vat.label).toBe(
+      "Turnover for the year is £2,500.00 net of VAT, against a £2,000.00 VAT registration threshold; the book says the business is registered.",
+    );
+    expect(vat.consequence).toBeNull();
+  });
+
+  it("a book that says it is not registered is measured as an unregistered one", () => {
+    const fixture = baseline();
+    fixture.book.entityInformation = { "diya-gl:vatRegistered": false };
+    fixture.taxData.vat = { registration_threshold: 2500, standard_rate: 0.2 };
+    expect(resultFor(runBookChecks(fixture).results, "book-vat-threshold").result).toBe("warn");
+  });
+});
+
 describe("book-vat-threshold nets a credit note against turnover", () => {
   it("a sale and its refund in the same month leave turnover unchanged", () => {
     const fixture = baseline();

@@ -219,15 +219,15 @@ describe("overtyped.json when one template formula is typed over", () => {
   // line, so the attribution names the line the row produced and says the
   // cell fed none of its fields.
   it("attributes a sales analysis cell to the line its own row produced", async () => {
-    expect(await overtypedAfterPatch("SalesApr", "H10")).toEqual({
-      "SalesApr!H10": {
+    expect(await overtypedAfterPatch("SalesMar", "H10")).toEqual({
+      "SalesMar!H10": {
         kind: "literal",
         templateFormula: 'IF((F4<>0),IF((D4>0)," ",F4)," ")',
         templateFormulaSharedFrom: "H4",
-        value: 2400,
+        value: 1440,
         attribution: {
           kind: "line",
-          entryNumber: "SAL-0007",
+          entryNumber: "SAL-0110",
           sourceJournalID: "sales",
           row: 10,
           readAs: null,

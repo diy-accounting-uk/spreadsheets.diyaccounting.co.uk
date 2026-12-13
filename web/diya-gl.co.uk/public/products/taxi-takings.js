@@ -58,6 +58,8 @@
 
   var TAKINGS_NOTE = "The workbook carries one row per day; your fares stay in the book.";
   var MILES_MESSAGE = "Miles must be a whole number.";
+  var DRAFT_MILES_LABEL = "Business miles (for the mileage claim)";
+  var ACTUAL_COST_MILES_HINT = "This book claims actual costs; miles are kept for the record";
 
   function snapshot() {
     return global.DIYA_GL_SNAPSHOT;
@@ -627,6 +629,13 @@
 
   // ============================== the draft ==============================
 
+  // The route the book's P&L takes for the vehicle, as the Taxi manifest
+  // reads it off the calculated accounts. On the actual-cost route the miles
+  // change no figure.
+  function actualCostRoute() {
+    return snapshot().vehicle.route === "actual";
+  }
+
   function draftFields(draft, helpers) {
     var noun = draft.kind === "fare" ? "fare" : CAPTIONS[draft.kind].noun;
     var fields =
@@ -640,7 +649,13 @@
         '<input class="entry-detail-input" data-draft-field="detail" placeholder="Name" aria-label="Name for the new fare" value="' +
         helpers.esc(draft.detail || "") +
         '" />' +
-        '<input class="entry-miles-input" data-draft-field="miles" inputmode="numeric" placeholder="miles" aria-label="Miles for the new fare" value="' +
+        '<input class="entry-miles-input" data-draft-field="miles" inputmode="numeric" placeholder="Business miles" aria-label="' +
+        DRAFT_MILES_LABEL +
+        '" title="' +
+        DRAFT_MILES_LABEL +
+        '"' +
+        (actualCostRoute() ? ' aria-describedby="fare-draft-miles-hint"' : "") +
+        ' value="' +
         helpers.esc(draft.miles || "") +
         '" />' +
         fields;
@@ -649,7 +664,11 @@
       '<div class="fare-draft-form">' +
       fields +
       '<button type="button" class="btn" data-draft-commit>Add</button>' +
-      '<button type="button" class="btn" data-draft-cancel>Cancel</button></div>'
+      '<button type="button" class="btn" data-draft-cancel>Cancel</button>' +
+      (draft.kind === "fare" && actualCostRoute()
+        ? '<p class="fare-draft-hint" id="fare-draft-miles-hint">' + ACTUAL_COST_MILES_HINT + "</p>"
+        : "") +
+      "</div>"
     );
   }
 

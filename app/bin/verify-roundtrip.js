@@ -529,8 +529,15 @@ const BANK_OPENING_BALANCE_BLOCK = "bank-opening-balance";
 // gets a scope of its own too.
 const VAT_STRADDLING_BLOCK = "vat-straddling";
 
+// A journal a book posts its year's stock movement with ("Stock adjustment",
+// one leg on the stock account and one on cost of sales). A Company package
+// keeps the year-end count on its Stock sheet, which the export reads back as
+// the book's stock register, so the journal gets a scope of its own.
+const STOCK_COUNT_JOURNAL_BLOCK = "stock-count-journal";
+
 export function lineScopeBlock(line) {
   if (line["diya-gl:vatPeriodEnd"] !== undefined) return VAT_STRADDLING_BLOCK;
+  if (line.sourceJournalID === "journal" && line.detailComment === "Stock adjustment") return STOCK_COUNT_JOURNAL_BLOCK;
   if (line.sourceJournalID === "bank" && line.detailComment === "Opening balance") return BANK_OPENING_BALANCE_BLOCK;
   return line.sourceJournalID;
 }

@@ -15,6 +15,19 @@
   "use strict";
   global.DiyaGlProducts = global.DiyaGlProducts || {};
 
+  // How a sale or purchase was settled, which the Debtors & Creditors sheet
+  // reads: a line paid by bank or cash is not owed at the year end. A line
+  // left "Not paid yet" carries no payment method and stays owed.
+  var PAID_BY_FIELD = {
+    id: "paymentMethod",
+    label: "Paid by",
+    options: [
+      { value: "", label: "Not paid yet" },
+      { value: "bank-transfer", label: "Bank" },
+      { value: "cash", label: "Cash" },
+    ],
+  };
+
   var SCHEMA_NAME = "BasicSoleTrader";
 
   // Snapshot key per annual P&L cell. Labels, sections and units come from
@@ -278,8 +291,11 @@
         openingLabel: plainLabel(opening[2]),
         openingCell: opening[1],
         opening: cellValue(ctx.results, opening[0], opening[1]),
+        // A month row with nothing owed holds the sheet's blank, a cell the
+        // results leave unset, so it shows nil with no cell behind it.
         monthlyCells: monthly.map(function (row) {
-          return row[1];
+          var sheetResults = ctx.results[row[0]];
+          return sheetResults && sheetResults[row[1]] !== undefined ? row[1] : null;
         }),
         monthly: monthly.map(function (row) {
           return cellValue(ctx.results, row[0], row[1]);
@@ -435,7 +451,8 @@
       }, side.opening);
       var rows = [{ label: side.openingLabel, value: side.opening, rKeyAttr: helpers.rkFor(side.sheet, side.openingCell) }];
       side.monthly.forEach(function (amount, index) {
-        rows.push({ label: snap.months[index].label, value: amount, rKeyAttr: helpers.rkFor(side.sheet, side.monthlyCells[index]) });
+        var cell = side.monthlyCells[index];
+        rows.push({ label: snap.months[index].label, value: amount, rKeyAttr: cell ? helpers.rkFor(side.sheet, cell) : "" });
       });
       rows.push({ label: side.totalLabel, value: total, rKeyAttr: helpers.rkFor(side.sheet, side.totalCell), total: true });
       return (
@@ -806,8 +823,8 @@
     ],
     months: {
       journals: [
-        { id: "sales", label: "Sales" },
-        { id: "purchases", label: "Purchases" },
+        { id: "sales", label: "Sales", add: { fields: [PAID_BY_FIELD] } },
+        { id: "purchases", label: "Purchases", add: { fields: [PAID_BY_FIELD] } },
       ],
       categories: categories,
       classify: classify,

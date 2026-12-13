@@ -400,9 +400,23 @@ const chargesRegister = book.charges.map((charge) => ({
 // Extract BST (basic)
 // ============================================================================
 
-const bstLines = filterBst(bstStaffWagesAsPurchases(allLines));
+// The Basic Sole Trader subset has no bank lines to match a sale or purchase
+// to, so it states how each was paid: by bank transfer, except those of the
+// year's last month, which stay unpaid as the year-end debtors and creditors
+// the Debtors & Creditors sheet lists.
+function withBstPaymentMethods(lines, yearEnd) {
+  const lastMonth = dateOnly(yearEnd).slice(0, 7);
+  return lines.map((line) =>
+    (line.sourceJournalID === "sales" || line.sourceJournalID === "purchases") && dateOnly(line.postingDate).slice(0, 7) !== lastMonth
+      ? { ...line, paymentMethod: "bank-transfer" }
+      : line,
+  );
+}
+
+const bstLines = withBstPaymentMethods(filterBst(bstStaffWagesAsPurchases(allLines)), periodCoveredEnd);
 const bstGrouped = buildGrouped(bstLines, BST_PURCHASE_CODE_MAP, {
   carriesCisDeductions: false,
+  carriesPaymentLabels: true,
   carriesSourceFields: true,
   carriesMileage: "claims",
 });

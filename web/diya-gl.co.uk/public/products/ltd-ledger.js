@@ -260,7 +260,7 @@
   var STAGGER_NAMES = ["March, June, September and December", "April, July, October and January", "May, August, November and February"];
 
   function trialBalanceViewState(helpers) {
-    return helpers.viewState("trial-balance", { period: "year", account: null });
+    return helpers.viewState("trial-balance", { period: "year", account: null, focus: null });
   }
 
   // The picker's value names a period the way the engine does: "year",
@@ -316,7 +316,10 @@
     return amount ? helpers.fmtMoney(amount) : "";
   }
 
-  function trialBalanceAccountPanel(report, helpers) {
+  // An account's lines, in a row of their own directly under the account.
+  // They end with their own total and the account's balance, on the side
+  // the trial balance shows it.
+  function trialBalanceAccountLinesRow(report, helpers) {
     var detail = report.accountLines;
     var rows = detail.rows.length
       ? detail.rows
@@ -337,14 +340,27 @@
           })
           .join("")
       : '<tr><td colspan="5">Nothing posts to this account in this period.</td></tr>';
+    var net = detail.totals.debit - detail.totals.credit;
     return (
-      '<div class="panel-card" id="trial-balance-lines"><h3>' +
+      '<tr class="trial-balance-lines-row"><td colspan="3">' +
+      '<section class="trial-balance-lines" id="trial-balance-lines" aria-labelledby="trial-balance-lines-heading">' +
+      '<h3 id="trial-balance-lines-heading" tabindex="-1">Lines for ' +
       helpers.esc(detail.account + (detail.name ? " " + detail.name : "") + ", " + report.label) +
       "</h3>" +
-      '<table class="register-table"><thead><tr><th>Date</th><th>Source</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
+      '<table class="register-table" id="trial-balance-lines-table"><thead><tr><th>Date</th><th>Source</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
       rows +
-      "</tbody></table>" +
-      '<button type="button" class="btn" data-trial-balance-close>Close</button></div>'
+      '</tbody><tfoot><tr class="total"><th colspan="3">Total</th><td class="num">' +
+      helpers.fmtMoney(detail.totals.debit) +
+      '</td><td class="num">' +
+      helpers.fmtMoney(detail.totals.credit) +
+      '</td></tr><tr class="total" id="trial-balance-lines-balance"><th colspan="3">Balance</th><td class="num">' +
+      (net > 0 ? helpers.fmtMoney(net) : "") +
+      '</td><td class="num">' +
+      (net < 0 ? helpers.fmtMoney(-net) : "") +
+      "</td></tr></tfoot></table>" +
+      '<button type="button" class="btn" data-trial-balance-close>Close the lines for ' +
+      helpers.esc(detail.account) +
+      "</button></section></td></tr>"
     );
   }
 
@@ -353,37 +369,40 @@
     var report = snap.context.engine.trialBalanceReport(snap.book, snap.lines, snap.context.taxData, trialBalanceSelection(view));
     var rows = report.accounts
       .map(function (row) {
+        var open = view.account === row.account;
         return (
-          "<tr><th>" +
+          '<tr class="trial-balance-account"><th scope="row"><button type="button" class="trial-balance-account-btn" data-trial-balance-account="' +
           helpers.esc(row.account) +
-          "</th><td>" +
+          '" aria-expanded="' +
+          (open ? "true" : "false") +
+          (open ? '" aria-controls="trial-balance-lines' : "") +
+          '"><span class="trial-balance-code">' +
+          helpers.esc(row.account) +
+          '</span> <span class="trial-balance-name">' +
           helpers.esc(row.name || "") +
-          '</td><td class="num">' +
+          '</span><span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
           trialBalanceSide(helpers, row.debit) +
           '</td><td class="num">' +
           trialBalanceSide(helpers, row.credit) +
-          '</td><td><button type="button" class="btn" data-trial-balance-account="' +
-          helpers.esc(row.account) +
-          '" aria-expanded="' +
-          (view.account === row.account ? "true" : "false") +
-          '">Lines</button></td></tr>'
+          "</td></tr>" +
+          (open && report.accountLines ? trialBalanceAccountLinesRow(report, helpers) : "")
         );
       })
       .join("");
     var balanced = Math.abs(report.totals.debit - report.totals.credit) < 0.005;
     var apart = report.apart.length
-      ? '<p class="entries-note">' +
+      ? '<div class="entries-note" id="trial-balance-apart"><p>' +
         report.apart.length +
-        (report.apart.length === 1 ? " line posts to no account" : " lines post to no account") +
-        " and is left out of the totals: " +
-        helpers.esc(
-          report.apart
-            .map(function (entry) {
-              return entry.entryNumber + " (" + entry.reason + ")";
-            })
-            .join("; "),
-        ) +
-        "</p>"
+        (report.apart.length === 1
+          ? " line posts to no account and is left out of the totals:"
+          : " lines post to no account and are left out of the totals:") +
+        "</p><ul>" +
+        report.apart
+          .map(function (entry) {
+            return "<li>" + helpers.esc(entry.entryNumber + " (" + entry.reason + ")") + "</li>";
+          })
+          .join("") +
+        "</ul></div>"
       : "";
     return (
       "<h2>Trial balance</h2>" +
@@ -391,25 +410,53 @@
       helpers.esc(report.label) +
       ".</p>" +
       trialBalancePicker(report, view, helpers) +
-      '<div class="panel-card"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Name</th><th>Debit</th><th>Credit</th><th></th></tr></thead><tbody>' +
+      '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
       rows +
-      '</tbody><tfoot><tr class="total"><th colspan="2">Total</th><td class="num" id="trial-balance-total-debit">' +
+      '</tbody><tfoot><tr class="total"><th>Total</th><td class="num" id="trial-balance-total-debit">' +
       helpers.fmtMoney(report.totals.debit) +
       '</td><td class="num" id="trial-balance-total-credit">' +
       helpers.fmtMoney(report.totals.credit) +
-      "</td><td></td></tr></tfoot></table>" +
+      "</td></tr></tfoot></table></div>" +
       '<p class="entries-note" id="trial-balance-status">' +
       (balanced
         ? "Debits equal credits."
         : "Debits and credits differ by " + helpers.fmtMoney(Math.abs(report.totals.debit - report.totals.credit)) + ".") +
-      "</p></div>" +
+      "</p>" +
       apart +
-      (report.accountLines ? trialBalanceAccountPanel(report, helpers) : "")
+      "</div>"
     );
+  }
+
+  // A press re-renders the view, so the bind step puts focus where the press
+  // left it: view.focus names the lines heading or the account button.
+  function restoreTrialBalanceFocus(root, view) {
+    var focus = view.focus;
+    view.focus = null;
+    if (!focus) return;
+    if (focus.target === "lines") {
+      var heading = root.querySelector("#trial-balance-lines-heading");
+      if (!heading) return;
+      heading.focus({ preventScroll: true });
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // The shell mounts the headline strip above the view after the bind
+      // step, so the scroll waits for that layout.
+      window.requestAnimationFrame(function () {
+        heading.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+      });
+      return;
+    }
+    var button = root.querySelector('[data-trial-balance-account="' + focus.account + '"]');
+    if (button) button.focus();
   }
 
   function bindTrialBalance(root, state, helpers) {
     var view = trialBalanceViewState(helpers);
+    function closeLines() {
+      var account = view.account;
+      view.account = null;
+      view.focus = { target: "account", account: account };
+      helpers.render();
+    }
     var picker = root.querySelector("#trial-balance-period");
     if (picker) {
       picker.addEventListener("change", function () {
@@ -419,19 +466,31 @@
       });
     }
     Array.prototype.forEach.call(root.querySelectorAll("[data-trial-balance-account]"), function (button) {
+      var account = button.getAttribute("data-trial-balance-account");
       button.addEventListener("click", function () {
-        var account = button.getAttribute("data-trial-balance-account");
-        view.account = view.account === account ? null : account;
+        if (view.account === account) {
+          closeLines();
+          return;
+        }
+        view.account = account;
+        view.focus = { target: "lines" };
         helpers.render();
       });
+      if (view.account === account) {
+        button.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeLines();
+        });
+      }
     });
-    var close = root.querySelector("[data-trial-balance-close]");
-    if (close) {
-      close.addEventListener("click", function () {
-        view.account = null;
-        helpers.render();
+    var lines = root.querySelector("#trial-balance-lines");
+    if (lines) {
+      lines.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closeLines();
       });
     }
+    var close = root.querySelector("[data-trial-balance-close]");
+    if (close) close.addEventListener("click", closeLines);
+    restoreTrialBalanceFocus(root, view);
   }
 
   // ============================== ledgers ==============================
@@ -442,17 +501,21 @@
   // several opening and closing balances (bank, creditors, share capital,
   // stock, HMRC) that the debtors/creditors panels below do not name; this
   // is where the rest of them render, both directions covered at once.
-  function sectionCardFromCellMap(snap, helpers, sectionName, title) {
+  // extraCells: [sheet, cell, label] rows the cell map does not carry for
+  // the section, shown after its own, in the cell's own sign.
+  function sectionCardFromCellMap(snap, helpers, sectionName, title, extraCells) {
     var productMod = snap.context.productMod;
     var rows = productMod.CELL_MAP.filter(function (entry) {
       return entry[4] === sectionName;
-    }).map(function (entry) {
-      return {
-        label: labelFor(productMod, entry[0], entry[1], entry[0] + "!" + entry[1]),
-        text: formatByUnit(cellValue(snap.results, entry[0], entry[1]), unitOf(productMod, entry[0], entry[1]), helpers),
-        rKeyAttr: cellRk(snap, helpers, entry[0], entry[1]),
-      };
-    });
+    })
+      .concat(extraCells || [])
+      .map(function (entry) {
+        return {
+          label: labelFor(productMod, entry[0], entry[1], entry[2] || entry[0] + "!" + entry[1]),
+          text: formatByUnit(cellValue(snap.results, entry[0], entry[1]), unitOf(productMod, entry[0], entry[1]), helpers),
+          rKeyAttr: cellRk(snap, helpers, entry[0], entry[1]),
+        };
+      });
     return '<div class="panel-card"><h3>' + helpers.esc(title) + "</h3>" + helpers.kvRows(rows) + "</div>";
   }
 
@@ -465,17 +528,21 @@
     // The listing's own total and the trial balance cell named for it are
     // the same figure for the debtors listings and the opening creditors
     // one -- the balance is nothing more than what was outstanding at that
-    // moment. The closing creditors listing is not: the trial balance nets
-    // a year of invoices, payments, CIS withholding and the hire purchase
-    // agreements moved off the row, none of which the listing carries, so
-    // it lands on a different figure from EJ28's signed balance. Where the
-    // two agree the listing carries the key; where they do not, the listing
-    // stays unkeyed (it is not EJ28's figure) and the trial balance's own
-    // figure gets a row of its own, keyed to EJ28.
-    function side(title, ledger, trialBalanceCell) {
+    // moment. The trial balance holds a creditor as a credit, a negative
+    // figure, so a creditors listing is compared with that figure negated.
+    // The closing creditors listing can still land elsewhere: the trial
+    // balance nets a year of invoices, payments, CIS withholding and the hire
+    // purchase agreements moved off the row, none of which the listing
+    // carries. A figure keyed to the cell shows the cell's own value, so only
+    // a debtors listing, which shares the cell's sign, carries the key: on
+    // its total where the two agree, on the trial balance row where they do
+    // not. The trial balance card below shows every cell with its key.
+    function side(title, ledger, trialBalanceCell, listingSign) {
       var listingTotal = total(ledger.rows);
-      var trialBalanceValue = cellValue(snap.results, S.TRIAL_BALANCE_SHEET, trialBalanceCell);
-      var listingIsTrialBalanceFigure = Math.round(listingTotal * 100) === Math.round(trialBalanceValue * 100);
+      var trialBalanceValue = listingSign * cellValue(snap.results, S.TRIAL_BALANCE_SHEET, trialBalanceCell);
+      var differencePence = Math.round(trialBalanceValue * 100) - Math.round(listingTotal * 100);
+      var listingIsTrialBalanceFigure = differencePence === 0;
+      var trialBalanceKey = listingSign === 1 ? cellRk(snap, helpers, S.TRIAL_BALANCE_SHEET, trialBalanceCell) : "";
       var body = ledger.rows.length
         ? ledger.rows
             .map(function (entry) {
@@ -493,14 +560,16 @@
         : '<tr><td colspan="3">This book records none.</td></tr>';
       var totalRow =
         '<tr class="total"><th colspan="2">Total</th><td class="num"' +
-        (listingIsTrialBalanceFigure ? cellRk(snap, helpers, S.TRIAL_BALANCE_SHEET, trialBalanceCell) : "") +
+        (listingIsTrialBalanceFigure ? trialBalanceKey : "") +
         ">" +
         helpers.fmtMoney(listingTotal) +
         "</td></tr>";
       var trialBalanceRow = listingIsTrialBalanceFigure
         ? ""
-        : '<tr class="total"><th colspan="2">Per trial balance</th><td class="num"' +
-          cellRk(snap, helpers, S.TRIAL_BALANCE_SHEET, trialBalanceCell) +
+        : '<tr class="total"><th colspan="2">Per trial balance, differs by ' +
+          helpers.fmtMoney(Math.abs(differencePence) / 100) +
+          '</th><td class="num"' +
+          trialBalanceKey +
           ">" +
           helpers.fmtMoney(trialBalanceValue) +
           "</td></tr>";
@@ -521,13 +590,39 @@
       "<h2>Ledgers</h2>" +
       '<p class="view-lede">Who owed the business and who it owed, at the start of the year and at the end.</p>' +
       '<div class="panel-grid">' +
-      side("Debtors brought forward", ledgers.debtors.opening, tb.debtors.opening) +
-      side("Debtors carried forward", ledgers.debtors.closing, tb.debtors.closing) +
-      side("Creditors brought forward", ledgers.creditors.opening, tb.creditors.opening) +
-      side("Creditors carried forward", ledgers.creditors.closing, tb.creditors.closing) +
+      side("Debtors brought forward", ledgers.debtors.opening, tb.debtors.opening, 1) +
+      side("Debtors carried forward", ledgers.debtors.closing, tb.debtors.closing, 1) +
+      side("Creditors brought forward", ledgers.creditors.opening, tb.creditors.opening, -1) +
+      side("Creditors carried forward", ledgers.creditors.closing, tb.creditors.closing, -1) +
       "</div>" +
-      sectionCardFromCellMap(snap, helpers, "Trial Balance", "Trial balance, brought and carried forward")
+      sectionCardFromCellMap(
+        snap,
+        helpers,
+        "Trial Balance",
+        "Trial balance, brought and carried forward",
+        trialBalanceCellsOffTheMap(snap.context.productMod),
+      )
     );
+  }
+
+  // The ledger cells the Trial Balance section of the cell map leaves out, so
+  // each shows on this view with its key in its own sign.
+  function trialBalanceCellsOffTheMap(productMod) {
+    var tb = S.LEDGER_TRIAL_BALANCE_CELLS;
+    var labels = {};
+    labels[tb.debtors.opening] = "Opening: Trade Debtors";
+    labels[tb.debtors.closing] = "Final: Trade Debtors";
+    labels[tb.creditors.opening] = "Opening: Trade Creditors";
+    labels[tb.creditors.closing] = "Final: Trade Creditors";
+    return Object.keys(labels)
+      .filter(function (cell) {
+        return !productMod.CELL_MAP.some(function (entry) {
+          return entry[0] === S.TRIAL_BALANCE_SHEET && entry[1] === cell && entry[4] === "Trial Balance";
+        });
+      })
+      .map(function (cell) {
+        return [S.TRIAL_BALANCE_SHEET, cell, labels[cell]];
+      });
   }
 
   // ============================== profit and loss ==============================

@@ -3,11 +3,11 @@
 
 // web/browser-tests/diya-gl-taxi-takings.browser.test.js
 //
-// Three takings-view cases from PLAN_DIYA_GL_TAXI_CLI_MCP_WEB.md's T14 brief
-// that the equivalence, formats, edits and layouts specs do not cover: undo
-// after a fare edit, the mobile-portrait week and day cards, and a fare's
-// name and miles committed through changeLineDetail and changeLineQuantity
-// with the caret returned to the field.
+// Takings-view cases that the equivalence, formats, edits and layouts specs
+// do not cover: undo after a fare edit, the mobile-portrait week and day
+// cards, a fare's name and miles committed through changeLineDetail and
+// changeLineQuantity with the caret returned to the field, and a new fare's
+// miles on each vehicle route.
 //
 // Every starting figure is anchored to the fixture line it comes from, not
 // read back from the page alone, so a check that the page never actually
@@ -214,5 +214,71 @@ test.describe("DIYA-GL Taxi books page — a fare's name and miles commit throug
     const weekMilesCell = page.locator('tr.week-row[data-week="2025-06-09"] td.num').nth(4);
     const weekMilesText = await weekMilesCell.innerText();
     expect(weekMilesText.trim().split(/\s+/)[0]).toBe("50");
+  });
+});
+
+// ── a new fare's miles, on each vehicle route ─────────────────────────────
+//
+// taxi-scenario-basic's P&L takes actual costs, so miles change no figure:
+// a fare added with miles leaves the count of checks needing attention as
+// it was. taxi-scenario-sp-sixty's P&L takes the mileage allowance, so a
+// fare added without miles is a day short of the claim and warns.
+
+function checksNeedingAttention(page) {
+  return page.locator("#inspector [data-book-check]:not(.pass)");
+}
+
+test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle route", () => {
+  test("on a book that claims actual costs, a fare added with miles says so and raises no warning", async ({ page }) => {
+    await openBook(page, /taxi-scenario-basic/);
+    await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"] .check-label')).toHaveText(
+      "Fare days need no miles: this book's P&L claims actual costs",
+    );
+    const before = await checksNeedingAttention(page).count();
+
+    await openMonth(page, "2025-06");
+    await openWeek(page, "2025-06-09");
+    await page.locator('[data-add-fare="2025-06-11"]').click();
+    const miles = page.getByRole("textbox", { name: "Business miles (for the mileage claim)" });
+    await expect(miles).toBeVisible();
+    await expect(page.locator(".fare-draft-hint")).toHaveText("This book claims actual costs; miles are kept for the record");
+    await expect(miles).toHaveAttribute("aria-describedby", "fare-draft-miles-hint");
+    await page.locator("[data-draft-cancel]").click();
+
+    await addFareViaUI(page, "2025-06-11", { amount: 250, detail: "Airport run", miles: 10 });
+    await expect(page.locator("#toast")).toContainText("Added a fare of £250.00");
+    await expect.poll(() => dayTakings(page, "2025-06-11")).toBe(450);
+
+    await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"]')).toHaveClass(/pass/);
+    await expect(checksNeedingAttention(page)).toHaveCount(before);
+
+    // 10 miles at the 45p approved rate is a £4.50 mileage allowance, which
+    // this book compares against its running costs and does not claim.
+    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    const allowance = page.locator('#view-root .comparison-figure[data-figure="allowance"]');
+    await expect(allowance.locator(".caps-label")).toHaveText("Mileage allowance (not claimed)");
+    await expect(allowance.locator(".figure-value")).toHaveText("£4.50");
+  });
+
+  test("on a book that claims the mileage allowance, a fare added without miles raises the warning", async ({ page }) => {
+    await openBook(page, /taxi-scenario-sp-sixty/);
+    const fareMiles = page.locator('#inspector [data-book-check="book-taxi-fare-miles"]');
+    await expect(fareMiles).toHaveClass(/pass/);
+
+    await openMonth(page, "2025-04");
+    await openWeek(page, "2025-04-07");
+    await page.locator('[data-add-fare="2025-04-09"]').click();
+    await expect(page.getByRole("textbox", { name: "Business miles (for the mileage claim)" })).toBeVisible();
+    await expect(page.locator(".fare-draft-hint")).toHaveCount(0);
+    await page.locator("[data-draft-cancel]").click();
+
+    const linesBefore = await lineCount(page);
+    await addFareViaUI(page, "2025-04-09", { amount: 60, detail: "School run" });
+    await expect.poll(() => lineCount(page)).toBe(linesBefore + 1);
+
+    await expect(fareMiles).toHaveClass(/warn/);
+    await expect(fareMiles.locator(".check-label")).toHaveText("Every fare day carrying miles elsewhere carries its own");
+    await expect(fareMiles.locator(".check-offenders li")).toHaveCount(1);
+    await expect(fareMiles.locator(".check-offenders li").first()).toContainText("2025-04-09");
   });
 });

@@ -1263,12 +1263,14 @@ fields, v3 is v2.
 | book | `partners[]` | the partners or LLP members: `partnerID`, `name`, `profitShare` and the optional fields of section 25 |
 | bank line | `diya-gl:partnerID` | on a `DL` line, the partner whose drawings (`C`) or capital introduced (`D`) it is (section 25) |
 | purchase line | `diya-gl:receiptRead` | `{ costKind, confidence, readBy, corrected }`: a purchase read from a receipt photo, proposed until the person confirms it (section 26) |
+| payroll line | `diya-gl:payrollJournal` | `{ provider, reference, row }`: the payroll journal a line was read from, proposed until the person confirms it (section 39) |
 | line | `diya-gl:documents[]` | the source documents attached to the line, each kept beside the book under `documents/` (section 27) |
 | line | `diya-gl:clearedDate` | the day of the bank statement that shows the line's money (section 28) |
 | book | `diya-gl:bankReconciliations[]` | each month's bank reconciliation signed off (section 28) |
 | history event | `undoes` | the `seq` of the change an undo from the history put back (section 24) |
 | line | `postingStatus` `provisional` | a bank line expected after the last statement, left out of every figure (section 16) |
 | bank line | `diya-gl:provisional` | `{ kind, basis, fromEntries }`: what a provisional line was made from (section 16) |
+| book | `diya-gl:sample` | `{ scenario, asOf }`: a sample book the engine made, and the day it stands at (section 37) |
 
 Every v4 field is optional, and a book saved before any of them existed reads unchanged.
 Apart from the marker and these fields, v4 is v3.
@@ -2453,3 +2455,148 @@ kind = "forecast"
 ```
 
 The edit is `setBudget` (set a row, or remove it with a `null` amount); the `edit_lines` tool runs it.
+
+## 37. Sample Books
+
+A sample book is a book the engine makes for a tutorial, a test or a demo. `sampleBook(scenario,
+asOf)` in `app/lib/diya-gl-sample-book.js` makes one: the scenario's whole year of lines, kept up to
+and including `asOf`, which is a day in the scenario's year. The same scenario and day always give
+the same book and lines. Each scenario names its year's rate data as `rates` in `SAMPLE_SCENARIOS`; a
+caller that passes that file's data as a third argument gets the book's tax tables, and a browser
+page that reads no file calls it with two and gets a book without them, as a new book started there
+has.
+
+| Scenario | Business | Year |
+| --- | --- | --- |
+| `marlow-joinery` | Marlow Joinery Ltd, a joinery company registered for VAT | 1 April 2026 to 31 March 2027 |
+| `priya-shah-photography` | Priya Shah Photography, a sole trader on the cash basis, not registered for VAT | 6 April 2026 to 5 April 2027 |
+
+A sample book carries the marker in `book.toml`:
+
+```toml
+["diya-gl:sample"]
+scenario = "marlow-joinery"
+asOf = 2026-04-22
+```
+
+The marker says the book is not a business's own records. A page shows it as sample records, and no
+live filing is made from it; a filing to HMRC's sandbox may take it. A rolled forward sample book
+keeps the marker, and its `asOf` then names the day of the year before that the sample was made
+from.
+
+## 38. Deadlines and Payments
+
+`deadlinesOf(book, options)` gives every deadline of the business for the book's year and the year
+before and after it, each with its official dates and one status. It makes no network call: the
+Companies House dates come in as `options.companiesHouse`, the answer of Submit's
+`company_filing_deadlines` tool.
+
+| Business | Deadlines |
+| --- | --- |
+| Company | each VAT return and its payment; the accounts (nine months after the period end, or the Companies House date for the period it names); the CT600 (twelve months); Corporation Tax (nine months and a day); the confirmation statement (the Companies House date) |
+| Sole trader | each VAT return and its payment; the Self Assessment return and balancing payment (31 January after the tax year); the first and second payments on account (31 January in the tax year and 31 July after it) |
+| Partnership or LLP | each VAT return and its payment; the partnership return (31 January after the tax year) |
+
+A VAT return and its payment are due one calendar month and seven days after the quarter ends. The
+quarters follow `documentInfo."diya-gl:vatStaggerGroup"` or `tax.vat.staggerGroup`, else the month
+of `tax.vat.firstPeriodEnd`. A sole trader's tax year is the one the book's period ends in.
+
+Each deadline has one status:
+
+| Status | When |
+| --- | --- |
+| Filed | the filings register, or Companies House, holds the filing, made by the deadline |
+| Filed late | the filing was made after the deadline. A VAT return filed late carries the note "A late filing penalty point is added. Late payment interest and penalties may follow." |
+| Paid | the payments register holds payments of at least the amount due, or any payment when the amount is not known |
+| Overdue | not filed or paid, and the deadline has passed; a payment also gives the days late and the day interest runs from |
+| Due soon | not filed or paid, and the deadline is within `options.dueSoonDays` (30) |
+| Waiting for you | the period has ended, so it can be filed or paid now, and the deadline is further off |
+| Not due yet | the period has not ended |
+
+The amounts come from the book where it holds them: a VAT payment is box 5 of the filed return (no
+payment is listed for a repayment). Corporation Tax comes from `options.corporationTax`, keyed by
+period end. Self Assessment comes from `options.incomeTax`, keyed by tax year (`"2025-26"`): the tax
+and Class 4 National Insurance the return gives. Each payment on account is half the year before's
+figure, and none is due when that figure is under £1,000; they are listed once the year before's
+figure is given. The balancing payment is the year's
+figure less both payments on account, whether or not they were paid; an unpaid payment on account
+stays its own debt. `amountDueOn(deadlines, day)` adds up what is unpaid on one day.
+
+`options.otherBooks` takes the books of the year before and after, whose filings and payments
+count too.
+
+`diya-gl:payments` records each tax payment made, which the list reads as Paid. `recordPayment`
+adds one; part payments add up.
+
+```toml
+[["diya-gl:payments"]]
+kind = "paymentOnAccount1"
+periodEnd = 2026-04-05
+paidDate = 2026-04-24
+amount = 1140.00
+```
+
+`kind` is `vat`, `corporationTax`, `selfAssessment` (the balancing payment), `paymentOnAccount1`
+or `paymentOnAccount2`. `periodEnd` is the VAT quarter's last day, the company's accounting period
+end, or 5 April of the tax year. The filings register also takes `selfAssessment`,
+`partnershipReturn` and `confirmationStatement`; these lock no lines.
+
+## 39. Payroll Journals
+
+A payroll provider's journal or summary CSV comes into a book through `importPayrollJournal`
+(`app/lib/payroll-journal-import.js`): BrightPay, Moneysoft, Sage, Xero, QuickBooks, or Basic PAYE
+Tools' figures saved as a CSV. One row of the file is one employee's pay for one period, and becomes
+one payroll line (section 5.10) for the `employees[]` entry it names, by the employee ID (works
+number), the National Insurance number or the name. No tax or National Insurance is worked out and
+nothing is filed: the figures are the provider's.
+
+The columns are read by a preset per provider, kept in `app/data/payroll-journal-presets.json`. A
+preset lists, for each figure, the column headings it accepts; anyone can add a provider or a heading
+to the file. A file no preset fits is read by the usual heading words (`generic`). A file must give
+an employee, gross pay and net pay; the pay date comes from the file or from the import's `payDate`.
+
+Before any line is added, each row passes the net pay check: gross pay less income tax, employee NI,
+the student and postgraduate loans, the employee's pension and other deductions equals the net pay
+the file states, to the penny. A row that fails it, or names no employee in the register, stops the
+import, and the import names each one. The lines that pass are added `proposed`, so no total counts
+them (section 16), each carrying `diya-gl:payrollJournal`:
+
+```json
+{"entryNumber":"TXN-0101","sourceJournalID":"payroll","postingDate":"2025-04-28","accountMainID":"5101","amount":2600,"documentType":"payslip","documentReference":"April 2025-EMP002","detailComment":"Tom Davies","lineItemComment":"Payroll journal April 2025","diya-gl:employeeID":"EMP002","diya-gl:grossPay":2600,"diya-gl:incomeTax":310.5,"diya-gl:employeeNI":124.16,"diya-gl:employerNI":0,"diya-gl:netPay":2062.14,"diya-gl:studentLoan":20,"diya-gl:pensionEmployee":83.2,"diya-gl:pensionEmployer":62.4,"diya-gl:taxMonth":1,"postingStatus":"proposed","diya-gl:payrollJournal":{"provider":"brightpay","reference":"April 2025","row":3}}
+```
+
+A director's line goes to the directors' wages account (5100) and anyone else's to wages and
+salaries (5101), whichever of the two the book's chart declares; the import's `accountMainID` names
+another. `confirmPayrollLines` posts the proposed lines of one journal (by its `reference`) or the
+lines named by `entryNumbers`; the `edit_lines` tool runs it.
+
+## 40. Answering a Check
+
+A check that does not pass keeps asking until the lines change or the owner answers it: "I have
+checked this", with the day and an optional note. The answer is stored in book.toml under
+`diya-gl:checkAnswers`, one per check:
+
+```toml
+[["diya-gl:checkAnswers"]]
+checkId = "book-vat-threshold"
+answeredOn = 2026-04-12
+note = "Registration applied for on 3 April."
+linesBehind = "9f2c5d0a4b7e1c3f8a6d2e5b0c9f4a7d1e3b6c8f2a5d9e0b4c7f1a3d6e8b2c5f"
+```
+
+`linesBehind` is the SHA-256 digest of what the check reported (its `actual` and `offenders`) and of
+every line its offenders name by entry number, as those lines stood when the answer was given. A
+change to any of them, or a new offender, gives a different digest, and the answer clears: the check
+asks again.
+
+`runBookChecks` reads the answers. A result that does not pass and whose answer still holds carries
+`answered` (`answeredOn` and `note`). A result whose answer no longer holds carries `answerCleared`
+(`answeredOn`), so the page can say the answer was cleared because the entries changed. A check that
+passes carries neither. The summary counts results as before; `checksAsking(results)` gives the
+results that do not pass and are not answered.
+
+`answerCheck({ book, lines, taxData, results }, checkId, { answeredOn, note })` returns a new book with
+the answer stored, replacing an earlier answer to the same check. It refuses a check the book does not
+run and a check that passes. `withdrawCheckAnswer(book, checkId)` returns a new book without it. A
+book rolled forward (section 11) starts with no answers.
+

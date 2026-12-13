@@ -33,7 +33,7 @@
 
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { extractBook, extractLines, bstExtractionMap, productIdOf, SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
+import { extractBook, extractLines, bstExtractionMap, productIdOf, SCHEMA_PRODUCT_NAMES, ltdNotCarried } from "./xlsx-exporter.js";
 import { validateBstAnchors } from "./anchors/bst.js";
 import { validateTaxiAnchors, isTaxiInputCell } from "./anchors/taxi.js";
 import { SE_ANCHORS, isSeInputCell, seTemplatePaths } from "./anchors/se.js";
@@ -352,6 +352,10 @@ async function readWorkbookSource(kind, bytes, name, deps) {
   const book = await extractBook(set, product, lines, productMod.CELL_MAP);
 
   const source = { kind, product, book, lines, workbookSet: set };
+  if (product === "ltd") {
+    const { trialBalance } = await import("./book-queries.js");
+    source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
+  }
   if (product === "bst") {
     const { overtypedCells } = await import("./overtype-sidecar.js");
     source.overtyped = await overtypedCells(set, { extractionMap, reportLabels: productMod.cellLabels() });
@@ -574,7 +578,7 @@ export async function readBookSources(files, deps = {}) {
  *   defaults to app/products/bst.js alone. {expect, resources} serve an
  *   iXBRL accounts file: what the page expects of the file (company number,
  *   period, regime), and the loader of the tax year's data.
- * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, overtyped?: Object, workbookSet?: Object, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
+ * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, overtyped?: Object, workbookSet?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
  */
 export async function readBookSource(bytes, name, deps = {}) {
   const kind = await detectBookSource(bytes, name);

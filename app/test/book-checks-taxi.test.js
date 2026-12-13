@@ -8,8 +8,9 @@
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { loadDiyaGlData, extractTaxDataFromBook, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { runBookChecks, bookChecksJson, previewBookHelper, applyBookHelper } from "../lib/book-checks.js";
+import { calculateTaxiResults } from "../lib/calculators/taxi.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
@@ -54,6 +55,17 @@ function loadTaxi(dir) {
   return { book, lines, taxData };
 }
 
+// The calculated accounts of a fixture's current lines, which the fare-miles
+// warning reads for the route its P&L takes.
+function calculatedResults({ book, lines, taxData }) {
+  const scenario = diyaGlToScenario(book, lines, "taxi");
+  return calculateTaxiResults(book, lines, taxData, { ...scenario, ...scenario.expected });
+}
+
+function checksWithResults(fixture) {
+  return runBookChecks({ ...fixture, results: calculatedResults(fixture) }).results;
+}
+
 // ============================== the three example books ==============================
 // Read as they stand, not as they are hoped to be.
 
@@ -66,13 +78,13 @@ describe("the three Taxi example books", () => {
     expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 
-  it("Kestrel Executive Cars: all three Taxi rules pass; the shared VAT threshold is the book's only warning", () => {
+  it("Kestrel Executive Cars: all three Taxi rules pass, and the registered business passes the VAT threshold", () => {
     const { book, lines, taxData } = loadTaxi("examples/kestrel-executive-cars/taxi");
     const { results, summary } = runBookChecks({ book, lines, taxData });
 
     for (const id of TAXI_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(resultFor(results, "book-vat-threshold").result).toBe("warn");
-    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
+    expect(resultFor(results, "book-vat-threshold").result).toBe("pass");
+    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 
   it("SP Sixty Driving: crosses the higher-rate mileage band in October and every fare day carries its miles", () => {
@@ -115,8 +127,8 @@ function sp60CleanBaseline() {
 // named rules changed result -- every other rule keeps the result it had on
 // the baseline.
 function assertOnlyTheseRulesFlip(baselineFixture, mutatedFixture, targetIds, expectedResult) {
-  const before = runBookChecks(baselineFixture).results;
-  const after = runBookChecks(mutatedFixture).results;
+  const before = checksWithResults(baselineFixture);
+  const after = checksWithResults(mutatedFixture);
 
   for (const id of targetIds) expect(resultFor(after, id).result, id).toBe(expectedResult);
   for (const id of ALL_IDS) {
@@ -127,7 +139,7 @@ function assertOnlyTheseRulesFlip(baselineFixture, mutatedFixture, targetIds, ex
 
 describe("the SP Sixty baseline starts clean once the fifteen gap days are patched", () => {
   it("book-taxi-fare-miles passes; book-taxi-miles-band still warns", () => {
-    const { results } = runBookChecks(sp60CleanBaseline());
+    const results = checksWithResults(sp60CleanBaseline());
     expect(resultFor(results, "book-taxi-fare-miles").result).toBe("pass");
     expect(resultFor(results, "book-taxi-miles-band").result).toBe("warn");
   });
@@ -141,7 +153,7 @@ describe("each Taxi rule is breakable by one crafted change, and only that rule 
 
     assertOnlyTheseRulesFlip(baseline, mutated, ["book-taxi-fare-miles"], "warn");
 
-    const after = runBookChecks(mutated).results;
+    const after = checksWithResults(mutated);
     expect(resultFor(after, "book-taxi-fare-miles").offenders).toEqual([
       { entryNumber: "TXN-0001", postingDate: "2025-04-07", accountMainID: "4000", detail: "Daily fares", amount: 174 },
     ]);
@@ -187,6 +199,67 @@ describe("each Taxi rule is breakable by one crafted change, and only that rule 
 
     const after = runBookChecks(mutated).results;
     expect(resultFor(after, "book-taxi-miles-band").offenders).toEqual([{ month: "2026-03", milesToDate: 15000 }]);
+  });
+});
+
+// ============================== the fare-miles warning follows the route ==============================
+
+function sp60OneDayWithoutMiles() {
+  const fixture = sp60CleanBaseline();
+  delete fixture.lines.find((l) => l.entryNumber === "TXN-0001").measurableQuantity;
+  return fixture;
+}
+
+describe("the fare-miles warning is raised only on the mileage route", () => {
+  it("on SP Sixty, whose P&L takes the mileage allowance, a fare day without miles warns", () => {
+    const fixture = sp60OneDayWithoutMiles();
+    const results = calculatedResults(fixture);
+    expect(results["Profit & Loss Acc"].C1).toBe("MILEAGE ALLOWANCE");
+    const fareMiles = resultFor(runBookChecks({ ...fixture, results }).results, "book-taxi-fare-miles");
+    expect(fareMiles.result).toBe("warn");
+    expect(fareMiles.label).toBe("Every fare day carrying miles elsewhere carries its own");
+  });
+
+  it("the same lines on a P&L that takes actual costs pass, with no offenders", () => {
+    const fixture = sp60OneDayWithoutMiles();
+    const results = calculatedResults(fixture);
+    const actualCost = { ...results, "Profit & Loss Acc": { ...results["Profit & Loss Acc"] } };
+    delete actualCost["Profit & Loss Acc"].C1;
+
+    const fareMiles = resultFor(runBookChecks({ ...fixture, results: actualCost }).results, "book-taxi-fare-miles");
+    expect(fareMiles.result).toBe("pass");
+    expect(fareMiles.label).toBe("Fare days need no miles: this book's P&L claims actual costs");
+    expect(fareMiles.offenders).toEqual([]);
+    expect(fareMiles.helper).toBeUndefined();
+  });
+
+  it("without the calculated accounts it passes and says the route is not known", () => {
+    const fareMiles = resultFor(runBookChecks(sp60OneDayWithoutMiles()).results, "book-taxi-fare-miles");
+    expect(fareMiles.result).toBe("pass");
+    expect(fareMiles.label).toBe(
+      "Every fare day carrying miles elsewhere carries its own (route not known without the calculated accounts)",
+    );
+  });
+
+  it("on Basic Taxi Driver, which takes actual costs, a £250 fare with 10 miles adds no warning", () => {
+    const baseline = loadTaxi("examples/basic-taxi-driver/taxi");
+    const mutated = loadTaxi("examples/basic-taxi-driver/taxi");
+    mutated.lines.push({
+      entryNumber: "ADDED-FARE",
+      sourceJournalID: "sales",
+      postingDate: "2025-04-07",
+      accountMainID: "4000",
+      amount: 250,
+      detailComment: "Airport run",
+      measurableQuantity: 10,
+      measurableUnitOfMeasure: "miles",
+    });
+
+    expect(calculatedResults(mutated)["Profit & Loss Acc"].C1).toBeUndefined();
+    const before = checksWithResults(baseline);
+    const after = checksWithResults(mutated);
+    expect(resultFor(after, "book-taxi-fare-miles").result).toBe("pass");
+    expect(after.filter((r) => r.result !== "pass").length).toBe(before.filter((r) => r.result !== "pass").length);
   });
 });
 

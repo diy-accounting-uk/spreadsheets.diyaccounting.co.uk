@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# New references for how-to-correct-company-accounts-after-you-have-filed-them.html
+
+[[reference]]
+id = "REF643"
+claim = "Amended company accounts must be for the same period as the original accounts"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ACCOUNTS-CORRECTIONS"
+url = "https://www.gov.uk/annual-accounts/corrections-and-amendments"
+title = "Prepare annual accounts for a private limited company: Corrections and amendments"
+publisher = "GOV.UK / Companies House"
+extract = "Amended or corrected accounts must be for the same period as the original accounts."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF644"
+claim = "Amended accounts can be sent to Companies House on paper, or through filing software if it was used to file the annual accounts and allows corrected accounts"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ACCOUNTS-CORRECTIONS"
+url = "https://www.gov.uk/annual-accounts/corrections-and-amendments"
+title = "Prepare annual accounts for a private limited company: Corrections and amendments"
+publisher = "GOV.UK / Companies House"
+extract = "You can send amended accounts to Companies House: on paper; through filing software, if you used it to file your annual accounts and your software allows you to submit corrected accounts"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF645"
+claim = "To amend one part of the accounts, a note saying what has changed is signed by a director and filed with a copy of the original accounts"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ACCOUNTS-CORRECTIONS"
+url = "https://www.gov.uk/annual-accounts/corrections-and-amendments"
+title = "Prepare annual accounts for a private limited company: Corrections and amendments"
+publisher = "GOV.UK / Companies House"
+extract = "If you only want to amend one part of your accounts, you need to send a note saying what's been changed. The note must be signed by a director and filed with a copy of the original accounts."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF646"
+claim = "After accounts are delivered to the registrar, a voluntary revision is confined to correcting the respects in which they did not comply with the Companies Act 2006 and the necessary consequential alterations"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-LEGISLATION-CA2006-S454"
+url = "https://www.legislation.gov.uk/ukpga/2006/46/section/454"
+title = "Companies Act 2006, section 454: Voluntary revision of accounts etc"
+publisher = "legislation.gov.uk"
+extract = "the revisions must be confined to (a) the correction of those respects in which the previous accounts or report did not comply with the requirements of this Act, and (b) the making of any necessary consequential alterations."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF647"
+claim = "Revised accounts by replacement state five matters in a prominent position, and the date on which the directors approve them"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-LEGISLATION-SI2008-373-REG4"
+url = "https://www.legislation.gov.uk/uksi/2008/373/regulation/4"
+title = "The Companies (Revision of Defective Accounts and Reports) Regulations 2008, regulation 4"
+publisher = "legislation.gov.uk"
+extract = "(i) that the revised accounts replace the original annual accounts for the financial year (specifying it), (ii) that they are now the statutory accounts of the company for that financial year, (iii) that they have been prepared as at the date of the original annual accounts and not as at the date of revision and accordingly do not deal with events between those dates, (iv) the respects in which the original annual accounts did not comply with the requirements of the 2006 Act, and (v) any significant amendments made consequential upon the remedying of those defects"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF648"
+claim = "The directors deliver revised accounts to the registrar within 28 days of the date of revision, the date on which the directors approve them"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-LEGISLATION-SI2008-373-REG14"
+url = "https://www.legislation.gov.uk/uksi/2008/373/regulation/14"
+title = "The Companies (Revision of Defective Accounts and Reports) Regulations 2008, regulation 14"
+publisher = "legislation.gov.uk"
+extract = "The directors of the company must, within 28 days of the date of revision, deliver to the registrar (a) in the case of a revision by replacement, a copy of the revised accounts"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-LEGISLATION-SI2008-373-REG2"
+url = "https://www.legislation.gov.uk/uksi/2008/373/regulation/2"
+title = "The Companies (Revision of Defective Accounts and Reports) Regulations 2008, regulation 2"
+publisher = "legislation.gov.uk"
+extract = "“date of revision” means the date on which revised accounts are approved by the board of directors under regulation 4"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF649"
+claim = "The original company accounts stay on file at Companies House when amended accounts are sent"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ACCOUNTS-CORRECTIONS"
+url = "https://www.gov.uk/annual-accounts/corrections-and-amendments"
+title = "Prepare annual accounts for a private limited company: Corrections and amendments"
+publisher = "GOV.UK / Companies House"
+extract = "Your original accounts will remain on file at Companies House."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF650"
+claim = "Amended accounts sent on paper have amended written on the front so that Companies House knows they are not duplicates"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ACCOUNTS-CORRECTIONS"
+url = "https://www.gov.uk/annual-accounts/corrections-and-amendments"
+title = "Prepare annual accounts for a private limited company: Corrections and amendments"
+publisher = "GOV.UK / Companies House"
+extract = "Write “amended” on the front so that Companies House know your accounts are not duplicates."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF651"
+claim = "A revision by supplementary note states two matters and its approval date, a director signs it, and it is delivered within 28 days of the date of revision"
+category = "company-accounts"
+articles = ["how-to-correct-company-accounts-after-you-have-filed-them"]
+
+[[reference.source]]
+id = "SRC-LEGISLATION-SI2008-373-REG4"
+url = "https://www.legislation.gov.uk/uksi/2008/373/regulation/4"
+title = "The Companies (Revision of Defective Accounts and Reports) Regulations 2008, regulation 4"
+publisher = "legislation.gov.uk"
+extract = "(b) in the case of a revision by supplementary note— (i) that the note revises in certain respects the original annual accounts of the company and is to be treated as forming part of those accounts, and (ii) that the annual accounts have been revised as at the date of the original annual accounts and not as at the date of revision and accordingly do not deal with events between those dates, and must, when approving the revised accounts, cause the date on which the approval is given to be stated in them (in the case of revision by supplementary note, in that note)"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-LEGISLATION-SI2008-373-REG4"
+url = "https://www.legislation.gov.uk/uksi/2008/373/regulation/4"
+title = "The Companies (Revision of Defective Accounts and Reports) Regulations 2008, regulation 4"
+publisher = "legislation.gov.uk"
+extract = "Section 414 of the 2006 Act applies to revised accounts, save that in the case of revision by supplementary note, it applies as if it required a signature on the supplementary note instead of on the company's balance sheet."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-LEGISLATION-SI2008-373-REG14"
+url = "https://www.legislation.gov.uk/uksi/2008/373/regulation/14"
+title = "The Companies (Revision of Defective Accounts and Reports) Regulations 2008, regulation 14"
+publisher = "legislation.gov.uk"
+extract = "The directors of the company must, within 28 days of the date of revision, deliver to the registrar ... (b) in the case of a revision by supplementary note, a copy of that note"
+accessed = "2026-12-13"
+authority = "primary"

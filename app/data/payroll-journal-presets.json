@@ -1,0 +1,138 @@
+{
+  "presets": [
+    {
+      "id": "brightpay",
+      "name": "BrightPay",
+      "columns": {
+        "employeeID": ["Works Number", "Employee Number", "Payroll ID"],
+        "employee": ["Employee Name", "Name", "Employee"],
+        "niNumber": ["NI Number", "PPS / NI Number"],
+        "payDate": ["Pay Date", "Payment Date"],
+        "grossPay": ["Gross Pay", "Total Gross Pay"],
+        "incomeTax": ["PAYE", "PAYE Tax", "Tax"],
+        "employeeNI": ["Employee NI", "EE NI", "NI (EE)"],
+        "employerNI": ["Employer NI", "ER NI", "NI (ER)"],
+        "studentLoan": ["Student Loan", "Student Loan Deduction"],
+        "postgraduateLoan": ["Postgraduate Loan", "PG Loan"],
+        "pensionEmployee": ["Employee Pension", "Pension (EE)", "EE Pension"],
+        "pensionEmployer": ["Employer Pension", "Pension (ER)", "ER Pension"],
+        "otherDeductions": ["Other Deductions", "Deductions"],
+        "netPay": ["Net Pay", "Total Net Pay"],
+        "taxCode": ["Tax Code"],
+        "niCategory": ["NI Category", "NI Letter"]
+      }
+    },
+    {
+      "id": "moneysoft",
+      "name": "Moneysoft Payroll Manager",
+      "columns": {
+        "employeeID": ["Employee Ref", "Employee Reference", "Ref"],
+        "employee": ["Employee Name", "Name"],
+        "niNumber": ["NI Number", "NINO"],
+        "payDate": ["Pay Date", "Date Paid"],
+        "taxMonth": ["Tax Period", "Period"],
+        "grossPay": ["Gross Pay", "Total Gross"],
+        "incomeTax": ["Tax", "PAYE Tax"],
+        "employeeNI": ["Employee NIC", "EE NIC", "NIC (EE)"],
+        "employerNI": ["Employer NIC", "ER NIC", "NIC (ER)"],
+        "studentLoan": ["Student Loan"],
+        "postgraduateLoan": ["Postgraduate Loan"],
+        "pensionEmployee": ["Pension (EE)", "Employee Pension"],
+        "pensionEmployer": ["Pension (ER)", "Employer Pension"],
+        "otherDeductions": ["Other Deductions"],
+        "netPay": ["Net Pay"],
+        "taxCode": ["Tax Code"],
+        "niCategory": ["NI Letter", "NI Category"]
+      }
+    },
+    {
+      "id": "sage",
+      "name": "Sage Payroll",
+      "columns": {
+        "employeeID": ["Employee Reference", "Reference", "Employee No"],
+        "employee": ["Employee Name", "Name", "Surname"],
+        "niNumber": ["NI Number", "National Insurance Number"],
+        "payDate": ["Payment Date", "Pay Date", "Process Date"],
+        "grossPay": ["Gross Pay", "Total Gross Pay", "Gross"],
+        "incomeTax": ["Tax", "Income Tax", "PAYE"],
+        "employeeNI": ["Employee NI", "Employees NI", "EE NI"],
+        "employerNI": ["Employer NI", "Employers NI", "ER NI"],
+        "studentLoan": ["Student Loan"],
+        "postgraduateLoan": ["Postgraduate Loan", "PGL"],
+        "pensionEmployee": ["Employee Pension", "Pension EE"],
+        "pensionEmployer": ["Employer Pension", "Pension ER"],
+        "otherDeductions": ["Other Deductions"],
+        "netPay": ["Net Pay", "Nett Pay"],
+        "taxCode": ["Tax Code"],
+        "niCategory": ["NI Letter", "NI Category"]
+      }
+    },
+    {
+      "id": "xero",
+      "name": "Xero Payroll",
+      "columns": {
+        "employeeID": ["Employee ID", "Payroll ID"],
+        "employee": ["Employee", "Employee Name", "Name"],
+        "niNumber": ["NI Number"],
+        "payDate": ["Payment Date", "Pay Date"],
+        "grossPay": ["Gross Earnings", "Total Earnings", "Earnings", "Gross Pay"],
+        "incomeTax": ["PAYE", "Income Tax"],
+        "employeeNI": ["Employee NIC", "Employee NI", "NI Employee"],
+        "employerNI": ["Employer NIC", "Employer NI", "NI Employer"],
+        "studentLoan": ["Student Loan"],
+        "postgraduateLoan": ["Postgraduate Loan"],
+        "pensionEmployee": ["Employee Pension", "Pension Employee"],
+        "pensionEmployer": ["Employer Pension", "Pension Employer"],
+        "otherDeductions": ["Other Deductions", "Deductions"],
+        "netPay": ["Net Pay", "Take Home Pay"],
+        "taxCode": ["Tax Code"],
+        "niCategory": ["NI Category", "NI Letter"]
+      }
+    },
+    {
+      "id": "quickbooks",
+      "name": "QuickBooks Payroll",
+      "columns": {
+        "employeeID": ["Employee ID", "Employee Number"],
+        "employee": ["Employee", "Employee Name", "Name"],
+        "niNumber": ["NI Number", "National Insurance Number"],
+        "payDate": ["Pay Date", "Payment Date", "Date"],
+        "grossPay": ["Gross Pay", "Total Gross Pay"],
+        "incomeTax": ["PAYE", "Income Tax", "Tax"],
+        "employeeNI": ["Employee NI", "NI Employee", "Employee NIC"],
+        "employerNI": ["Employer NI", "NI Employer", "Employer NIC"],
+        "studentLoan": ["Student Loan"],
+        "postgraduateLoan": ["Postgraduate Loan"],
+        "pensionEmployee": ["Employee Pension", "Pension Employee"],
+        "pensionEmployer": ["Employer Pension", "Pension Employer"],
+        "otherDeductions": ["Other Deductions", "Deductions"],
+        "netPay": ["Net Pay"],
+        "taxCode": ["Tax Code"],
+        "niCategory": ["NI Category", "NI Letter"]
+      }
+    },
+    {
+      "id": "basic-paye-tools",
+      "name": "Basic PAYE Tools figures saved as a CSV",
+      "columns": {
+        "employeeID": ["Payroll ID", "Employee ID"],
+        "employee": ["Employee", "Employee Name", "Name"],
+        "niNumber": ["NI Number", "National Insurance Number"],
+        "payDate": ["Payment Date", "Pay Date"],
+        "taxMonth": ["Tax Month", "Tax Period"],
+        "grossPay": ["Gross Pay", "Pay This Period", "Taxable Pay"],
+        "incomeTax": ["Tax", "Tax Deducted", "PAYE"],
+        "employeeNI": ["Employee NICs", "Employee NI"],
+        "employerNI": ["Employer NICs", "Employer NI"],
+        "studentLoan": ["Student Loan", "Student Loan Deductions"],
+        "postgraduateLoan": ["Postgraduate Loan", "Postgraduate Loan Deductions"],
+        "pensionEmployee": ["Employee Pension", "Pension"],
+        "pensionEmployer": ["Employer Pension"],
+        "otherDeductions": ["Other Deductions"],
+        "netPay": ["Net Pay", "Take Home Pay"],
+        "taxCode": ["Tax Code"],
+        "niCategory": ["NI Category", "NI Category Letter"]
+      }
+    }
+  ]
+}

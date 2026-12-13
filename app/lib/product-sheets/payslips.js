@@ -131,6 +131,106 @@ export function checkPayeSchedule({ check, num }, paymentSchedule, payrollYearOp
   }
 }
 
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// A payslip's employee: the one its employeeID names, or on a book read back
+// from a package, whose payroll lines carry no id, the one it names.
+function employeePositionOf(employees, entry) {
+  return entry.employeeID
+    ? employees.findIndex((employee) => employee.employeeID === entry.employeeID)
+    : employees.findIndex((employee) => employee.name === entry.name);
+}
+
+/**
+ * Whether a payslip belongs to a director, from the payslip's own employee.
+ * @param {Array} employees - the book's employees, in Employee sheet order
+ * @param {Object} entry - a scenario payroll entry
+ * @returns {boolean}
+ */
+export function isDirectorsPayslip(employees, entry) {
+  return employees[employeePositionOf(employees, entry)]?.isDirector === true;
+}
+
+/**
+ * The month tab line a payslip lands on: its employee's position on the
+ * Employee sheet, whose block the line's formulas read the name and the
+ * director flag from. Refuses a payslip whose employee has no line.
+ * @param {Array} employees - the book's employees, in Employee sheet order
+ * @param {Object} entry - a scenario payroll entry
+ * @returns {number} 0 to 4
+ */
+export function payslipLineOf(employees, entry) {
+  const position = employeePositionOf(employees, entry);
+  const who = entry.name || entry.employeeID;
+  const date = parseDate(entry.date);
+  const month = `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  if (position < 0) throw new Error(`The payslip for ${who} in ${month} names no employee the book declares`);
+  if (position >= PAYSLIPS_EMPLOYEE_BASE_ROWS.length) {
+    throw new Error(
+      `The Payslips workbook has no line for ${who} in ${month}: each month tab holds the first ${PAYSLIPS_EMPLOYEE_BASE_ROWS.length} employees`,
+    );
+  }
+  return position;
+}
+
+const SUMMED_PAYSLIP_FIELDS = [
+  "grossPay",
+  "incomeTax",
+  "employeeNI",
+  "employerNI",
+  "netPay",
+  "studentLoan",
+  "otherDeductions",
+  "statutoryPay",
+  "pensionEmployer",
+  "class1ANI",
+];
+
+/**
+ * A month's payslips on the month tab's employee lines, one slot per line:
+ * each payslip on its own employee's line, and two payslips of one employee
+ * summed onto that line. A payslip whose employee has no line stays off the
+ * tab: the book check book-ltd-payroll-line-names-employee reports one that
+ * names no declared employee, and addPayrollLine refuses one past the fifth.
+ * @param {Array} employees - the book's employees, in Employee sheet order
+ * @param {Array} entries - a month's scenario payroll entries
+ * @returns {Array<{entry: Object, entries: Array}|undefined>} the line's
+ *   payslip, and the payslips it sums
+ */
+export function payslipLines(employees, entries) {
+  const lines = new Array(PAYSLIPS_EMPLOYEE_BASE_ROWS.length).fill(undefined);
+  for (const entry of entries) {
+    const position = employeePositionOf(employees, entry);
+    if (position < 0 || position >= lines.length) continue;
+    const held = lines[position];
+    if (!held) {
+      lines[position] = { entry, entries: [entry] };
+      continue;
+    }
+    const summed = { ...held.entry };
+    for (const field of SUMMED_PAYSLIP_FIELDS) {
+      if (entry[field] !== undefined) summed[field] = (summed[field] || 0) + entry[field];
+    }
+    summed.statutoryPayKind = held.entry.statutoryPayKind || entry.statutoryPayKind;
+    summed.reference = [...new Set([held.entry.reference, entry.reference].filter(Boolean))].join(", ") || undefined;
+    lines[position] = { entry: summed, entries: [...held.entries, entry] };
+  }
+  return lines;
+}
+
 /**
  * The student and postgraduate loans a month's payslips deduct, which the
  * PAYE schedule adds to what HMRC is paid.

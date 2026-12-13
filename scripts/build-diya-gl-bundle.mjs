@@ -228,10 +228,10 @@ function generateExamplesJs() {
   }
 }
 
-function copyRuntimeAssets() {
-  rmSync(ASSETS_DIR, { recursive: true, force: true });
-
-  const dataOut = resolve(ASSETS_DIR, "data");
+// The data the engine reads at run time, under dataOut: each year's rates,
+// the HMRC form layouts and the filing data. The books page and the package's
+// browser engine take the same files.
+function copyEngineData(dataOut) {
   mkdirSync(dataOut, { recursive: true });
   const dataIn = resolve(ROOT, "app", "data");
   // se's own regime file names a two-year span (se-2026-2027.toml); Ltd's
@@ -254,6 +254,13 @@ function copyRuntimeAssets() {
   // products/ltd-forms.js reads each row's label, format and sheet cell out
   // of these, so the page and the CLI's reports quote one source.
   cpSync(resolve(ROOT, "app", "data", "filing"), resolve(dataOut, "filing"), { recursive: true });
+  return yearFiles.length;
+}
+
+function copyRuntimeAssets() {
+  rmSync(ASSETS_DIR, { recursive: true, force: true });
+
+  const yearFiles = copyEngineData(resolve(ASSETS_DIR, "data"));
 
   const templatesOut = resolve(ASSETS_DIR, "templates");
   mkdirSync(resolve(templatesOut, "bst"), { recursive: true });
@@ -307,7 +314,7 @@ function copyRuntimeAssets() {
   mkdirSync(vendorOut, { recursive: true });
   cpSync(resolve(ROOT, "node_modules", "jszip", "dist", "jszip.min.js"), resolve(vendorOut, "jszip.min.js"));
 
-  return { yearFiles: yearFiles.length, seFiles: seFiles.length, ltdFiles: ltdFiles.length, examples: EXAMPLE_BOOKS.length };
+  return { yearFiles, seFiles: seFiles.length, ltdFiles: ltdFiles.length, examples: EXAMPLE_BOOKS.length };
 }
 
 // The engine and only the Company package's files, for the download page's generate option: the
@@ -449,10 +456,9 @@ function writeBuildStamp() {
   return { stamp, count: urls.length };
 }
 
-async function main() {
-  mkdirSync(ENGINE_DIR, { recursive: true });
-  mkdirSync(DIYA_GL_DIR, { recursive: true });
-
+// Every version's book and lines schema off the published files, each checked
+// against the $id its precompiled validator answers to.
+function readPublishedSchemas() {
   const schemas = Object.fromEntries(
     SCHEMA_VERSIONS.map((version) => [
       version,
@@ -471,11 +477,15 @@ async function main() {
       }
     }
   }
-  const generatedSource = generateStandaloneValidatorSource(schemas);
+  return schemas;
+}
 
-  const result = await build({
+// The engine as one ES module for a browser, with ajv's compiler replaced by
+// the precompiled validators in generatedSource.
+function buildEngineModule(outfile, generatedSource) {
+  return build({
     entryPoints: [resolve(ROOT, "app", "lib", "diya-gl-engine.js")],
-    outfile: BUNDLE_FILE,
+    outfile,
     bundle: true,
     format: "esm",
     platform: "browser",
@@ -491,6 +501,58 @@ async function main() {
     metafile: true,
     define: { "process.env.NODE_ENV": '"production"' },
   });
+}
+
+/**
+ * The engine for a site other than diya-gl.co.uk, under outDir: the ES module
+ * (diya-gl-engine.js), the precompiled schema validators as a module of their
+ * own (diya-gl-validators.js, validateBookV4 and the rest), the data the
+ * engine reads under assets/data/ and the published schemas under schema/.
+ * The layout is the one bundle-resources.js maps the engine's resource paths
+ * onto: schema/<file> and everything else under assets/. Workbook templates
+ * are not included; the engine fetches one from the spreadsheets site when a
+ * save first needs it.
+ * @param {string} outDir - emptied first
+ * @returns {Promise<{engineBytes: number, validatorBytes: number, yearFiles: number, schemas: number}>}
+ */
+export async function buildBrowserEngine(outDir) {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  const generatedSource = generateStandaloneValidatorSource(readPublishedSchemas());
+  const engineFile = resolve(outDir, "diya-gl-engine.js");
+  await buildEngineModule(engineFile, generatedSource);
+
+  const validatorFile = resolve(outDir, "diya-gl-validators.js");
+  await build({
+    stdin: { contents: generatedSource, resolveDir: ROOT, sourcefile: "diya-gl-validators.js", loader: "js" },
+    outfile: validatorFile,
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    target: "es2022",
+    minify: true,
+    legalComments: "eof",
+    banner: { js: ENGINE_LICENCE_COMMENT },
+  });
+
+  const yearFiles = copyEngineData(resolve(outDir, "assets", "data"));
+  mkdirSync(resolve(outDir, "schema"), { recursive: true });
+  for (const name of SCHEMA_FILES) cpSync(resolve(SCHEMA_DIR, name), resolve(outDir, "schema", name));
+
+  return {
+    engineBytes: statSync(engineFile).size,
+    validatorBytes: statSync(validatorFile).size,
+    yearFiles,
+    schemas: SCHEMA_FILES.length,
+  };
+}
+
+async function main() {
+  mkdirSync(ENGINE_DIR, { recursive: true });
+  mkdirSync(DIYA_GL_DIR, { recursive: true });
+
+  const generatedSource = generateStandaloneValidatorSource(readPublishedSchemas());
+  const result = await buildEngineModule(BUNDLE_FILE, generatedSource);
 
   generateExamplesJs();
   const assets = copyRuntimeAssets();
@@ -510,4 +572,4 @@ async function main() {
   console.log(`  pwa: cache ${buildStamp.stamp}, ${buildStamp.count} URLs precached`);
 }
 
-await main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

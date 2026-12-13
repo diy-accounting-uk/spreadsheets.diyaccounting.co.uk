@@ -290,8 +290,11 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
   // line edit writes to (settlement-helpers-ltd.test.js's own comment on the
   // same fixture): a brand-new, never-banked sale parts it from the
   // calculated trade debtors by the invoice's own gross, the one check this
-  // edit is expected to move.
-  test("add a sale of X to Product A: browser and Node agree, and turnover and profit both rise by X net of VAT", async ({ page }) => {
+  // edit is expected to move, until the closing-debtors helper rewrites the
+  // listing.
+  test("add a sale of X to Product A: browser and Node agree, turnover and profit both rise by X net of VAT, and the closing-debtors helper clears the one check it parts", async ({
+    page,
+  }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "sales");
@@ -319,6 +322,19 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(LTD_FULL_DIR, (book, lines) => addSaleLine(book, lines, { line }), "ltd", await ltdTaxData());
     expect(browserReport).toBe(nodeReport.text);
+
+    // The book warning names the gap and offers the helper that lists the
+    // unpaid sales as the closing debtors; after Apply every check passes.
+    const listing = page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]');
+    await expect(listing).toHaveClass(/warn/);
+    await listing.locator("[data-helper-preview]").click();
+    await expect(listing.locator(".helper-changes li").first()).toContainText("closing debtor");
+    await expect(listing.locator(".helper-changes")).toContainText("closing debtor added");
+    await expect(listing.locator(".helper-changes")).not.toContainText("undefined");
+    await listing.locator("[data-helper-apply]").click();
+    await expect(page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]')).toHaveClass(/pass/);
+    await expect.poll(() => engineFailingLabels(page)).toEqual([]);
+    await allChecksPassExcept(page, []);
   });
 
   // The same flat gross/1.2 stripping as the sale above, on the purchases
@@ -836,5 +852,36 @@ test.describe("DIYA-GL Ltd page — a transfer entered on both accounts", () => 
 
     await allChecksPass(page);
     await expect.poll(() => reportValue(page, EJ91_AUDIT_ACCURACY)).toBeCloseTo(0, 2);
+  });
+});
+
+// ============================== a second payslip for one employee ==============================
+
+test.describe("DIYA-GL Ltd page — a second payslip for one employee in a month", () => {
+  test("the Payroll view's April puts it with the employees and leaves the directors' pay alone", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
+    await dropFile(page, await diyaGlZipOf("examples/brickwork-pro-payroll/ltd"), "brickwork-pro-payroll.zip");
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await openAprilEntries(page);
+    await switchJournal(page, "payroll");
+
+    await addEntry(page, "payroll", {
+      date: "2025-04-28",
+      account: "5101",
+      employee: "EMP002",
+      detail: "Apr overtime",
+      amount: 500,
+    });
+    await expect(page.locator("#toast")).toContainText("£500.00");
+
+    await openView(page, "payroll");
+    const wages = page.locator(".panel-card").filter({ has: page.locator("h3", { hasText: "Wages by month" }) });
+    const april = wages.locator("tbody tr").filter({ has: page.locator("th", { hasText: /Apr/ }) });
+    await expect(april).toHaveCount(1);
+    const cells = april.locator("td");
+    // Four columns a block: gross, PAYE, employee NI, employer NI.
+    await expect(cells.nth(0)).toHaveText("£3,100.00");
+    await expect(cells.nth(4)).toHaveText("£1,048.00");
   });
 });

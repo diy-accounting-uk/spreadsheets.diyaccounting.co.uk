@@ -28,12 +28,20 @@
 
 import { validateBook } from "./diya-gl-schema.js";
 
-export const FILING_KINDS = ["vat", "accounts", "ct600"];
+export const FILING_KINDS = ["vat", "accounts", "ct600", "selfAssessment", "partnershipReturn", "confirmationStatement"];
 
 // The kinds a later filing can revise.
 export const REVISABLE_KINDS = ["accounts", "ct600"];
 
-const KIND_NAMES = { vat: "VAT return", accounts: "accounts", ct600: "Company Tax Return", close: "period close" };
+const KIND_NAMES = {
+  vat: "VAT return",
+  accounts: "accounts",
+  ct600: "Company Tax Return",
+  selfAssessment: "Self Assessment return",
+  partnershipReturn: "partnership return",
+  confirmationStatement: "confirmation statement",
+  close: "period close",
+};
 
 // The nine boxes a VAT filing's figures carry.
 export const VAT_BOXES = ["box1", "box2", "box3", "box4", "box5", "box6", "box7", "box8", "box9"];

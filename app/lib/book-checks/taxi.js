@@ -13,6 +13,9 @@
 
 const FARE_ACCOUNT = "4000";
 const VEHICLE_ACCOUNT = "7000";
+const PL_SHEET = "Profit & Loss Acc";
+const ROUTE_CELL = "C1";
+const MILEAGE_ROUTE_TEXT = "MILEAGE ALLOWANCE";
 
 function formatMoney(value) {
   const sign = value < 0 ? "-" : "";
@@ -65,15 +68,32 @@ function isFareLine(line) {
   return line.sourceJournalID === "sales" && String(line.accountMainID) === FARE_ACCOUNT && line.amount > 0;
 }
 
-function fareDayNoMilesWarning(ctx) {
+// The route the calculated P&L takes: "mileage" when its route cell reads
+// MILEAGE ALLOWANCE, "actual" otherwise, and null when no calculated
+// accounts were passed. On the actual-cost route the miles change no figure,
+// so a fare day without them costs the claim nothing.
+function vehicleRouteOf(results) {
+  const pl = results && results[PL_SHEET];
+  if (!pl) return null;
+  return String(pl[ROUTE_CELL] || "").trim() === MILEAGE_ROUTE_TEXT ? "mileage" : "actual";
+}
+
+const FARE_MILES_LABELS = {
+  mileage: "Every fare day carrying miles elsewhere carries its own",
+  actual: "Fare days need no miles: this book's P&L claims actual costs",
+  unknown: "Every fare day carrying miles elsewhere carries its own (route not known without the calculated accounts)",
+};
+
+function fareDayNoMilesWarning(ctx, taxData, results) {
+  const route = vehicleRouteOf(results);
   const fareLines = ctx.lines.filter(isFareLine);
   const anyCarryMiles = fareLines.some(hasOwnMiles);
-  const offenders = anyCarryMiles ? fareLines.filter((line) => !hasOwnMiles(line)).sort(byEntryNumber) : [];
+  const offenders = route === "mileage" && anyCarryMiles ? fareLines.filter((line) => !hasOwnMiles(line)).sort(byEntryNumber) : [];
   const warn = offenders.length > 0;
   const result = {
     id: "book-taxi-fare-miles",
     tier: "warning",
-    label: "Every fare day carrying miles elsewhere carries its own",
+    label: FARE_MILES_LABELS[route === null ? "unknown" : route],
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn

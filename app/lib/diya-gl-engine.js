@@ -141,6 +141,9 @@ export { PRODUCTS, productModule } from "./products.js";
 
 export { NEW_BOOK_CHARTS, newBookChart, buildNewBook } from "./diya-gl-new-book.js";
 
+// A sample book for a tutorial, a test or a demo, marked diya-gl:sample.
+export { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-book.js";
+
 // The book of a company's next period from what Companies House holds.
 export { buildBookFromRegister, RegisterBookError } from "./diya-gl-register-book.js";
 
@@ -183,6 +186,9 @@ export {
   locksOf,
 } from "./diya-gl-filings.js";
 
+// Every deadline of the business with its status, and the register of tax payments made.
+export { deadlinesOf, amountDueOn, recordPayment, paymentsOf, vatDueDate, PAYMENT_KINDS, STATUSES } from "./diya-gl-deadlines.js";
+
 // The book's audit history: an event for every recorded change, and the
 // year-end adjustments with their workings and approvals.
 export { recordChange, recordedEdit, historyOf, yearEndAdjustments, HISTORY_FIELD, REASON_REQUIRED_OPS } from "./diya-gl-history.js";
@@ -201,7 +207,10 @@ export {
   applyBookHelper,
   settlementSuggestions,
   applySettlement,
+  answerCheck,
 } from "./book-checks.js";
+// The owner's answers to the checks that do not pass.
+export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-answers.js";
 export { bankBalancesByMonth } from "./book-checks/se.js";
 
 // The year-at-a-glance headline figures, derived from R.
@@ -259,6 +268,18 @@ export {
   BANK_STATEMENT_PRESETS,
   STATEMENT_FORMATS,
 } from "./statement-import.js";
+
+// A payroll provider's journal or summary CSV read into proposed payroll
+// lines, after the net pay check.
+export {
+  importPayrollJournal,
+  parsePayrollJournal,
+  payrollNetPayCheck,
+  confirmPayrollLines,
+  payrollJournalPreset,
+  PAYROLL_JOURNAL_PRESETS,
+  PAYROLL_JOURNAL_FIELD,
+} from "./payroll-journal-import.js";
 
 // Stripe, PayPal and a mailbox read for a period: the first two through the
 // statement importer, the mailbox's bills kept as source files.

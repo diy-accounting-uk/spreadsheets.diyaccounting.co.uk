@@ -25,6 +25,7 @@ import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
 import { payrollWarnings } from "./book-checks/payroll.js";
 import { REGISTER_OWNED_ACCOUNTS, isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
+import { markAnswers, withCheckAnswer } from "./check-answers.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
@@ -334,9 +335,41 @@ function salesTotal(lines) {
   return total;
 }
 
+function isVatRegistered(book) {
+  return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
+}
+
+// A registered book charges VAT on top of its prices, so its sales journal
+// carries gross figures and the turnover is the net of them. A book that says
+// it is registered has already done what the warning asks, so it passes.
+function registeredVatResult(ctx, vat, threshold) {
+  const rate = typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
+  const turnover = Math.round((salesTotal(ctx.lines) / (1 + rate)) * 100) / 100;
+  const label =
+    threshold === null
+      ? "Turnover for the year is " + formatMoney(turnover) + " net of VAT; the book says the business is registered."
+      : "Turnover for the year is " +
+        formatMoney(turnover) +
+        " net of VAT, against a " +
+        formatMoney(threshold) +
+        " VAT registration threshold; the book says the business is registered.";
+  return {
+    id: "book-vat-threshold",
+    tier: "warning",
+    label: label,
+    result: "pass",
+    actual: turnover,
+    consequence: null,
+    offenders: [],
+  };
+}
+
+// An unregistered business charges no VAT, so its sales total is its taxable
+// turnover as it stands.
 function vatWarning(ctx, taxData) {
   const vat = (taxData && taxData.vat) || {};
   const threshold = typeof vat.registration_threshold === "number" ? vat.registration_threshold : null;
+  if (isVatRegistered(ctx.book)) return registeredVatResult(ctx, vat, threshold);
   const turnover = salesTotal(ctx.lines);
   const warn = threshold !== null && turnover >= threshold;
   const label =
@@ -1040,9 +1073,28 @@ function runWarnings(ctx, taxData, results) {
 export function runBookChecks({ book, lines, taxData, results }) {
   const ctx = contextOf(book, lines);
   const checkResults = runChecks(ctx).concat([historySequenceCheck(ctx)], runWarnings(ctx, taxData, results));
+  markAnswers(book, lines, checkResults);
   const summary = { pass: 0, warn: 0, fail: 0 };
   for (const result of checkResults) summary[result.result]++;
   return { results: checkResults, summary: summary };
+}
+
+/**
+ * Store the owner's answer to a check that does not pass: "I have checked
+ * this", with the day and an optional note. The answer holds until the lines
+ * behind the check change.
+ * @param {{book: Object, lines: Array, taxData?: Object, results?: Object}} args - as runBookChecks takes them
+ * @param {string} checkId - the id of a check the book runs
+ * @param {{answeredOn: string, note?: string}} answer
+ * @returns {Object} a new book with the answer stored; the input book is unchanged
+ */
+export function answerCheck(args, checkId, answer) {
+  const result = runBookChecks(args).results.find(function (entry) {
+    return entry.id === checkId;
+  });
+  if (!result) throw new Error('This book runs no check called "' + checkId + '"');
+  if (result.result === "pass") throw new Error('The check "' + checkId + '" passes, so it has nothing to answer');
+  return withCheckAnswer(args.book, args.lines, result, answer);
 }
 
 /**
@@ -1118,6 +1170,7 @@ export function previewBookHelper({ book, lines }, checkId) {
   return {
     title: plan.title,
     summary:
+      plan.summary ||
       "This will add " + plan.changes.length + (plan.changes.length === 1 ? " entry" : " entries") + " to the book. Nothing else moves.",
     changes: plan.changes,
   };

@@ -33,6 +33,7 @@ import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { BANK_ACCOUNT_FILES, BANK_LAYOUTS } from "../lib/ltd-layout.js";
 import { parse as parseTOML } from "smol-toml";
 import { findXlsx } from "../lib/xlsx-reader.js";
+import { lineScopeBlock } from "../bin/verify-roundtrip.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { BST_PURCHASE_CODE_MAP, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, splitStraddlingLines } from "../lib/scenario-extractor.js";
 import { CELL_MAP } from "../products/bst.js";
@@ -522,38 +523,24 @@ describe("extractBankTransactions — every analysed bank code, side by side", (
   }
 });
 
-describe("extractJournalEntries — the Ltd stock movement", () => {
+describe("extractJournalEntries — the Ltd year-end stock count", () => {
   const openAccounts = { E15: 10000, E33: 100 };
 
-  it("posts the fall from the opening figure to the year-end count against cost of sales", async () => {
-    const dir = await writePackage({
-      "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 6000 } },
+  for (const count of [6000, 14000, 10000]) {
+    it(`reads no journal from a Stock sheet count of ${count} against an opening figure of 10000`, async () => {
+      const dir = await writePackage({
+        "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: count } },
+      });
+      const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
+
+      expect(lines.map((line) => [line.accountMainID, line.documentReference, line.postingDate])).toEqual([
+        ["1100", "OB-001", "2025-04-01"],
+        ["3000", "OB-001", "2025-04-01"],
+      ]);
     });
-    const movement = (await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD)).filter(
-      (line) => line.documentReference === "JNL-001",
-    );
+  }
 
-    expect(movement.map((line) => [line.accountMainID, line.debitCreditCode, line.amount, line.postingDate])).toEqual([
-      ["1100", "C", 4000, "2026-03-31"],
-      ["5000", "D", 4000, "2026-03-31"],
-    ]);
-  });
-
-  it("turns the pair round when the year ends holding more stock than it opened with", async () => {
-    const dir = await writePackage({
-      "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 14000 } },
-    });
-    const movement = (await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD)).filter(
-      (line) => line.documentReference === "JNL-001",
-    );
-
-    expect(movement.map((line) => [line.accountMainID, line.debitCreditCode, line.amount])).toEqual([
-      ["1100", "D", 4000],
-      ["5000", "C", 4000],
-    ]);
-  });
-
-  it("comes back under JNL-001 in any year end, the next free suffix when a Journals sheet row carries it", async () => {
+  it("keeps a Journals sheet row's own reference beside a stock count", async () => {
     const dir = await writePackage({
       "Financialaccounts.xlsx": {
         OpenAccounts: openAccounts,
@@ -574,30 +561,7 @@ describe("extractJournalEntries — the Ltd stock movement", () => {
     const byReference = (reference) => lines.filter((line) => line.documentReference === reference).map((line) => line.accountMainID);
 
     expect(byReference("JNL-001")).toEqual(["5800", "2350"]);
-    expect(byReference("JNL-001-2")).toEqual(["1100", "5000"]);
-  });
-
-  it("keeps the same reference in a package whose year ends in May", async () => {
-    const dir = await writePackage({
-      "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 6000 } },
-    });
-    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", { start: "2024-06-01", end: "2025-05-31" });
-    const movement = lines.filter((line) => line.postingDate === "2025-05-31");
-
-    expect(movement.map((line) => [line.accountMainID, line.documentReference, line.postingDate])).toEqual([
-      ["1100", "JNL-001", "2025-05-31"],
-      ["5000", "JNL-001", "2025-05-31"],
-    ]);
-  });
-
-  it("posts nothing where the count matches the opening figure", async () => {
-    const dir = await writePackage({
-      "Financialaccounts.xlsx": { OpenAccounts: openAccounts, Stock: { AB30: 10000 } },
-    });
-    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "ltd", LTD_PERIOD);
-
-    expect(lines.some((line) => line.documentReference === "JNL-001")).toBe(false);
-    expect(lines.map((line) => line.postingDate)).toEqual(["2025-04-01", "2025-04-01"]);
+    expect(lines.some((line) => line.documentReference?.startsWith("JNL-001-"))).toBe(false);
   });
 });
 
@@ -637,7 +601,7 @@ describe("extractJournalEntries — the Ltd opening balance sheet's land and bui
 // extractionMap.lines().length drops below the sum of what the extractors
 // return.
 describe("extractionMap records the opening-balance lines", () => {
-  it("resolves a Ltd opening-balance cell and the stock movement's own cell by lineForCell", async () => {
+  it("resolves a Ltd opening-balance cell and a bank opening balance by lineForCell", async () => {
     const dir = await writePackage({
       "Financialaccounts.xlsx": { OpenAccounts: { G13: 200000, E15: 10000 }, Stock: { AB30: 6000 } },
       "Currentaccount.xlsx": { Apr: { A1: 25000 } },
@@ -655,24 +619,16 @@ describe("extractionMap records the opening-balance lines", () => {
     expect(landAndBuildings).toMatchObject({ file: "Financialaccounts.xlsx", sheet: "OpenAccounts", cells: { amount: "G13" } });
     expect(journalLines.find((line) => line.entryNumber === landAndBuildings.entryNumber)).toMatchObject({ accountMainID: "0000" });
 
-    const stockLine = extractionMap.lineForCell("Financialaccounts.xlsx", "Stock", "AB30");
-    expect(stockLine).toMatchObject({ file: "Financialaccounts.xlsx", sheet: "Stock", cells: { amount: "AB30" } });
-    expect(journalLines.find((line) => line.entryNumber === stockLine.entryNumber)).toMatchObject({ accountMainID: "1100" });
-
     const bankOpening = extractionMap.lineForCell("Currentaccount.xlsx", "Apr", "A1");
     expect(bankOpening).toMatchObject({ file: "Currentaccount.xlsx", sheet: "Apr", cells: { amount: "A1" } });
     expect(bankLines.find((line) => line.entryNumber === bankOpening.entryNumber)).toMatchObject({ accountMainID: "1200" });
 
-    // Every line except the stock movement's own "cost of sales" leg is
-    // recorded -- that leg's only input cell (OpenAccounts!E15) is already
-    // the real "Opening stock" line's own address, so claiming it a second
-    // time would make that first line unreachable by lineForCell.
-    expect(extractionMap.lines().length).toBe(journalLines.length + bankLines.length - 1);
+    expect(extractionMap.lines().length).toBe(journalLines.length + bankLines.length);
   });
 });
 
 describe("extractionMap over the shipped examples records every recordable line, keyed file!sheet!cell and unique", () => {
-  it("Ltd: 725 of the 726 extracted lines (every line but the stock movement's cost-of-sales leg)", async () => {
+  it("Ltd: every one of the 724 extracted lines", async () => {
     const dir = resolve(ROOT, "examples", "ltd-latest");
     const set = await workbookSetFromDirectory(dir);
     const period = { start: "2025-11-01", end: "2026-10-31" };
@@ -681,11 +637,11 @@ describe("extractionMap over the shipped examples records every recordable line,
     const journal = await extractMultiFileTransactions(set, "ltd", extractionMap);
     const bank = await extractBankTransactions(set, "ltd", period, extractionMap);
     const payroll = await extractPayrollTransactions(set, extractionMap);
-    const stock = await extractJournalEntries(set, "ltd", period, extractionMap);
-    const total = journal.length + bank.length + payroll.length + stock.length;
+    const opening = await extractJournalEntries(set, "ltd", period, extractionMap);
+    const total = journal.length + bank.length + payroll.length + opening.length;
 
-    expect(total).toBe(726);
-    expect(extractionMap.lines().length).toBe(725);
+    expect(total).toBe(724);
+    expect(extractionMap.lines().length).toBe(724);
 
     // A record's own cells (e.g. a journal row's postingDate, amount and
     // accountMainID columns) legitimately share a row, so the "unique" claim
@@ -1894,8 +1850,10 @@ describe("the counter leg's round trip through the writer and the export", () =>
       const { originalLines, exportedLines } = await exportedLinesOf(dir, product);
       // The straddling lines are returned on VAT periods either side of the
       // year and reach the workbook's out-of-year entry sheets, which the
-      // export does not read, so the journals hold the rest.
-      const journalLines = splitStraddlingLines(originalLines).yearLines;
+      // export does not read, and the stock movement journal comes back as
+      // the stock register the Stock sheet's count is, so the journals hold
+      // the rest.
+      const journalLines = splitStraddlingLines(originalLines).yearLines.filter((line) => lineScopeBlock(line) !== "stock-count-journal");
       expect(exportedLines.length).toBe(journalLines.length);
 
       const originalLeg = findCounterLeg(originalLines);

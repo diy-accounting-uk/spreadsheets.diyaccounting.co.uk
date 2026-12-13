@@ -3,7 +3,7 @@
 
 import { entryOf, unionOf } from "../../lib/entry-attribution.js";
 import { journalAnalysisAmounts } from "../../lib/journal-accounts.js";
-import { statutoryPayRecoveredOf } from "../../lib/product-sheets/payslips.js";
+import { isDirectorsPayslip, statutoryPayRecoveredOf } from "../../lib/product-sheets/payslips.js";
 import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
 import { netOfVat, sheetNetOfVat, transactionVatRate, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
@@ -321,8 +321,8 @@ export function categoryNetting(results, scenario) {
   // codes and land on the two wages lines together with the payroll's own
   // gross pay, so each line's payroll side comes off before the two sides are
   // comparable. The payroll splits between the lines the way the month tabs
-  // split it: an entry belongs to the director's line when the employee
-  // holding that position on the Employee sheet is one.
+  // split it: an entry belongs to the director's line when its own employee
+  // is a director.
   if (pl && scenario.payroll) {
     const employees = scenario.employees || [];
     let employeeGross = 0;
@@ -330,9 +330,9 @@ export function categoryNetting(results, scenario) {
     // Each line's payroll side is its gross pay and employer's pension; the
     // employees' line also gives up the statutory pay recovered.
     for (const entries of Object.values(scenario.payroll)) {
-      entries.forEach((entry, index) => {
+      entries.forEach((entry) => {
         const payroll = (entry.grossPay || 0) + (entry.pensionEmployer || 0);
-        if (employees[index]?.isDirector) directorGross += payroll;
+        if (isDirectorsPayslip(employees, entry)) directorGross += payroll;
         else employeeGross += payroll;
       });
       employeeGross -= statutoryPayRecoveredOf(entries, scenario);

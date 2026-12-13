@@ -364,6 +364,7 @@
       detailComment: entry.detail || "",
     };
     if (entry.documentReference && entry.documentReference.trim()) line.documentReference = entry.documentReference.trim();
+    if (entry.paymentMethod) line.paymentMethod = entry.paymentMethod;
     var added =
       entry.journal === "sales"
         ? entered(api, api.addSaleLine, book, lines, { line: line })

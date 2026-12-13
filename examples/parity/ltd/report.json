@@ -5,9 +5,9 @@
   "yearEnd": "2028-01-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.114+c39dcea2d",
+    "engineVersion": "1.2.115+66d2fc9",
     "taxDataHash": "0f32f91a3d18",
-    "templateHash": "74d4c6f15adf",
+    "templateHash": "2e4a62ce64af",
     "templateScorecard": "102741 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -853,6 +853,11 @@
       "value": "341283.333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C11",
+      "unit": "money",
+      "value": "760"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C12",
       "unit": "money",
       "value": "0"
@@ -861,6 +866,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C13",
       "unit": "money",
       "value": "237.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C14",
+      "unit": "money",
+      "value": "997.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C16",
+      "unit": "money",
+      "value": "26835.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C21",
@@ -933,6 +963,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C37",
       "unit": "money",
       "value": "0"
@@ -956,6 +996,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C41",
+      "unit": "money",
+      "value": "12006.4083333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C43",
+      "unit": "money",
+      "value": "14829.425"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!C45",
+      "unit": "money",
+      "value": "14829.425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!C5",
@@ -983,6 +1043,11 @@
       "value": "27833.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D11",
+      "unit": "money",
+      "value": "769"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!D12",
       "unit": "money",
       "value": "0"
@@ -991,6 +1056,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!D13",
       "unit": "money",
       "value": "207.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D14",
+      "unit": "money",
+      "value": "976.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D16",
+      "unit": "money",
+      "value": "26456.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!D21",
@@ -1063,6 +1153,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D36",
+      "unit": "money",
+      "value": "60"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!D37",
       "unit": "money",
       "value": "0"
@@ -1086,6 +1186,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!D40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D41",
+      "unit": "money",
+      "value": "11549.5333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D43",
+      "unit": "money",
+      "value": "14907.3"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!D45",
+      "unit": "money",
+      "value": "14907.3"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!D5",
@@ -1113,6 +1233,11 @@
       "value": "27433.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E11",
+      "unit": "money",
+      "value": "796"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!E12",
       "unit": "money",
       "value": "4166.66666666667"
@@ -1121,6 +1246,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!E13",
       "unit": "money",
       "value": "237.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E14",
+      "unit": "money",
+      "value": "5200.16666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E16",
+      "unit": "money",
+      "value": "24133.1666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!E21",
@@ -1193,6 +1343,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E36",
+      "unit": "money",
+      "value": "2250"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!E37",
       "unit": "money",
       "value": "0"
@@ -1216,6 +1376,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!E40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E41",
+      "unit": "money",
+      "value": "13577.8666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E43",
+      "unit": "money",
+      "value": "10555.3"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!E45",
+      "unit": "money",
+      "value": "10555.3"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!E5",
@@ -1243,6 +1423,11 @@
       "value": "29333.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F11",
+      "unit": "money",
+      "value": "769"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!F12",
       "unit": "money",
       "value": "0"
@@ -1251,6 +1436,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!F13",
       "unit": "money",
       "value": "207.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F14",
+      "unit": "money",
+      "value": "976.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F16",
+      "unit": "money",
+      "value": "27156.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!F21",
@@ -1323,6 +1533,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!F37",
       "unit": "money",
       "value": "0"
@@ -1346,6 +1566,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!F40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F41",
+      "unit": "money",
+      "value": "14226.4083333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F43",
+      "unit": "money",
+      "value": "12930.425"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!F45",
+      "unit": "money",
+      "value": "12930.425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!F5",
@@ -1373,6 +1613,11 @@
       "value": "28133.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G11",
+      "unit": "money",
+      "value": "814"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!G12",
       "unit": "money",
       "value": "0"
@@ -1381,6 +1626,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!G13",
       "unit": "money",
       "value": "237.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G14",
+      "unit": "money",
+      "value": "1051.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G16",
+      "unit": "money",
+      "value": "28965.1666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G18",
+      "unit": "money",
+      "value": "6366.66666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!G21",
@@ -1453,6 +1723,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!G37",
       "unit": "money",
       "value": "0"
@@ -1476,6 +1756,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!G40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G41",
+      "unit": "money",
+      "value": "11759.7416666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G43",
+      "unit": "money",
+      "value": "17205.425"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!G45",
+      "unit": "money",
+      "value": "17205.425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!G5",
@@ -1503,6 +1803,11 @@
       "value": "30016.6666666667"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H11",
+      "unit": "money",
+      "value": "751"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!H12",
       "unit": "money",
       "value": "0"
@@ -1511,6 +1816,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!H13",
       "unit": "money",
       "value": "207.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H14",
+      "unit": "money",
+      "value": "958.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H16",
+      "unit": "money",
+      "value": "27174.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!H21",
@@ -1583,6 +1913,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H36",
+      "unit": "money",
+      "value": "1308"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!H37",
       "unit": "money",
       "value": "0"
@@ -1606,6 +1946,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!H40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H41",
+      "unit": "money",
+      "value": "13530.8666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H43",
+      "unit": "money",
+      "value": "13643.9666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H44",
+      "unit": "money",
+      "value": "125"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!H45",
+      "unit": "money",
+      "value": "13768.9666666667"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!H5",
@@ -1633,6 +1993,11 @@
       "value": "28133.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I11",
+      "unit": "money",
+      "value": "814"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I12",
       "unit": "money",
       "value": "0"
@@ -1641,6 +2006,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I13",
       "unit": "money",
       "value": "237.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I14",
+      "unit": "money",
+      "value": "1051.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I16",
+      "unit": "money",
+      "value": "28581.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I21",
@@ -1713,6 +2103,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I37",
       "unit": "money",
       "value": "0"
@@ -1736,6 +2136,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I41",
+      "unit": "money",
+      "value": "13685.1583333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I43",
+      "unit": "money",
+      "value": "14896.675"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!I45",
+      "unit": "money",
+      "value": "14896.675"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!I5",
@@ -1763,6 +2183,11 @@
       "value": "29633.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J11",
+      "unit": "money",
+      "value": "769"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!J12",
       "unit": "money",
       "value": "2500"
@@ -1771,6 +2196,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!J13",
       "unit": "money",
       "value": "207.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J14",
+      "unit": "money",
+      "value": "3476.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J16",
+      "unit": "money",
+      "value": "25956.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!J21",
@@ -1843,6 +2293,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J36",
+      "unit": "money",
+      "value": "25"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!J37",
       "unit": "money",
       "value": "0"
@@ -1866,6 +2326,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!J40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J41",
+      "unit": "money",
+      "value": "10867.0333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J43",
+      "unit": "money",
+      "value": "15089.8"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!J45",
+      "unit": "money",
+      "value": "15089.8"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!J5",
@@ -1893,6 +2373,11 @@
       "value": "29433.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K11",
+      "unit": "money",
+      "value": "796"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!K12",
       "unit": "money",
       "value": "0"
@@ -1901,6 +2386,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!K13",
       "unit": "money",
       "value": "237.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K14",
+      "unit": "money",
+      "value": "1033.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K16",
+      "unit": "money",
+      "value": "26299.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K19",
+      "unit": "money",
+      "value": "5214.66666666667"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!K21",
@@ -1973,6 +2483,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K36",
+      "unit": "money",
+      "value": "167"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!K37",
       "unit": "money",
       "value": "416.666666666667"
@@ -1996,6 +2516,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!K40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K41",
+      "unit": "money",
+      "value": "15890.2833333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K43",
+      "unit": "money",
+      "value": "10409.55"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!K45",
+      "unit": "money",
+      "value": "10409.55"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!K5",
@@ -2023,6 +2563,11 @@
       "value": "27333.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L11",
+      "unit": "money",
+      "value": "769"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!L12",
       "unit": "money",
       "value": "0"
@@ -2031,6 +2576,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!L13",
       "unit": "money",
       "value": "207.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L14",
+      "unit": "money",
+      "value": "976.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L16",
+      "unit": "money",
+      "value": "28556.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!L21",
@@ -2103,6 +2673,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!L37",
       "unit": "money",
       "value": "0"
@@ -2126,6 +2706,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!L40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L41",
+      "unit": "money",
+      "value": "11536.4083333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L43",
+      "unit": "money",
+      "value": "17020.425"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!L45",
+      "unit": "money",
+      "value": "17020.425"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!L5",
@@ -2153,6 +2753,11 @@
       "value": "29533.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M11",
+      "unit": "money",
+      "value": "790"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!M12",
       "unit": "money",
       "value": "0"
@@ -2161,6 +2766,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!M13",
       "unit": "money",
       "value": "237.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M14",
+      "unit": "money",
+      "value": "1027.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M16",
+      "unit": "money",
+      "value": "27605.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!M21",
@@ -2233,6 +2863,16 @@
       "value": "0"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M36",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!M37",
       "unit": "money",
       "value": "0"
@@ -2256,6 +2896,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!M40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M41",
+      "unit": "money",
+      "value": "11360.7833333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M43",
+      "unit": "money",
+      "value": "16245.05"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M44",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!M45",
+      "unit": "money",
+      "value": "16245.05"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!M5",
@@ -2283,6 +2943,11 @@
       "value": "28633.3333333333"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N11",
+      "unit": "money",
+      "value": "853"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!N12",
       "unit": "money",
       "value": "0"
@@ -2291,6 +2956,31 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!N13",
       "unit": "money",
       "value": "207.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N14",
+      "unit": "money",
+      "value": "1060.5"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N16",
+      "unit": "money",
+      "value": "24772.8333333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N18",
+      "unit": "money",
+      "value": "5700"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N19",
+      "unit": "money",
+      "value": "1048"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N20",
+      "unit": "money",
+      "value": "577.2"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!N21",
@@ -2363,6 +3053,16 @@
       "value": "300"
     },
     {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N35",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N36",
+      "unit": "money",
+      "value": "125"
+    },
+    {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!N37",
       "unit": "money",
       "value": "0"
@@ -2386,6 +3086,26 @@
       "key": "cell/Financialaccounts.xlsx!MnthP&L!N40",
       "unit": "money",
       "value": "1145"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N41",
+      "unit": "money",
+      "value": "11557.45"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N43",
+      "unit": "money",
+      "value": "13215.3833333333"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N44",
+      "unit": "money",
+      "value": "150"
+    },
+    {
+      "key": "cell/Financialaccounts.xlsx!MnthP&L!N45",
+      "unit": "money",
+      "value": "13365.3833333333"
     },
     {
       "key": "cell/Financialaccounts.xlsx!MnthP&L!N5",
@@ -15098,6 +15818,30 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Published P&L: prior year closing stock while no comparatives are entered",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0"
+    },
+    {
+      "key": "check/Published P&L: prior year retained profit while no comparatives are entered",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0"
+    },
+    {
+      "key": "check/Published P&L: prior year stock movement while no comparatives are entered",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "0"
+    },
+    {
       "key": "check/Published P&L: turnover = management P&L turnover",
       "unit": "verdict",
       "value": "pass",
@@ -15643,6 +16387,14 @@
       "value": "pass",
       "expected": "-102",
       "actual": "-102",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Stock: opening carried in from the opening balance sheet",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "10000",
+      "actual": "10000",
       "tolerance": "1"
     },
     {
