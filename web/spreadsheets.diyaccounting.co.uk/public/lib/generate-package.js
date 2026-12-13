@@ -14,6 +14,9 @@ var GENERATE_ASSET_ROOT = "/generate/assets";
 var GENERATE_SCHEMA_ROOT = "/schema";
 var GENERATE_LOAD_SIZE = "about 5 MB";
 var GENERATE_DOWNLOADED_URL = "/generate/downloaded.txt";
+// A page that offers no donation step sets this to true before Generate: the package then
+// downloads as soon as it is built, with no donation choice.
+var GENERATE_SKIP_DONATION = false;
 
 function GenerateError(message) {
   this.message = message;
@@ -292,6 +295,10 @@ function initGeneratePackage() {
     var name = document.createElement("p");
     name.id = "company-generate-filename";
     name.textContent = result.filename;
+    if (GENERATE_SKIP_DONATION === true) {
+      showPackageWithoutDonation(result, name);
+      return;
+    }
     var button = document.createElement("button");
     button.type = "button";
     button.id = "company-generate-download";
@@ -307,6 +314,25 @@ function initGeneratePackage() {
       sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, 0));
     });
     resultBox.append(name, linkedPackageNote(), button, choice);
+    listPackage(result);
+  }
+
+  // The package downloads at once; the button downloads it again.
+  function showPackageWithoutDonation(result, name) {
+    var again = document.createElement("button");
+    again.type = "button";
+    again.id = "company-generate-download";
+    again.className = "btn-download btn-primary";
+    again.textContent = "Download again";
+    again.addEventListener("click", function () {
+      startDownload(result, 0);
+    });
+    resultBox.append(name, linkedPackageNote(), again);
+    listPackage(result);
+    startDownload(result, 0);
+  }
+
+  function listPackage(result) {
     list("What is in the package", packageContents(result));
     var differences = packageDifferences(result);
     if (differences.length > 0) list("Check these before you rely on the package", differences);
