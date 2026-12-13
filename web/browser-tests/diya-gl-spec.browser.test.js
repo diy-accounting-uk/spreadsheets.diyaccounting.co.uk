@@ -53,7 +53,8 @@ for (const width of [390, 320]) {
     expect(await box.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
     await box.focus();
     await page.keyboard.press("ArrowRight");
-    expect(await box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    // Chromium animates a keyboard scroll, so the offset is read until it moves.
+    await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   });
 }
 
