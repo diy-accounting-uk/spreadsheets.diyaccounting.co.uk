@@ -27,6 +27,7 @@ if (downloadUrl) {
   const browseContainer = document.getElementById("browse-products-container");
   linkContainer.classList.remove("hidden");
   browseContainer.classList.add("hidden");
+  showLinkedPackageNote(document.getElementById("donate-linked-note"), productId);
   skipLink.href = downloadUrl;
 
   // GA4 ecommerce: begin_checkout when donate page loads with a product

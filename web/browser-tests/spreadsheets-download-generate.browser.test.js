@@ -201,6 +201,10 @@ test.describe("Download page generate option", () => {
     await page.screenshot({ path: "target/browser-test-results/download-generate-ready.png", fullPage: true });
 
     await expect(page.locator("#company-generate-download")).toHaveText("Download with optional donation");
+    const note = page.locator("#company-generate-result [data-linked-note]");
+    await expect(note).toContainText("Unzip the whole package into one folder and open every workbook.");
+    await expect(note.locator("a")).toHaveAttribute("href", "articles/linked-workbooks-show-blank-or-wrong-figures.html");
+    await expect(note.locator("img")).toHaveAttribute("src", "images/workbook-links-panel.png");
     await expect(page.locator("#company-generate-filename")).toHaveText("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
     const { name, entries, zip } = await downloadedZip(page);
     expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");

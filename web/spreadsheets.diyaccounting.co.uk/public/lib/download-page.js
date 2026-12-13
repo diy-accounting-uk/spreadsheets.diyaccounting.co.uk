@@ -94,6 +94,7 @@ function showDownloadAvailable(fileUrl, productId) {
     availableBtn.href = fileUrl;
     availableLink.href = fileUrl;
     availableLink.textContent = fileUrl;
+    showLinkedPackageNote(document.getElementById("download-available-linked-note"), productId);
     availableSection.classList.remove("hidden");
     // The reader has just donated or downloaded: show the thank-you placement in place of the page one.
     renderSubmitStep(document.getElementById("submit-step-thanks"), submitStepForProduct(productId, "donate-thanks"));
@@ -187,6 +188,7 @@ function getSelectedProduct() {
 function updateTitle() {
   const product = getSelectedProduct();
   renderSubmitStep(document.getElementById("submit-step-download"), product ? submitStepForProduct(product.id, "download") : null);
+  showLinkedPackageNote(document.getElementById("download-linked-note"), product ? product.id : null);
   if (product) {
     document.getElementById("product-title").textContent = "Download " + product.name;
     document.getElementById("product-description").textContent = product.description;

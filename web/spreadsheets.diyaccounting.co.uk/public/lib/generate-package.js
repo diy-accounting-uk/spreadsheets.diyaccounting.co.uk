@@ -306,7 +306,7 @@ function initGeneratePackage() {
       button.setAttribute("aria-expanded", "true");
       sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, 0));
     });
-    resultBox.append(name, button, choice);
+    resultBox.append(name, linkedPackageNote(), button, choice);
     list("What is in the package", packageContents(result));
     var differences = packageDifferences(result);
     if (differences.length > 0) list("Check these before you rely on the package", differences);

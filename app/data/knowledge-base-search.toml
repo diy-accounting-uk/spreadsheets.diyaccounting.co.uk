@@ -628,7 +628,7 @@ keywords = ["depreciation", "fixed assets", "capital allowances", "asset", "writ
 [[article]]
 id = "linked-workbooks-show-blank-or-wrong-figures"
 priority = 129
-keywords = ["linked workbooks", "blank figures", "external links", "update links", "Excel", "wrong figures"]
+keywords = ["linked workbooks", "blank figures", "external links", "update links", "Excel", "wrong figures", "unable to refresh", "workbook links", "refresh all"]
 
 [[article]]
 id = "what-can-diy-accounting-submit-file-for-me"
