@@ -140,7 +140,7 @@
         },
         "diya-gl:product": {
           "type": "string",
-          "enum": ["BasicSoleTrader", "SelfEmployed", "TaxiDriver", "Company", "Payslip05", "Payslip10", "Payslip20"],
+          "enum": ["BasicSoleTrader", "SelfEmployed", "TaxiDriver", "Company", "Payslip05"],
           "description": "diya-gl: extension \u2014 DIY Accounting product identifier. Determines which schema subset is active."
         },
         "diya-gl:vatRegistered": {

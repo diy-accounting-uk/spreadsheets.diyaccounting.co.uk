@@ -8,7 +8,7 @@
 id = "REF239"
 claim = "Employers must keep payroll records for 3 years from the end of the tax year they relate to"
 category = "payroll"
-articles = ["new-employers-payroll-essentials"]
+articles = ["new-employers-payroll-essentials", "inland-revenue-p-a-y-e-returns-national-insurance-scheme"]
 
 [[reference.source]]
 id = "SRC-GOVUK-PAYE-RECORDS"
@@ -23,7 +23,7 @@ authority = "primary"
 id = "REF240"
 claim = "The National Living Wage for workers aged 21 and over is £12.21 per hour from April 2025"
 category = "minimum-wage"
-articles = ["new-employers-payroll-essentials"]
+articles = []
 
 [[reference.source]]
 id = "SRC-GOVUK-NMW-RATES"
@@ -38,7 +38,7 @@ authority = "primary"
 id = "REF241"
 claim = "Employers must register for PAYE before the first payday"
 category = "paye-registration"
-articles = ["new-employers-payroll-essentials", "inland-revenue-p-a-y-e-returns-national-insurance-scheme"]
+articles = ["new-employers-payroll-essentials"]
 
 [[reference.source]]
 id = "SRC-GOVUK-REGISTER-EMPLOYER"

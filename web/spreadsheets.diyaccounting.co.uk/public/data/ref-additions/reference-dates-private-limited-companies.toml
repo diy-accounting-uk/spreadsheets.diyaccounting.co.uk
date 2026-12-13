@@ -110,7 +110,7 @@ authority = "primary"
 id = "REF343"
 claim = "A private company must file subsequent annual accounts within 9 months of the accounting reference date"
 category = "company-accounts"
-articles = ["reference-dates-private-limited-companies"]
+articles = ["reference-dates-private-limited-companies", "getting-started-with-company-limited-package"]
 
 [[reference.source]]
 id = "SRC-GOVUK-PREPARE-FILE-ACCOUNTS"

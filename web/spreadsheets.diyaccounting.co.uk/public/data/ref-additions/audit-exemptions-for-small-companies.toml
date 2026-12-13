@@ -34,7 +34,7 @@ authority = "primary"
 id = "REF181"
 claim = "Small companies can choose not to file the directors report and profit and loss account to Companies House"
 category = "audit-exemption"
-articles = ["audit-exemptions-for-small-companies", "limited-company-directors-report"]
+articles = ["audit-exemptions-for-small-companies", "limited-company-directors-report", "reference-dates-private-limited-companies"]
 
 [[reference.source]]
 id = "SRC-GOVUK-ANNUAL-ACCOUNTS-SMALL"

@@ -76,18 +76,18 @@ export const PRODUCT_CONTENT = {
       "Final accounts",
       "Corporation tax (CT600)",
       "Fixed assets & capital allowances",
-      "Payslips (5, 10, or 20 employees)",
+      "Payslips (up to 5 employees)",
     ],
     submit: SUBMIT_COMPANY_BLOCK,
   },
   TaxiDriver: {
     description:
-      "Excel bookkeeping spreadsheet for UK taxi and private hire drivers. Compares mileage allowance with actual vehicle costs for your tax claim.",
+      "Excel bookkeeping spreadsheet for UK taxi, private hire, van and courier drivers. Compares the mileage rate with actual vehicle costs for your tax claim.",
     h1: "Taxi Driver Bookkeeping Spreadsheet (Cabsmart)",
     title: "Taxi Driver Accounts Spreadsheet for Excel (UK)",
     audience: "self-employed taxi drivers, private hire drivers, van drivers and couriers",
     intro:
-      "Bookkeeping software designed for self-employed taxi drivers, private hire drivers, van drivers and couriers. It compares the mileage allowance against your actual vehicle running costs and selects the most tax-efficient method for your expenses claim.",
+      "Bookkeeping software for self-employed taxi drivers, private hire drivers, van drivers and couriers. It compares the flat mileage rate with your actual vehicle running costs. A black cab or hackney carriage cannot use the mileage rate, and once you use the mileage rate for a vehicle you keep it for as long as you use that vehicle.",
     holds: [
       "Income & expenses tracking",
       "Mileage allowance calculation",
@@ -101,9 +101,9 @@ export const PRODUCT_CONTENT = {
   },
   Payslip05: {
     description:
-      "Excel payslip spreadsheet for UK employers with 5 or 10 staff. Prints payslips with running yearly totals, alongside HMRC Basic PAYE Tools.",
+      "Excel payslips for UK employers with up to 5 staff. Prints payslips and tracks payments from tax and NI figures you take from a calculator.",
     h1: "Payslip Spreadsheet for Small Employers",
-    title: "Payslip Template for Excel (UK, up to 10 Staff)",
+    title: "Payslip Template for Excel (UK, up to 5 Staff)",
     audience: "small employers who use a separate tax calculator such as HMRC's Basic PAYE Tools",
     intro:
       "A payslip generator for businesses that use a separate tax calculator such as HMRC's Basic PAYE Tools. Enter the tax and National Insurance figures and the spreadsheet prints payslips on plain paper with a running total of wages and deductions through the year.",
@@ -112,7 +112,7 @@ export const PRODUCT_CONTENT = {
       "Plain paper printing",
       "Running yearly totals",
       "Compatible with HMRC Basic PAYE Tools",
-      "Available for 5 or 10 employees",
+      "Up to 5 employees",
     ],
     submit: SUBMIT_GENERAL_BLOCK,
   },

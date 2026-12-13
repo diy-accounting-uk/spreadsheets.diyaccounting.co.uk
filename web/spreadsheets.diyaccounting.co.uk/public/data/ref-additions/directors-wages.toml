@@ -40,7 +40,7 @@ authority = "primary"
 id = "REF056"
 claim = "A company must not pay out more in dividends than its available profits"
 category = "dividends"
-articles = ["directors-wages", "directors-loansand-dividends"]
+articles = ["directors-wages", "directors-loansand-dividends", "dividend-tax-credit-tax-rate-income-tax"]
 
 [[reference.source]]
 id = "SRC-GOVUK-LTD-CO-MONEY"

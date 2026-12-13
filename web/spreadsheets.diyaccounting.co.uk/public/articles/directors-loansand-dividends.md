@@ -1,14 +1,21 @@
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-This article gives information on Directors Loans & Dividends
+This article tells you how to record a director's loan and a dividend in the Company Accounts spreadsheets.
 
-A shareholder is entitled to take dividends from a company which he/ she holds shares in a company which is not repayable to the company. Any money taken out of the company which is not a salary or dividend, over and above the amount you have put in by a company director or "participator", is called a Directors Loan and is repayable to the company. Alternatively, a director can loan money to the Company.
-    An existing Directors Loan from the previous year would be entered in DIY Accounting's Limited Company Financial Accounts Software in Financialaccounts.xls > OpenAccounts > Cell E30. If the company owes you money the loan amount would be positive.
-When you want the company to pay the Director back, you make an entry in the payments section of currentaccount.xls using code DL.
-The Balance Sheet (Financialaccount.xls > PubBalSht) shows you the current Directors Loan amount and the balance at the start of the year.
-The Directors Loan can be overdrawn too (meaning the director owes the company). To pay the company back after going overdrawn this would be a receipt entered into currentaccount.xls also using code DL but in the receipts section.
-    There are tax implications for having an outstanding loan from the company, so it's best not to abuse this. When the directors loan account becomes overdrawn (the company has loaned money to a director) personal tax will then be liable on the benefit of the tax free loan. HMRC may also consider a regular pattern of taking loans as if they are wages.
-When you want to draw down on profits you can take a dividend. It's best to do this at the end of the year when you know your profit after tax. Some companies take mid year dividends where they can forecast profits. In a similar way to loans, regular payments that look a lot like wages can be considered wages.
-The dividend amount is decided at the company annual meeting and the amount entered in the Companysecretary.xls > Boardmeeting to record the decision and the payment transactions are recorded in Currentaccount.xls using code DV.
-The dividend is paid out of profits which have already paid or due to pay tax on. Tax credits are therefore available for the shareholder to offset any income tax from their dividend against.
-If you need to submit a Self Assessment Tax Return, you will need to declare dividends when doing so. If you do not but use a higher tax rate, contact HMRC.
+## Director's loans
+
+A shareholder can take dividends from a company in which they hold shares. A dividend is not repaid to the company. Money a director takes from the company that is not salary, a dividend or a repayment of money the director put in is a director's loan, and the director repays it to the company. A director can also lend money to the company.
+
+Enter a director's loan brought forward from the previous year in `Financialaccounts.xlsx`, sheet `OpenAccounts`, cell `E30`. Enter a positive figure when the company owes the director money.
+
+When the company repays the director, enter a payment in `Currentaccount.xlsx` with code DL. When the director repays the company, enter a receipt with code DL. The published balance sheet (`Financialaccounts.xlsx`, sheet `PubBalSht`) shows the loan at the start and at the end of the year.
+
+When a director owes the company money at the end of the year and does not repay it within 9 months of that date, the company pays extra Corporation Tax on the amount owed. When a director owes the company more than £10,000, the loan is a benefit in kind.
+
+## Dividends
+
+A company must not pay more in dividends than its available profits. Many companies pay a dividend at the year end, when the profit after tax is known.
+
+Record the directors' decision in `Companysecretary.xlsx`, sheet `Boardmeeting`. Enter each payment in `Currentaccount.xlsx` with code DV.
+
+There is no dividend tax credit. A shareholder pays tax only on dividend income above the dividend allowance of £500 a year. A shareholder who must send a Self Assessment tax return reports dividends on it. [Dividends and income tax on dividends](dividend-tax-credit-tax-rate-income-tax.html) gives the rates.

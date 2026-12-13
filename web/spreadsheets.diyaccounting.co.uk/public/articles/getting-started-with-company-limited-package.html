@@ -6,11 +6,17 @@
     <meta charset="UTF-8" />
     <title>Getting Started with the Company Limited Package - DIY Accounting Spreadsheets</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="This article will help you get started using the Company Limited Package" />
+    <meta
+      name="description"
+      content="The first steps with the Company Accounts package: the files, the opening balances, and where the user guide is."
+    />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
     <link rel="icon" type="image/x-icon" href="../favicon.ico" />
     <meta property="og:title" content="Getting Started with the Company Limited Package - DIY Accounting Spreadsheets" />
-    <meta property="og:description" content="This article will help you get started using the Company Limited Package" />
+    <meta
+      property="og:description"
+      content="The first steps with the Company Accounts package: the files, the opening balances, and where the user guide is."
+    />
     <link rel="canonical" href="https://spreadsheets.diyaccounting.co.uk/articles/getting-started-with-company-limited-package.html" />
     <meta property="og:url" content="https://spreadsheets.diyaccounting.co.uk/articles/getting-started-with-company-limited-package.html" />
     <meta property="og:site_name" content="DIY Accounting" />
@@ -42,29 +48,42 @@
       <article class="kb-article">
         <span class="kb-category-badge">Bookkeeping</span>
         <h2>Getting Started with the Company Limited Package</h2>
-        <p>This article will help you get started using the Company Limited Package.</p>
+        <p>This article tells you how to start a year in the Company Accounts package.</p>
         <p>
-          The package is spreadsheet based, so you will need a spreadsheet package to run. If you don’t have Microsoft Excel and don’t plan
-          to purchase it, you’ll need an alternative like OpenOffice which you can download free. There is a user guide with the package
-          (Companyaccountsuserguide.pdf) which goes into some detail about what to do.
+          The package is a set of linked Excel workbooks. It also opens in LibreOffice Calc. The user guide, `Company Accounts User
+          Guide.pdf`, is in the package folder.
         </p>
-        <p>In short:</p>
-        <p>Feed last years profit and loss and balance sheet into Financialaccounts.xlsx > OpenAccounts</p>
-        <p>Add any outstanding creditors and debtors to Purchases > Opening Creditors and Sales > Opening Debtors</p>
-        <p>Add the Opening bank balances to the various cash and bank sheets</p>
-        <p>Ensure the balance sheet balances and all the opening balances reconcile with Open Accounts</p>
+        <h3>Before you enter the year</h3>
+        <ul>
+          <li>
+            Keep all the workbooks in one folder. Do not rename them. Move the whole folder with Excel closed, because the files link to
+            each other.
+          </li>
+          <li>Enter last year's balance sheet and profit and loss account in `Financialaccounts.xlsx`, sheet `OpenAccounts`.</li>
+          <li>
+            Enter the debts customers owed you at the year end in `Sales.xlsx`, sheet `OpeningDebtors`, and the bills you owed in
+            `Purchases.xlsx`, sheet `OpeningCreditors`.
+          </li>
+          <li>Enter the opening balance of each bank and cash account on its sheet.</li>
+          <li>Check that the opening balance sheet balances and that the opening balances agree with `OpenAccounts`.</li>
+        </ul>
+        <h3>During the year</h3>
+        <p>Enter each sale, purchase and bank transaction. Review the results in `Financialaccounts.xlsx` as the year goes on.</p>
+        <h3>At the year end</h3>
         <p>
-          Then your off, start feeding in sales, purchases and bank transactions and keep reviewing you position using the financial
-          accounts file.
+          <span class="ref" data-ref="REF343"
+            >The company files its accounts with Companies House within 9 months of its financial year end.<sup
+              ><a href="../references.html#REF343">[1]</a></sup
+            ></span
+          >
+          <span class="ref" data-ref="REF652"
+            >DIY Accounting Submit files the accounts, the confirmation statement and the Company Tax Return (CT600).<sup
+              ><a href="../references.html#REF652">[2]</a></sup
+            ></span
+          >
+          <a href="what-can-diy-accounting-submit-file-for-me.html">What can DIY Accounting Submit file for me?</a> lists each filing.
         </p>
-        <p>
-          The files are all linked together so take care not to rename them and if you move the folder around move everything together with
-          Excel closed.
-        </p>
-        <p>
-          We also have a forum here:<a href="http://forums.teneric.co.uk/diy-accounting/">http://forums.teneric.co.uk/diy-accounting/</a>
-          where you can post queries and search for solutions already present.
-        </p>
+        <p class="citation-check-date">Citations checked: <time datetime="2026-12-13">13 December 2026</time></p>
         <!-- submit-step:start -->
         <section class="submit-step" aria-label="File with HMRC and Companies House">
           <h3>File with HMRC and Companies House</h3>
@@ -102,7 +121,7 @@
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": "Getting Started with the Company Limited Package",
-        "description": "This article will help you get started using the Company Limited Package",
+        "description": "The first steps with the Company Accounts package: the files, the opening balances, and where the user guide is.",
         "url": "https://spreadsheets.diyaccounting.co.uk/articles/getting-started-with-company-limited-package.html",
         "author": {
           "@type": "Organization",
@@ -112,7 +131,36 @@
           "@type": "Organization",
           "name": "DIY Accounting Limited",
           "url": "https://diyaccounting.co.uk"
-        }
+        },
+        "citation": [
+          {
+            "@type": "CreativeWork",
+            "name": "File your accounts and Company Tax Return",
+            "url": "https://www.gov.uk/prepare-file-annual-accounts-for-limited-company",
+            "publisher": {
+              "@type": "Organization",
+              "name": "GOV.UK / Companies House"
+            }
+          },
+          {
+            "@type": "CreativeWork",
+            "name": "Life of a company - part 1: accounts",
+            "url": "https://www.gov.uk/government/publications/life-of-a-company-annual-requirements/life-of-a-company-part-1-accounts",
+            "publisher": {
+              "@type": "Organization",
+              "name": "GOV.UK / Companies House"
+            }
+          },
+          {
+            "@type": "CreativeWork",
+            "name": "HMRC's Company Tax Return service has closed",
+            "url": "https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html",
+            "publisher": {
+              "@type": "Organization",
+              "name": "DIY Accounting Submit"
+            }
+          }
+        ]
       }
     </script>
     <script type="application/ld+json">

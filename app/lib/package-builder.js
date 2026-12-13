@@ -36,11 +36,8 @@ export const PRODUCTS = {
   },
   "Payslip 05": {
     id: "Payslip05",
-    description: "Payslip generator for up to 5 employees. Calculates PAYE, National Insurance, student loans, and pension contributions.",
-  },
-  "Payslip 10": {
-    id: "Payslip10",
-    description: "Payslip generator for up to 10 employees. Calculates PAYE, National Insurance, student loans, and pension contributions.",
+    description:
+      "Payslip spreadsheet for up to 5 employees. Prints payslips and tracks payments from tax and National Insurance figures you take from a calculator.",
   },
 };
 
@@ -186,7 +183,7 @@ export function dateToLabel(date) {
 }
 
 // Stable product order for catalogue output
-export const PRODUCT_ORDER = ["Basic Sole Trader", "Self Employed", "Company", "Taxi Driver", "Payslip 05", "Payslip 10"];
+export const PRODUCT_ORDER = ["Basic Sole Trader", "Self Employed", "Company", "Taxi Driver", "Payslip 05"];
 
 /**
  * Generate catalogue.toml content from a list of package records.

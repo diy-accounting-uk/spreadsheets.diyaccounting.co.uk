@@ -32,7 +32,7 @@ Authoritative references for the rates and thresholds used in `app/data/*.toml`.
 
 | Source | URL |
 |--------|-----|
-| Approved mileage rates | https://www.gov.uk/expenses-and-benefits-business-travel-mileage/rules-for-tax |
+| Flat rate per mile for a sole trader's cars and goods vehicles (simplified expenses) | https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles |
 
 ## VAT
 
@@ -60,7 +60,22 @@ Depreciation rates are not HMRC-mandated — they are conventional accounting ra
 | Corporation tax rates | https://www.gov.uk/corporation-tax-rates |
 | Marginal relief | https://www.gov.uk/guidance/corporation-tax-marginal-relief |
 
-## Student Loans and Pensions (for Payslip products)
+## Payroll (for the Payslip product)
+
+| Source | URL |
+|--------|-----|
+| Running payroll each tax month | https://www.gov.uk/running-payroll |
+| Paying the PAYE bill by the 22nd | https://www.gov.uk/pay-paye-tax |
+| Real Time Information reports (FPS and EPS) | https://www.gov.uk/guidance/what-payroll-information-to-report-to-hmrc |
+| Statutory pay rates and the 2026 to 2027 employer thresholds | https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027 |
+| Statutory Sick Pay | https://www.gov.uk/employers-sick-pay |
+| Recovering statutory payments | https://www.gov.uk/recover-statutory-payments |
+| Employment Allowance | https://www.gov.uk/claim-employment-allowance |
+| National Insurance for company directors (annual earnings period) | https://www.gov.uk/government/publications/ca44-national-insurance-for-company-directors |
+| National Minimum Wage and National Living Wage | https://www.gov.uk/national-minimum-wage-rates |
+| HMRC Basic PAYE Tools | https://www.gov.uk/basic-paye-tools |
+
+## Student Loans and Pensions (for the Payslip product)
 
 | Source | URL |
 |--------|-----|
