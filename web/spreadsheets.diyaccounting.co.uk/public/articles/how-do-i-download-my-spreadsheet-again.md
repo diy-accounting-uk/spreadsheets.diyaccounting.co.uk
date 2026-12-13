@@ -38,4 +38,4 @@ The packages are Excel files. For the options on a Mac, see [using our packages 
 
 
 **Your records online**
-The download page also links to DIYA-GL, where you can view and edit your records in your browser with a 35-day sandbox when you sign in.
+The download page also links to DIYA-GL, where you can view and edit your records free in your browser. You keep them in your browser, in a file or in your own Google Drive. A Resident Pro subscription also keeps them in your DIY Accounting account.

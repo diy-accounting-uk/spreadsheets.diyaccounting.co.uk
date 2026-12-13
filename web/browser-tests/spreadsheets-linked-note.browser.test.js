@@ -97,7 +97,7 @@ test.describe("download.html — the linked package note", () => {
       }, id);
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.goto(`${baseUrl}/download.html?stripe=success`, { waitUntil: "domcontentloaded" }),
+        page.goto(`${baseUrl}/download.html?stripe=success`, { waitUntil: "commit" }),
       ]);
       await download.cancel();
       await expect(page.locator("#download-available")).toBeVisible();

@@ -98,7 +98,7 @@ for (const { provider, query } of RETURNS) {
       await saveChosenPackage(page);
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.goto(`${baseUrl}/download.html?${query}`, { waitUntil: "domcontentloaded" }),
+        page.goto(`${baseUrl}/download.html?${query}`, { waitUntil: "commit" }),
       ]);
       expect(download.suggestedFilename()).toBe("basic-sole-trader.zip");
       await download.cancel();
