@@ -6,8 +6,8 @@
 // it was written from: the reader accepts it, names the same product, and the
 // book it hands back reports every figure the original does. The report is
 // the comparison because a package states some things in its own form -- a
-// Taxi day's fares as one takings cell, a Company's stock count as a year-end
-// adjustment journal -- and the figures are what both forms have to agree on.
+// Taxi day's fares as one takings cell -- and the figures are what both forms
+// have to agree on.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";

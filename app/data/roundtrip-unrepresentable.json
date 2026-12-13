@@ -138,6 +138,11 @@
       "block": "vat-straddling",
       "products": ["se", "ltd"],
       "reason": "A line carrying diya-gl:vatPeriodEnd is returned on a VAT period either side of the accounting year. The VAT workbook keeps a sales and a purchases entry sheet for each such period, holding a date, a name, a reference and an amount with no account, journal or tax code beside them, and the export reads the twelve month tabs and the opening journal rather than those sheets."
+    },
+    {
+      "block": "stock-count-journal",
+      "products": ["ltd"],
+      "reason": "A journal posting the year's stock movement (\"Stock adjustment\", stock against cost of sales). The Company package keeps the year-end count on the Stock sheet (AB30) and charges the movement from it in the trial balance (TrialBalance row 19 reads the Stock sheet), so the export reads the count back as the book's stock register, stock.closingValue, and no journal."
     }
   ],
   "bookFieldsComment": "One entry per book.toml path a product's package cannot hold. The path is the dotted form flattenBook() writes, with empty brackets standing for every index of an array of tables (debtors[].invoice covers debtors[0] through debtors[n]) and \"*\" standing for a whole segment a table keys on something else (accounts.sales.*.diya-gl:column covers every sales account). \"products\" names every product the absence applies to; an entry that matches nothing a run left out throws, so a declaration cannot outlive the absence it describes.",

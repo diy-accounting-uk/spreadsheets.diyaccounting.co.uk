@@ -310,20 +310,17 @@ describe("the four multi-file extractors over examples/ltd-latest", () => {
   // ltd-link-caches.test.js read a package's period.
   const PERIOD = { start: "2025-11-01", end: "2026-10-31" };
 
-  it("record 725 lines between them, keyed file!sheet!cell and unique", async () => {
+  it("record all 724 lines between them, keyed file!sheet!cell and unique", async () => {
     const set = await workbookSetFromDirectory(LTD_LATEST_DIR);
     const extractionMap = bstExtractionMap("ltd");
 
     const journal = await extractMultiFileTransactions(set, "ltd", extractionMap);
     const bank = await extractBankTransactions(set, "ltd", PERIOD, extractionMap);
     const payroll = await extractPayrollTransactions(set, extractionMap);
-    const stock = await extractJournalEntries(set, "ltd", PERIOD, extractionMap);
+    const opening = await extractJournalEntries(set, "ltd", PERIOD, extractionMap);
 
-    expect(journal.length + bank.length + payroll.length + stock.length).toBe(726);
-    // 725 of the 726: every line but the stock movement's own "cost of
-    // sales" leg, whose only input cell is already the "Opening stock"
-    // line's own address (see xlsx-exporter.test.js's recordLine coverage).
-    expect(extractionMap.lines().length).toBe(725);
+    expect(journal.length + bank.length + payroll.length + opening.length).toBe(724);
+    expect(extractionMap.lines().length).toBe(724);
 
     const keys = [];
     for (const record of extractionMap.lines()) {
