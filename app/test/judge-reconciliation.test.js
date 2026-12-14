@@ -323,7 +323,7 @@ describe("the corporation tax bridge in the Limited Company digest", () => {
     const line = buildIndicators("ltd", readFileSync(join(REPORTS, full), "utf8"), { vatRegistered: true }).find((entry) =>
       entry.startsWith("Corporation tax:"),
     );
-    expect(line).toContain("The return files 30,879.98 before marginal relief of 1,374.63, leaving 29,505.35 net.");
+    expect(line).toContain("The return files 30,863.85 before marginal relief of 1,375.36, leaving 29,488.49 net.");
   });
 
   it("states the bridge figures of the full scenario", () => {
@@ -334,8 +334,8 @@ describe("the corporation tax bridge in the Limited Company digest", () => {
     expect(line).toContain("operating profit 170,648.73");
     expect(line).toContain("goodwill 2,500.00, depreciation 13,740.00, business entertainment 291.67 (16,531.67 in total)");
     expect(line).toContain("less capital allowances 64,000.00 leaves 123,180.39");
-    expect(line).toContain("plus gross bank interest 339.51, less losses brought forward 0.00");
-    expect(line).toContain("profit chargeable to corporation tax of 123,519.90");
+    expect(line).toContain("plus gross bank interest 275.00, less losses brought forward 0.00");
+    expect(line).toContain("profit chargeable to corporation tax of 123,455.39");
   });
 });
 

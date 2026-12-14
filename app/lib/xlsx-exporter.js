@@ -1342,7 +1342,7 @@ async function singleFileAssetRegisterFrom(set, product) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
     }
-    if (van) asset.van = true;
+    if (van) Object.assign(asset, { class: "motorVehicles", van: true });
     if (purposeBuiltTaxi) asset.purposeBuiltTaxi = true;
     if (layout.privateUseEveryRow) {
       const privateUse = numberAt(xml, `${layout.privateUseEveryRow}${row}`, sharedStrings);

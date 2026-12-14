@@ -321,6 +321,19 @@ const OPENING_ASSET_CATEGORIES = { motorVehicles: "motor", computerTechnology: "
 // An asset a purchase line names by diya-gl:assetID is bought in the year, so
 // it reaches the Schedule through that line and is not held at the opening date.
 const purchasedAssetIDs = new Set(precisionLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+// A van the master book states is a Basic Sole Trader fact: its Fixed Assets
+// sheet has the Vans & Lorries rows. The Self Employed and Company Schedules
+// take an in-year addition from its purchase line alone and keep no cell that
+// says what the vehicle is, so those subsets hold neither the van nor the
+// purchase line's reference to it.
+const statedVanIDs = new Set(book.fixedAssets.filter((asset) => asset.van).map((asset) => asset.assetID));
+const withoutStatedVans = (assets) => assets.filter((asset) => !statedVanIDs.has(asset.assetID));
+const withoutStatedVanReferences = (lines) =>
+  lines.map((line) => {
+    if (!statedVanIDs.has(line["diya-gl:assetID"])) return line;
+    const { "diya-gl:assetID": _vanID, ...rest } = line;
+    return rest;
+  });
 const openingFixedAssets = book.fixedAssets
   .filter((asset) => !purchasedAssetIDs.has(asset.assetID))
   .map((asset) => {
@@ -722,7 +735,11 @@ const advV2 = {
   // Same restriction as seOpeningFixedAssets above: SE's Schedule has no
   // land block, so a land & buildings asset the master book holds is a Ltd
   // fact, not one this subset can carry.
-  fixedAssets: [...book.fixedAssets.filter((asset) => asset.class !== "landBuildings"), SE_SPECIAL_RATE_CAR, SE_SINGLE_ASSET_POOL_CAR],
+  fixedAssets: [
+    ...withoutStatedVans(book.fixedAssets).filter((asset) => asset.class !== "landBuildings"),
+    SE_SPECIAL_RATE_CAR,
+    SE_SINGLE_ASSET_POOL_CAR,
+  ],
   hpAgreements: book.hpAgreements,
 };
 
@@ -746,7 +763,7 @@ const advDiya = writeSubset(
     employees: book.employees,
     tables: advV2,
   },
-  withStraddling(advLines, { vatRegistered: true }),
+  withStraddling(withoutStatedVanReferences(advLines), { vatRegistered: true }),
 );
 
 // ============================================================================
@@ -873,7 +890,7 @@ const fullV2 = {
   stock: { openingValue: 10000, closingValue: 6000, materialsPercent: 0.03 },
   debtors: book.debtors,
   creditors: book.creditors,
-  fixedAssets: book.fixedAssets,
+  fixedAssets: withoutStatedVans(book.fixedAssets),
   hpAgreements: book.hpAgreements,
   dividends: book.dividends,
   members: book.members,
@@ -894,7 +911,7 @@ const fullDiya = writeSubset(
     employees: book.employees,
     tables: fullV2,
   },
-  withStraddling(fullLines, { vatRegistered: true }),
+  withStraddling(withoutStatedVanReferences(fullLines), { vatRegistered: true }),
 );
 
 // ============================================================================

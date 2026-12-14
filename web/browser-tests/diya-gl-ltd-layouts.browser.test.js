@@ -14,6 +14,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { waitForSettledToast } from "./settled-toast.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -86,6 +87,7 @@ test.describe("DIYA-GL Ltd books page — accessibility per viewport (LT-T14)", 
         test.skip(!AxeBuilder, `@axe-core/playwright is not installed. Install it with: ${AXE_INSTALL_HINT}`);
 
         await openLoadedBook(page, viewport, viewId);
+        await waitForSettledToast(page);
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
 
         const seriousOrCritical = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");

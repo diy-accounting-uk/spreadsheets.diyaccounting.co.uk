@@ -303,14 +303,6 @@ cost = 3000.00
 accumulatedDepreciation = 270.00
 
 [[fixedAssets]]
-assetID = "LTD-FA-4"
-class = "motorVehicles"
-van = true
-description = "Ford Transit Custom van"
-cost = 36000.00
-acquiredDate = 2025-10-25
-
-[[fixedAssets]]
 assetID = "SE-FA-1"
 class = "motorVehicles"
 capitalAllowancePool = "special"

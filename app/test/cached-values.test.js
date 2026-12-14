@@ -172,6 +172,30 @@ describe("SUMIFS in a refreshed workbook", () => {
   });
 });
 
+describe("COUNTIF in a refreshed workbook", () => {
+  // Admin column A: a marker a row may carry, as the Taxi Fixed Assets
+  // column R carries T on a purpose-built taxi.
+  const adminMarkers = (markers) =>
+    markers
+      .map((marker, i) =>
+        marker === null ? `<row r="${i + 1}"/>` : `<row r="${i + 1}"><c r="A${i + 1}" t="inlineStr"><is><t>${marker}</t></is></c></row>`,
+      )
+      .join("");
+  const report =
+    '<row r="1"><c r="A1"><f>COUNTIF(Admin!$A$1:$A$4,"T")</f><v>0</v></c>' +
+    '<c r="B1" t="str"><f>IF(COUNTIF(Admin!$A$1:$A$4,"T")=0,"MILEAGE ALLOWANCE","ACTUAL COSTS")</f><v>MILEAGE ALLOWANCE</v></c></row>';
+
+  it("counts the cells that meet the criterion, and the IF that reads the count follows it", async () => {
+    const before = await workbook({ admin: adminMarkers([null, null, null, null]), report });
+    const after = await workbook({ admin: adminMarkers(["T", null, "S", "T"]), report });
+
+    const { bytes } = await analyseCachedValues(before, after);
+
+    expect(await cell(bytes, "Report", "A1")).toBe(2);
+    expect(await cell(bytes, "Report", "B1")).toBe("ACTUAL COSTS");
+  });
+});
+
 describe("dates and types in a refreshed workbook", () => {
   const admin = '<row r="1"><c r="A1"><v>45762</v></c><c r="B1" t="inlineStr"><is><t>text</t></is></c></row>';
   const report =
