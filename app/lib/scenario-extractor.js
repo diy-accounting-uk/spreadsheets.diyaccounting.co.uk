@@ -556,6 +556,7 @@ export function deriveStraddlingEntries(straddlingLines, journalType, nameField,
           [nameField]: line.detailComment,
           invoice: line.documentReference,
           amount: line.amount,
+          ...(isZeroRatedOrExempt(line) && { vat_exempt: true }),
         },
         line.entryNumber,
       ),
@@ -1566,6 +1567,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`${nameField} = "${escapeTomlString(entry[nameField])}"`);
       parts.push(`invoice = "${entry.invoice}"`);
       parts.push(`amount = ${entry.amount}`);
+      if (entry.vat_exempt) parts.push("vat_exempt = true");
       parts.push("");
     }
   }

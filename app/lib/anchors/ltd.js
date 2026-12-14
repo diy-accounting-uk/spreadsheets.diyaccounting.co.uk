@@ -463,8 +463,8 @@ function isBankInputCell(file, sheet, monthTabs, cellRef) {
 }
 
 // The ten straddling VAT entry sheets, one row from row 5, in the columns
-// STRADDLING_COLUMNS names (A, B, C, D and F -- E carries no field the
-// writer fills).
+// STRADDLING_COLUMNS names (A, B, C, D, F and the nil VAT in G -- E carries
+// no field the writer fills).
 const STRADDLING_SHEETS = new Set(Object.keys(STRADDLING_PERIOD_ROWS).flatMap((period) => [`S${period}`, `P${period}`]));
 const STRADDLING_WRITTEN_COLUMNS = Object.values(STRADDLING_COLUMNS);
 

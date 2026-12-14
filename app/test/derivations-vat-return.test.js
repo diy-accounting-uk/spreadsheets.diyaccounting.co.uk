@@ -17,6 +17,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { calculatedResultsFor } from "../bin/export.js";
 import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { addPurchaseLine, addSaleLine } from "../lib/diya-gl-edits.js";
@@ -423,6 +424,83 @@ describe("a zero-rated sale and an exempt purchase in a Self Employed and a Comp
       "Plain Trading is a Basic Sole Trader book; a VAT return is derived only for a Self Employed or a Company book",
     );
   });
+});
+
+describe("a zero-rated sale and an exempt purchase in a VAT period before the accounting year", () => {
+  const rateFile = (name) => parseTOML(readFileSync(resolve(EXAMPLES_DIR, "..", "app", "data", name), "utf8"));
+  const PRODUCTS = [
+    {
+      product: "se",
+      rates: "se-2025-2026.toml",
+      workbook: "Vat.xlsx",
+      salesVatColumn: "F",
+      purchasesVatColumn: "H",
+      write: (scenario) => seCellWrites(scenario, 2025),
+    },
+    {
+      product: "ltd",
+      rates: "ltd-2025.toml",
+      workbook: "Vatreturns.xlsx",
+      salesVatColumn: "G",
+      purchasesVatColumn: "G",
+      write: (scenario) => ltdCellWrites(scenario, 2025, 3),
+    },
+  ];
+  let sequence = 0;
+  const straddling = (journal, account, amount, taxCode) => ({
+    "entryNumber": `ST-${String(++sequence).padStart(3, "0")}`,
+    "sourceJournalID": journal,
+    "postingDate": "2025-03-10",
+    "accountMainID": account,
+    amount,
+    "documentType": "invoice",
+    "documentReference": `STREF-${sequence}`,
+    "detailComment": "Counterparty",
+    taxCode,
+    "taxRate": taxCode === "S" ? 0.2 : 0,
+    "diya-gl:vatPeriodEnd": "2025-03-31",
+  });
+  const bookOf = ({ product, rates }) => {
+    const rateData = rateFile(rates);
+    const book = buildNewBook({ product, businessName: "Straddling Trading", yearEnd: "2026-03-31", vatRegistered: true }, rateData);
+    let lines = [];
+    for (const line of [
+      straddling("sales", "4000", 1200, "S"),
+      straddling("sales", "4000", 600, "Z"),
+      straddling("purchases", "5000", 240, "S"),
+      straddling("purchases", "5000", 300, "E"),
+    ]) {
+      lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
+    }
+    return { book, lines };
+  };
+
+  for (const entry of PRODUCTS) {
+    it(`a ${entry.product} book writes nil VAT over the zero-rated and exempt straddling rows and leaves the standard rated rows to the sheet`, () => {
+      const { book, lines } = bookOf(entry);
+      const scenario = diyaGlToScenario(book, lines, entry.product);
+      expect(scenario.vat_straddling_sales.map((e) => [e.amount, e.vat_exempt === true])).toEqual([
+        [1200, false],
+        [600, true],
+      ]);
+      const writes = entry.write(scenario)[entry.workbook];
+      expect([writes.S03Y1[`${entry.salesVatColumn}5`], writes.S03Y1[`${entry.salesVatColumn}6`]]).toEqual([undefined, 0]);
+      expect([writes.P03Y1[`${entry.purchasesVatColumn}5`], writes.P03Y1[`${entry.purchasesVatColumn}6`]]).toEqual([undefined, 0]);
+    });
+
+    it(`a ${entry.product} book's VAT interface takes the zero-rated and exempt straddling lines whole as net and VAT off the standard ones`, async () => {
+      const { book, lines } = bookOf(entry);
+      const taxData = await loadTaxDataForBook(book);
+      const results = calculateFromDiyaGl(book, lines, entry.product, taxData, diyaGlToScenario(book, lines, entry.product));
+      const row = interfaceRows(results, entry.product).find((r) => r.periodEnd === "2025-03-31");
+      // Sales: 1,200 standard rated is 1,000 net and 200 VAT; 600 zero rated is 600 net.
+      // Purchases: 240 standard rated is 200 net and 40 VAT; 300 exempt is 300 net.
+      expect(row.month.salesNet).toBeCloseTo(1600, 6);
+      expect(row.month.salesVat).toBeCloseTo(200, 6);
+      expect(row.month.purchasesNet).toBeCloseTo(500, 6);
+      expect(row.month.purchasesVat).toBeCloseTo(40, 6);
+    });
+  }
 });
 
 const sheetCell = (sheet, column, row) => (row === undefined ? Symbol("no row") : sheet[`${column}${row}`]);

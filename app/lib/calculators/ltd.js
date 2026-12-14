@@ -2969,13 +2969,15 @@ function straddlingTotals(scenario, row, rate) {
   if (!period) return totals;
   for (const entry of scenario.vat_straddling_sales || []) {
     if (entry.period !== period) continue;
-    totals.salesVat += sheetVat(entry.amount, rate);
-    totals.salesNet += sheetNet(entry.amount, rate);
+    const entryRate = entry.vat_exempt ? 0 : rate;
+    totals.salesVat += sheetVat(entry.amount, entryRate);
+    totals.salesNet += sheetNet(entry.amount, entryRate);
   }
   for (const entry of scenario.vat_straddling_purchases || []) {
     if (entry.period !== period) continue;
-    totals.purchasesVat += sheetVat(entry.amount, rate);
-    totals.purchasesNet += sheetNet(entry.amount, rate);
+    const entryRate = entry.vat_exempt ? 0 : rate;
+    totals.purchasesVat += sheetVat(entry.amount, entryRate);
+    totals.purchasesNet += sheetNet(entry.amount, entryRate);
   }
   return totals;
 }

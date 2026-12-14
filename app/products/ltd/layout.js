@@ -312,5 +312,6 @@ export const VAT_RATE_CELL = "G2";
 export const ADMIN_VAT_RATE_CELLS = ["M19", "M21"];
 
 // Column each straddling entry sheet takes its data in. The sheets compute
-// VAT and net from the gross figure in the amount column.
-export const STRADDLING_COLUMNS = { date: "A", name: "B", invoice: "C", description: "D", amount: "F" };
+// VAT and net from the gross figure in the amount column; the vat column's
+// formula is replaced with nil for a zero-rated or exempt entry.
+export const STRADDLING_COLUMNS = { date: "A", name: "B", invoice: "C", description: "D", amount: "F", vat: "G" };

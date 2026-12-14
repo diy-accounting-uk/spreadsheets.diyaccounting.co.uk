@@ -72,10 +72,11 @@ export const SE_VAT_LAYOUT = {
 
 // The straddling entry sheets take the same fields as the month tabs but in
 // their own columns, and the sales and purchases sheets do not agree on them.
-// Both compute VAT and net from the gross figure in the amount column.
-export const STRADDLING_SALES_COLUMNS = { date: "A", name: "B", invoice: "C", amount: "E" };
+// Both compute VAT and net from the gross figure in the amount column; the
+// vat column's formula is replaced with nil for a zero-rated or exempt entry.
+export const STRADDLING_SALES_COLUMNS = { date: "A", name: "B", invoice: "C", amount: "E", vat: "F" };
 
-export const STRADDLING_PURCHASES_COLUMNS = { date: "A", name: "B", invoice: "C", description: "E", amount: "G" };
+export const STRADDLING_PURCHASES_COLUMNS = { date: "A", name: "B", invoice: "C", description: "E", amount: "G", vat: "H" };
 
 // The StockControl physical-count cells for the two ends of the accounting
 // year -- row 6 is the opening count and row 30 the count at the year end.

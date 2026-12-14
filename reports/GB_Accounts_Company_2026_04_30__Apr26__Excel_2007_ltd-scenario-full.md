@@ -14,13 +14,14 @@ Trade: IT consultancy and software development
 | Check | Expected | Actual | Diff | Result |
 |-------|----------|--------|------|--------|
 | Total Sales | 341283 | 341283.333333333 | +0.3333333330228925 | PASS |
-| Trial Balance: audit accuracy (EJ91) | 0 | 3.25599103234708e-10 | +3.25599103234708e-10 | PASS |
+| Trial Balance: audit accuracy (EJ91) | 0 | 2.98030045087216e-10 | +2.98030045087216e-10 | PASS |
+| Published balance sheet: net assets (F33) = shareholders' funds (F39) | 307597.235 | 307597.235 | 0 | PASS |
 | Opening balance sheet: accuracy check (E37) | 0 | 0 | 0 | PASS |
 | Trial Balance: opening balances audit check (D91) | 0 | 0 | 0 | PASS |
 | Trial Balance opening: fixed asset cost | 233000 | 233000 | 0 | PASS |
 | Trial Balance opening: accumulated depreciation | -50098 | -50098 | 0 | PASS |
 | Trial Balance opening: stock | 10000 | 10000 | 0 | PASS |
-| Trial Balance opening: trade debtors | 10800 | 10800 | 0 | PASS |
+| Trial Balance opening: trade debtors | 11160 | 11160 | 0 | PASS |
 | Trial Balance opening: bank current account | 25000 | 25000 | 0 | PASS |
 | Trial Balance opening: bank savings account | 5000 | 5000 | 0 | PASS |
 | Trial Balance opening: credit card account | 0 | 0 | 0 | PASS |
@@ -31,29 +32,30 @@ Trade: IT consultancy and software development
 | Trial Balance opening: directors loan | -20000 | -20000 | 0 | PASS |
 | Trial Balance opening: creditors due after more than one year | -25000 | -25000 | 0 | PASS |
 | Trial Balance opening: share capital | -100 | -100 | 0 | PASS |
-| Trial Balance opening: revenue reserve | -180702 | -180702 | 0 | PASS |
+| Trial Balance opening: revenue reserve | -181062 | -181062 | 0 | PASS |
 | Trial Balance: directors loan final = opening + movement | -13000 | -13000 | 0 | PASS |
 | P&L: Gross = Turnover - CoS | 322496.66666666634 | 322496.666666666 | -3.4924596548080444e-10 | PASS |
-| P&L: Operating = Gross - Admin | 171548.724999999 | 171548.725 | +1.0186340659856796e-9 | PASS |
-| P&L: PBT = Operating + Interest | 171823.725 | 171823.725 | 0 | PASS |
-| P&L: Admin lines sum = Total | 150947.94166666674 | 150947.941666667 | +2.6193447411060333e-10 | PASS |
+| P&L: Operating = Gross - Admin | 170648.724999999 | 170648.725 | +1.0186340659856796e-9 | PASS |
+| P&L: PBT = Operating + Interest | 170923.725 | 170923.725 | 0 | PASS |
+| P&L: Admin lines sum = Total | 151847.94166666674 | 151847.941666667 | +2.6193447411060333e-10 | PASS |
 | Premises | 12000 | 12000 | 0 | PASS |
 | Legal & Professional | 4425 | 4425 | 0 | PASS |
+| Bad Debts written off | 300 | 300 | 0 | PASS |
 | Stock: opening carried in from the opening balance sheet | 10000 | 10000 | 0 | PASS |
 | Stock: physical count at the year end | 6000 | 6000 | 0 | PASS |
 | Stock: loss adjustment = count - calculated | -102.00000000002001 | -102.000000000015 | +5.002220859751105e-12 | PASS |
 | Published balance sheet: stock = year-end stock | 6000 | 6000 | 0 | PASS |
 | Stock: calculated stock = opening + materials bought - materials sold | 6102 | 6102.00000000002 | +2.000888343900442e-11 | PASS |
-| Published balance sheet: trade debtors = closing debtors | 7900 | 7900 | 0 | PASS |
-| Published balance sheet: trade debtors = opening debtors plus invoices less customer receipts and the CIS suffered | 7900 | 7900 | 0 | PASS |
-| VAT: Q1-Q4 box 1 = Sales VAT | 70816.6666666667 | 70816.6666666667 | 0 | PASS |
-| VAT: Q1-Q4 box 4 = Purchases VAT | 22557.041666666668 | 22557.041666666668 | 0 | PASS |
-| VAT Q1: box 5 = box 3 - box 4 | 10896.125 | 10896.125 | 0 | PASS |
+| Published balance sheet: trade debtors = closing debtors | 7540 | 7540 | 0 | PASS |
+| Published balance sheet: trade debtors = opening debtors plus invoices less customer receipts and the CIS suffered | 7540 | 7540 | 0 | PASS |
+| VAT: Q1-Q4 box 1 = Sales VAT | 70696.6666666667 | 70696.6666666667 | 0 | PASS |
+| VAT: Q1-Q4 box 4 = Purchases VAT | 22257.041666666668 | 22257.041666666668 | 0 | PASS |
+| VAT Q1: box 5 = box 3 - box 4 | 11136.125 | 11136.125 | 0 | PASS |
 | VAT Q2: box 5 = box 3 - box 4 | 12725.083333333361 | 12725.0833333333 | -6.184563972055912e-11 | PASS |
-| VAT Q3: box 5 = box 3 - box 4 | 9884.125 | 9884.12500000001 | +9.094947017729282e-12 | PASS |
-| VAT Q4: box 5 = box 3 - box 4 | 14754.29166666667 | 14754.2916666667 | +3.092281986027956e-11 | PASS |
-| VAT: annual output VAT = the sales journal at the book's rate | 70816.70999999998 | 70816.6666666667 | -0.04333333327667788 | PASS |
-| VAT: annual input VAT = the purchase journal at the book's rate | 22557.000000000004 | 22557.041666666668 | +0.04166666666424135 | PASS |
+| VAT Q3: box 5 = box 3 - box 4 | 9944.125 | 9944.12500000001 | +9.094947017729282e-12 | PASS |
+| VAT Q4: box 5 = box 3 - box 4 | 14634.29166666667 | 14634.2916666667 | +3.092281986027956e-11 | PASS |
+| VAT: annual output VAT = the sales journal at the book's rate | 70696.70999999998 | 70696.6666666667 | -0.04333333327667788 | PASS |
+| VAT: annual input VAT = the purchase journal at the book's rate | 22257.000000000004 | 22257.041666666668 | +0.04166666666424135 | PASS |
 | Sales.xlsx May: VAT rate charged (G2) | 20 | 20 | 0 | PASS |
 | Purchases.xlsx May: VAT rate charged (G2) | 20 | 20 | 0 | PASS |
 | Sales.xlsx Jun: VAT rate charged (G2) | 20 | 20 | 0 | PASS |
@@ -80,8 +82,8 @@ Trade: IT consultancy and software development
 | Purchases.xlsx Apr: VAT rate charged (G2) | 20 | 20 | 0 | PASS |
 | Vatinterface D6: May sales net = Sales.xlsx May | 27833.3333333333 | 27833.3333333333 | 0 | PASS |
 | Vatinterface F6: May output VAT = Sales.xlsx May | 5566.66666666667 | 5566.66666666667 | 0 | PASS |
-| Vatinterface H6: May purchases net = Purchases.xlsx May | 4259.375 | 4259.375 | 0 | PASS |
-| Vatinterface J6: May input VAT = Purchases.xlsx May | 851.875 | 851.875 | 0 | PASS |
+| Vatinterface H6: May purchases net = Purchases.xlsx May | 4499.375 | 4499.375 | 0 | PASS |
+| Vatinterface J6: May input VAT = Purchases.xlsx May | 611.875 | 611.875 | 0 | PASS |
 | Vatinterface D7: Jun sales net = Sales.xlsx Jun | 27433.3333333333 | 27433.3333333333 | 0 | PASS |
 | Vatinterface F7: Jun output VAT = Sales.xlsx Jun | 5486.66666666667 | 5486.66666666667 | 0 | PASS |
 | Vatinterface H7: Jun purchases net = Purchases.xlsx Jun | 5312.5 | 5312.5 | 0 | PASS |
@@ -104,8 +106,8 @@ Trade: IT consultancy and software development
 | Vatinterface J11: Oct input VAT = Purchases.xlsx Oct | 2229.16666666667 | 2229.16666666667 | 0 | PASS |
 | Vatinterface D12: Nov sales net = Sales.xlsx Nov | 42133.3333333333 | 42133.3333333333 | 0 | PASS |
 | Vatinterface F12: Nov output VAT = Sales.xlsx Nov | 8426.66666666667 | 8426.66666666667 | 0 | PASS |
-| Vatinterface H12: Nov purchases net = Purchases.xlsx Nov | 35838.125 | 35838.125 | 0 | PASS |
-| Vatinterface J12: Nov input VAT = Purchases.xlsx Nov | 7167.625 | 7167.625 | 0 | PASS |
+| Vatinterface H12: Nov purchases net = Purchases.xlsx Nov | 35898.125 | 35898.125 | 0 | PASS |
+| Vatinterface J12: Nov input VAT = Purchases.xlsx Nov | 7107.625 | 7107.625 | 0 | PASS |
 | Vatinterface D13: Dec sales net = Sales.xlsx Dec | 29433.3333333333 | 29433.3333333333 | 0 | PASS |
 | Vatinterface F13: Dec output VAT = Sales.xlsx Dec | 5886.66666666667 | 5886.66666666667 | 0 | PASS |
 | Vatinterface H13: Dec purchases net = Purchases.xlsx Dec | 5765 | 5765 | 0 | PASS |
@@ -122,8 +124,8 @@ Trade: IT consultancy and software development
 | Vatinterface F16: Mar output VAT = Sales.xlsx Mar | 5726.66666666667 | 5726.66666666667 | 0 | PASS |
 | Vatinterface H16: Mar purchases net = Purchases.xlsx Mar | 3663.75 | 3663.75 | 0 | PASS |
 | Vatinterface J16: Mar input VAT = Purchases.xlsx Mar | 732.75 | 732.75 | 0 | PASS |
-| Vatinterface D17: Apr sales net = Sales.xlsx Apr | 26133.3333333333 | 26133.3333333333 | 0 | PASS |
-| Vatinterface F17: Apr output VAT = Sales.xlsx Apr | 5226.66666666667 | 5226.66666666667 | 0 | PASS |
+| Vatinterface D17: Apr sales net = Sales.xlsx Apr | 25533.3333333333 | 25533.3333333333 | 0 | PASS |
+| Vatinterface F17: Apr output VAT = Sales.xlsx Apr | 5106.66666666667 | 5106.66666666667 | 0 | PASS |
 | Vatinterface H17: Apr purchases net = Purchases.xlsx Apr | 3105.41666666667 | 3105.41666666667 | 0 | PASS |
 | Vatinterface J17: Apr input VAT = Purchases.xlsx Apr | 621.083333333333 | 621.083333333333 | 0 | PASS |
 | Vatinterface D4: 02Y1 sales net = the straddling sales entered for that period | 4000 | 4000 | 0 | PASS |
@@ -149,13 +151,13 @@ Trade: IT consultancy and software development
 | VAT Q1: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E8: quarter sales net = its three period rows | 84599.9999999999 | 84599.9999999999 | 0 | PASS |
 | Vatinterface G8: quarter output VAT = its three period rows | 16920.000000000007 | 16920 | -7.275957614183426e-12 | PASS |
-| Vatinterface I8: quarter purchases net = its three period rows | 30119.375 | 30119.375 | 0 | PASS |
-| Vatinterface K8: quarter input VAT = its three period rows | 6023.875 | 6023.875 | 0 | PASS |
+| Vatinterface I8: quarter purchases net = its three period rows | 30359.375 | 30359.375 | 0 | PASS |
+| Vatinterface K8: quarter input VAT = its three period rows | 5783.875 | 5783.875 | 0 | PASS |
 | VAT Q1: box 1 (G9) = Vatinterface quarter VAT due (G8) | 16920 | 16920 | 0 | PASS |
-| VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 6023.875 | 6023.875 | 0 | PASS |
-| VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 30119.375 | 30119.375 | 0 | PASS |
+| VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 5783.875 | 5783.875 | 0 | PASS |
+| VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 30359.375 | 30359.375 | 0 | PASS |
 | VAT Q1: box 6 (G21) = Vatinterface quarter sales net of VAT | 84599.9999999999 | 84599.9999999999 | 0 | PASS |
-| VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 45900 | 45900 | 0 | PASS |
+| VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 45907 | 45907 | 0 | PASS |
 | VAT Q2: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E11: quarter sales net = its three period rows | 86283.3333333333 | 86283.3333333333 | 0 | PASS |
 | Vatinterface G11: quarter output VAT = its three period rows | 17256.66666666667 | 17256.6666666667 | +2.9103830456733704e-11 | PASS |
@@ -165,27 +167,27 @@ Trade: IT consultancy and software development
 | VAT Q2: box 4 (G15) = Vatinterface quarter VAT reclaimed (K11) | 4531.58333333334 | 4531.58333333334 | 0 | PASS |
 | VAT Q2: box 7 (G23) = Vatinterface quarter purchases net (I11) | 22657.9166666666 | 22657.9166666666 | 0 | PASS |
 | VAT Q2: box 6 (G21) = Vatinterface quarter sales net of VAT | 86283.3333333333 | 86283.3333333333 | 0 | PASS |
-| VAT Q2: payment due date (G7) = Vatinterface final date for payment (C11) | 45991 | 45991 | 0 | PASS |
+| VAT Q2: payment due date (G7) = Vatinterface final date for payment (C11) | 45998 | 45998 | 0 | PASS |
 | VAT Q3: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E14: quarter sales net = its three period rows | 98899.9999999999 | 98899.9999999999 | 0 | PASS |
 | Vatinterface G14: quarter output VAT = its three period rows | 19780.000000000007 | 19780 | -7.275957614183426e-12 | PASS |
-| Vatinterface I14: quarter purchases net = its three period rows | 49479.375 | 49479.375 | 0 | PASS |
-| Vatinterface K14: quarter input VAT = its three period rows | 9895.875 | 9895.875 | 0 | PASS |
+| Vatinterface I14: quarter purchases net = its three period rows | 49539.375 | 49539.375 | 0 | PASS |
+| Vatinterface K14: quarter input VAT = its three period rows | 9835.875 | 9835.875 | 0 | PASS |
 | VAT Q3: box 1 (G9) = Vatinterface quarter VAT due (G14) | 19780 | 19780 | 0 | PASS |
-| VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 9895.875 | 9895.875 | 0 | PASS |
-| VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 49479.375 | 49479.375 | 0 | PASS |
+| VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 9835.875 | 9835.875 | 0 | PASS |
+| VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 49539.375 | 49539.375 | 0 | PASS |
 | VAT Q3: box 6 (G21) = Vatinterface quarter sales net of VAT | 98899.9999999999 | 98899.9999999999 | 0 | PASS |
-| VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 46081 | 46081 | 0 | PASS |
+| VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 46088 | 46088 | 0 | PASS |
 | VAT Q4: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
-| Vatinterface E17: quarter sales net = its three period rows | 84299.9999999999 | 84299.9999999999 | 0 | PASS |
-| Vatinterface G17: quarter output VAT = its three period rows | 16860.000000000007 | 16860 | -7.275957614183426e-12 | PASS |
+| Vatinterface E17: quarter sales net = its three period rows | 83699.9999999999 | 83699.9999999999 | 0 | PASS |
+| Vatinterface G17: quarter output VAT = its three period rows | 16740.000000000007 | 16740 | -7.275957614183426e-12 | PASS |
 | Vatinterface I17: quarter purchases net = its three period rows | 10528.54166666667 | 10528.5416666667 | +3.092281986027956e-11 | PASS |
 | Vatinterface K17: quarter input VAT = its three period rows | 2105.708333333333 | 2105.70833333333 | -3.183231456205249e-12 | PASS |
-| VAT Q4: box 1 (G9) = Vatinterface quarter VAT due (G17) | 16860 | 16860 | 0 | PASS |
+| VAT Q4: box 1 (G9) = Vatinterface quarter VAT due (G17) | 16740 | 16740 | 0 | PASS |
 | VAT Q4: box 4 (G15) = Vatinterface quarter VAT reclaimed (K17) | 2105.70833333333 | 2105.70833333333 | 0 | PASS |
 | VAT Q4: box 7 (G23) = Vatinterface quarter purchases net (I17) | 10528.5416666667 | 10528.5416666667 | 0 | PASS |
-| VAT Q4: box 6 (G21) = Vatinterface quarter sales net of VAT | 84299.9999999999 | 84299.9999999999 | 0 | PASS |
-| VAT Q4: payment due date (G7) = Vatinterface final date for payment (C17) | 46173 | 46173 | 0 | PASS |
+| VAT Q4: box 6 (G21) = Vatinterface quarter sales net of VAT | 83699.9999999999 | 83699.9999999999 | 0 | PASS |
+| VAT Q4: payment due date (G7) = Vatinterface final date for payment (C17) | 46180 | 46180 | 0 | PASS |
 | VAT Q5: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E20: quarter sales net = its three period rows | 5500 | 5500 | 0 | PASS |
 | Vatinterface G20: quarter output VAT = its three period rows | 1100 | 1100 | 0 | PASS |
@@ -195,7 +197,7 @@ Trade: IT consultancy and software development
 | VAT Q5: box 4 (G15) = Vatinterface quarter VAT reclaimed (K20) | 180 | 180 | 0 | PASS |
 | VAT Q5: box 7 (G23) = Vatinterface quarter purchases net (I20) | 900 | 900 | 0 | PASS |
 | VAT Q5: box 6 (G21) = Vatinterface quarter sales net of VAT | 5500 | 5500 | 0 | PASS |
-| VAT Q5: payment due date (G7) = Vatinterface final date for payment (C20) | 46265 | 46265 | 0 | PASS |
+| VAT Q5: payment due date (G7) = Vatinterface final date for payment (C20) | 46272 | 46272 | 0 | PASS |
 | VAT: the five returns end on five different periods | 5 | 5 | 0 | PASS |
 | VAT: Q2 ends a quarter after Q1 | 3 | 3 | 0 | PASS |
 | VAT: Q3 ends a quarter after Q2 | 3 | 3 | 0 | PASS |
@@ -206,9 +208,9 @@ Trade: IT consultancy and software development
 | VAT: periods more than one of the five returns declares | 0 | 0 | 0 | PASS |
 | VAT: output VAT declared on more than one of the five returns | 0 | 0 | 0 | PASS |
 | Fixed assets: closing NBV = cost less disposals, less depreciation carried forward less depreciation on disposals | 208990 | 208990 | 0 | PASS |
-| Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, uncapped | 3360.0000000000005 | 3360 | -4.547473508864641e-13 | PASS |
-| Schedule: motor vehicle pool after WDA = opening tax value less WDA | 20640 | 20640 | 0 | PASS |
-| Schedule: motor vehicle balancing allowance = pool after WDA less disposal proceeds | 8140 | 8140 | 0 | PASS |
+| Schedule: motor vehicle WDA = opening tax value x the year's WDA rate, nil in the year of sale | 0 | 0 | 0 | PASS |
+| Schedule: motor vehicle pool carried forward = opening tax value less WDA, nil once sold | 0 | 0 | 0 | PASS |
+| Schedule: motor vehicle balancing allowance = opening tax value less disposal proceeds | 11500 | 11500 | 0 | PASS |
 | Schedule: motor vehicle WDA + balancing allowance = opening tax value less disposal proceeds | 11500 | 11500 | 0 | PASS |
 | Fixed asset note (land): cost brought forward = Schedule | 200000 | 200000 | 0 | PASS |
 | Fixed asset note (land): additions = Schedule | 0 | 0 | 0 | PASS |
@@ -267,6 +269,9 @@ Trade: IT consultancy and software development
 | Fixed asset schedule (computer): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Computers |  | PASS |
 | Fixed asset schedule (motor): opening cost and depreciation agree with the opening balance sheet | an Existing ... heading | Existing Motor Vehicles |  | PASS |
 | Published balance sheet: fixed assets = fixed asset note net book value | 208990 | 208990 | 0 | PASS |
+| Fixed assets: no leased asset without allowances, so the Schedule's AF1 and AG1 are nil | 0 | 0 | 0 | PASS |
+| Schedule: net book value claiming no allowances = land and buildings carried forward plus leased assets without allowances | 160000 | 160000 | 0 | PASS |
+| CT: deferred tax timing difference = net book value less the assets claiming no allowances, less the pool | 48990 | 48990 | 0 | PASS |
 | RegisterofMembers: nominal value x shares issued = PubBalSht share capital | 100 | 100 | 0 | PASS |
 | Directors' report: sales turnover = published P&L turnover | 341283.333333333 | 341283.333333333 | 0 | PASS |
 | Directors' report: last year's turnover = published P&L prior year column | 0 | 0 | 0 | PASS |
@@ -282,10 +287,13 @@ Trade: IT consultancy and software development
 | Directors' report: second member's holding = register of members | 25 | 25 | 0 | PASS |
 | Register of members: row 3 names Carol Smith | Carol Smith | Carol Smith |  | PASS |
 | Register of members: row 3 holds Carol Smith's shares | 60 | 60 | 0 | PASS |
+| Register of members: row 3 prices Carol Smith's shares | 1 | 1 | 0 | PASS |
 | Register of members: row 4 names David Brown | David Brown | David Brown |  | PASS |
 | Register of members: row 4 holds David Brown's shares | 25 | 25 | 0 | PASS |
+| Register of members: row 4 prices David Brown's shares | 1 | 1 | 0 | PASS |
 | Register of members: row 5 names Emma Wilson | Emma Wilson | Emma Wilson |  | PASS |
 | Register of members: row 5 holds Emma Wilson's shares | 15 | 15 | 0 | PASS |
+| Register of members: row 5 prices Emma Wilson's shares | 1 | 1 | 0 | PASS |
 | Directors' report: first shareholder named | Carol Smith | Carol Smith |  | PASS |
 | Directors' report: second shareholder named | David Brown | David Brown |  | PASS |
 | Directors&Secretary: row 2 names Carol Smith | Carol Smith | Carol Smith |  | PASS |
@@ -297,13 +305,13 @@ Trade: IT consultancy and software development
 | Board minute: meeting date = the scenario's board meeting | 46142 | 46142 | 0 | PASS |
 | Published P&L: dividends appropriated = the dividend the board declared | 15000 | 15000 | 0 | PASS |
 | Trial Balance: dividends creditor = opening plus declared less paid | 0 | 0 | 0 | PASS |
-| Published balance sheet: creditors due after more than one year = the secured loan plus hire purchase agreements | 45000 | 45000 | 0 | PASS |
-| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 45000 |  | PASS |
+| Published balance sheet: creditors due after more than one year = the secured loan, hire purchase and leases, less the parts due within one year | 33650 | 33650 | 0 | PASS |
+| Charges register: the balance sheet carries a creditor falling due after more than one year | more than 0 and no more than the 50000 the directors valued the charged assets and the hire purchase agreements finance | 33650 |  | PASS |
 | Trial Balance: trade creditors = opening plus purchases, less creditor payments, CIS withheld and the amounts financed | 11182.25 | 11182.25 | 0 | PASS |
 | Trial Balance: PAYE creditor = the year's payroll deductions less the payments coded RP | 0 | 0 | 0 | PASS |
-| Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV | 9077.459999999992 | 9077.45500000003 | -0.004999999961000867 | PASS |
+| Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV | 9257.459999999992 | 9257.45500000003 | -0.004999999961000867 | PASS |
 | Trial Balance: CIS creditor = the tax withheld from sub-contractors less the CIS suffered and the remittances paid under RC | 0 | 0 | 0 | PASS |
-| Trial Balance: corporation tax creditor = opening plus the year's charge, less the interest tax credit and the payments coded RT | 29599.84503484759 | 29599.8450348476 | +1.0913936421275139e-11 | PASS |
+| Trial Balance: corporation tax creditor = opening plus the year's charge, less the interest tax credit and the payments coded RT | 29488.490000000005 | 29488.49 | -3.637978807091713e-12 | PASS |
 | Fixed assets: Schedule additions = Purchases.xlsx fixed asset total | 52500 | 52500 | 0 | PASS |
 | Fixed assets: Schedule disposals = Sales.xlsx fixed asset sales total | 12500 | 12500 | 0 | PASS |
 | Fixed assets: Schedule additions = fixed asset purchases net of VAT | 52500 | 52500 | 0 | PASS |
@@ -314,8 +322,10 @@ Trade: IT consultancy and software development
 | P&L: loss on disposal = Schedule cost less depreciation less proceeds | 172 | 172 | 0 | PASS |
 | HP: first agreement monthly payment = the amount financed with charges over its term | 750 | 750 | 0 | PASS |
 | HP: first agreement capital and interest split sums to the monthly payment | 750 | 750 | 0 | PASS |
+| HP: first agreement capital repayments over its term = the amount financed | 13000 | 13000 | 0 | PASS |
 | HP: second agreement monthly payment computes | 405 | 405 | 0 | PASS |
 | HP: second agreement capital and interest split sums to the monthly payment | 405 | 405 | 0 | PASS |
+| HP: second agreement capital repayments over its term = the amount financed | 7000 | 7000 | 0 | PASS |
 | HP: long term creditors = the agreements' amounts financed | 20000 | 20000 | 0 | PASS |
 | P&L: HP interest and charges reach the Bank Charges line (B36) | 3935 | 3935 | 0 | PASS |
 | Currentaccount.xlsx: closing balance = opening + receipts - payments | 181215.43 | 181215.43 | 0 | PASS |
@@ -327,6 +337,7 @@ Trade: IT consultancy and software development
 | Trial Balance: Cashaccount.xlsx closing balance echo (EJ25) | 480 | 480 | 0 | PASS |
 | Trial Balance: Creditcardaccount.xlsx closing balance echo (EJ24) | 1025 | 1025 | 0 | PASS |
 | Published balance sheet: cash at bank = Trial Balance bank account aggregate | 192995.43 | 192995.43 | 0 | PASS |
+| Published balance sheet: bank loans and overdraft = overdrawn statement accounts plus loans and finance leases due within one year | 11350 | 11350 | 0 | PASS |
 | P&L May C4 = Sales.xlsx "a" net | 25333.33 | 25333.3333333333 | +0.0033333332976326346 | PASS |
 | P&L May C5 = Sales.xlsx "b" net | 1800 | 1800 | 0 | PASS |
 | P&L May C6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
@@ -398,7 +409,7 @@ Trade: IT consultancy and software development
 | P&L Apr N6 = Sales.xlsx "c" net | 0 | 0 | 0 | PASS |
 | P&L Apr N7 = Sales.xlsx "d" net | 0 | 0 | 0 | PASS |
 | P&L Apr N8 = Sales.xlsx "g" net | 0 | 0 | 0 | PASS |
-| P&L Apr N34 = negated Sales.xlsx "o" net | -300 | -300 | 0 | PASS |
+| P&L Apr N34 = negated Sales.xlsx "o" net | 300 | 300 | 0 | PASS |
 | P&L May C12 = Purchases.xlsx "c" net | 0 | 0 | 0 | PASS |
 | P&L May C13 = Purchases.xlsx "o" net | 237.5 | 237.5 | 0 | PASS |
 | P&L May C21 = Purchases.xlsx "r" net | 1000 | 1000 | 0 | PASS |
@@ -407,11 +418,11 @@ Trade: IT consultancy and software development
 | P&L May C24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L May C25 = Purchases.xlsx "m" net | 100 | 100 | 0 | PASS |
 | P&L May C26 = Purchases.xlsx "u" net | 130.83 | 130.833333333333 | +0.003333333332989241 | PASS |
-| P&L May C27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L May C27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L May C28 = Purchases.xlsx "g" net | 112.5 | 112.5 | 0 | PASS |
 | P&L May C29 = Purchases.xlsx "h" net | 76.67 | 76.6666666666667 | -0.00333333333330188 | PASS |
 | P&L May C30 = Purchases.xlsx "v" net | 501.88 | 501.875 | -0.0049999999999954525 | PASS |
-| P&L May C31 = Purchases.xlsx "n" net | 1200 | 1200 | 0 | PASS |
+| P&L May C31 = Purchases.xlsx "n" net | 1440 | 1440 | 0 | PASS |
 | P&L May C32 = Purchases.xlsx "f" net | 150 | 150 | 0 | PASS |
 | P&L May C33 = Purchases.xlsx "l" net | 250 | 250 | 0 | PASS |
 | P&L May C37 = Purchases.xlsx "y" net | 0 | 0 | 0 | PASS |
@@ -424,7 +435,7 @@ Trade: IT consultancy and software development
 | P&L Jun D24 = Purchases.xlsx "q" net | 200 | 200 | 0 | PASS |
 | P&L Jun D25 = Purchases.xlsx "m" net | 0 | 0 | 0 | PASS |
 | P&L Jun D26 = Purchases.xlsx "u" net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
-| P&L Jun D27 = Purchases.xlsx "a" net | 500 | 500 | 0 | PASS |
+| P&L Jun D27 = Purchases.xlsx "a" and "e" net | 500 | 500 | 0 | PASS |
 | P&L Jun D28 = Purchases.xlsx "g" net | 127.5 | 127.5 | 0 | PASS |
 | P&L Jun D29 = Purchases.xlsx "h" net | 126.67 | 126.666666666667 | -0.003333333333003452 | PASS |
 | P&L Jun D30 = Purchases.xlsx "v" net | 555 | 555 | 0 | PASS |
@@ -441,7 +452,7 @@ Trade: IT consultancy and software development
 | P&L Jul E24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L Jul E25 = Purchases.xlsx "m" net | 0 | 0 | 0 | PASS |
 | P&L Jul E26 = Purchases.xlsx "u" net | 120.83 | 120.833333333333 | +0.003333333333003452 | PASS |
-| P&L Jul E27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L Jul E27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L Jul E28 = Purchases.xlsx "g" net | 192.5 | 192.5 | 0 | PASS |
 | P&L Jul E29 = Purchases.xlsx "h" net | 226.67 | 226.666666666667 | -0.003333333332989241 | PASS |
 | P&L Jul E30 = Purchases.xlsx "v" net | 545 | 545 | 0 | PASS |
@@ -458,7 +469,7 @@ Trade: IT consultancy and software development
 | P&L Aug F24 = Purchases.xlsx "q" net | 400 | 400 | 0 | PASS |
 | P&L Aug F25 = Purchases.xlsx "m" net | 150 | 150 | 0 | PASS |
 | P&L Aug F26 = Purchases.xlsx "u" net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
-| P&L Aug F27 = Purchases.xlsx "a" net | 400 | 400 | 0 | PASS |
+| P&L Aug F27 = Purchases.xlsx "a" and "e" net | 400 | 400 | 0 | PASS |
 | P&L Aug F28 = Purchases.xlsx "g" net | 132.5 | 132.5 | 0 | PASS |
 | P&L Aug F29 = Purchases.xlsx "h" net | 76.67 | 76.6666666666667 | -0.00333333333330188 | PASS |
 | P&L Aug F30 = Purchases.xlsx "v" net | 486.88 | 486.875 | -0.0049999999999954525 | PASS |
@@ -475,7 +486,7 @@ Trade: IT consultancy and software development
 | P&L Sep G24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L Sep G25 = Purchases.xlsx "m" net | 200 | 200 | 0 | PASS |
 | P&L Sep G26 = Purchases.xlsx "u" net | 135.83 | 135.833333333333 | +0.003333333332989241 | PASS |
-| P&L Sep G27 = Purchases.xlsx "a" net | 291.67 | 291.666666666667 | -0.003333333332989241 | PASS |
+| P&L Sep G27 = Purchases.xlsx "a" and "e" net | 291.67 | 291.666666666667 | -0.003333333332989241 | PASS |
 | P&L Sep G28 = Purchases.xlsx "g" net | 112.5 | 112.5 | 0 | PASS |
 | P&L Sep G29 = Purchases.xlsx "h" net | 116.67 | 116.666666666667 | -0.003333333333003452 | PASS |
 | P&L Sep G30 = Purchases.xlsx "v" net | 501.88 | 501.875 | -0.0049999999999954525 | PASS |
@@ -492,7 +503,7 @@ Trade: IT consultancy and software development
 | P&L Oct H24 = Purchases.xlsx "q" net | 300 | 300 | 0 | PASS |
 | P&L Oct H25 = Purchases.xlsx "m" net | 0 | 0 | 0 | PASS |
 | P&L Oct H26 = Purchases.xlsx "u" net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
-| P&L Oct H27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L Oct H27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L Oct H28 = Purchases.xlsx "g" net | 122.5 | 122.5 | 0 | PASS |
 | P&L Oct H29 = Purchases.xlsx "h" net | 76.67 | 76.6666666666667 | -0.00333333333330188 | PASS |
 | P&L Oct H30 = Purchases.xlsx "v" net | 590 | 590 | 0 | PASS |
@@ -509,11 +520,11 @@ Trade: IT consultancy and software development
 | P&L Nov I24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L Nov I25 = Purchases.xlsx "m" net | 80 | 80 | 0 | PASS |
 | P&L Nov I26 = Purchases.xlsx "u" net | 125.83 | 125.833333333333 | +0.003333333333003452 | PASS |
-| P&L Nov I27 = Purchases.xlsx "a" net | 2500 | 2500 | 0 | PASS |
+| P&L Nov I27 = Purchases.xlsx "a" and "e" net | 2500 | 2500 | 0 | PASS |
 | P&L Nov I28 = Purchases.xlsx "g" net | 112.5 | 112.5 | 0 | PASS |
 | P&L Nov I29 = Purchases.xlsx "h" net | 176.67 | 176.666666666667 | -0.003333333332989241 | PASS |
 | P&L Nov I30 = Purchases.xlsx "v" net | 505.63 | 505.625 | -0.0049999999999954525 | PASS |
-| P&L Nov I31 = Purchases.xlsx "n" net | 300 | 300 | 0 | PASS |
+| P&L Nov I31 = Purchases.xlsx "n" net | 360 | 360 | 0 | PASS |
 | P&L Nov I32 = Purchases.xlsx "f" net | 150 | 150 | 0 | PASS |
 | P&L Nov I33 = Purchases.xlsx "l" net | 250 | 250 | 0 | PASS |
 | P&L Nov I37 = Purchases.xlsx "y" net | 0 | 0 | 0 | PASS |
@@ -526,7 +537,7 @@ Trade: IT consultancy and software development
 | P&L Dec J24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L Dec J25 = Purchases.xlsx "m" net | 0 | 0 | 0 | PASS |
 | P&L Dec J26 = Purchases.xlsx "u" net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
-| P&L Dec J27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L Dec J27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L Dec J28 = Purchases.xlsx "g" net | 137.5 | 137.5 | 0 | PASS |
 | P&L Dec J29 = Purchases.xlsx "h" net | 136.67 | 136.666666666667 | -0.003333333332989241 | PASS |
 | P&L Dec J30 = Purchases.xlsx "v" net | 537.5 | 537.5 | 0 | PASS |
@@ -543,7 +554,7 @@ Trade: IT consultancy and software development
 | P&L Jan K24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L Jan K25 = Purchases.xlsx "m" net | 0 | 0 | 0 | PASS |
 | P&L Jan K26 = Purchases.xlsx "u" net | 115.83 | 115.833333333333 | +0.003333333333003452 | PASS |
-| P&L Jan K27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L Jan K27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L Jan K28 = Purchases.xlsx "g" net | 212.5 | 212.5 | 0 | PASS |
 | P&L Jan K29 = Purchases.xlsx "h" net | 76.67 | 76.6666666666667 | -0.00333333333330188 | PASS |
 | P&L Jan K30 = Purchases.xlsx "v" net | 511.25 | 511.25 | 0 | PASS |
@@ -560,7 +571,7 @@ Trade: IT consultancy and software development
 | P&L Feb L24 = Purchases.xlsx "q" net | 150 | 150 | 0 | PASS |
 | P&L Feb L25 = Purchases.xlsx "m" net | 120 | 120 | 0 | PASS |
 | P&L Feb L26 = Purchases.xlsx "u" net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
-| P&L Feb L27 = Purchases.xlsx "a" net | 400 | 400 | 0 | PASS |
+| P&L Feb L27 = Purchases.xlsx "a" and "e" net | 400 | 400 | 0 | PASS |
 | P&L Feb L28 = Purchases.xlsx "g" net | 127.5 | 127.5 | 0 | PASS |
 | P&L Feb L29 = Purchases.xlsx "h" net | 76.67 | 76.6666666666667 | -0.00333333333330188 | PASS |
 | P&L Feb L30 = Purchases.xlsx "v" net | 531.88 | 531.875 | -0.0049999999999954525 | PASS |
@@ -577,7 +588,7 @@ Trade: IT consultancy and software development
 | P&L Mar M24 = Purchases.xlsx "q" net | 300 | 300 | 0 | PASS |
 | P&L Mar M25 = Purchases.xlsx "m" net | 300 | 300 | 0 | PASS |
 | P&L Mar M26 = Purchases.xlsx "u" net | 110.83 | 110.833333333333 | +0.003333333333003452 | PASS |
-| P&L Mar M27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L Mar M27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L Mar M28 = Purchases.xlsx "g" net | 112.5 | 112.5 | 0 | PASS |
 | P&L Mar M29 = Purchases.xlsx "h" net | 306.67 | 306.666666666667 | -0.003333333332989241 | PASS |
 | P&L Mar M30 = Purchases.xlsx "v" net | 496.25 | 496.25 | 0 | PASS |
@@ -594,7 +605,7 @@ Trade: IT consultancy and software development
 | P&L Apr N24 = Purchases.xlsx "q" net | 0 | 0 | 0 | PASS |
 | P&L Apr N25 = Purchases.xlsx "m" net | 0 | 0 | 0 | PASS |
 | P&L Apr N26 = Purchases.xlsx "u" net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
-| P&L Apr N27 = Purchases.xlsx "a" net | 0 | 0 | 0 | PASS |
+| P&L Apr N27 = Purchases.xlsx "a" and "e" net | 0 | 0 | 0 | PASS |
 | P&L Apr N28 = Purchases.xlsx "g" net | 132.5 | 132.5 | 0 | PASS |
 | P&L Apr N29 = Purchases.xlsx "h" net | 76.67 | 76.6666666666667 | -0.00333333333330188 | PASS |
 | P&L Apr N30 = Purchases.xlsx "v" net | 568.75 | 568.75 | 0 | PASS |
@@ -604,7 +615,7 @@ Trade: IT consultancy and software development
 | P&L Apr N37 = Purchases.xlsx "y" net | 0 | 0 | 0 | PASS |
 | P&L Apr N38 = Purchases.xlsx "z" net | 0 | 0 | 0 | PASS |
 | P&L May turnover = Sales.xlsx May net less bad debts and asset sales | 27833.3333333333 | 27833.3333333333 | 0 | PASS |
-| P&L May expense lines = Purchases.xlsx May net less materials, wages and asset purchases | 3759.375 | 3759.375 | 0 | PASS |
+| P&L May expense lines = Purchases.xlsx May net less materials, wages and asset purchases | 3999.375 | 3999.375 | 0 | PASS |
 | P&L Jun turnover = Sales.xlsx Jun net less bad debts and asset sales | 27433.3333333333 | 27433.3333333333 | 0 | PASS |
 | P&L Jun expense lines = Purchases.xlsx Jun net less materials, wages and asset purchases | 3212.5 | 3212.5 | 0 | PASS |
 | P&L Jul turnover = Sales.xlsx Jul net less bad debts and asset sales | 29333.3333333333 | 29333.3333333333 | 0 | PASS |
@@ -616,7 +627,7 @@ Trade: IT consultancy and software development
 | P&L Oct turnover = Sales.xlsx Oct net less bad debts and asset sales | 28133.3333333333 | 28133.3333333333 | 0 | PASS |
 | P&L Oct expense lines = Purchases.xlsx Oct net less materials, wages and asset purchases | 3945.8333333332994 | 3945.8333333333294 | +3.001332515850663e-11 | PASS |
 | P&L Nov turnover = Sales.xlsx Nov net less bad debts and asset sales | 29633.3333333333 | 29633.3333333333 | 0 | PASS |
-| P&L Nov expense lines = Purchases.xlsx Nov net less materials, wages and asset purchases | 5438.125 | 5438.125 | 0 | PASS |
+| P&L Nov expense lines = Purchases.xlsx Nov net less materials, wages and asset purchases | 5498.125 | 5498.125 | 0 | PASS |
 | P&L Dec turnover = Sales.xlsx Dec net less bad debts and asset sales | 29433.3333333333 | 29433.3333333333 | 0 | PASS |
 | P&L Dec expense lines = Purchases.xlsx Dec net less materials, wages and asset purchases | 5065 | 5065.000000000001 | +9.094947017729282e-13 | PASS |
 | P&L Jan turnover = Sales.xlsx Jan net less bad debts and asset sales | 27333.3333333333 | 27333.3333333333 | 0 | PASS |
@@ -667,29 +678,29 @@ Trade: IT consultancy and software development
 | Payslips calendar: the payroll months are numbered one to twelve in order | 0 | 0 | 0 | PASS |
 | Payslips calendar: every payroll month opens on its own first week | 12 | 12 | 0 | PASS |
 | Payslips!Payment B4 tax month 1 ends on the last day of Apr | 46142 | 46142 | 0 | PASS |
-| Payslips!Payment C4 tax month 1 is due on the 19th after it | 46161 | 46161 | 0 | PASS |
+| Payslips!Payment C4 tax month 1 is due on the 22nd after it | 46164 | 46164 | 0 | PASS |
 | Payslips!Payment B5 tax month 2 ends on the last day of May | 46173 | 46173 | 0 | PASS |
-| Payslips!Payment C5 tax month 2 is due on the 19th after it | 46192 | 46192 | 0 | PASS |
+| Payslips!Payment C5 tax month 2 is due on the 22nd after it | 46195 | 46195 | 0 | PASS |
 | Payslips!Payment B6 tax month 3 ends on the last day of Jun | 46203 | 46203 | 0 | PASS |
-| Payslips!Payment C6 tax month 3 is due on the 19th after it | 46222 | 46222 | 0 | PASS |
+| Payslips!Payment C6 tax month 3 is due on the 22nd after it | 46225 | 46225 | 0 | PASS |
 | Payslips!Payment B7 tax month 4 ends on the last day of Jul | 46234 | 46234 | 0 | PASS |
-| Payslips!Payment C7 tax month 4 is due on the 19th after it | 46253 | 46253 | 0 | PASS |
+| Payslips!Payment C7 tax month 4 is due on the 22nd after it | 46256 | 46256 | 0 | PASS |
 | Payslips!Payment B8 tax month 5 ends on the last day of Aug | 46265 | 46265 | 0 | PASS |
-| Payslips!Payment C8 tax month 5 is due on the 19th after it | 46284 | 46284 | 0 | PASS |
+| Payslips!Payment C8 tax month 5 is due on the 22nd after it | 46287 | 46287 | 0 | PASS |
 | Payslips!Payment B9 tax month 6 ends on the last day of Sep | 46295 | 46295 | 0 | PASS |
-| Payslips!Payment C9 tax month 6 is due on the 19th after it | 46314 | 46314 | 0 | PASS |
+| Payslips!Payment C9 tax month 6 is due on the 22nd after it | 46317 | 46317 | 0 | PASS |
 | Payslips!Payment B10 tax month 7 ends on the last day of Oct | 46326 | 46326 | 0 | PASS |
-| Payslips!Payment C10 tax month 7 is due on the 19th after it | 46345 | 46345 | 0 | PASS |
+| Payslips!Payment C10 tax month 7 is due on the 22nd after it | 46348 | 46348 | 0 | PASS |
 | Payslips!Payment B11 tax month 8 ends on the last day of Nov | 46356 | 46356 | 0 | PASS |
-| Payslips!Payment C11 tax month 8 is due on the 19th after it | 46375 | 46375 | 0 | PASS |
+| Payslips!Payment C11 tax month 8 is due on the 22nd after it | 46378 | 46378 | 0 | PASS |
 | Payslips!Payment B12 tax month 9 ends on the last day of Dec | 46387 | 46387 | 0 | PASS |
-| Payslips!Payment C12 tax month 9 is due on the 19th after it | 46406 | 46406 | 0 | PASS |
+| Payslips!Payment C12 tax month 9 is due on the 22nd after it | 46409 | 46409 | 0 | PASS |
 | Payslips!Payment B13 tax month 10 ends on the last day of Jan | 46418 | 46418 | 0 | PASS |
-| Payslips!Payment C13 tax month 10 is due on the 19th after it | 46437 | 46437 | 0 | PASS |
+| Payslips!Payment C13 tax month 10 is due on the 22nd after it | 46440 | 46440 | 0 | PASS |
 | Payslips!Payment B14 tax month 11 ends on the last day of Feb | 46446 | 46446 | 0 | PASS |
-| Payslips!Payment C14 tax month 11 is due on the 19th after it | 46465 | 46465 | 0 | PASS |
+| Payslips!Payment C14 tax month 11 is due on the 22nd after it | 46468 | 46468 | 0 | PASS |
 | Payslips!Payment B15 tax month 12 ends on the last day of Mar | 46477 | 46477 | 0 | PASS |
-| Payslips!Payment C15 tax month 12 is due on the 19th after it | 46496 | 46496 | 0 | PASS |
+| Payslips!Payment C15 tax month 12 is due on the 22nd after it | 46499 | 46499 | 0 | PASS |
 | Payslips!May K49 the monthly payroll opens in the accounting period's May | 45778 | 45778 | 0 | PASS |
 | Payslips!Jun K49 the monthly payroll opens in the accounting period's Jun | 45809 | 45809 | 0 | PASS |
 | Payslips!Jul K59 the monthly payroll opens in the accounting period's Jul | 45839 | 45839 | 0 | PASS |
@@ -969,15 +980,15 @@ Trade: IT consultancy and software development
 | Trial Balance: PAYE/NI creditor first-month movement (L34) = that month's payroll tax due | -1673.2 | -1673.2 | 0 | PASS |
 | Admin G5: annual investment allowance | 100 | 100 | 0 | PASS |
 | Admin G7: annual investment allowance (new assets) | 100 | 100 | 0 | PASS |
-| Admin G6: writing down allowance | 14 | 14 | 0 | PASS |
-| Admin G8: writing down allowance (new assets) | 14 | 14 | 0 | PASS |
+| Admin G6: writing down allowance | 17.68 | 17.68 | 0 | PASS |
+| Admin G8: writing down allowance (new assets) | 17.68 | 17.68 | 0 | PASS |
 | Admin G15: depreciation rate, land and property | 0 | 0 | 0 | PASS |
 | Admin G16: depreciation rate, plant and machinery | 0.1 | 0.1 | 0 | PASS |
 | Admin G17: depreciation rate, fixtures and fittings | 0.2 | 0.2 | 0 | PASS |
 | Admin G18: depreciation rate, computer equipment | 0.33 | 0.33 | 0 | PASS |
 | Admin G19: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
 | Admin N16: mileage higher rate limit | 10000 | 10000 | 0 | PASS |
-| Admin O16: mileage higher rate pence | 0.45 | 0.45 | 0 | PASS |
+| Admin O16: mileage higher rate pence | 0.55 | 0.55 | 0 | PASS |
 | Admin N17: mileage lower rate start | 10001 | 10001 | 0 | PASS |
 | Admin O17: mileage lower rate pence | 0.25 | 0.25 | 0 | PASS |
 | Admin M19: standard VAT rate | 20 | 20 | 0 | PASS |
@@ -998,76 +1009,79 @@ Trade: IT consultancy and software development
 | CT: the two tax rows span the accounting period | 365 | 365 | 0 | PASS |
 | CT600: return period starts at the accounting period start | 45778 | 45778 | 0 | PASS |
 | CT600: return period ends at the year end | 46142 | 46142 | 0 | PASS |
-| Expenses form Month 01: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 02: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 03: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 04: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 05: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 06: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 07: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 08: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 09: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 10: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 11: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
-| Expenses form Month 12: mileage rate = tax data | 0.45 | 0.45 | 0 | PASS |
+| Expenses form Month 01: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 02: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 03: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 04: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 05: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 06: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 07: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 08: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 09: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 10: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 11: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
+| Expenses form Month 12: mileage rate = tax data | 0.55 | 0.55 | 0 | PASS |
 | Fixed asset note: depreciation rate, land and property | 0 | 0 | 0 | PASS |
 | Fixed asset note: depreciation rate, plant and machinery | 0.1 | 0.1 | 0 | PASS |
 | Fixed asset note: depreciation rate, fixtures and fittings | 0.2 | 0.2 | 0 | PASS |
 | Fixed asset note: depreciation rate, computer equipment | 0.33 | 0.33 | 0 | PASS |
 | Fixed asset note: depreciation rate, motor vehicles | 0.25 | 0.25 | 0 | PASS |
-| Published P&L: operating profit = management P&L operating profit | 171548.725 | 171548.725 | 0 | PASS |
-| CT: operating profit = published P&L operating profit | 171548.725 | 171548.725 | 0 | PASS |
-| CT: depreciation add-back = P&L depreciation | 13740 | 13740 | 0 | PASS |
-| CT: goodwill add-back = P&L goodwill written off | 2500 | 2500 | 0 | PASS |
-| CT: add-backs = depreciation + goodwill | 16240 | 16240 | 0 | PASS |
-| CT: profit plus add-backs | 187788.725 | 187788.725 | 0 | PASS |
+| Published P&L: operating profit = management P&L operating profit | 170648.725 | 170648.725 | 0 | PASS |
+| CT: operating profit = published P&L operating profit | 170648.725 | 170648.725 | 0 | PASS |
+| CT: depreciation add-back = P&L depreciation less that of leased assets without allowances | 13740 | 13740 | 0 | PASS |
+| CT: goodwill add-back = P&L goodwill written off less the amortisation of other intangibles | 2500 | 2500 | 0 | PASS |
+| CT: entertainment add-back = Purchases.xlsx "e" net | 291.6666666666667 | 291.666666666667 | +3.410605131648481e-13 | PASS |
+| Trial balance: business entertainment = Purchases.xlsx "e" net | 291.6666666666667 | 291.666666666667 | +3.410605131648481e-13 | PASS |
+| CT: add-backs = depreciation + goodwill + entertainment | 16531.666666666668 | 16531.6666666667 | +3.2741809263825417e-11 | PASS |
+| CT: profit plus add-backs | 187180.39166666672 | 187180.391666666 | -7.275957614183426e-10 | PASS |
 | CT: annual investment allowance = Schedule annual investment allowance | 52500 | 52500 | 0 | PASS |
-| CT: writing down allowances = Schedule writing down allowances | 3360 | 3360 | 0 | PASS |
-| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 8140 | 8140 | 0 | PASS |
+| CT: writing down allowances = Schedule writing down allowances | 0 | 0 | 0 | PASS |
+| CT: balancing allowance on disposals = Schedule balancing allowance less balancing charge | 11500 | 11500 | 0 | PASS |
 | CT: capital allowances = the allowance lines | 64000 | 64000 | 0 | PASS |
-| CT: profit after capital allowances | 123788.725 | 123788.725 | 0 | PASS |
-| CT: chargeable profit = profit after allowances + interest - losses brought forward | 124128.23117283951 | 124128.231172839 | -5.093170329928398e-10 | PASS |
-| CT: chargeable profit = operating profit + add-backs - capital allowances + interest - losses | 124128.23117283951 | 124128.231172839 | -5.093170329928398e-10 | PASS |
+| CT: profit after capital allowances | 123180.391666666 | 123180.391666666 | 0 | PASS |
+| CT: chargeable profit = profit after allowances + interest - losses brought forward | 123455.391666666 | 123455.391666666 | 0 | PASS |
+| CT: chargeable profit = operating profit + add-backs - capital allowances + interest - losses | 123455.39166666672 | 123455.391666666 | -7.275957614183426e-10 | PASS |
 | CT600: turnover = published P&L turnover | 341283.333333333 | 341283.333333333 | 0 | PASS |
-| CT600: trading profits = CT profit after capital allowances | 123788.725 | 123788.725 | 0 | PASS |
+| CT600: trading profits = CT profit after capital allowances | 123180.391666666 | 123180.391666666 | 0 | PASS |
 | CT600: losses brought forward = CT losses brought forward | 0 | 0 | 0 | PASS |
-| CT600: net trading profits = trading profits - losses brought forward | 123788.725 | 123788.725 | 0 | PASS |
-| CT600: interest received = CT interest received | 339.506172839506 | 339.506172839506 | 0 | PASS |
-| CT600: profits before deductions = trading profits + interest | 124128.23117283951 | 124128.231172839 | -5.093170329928398e-10 | PASS |
-| CT600: profits chargeable = CT chargeable profit | 124128.231172839 | 124128.231172839 | 0 | PASS |
+| CT600: trading loss arising = the loss on the working sheet | 0 | 0 | 0 | PASS |
+| CT600: net trading profits = trading profits - losses brought forward | 123180.391666666 | 123180.391666666 | 0 | PASS |
+| CT600: interest received = CT interest received | 275 | 275 | 0 | PASS |
+| CT600: profits before deductions = trading profits + interest | 123455.391666666 | 123455.391666666 | 0 | PASS |
+| CT600: profits chargeable = CT chargeable profit | 123455.391666666 | 123455.391666666 | 0 | PASS |
 | CT600: financial year = first tax row financial year | 2025 | 2025 | 0 | PASS |
-| CT600: amount of profit = first tax row profit | 113925.910802469 | 113925.910802469 | 0 | PASS |
+| CT600: amount of profit = first tax row profit | 113308.373173516 | 113308.373173516 | 0 | PASS |
 | CT600: tax rate = first tax row rate | 25 | 25 | 0 | PASS |
-| CT600: corporation tax = first tax row gross tax | 28481.4777006172 | 28481.4777006172 | 0 | PASS |
-| CT600: second financial year tax = second tax row gross tax | 2550.58009259258 | 2550.58009259258 | 0 | PASS |
+| CT600: corporation tax = first tax row gross tax | 28327.0932933789 | 28327.0932933789 | 0 | PASS |
+| CT600: second financial year tax = second tax row gross tax | 2536.75462328766 | 2536.75462328766 | 0 | PASS |
 | CT600: second financial year = second tax row financial year | 2026 | 2026 | 0 | PASS |
-| CT600: second financial year profit = second tax row profit | 10202.3203703703 | 10202.3203703703 | 0 | PASS |
+| CT600: second financial year profit = second tax row profit | 10147.0184931507 | 10147.0184931507 | 0 | PASS |
 | CT600: second financial year rate = second tax row rate | 25 | 25 | 0 | PASS |
 | CT600: franked investment income = the working sheet's figure | 20000 | 20000 | 0 | PASS |
 | CT600: associated companies, first financial year = Admin P14 | 0 | 0 | 0 | PASS |
 | CT600: associated companies, second financial year = Admin P14 | 0 | 0 | 0 | PASS |
-| CT600: tax payable = tax chargeable | 31032.05779320978 | 31032.0577932098 | +1.8189894035458565e-11 | PASS |
-| CT600: marginal rate relief = the working sheet's relief | 1367.706585522684 | 1367.70658552269 | +5.9117155615240335e-12 | PASS |
-| CT600: tax net of marginal relief = the working sheet's charge | 29664.3512076871 | 29664.3512076871 | 0 | PASS |
-| CT600: corporation tax chargeable = tax net of marginal relief | 29664.3512076871 | 29664.3512076871 | 0 | PASS |
-| CT600: underlying rate of corporation tax = the tax it bears over the profits chargeable | 23.89815026557639 | 23.8981502655764 | +1.0658141036401503e-14 | PASS |
-| CT600: tax outstanding | 29599.8450348476 | 29599.8450348476 | 0 | PASS |
-| Fixed asset note: corporation tax for the year = CT charge | 29664.3512076871 | 29664.3512076871 | 0 | PASS |
+| CT600: tax payable = tax chargeable | 30863.84791666656 | 30863.8479166666 | +4.001776687800884e-11 | PASS |
+| CT600: marginal rate relief = the working sheet's relief | 1375.358520751189 | 1375.35852075119 | +1.1368683772161603e-12 | PASS |
+| CT600: tax net of marginal relief = the working sheet's charge | 29488.49 | 29488.49 | 0 | PASS |
+| CT600: corporation tax chargeable = tax net of marginal relief | 29488.49 | 29488.49 | 0 | PASS |
+| CT600: underlying rate of corporation tax = the tax it bears over the profits chargeable | 23.885947468070075 | 23.88594746807 | -7.460698725481052e-14 | PASS |
+| CT600: tax outstanding | 29488.49 | 29488.49 | 0 | PASS |
+| Fixed asset note: corporation tax for the year = CT charge | 29488.49 | 29488.49 | 0 | PASS |
 | Fixed asset note: directors emoluments = trial balance directors wages | 16742.6666666667 | 16742.6666666667 | 0 | PASS |
 | CT: franked investment income = the exempt distributions entered on the opening accounts | 20000 | 20000 | 0 | PASS |
-| CT: augmented profits = the chargeable profit and the franked investment income | 144128.231172839 | 144128.231172839 | 0 | PASS |
+| CT: augmented profits = the chargeable profit and the franked investment income | 143455.391666666 | 143455.391666666 | 0 | PASS |
 | CT: the two tax rows together span the days the charge is spread over | 365 | 365 | 0 | PASS |
-| CT: first tax row profit = chargeable profit by its share of those days | 113925.91080246867 | 113925.910802469 | +3.346940502524376e-10 | PASS |
-| CT: second tax row profit = chargeable profit by its share of those days | 10202.32037037033 | 10202.3203703703 | -2.9103830456733704e-11 | PASS |
-| CT: first tax row gross tax = its profit at its rate | 28481.47770061725 | 28481.4777006172 | -5.093170329928398e-11 | PASS |
-| CT: second tax row gross tax = its profit at its rate | 2550.580092592575 | 2550.58009259258 | +5.002220859751105e-12 | PASS |
-| CT: first tax row tax = its gross tax less its marginal relief | 27226.18535500049 | 27226.1853550005 | +1.0913936421275139e-11 | PASS |
-| CT: second tax row tax = its gross tax less its marginal relief | 2438.165852686606 | 2438.16585268661 | +4.092726157978177e-12 | PASS |
-| CT: charge for the year = the two tax rows | 29664.35120768711 | 29664.3512076871 | -7.275957614183426e-12 | PASS |
+| CT: first tax row profit = chargeable profit by its share of those days | 113308.37317351536 | 113308.373173516 | +6.402842700481415e-10 | PASS |
+| CT: second tax row profit = chargeable profit by its share of those days | 10147.01849315063 | 10147.0184931507 | +6.912159733474255e-11 | PASS |
+| CT: first tax row gross tax = its profit at its rate | 28327.093293379 | 28327.0932933789 | -9.822542779147625e-11 | PASS |
+| CT: second tax row gross tax = its profit at its rate | 2536.754623287675 | 2536.75462328766 | -1.5006662579253316e-11 | PASS |
+| CT: first tax row tax = its gross tax less its marginal relief | 27064.777938716852 | 27064.7779387169 | +4.729372449219227e-11 | PASS |
+| CT: second tax row tax = its gross tax less its marginal relief | 2423.7114571985207 | 2423.71145719852 | -9.094947017729282e-13 | PASS |
+| CT: charge for the year = the two tax rows | 29488.489395915418 | 29488.49 | +0.0006040845837560482 | PASS |
 | CT: first tax row rate = the rate its share of the augmented profits falls in | 25 | 25 | 0 | PASS |
 | CT: second tax row rate = the rate its share of the augmented profits falls in | 25 | 25 | 0 | PASS |
-| CT: first tax row marginal relief = its share of the augmented profits against its share of the limits | 1255.2923456167161 | 1255.29234561671 | -6.139089236967266e-12 | PASS |
-| CT: second tax row marginal relief = its share of the augmented profits against its share of the limits | 112.414239905974 | 112.414239905974 | 0 | PASS |
+| CT: first tax row marginal relief = its share of the augmented profits against its share of the limits | 1262.3153546620633 | 1262.31535466205 | -1.3415046851150692e-11 | PASS |
+| CT: second tax row marginal relief = its share of the augmented profits against its share of the limits | 113.04316608914016 | 113.043166089139 | -1.1510792319313623e-12 | PASS |
 | CT: first tax row small profits rate = what its own financial year charged | 19 | 19 | 0 | PASS |
 | CT: first tax row main rate = what its own financial year charged | 25 | 25 | 0 | PASS |
 | CT: first tax row marginal relief fraction = what its own financial year charged | 0.015 | 0.015 | 0 | PASS |
@@ -1077,13 +1091,25 @@ Trade: IT consultancy and software development
 | CT: second tax row main rate = what its own financial year charged | 25 | 25 | 0 | PASS |
 | CT: second tax row marginal relief fraction = what its own financial year charged | 0.015 | 0.015 | 0 | PASS |
 | CT: second tax row marginal relief lower limit = what its own financial year charged | 50000 | 50000 | 0 | PASS |
-| CT: second tax row marginal ) net reaches MnthP&L!B21 with no residue | 0 | 0 | 0 | PASS |
+| CT: second tax row marginal relief upper limit = what its own financial year charged | 250000 | 250000 | 0 | PASS |
+| CT: charge for the year = the statutory computation with marginal relief | 29488.489395915305 | 29488.49 | +0.0006040846965333913 | PASS |
+| CT: Tax outstanding = CT less tax deducted at source | 29488.49 | 29488.49 | 0 | PASS |
+| Accounting profit to tax profit bridge closes to zero | 0 | 6.693881005048752e-10 | +6.693881005048752e-10 | PASS |
+| Category netting: Sales Product A (sales a) net reaches MnthP&L!B4 with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Sales Product B (sales b) net reaches MnthP&L!B5 with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Sales Product C (sales c) net reaches MnthP&L!B6 with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Other Income (sales d) net reaches MnthP&L!B7 with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Investment Grants received (sales g) net reaches MnthP&L!B8 with no residue | 0 | 3.637978807091713e-12 | +3.637978807091713e-12 | PASS |
+| Category netting: Bad Debts written off (sales o) net reaches MnthP&L!B34 negated with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Sub contractors (purchases c) net reaches MnthP&L!B12 with no residue | 0 | -2.7284841053187847e-12 | -2.7284841053187847e-12 | PASS |
+| Category netting: Other Direct Cost of Sales (purchases o) net reaches MnthP&L!B13 with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Premises Rent & Rates (purchases r) net reaches MnthP&L!B21 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Premises Light & Heating (purchases p) net reaches MnthP&L!B22 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Distribution Transport Costs (purchases t) net reaches MnthP&L!B23 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Equipment Tools & Plant Hire (purchases q) net reaches MnthP&L!B24 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Repairs & Maintenance (purchases m) net reaches MnthP&L!B25 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Consumable Materials (purchases u) net reaches MnthP&L!B26 with no residue | 0 | 0 | 0 | PASS |
-| Category netting: Advertising & Promotion (purchases a) net reaches MnthP&L!B27 with no residue | 0 | 0 | 0 | PASS |
+| Category netting: Advertising, Promotion & Entertainment (purchases a) net reaches MnthP&L!B27 with no residue | 0 | -3.637978807091713e-12 | -3.637978807091713e-12 | PASS |
 | Category netting: Telephone Postage & Stationery (purchases g) net reaches MnthP&L!B28 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Travel & Hotel Expenses (purchases h) net reaches MnthP&L!B29 with no residue | 0 | 2.2737367544323206e-13 | +2.2737367544323206e-13 | PASS |
 | Category netting: Motor Vehicle Expenses (purchases v) net reaches MnthP&L!B30 with no residue | 0 | 0 | 0 | PASS |
@@ -1107,15 +1133,16 @@ Trade: IT consultancy and software development
 
 | Line | Cell | Amount |
 |------|------|-------:|
-| Profit before tax per the management profit and loss account | MnthP&L!B45 | 172,115.39 |
+| Profit before tax per the management profit and loss account | MnthP&L!B45 | 170,923.73 |
 | Less bank interest received, net of tax deducted at source | MnthP&L!B44 | -275 |
 | Add back goodwill written off | CorporationTax!I7 | 2,500 |
 | Add back depreciation charged in the year | CorporationTax!I8 | 13,740 |
+| Add back business entertainment | CorporationTax!I9 | 291.67 |
 | Less capital allowances | CorporationTax!K20 | -64,000 |
-| Add gross bank interest received | CorporationTax!K24 | 339.51 |
+| Add gross bank interest received | CorporationTax!K24 | 275 |
 | Less losses brought forward | CorporationTax!K26 | 0 |
-| **Tax profit the bridge computes** | | **124,419.9** |
-| Tax profit the sheet carries | CorporationTax!K28 | 124,419.9 |
+| **Tax profit the bridge computes** | | **123,455.39** |
+| Tax profit the sheet carries | CorporationTax!K28 | 123,455.39 |
 | **Residue** | | **0** |
 
 ## Journal category VAT netting
@@ -1129,7 +1156,7 @@ Journal amounts include VAT at 20%.
 | Sales Product C (sales c) | 12,360 | 2,060 | 10,300 | MnthP&L!B6 | 10,300 | 0 |
 | Other Income (sales d) | 4,440 | 740 | 3,700 | MnthP&L!B7 | 3,700 | 0 |
 | Investment Grants received (sales g) | 2,500 | 416.67 | 2,083.33 | MnthP&L!B8 | 2,083.33 | 0 |
-| Bad Debts written off (sales o) | 360 | 60 | 300 | MnthP&L!B34 negated | 300 | 0 |
+| Bad Debts written off (sales o) | -360 | -60 | -300 | MnthP&L!B34 negated | -300 | 0 |
 | Sub contractors (purchases c) | 8,000 | 1,333.33 | 6,666.67 | MnthP&L!B12 | 6,666.67 | 0 |
 | Other Direct Cost of Sales (purchases o) | 3,204 | 534 | 2,670 | MnthP&L!B13 | 2,670 | 0 |
 | Premises Rent & Rates (purchases r) | 14,400 | 2,400 | 12,000 | MnthP&L!B21 | 12,000 | 0 |
@@ -1138,32 +1165,11 @@ Journal amounts include VAT at 20%.
 | Equipment Tools & Plant Hire (purchases q) | 1,620 | 270 | 1,350 | MnthP&L!B24 | 1,350 | 0 |
 | Repairs & Maintenance (purchases m) | 1,140 | 190 | 950 | MnthP&L!B25 | 950 | 0 |
 | Consumable Materials (purchases u) | 1,578 | 263 | 1,315 | MnthP&L!B26 | 1,315 | 0 |
-| Advertising & Promotion (purchases a) | 4,560 | 760 | 3,800 | MnthP&L!B27 | 3,800 | 0 |
+| Advertising, Promotion & Entertainment (purchases a) | 4,910 | 818.33 | 4,091.67 | MnthP&L!B27 | 4,091.67 | 0 |
 | Telephone Postage & Stationery (purchases g) | 1,962 | 327 | 1,635 | MnthP&L!B28 | 1,635 | 0 |
 | Travel & Hotel Expenses (purchases h) | 1,860 | 310 | 1,550 | MnthP&L!B29 | 1,550 | 0 |
 | Motor Vehicle Expenses (purchases v) | 7,598.25 | 1,266.38 | 6,331.88 | MnthP&L!B30 | 6,331.88 | 0 |
-| Insurance Costs (purchases n) | 1,800 | 300 | 1,500 | MnthP&L!B31 | 1,500 | 0 |
-| Leasing Charges (purchases f) | 720 | 120 | 600 | MnthP&L!B32 | 600 | 0 |
-| Legal & Professional Fees (purchases l) | 5,310 | 885 | 4,425 | MnthP&L!B33 | 4,425 | 0 |
-| Charitable Donations (purchases y) | 500 | 83.33 | 416.67 | MnthP&L!B37 | 416.67 | 0 |
-| Goodwill written off (purchases z) | 3,000 | 500 | 2,500 | MnthP&L!B38 | 2,500 | 0 |
-| Wages and Salaries, less the employees' own gross pay (purchases w) | 800 | 133.33 | 666.67 | MnthP&L!B18 less the employees' gross pay | 666.67 | 0 |
-| Directors Wages, less the directors' own gross pay (purchases d) | 5,000 | 833.33 | 4,166.67 | MnthP&L!B19 less the directors' gross pay | 4,166.67 | 0 |
-| Capitalised fixed asset spend (purchases fa) | 63,000 | 10,500 | 52,500 | Fixedassets.xlsx!FAreconciliation!E11 | 52,500 | 0 |
-| Fixed asset disposal proceeds (sales fs) | 15,000 | 2,500 | 12,500 | Fixedassets.xlsx!FAreconciliation!K11 | 12,500 | 0 |
-
-## Business Details
-
-| | Amount |
-|---|------:|
-| Company Name (including Limited) | Precision Code Ltd |
-| Company registration number | 12345678 |
-| Telephone numMnthP&L!B26 | 1,315 | 0 |
-| Advertising & Promotion (purchases a) | 4,910 | 818.33 | 4,091.67 | MnthP&L!B27 | 4,091.67 | 0 |
-| Telephone Postage & Stationery (purchases g) | 1,962 | 327 | 1,635 | MnthP&L!B28 | 1,635 | 0 |
-| Travel & Hotel Expenses (purchases h) | 1,860 | 310 | 1,550 | MnthP&L!B29 | 1,550 | 0 |
-| Motor Vehicle Expenses (purchases v) | 7,598.25 | 1,266.38 | 6,331.88 | MnthP&L!B30 | 6,331.88 | 0 |
-| Insurance Costs (purchases n) | 1,800 | 300 | 1,500 | MnthP&L!B31 | 1,500 | 0 |
+| Insurance Costs (purchases n) | 1,800 | 0 | 1,800 | MnthP&L!B31 | 1,800 | 0 |
 | Leasing Charges (purchases f) | 720 | 120 | 600 | MnthP&L!B32 | 600 | 0 |
 | Legal & Professional Fees (purchases l) | 5,310 | 885 | 4,425 | MnthP&L!B33 | 4,425 | 0 |
 | Charitable Donations (purchases y) | 500 | 83.33 | 416.67 | MnthP&L!B37 | 416.67 | 0 |
@@ -1194,14 +1200,15 @@ Journal amounts include VAT at 20%.
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;Tangible assets (net book value) | 182,902 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock at cost | 10,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 10,800 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 11,160 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash and Bank Balances | 30,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 2,400 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 4,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 1,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan Account | 20,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Loans due within 1 year (in E31) | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 180,702 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Retained Profit and Loss account | 181,062 |
 | **Accuracy Check** | 0 |
 
 ## Profit & Loss Account
@@ -1228,61 +1235,66 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Equipment Hire (code q) | 1,350 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Repairs & Maintenance (code m) | 950 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Consumables (code u) | 1,315 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Advertising (code a) | 4,091.67 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Advertising & Entertainment (codes a, e) | 4,091.67 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Telephone, Postage & Stationery (code g) | 1,635 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Travel & Hotel (code h) | 1,550 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Motor Vehicle (code v) | 6,331.88 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Insurance (code n) | 1,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Insurance (code n) | 1,800 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Leasing (code f) | 600 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Legal & Professional (code l) | 4,425 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Bad Debts (from Sales) | -300 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Bad Debts (from Sales) | 300 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Bank Interest Paid | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Bank Charges | 3,935 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Charitable Donations (code y) | 416.67 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Goodwill written off (code z) | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss on disposal of assets | 172 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Depreciation | 13,740 |
-| Total Admin Expenses | 150,947.94 |
-| **Operating Profit** | 171,548.73 |
+| Total Admin Expenses | 151,847.94 |
+| **Operating Profit** | 170,648.73 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Interest Received | 275 |
-| **Profit Before Tax** | 171,823.73 |
+| **Profit Before Tax** | 170,923.73 |
 
 ## Corporation Tax working sheet
 
 | | Amount |
 |---|------:|
-| Operating Profit | 171,548.73 |
+| Operating Profit | 170,648.73 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Add back: Goodwill | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Add back: Depreciation | 13,740 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Add back: total | 16,240 |
-| Operational profit chargeable | 187,788.73 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Add back: Business entertainment | 291.67 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Add back: total | 16,531.67 |
+| Operational profit chargeable | 187,180.39 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Less: Capital Allowances | 64,000 |
-| Profit after capital allowances | 123,788.73 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Add: gross bank interest | 339.51 |
+| Profit after capital allowances | 123,180.39 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Add: gross bank interest | 275 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Less: losses brought forward | 0 |
-| **Profit Chargeable to CT** | 124,128.23 |
+| **Profit Chargeable to CT** | 123,455.39 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Add: franked investment income | 20,000 |
-| **Augmented profits** | 144,128.23 |
-| **Corporation Tax** | 29,664.35 |
-| Tax Outstanding | 29,599.85 |
+| **Augmented profits** | 143,455.39 |
+| **Corporation Tax** | 29,488.49 |
+| Tax Outstanding | 29,488.49 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: timing difference | 48,990 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax: rate | 0.24 |
+| Deferred tax provision | 0 |
 
 ## CT600 as filed
 
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 330: financial year | 2,025 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Box 335: amount of profit | 113,925.91 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Box 335: amount of profit | 113,308.37 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 340: rate of tax | 25 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Box 345: tax | 28,481.48 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Box 345: tax | 28,327.09 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 380: financial year | 2,026 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Box 385: amount of profit | 10,202.32 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Box 385: amount of profit | 10,147.02 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 390: rate of tax | 25 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Box 395: tax | 2,550.58 |
-| **Box 430: corporation tax** | 31,032.06 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Box 435: marginal rate relief | 1,367.71 |
-| **Box 440: corporation tax net of marginal rate relief** | 29,664.35 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Box 395: tax | 2,536.75 |
+| **Box 430: corporation tax** | 30,863.85 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Box 435: marginal rate relief | 1,375.36 |
+| **Box 440: corporation tax net of marginal rate relief** | 29,488.49 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 327: associated companies, first financial year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 328: associated companies, second financial year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Box 780: trading loss arising | — |
 | &nbsp;&nbsp;&nbsp;&nbsp;Box 620: franked investment income | 20,000 |
 
 ## Published P&L
@@ -1294,35 +1306,42 @@ Journal amounts include VAT at 20%.
 | **Total Sales Turnover** | 341,283.33 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cost of Sales | 18,786.67 |
 | **Gross Profit** | 322,496.67 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Administrative Expenses | 150,947.94 |
-| **Operating Profit** | 171,548.73 |
-| **Profit Before Tax** | 171,888.23 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax | 29,664.35 |
-| **Profit after Tax** | 142,223.88 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Administrative Expenses | 151,847.94 |
+| **Operating Profit** | 170,648.73 |
+| **Profit Before Tax** | 170,923.73 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Tax on profit | 29,488.49 |
+| **Profit after Tax** | 141,435.24 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Dividends | 15,000 |
-| **Retained Profit for the year** | 127,223.88 |
+| **Retained Profit for the year** | 126,435.24 |
 
 ## Published Balance Sheet
 
 | | Amount |
 |---|------:|
 | Fixed Assets (NBV) | 208,990 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Stock at cost | 6,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 7,900 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Intangible assets (NBV) | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Stock | 6,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Trade Debtors | 7,540 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Cash at bank and in hand | 192,995.43 |
-| Current Assets | 206,895.43 |
+| Current Assets | 206,535.43 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Prepayments and accrued income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Trade Creditors | 11,182.25 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 29,599.85 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 9,077.46 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 49,859.55 |
-| **Net Current Assets** | 157,035.88 |
-| **Total Assets less CL** | 366,025.88 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Corporation Tax | 29,488.49 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Taxation and Social Security | 9,257.46 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Bank Overdraft | 11,350 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Current Liabilities | 61,278.2 |
+| **Net Current Assets** | 145,257.24 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital not paid | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Debtors due after more than one year | 0 |
+| **Total Assets less CL** | 354,247.24 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Provisions for liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors Loan | 13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 45,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 58,000 |
-| **Net Assets** | 308,025.88 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Creditors due after more than one year | 33,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Other Creditors | 46,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Accruals and deferred income | 0 |
+| **Net Assets** | 307,597.24 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Called up share capital | 100 |
-| **Shareholders' Funds** | 308,025.88 |
+| **Shareholders' Funds** | 307,597.24 |
 
 ## Fixed Asset Note
 
@@ -1338,7 +1357,29 @@ Journal amounts include VAT at 20%.
 | **Depreciation carried forward** | 46,510 |
 | **Net book value** | 208,990 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Directors emoluments | 16,742.67 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax for the year | 29,664.35 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Corporation tax for the year | 29,488.49 |
+
+## Provisions for Liabilities Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Provisions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Deferred tax | 0 |
+| **Provisions for liabilities** | 0 |
+
+## Intangible Assets Note
+
+| | Amount |
+|---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Additions | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost at end of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at start of year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Charge for the year | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;On disposals | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Amortisation at end of year | 0 |
+| **Net book value** | 0 |
 
 ## Directors' Report
 
@@ -1359,11 +1400,14 @@ Journal amounts include VAT at 20%.
 | Closing Stock (physical count) | 6,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Closing Stock (calculated) | 6,102 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Stock loss adjustment | -102 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Write-down to estimated selling price | 0 |
 
 ## Trial Balance
 
 | | Amount |
 |---|------:|
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Intangible Assets Amortisation | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Land & Property | 200,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Plant & Machinery | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Fixed Asset Fixtures & Fittings | 0 |
@@ -1375,47 +1419,65 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Acc Depreciation Computers | -270 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Acc Depreciation Motor Vehicles | -9,828 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Stock | 10,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Debtors | 10,800 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Debtors | 11,160 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Bank Current Account | 25,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Bank Savings Account | 5,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Credit Card Account | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Cash Account | 500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Accruals & Deferred Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Trade Creditors | -2,400 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Dividends Creditor | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC CIS | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Vat | -1,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Paye | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor HMRC Corporation Tax | -4,500 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Called Up Share Capital Not Paid | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Directors Loan Account | -20,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Creditor Long Term | -25,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Loans and Finance Leases Within One Year | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Opening: Share Capital | -100 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -180,702 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Revenue Reserve P&L Account | -181,062 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Opening: Deferred Tax | 0 |
 | **Opening Balances Audit Check** | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 7,900 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Cost | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Intangible Assets Amortisation | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Trade Debtors | 7,540 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Prepayments & Accrued Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Current Account | 181,215.43 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Bank Savings Account | 10,275 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Credit Card Account | 1,025 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Cash Account | 480 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Intra Cash & Bank Transfers | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Accruals & Deferred Income | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Net Wages Creditor | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Other Deductions from Wages | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends Creditor | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Called Up Share Capital Not Paid | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Provisions for Liabilities | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Directors Loan Account | -13,000 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -45,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Creditor Long Term | -33,650 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Loans and Finance Leases Within One Year | -11,350 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Final: Dividends declared | 15,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Deferred Tax Charge | 0 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Final: Business Entertainment (code e) | 291.67 |
 | **Audit Accuracy Check** | 0 |
 
 ## VAT Returns
 
 | | Amount |
 |---|------:|
-| &nbsp;&nbsp;&nbsp;&nbsp;Sales invoiced including VAT | 424,900 |
-| &nbsp;&nbsp;&nbsp;&nbsp;VAT charged on sales | 70,816.67 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Sales net of VAT | 354,083.33 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Sales invoiced including VAT | 424,180 |
+| &nbsp;&nbsp;&nbsp;&nbsp;VAT charged on sales | 70,696.67 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Sales net of VAT | 353,483.33 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Purchases invoiced including VAT | 135,342.25 |
-| &nbsp;&nbsp;&nbsp;&nbsp;VAT reclaimed on purchases | 22,557.04 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Purchases net of VAT | 112,785.21 |
-| **VAT due for the year** | 48,259.63 |
+| &nbsp;&nbsp;&nbsp;&nbsp;VAT reclaimed on purchases | 22,257.04 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Purchases net of VAT | 113,085.21 |
+| **VAT due for the year** | 48,439.63 |
 | **How the return periods line up with the accounting year** |  |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q1 covers the periods ending | 31 May 2025, 30 June 2025, 31 July 2025 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 covers the periods ending | 31 August 2025, 30 September 2025, 31 October 2025 |
@@ -1427,17 +1489,17 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Input VAT on those | 180 |
 | **The return forms as the package fills them in** |  |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 31 July 2025) box 1: VAT due on sales | 16,920 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 31 July 2025) box 4: VAT reclaimed on purchases | 6,023.88 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 31 July 2025) box 5: net VAT due | 10,896.13 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 31 July 2025) box 4: VAT reclaimed on purchases | 5,783.88 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 31 July 2025) box 5: net VAT due | 11,136.13 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 (period ending 31 October 2025) box 1: VAT due on sales | 17,256.67 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 (period ending 31 October 2025) box 4: VAT reclaimed on purchases | 4,531.58 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 (period ending 31 October 2025) box 5: net VAT due | 12,725.08 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 January 2026) box 1: VAT due on sales | 19,780 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 January 2026) box 4: VAT reclaimed on purchases | 9,895.88 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 January 2026) box 5: net VAT due | 9,884.13 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 30 April 2026) box 1: VAT due on sales | 16,860 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 January 2026) box 4: VAT reclaimed on purchases | 9,835.88 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 January 2026) box 5: net VAT due | 9,944.13 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 30 April 2026) box 1: VAT due on sales | 16,740 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 30 April 2026) box 4: VAT reclaimed on purchases | 2,105.71 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 30 April 2026) box 5: net VAT due | 14,754.29 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 30 April 2026) box 5: net VAT due | 14,634.29 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q5 (period ending 31 July 2026) box 1: VAT due on sales | 1,100 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q5 (period ending 31 July 2026) box 4: VAT reclaimed on purchases | 180 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q5 (period ending 31 July 2026) box 5: net VAT due | 920 |
@@ -1462,14 +1524,14 @@ Journal amounts include VAT at 20%.
 | Q6 | Franked investment income | 20000 | gl-cor:amount (ct600.box620) |
 | E13 | Tangible assets (net book value) | 182902 | gl-cor:amount (opening.fixedAssets) |
 | E15 | Stock at cost | 10000 | accounts.assets.1100 (opening) |
-| E16 | Trade Debtors | 10800 | accounts.assets.1300 (opening) |
+| E16 | Trade Debtors | 11160 | accounts.assets.1300 (opening) |
 | E18 | Cash and Bank Balances | 30500 | gl-cor:amount (opening.bank) |
 | E20 | Trade Creditors | 2400 | accounts.liabilities.2100 (opening) |
 | E24 | Corporation Tax | 4500 | accounts.liabilities.2300 (opening) |
 | E26 | Taxation and Social Security | 1500 | gl-cor:amount (opening.taxAndSocial) |
 | E30 | Directors Loan Account | 20000 | accounts.liabilities.2500 (opening) |
 | E33 | Called up share capital | 100 | accounts.capital.3000 (opening) |
-| E34 | Retained Profit and Loss account | 180702 | accounts.capital.3100 (opening) |
+| E34 | Retained Profit and Loss account | 181062 | accounts.capital.3100 (opening) |
 | E37 | **Accuracy Check** | 0 | gl-cor:amount (openingBalanceCheck) |
 | E48 |  | 0 |  |
 
@@ -1497,24 +1559,24 @@ Journal amounts include VAT at 20%.
 | B24 | Equipment Hire (code q) | 1350 | accounts.purchases.5301 |
 | B25 | Repairs & Maintenance (code m) | 950 | accounts.purchases.5400 |
 | B26 | Consumables (code u) | 1315 | accounts.purchases.5401 |
-| B27 | Advertising (code a) | 4091.66666666667 | accounts.purchases.5500 |
+| B27 | Advertising & Entertainment (codes a, e) | 4091.66666666667 | accounts.purchases.5500 + 5502 |
 | B28 | Telephone, Postage & Stationery (code g) | 1635 | accounts.purchases.5501 |
 | B29 | Travel & Hotel (code h) | 1550 | accounts.purchases.5600 |
 | B30 | Motor Vehicle (code v) | 6331.875 | accounts.purchases.5601 |
-| B31 | Insurance (code n) | 1500 | accounts.purchases.5700 |
+| B31 | Insurance (code n) | 1800 | accounts.purchases.5700 |
 | B32 | Leasing (code f) | 600 | accounts.purchases.5701 |
 | B33 | Legal & Professional (code l) | 4425 | accounts.purchases.5800 |
-| B34 | Bad Debts (from Sales) | -300 | accounts.sales.4005 |
+| B34 | Bad Debts (from Sales) | 300 | accounts.sales.4005 |
 | B35 | Bank Interest Paid | 0 | accounts.purchases.5701 |
 | B36 | Bank Charges | 3935 | accounts.purchases.5702 |
 | B37 | Charitable Donations (code y) | 416.666666666667 | accounts.purchases.5801 |
 | B38 | Goodwill written off (code z) | 2500 | accounts.purchases.5802 |
 | B39 | Loss on disposal of assets | 172 | gl-cor:amount (lossOnDisposal) |
 | B40 | Depreciation | 13740 | gl-cor:amount (depreciation) |
-| B41 | Total Admin Expenses | 150947.941666667 | gl-cor:amount (totalAdmin) |
-| B43 | **Operating Profit** | 171548.725 | gl-cor:amount (operatingProfit) |
+| B41 | Total Admin Expenses | 151847.941666667 | gl-cor:amount (totalAdmin) |
+| B43 | **Operating Profit** | 170648.725 | gl-cor:amount (operatingProfit) |
 | B44 | Interest Received | 275 | gl-cor:amount (interestReceived) |
-| B45 | **Profit Before Tax** | 171823.725 | gl-cor:amount (profitBeforeTax) |
+| B45 | **Profit Before Tax** | 170923.725 | gl-cor:amount (profitBeforeTax) |
 | C4 |  | 25333.3333333333 |  |
 | D4 |  | 25633.3333333333 |  |
 | E4 |  | 26533.3333333333 |  |
@@ -1586,7 +1648,7 @@ Journal amounts include VAT at 20%.
 | K34 |  | 0 |  |
 | L34 |  | 0 |  |
 | M34 |  | 0 |  |
-| N34 |  | -300 |  |
+| N34 |  | 300 |  |
 | C12 |  | 0 |  |
 | D12 |  | 0 |  |
 | E12 |  | 4166.66666666667 |  |
@@ -1731,13 +1793,13 @@ Journal amounts include VAT at 20%.
 | L30 |  | 531.875 |  |
 | M30 |  | 496.25 |  |
 | N30 |  | 568.75 |  |
-| C31 |  | 1200 |  |
+| C31 |  | 1440 |  |
 | D31 |  | 0 |  |
 | E31 |  | 0 |  |
 | F31 |  | 0 |  |
 | G31 |  | 0 |  |
 | H31 |  | 0 |  |
-| I31 |  | 300 |  |
+| I31 |  | 360 |  |
 | J31 |  | 0 |  |
 | K31 |  | 0 |  |
 | L31 |  | 0 |  |
@@ -1827,79 +1889,227 @@ Journal amounts include VAT at 20%.
 | L40 |  | 1145 |  |
 | M40 |  | 1145 |  |
 | N40 |  | 1145 |  |
+| C11 |  | 759.999999999999 |  |
+| D11 |  | 768.999999999999 |  |
+| E11 |  | 795.999999999999 |  |
+| F11 |  | 768.999999999999 |  |
+| G11 |  | 813.999999999999 |  |
+| H11 |  | 750.999999999999 |  |
+| I11 |  | 813.999999999999 |  |
+| J11 |  | 768.999999999999 |  |
+| K11 |  | 795.999999999999 |  |
+| L11 |  | 768.999999999999 |  |
+| M11 |  | 789.999999999998 |  |
+| N11 |  | 853.000000000015 |  |
+| C14 |  | 997.499999999999 |  |
+| D14 |  | 976.499999999999 |  |
+| E14 |  | 5200.16666666667 |  |
+| F14 |  | 976.499999999999 |  |
+| G14 |  | 1051.5 |  |
+| H14 |  | 958.499999999999 |  |
+| I14 |  | 1051.5 |  |
+| J14 |  | 3476.5 |  |
+| K14 |  | 1033.5 |  |
+| L14 |  | 976.499999999999 |  |
+| M14 |  | 1027.5 |  |
+| N14 |  | 1060.50000000001 |  |
+| C16 |  | 26835.8333333333 |  |
+| D16 |  | 26456.8333333333 |  |
+| E16 |  | 24133.1666666666 |  |
+| F16 |  | 27156.8333333333 |  |
+| G16 |  | 28965.1666666666 |  |
+| H16 |  | 27174.8333333333 |  |
+| I16 |  | 28581.8333333333 |  |
+| J16 |  | 25956.8333333333 |  |
+| K16 |  | 26299.8333333333 |  |
+| L16 |  | 28556.8333333333 |  |
+| M16 |  | 27605.8333333333 |  |
+| N16 |  | 24772.8333333333 |  |
+| C18 |  | 5700 |  |
+| D18 |  | 5700 |  |
+| E18 |  | 5700 |  |
+| F18 |  | 5700 |  |
+| G18 |  | 6366.66666666667 |  |
+| H18 |  | 5700 |  |
+| I18 |  | 5700 |  |
+| J18 |  | 5700 |  |
+| K18 |  | 5700 |  |
+| L18 |  | 5700 |  |
+| M18 |  | 5700 |  |
+| N18 |  | 5700.00000000001 |  |
+| C19 |  | 1048 |  |
+| D19 |  | 1048 |  |
+| E19 |  | 1048 |  |
+| F19 |  | 1048 |  |
+| G19 |  | 1048 |  |
+| H19 |  | 1048 |  |
+| I19 |  | 1048 |  |
+| J19 |  | 1048 |  |
+| K19 |  | 5214.66666666667 |  |
+| L19 |  | 1048 |  |
+| M19 |  | 1048 |  |
+| N19 |  | 1048 |  |
+| C20 |  | 577.2 |  |
+| D20 |  | 577.2 |  |
+| E20 |  | 577.2 |  |
+| F20 |  | 577.2 |  |
+| G20 |  | 577.2 |  |
+| H20 |  | 577.2 |  |
+| I20 |  | 577.2 |  |
+| J20 |  | 577.2 |  |
+| K20 |  | 577.2 |  |
+| L20 |  | 577.2 |  |
+| M20 |  | 577.2 |  |
+| N20 |  | 577.2 |  |
+| C35 |  | 0 |  |
+| D35 |  | 0 |  |
+| E35 |  | 0 |  |
+| F35 |  | 0 |  |
+| G35 |  | 0 |  |
+| H35 |  | 0 |  |
+| I35 |  | 0 |  |
+| J35 |  | 0 |  |
+| K35 |  | 0 |  |
+| L35 |  | 0 |  |
+| M35 |  | 0 |  |
+| N35 |  | 0 |  |
+| C36 |  | 0 |  |
+| D36 |  | 60 |  |
+| E36 |  | 2250 |  |
+| F36 |  | 0 |  |
+| G36 |  | 0 |  |
+| H36 |  | 1308 |  |
+| I36 |  | 0 |  |
+| J36 |  | 25 |  |
+| K36 |  | 167 |  |
+| L36 |  | 0 |  |
+| M36 |  | 0 |  |
+| N36 |  | 125 |  |
+| C41 |  | 12246.4083333333 |  |
+| D41 |  | 11549.5333333333 |  |
+| E41 |  | 13577.8666666667 |  |
+| F41 |  | 14226.4083333333 |  |
+| G41 |  | 11759.7416666667 |  |
+| H41 |  | 13530.8666666667 |  |
+| I41 |  | 13745.1583333333 |  |
+| J41 |  | 10867.0333333333 |  |
+| K41 |  | 15890.2833333333 |  |
+| L41 |  | 11536.4083333333 |  |
+| M41 |  | 11360.7833333333 |  |
+| N41 |  | 11557.45 |  |
+| C43 |  | 14589.425 |  |
+| D43 |  | 14907.3 |  |
+| E43 |  | 10555.3 |  |
+| F43 |  | 12930.425 |  |
+| G43 |  | 17205.425 |  |
+| H43 |  | 13643.9666666666 |  |
+| I43 |  | 14836.675 |  |
+| J43 |  | 15089.8 |  |
+| K43 |  | 10409.55 |  |
+| L43 |  | 17020.425 |  |
+| M43 |  | 16245.05 |  |
+| N43 |  | 13215.3833333333 |  |
+| C44 |  | 0 |  |
+| D44 |  | 0 |  |
+| E44 |  | 0 |  |
+| F44 |  | 0 |  |
+| G44 |  | 0 |  |
+| H44 |  | 125 |  |
+| I44 |  | 0 |  |
+| J44 |  | 0 |  |
+| K44 |  | 0 |  |
+| L44 |  | 0 |  |
+| M44 |  | 0 |  |
+| N44 |  | 150 |  |
+| C45 |  | 14589.425 |  |
+| D45 |  | 14907.3 |  |
+| E45 |  | 10555.3 |  |
+| F45 |  | 12930.425 |  |
+| G45 |  | 17205.425 |  |
+| H45 |  | 13768.9666666666 |  |
+| I45 |  | 14836.675 |  |
+| J45 |  | 15089.8 |  |
+| K45 |  | 10409.55 |  |
+| L45 |  | 17020.425 |  |
+| M45 |  | 16245.05 |  |
+| N45 |  | 13365.3833333333 |  |
 
 ### CorporationTax
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| K5 | Operating Profit | 171548.725 | gl-cor:amount (ct600.box145) |
+| K5 | Operating Profit | 170648.725 | gl-cor:amount (ct600.box145) |
 | I7 | Add back: Goodwill | 2500 | gl-cor:amount (ct600.addBackGoodwill) |
 | I8 | Add back: Depreciation | 13740 | gl-cor:amount (ct600.addBackDepreciation) |
-| K10 | Add back: total | 16240 | gl-cor:amount (ct600.addBack) |
-| K12 | Operational profit chargeable | 187788.725 | gl-cor:amount (ct600.adjustedProfit) |
+| I9 | Add back: Business entertainment | 291.666666666667 | gl-cor:amount (ct600.addBackEntertaining) |
+| K10 | Add back: total | 16531.6666666667 | gl-cor:amount (ct600.addBack) |
+| K12 | Operational profit chargeable | 187180.391666666 | gl-cor:amount (ct600.adjustedProfit) |
 | K20 | Less: Capital Allowances | 64000 | tax.capitalAllowances (ct600) |
-| K22 | Profit after capital allowances | 123788.725 | gl-cor:amount (ct600.afterAllowances) |
-| K24 | Add: gross bank interest | 339.506172839506 | gl-cor:amount (ct600.interest) |
+| K22 | Profit after capital allowances | 123180.391666666 | gl-cor:amount (ct600.afterAllowances) |
+| K24 | Add: gross bank interest | 275 | gl-cor:amount (ct600.interest) |
 | K26 | Less: losses brought forward | 0 | gl-cor:amount (ct600.lossesBf) |
-| K28 | **Profit Chargeable to CT** | 124128.231172839 | gl-cor:amount (ct600.box315) |
+| K28 | **Profit Chargeable to CT** | 123455.391666666 | gl-cor:amount (ct600.box315) |
 | K29 | Add: franked investment income | 20000 | gl-cor:amount (ct600.box620) |
-| K30 | **Augmented profits** | 144128.231172839 | gl-cor:amount (ct600.augmentedProfits) |
-| K35 | **Corporation Tax** | 29664.3512076871 | gl-cor:taxAmount (ct600.box430) |
-| K39 | Tax Outstanding | 29599.8450348476 | gl-cor:taxAmount (ct600.box600) |
+| K30 | **Augmented profits** | 143455.391666666 | gl-cor:amount (ct600.augmentedProfits) |
+| K35 | **Corporation Tax** | 29488.49 | gl-cor:taxAmount (ct600.box430) |
+| K39 | Tax Outstanding | 29488.49 | gl-cor:taxAmount (ct600.box600) |
+| K41 | Deferred tax: timing difference | 48990 | gl-cor:amount (deferredTax.timingDifference) |
+| K42 | Deferred tax: rate | 0.2388594746807 | gl-cor:amount (deferredTax.rate) |
+| K43 | Deferred tax provision | 0 | accounts.liabilities.2710 (final) |
 | E5 |  | 45778 |  |
 | H5 |  | 46142 |  |
 | I15 |  | 52500 |  |
 | I16 |  | 0 |  |
-| I17 |  | 3360 |  |
-| I18 |  | 8140 |  |
+| I17 |  | 0 |  |
+| I18 |  | 11500 |  |
 | A33 |  | 335 |  |
 | A34 |  | 30 |  |
 | A35 |  | 365 |  |
 | E33 |  | 2025 |  |
 | E34 |  | 2026 |  |
-| F33 |  | 113925.910802469 |  |
-| F34 |  | 10202.3203703703 |  |
+| F33 |  | 113308.373173516 |  |
+| F34 |  | 10147.0184931507 |  |
 | G33 |  | 25 |  |
 | G34 |  | 25 |  |
-| J33 |  | 28481.4777006172 |  |
-| J34 |  | 2550.58009259258 |  |
-| L33 |  | 1255.29234561671 |  |
-| L34 |  | 112.414239905974 |  |
-| I33 |  | 27226.1853550005 |  |
-| I34 |  | 2438.16585268661 |  |
-| K37 |  | 64.5061728395062 |  |
+| J33 |  | 28327.0932933789 |  |
+| J34 |  | 2536.75462328766 |  |
+| L33 |  | 1262.31535466205 |  |
+| L34 |  | 113.043166089139 |  |
+| I33 |  | 27064.7779387169 |  |
+| I34 |  | 2423.71145719852 |  |
+| K37 |  | 0 |  |
 
 ### CT600
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C126 | Box 330: financial year | 2025 | gl-cor:period (ct600.box330) |
-| N126 | Box 335: amount of profit | 113925.910802469 | gl-cor:amount (ct600.box335) |
+| N126 | Box 335: amount of profit | 113308.373173516 | gl-cor:amount (ct600.box335) |
 | AA126 | Box 340: rate of tax | 25 | gl-cor:rate (ct600.box340) |
-| AJ126 | Box 345: tax | 28481.4777006172 | gl-cor:taxAmount (ct600.box345) |
+| AJ126 | Box 345: tax | 28327.0932933789 | gl-cor:taxAmount (ct600.box345) |
 | C128 | Box 380: financial year | 2026 | gl-cor:period (ct600.box380) |
-| N128 | Box 385: amount of profit | 10202.3203703703 | gl-cor:amount (ct600.box385) |
+| N128 | Box 385: amount of profit | 10147.0184931507 | gl-cor:amount (ct600.box385) |
 | AA128 | Box 390: rate of tax | 25 | gl-cor:rate (ct600.box390) |
-| AJ128 | Box 395: tax | 2550.58009259258 | gl-cor:taxAmount (ct600.box395) |
-| AJ131 | **Box 430: corporation tax** | 31032.0577932098 | gl-cor:taxAmount (ct600.box430) |
-| Y133 | Box 435: marginal rate relief | 1367.70658552269 | gl-cor:taxAmount (ct600.box435) |
-| Y135 | **Box 440: corporation tax net of marginal rate relief** | 29664.3512076871 | gl-cor:taxAmount (ct600.box440) |
+| AJ128 | Box 395: tax | 2536.75462328766 | gl-cor:taxAmount (ct600.box395) |
+| AJ131 | **Box 430: corporation tax** | 30863.8479166666 | gl-cor:taxAmount (ct600.box430) |
+| Y133 | Box 435: marginal rate relief | 1375.35852075119 | gl-cor:taxAmount (ct600.box435) |
+| Y135 | **Box 440: corporation tax net of marginal rate relief** | 29488.49 | gl-cor:taxAmount (ct600.box440) |
 | Y118 | Box 327: associated companies, first financial year | 0 | gl-cor:count (ct600.box327) |
 | Y120 | Box 328: associated companies, second financial year | 0 | gl-cor:count (ct600.box328) |
 | Z114 | Box 620: franked investment income | 20000 | gl-cor:amount (ct600.box620) |
 | B33 |  | 45778 |  |
 | M33 |  | 46142 |  |
-| W137 |  | 23.8981502655764 |  |
+| W137 |  | 23.88594746807 |  |
 | AK66 |  | 341283.333333333 |  |
-| Z70 |  | 123788.725 |  |
-| AJ74 |  | 123788.725 |  |
-| AJ76 |  | 339.506172839506 |  |
-| AJ92 |  | 124128.231172839 |  |
-| AJ110 |  | 124128.231172839 |  |
-| AJ145 |  | 29664.3512076871 |  |
-| AJ154 |  | 64.5061728395062 |  |
-| AJ159 |  | 29599.8450348476 |  |
-| AJ166 |  | 29599.8450348476 |  |
+| Z70 |  | 123180.391666666 |  |
+| AJ74 |  | 123180.391666666 |  |
+| AJ76 |  | 275 |  |
+| AJ92 |  | 123455.391666666 |  |
+| AJ110 |  | 123455.391666666 |  |
+| AJ145 |  | 29488.49 |  |
+| AJ154 |  | 0 |  |
+| AJ159 |  | 29488.49 |  |
+| AJ166 |  | 29488.49 |  |
 
 ### PubP&L
 
@@ -1910,17 +2120,24 @@ Journal amounts include VAT at 20%.
 | F9 | **Total Sales Turnover** | 341283.333333333 | gl-cor:amount (pubPL.totalTurnover) |
 | F16 | Cost of Sales | 18786.6666666667 | gl-cor:amount (pubPL.cos) |
 | F18 | **Gross Profit** | 322496.666666666 | gl-cor:amount (pubPL.gross) |
-| F44 | Administrative Expenses | 150947.941666667 | gl-cor:amount (pubPL.admin) |
-| F46 | **Operating Profit** | 171548.725 | gl-cor:amount (pubPL.operating) |
-| F49 | **Profit Before Tax** | 171888.231172839 | gl-cor:amount (pubPL.pbt) |
-| F50 | Corporation tax | 29664.3512076871 | gl-cor:taxAmount (pubPL.tax) |
-| F51 | **Profit after Tax** | 142223.879965152 | gl-cor:amount (pubPL.pat) |
+| F44 | Administrative Expenses | 151847.941666667 | gl-cor:amount (pubPL.admin) |
+| F46 | **Operating Profit** | 170648.725 | gl-cor:amount (pubPL.operating) |
+| F49 | **Profit Before Tax** | 170923.725 | gl-cor:amount (pubPL.pbt) |
+| F50 | Tax on profit | 29488.49 | gl-cor:taxAmount (pubPL.tax) |
+| F51 | **Profit after Tax** | 141435.235 | gl-cor:amount (pubPL.pat) |
 | F52 | Dividends | 15000 | gl-cor:amount (pubPL.dividends) |
-| F54 | **Retained Profit for the year** | 127223.879965152 | gl-cor:amount (pubPL.retained) |
+| F54 | **Retained Profit for the year** | 126435.235 | gl-cor:amount (pubPL.retained) |
 | D3 |  | 46142 |  |
 | B9 |  | 0 |  |
 | B14 |  | 0 |  |
+| B16 |  | 0 |  |
 | B18 |  | 0 |  |
+| B44 |  | 0 |  |
+| B46 |  | 0 |  |
+| B49 |  | 0 |  |
+| B50 |  | 0 |  |
+| B51 |  | 0 |  |
+| B52 |  | 0 |  |
 | B54 |  | 0 |  |
 | E5 |  | 46142 |  |
 
@@ -1929,22 +2146,29 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | F6 | Fixed Assets (NBV) | 208990 | gl-cor:amount (pubBS.fixedAssets) |
-| E10 | Stock at cost | 6000 | accounts.assets.1100 (pubBS) |
-| E11 | Trade Debtors | 7900 | accounts.assets.1300 (pubBS) |
+| F8 | Intangible assets (NBV) | 0 | accounts.assets.0050 (pubBS) |
+| E10 | Stock | 6000 | accounts.assets.1100 (pubBS) |
+| E11 | Trade Debtors | 7540 | accounts.assets.1300 (pubBS) |
 | E12 | Cash at bank and in hand | 192995.43 | gl-cor:amount (pubBS.bankCash) |
-| E13 | Current Assets | 206895.43 | gl-cor:amount (pubBS.currentAssets) |
+| E13 | Current Assets | 206535.43 | gl-cor:amount (pubBS.currentAssets) |
+| E14 | Prepayments and accrued income | 0 | accounts.assets.1350 (pubBS) |
 | E16 | Trade Creditors | 11182.25 | accounts.liabilities.2100 (pubBS) |
-| E17 | Corporation Tax | 29599.8450348476 | accounts.liabilities.2300 (pubBS) |
-| E18 | Taxation and Social Security | 9077.45500000003 | gl-cor:amount (pubBS.taxAndSocial) |
-| E20 | Current Liabilities | 49859.5500348476 | gl-cor:amount (pubBS.creditors) |
-| F22 | **Net Current Assets** | 157035.879965152 | gl-cor:amount (pubBS.netCurrent) |
-| F26 | **Total Assets less CL** | 366025.879965152 | gl-cor:amount (pubBS.totalAssetsLessCL) |
+| E17 | Corporation Tax | 29488.49 | accounts.liabilities.2300 (pubBS) |
+| E18 | Taxation and Social Security | 9257.45500000003 | gl-cor:amount (pubBS.taxAndSocial) |
+| E19 | Bank Overdraft | 11350 | gl-cor:amount (pubBS.bankOverdraft) |
+| E20 | Current Liabilities | 61278.195 | gl-cor:amount (pubBS.creditors) |
+| F22 | **Net Current Assets** | 145257.235 | gl-cor:amount (pubBS.netCurrent) |
+| F5 | Called up share capital not paid | 0 | accounts.assets.1500 (pubBS) |
+| F24 | Debtors due after more than one year | 0 | accounts.assets.1400 (pubBS) |
+| F26 | **Total Assets less CL** | 354247.235 | gl-cor:amount (pubBS.totalAssetsLessCL) |
+| F27 | Provisions for liabilities | 0 | accounts.liabilities.2700 (pubBS) |
 | E29 | Directors Loan | 13000 | accounts.liabilities.2500 (pubBS) |
-| E30 | Creditors due after more than one year | 45000 | accounts.liabilities.2600 (pubBS) |
-| F31 | Other Creditors | 58000 | gl-cor:amount (pubBS.otherCred) |
-| F33 | **Net Assets** | 308025.879965152 | gl-cor:amount (pubBS.netAssets) |
+| E30 | Creditors due after more than one year | 33650 | accounts.liabilities.2600 (pubBS) |
+| F31 | Other Creditors | 46650 | gl-cor:amount (pubBS.otherCred) |
+| F32 | Accruals and deferred income | 0 | accounts.liabilities.2350 (pubBS) |
+| F33 | **Net Assets** | 307597.235 | gl-cor:amount (pubBS.netAssets) |
 | F36 | Called up share capital | 100 | accounts.capital.3000 (pubBS) |
-| F39 | **Shareholders' Funds** | 308025.879965152 | gl-cor:amount (pubBS.equity) |
+| F39 | **Shareholders' Funds** | 307597.235 | gl-cor:amount (pubBS.equity) |
 | D2 |  | 46142 |  |
 
 ### PubNotes
@@ -1961,7 +2185,19 @@ Journal amounts include VAT at 20%.
 | G17 | **Depreciation carried forward** | 46510 | gl-cor:amount (note1.depCf) |
 | G20 | **Net book value** | 208990 | gl-cor:amount (note1.nbv) |
 | D35 | Directors emoluments | 16742.6666666667 | gl-cor:amount (note2.emoluments) |
-| D41 | Corporation tax for the year | 29664.3512076871 | gl-cor:taxAmount (note4.ct) |
+| D41 | Corporation tax for the year | 29488.49 | gl-cor:taxAmount (note4.ct) |
+| D56 | Provisions | 0 | accounts.liabilities.2700 (note6) |
+| D57 | Deferred tax | 0 | accounts.liabilities.2710 (note6) |
+| D58 | **Provisions for liabilities** | 0 | gl-cor:amount (note6.total) |
+| D44 | Cost at start of year | 0 | accounts.assets.0050 (note5.costAtStart) |
+| D45 | Additions | 0 | accounts.assets.0050 (note5.additions) |
+| D46 | Disposals | 0 | accounts.assets.0050 (note5.disposals) |
+| D47 | Cost at end of year | 0 | accounts.assets.0050 (note5.costAtEnd) |
+| D48 | Amortisation at start of year | 0 | accounts.assets.0050-amortisation (note5.atStart) |
+| D49 | Charge for the year | 0 | accounts.assets.0050-amortisation (note5.charge) |
+| D50 | On disposals | 0 | accounts.assets.0050-amortisation (note5.disposals) |
+| D51 | Amortisation at end of year | 0 | accounts.assets.0050-amortisation (note5.atEnd) |
+| D52 | **Net book value** | 0 | gl-cor:amount (note5.netBookValue) |
 | B8 |  | 200000 |  |
 | B9 |  | 0 |  |
 | B10 |  | 0 |  |
@@ -2037,11 +2273,14 @@ Journal amounts include VAT at 20%.
 | AB30 | Closing Stock (physical count) | 6000 | accounts.assets.1100 (closing) |
 | D30 | Closing Stock (calculated) | 6102.00000000002 | accounts.assets.1100 (calculated) |
 | Z30 | Stock loss adjustment | -102.000000000015 | accounts.assets.1100 (lossAdjustment) |
+| Z32 | Write-down to estimated selling price | 0 | accounts.assets.1100 (writeDown) |
 
 ### TrialBalance
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
+| D4 | Opening: Intangible Assets Cost | 0 | accounts.assets.0050 (opening cost) |
+| D5 | Opening: Intangible Assets Amortisation | 0 | accounts.assets.0050 (opening amortisation) |
 | D6 | Opening: Fixed Asset Land & Property | 200000 | accounts.assets (opening cost) |
 | D7 | Opening: Fixed Asset Plant & Machinery | 0 | accounts.assets.0010 (opening cost) |
 | D8 | Opening: Fixed Asset Fixtures & Fittings | 0 | accounts.assets.0020 (opening cost) |
@@ -2053,42 +2292,60 @@ Journal amounts include VAT at 20%.
 | D14 | Opening: Acc Depreciation Computers | -270 | accounts.assets.0030 (opening dep) |
 | D15 | Opening: Acc Depreciation Motor Vehicles | -9828 | accounts.assets.0040 (opening dep) |
 | D19 | Opening: Stock | 10000 | accounts.assets.1100 (opening) |
-| D20 | Opening: Trade Debtors | 10800 | accounts.assets.1300 (opening) |
+| D20 | Opening: Trade Debtors | 11160 | accounts.assets.1300 (opening) |
+| D21 | Opening: Prepayments & Accrued Income | 0 | accounts.assets.1350 (opening) |
 | D22 | Opening: Bank Current Account | 25000 | accounts.assets.1200 (opening) |
 | D23 | Opening: Bank Savings Account | 5000 | accounts.assets.1210 (opening) |
 | D24 | Opening: Credit Card Account | 0 | accounts.assets.1230 (opening) |
 | D25 | Opening: Cash Account | 500 | accounts.assets.1220 (opening) |
+| D27 | Opening: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (opening) |
 | D28 | Opening: Trade Creditors | -2400 | accounts.liabilities.2100 (opening) |
 | D29 | Opening: Net Wages Creditor | 0 | openingBalance.net_wages_due |
 | D30 | Opening: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due |
 | D31 | Opening: Dividends Creditor | 0 | accounts.capital.3200 (opening) |
+| D32 | Opening: Creditor HMRC CIS | 0 | openingBalance.cis_due |
 | D33 | Opening: Creditor HMRC Vat | -1500 | accounts.liabilities.2200 (opening) |
+| D34 | Opening: Creditor HMRC Paye | 0 | openingBalance.paye_due |
 | D35 | Opening: Creditor HMRC Corporation Tax | -4500 | accounts.liabilities.2300 (opening) |
+| D36 | Opening: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (opening) |
+| D38 | Opening: Provisions for Liabilities | 0 | accounts.liabilities.2700 (opening) |
 | D39 | Opening: Directors Loan Account | -20000 | accounts.liabilities.2500 (opening) |
 | D40 | Opening: Creditor Long Term | -25000 | accounts.liabilities.2600 (opening) |
+| D41 | Opening: Loans and Finance Leases Within One Year | 0 | accounts.liabilities.2610 (opening) |
 | D42 | Opening: Share Capital | -100 | accounts.capital.3000 (opening) |
-| D43 | Opening: Revenue Reserve P&L Account | -180702 | accounts.capital.3100 (opening) |
+| D43 | Opening: Revenue Reserve P&L Account | -181062 | accounts.capital.3100 (opening) |
+| D45 | Opening: Deferred Tax | 0 | accounts.liabilities.2710 (opening) |
 | D91 | **Opening Balances Audit Check** | 0 | gl-cor:amount (openingColumnCheck) |
-| EJ20 | Final: Trade Debtors | 7900 | accounts.assets.1300 (final) |
+| EJ4 | Final: Intangible Assets Cost | 0 | accounts.assets.0050 (final) |
+| EJ5 | Final: Intangible Assets Amortisation | 0 | accounts.assets.0050-amortisation (final) |
+| EJ20 | Final: Trade Debtors | 7540 | accounts.assets.1300 (final) |
+| EJ21 | Final: Prepayments & Accrued Income | 0 | accounts.assets.1350 (final) |
 | EJ22 | Final: Bank Current Account | 181215.43 | accounts.assets.1200 (final) |
 | EJ23 | Final: Bank Savings Account | 10275 | accounts.assets.1210 (final) |
 | EJ24 | Final: Credit Card Account | 1025 | accounts.assets.1230 (final) |
 | EJ25 | Final: Cash Account | 480 | accounts.assets.1220 (final) |
 | EJ26 | Final: Intra Cash & Bank Transfers | 0 | gl-cor:amount (intraTransfers) |
+| EJ27 | Final: Accruals & Deferred Income | 0 | accounts.liabilities.2350 (final) |
 | EJ29 | Final: Net Wages Creditor | 0 | openingBalance.net_wages_due (final) |
 | EJ30 | Final: Other Deductions from Wages | 0 | openingBalance.wage_deductions_due (final) |
 | EJ31 | Final: Dividends Creditor | 0 | accounts.capital.3200 (final) |
+| EJ36 | Final: Called Up Share Capital Not Paid | 0 | accounts.assets.1500 (final) |
+| EJ38 | Final: Provisions for Liabilities | 0 | accounts.liabilities.2700 (final) |
 | EJ39 | Final: Directors Loan Account | -13000 | accounts.liabilities.2500 (final) |
-| EJ40 | Final: Creditor Long Term | -45000 | accounts.liabilities.2600 (final) |
+| EJ40 | Final: Creditor Long Term | -33650 | accounts.liabilities.2600 (final) |
+| EJ41 | Final: Loans and Finance Leases Within One Year | -11350 | accounts.liabilities.2610 (final) |
+| EJ45 | Final: Deferred Tax | 0 | accounts.liabilities.2710 (final) |
 | EJ48 | Final: Dividends declared | 15000 | gl-cor:amount (dividendsDeclared) |
-| EJ91 | **Audit Accuracy Check** | 3.25599103234708e-10 | gl-cor:amount (trialBalanceCheck) |
+| EJ50 | Final: Deferred Tax Charge | 0 | gl-cor:amount (deferredTaxCharge) |
+| EJ90 | Final: Business Entertainment (code e) | 291.666666666667 | accounts.purchases.5502 (final) |
+| EJ91 | **Audit Accuracy Check** | 2.98030045087216e-10 | gl-cor:amount (trialBalanceCheck) |
 | EJ66 |  | 16742.6666666667 |  |
 | EJ28 |  | -11182.25 |  |
 | EJ32 |  | 0 |  |
-| EJ33 |  | -9077.45500000003 |  |
+| EJ33 |  | -9257.45500000003 |  |
 | EJ34 |  | 0 |  |
-| EJ35 |  | -29599.8450348476 |  |
-| EH35 |  | 64.5061728395062 |  |
+| EJ35 |  | -29488.49 |  |
+| EH35 |  | 0 |  |
 | L34 |  | -1673.2 |  |
 
 ### Admin
@@ -2097,15 +2354,15 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | G5 |  | 100 |  |
 | G7 |  | 100 |  |
-| G6 |  | 14 |  |
-| G8 |  | 14 |  |
+| G6 |  | 17.68 |  |
+| G8 |  | 17.68 |  |
 | G15 |  | 0 |  |
 | G16 |  | 0.1 |  |
 | G17 |  | 0.2 |  |
 | G18 |  | 0.33 |  |
 | G19 |  | 0.25 |  |
 | N16 |  | 10000 |  |
-| O16 |  | 0.45 |  |
+| O16 |  | 0.55 |  |
 | N17 |  | 10001 |  |
 | O17 |  | 0.25 |  |
 | M19 |  | 20 |  |
@@ -2138,99 +2395,243 @@ Journal amounts include VAT at 20%.
 | C4 |  | 5700 |  |
 | D4 |  | 800 |  |
 | E4 |  | 296 |  |
+| F4 |  | 0 |  |
+| G4 |  | 4604 |  |
 | H4 |  | 570 |  |
+| I4 |  | 0 |  |
+| M4 |  | 0 |  |
+| N4 |  | 0 |  |
+| O4 |  | 0 |  |
+| P4 |  | 0 |  |
+| Q4 |  | 0 |  |
 | C5 |  | 5700 |  |
 | D5 |  | 800 |  |
 | E5 |  | 296 |  |
+| F5 |  | 0 |  |
+| G5 |  | 4604 |  |
 | H5 |  | 570 |  |
+| I5 |  | 0 |  |
+| M5 |  | 0 |  |
+| N5 |  | 0 |  |
+| O5 |  | 0 |  |
+| P5 |  | 0 |  |
+| Q5 |  | 0 |  |
 | C6 |  | 5700 |  |
 | D6 |  | 800 |  |
 | E6 |  | 296 |  |
+| F6 |  | 0 |  |
+| G6 |  | 4604 |  |
 | H6 |  | 570 |  |
+| I6 |  | 0 |  |
+| M6 |  | 0 |  |
+| N6 |  | 0 |  |
+| O6 |  | 0 |  |
+| P6 |  | 0 |  |
+| Q6 |  | 0 |  |
 | C7 |  | 5700 |  |
 | D7 |  | 800 |  |
 | E7 |  | 296 |  |
+| F7 |  | 0 |  |
+| G7 |  | 4604 |  |
 | H7 |  | 570 |  |
+| I7 |  | 0 |  |
+| M7 |  | 0 |  |
+| N7 |  | 0 |  |
+| O7 |  | 0 |  |
+| P7 |  | 0 |  |
+| Q7 |  | 0 |  |
 | C8 |  | 5700 |  |
 | D8 |  | 800 |  |
 | E8 |  | 296 |  |
+| F8 |  | 0 |  |
+| G8 |  | 4604 |  |
 | H8 |  | 570 |  |
+| I8 |  | 0 |  |
+| M8 |  | 0 |  |
+| N8 |  | 0 |  |
+| O8 |  | 0 |  |
+| P8 |  | 0 |  |
+| Q8 |  | 0 |  |
 | C9 |  | 5700 |  |
 | D9 |  | 800 |  |
 | E9 |  | 296 |  |
+| F9 |  | 0 |  |
+| G9 |  | 4604 |  |
 | H9 |  | 570 |  |
+| I9 |  | 0 |  |
+| M9 |  | 0 |  |
+| N9 |  | 0 |  |
+| O9 |  | 0 |  |
+| P9 |  | 0 |  |
+| Q9 |  | 0 |  |
 | C10 |  | 5700 |  |
 | D10 |  | 800 |  |
 | E10 |  | 296 |  |
+| F10 |  | 0 |  |
+| G10 |  | 4604 |  |
 | H10 |  | 570 |  |
+| I10 |  | 0 |  |
+| M10 |  | 0 |  |
+| N10 |  | 0 |  |
+| O10 |  | 0 |  |
+| P10 |  | 0 |  |
+| Q10 |  | 0 |  |
 | C11 |  | 5700 |  |
 | D11 |  | 800 |  |
 | E11 |  | 296 |  |
+| F11 |  | 0 |  |
+| G11 |  | 4604 |  |
 | H11 |  | 570 |  |
+| I11 |  | 0 |  |
+| M11 |  | 0 |  |
+| N11 |  | 0 |  |
+| O11 |  | 0 |  |
+| P11 |  | 0 |  |
+| Q11 |  | 0 |  |
 | C12 |  | 5700 |  |
 | D12 |  | 800 |  |
 | E12 |  | 296 |  |
+| F12 |  | 0 |  |
+| G12 |  | 4604 |  |
 | H12 |  | 570 |  |
+| I12 |  | 0 |  |
+| M12 |  | 0 |  |
+| N12 |  | 0 |  |
+| O12 |  | 0 |  |
+| P12 |  | 0 |  |
+| Q12 |  | 0 |  |
 | C13 |  | 5700 |  |
 | D13 |  | 800 |  |
 | E13 |  | 296 |  |
+| F13 |  | 0 |  |
+| G13 |  | 4604 |  |
 | H13 |  | 570 |  |
+| I13 |  | 0 |  |
+| M13 |  | 0 |  |
+| N13 |  | 0 |  |
+| O13 |  | 0 |  |
+| P13 |  | 0 |  |
+| Q13 |  | 0 |  |
 | C14 |  | 5700 |  |
 | D14 |  | 800 |  |
 | E14 |  | 296 |  |
+| F14 |  | 0 |  |
+| G14 |  | 4604 |  |
 | H14 |  | 570 |  |
+| I14 |  | 0 |  |
+| M14 |  | 0 |  |
+| N14 |  | 0 |  |
+| O14 |  | 0 |  |
+| P14 |  | 0 |  |
+| Q14 |  | 0 |  |
 | C15 |  | 5700 |  |
 | D15 |  | 800 |  |
 | E15 |  | 296 |  |
+| F15 |  | 0 |  |
+| G15 |  | 4604 |  |
 | H15 |  | 570 |  |
+| I15 |  | 0 |  |
+| M15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
 | C17 |  | 1048 |  |
 | D17 |  | 0 |  |
 | E17 |  | 0 |  |
+| F17 |  | 0 |  |
+| G17 |  | 1048 |  |
 | H17 |  | 7.2 |  |
+| M17 |  | 0 |  |
+| N17 |  | 0 |  |
 | C18 |  | 1048 |  |
 | D18 |  | 0 |  |
 | E18 |  | 0 |  |
+| F18 |  | 0 |  |
+| G18 |  | 1048 |  |
 | H18 |  | 7.2 |  |
+| M18 |  | 0 |  |
+| N18 |  | 0 |  |
 | C19 |  | 1048 |  |
 | D19 |  | 0 |  |
 | E19 |  | 0 |  |
+| F19 |  | 0 |  |
+| G19 |  | 1048 |  |
 | H19 |  | 7.2 |  |
+| M19 |  | 0 |  |
+| N19 |  | 0 |  |
 | C20 |  | 1048 |  |
 | D20 |  | 0 |  |
 | E20 |  | 0 |  |
+| F20 |  | 0 |  |
+| G20 |  | 1048 |  |
 | H20 |  | 7.2 |  |
+| M20 |  | 0 |  |
+| N20 |  | 0 |  |
 | C21 |  | 1048 |  |
 | D21 |  | 0 |  |
 | E21 |  | 0 |  |
+| F21 |  | 0 |  |
+| G21 |  | 1048 |  |
 | H21 |  | 7.2 |  |
+| M21 |  | 0 |  |
+| N21 |  | 0 |  |
 | C22 |  | 1048 |  |
 | D22 |  | 0 |  |
 | E22 |  | 0 |  |
+| F22 |  | 0 |  |
+| G22 |  | 1048 |  |
 | H22 |  | 7.2 |  |
+| M22 |  | 0 |  |
+| N22 |  | 0 |  |
 | C23 |  | 1048 |  |
 | D23 |  | 0 |  |
 | E23 |  | 0 |  |
+| F23 |  | 0 |  |
+| G23 |  | 1048 |  |
 | H23 |  | 7.2 |  |
+| M23 |  | 0 |  |
+| N23 |  | 0 |  |
 | C24 |  | 1048 |  |
 | D24 |  | 0 |  |
 | E24 |  | 0 |  |
+| F24 |  | 0 |  |
+| G24 |  | 1048 |  |
 | H24 |  | 7.2 |  |
+| M24 |  | 0 |  |
+| N24 |  | 0 |  |
 | C25 |  | 1048 |  |
 | D25 |  | 0 |  |
 | E25 |  | 0 |  |
+| F25 |  | 0 |  |
+| G25 |  | 1048 |  |
 | H25 |  | 7.2 |  |
+| M25 |  | 0 |  |
+| N25 |  | 0 |  |
 | C26 |  | 1048 |  |
 | D26 |  | 0 |  |
 | E26 |  | 0 |  |
+| F26 |  | 0 |  |
+| G26 |  | 1048 |  |
 | H26 |  | 7.2 |  |
+| M26 |  | 0 |  |
+| N26 |  | 0 |  |
 | C27 |  | 1048 |  |
 | D27 |  | 0 |  |
 | E27 |  | 0 |  |
+| F27 |  | 0 |  |
+| G27 |  | 1048 |  |
 | H27 |  | 7.2 |  |
+| M27 |  | 0 |  |
+| N27 |  | 0 |  |
 | C28 |  | 1048 |  |
 | D28 |  | 0 |  |
 | E28 |  | 0 |  |
+| F28 |  | 0 |  |
+| G28 |  | 1048 |  |
 | H28 |  | 7.2 |  |
+| M28 |  | 0 |  |
+| N28 |  | 0 |  |
 
 ### Sales.xlsx!May
 
@@ -2346,19 +2747,19 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| G1 |  | 5226.66666666667 |  |
+| G1 |  | 5106.66666666667 |  |
 | G2 |  | 20 |  |
-| H1 |  | 26133.3333333333 |  |
-| T1 |  | 300 |  |
+| H1 |  | 25533.3333333333 |  |
+| T1 |  | -300 |  |
 | U1 |  | 0 |  |
 
 ### Purchases.xlsx!May
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| G1 |  | 851.875 |  |
+| G1 |  | 611.875 |  |
 | G2 |  | 20 |  |
-| H1 |  | 4259.375 |  |
+| H1 |  | 4499.375 |  |
 | O1 |  | 500 |  |
 | R1 |  | 0 |  |
 | S1 |  | 0 |  |
@@ -2428,9 +2829,9 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| G1 |  | 7167.625 |  |
+| G1 |  | 7107.625 |  |
 | G2 |  | 20 |  |
-| H1 |  | 35838.125 |  |
+| H1 |  | 35898.125 |  |
 | O1 |  | 400 |  |
 | R1 |  | 0 |  |
 | S1 |  | 0 |  |
@@ -2501,20 +2902,20 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 45869 |  |
-| G7 |  | 45900 |  |
+| G7 |  | 45907 |  |
 | G9 |  | 16920 |  |
 | G13 |  | 16920 |  |
-| G15 |  | 6023.875 |  |
-| G17 |  | 10896.125 |  |
+| G15 |  | 5783.875 |  |
+| G17 |  | 11136.125 |  |
 | G21 |  | 84599.9999999999 |  |
-| G23 |  | 30119.375 |  |
+| G23 |  | 30359.375 |  |
 
 ### Vatreturns.xlsx!VATQtr2
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 45961 |  |
-| G7 |  | 45991 |  |
+| G7 |  | 45998 |  |
 | G9 |  | 17256.6666666667 |  |
 | G13 |  | 17256.6666666667 |  |
 | G15 |  | 4531.58333333334 |  |
@@ -2527,25 +2928,25 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46053 |  |
-| G7 |  | 46081 |  |
+| G7 |  | 46088 |  |
 | G9 |  | 19780 |  |
 | G13 |  | 19780 |  |
-| G15 |  | 9895.875 |  |
-| G17 |  | 9884.12500000001 |  |
+| G15 |  | 9835.875 |  |
+| G17 |  | 9944.12500000001 |  |
 | G21 |  | 98899.9999999999 |  |
-| G23 |  | 49479.375 |  |
+| G23 |  | 49539.375 |  |
 
 ### Vatreturns.xlsx!VATQtr4
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46142 |  |
-| G7 |  | 46173 |  |
-| G9 |  | 16860 |  |
-| G13 |  | 16860 |  |
+| G7 |  | 46180 |  |
+| G9 |  | 16740 |  |
+| G13 |  | 16740 |  |
 | G15 |  | 2105.70833333333 |  |
-| G17 |  | 14754.2916666667 |  |
-| G21 |  | 84299.9999999999 |  |
+| G17 |  | 14634.2916666667 |  |
+| G21 |  | 83699.9999999999 |  |
 | G23 |  | 10528.5416666667 |  |
 
 ### Vatreturns.xlsx!VATQtr5
@@ -2553,7 +2954,7 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | G5 |  | 46234 |  |
-| G7 |  | 46265 |  |
+| G7 |  | 46272 |  |
 | G9 |  | 1100 |  |
 | G13 |  | 1100 |  |
 | G15 |  | 180 |  |
@@ -2566,54 +2967,54 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B4 |  | 45747 |  |
-| C4 |  | 45777 |  |
+| C4 |  | 45784 |  |
 | D4 |  | 4000 |  |
 | F4 |  | 800 |  |
 | H4 |  | 600 |  |
 | J4 |  | 120 |  |
 | M4 |  | 0 |  |
 | B5 |  | 45777 |  |
-| C5 |  | 45808 |  |
+| C5 |  | 45815 |  |
 | D5 |  | 2000 |  |
 | F5 |  | 400 |  |
 | H5 |  | 1000 |  |
 | J5 |  | 200 |  |
 | M5 |  | 0 |  |
 | B6 |  | 45808 |  |
-| C6 |  | 45838 |  |
+| C6 |  | 45845 |  |
 | D6 |  | 27833.3333333333 |  |
 | E6 |  | 33833.3333333333 |  |
 | F6 |  | 5566.66666666667 |  |
 | G6 |  | 6766.66666666667 |  |
-| H6 |  | 4259.375 |  |
-| I6 |  | 5859.375 |  |
-| J6 |  | 851.875 |  |
-| K6 |  | 1171.875 |  |
+| H6 |  | 4499.375 |  |
+| I6 |  | 6099.375 |  |
+| J6 |  | 611.875 |  |
+| K6 |  | 931.875 |  |
 | M6 |  | 0 |  |
 | B7 |  | 45838 |  |
-| C7 |  | 45869 |  |
+| C7 |  | 45876 |  |
 | D7 |  | 27433.3333333333 |  |
 | E7 |  | 57266.6666666666 |  |
 | F7 |  | 5486.66666666667 |  |
 | G7 |  | 11453.3333333333 |  |
 | H7 |  | 5312.5 |  |
-| I7 |  | 10571.875 |  |
+| I7 |  | 10811.875 |  |
 | J7 |  | 1062.5 |  |
-| K7 |  | 2114.375 |  |
+| K7 |  | 1874.375 |  |
 | M7 |  | 0 |  |
 | B8 |  | 45869 |  |
-| C8 |  | 45900 |  |
+| C8 |  | 45907 |  |
 | D8 |  | 29333.3333333333 |  |
 | E8 |  | 84599.9999999999 |  |
 | F8 |  | 5866.66666666667 |  |
 | G8 |  | 16920 |  |
 | H8 |  | 20547.5 |  |
-| I8 |  | 30119.375 |  |
+| I8 |  | 30359.375 |  |
 | J8 |  | 4109.5 |  |
-| K8 |  | 6023.875 |  |
+| K8 |  | 5783.875 |  |
 | M8 |  | 0 |  |
 | B9 |  | 45900 |  |
-| C9 |  | 45930 |  |
+| C9 |  | 45937 |  |
 | D9 |  | 28133.3333333333 |  |
 | E9 |  | 84899.9999999999 |  |
 | F9 |  | 5626.66666666667 |  |
@@ -2624,7 +3025,7 @@ Journal amounts include VAT at 20%.
 | K9 |  | 6681.875 |  |
 | M9 |  | 0 |  |
 | B10 |  | 45930 |  |
-| C10 |  | 45961 |  |
+| C10 |  | 45968 |  |
 | D10 |  | 30016.6666666667 |  |
 | E10 |  | 87483.3333333333 |  |
 | F10 |  | 6003.33333333333 |  |
@@ -2635,7 +3036,7 @@ Journal amounts include VAT at 20%.
 | K10 |  | 6411.91666666667 |  |
 | M10 |  | 0 |  |
 | B11 |  | 45961 |  |
-| C11 |  | 45991 |  |
+| C11 |  | 45998 |  |
 | D11 |  | 28133.3333333333 |  |
 | E11 |  | 86283.3333333333 |  |
 | F11 |  | 5626.66666666667 |  |
@@ -2646,40 +3047,40 @@ Journal amounts include VAT at 20%.
 | K11 |  | 4531.58333333334 |  |
 | M11 |  | 0 |  |
 | B12 |  | 45991 |  |
-| C12 |  | 46022 |  |
+| C12 |  | 46029 |  |
 | D12 |  | 42133.3333333333 |  |
 | E12 |  | 100283.333333333 |  |
 | F12 |  | 8426.66666666667 |  |
 | G12 |  | 20056.6666666667 |  |
-| H12 |  | 35838.125 |  |
-| I12 |  | 50946.6666666666 |  |
-| J12 |  | 7167.625 |  |
-| K12 |  | 10189.3333333333 |  |
+| H12 |  | 35898.125 |  |
+| I12 |  | 51006.6666666666 |  |
+| J12 |  | 7107.625 |  |
+| K12 |  | 10129.3333333333 |  |
 | M12 |  | 0 |  |
 | B13 |  | 46022 |  |
-| C13 |  | 46053 |  |
+| C13 |  | 46060 |  |
 | D13 |  | 29433.3333333333 |  |
 | E13 |  | 99699.9999999999 |  |
 | F13 |  | 5886.66666666667 |  |
 | G13 |  | 19940 |  |
 | H13 |  | 5765 |  |
-| I13 |  | 52748.9583333333 |  |
+| I13 |  | 52808.9583333333 |  |
 | J13 |  | 1153 |  |
-| K13 |  | 10549.7916666667 |  |
+| K13 |  | 10489.7916666667 |  |
 | M13 |  | 0 |  |
 | B14 |  | 46053 |  |
-| C14 |  | 46081 |  |
+| C14 |  | 46088 |  |
 | D14 |  | 27333.3333333333 |  |
 | E14 |  | 98899.9999999999 |  |
 | F14 |  | 5466.66666666667 |  |
 | G14 |  | 19780 |  |
 | H14 |  | 7876.25 |  |
-| I14 |  | 49479.375 |  |
+| I14 |  | 49539.375 |  |
 | J14 |  | 1575.25 |  |
-| K14 |  | 9895.875 |  |
+| K14 |  | 9835.875 |  |
 | M14 |  | 0 |  |
 | B15 |  | 46081 |  |
-| C15 |  | 46112 |  |
+| C15 |  | 46119 |  |
 | D15 |  | 29533.3333333333 |  |
 | E15 |  | 86299.9999999999 |  |
 | F15 |  | 5906.66666666667 |  |
@@ -2690,7 +3091,7 @@ Journal amounts include VAT at 20%.
 | K15 |  | 3480.125 |  |
 | M15 |  | 0 |  |
 | B16 |  | 46112 |  |
-| C16 |  | 46142 |  |
+| C16 |  | 46149 |  |
 | D16 |  | 28633.3333333333 |  |
 | E16 |  | 85499.9999999999 |  |
 | F16 |  | 5726.66666666667 |  |
@@ -2701,40 +3102,40 @@ Journal amounts include VAT at 20%.
 | K16 |  | 3059.875 |  |
 | M16 |  | 0 |  |
 | B17 |  | 46142 |  |
-| C17 |  | 46173 |  |
-| D17 |  | 26133.3333333333 |  |
-| E17 |  | 84299.9999999999 |  |
-| F17 |  | 5226.66666666667 |  |
-| G17 |  | 16860 |  |
+| C17 |  | 46180 |  |
+| D17 |  | 25533.3333333333 |  |
+| E17 |  | 83699.9999999999 |  |
+| F17 |  | 5106.66666666667 |  |
+| G17 |  | 16740 |  |
 | H17 |  | 3105.41666666667 |  |
 | I17 |  | 10528.5416666667 |  |
 | J17 |  | 621.083333333333 |  |
 | K17 |  | 2105.70833333333 |  |
 | M17 |  | 0 |  |
 | B18 |  | 46173 |  |
-| C18 |  | 46203 |  |
+| C18 |  | 46210 |  |
 | D18 |  | 3000 |  |
-| E18 |  | 57766.6666666666 |  |
+| E18 |  | 57166.6666666666 |  |
 | F18 |  | 600 |  |
-| G18 |  | 11553.3333333333 |  |
+| G18 |  | 11433.3333333333 |  |
 | H18 |  | 200 |  |
 | I18 |  | 6969.16666666667 |  |
 | J18 |  | 40 |  |
 | K18 |  | 1393.83333333333 |  |
 | M18 |  | 0 |  |
 | B19 |  | 46203 |  |
-| C19 |  | 46234 |  |
+| C19 |  | 46241 |  |
 | D19 |  | 1500 |  |
-| E19 |  | 30633.3333333333 |  |
+| E19 |  | 30033.3333333333 |  |
 | F19 |  | 300 |  |
-| G19 |  | 6126.66666666667 |  |
+| G19 |  | 6006.66666666667 |  |
 | H19 |  | 300 |  |
 | I19 |  | 3605.41666666667 |  |
 | J19 |  | 60 |  |
 | K19 |  | 721.083333333333 |  |
 | M19 |  | 0 |  |
 | B20 |  | 46234 |  |
-| C20 |  | 46265 |  |
+| C20 |  | 46272 |  |
 | D20 |  | 1000 |  |
 | E20 |  | 5500 |  |
 | F20 |  | 200 |  |
@@ -2756,12 +3157,17 @@ Journal amounts include VAT at 20%.
 | J1 | Total accumulated depreciation carried forward (brought forward plus the charge) | 63838 |  |
 | K1 | Total net book value carried forward, disposals removed | 208990 |  |
 | Q1 | Total annual investment allowance claimed | 52500 |  |
-| R1 | Total writing down allowance claimed | 3360 |  |
+| R1 | Total writing down allowance claimed | 0 |  |
+| S1 |  | 0 |  |
 | V1 | Sale proceeds of the assets sold in the year, net of VAT | 12500 |  |
 | W1 | Cost of the assets sold in the year | 30000 |  |
 | X1 | Accumulated depreciation on the assets sold in the year | 17328 |  |
-| Y1 | Balancing allowance on the disposals | 8140 |  |
+| Y1 | Balancing allowance on the disposals | 11500 |  |
 | Z1 | Balancing charge on the disposals | 0 |  |
+| AB1 |  | 0 |  |
+| AF1 |  | 0 |  |
+| AG1 |  | 0 |  |
+| AI1 |  | 160000 |  |
 | E57 | Cost of the assets owned at the start of the year | 233000 |  |
 | E110 | Cost of the assets bought during the year | 52500 |  |
 | E11 |  | 200000 |  |
@@ -2775,6 +3181,7 @@ Journal amounts include VAT at 20%.
 | W64 |  | 0 |  |
 | X64 |  | 0 |  |
 | B11 |  | Existing Land & Property |  |
+| AB11 |  | 0 |  |
 | H7 |  | 0 |  |
 | E22 |  | 0 |  |
 | F22 |  | 0 |  |
@@ -2787,6 +3194,7 @@ Journal amounts include VAT at 20%.
 | W75 |  | 0 |  |
 | X75 |  | 0 |  |
 | B22 |  | Existing Plant & Machinery |  |
+| AB22 |  | 0 |  |
 | H13 |  | 0.1 |  |
 | E30 |  | 0 |  |
 | F30 |  | 0 |  |
@@ -2799,6 +3207,7 @@ Journal amounts include VAT at 20%.
 | W83 |  | 0 |  |
 | X83 |  | 0 |  |
 | B30 |  | Existing Fixtures & Fittings |  |
+| AB30 |  | 0 |  |
 | H24 |  | 0.2 |  |
 | E41 |  | 3000 |  |
 | F41 |  | 270 |  |
@@ -2811,6 +3220,7 @@ Journal amounts include VAT at 20%.
 | W94 |  | 0 |  |
 | X94 |  | 0 |  |
 | B41 |  | Existing Computers |  |
+| AB41 |  | 0 |  |
 | H32 |  | 0.33 |  |
 | E55 |  | 30000 |  |
 | F55 |  | 9828 |  |
@@ -2823,12 +3233,13 @@ Journal amounts include VAT at 20%.
 | W108 |  | 0 |  |
 | X108 |  | 0 |  |
 | B55 |  | Existing Motor Vehicles |  |
+| AB55 |  | 0 |  |
 | H43 |  | 0.25 |  |
 | O50 |  | 24000 |  |
 | V50 |  | 12500 |  |
-| R50 |  | 3360 |  |
-| S50 |  | 20640 |  |
-| Y50 |  | 8140 |  |
+| R50 |  | 0 |  |
+| S50 |  | 0 |  |
+| Y50 |  | 11500 |  |
 
 ### Fixedassets.xlsx!FAreconciliation
 
@@ -2847,73 +3258,130 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | E2 |  | 20000 |  |
 | I8 |  | 750 |  |
-| J8 |  | 660 |  |
-| K8 |  | 90 |  |
+| J8 |  | 650 |  |
+| K8 |  | 100 |  |
 | I10 |  | 405 |  |
-| J10 |  | 355 |  |
-| K10 |  | 50 |  |
+| J10 |  | 350 |  |
+| K10 |  | 55 |  |
+| M2 |  | 11350 |  |
+| M8 |  | 7150 |  |
+| M10 |  | 4200 |  |
+| N2 |  | 0 |  |
+| N8 |  | 0 |  |
+| N10 |  | 0 |  |
+
+### Fixedassets.xlsx!Intangibles
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 45778 |  |
+| G1 |  | 46142 |  |
+| G15 |  | 0 |  |
+| H15 |  | 0 |  |
+| J15 |  | 0 |  |
+| K15 |  | 0 |  |
+| L15 |  | 0 |  |
+| N15 |  | 0 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| Q15 |  | 0 |  |
+| R15 |  | 0 |  |
+| S15 |  | 0 |  |
+| T15 |  | 0 |  |
+
+### Fixedassets.xlsx!Leases
+
+| Cell | DIY Label | Value | diya-gl mapping |
+|------|-----------|-------|-----------------|
+| E1 |  | 45778 |  |
+| G1 |  | 46142 |  |
+| O15 |  | 0 |  |
+| P15 |  | 0 |  |
+| V15 |  | 0 |  |
+| W15 |  | 0 |  |
+| X15 |  | 0 |  |
+| Y15 |  | 0 |  |
+| Z15 |  | 0 |  |
+| AA15 |  | 0 |  |
+| AB15 |  | 0 |  |
+| AC15 |  | 0 |  |
+| AD15 |  | 0 |  |
+| AE15 |  | 0 |  |
+| AH15 |  | 0 |  |
+| AI15 |  | 0 |  |
+| AJ15 |  | 0 |  |
+| AK15 |  | 0 |  |
+| AL15 |  | 0 |  |
+| AM15 |  | 0 |  |
+| AN15 |  | 0 |  |
+| AO15 |  | 0 |  |
+| AP15 |  | 0 |  |
+| AQ15 |  | 0 |  |
+| AR15 |  | 0 |  |
+| AS15 |  | 0 |  |
+| AT15 |  | 0 |  |
 
 ### Payslips.xlsx!Payment
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B4 |  | 46142 |  |
-| C4 |  | 46161 |  |
+| C4 |  | 46164 |  |
 | D4 |  | 873.2 |  |
 | E4 |  | 800 |  |
 | I4 |  | 1673.2 |  |
 | B5 |  | 46173 |  |
-| C5 |  | 46192 |  |
+| C5 |  | 46195 |  |
 | D5 |  | 873.2 |  |
 | E5 |  | 800 |  |
 | I5 |  | 1673.2 |  |
 | B6 |  | 46203 |  |
-| C6 |  | 46222 |  |
+| C6 |  | 46225 |  |
 | D6 |  | 873.2 |  |
 | E6 |  | 800 |  |
 | I6 |  | 1673.2 |  |
 | B7 |  | 46234 |  |
-| C7 |  | 46253 |  |
+| C7 |  | 46256 |  |
 | D7 |  | 873.2 |  |
 | E7 |  | 800 |  |
 | I7 |  | 1673.2 |  |
 | B8 |  | 46265 |  |
-| C8 |  | 46284 |  |
+| C8 |  | 46287 |  |
 | D8 |  | 873.2 |  |
 | E8 |  | 800 |  |
 | I8 |  | 1673.2 |  |
 | B9 |  | 46295 |  |
-| C9 |  | 46314 |  |
+| C9 |  | 46317 |  |
 | D9 |  | 873.2 |  |
 | E9 |  | 800 |  |
 | I9 |  | 1673.2 |  |
 | B10 |  | 46326 |  |
-| C10 |  | 46345 |  |
+| C10 |  | 46348 |  |
 | D10 |  | 873.2 |  |
 | E10 |  | 800 |  |
 | I10 |  | 1673.2 |  |
 | B11 |  | 46356 |  |
-| C11 |  | 46375 |  |
+| C11 |  | 46378 |  |
 | D11 |  | 873.2 |  |
 | E11 |  | 800 |  |
 | I11 |  | 1673.2 |  |
 | B12 |  | 46387 |  |
-| C12 |  | 46406 |  |
+| C12 |  | 46409 |  |
 | D12 |  | 873.2 |  |
 | E12 |  | 800 |  |
 | I12 |  | 1673.2 |  |
 | B13 |  | 46418 |  |
-| C13 |  | 46437 |  |
+| C13 |  | 46440 |  |
 | D13 |  | 873.2 |  |
 | E13 |  | 800 |  |
 | I13 |  | 1673.2 |  |
 | B14 |  | 46446 |  |
-| C14 |  | 46465 |  |
+| C14 |  | 46468 |  |
 | D14 |  | 873.2 |  |
 | E14 |  | 800 |  |
 | I14 |  | 1673.2 |  |
 | B15 |  | 46477 |  |
-| C15 |  | 46496 |  |
+| C15 |  | 46499 |  |
 | D15 |  | 873.2 |  |
 | E15 |  | 800 |  |
 | I15 |  | 1673.2 |  |
@@ -3216,11 +3684,15 @@ Journal amounts include VAT at 20%.
 |------|-----------|-------|-----------------|
 | F1 |  | 1 |  |
 | G1 |  | 100 |  |
+| H1 |  | 0 |  |
 | A3 |  | Carol Smith |  |
+| F3 |  | 1 |  |
 | G3 |  | 60 |  |
 | A4 |  | David Brown |  |
+| F4 |  | 1 |  |
 | G4 |  | 25 |  |
 | A5 |  | Emma Wilson |  |
+| F5 |  | 1 |  |
 | G5 |  | 15 |  |
 
 ### Companysecretary.xlsx!Boardmeeting
@@ -3257,73 +3729,73 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 02
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 03
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 04
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 05
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 06
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 07
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 08
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 09
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 10
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 11
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### expensesform.xlsx!Month 12
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| C30 |  | 0.45 |  |
+| C30 |  | 0.55 |  |
 
 ### Salesinvoice.xlsx!Product Details
 

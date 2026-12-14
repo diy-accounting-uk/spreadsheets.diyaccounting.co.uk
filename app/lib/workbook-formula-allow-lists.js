@@ -16,6 +16,7 @@ const OUTSTANDING = "the outstanding amount the writer enters for each opening o
 const PAY_RUN = "the pay date, employee and pay figures the writer enters for each pay run";
 const STOCK_COUNT = "the closing stock count the book records";
 const NIL_VAT = "the nil VAT the writer enters for a zero-rated or exempt line in place of the row's VAT formula";
+const STRADDLING_SHEET = /^[SP]0[2-6]Y[12]$/;
 
 const PAYSLIPS = [
   { sheets: MONTH_SHEET, range: "F49:F76", reason: PAY_RUN },
@@ -52,7 +53,7 @@ export const FORMULA_ALLOW_LISTS = {
     { sheets: MONTH_SHEET, range: "E6:E200", reason: CODE_LETTER },
     { sheets: MONTH_SHEET, range: "W6:W200", reason: CODE_LETTER },
   ],
-  "ltd/Vatreturns.xlsx": [],
+  "ltd/Vatreturns.xlsx": [{ sheets: STRADDLING_SHEET, range: "G5:G300", reason: NIL_VAT }],
   "ltd/Payslips.xlsx": PAYSLIPS,
   "ltd/Fixedassets.xlsx": [],
   "ltd/Companysecretary.xlsx": [],
@@ -75,7 +76,10 @@ export const FORMULA_ALLOW_LISTS = {
     { sheets: MONTH_SHEET, range: "E6:E200", reason: CODE_LETTER },
     { sheets: MONTH_SHEET, range: "P6:P200", reason: CODE_LETTER },
   ],
-  "se/Vat.xlsx": [],
+  "se/Vat.xlsx": [
+    { sheets: /^S0[2-6]Y[12]$/, range: "F5:F300", reason: NIL_VAT },
+    { sheets: /^P0[2-6]Y[12]$/, range: "H5:H300", reason: NIL_VAT },
+  ],
   "se/Payslips.xlsx": PAYSLIPS,
   "se/Fixedassets.xlsx": [],
   "se/Salesinvoice.xlsx": [],

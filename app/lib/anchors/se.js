@@ -411,7 +411,7 @@ function isFixedAssetsInputCell(sheet, cellRef) {
 }
 
 // The ten straddling VAT entry sheets, one row from row 5, date/name/
-// invoice/[description]/amount in the columns STRADDLING_SALES_COLUMNS or
+// invoice/[description]/amount/nil VAT in the columns STRADDLING_SALES_COLUMNS or
 // STRADDLING_PURCHASES_COLUMNS name, by the sheet's own S/P prefix.
 const STRADDLING_SALES_SHEETS = new Set(Object.keys(STRADDLING_PERIOD_ROWS).map((period) => `S${period}`));
 const STRADDLING_PURCHASES_SHEETS = new Set(Object.keys(STRADDLING_PERIOD_ROWS).map((period) => `P${period}`));

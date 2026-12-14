@@ -6,7 +6,7 @@ import { parseDate } from "../scenario-loader.js";
 import { vatCycleRows, vatReturnCoverage } from "../report-generator.js";
 import { fmt } from "./format.js";
 import { formatSerialDate, periodEnding } from "./serial-dates.js";
-import { netOfVat } from "./vat-rate.js";
+import { transactionVatRate } from "./vat-rate.js";
 
 // ── Vatinterface layout ────────────────────────────────────────────────────
 // One row per VAT period, in date order. Rows 6-17 are the twelve accounting
@@ -55,6 +55,8 @@ export function writeStraddlingPeriod(vatReturnWrites, entries, sheetPrefix, nam
     if (entry.invoice) sheet[`${columns.invoice}${entryRow}`] = entry.invoice;
     if (entry.description && columns.description) sheet[`${columns.description}${entryRow}`] = entry.description;
     sheet[`${columns.amount}${entryRow}`] = entry.amount;
+    // A zero-rated or exempt entry carries no VAT, so its net is its gross.
+    if (entry.vat_exempt) sheet[`${columns.vat}${entryRow}`] = 0;
   }
 }
 
@@ -212,37 +214,43 @@ export function checkVatChain({ check, num, rate }, results, expected, layout) {
 
     // The straddling periods, anchored in the entries the scenario put on
     // their own sheets. The sheets compute VAT from the gross figure at the
-    // standard rate, so the expectation splits the same gross the same way.
-    const straddlingGross = (entries) => {
+    // standard rate, or nil for a zero-rated or exempt entry, so the
+    // expectation splits each gross the same way.
+    const straddlingTotals = (entries) => {
       const byPeriod = {};
-      for (const entry of entries || []) byPeriod[entry.period] = (byPeriod[entry.period] || 0) + entry.amount;
+      for (const entry of entries || []) {
+        const period = (byPeriod[entry.period] ||= { gross: 0, net: 0 });
+        period.gross += entry.amount;
+        period.net += entry.amount / (1 + transactionVatRate(entry, rate));
+      }
+      for (const period of Object.values(byPeriod)) period.net = Math.round(period.net * 100) / 100;
       return byPeriod;
     };
-    const straddlingSales = straddlingGross(expected.vat_straddling_sales);
-    const straddlingPurchases = straddlingGross(expected.vat_straddling_purchases);
+    const straddlingSales = straddlingTotals(expected.vat_straddling_sales);
+    const straddlingPurchases = straddlingTotals(expected.vat_straddling_purchases);
     if (expected.vat_straddling_sales || expected.vat_straddling_purchases) {
       for (const [period, row] of Object.entries(STRADDLING_PERIOD_ROWS)) {
-        const salesGross = straddlingSales[period] || 0;
-        const purchasesGross = straddlingPurchases[period] || 0;
+        const sales = straddlingSales[period] || { gross: 0, net: 0 };
+        const purchases = straddlingPurchases[period] || { gross: 0, net: 0 };
         check(
           `Vatinterface D${row}: ${period} sales net = the straddling sales entered for that period`,
           num(vatinterface[`D${row}`]),
-          netOfVat(salesGross, rate),
+          sales.net,
         );
         check(
           `Vatinterface F${row}: ${period} output VAT = the straddling sales entered for that period`,
           num(vatinterface[`F${row}`]),
-          salesGross - netOfVat(salesGross, rate),
+          sales.gross - sales.net,
         );
         check(
           `Vatinterface H${row}: ${period} purchases net = the straddling purchases entered for that period`,
           num(vatinterface[`H${row}`]),
-          netOfVat(purchasesGross, rate),
+          purchases.net,
         );
         check(
           `Vatinterface J${row}: ${period} input VAT = the straddling purchases entered for that period`,
           num(vatinterface[`J${row}`]),
-          purchasesGross - netOfVat(purchasesGross, rate),
+          purchases.gross - purchases.net,
         );
       }
     }
