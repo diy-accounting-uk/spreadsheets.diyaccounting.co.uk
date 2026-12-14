@@ -11,6 +11,60 @@ reconciles in CI.
 
 Four products: Basic Sole Trader, Taxi Driver, Self Employed, Limited Company.
 
+## Try it in a minute
+
+Download the sample Basic Sole Trader workbook, a year of entries for an example business:
+
+```
+curl -LO https://raw.githubusercontent.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/main/examples/bst-latest/GB_Accounts_Basic_Sole_Trader.xlsx
+```
+
+Read the DIYA-GL book out of it:
+
+```
+npx -p @diy-accounting-uk/diya-gl diya-gl read-workbook --file GB_Accounts_Basic_Sole_Trader.xlsx --output-dir book
+```
+
+```
+=== export.js ===
+File:       /home/you/GB_Accounts_Basic_Sole_Trader.xlsx
+Output:     /home/you/book
+Package:    bst
+  lines.jsonl: 528 entries
+  book.toml: 7 tables
+  report.json: 331 values
+  overtyped.json: 0 cells typed over a template formula
+  bookchecks.json: 25 rules, 0 failing
+
+Exported 528 transactions to /home/you/book
+```
+
+`book/` now holds the DIYA-GL book: `book.toml` (the business, the period, the chart of accounts),
+`lines.jsonl` (one transaction a line), `report.json` (the figures the workbook shows) and
+`bookchecks.json` (the book checks, here all 25 pass).
+
+Recalculate your records from the DIYA-GL book alone, with no workbook:
+
+```
+npx -p @diy-accounting-uk/diya-gl diya-gl recalc --package bst --data book --output-dir reports
+```
+
+```
+=== report.js (diya-gl mode) ===
+Package:    bst
+Data:       /home/you/book
+Output:     reports
+Tax data:   extracted from book.toml (use --years for precise rates)
+  Written: business-details.md
+  Written: profit-loss-account.md
+  ...
+13 report files written to /home/you/reports
+```
+
+`reports/profit-loss-account.md` opens with Sales Turnover 409,180 and ends at Net Profit
+264,651 and the Income Tax and Class 4 NI on it. A workbook with no entries yet, such as a
+free blank download, stops `read-workbook` with one line that says so and exit code 3.
+
 ## Install
 
 ```

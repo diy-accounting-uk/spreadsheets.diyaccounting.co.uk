@@ -26,6 +26,7 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { writeBookDirectory } from "./export.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
   "Usage: diya-gl roll-forward --data <book directory | diya-gl zip | diya-gl JSON file> --output-dir <dir>",
@@ -58,6 +59,7 @@ async function readBook(source) {
 }
 
 async function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const { data, outputDir } = parseArgs(process.argv);
   const prior = await readBook(data);
   const { book, lines, bookChecks, rollChecks } = await TOOLS.roll_forward.handler(createSession(), prior);
