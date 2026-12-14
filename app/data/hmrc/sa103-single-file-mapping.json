@@ -1,0 +1,56 @@
+{
+  "about": "The Basic Sole Trader and Taxi Driver accounts on the Self Employment Business API fields of sa103-mtd-mapping.json. A quarterly field sums the dated lines of its purchase codes (or the product's sales accounts) by quarter, and its fourth quarter carries the rest of the annual figure on the Profit & Loss Acc cells named. An annual field reads its SE Short cell (SA103S).",
+  "products": {
+    "bst": {
+      "quarterly": [
+        { "field": "periodIncome.turnover", "cells": ["C4"], "sales": ["4000", "4001", "4002", "4003", "4004", "4005"] },
+        { "field": "periodExpenses.costOfGoods", "cells": ["C6", "C7"], "codes": ["s", "d"] },
+        { "field": "periodExpenses.wagesAndStaffCosts", "cells": ["C11"], "codes": ["e"] },
+        { "field": "periodExpenses.premisesRunningCosts", "cells": ["C12"], "codes": ["p"] },
+        { "field": "periodExpenses.maintenanceCosts", "cells": ["C13"], "codes": ["r"] },
+        { "field": "periodExpenses.adminCosts", "cells": ["C14"], "codes": ["g"] },
+        { "field": "periodExpenses.carVanTravelExpenses", "cells": ["C15", "C16"], "codes": ["m", "t"], "mileage": "added" },
+        { "field": "periodExpenses.advertisingCosts", "cells": ["C17"], "codes": ["a"] },
+        { "field": "periodExpenses.professionalFees", "cells": ["C18"], "codes": ["l"] },
+        { "field": "periodExpenses.irrecoverableDebts", "cells": ["C19"], "codes": ["b"] },
+        { "field": "periodExpenses.interestOnBankOtherLoans", "cells": ["C20"], "codes": ["i"] },
+        { "field": "periodExpenses.otherExpenses", "cells": ["C21"], "codes": ["o"] }
+      ],
+      "annual": [
+        { "field": "allowances.annualInvestmentAllowance", "cell": "D80", "box": "23" },
+        { "field": "allowances.enhancedCapitalAllowance", "cell": "D85", "box": "24" },
+        { "field": "allowances.capitalAllowanceMainPool", "cell": "O80", "box": "25" },
+        { "field": "adjustments.balancingChargeOther", "cell": "O85", "box": "26" },
+        { "field": "adjustments.outstandingBusinessIncome", "cell": "O99", "box": "30" }
+      ]
+    },
+    "taxi": {
+      "quarterly": [
+        { "field": "periodIncome.turnover", "cells": ["B5"], "sales": ["4000"] },
+        {
+          "field": "periodExpenses.carVanTravelExpenses",
+          "cells": ["B6", "B7", "B8", "B9", "B11"],
+          "codes": ["d", "h", "r", "t"],
+          "mileage": "instead",
+          "mileageCell": "B11"
+        },
+        { "field": "periodExpenses.wagesAndStaffCosts", "cells": ["B14"], "codes": ["e"] },
+        { "field": "periodExpenses.premisesRunningCosts", "cells": ["B15"], "codes": ["p"] },
+        { "field": "periodExpenses.adminCosts", "cells": ["B16"], "codes": ["g"] },
+        { "field": "periodExpenses.advertisingCosts", "cells": ["B17"], "codes": ["a"] },
+        { "field": "periodExpenses.professionalFees", "cells": ["B18"], "codes": ["l"] },
+        { "field": "periodExpenses.interestOnBankOtherLoans", "cells": ["B19"], "codes": ["i"] },
+        { "field": "periodExpenses.financeCharges", "cells": ["B20"], "codes": ["b"] },
+        { "field": "periodExpenses.otherExpenses", "cells": ["B21"], "codes": ["o"] }
+      ],
+      "annual": [
+        { "field": "allowances.annualInvestmentAllowance", "cell": "D80", "box": "23" },
+        { "field": "allowances.enhancedCapitalAllowance", "cell": "D85", "box": "24" },
+        { "field": "allowances.capitalAllowanceMainPool", "cell": "O80", "box": "25", "lessSpecialRatePool": true },
+        { "field": "allowances.capitalAllowanceSpecialRatePool", "specialRatePool": true, "box": "25" },
+        { "field": "adjustments.balancingChargeOther", "cell": "O85", "box": "26" },
+        { "field": "adjustments.outstandingBusinessIncome", "cell": "O99", "box": "30" }
+      ]
+    }
+  }
+}
