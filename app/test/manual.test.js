@@ -335,7 +335,12 @@ describe("the manifest of the docs folder", () => {
 
   it("is the one the build writes, with each manual's document marked built", () => {
     const built = new Set(manualSources().map((path) => parseManual(readFileSync(path, "utf8")).meta.docs));
-    expect([...built].sort()).toEqual(["Basic Sole Trader - Getting Started", "Basic Sole Trader User Guide", "Self Employed User Guide"]);
+    expect([...built].sort()).toEqual([
+      "Basic Sole Trader - Getting Started",
+      "Basic Sole Trader User Guide",
+      "Self Employed User Guide",
+      "Taxi Driver User Guide",
+    ]);
     expect(committed).toEqual(docsManifest(readdirSync(docsDir), built));
     expect(committed.documents.find((document) => document.title === "Basic Sole Trader - Getting Started")).toEqual({
       title: "Basic Sole Trader - Getting Started",
