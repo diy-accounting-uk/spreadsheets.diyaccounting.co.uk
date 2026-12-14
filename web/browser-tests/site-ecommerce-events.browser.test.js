@@ -175,15 +175,15 @@ test.describe("donate.html — GA4 events", () => {
     await expect(page.locator(".donate-amounts")).toBeVisible();
   });
 
-  test("a PayPal amount fires begin_checkout with payment_method paypal and the amount, without leaving the page", async ({ page }) => {
+  test("the PayPal button fires begin_checkout with payment_method paypal and no amount, without leaving the page", async ({ page }) => {
     await withConsent(page, `${baseUrl}/donate.html?product=BasicSoleTrader&filename=basic-sole-trader.xlsx`);
 
     await preventNextDefault(page, "#paypal-donate-form", "submit");
-    await page.click('#paypal-donate-form button[name="amount"][value="24"]');
+    await page.getByRole("button", { name: "Donate with PayPal", exact: true }).click();
 
     const events = await gaEvents(page, "begin_checkout");
     const paypalCheckout = events.find((event) => event.payment_method === "paypal");
-    expect(paypalCheckout).toMatchObject({ currency: "GBP", value: 24, payment_method: "paypal" });
+    expect(paypalCheckout).toMatchObject({ currency: "GBP", value: 0, payment_method: "paypal" });
     expect(paypalCheckout.items[0].item_id).toBe("BasicSoleTrader");
     await expect(page.locator(".donate-amounts")).toBeVisible();
   });

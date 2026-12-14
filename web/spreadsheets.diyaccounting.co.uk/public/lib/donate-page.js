@@ -91,18 +91,12 @@ document.querySelectorAll(".stripe-donate-link").forEach(function (link) {
 });
 
 // GA4 ecommerce: begin_checkout when user submits the PayPal donate form.
-// Each amount button sends its own `amount`; Any amount sends none, and the
-// buyer sets it on PayPal's own page, so it isn't known here.
-document.getElementById("paypal-donate-form").addEventListener("submit", function (event) {
-  const amount = event.submitter && event.submitter.name === "amount" ? event.submitter.value : "";
-  const value = amount ? parseFloat(amount) : 0;
-  if (amount) {
-    sessionStorage.setItem("donateAmount", String(value));
-    sessionStorage.setItem("donateCurrency", "GBP");
-  } else {
-    sessionStorage.removeItem("donateAmount");
-    sessionStorage.removeItem("donateCurrency");
-  }
+// The hosted button offers its own amounts on PayPal's page, so the amount
+// is not known here.
+document.getElementById("paypal-donate-form").addEventListener("submit", function () {
+  const value = 0;
+  sessionStorage.removeItem("donateAmount");
+  sessionStorage.removeItem("donateCurrency");
   trackEvent("begin_checkout", {
     currency: "GBP",
     value: value,

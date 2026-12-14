@@ -501,8 +501,10 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await expect(paypalForm).toBeAttached({ timeout: 5000 });
     const formAction = await paypalForm.getAttribute("action");
     expect(formAction).toBe("https://www.paypal.com/donate");
-    await expect(paypalForm.locator(".btn-paypal-donate")).toHaveText(["£12", "£24", "£45", "Any amount"]);
-    console.log(" PayPal donate form exists as secondary option, with the same four amounts");
+    await expect(paypalForm.locator("button[type=submit]")).toHaveText(["Donate with PayPal"]);
+    await expect(paypalForm.locator('input[name="hosted_button_id"]')).toHaveValue("XTEQ73HM52QQW");
+    await expect(page.locator('form[action*="paypal.com"] [name="amount"]')).toHaveCount(0);
+    console.log(" PayPal donate form exists as secondary option: one button, the hosted button's own amounts, no amount posted");
 
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-07-donate-options.png` });
 

@@ -210,25 +210,23 @@ test.describe("Spreadsheets donate.html", () => {
     await expect(page.getByText("Secure payment via Stripe")).toHaveCount(0);
   });
 
-  test("offers the Stripe amounts on PayPal too, Any amount sending none", async ({ page }) => {
+  test("offers one PayPal button that posts the hosted button and no amount, beside the four Stripe amounts", async ({ page }) => {
     await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
 
-    const buttons = page.locator("#paypal-donate-form button[type=submit]");
-    await expect(buttons).toHaveText(["£12", "£24", "£45", "Any amount"]);
-    const amounts = await buttons.evaluateAll((list) => list.map((button) => (button.name === "amount" ? button.value : null)));
-    expect(amounts).toEqual(["12", "24", "45", null]);
+    const form = page.locator("#paypal-donate-form");
+    await expect(form.locator("button[type=submit]")).toHaveText(["Donate with PayPal"]);
+    await expect(form.locator('input[name="hosted_button_id"]')).toHaveValue("XTEQ73HM52QQW");
+    await expect(page.locator('form[action*="paypal.com"] [name="amount"]')).toHaveCount(0);
     const stripe = await page.locator(".stripe-donate-link").evaluateAll((links) => links.map((link) => link.textContent.trim()));
     expect(stripe).toEqual(["£12", "£24", "£45", "Any amount"]);
   });
 
-  test("names each set of amounts by how it pays, so a screen reader tells Stripe's £12 from PayPal's", async ({ page }) => {
+  test("names the Stripe amounts as a group and the PayPal button by how it pays", async ({ page }) => {
     await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
 
     const stripe = page.getByRole("group", { name: "Choose a donation amount:" });
-    const paypal = page.getByRole("group", { name: "Donate with PayPal:" });
     await expect(stripe.getByRole("link", { name: "£12", exact: true })).toHaveCount(1);
-    await expect(paypal.getByRole("button", { name: "£12", exact: true })).toHaveCount(1);
-    await expect(paypal.getByRole("button", { name: "Any amount", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Donate with PayPal", exact: true })).toHaveCount(1);
   });
 });
 
