@@ -7,7 +7,7 @@
 
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths, toExcelSerial as dateToSerial } from "../lib/generator.js";
-import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions } from "../lib/scenario-loader.js";
+import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, onCommercialBlock } from "../lib/scenario-loader.js";
 import { buildProfitBridge, PROFIT_BRIDGE_CHECK } from "../lib/report-generator.js";
 import { calculateMileageAllowance } from "../lib/tax/mileage.js";
 import { checkForecastTaxAndNi } from "../lib/tax/income-tax.js";
@@ -218,11 +218,12 @@ export function cellWrites(scenario, targetStartYear = null) {
   // Fixed asset additions go on the "Fixed Assets" sheet's "Cars bought in
   // the year" block (rows 47-51, 5 slots), which claims the main writing down
   // rate, or the special rate when column R holds S. An addition the book
-  // states is a purpose-built taxi is not a car, so it goes on the "Fixed
+  // states is a purpose-built taxi or a van is not a car, so it goes on the "Fixed
   // Assets incl Commercial vehicles bought after" block (rows 36-43), which
   // claims the annual investment allowance; column R holds T, which keeps
   // the Profit & Loss account off the mileage route (simplified expenses
-  // exclude a hackney carriage). Column F holds the private use share, which
+  // exclude a hackney carriage, and a van that claims capital allowances).
+  // Column F holds the private use share, which
   // reduces the allowance on either block.
   // A Purchases entry coded "f" only reaches the analysis column S, which no
   // P&L formula reads -- it does not register the asset on the
@@ -236,14 +237,14 @@ export function cellWrites(scenario, targetStartYear = null) {
     let vehicleRow = FIXED_ASSET_VEHICLE_ROWS[0];
     let plantRow = FIXED_ASSET_PLANT_ROWS[0];
     for (const asset of assetAdditions) {
-      const row = asset.purpose_built_taxi ? plantRow++ : vehicleRow++;
+      const row = onCommercialBlock(asset) ? plantRow++ : vehicleRow++;
       const d = parseDate(asset.date);
       fa[`A${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (asset.description) fa[`B${row}`] = asset.description;
       if (asset.reference) fa[`C${row}`] = asset.reference;
       fa[`D${row}`] = asset.cost;
       if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
-      if (asset.purpose_built_taxi) fa[`R${row}`] = "T";
+      if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
       else if (asset.special_rate) fa[`R${row}`] = "S";
     }
   }
@@ -418,7 +419,7 @@ export const CELL_MAP = [
   ["PurchasesMar", "T1", "Vehicle purchases capitalised",       "fixedAssets (purchased, year total)",       "Purchase Analysis", 0, "money"],
   // ── Fixed Assets schedule ──
   ["Fixed Assets", "D47", "New Asset Cost (Car bought in the year)", "fixedAssets[0].cost",              "Fixed Assets", 1, "money"],
-  ["Fixed Assets", "D36", "New Asset Cost (Purpose-built taxi)",    "fixedAssets[0].cost",              "Fixed Assets", 1, "money"],
+  ["Fixed Assets", "D36", "New Asset Cost (commercial block)",     "fixedAssets[0].cost",              "Fixed Assets", 1, "money"],
   ["Fixed Assets", "I1",  "Total Annual Investment Allowance",      "tax.capitalAllowances.aia (schedule)",            "Fixed Assets", 0, "money"],
   ["Fixed Assets", "J1",  "Total Writing Down Allowance",           "tax.capitalAllowances.wda (schedule)",            "Fixed Assets", 1, "money"],
   ["Fixed Assets", "P1",  "Total Capital Allowance on Disposal",    "tax.capitalAllowances.disposals (schedule)",      "Fixed Assets", 1, "money"],
@@ -731,13 +732,13 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
   const comparison = Math.round((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
-  const holdsPurposeBuiltTaxi = fixedAssetAdditions(expected, "f").some((asset) => asset.purpose_built_taxi);
-  const takesMileageRoute = !holdsPurposeBuiltTaxi && Math.round(mileageClaim) > comparison;
+  const keepsActualCosts = fixedAssetAdditions(expected, "f").some(onCommercialBlock);
+  const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparison;
   if (taxData && businessMiles && purchases) {
     check("Purchases: business miles carried = the journals' miles", purchases.A1 || 0, businessMiles, 0);
     check("Purchases: mileage claimed = those miles at the tax year's approved rates", purchases.A2 || 0, mileageClaim, 0.01);
     check(
-      "P&L: Mileage Allowance = the claim when it beats running the vehicle and no purpose-built taxi is on the schedule",
+      "P&L: Mileage Allowance = the claim when it beats running the vehicle and no vehicle on the schedule keeps the actual costs",
       pl.B11 || 0,
       takesMileageRoute ? Math.ceil(mileageClaim) : 0,
     );
@@ -791,8 +792,8 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
 
     if (results.Admin) {
       const businessShare = (asset) => 1 - (asset.private_use || 0);
-      const cars = expectedAdditions.filter((asset) => !asset.purpose_built_taxi);
-      const taxis = expectedAdditions.filter((asset) => asset.purpose_built_taxi);
+      const cars = expectedAdditions.filter((asset) => !onCommercialBlock(asset));
+      const taxis = expectedAdditions.filter(onCommercialBlock);
       const carRate = (asset) => (asset.special_rate ? results.Admin.G6 : results.Admin.G5);
       const wda = cars.reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
       check("Fixed Assets: WDA claimed = cost x Admin WDA rate", fa.J1 || 0, wda);

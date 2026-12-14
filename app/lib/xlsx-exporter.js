@@ -2725,14 +2725,15 @@ async function openingBalancesFrom(hubZip, leaseOpening = 0) {
   return Object.keys(balances).length > 0 ? balances : undefined;
 }
 
-// A payslip's own reference embeds the employee's diya-gl id
-// ("PAY-EMP003-2025-04"), keyed by the name on the same row -- the Employee
+// A payslip's own reference embeds the employee's diya-gl id before the pay
+// month ("PAY-EMP003-2025-04", "PAY-CS-DIR-1-2026-04"), keyed by the name on
+// the same row -- the Employee
 // sheet's own "Payroll number" cell is a position in the payroll, not that
 // id, so it stands in only where no payroll line names the employee.
 function employeeIdsByName(payrollLines) {
   const ids = new Map();
   for (const line of payrollLines || []) {
-    const match = /^PAY-([^-]+)-/.exec(line.documentReference || "");
+    const match = /^PAY-(.+)-\d{4}-\d{2}$/.exec(line.documentReference || "");
     if (match) ids.set(line.detailComment, match[1]);
   }
   return ids;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// cheese-shop-reconcile.test.js — each sole trader step of the cheese shop
-// ladder, written to its package by the same writer write-workbook.js uses,
+// cheese-shop-reconcile.test.js — each step of the cheese shop ladder,
+// written to its package by the same writer write-workbook.js uses,
 // recalculates in LibreOffice to every figure the engine computes from the
 // book: reconcile.js --book passes.
 
@@ -20,7 +20,7 @@ import { LADDER_DIR } from "../bin/build-cheese-shop.js";
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-describeCalc.each(["l1", "l2", "l3", "l4"])("cheese shop step %s", (step) => {
+describeCalc.each(["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"])("cheese shop step %s", (step) => {
   it("reconciles its written workbook against the book", async () => {
     const bookDir = resolve(ROOT, LADDER_DIR, step);
     const packagesDir = mkdtempSync(join(tmpdir(), `cheese-shop-${step}-`));

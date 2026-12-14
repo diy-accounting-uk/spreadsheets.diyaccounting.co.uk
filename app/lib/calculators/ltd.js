@@ -65,6 +65,7 @@ import {
 import { payrollYear, statutoryPayRecoveryRate } from "../payroll-year.js";
 import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
+import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
@@ -705,7 +706,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
         entryNumber: entryOf(transaction),
         purchasedOn: serialOf(parseDate(transaction.date)),
         description: transaction.supplier,
-        cost: writerNet(transaction.amount, rate),
+        cost: transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, rate),
         depreciationBroughtForward: 0,
         taxWrittenDownValue: 0,
       };
@@ -741,16 +742,22 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
   // A disposal attaches to an asset already on the schedule, assets brought
   // forward first, so the sheet's own disposal formulas resolve that row's
   // cost and accumulated depreciation.
+  // A sale that names its asset takes that asset's row (pairDisposalsWithAssets).
   const disposalOrder = rows.filter((row) => !row.acquiredInYear).concat(rows.filter((row) => row.acquiredInYear));
-  let disposalIndex = 0;
+  const seated = disposalOrder.map((row) => row.openingAsset ?? row);
+  const disposals = [];
   for (const transactions of Object.values(scenario.sales || {})) {
     for (const transaction of transactions) {
-      if (transaction.code !== "fs" || transaction.intangible_disposal) continue;
-      const target = disposalOrder[disposalIndex++];
-      if (!target) continue;
-      target.disposalProceeds = writerNet(transaction.amount, rate);
-      addEntry(entriesFor(target), "disposal", transaction);
+      if (transaction.code === "fs" && !transaction.intangible_disposal) disposals.push(transaction);
     }
+  }
+  const { assetOf } = pairDisposalsWithAssets(disposals, seated);
+  for (const transaction of disposals) {
+    const asset = assetOf.get(transaction);
+    if (!asset) continue;
+    const target = disposalOrder[seated.indexOf(asset)];
+    target.disposalProceeds = transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, rate);
+    addEntry(entriesFor(target), "disposal", transaction);
   }
 
   for (const row of rows) {

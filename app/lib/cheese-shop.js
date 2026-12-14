@@ -46,13 +46,13 @@ export const COUNTERPARTIES = {
   assistant: "Megan Lowther",
 };
 
-const START = "2026-04-01";
+export const START = "2026-04-01";
 
-function isoDay(date) {
+export function isoDay(date) {
   return date.toISOString().slice(0, 10);
 }
 
-function addDays(iso, days) {
+export function addDays(iso, days) {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return isoDay(date);
@@ -61,7 +61,7 @@ function addDays(iso, days) {
 const LAST_ENTRY_DAY = LADDER_YEAR_END;
 
 // The Saturdays of the year: the shop banks a week's takings on each.
-function saturdays() {
+export function saturdays() {
   const days = [];
   let day = START;
   while (new Date(`${day}T00:00:00Z`).getUTCDay() !== 6) day = addDays(day, 1);
@@ -70,7 +70,7 @@ function saturdays() {
 }
 
 // A stated day of each month of the tax year, April to March.
-function monthDays(dayOfMonth) {
+export function monthDays(dayOfMonth) {
   const days = [];
   for (let m = 0; m < 12; m += 1) {
     const year = 2026 + Math.floor((3 + m) / 12);
@@ -88,7 +88,7 @@ function takingsFor(day, index) {
 }
 
 // The monthly stock order from the wholesaler.
-const STOCK_ORDERS = [3600, 3700, 3900, 3800, 3750, 3650, 3900, 4200, 5100, 3300, 3400, 3700];
+export const STOCK_ORDERS = [3600, 3700, 3900, 3800, 3750, 3650, 3900, 4200, 5100, 3300, 3400, 3700];
 
 /** The lines of L1: the shop's first year, kept on the Basic Sole Trader workbook. */
 export function l1Lines() {
@@ -221,7 +221,7 @@ export function l1Lines() {
   return numbered(lines);
 }
 
-function numbered(lines) {
+export function numbered(lines) {
   return lines
     .map((line, order) => ({ ...line, order }))
     .sort((a, b) => (a.postingDate === b.postingDate ? a.order - b.order : a.postingDate < b.postingDate ? -1 : 1))
@@ -260,7 +260,7 @@ export function l1Book(rateData) {
 
 // ── Carrying a step's closing figures into the next step ─────────────────
 
-function yearEarlier(iso) {
+export function yearEarlier(iso) {
   const [year, month, day] = iso.split("-").map(Number);
   return isoDay(new Date(Date.UTC(year - 1, month - 1, day)));
 }
@@ -269,18 +269,27 @@ function yearEarlier(iso) {
 // ladder's year: every step covers the same tax year, so what the step before
 // closed on opens this one, and an asset it bought counts as bought a year
 // earlier.
-function closingOf(previousBook, previousLines, nextYearRates) {
+export function closingOf(previousBook, previousLines, nextYearRates) {
   const { book, lines } = rollForward(previousBook, previousLines, nextYearRates);
   return {
     book: {
       ...book,
       fixedAssets: (book.fixedAssets || []).map((asset) => ({ ...asset, acquiredDate: yearEarlier(isoDay(new Date(asset.acquiredDate))) })),
+      ...(book["diya-gl:priorYear"]
+        ? {
+            "diya-gl:priorYear": {
+              ...book["diya-gl:priorYear"],
+              periodStart: yearEarlier(isoDay(new Date(book["diya-gl:priorYear"].periodStart))),
+              periodEnd: yearEarlier(isoDay(new Date(book["diya-gl:priorYear"].periodEnd))),
+            },
+          }
+        : {}),
     },
     lines: lines.map((line) => ({ ...line, postingDate: yearEarlier(line.postingDate) })),
   };
 }
 
-function bankLine(fields) {
+export function bankLine(fields) {
   return { sourceJournalID: "bank", documentType: "bank-statement", taxCode: "OS", taxRate: 0, ...fields };
 }
 
@@ -298,7 +307,7 @@ function seEntity(vatRegistered) {
   };
 }
 
-const SE_SALES_ACCOUNTS = {
+export const SE_SALES_ACCOUNTS = {
   4000: { accountMainDescription: "Cheese" },
   4001: { accountMainDescription: "Wine" },
   4002: { accountMainDescription: "Kitchenware" },
@@ -308,18 +317,22 @@ const SE_SALES_ACCOUNTS = {
 };
 
 // Fridays: the driver invoices the week's deliveries on each.
-function fridays() {
+export function fridays() {
   return saturdays()
     .map((day) => addDays(day, -1))
     .filter((day) => day >= START);
 }
 
-const CAFE_ORDERS = [720, 760, 810, 840, 880, 790, 760, 820, 1150, 700, 740, 780];
+export const CAFE_ORDERS = [720, 760, 810, 840, 880, 790, 760, 820, 1150, 700, 740, 780];
+
+// The purchase accounts a year of the shop posts its rent and insurance to:
+// the Self Employed chart's, unless a Company step passes its own.
+export const SE_ACCOUNTS = { rent: "5201", insurance: "5801" };
 
 // One Self Employed year of the shop. vat: registered for VAT, selling wine
 // and kitchenware beside the zero-rated cheese. growth: the counter takings
 // and the cheese bought for them, against L1's year.
-function seYearLines({ vat, growth }) {
+export function seYearLines({ vat, growth, accounts = SE_ACCOUNTS }) {
   const lines = [];
   const push = (line) => lines.push(line);
   // A line the shop's VAT return treats: cheese zero-rated, wine, kitchenware
@@ -462,7 +475,7 @@ function seYearLines({ vat, growth }) {
         {
           sourceJournalID: "purchases",
           postingDate: day,
-          accountMainID: "5201",
+          accountMainID: accounts.rent,
           amount: 850,
           documentType: "invoice",
           documentReference: `OR-RENT-${String(13 + index)}`,
@@ -533,7 +546,7 @@ function seYearLines({ vat, growth }) {
       {
         sourceJournalID: "purchases",
         postingDate: "2026-04-10",
-        accountMainID: "5801",
+        accountMainID: accounts.insurance,
         amount: 420,
         documentType: "invoice",
         documentReference: "MTM-26-0410",
@@ -565,7 +578,7 @@ function seYearLines({ vat, growth }) {
 
 // The bank lines every Self Employed step opens with: the balances brought
 // forward and the opening debtors and creditors settled in April.
-function openingBankLines(openingBank, debtors, creditors, step) {
+export function openingBankLines(openingBank, debtors, creditors, step) {
   const lines = [];
   for (const [account, amount] of Object.entries(openingBank)) {
     if (!amount) continue;
@@ -616,7 +629,7 @@ function openingBankLines(openingBank, debtors, creditors, step) {
   return lines;
 }
 
-function drawingsLines(monthly, step) {
+export function drawingsLines(monthly, step) {
   return monthDays(28).map((day, index) =>
     bankLine({
       "postingDate": day,
@@ -636,7 +649,11 @@ function drawingsLines(monthly, step) {
 // customer payments received, the suppliers paid, and the cash takings
 // banked at the month end, leaving the till's float. Each month is one
 // receipt and one payment line a book, as a bank statement summarises them.
-function settlementLines(lines, float) {
+// The codes a transfer from the till to the current account carries on each
+// book: the Self Employed Bank workbook's X and Cash workbook's BB.
+export const SE_TRANSFER_CODES = { cashOut: "BB", bankIn: "X" };
+
+export function settlementLines(lines, float, transferCodes = SE_TRANSFER_CODES) {
   const months = new Map();
   const monthOf = (line) => line.postingDate.slice(0, 7);
   for (const line of lines) {
@@ -676,8 +693,8 @@ function settlementLines(lines, float) {
     till += month.cashIn - month.cashOut;
     const banked = pence(till - float);
     if (banked > 0) {
-      out.push(entry("1220", "C", banked, "BB", "Bank", "Cash takings paid into the bank", "CB"));
-      out.push(entry("1200", "D", banked, "X", "Cash", "Cash takings paid in from the till", "XB"));
+      out.push(entry("1220", "C", banked, transferCodes.cashOut, "Bank", "Cash takings paid into the bank", "CB"));
+      out.push(entry("1200", "D", banked, transferCodes.bankIn, "Cash", "Cash takings paid in from the till", "XB"));
       till = float;
     }
   }
@@ -686,7 +703,7 @@ function settlementLines(lines, float) {
 
 // The invoices a journal's lines leave unpaid at the year end: a sale or a
 // purchase with no payment recorded.
-function unpaidAtYearEnd(lines, journal) {
+export function unpaidAtYearEnd(lines, journal) {
   return lines
     .filter((line) => line.sourceJournalID === journal && !line.paymentMethod)
     .map((line) => ({ counterparty: line.detailComment, invoice: line.documentReference, amount: line.amount, timing: "closing" }));
@@ -765,14 +782,14 @@ export function l2(rateData, nextYearRates) {
 }
 
 // The bank lines of an earlier step's balances carried into this one.
-function carriedOpening(carried) {
+export function carriedOpening(carried) {
   return { ...(carried.openingBalances?.bankAccounts || {}) };
 }
 
 // A quarter's VAT paid to HMRC, or repaid by it, a month and seven days after
 // the quarter ends. The quarter ending with the year falls due after it, so
 // the next step settles it.
-function vatPaymentLines(returns) {
+export function vatPaymentLines(returns) {
   const out = [];
   for (const { periodEnd, dueDate, boxes } of returns) {
     if (dueDate > LAST_ENTRY_DAY || boxes.box5 === 0) continue;

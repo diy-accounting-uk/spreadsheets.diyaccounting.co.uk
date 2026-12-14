@@ -1182,7 +1182,10 @@ function directorsLoanAlwaysLongTermWarning(ctx, taxData, results) {
   return {
     id: "book-ltd-directors-loan-always-long-term",
     tier: "warning",
-    label: "The directors' loan account closes at " + formatMoney(closing) + " owed to the directors",
+    label:
+      closing < 0
+        ? "The directors' loan account closes overdrawn, " + formatMoney(-closing) + " owed by the directors"
+        : "The directors' loan account closes at " + formatMoney(closing) + " owed to the directors",
     result: warn ? "warn" : "pass",
     actual: closing,
     consequence: warn

@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // cheese-shop.test.js — the worked example ladder's sole trader steps under
-// examples/cheese-shop/: the files are what build-cheese-shop.js writes, each
+// examples/cheese-shop/: the ladder's files are what build-cheese-shop.js writes, each
 // book validates and opens in the diya-gl MCP server with every check
 // passing, each step opens on the closing figures of the step before, the
 // first step holds what a Basic Sole Trader reader needs to start, and the VAT
@@ -40,7 +40,7 @@ afterAll(() => {
 describe("the cheese shop ladder files", () => {
   it("are exactly what build-cheese-shop.js writes", async () => {
     const files = await ladderFiles();
-    expect(Object.keys(files)).toHaveLength(STEPS.length * 3);
+    expect(Object.keys(files)).toHaveLength(8 * 3);
     for (const [path, text] of Object.entries(files)) expect(readFileSync(resolve(ROOT, path), "utf8"), path).toBe(text);
   }, 120000);
 });
