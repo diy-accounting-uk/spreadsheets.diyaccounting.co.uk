@@ -448,6 +448,11 @@ jobs:
       group: spreadsheets-smoke-test-user
       cancel-in-progress: false
     environment: ${{ needs.params.outputs.github-environment }}
+    env:
+      # The one pin for every Submit script this job fetches by raw URL. Scripts from another
+      # repository are pinned to a commit so that a merge there is not an immediate, unversioned
+      # release into our CI. The fetched scripts import each other, so they move together.
+      SUBMIT_SCRIPTS_SHA: PIN_AFTER_SUBMIT_MERGE
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -495,22 +500,26 @@ jobs:
           npm install --no-audit --no-fund \
             @aws-sdk/client-cloudformation \
             @aws-sdk/client-cognito-identity-provider \
+            @aws-sdk/client-dynamodb \
             @aws-sdk/client-secrets-manager \
+            @aws-sdk/util-dynamodb \
             otpauth
-          # Scripts from another repository are pinned to a specific commit to prevent
-          # merges there from becoming immediate, unversioned releases into our CI.
-          # To move the pin, change the SHA in all three curl URLs below.
-          curl -fsSL -o ensure-cognito-test-user.js \
-            https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/719926d12602e20246bed5fa886f9616cf9451c7/scripts/ensure-cognito-test-user.js
+          # Each file keeps its path in Submit, so that the relative imports between them resolve.
+          SUBMIT_RAW="https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/${SUBMIT_SCRIPTS_SHA}"
+          mkdir -p app/lib
+          curl -fsSL -o scripts/ensure-cognito-test-user.js "${SUBMIT_RAW}/scripts/ensure-cognito-test-user.js"
+          curl -fsSL -o scripts/redeem-test-pass.js "${SUBMIT_RAW}/scripts/redeem-test-pass.js"
+          curl -fsSL -o app/lib/passphrase.js "${SUBMIT_RAW}/app/lib/passphrase.js"
           # The mint script purges the lane user's data through Submit's delete-user-data.js,
-          # which hashes the sub with a salt this role may not read. The lane's only data is
-          # the book the sign-in case deletes itself, so the purge is a no-op here.
+          # which hashes the sub with a salt this role may not read. The lane's data is the book
+          # the sign-in case deletes itself and the test pass's bundle, which the next redemption
+          # replaces and which has a two-day TTL, so the purge is a no-op here.
           cat > scripts/delete-user-data.js <<'JS'
           console.log("Purge skipped: the spreadsheets lane holds no data beyond what its own case removes.");
           JS
           # The pages talk to Submit's released environment on every host, so the test user is
           # minted in the prod pool regardless of this repo's own deploy environment.
-          if ! node ensure-cognito-test-user.js "prod" spreadsheetsBehaviour > mint.log 2>&1; then
+          if ! node scripts/ensure-cognito-test-user.js "prod" spreadsheetsBehaviour > mint.log 2>&1; then
             echo "::error::ensure-cognito-test-user.js failed"
             grep -vi -E 'password|totp' mint.log || true
             exit 1
@@ -521,6 +530,14 @@ jobs:
           echo "::add-mask::${USERNAME}"
           echo "::add-mask::${PASSWORD}"
           echo "::add-mask::${TOTP_SECRET}"
+          # Submit keeps a DIYA-GL book in the account only for a Resident Pro holder. The user
+          # redeems a fresh resident-pro-test-pass on each run, so the cloud sign-in case can save.
+          if ! TEST_AUTH_PASSWORD="${PASSWORD}" node scripts/redeem-test-pass.js "prod" spreadsheetsBehaviour resident-pro-test-pass > redeem.log 2>&1; then
+            echo "::error::redeem-test-pass.js failed"
+            cat redeem.log
+            exit 1
+          fi
+          cat redeem.log
 
       - name: Enable native sign-in for prod DIYA-GL Cognito client
         if: ${{ vars.SUBMIT_TEST_USER_ROLE_ARN != '' }}
@@ -538,7 +555,7 @@ jobs:
             @aws-sdk/client-cloudformation \
             @aws-sdk/client-cognito-identity-provider
           curl -fsSL -o toggle-cognito-native-auth.js \
-            https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/719926d12602e20246bed5fa886f9616cf9451c7/scripts/toggle-cognito-native-auth.js
+            "https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/${SUBMIT_SCRIPTS_SHA}/scripts/toggle-cognito-native-auth.js"
           node toggle-cognito-native-auth.js enable prod --client diya-gl
 
       - name: Run spreadsheets behaviour tests
@@ -567,7 +584,7 @@ jobs:
             @aws-sdk/client-cloudformation \
             @aws-sdk/client-cognito-identity-provider
           curl -fsSL -o toggle-cognito-native-auth.js \
-            https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/719926d12602e20246bed5fa886f9616cf9451c7/scripts/toggle-cognito-native-auth.js
+            "https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/${SUBMIT_SCRIPTS_SHA}/scripts/toggle-cognito-native-auth.js"
           node toggle-cognito-native-auth.js disable prod --client diya-gl
 
       - name: Upload artifacts
