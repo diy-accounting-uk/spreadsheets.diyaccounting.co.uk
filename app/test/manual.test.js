@@ -39,6 +39,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
 const BST_GUIDE = resolve(ROOT, "app", "templates", "bst", "bst-guide.md");
 const BST_ANCHORS = resolve(ROOT, "app", "templates", "bst", "bst-guide.anchors.toml");
+const BST_GETTING_STARTED = resolve(ROOT, "app", "templates", "bst", "bst-getting-started.md");
+const BST_GETTING_STARTED_ANCHORS = resolve(ROOT, "app", "templates", "bst", "bst-getting-started.anchors.toml");
 const taxData = (stem) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `${stem}.toml`), "utf8"));
 
 const { meta, body } = parseManual(readFileSync(BST_GUIDE, "utf8"));
@@ -46,8 +48,10 @@ const headings = headingsOf(body);
 const listed = readAnchorList(BST_ANCHORS);
 
 describe("the manual sources", () => {
-  it("are the guides whose front matter names a product, the Basic Sole Trader manual among them", () => {
-    expect(manualSources().map((path) => path.slice(ROOT.length + 1))).toContain("app/templates/bst/bst-guide.md");
+  it("are the templates whose front matter names a product, the Basic Sole Trader manual and walk-through among them", () => {
+    const sources = manualSources().map((path) => path.slice(ROOT.length + 1));
+    expect(sources).toContain("app/templates/bst/bst-guide.md");
+    expect(sources).toContain("app/templates/bst/bst-getting-started.md");
     expect(isManual(readFileSync(resolve(ROOT, "app", "templates", "ltd", "ltd-guide.md"), "utf8"))).toBe(false);
   });
 
@@ -63,17 +67,25 @@ describe("the manual sources", () => {
 
 describe("the fixed heading ids", () => {
   it("give every heading of the Basic Sole Trader manual a bst- id that the list holds, once each", () => {
-    expect(headings.length).toBe(45);
+    expect(headings.length).toBe(51);
     expect(headings.every((heading) => heading.id?.startsWith("bst-"))).toBe(true);
     expect(anchorFaults(headings, listed, "bst")).toEqual([]);
     expect(listed).toEqual(headings.map((heading) => heading.id));
   });
 
-  it("keep apart the sections whose titles repeat", () => {
-    const ids = (title) => headings.filter((heading) => heading.title === title).map((heading) => heading.id);
-    expect(ids("Fixed Assets")).toEqual(["bst-opening-fixed-assets", "bst-fixed-assets"]);
-    expect(ids("Mileage Allowances")).toEqual(["bst-purchases-mileage-allowances", "bst-mileage-allowances"]);
-    expect(ids("Data Entry")).toEqual(["bst-sales-entry", "bst-purchases-entry"]);
+  it("keep each published id on its section, whatever its title says now", () => {
+    const idOf = (title) => headings.find((heading) => heading.title === title)?.id;
+    expect(idOf("Fixed Assets")).toBe("bst-opening-fixed-assets");
+    expect(idOf("Fixed Assets and Capital Allowances")).toBe("bst-fixed-assets");
+    expect(idOf("Mileage Claim")).toBe("bst-purchases-mileage-allowances");
+    expect(idOf("Mileage Allowances")).toBe("bst-mileage-allowances");
+    expect(idOf("Entering a Sale")).toBe("bst-sales-entry");
+    expect(idOf("Entering a Purchase")).toBe("bst-purchases-entry");
+  });
+
+  it("give no two headings of the manual one title", () => {
+    const titles = headings.map((heading) => heading.title);
+    expect(titles.filter((title, index) => titles.indexOf(title) !== index)).toEqual([]);
   });
 
   it("fail on a duplicate id", () => {
@@ -103,8 +115,24 @@ describe("the cells a manual names", () => {
     workbooks = exampleWorkbooks("bst");
   });
 
-  it("are the Admin rate cells, each inside the example workbook's used range", async () => {
-    expect(cellsOf(body).map((cell) => `${cell.sheet}!${cell.cell}`)).toEqual(["Admin!G21", "Admin!G22", "Admin!G4", "Admin!G5"]);
+  it("include the opening, closing and check cells of every entry sheet, each inside the example workbook's used range", async () => {
+    const named = cellsOf(body).map((cell) => `${cell.sheet}!${cell.cell}`);
+    for (const cell of [
+      "Admin!G21",
+      "Admin!G22",
+      "Admin!G4",
+      "Admin!G5",
+      "PurchasesStock!D5",
+      "PurchasesStock!D30",
+      "Debtors & Creditors!C3",
+      "Debtors & Creditors!F3",
+      "PurchasesApr!X2",
+      "Fixed Assets!E110",
+      "SE Short!D99",
+      "Income Tax!E26",
+    ]) {
+      expect(named).toContain(cell);
+    }
     expect(await cellFaults(cellsOf(body), workbooks)).toEqual([]);
   });
 
@@ -119,8 +147,10 @@ describe("the cells a manual names", () => {
 describe("the reference footnotes", () => {
   const registry = loadReferences(PUBLIC_DIR);
 
-  it("cite the mileage and capital allowance rules the registry holds", () => {
-    expect(referencesOf(body)).toEqual(["REF199", "REF200", "REF010"]);
+  it("cite every rule from the registry: mileage, capital allowances, the tax return, payments on account and expenses", () => {
+    expect(referencesOf(body)).toEqual(
+      expect.arrayContaining(["REF199", "REF200", "REF010", "REF618", "REF660", "REF671", "REF672", "REF673", "REF674", "REF606"]),
+    );
     expect(referenceFaults(referencesOf(body), registry)).toEqual([]);
   });
 
@@ -194,13 +224,13 @@ describe("the web page's sidecar index", () => {
     const mileage = committed.sections.find((section) => section.anchor === "bst-purchases-mileage-allowances");
     expect(mileage).toMatchObject({
       url: "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-purchases-mileage-allowances",
-      title: "Mileage Allowances",
+      title: "Mileage Claim",
       sheets: ["Admin"],
       cells: ["Admin!G21", "Admin!G22"],
-      references: ["REF199", "REF200"],
+      references: ["REF199", "REF200", "REF400", "REF658"],
       videos: [],
     });
-    expect(mileage.text).toContain("Purchase and sales mileage, if recorded");
+    expect(mileage.text).toContain("Row 4 of each purchase sheet holds the month's mileage claim");
   });
 
   it.each([
@@ -238,8 +268,19 @@ describe("the manifest of the docs folder", () => {
     );
   });
 
-  it("is the one the build writes, with the Basic Sole Trader User Guide marked built", () => {
-    expect(committed).toEqual(docsManifest(readdirSync(docsDir), new Set(["Basic Sole Trader User Guide"])));
+  it("is the one the build writes, with the Basic Sole Trader User Guide and walk-through marked built", () => {
+    expect(committed).toEqual(
+      docsManifest(readdirSync(docsDir), new Set(["Basic Sole Trader User Guide", "Basic Sole Trader - Getting Started"])),
+    );
+    expect(committed.documents.find((document) => document.title === "Basic Sole Trader - Getting Started")).toEqual({
+      title: "Basic Sole Trader - Getting Started",
+      built: true,
+      files: [
+        { format: "PDF", filename: "Basic Sole Trader - Getting Started.pdf" },
+        { format: "DOCX", filename: "Basic Sole Trader - Getting Started.docx" },
+      ],
+    });
+    expect(committed.documents.map((document) => document.title)).not.toContain("Basic Sole Trader - Getting Started (Excel 2010)");
     expect(committed.documents.find((document) => document.title === "Basic Sole Trader User Guide")).toEqual({
       title: "Basic Sole Trader User Guide",
       built: true,
@@ -252,5 +293,40 @@ describe("the manifest of the docs folder", () => {
 
   it("refuses a file it has no download format for", () => {
     expect(() => docsManifest(["notes.txt"], new Set())).toThrow("docs/notes.txt: no download format for .txt");
+  });
+});
+
+describe("the Basic Sole Trader walk-through", () => {
+  const walkThrough = parseManual(readFileSync(BST_GETTING_STARTED, "utf8"));
+  const walkHeadings = headingsOf(walkThrough.body);
+  const walkListed = readAnchorList(BST_GETTING_STARTED_ANCHORS);
+
+  it("is its own page, its own document and its own list of ids, every one starting bst-", () => {
+    expect(walkThrough.meta).toMatchObject({ product: "bst", page: "bst-getting-started", docs: "Basic Sole Trader - Getting Started" });
+    expect(anchorFaults(walkHeadings, walkListed, "bst")).toEqual([]);
+    expect(walkListed.filter((id) => listed.includes(id))).toEqual([]);
+  });
+
+  it("checks its figures in the cells the worked example's workbook computes", () => {
+    for (const figure of [
+      "`Profit & Loss Acc!C4` | Sales turnover | 89,680",
+      "`Profit & Loss Acc!C24` | Net profit | 32,107",
+      "`SE Short!D99` | 24,607",
+      "`Income Tax!E18` | Income Tax and Class 4 National Insurance | 3,129.62",
+      "`Income Tax!E26` | Payment on account due 31 January 2028 | 1,564.81",
+    ]) {
+      expect(walkThrough.body).toContain(figure);
+    }
+  });
+
+  it("writes its web page and sidecar under its own name, beside the manual's", () => {
+    const page = readFileSync(resolve(PUBLIC_DIR, "guides", "bst-getting-started.html"), "utf8");
+    for (const id of walkListed) expect(page).toContain(`id="${id}"`);
+    expect(page).toContain('href="../docs/Basic%20Sole%20Trader%20-%20Getting%20Started.pdf"');
+    expect(page).toContain("from app/templates/bst/bst-getting-started.md: edit the markdown, then build.");
+    const sidecar = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "guides", "bst-getting-started.index.json"), "utf8"));
+    expect(sidecar).toEqual(
+      JSON.parse(JSON.stringify(sidecarOf(walkThrough.body, { meta: walkThrough.meta, pageUrl: pageUrlOf("bst-getting-started") }))),
+    );
   });
 });

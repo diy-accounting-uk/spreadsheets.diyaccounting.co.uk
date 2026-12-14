@@ -2,21 +2,15 @@
   "documents": [
     {
       "title": "Basic Sole Trader - Getting Started",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
           "filename": "Basic Sole Trader - Getting Started.pdf"
-        }
-      ]
-    },
-    {
-      "title": "Basic Sole Trader - Getting Started (Excel 2010)",
-      "built": false,
-      "files": [
+        },
         {
-          "format": "PDF",
-          "filename": "Basic Sole Trader - Getting Started (Excel 2010).pdf"
+          "format": "DOCX",
+          "filename": "Basic Sole Trader - Getting Started.docx"
         }
       ]
     },

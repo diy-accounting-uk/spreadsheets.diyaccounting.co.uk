@@ -369,10 +369,10 @@ const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "
  * A manual's web page: the site's head, navigation and footer around the
  * HTML pandoc made from the manual, with a link to each download.
  * @param {string} fragment - pandoc's HTML of the manual
- * @param {{meta: Object, pageUrl: string, description: string, downloads: Array<{format: string, filename: string}>}} context
+ * @param {{meta: Object, pageUrl: string, source: string, description: string, downloads: Array<{format: string, filename: string}>}} context
  * @returns {string}
  */
-export function manualPage(fragment, { meta, pageUrl, description, downloads }) {
+export function manualPage(fragment, { meta, pageUrl, source, description, downloads }) {
   const title = `${meta.title} - DIY Accounting Spreadsheets`;
   const links = downloads
     .map((file) => `<a href="../docs/${encodeURIComponent(file.filename)}">${escapeHtml(file.format)}</a>`)
@@ -380,7 +380,7 @@ export function manualPage(fragment, { meta, pageUrl, description, downloads }) 
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-<!-- Written by app/bin/build-manuals.js from app/templates/${meta.product}/${meta.product}-guide.md: edit the markdown, then build. -->
+<!-- Written by app/bin/build-manuals.js from ${source}: edit the markdown, then build. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
