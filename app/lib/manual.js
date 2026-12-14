@@ -220,6 +220,7 @@ export function packageTaxYears(packageFolders, productName, regime) {
 
 const pence = (rate) => `${Math.round(rate * 100)}p`;
 const percent = (rate) => `${Math.round(rate * 10000) / 100}%`;
+const pounds = (amount) => `£${amount.toLocaleString("en-GB")}`;
 
 // Each table: its columns, and for each tax year the row its tax data gives.
 const RATE_TABLES = {
@@ -237,6 +238,23 @@ const RATE_TABLES = {
       percent(data.capital_allowances.writing_down_allowance),
       percent(data.capital_allowances.writing_down_allowance_special),
     ],
+  },
+  "income-tax": {
+    caption: "Income Tax and Class 4 National Insurance, by tax year (`Admin!N4`, `Admin!M11`, `Admin!L20`, `Admin!N20`, `Admin!N23`)",
+    columns: ["Tax year", "Personal Allowance", "Basic rate band", "Class 4 main rate", "Class 4 from", "Class 4 upper rate above"],
+    row: (data) => [
+      data.tax_year.label,
+      pounds(data.income_tax.personal_allowance),
+      pounds(data.income_tax.basic_band_end),
+      percent(data.national_insurance.class4_lower_rate),
+      pounds(data.national_insurance.class4_lower_limit),
+      `${percent(data.national_insurance.class4_upper_rate)} above ${pounds(data.national_insurance.class4_upper_limit)}`,
+    ],
+  },
+  "vat-registration": {
+    caption: "VAT registration threshold and standard rate, by tax year (`Admin!F26`, `Admin!F27`)",
+    columns: ["Tax year", "Registration threshold", "Standard rate"],
+    row: (data) => [data.tax_year.label, pounds(data.vat.registration_threshold), percent(data.vat.standard_rate)],
   },
 };
 
@@ -296,7 +314,8 @@ function plainText(markdown) {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\[\^REF[0-9]+\]/g, "")
     .replace(/^\{\{rates [a-z-]+\}\}$/gm, "")
-    .replace(/[*_`]/g, "")
+    .replace(/[*`]/g, "")
+    .replace(/(?<!\w)_|_(?!\w)/g, "")
     .replace(/^\s*[-|:]+[-| :]*$/gm, "")
     .replace(/\s+/g, " ")
     .trim();

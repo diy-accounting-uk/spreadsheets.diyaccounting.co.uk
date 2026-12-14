@@ -233,6 +233,17 @@ describe("the web page's sidecar index", () => {
     expect(mileage.text).toContain("Row 4 of each purchase sheet holds the month's mileage claim");
   });
 
+  it("keeps the underscores inside a word, as in a tool name or an address, and drops emphasis marks", () => {
+    const sidecar = sidecarOf(
+      "## Tools {#bst-tools}\n\nAsk for `derive_vat_return` at https://example.test/?hosted_button_id=X, _not_ by **hand**.\n",
+      {
+        meta: { ...meta, videos: {} },
+        pageUrl: "https://example.test/",
+      },
+    );
+    expect(sidecar.sections[0].text).toBe("Ask for derive_vat_return at https://example.test/?hosted_button_id=X, not by hand.");
+  });
+
   it.each([
     ["a nested comment", "Before <!-- outer <!-- inner --> still outer --> after.", "Before still outer --> after."],
     ["a comment that a removal joins", "Before <!<!-- x -->-- hidden --> after.", "Before after."],
@@ -255,6 +266,60 @@ describe("the web page", () => {
   });
 });
 
+describe("the Self Employed manual", () => {
+  const seGuide = resolve(ROOT, "app", "templates", "se", "se-guide.md");
+  const se = parseManual(readFileSync(seGuide, "utf8"));
+  const seHeadings = headingsOf(se.body);
+  const seListed = readAnchorList(resolve(ROOT, "app", "templates", "se", "se-guide.anchors.toml"));
+  const committedSidecar = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "guides", "se.index.json"), "utf8"));
+  const page = readFileSync(resolve(PUBLIC_DIR, "guides", "se.html"), "utf8");
+
+  it("is a manual of the se product that builds the Self Employed User Guide", () => {
+    expect(manualSources().map((path) => path.slice(ROOT.length + 1))).toContain("app/templates/se/se-guide.md");
+    expect(se.meta).toMatchObject({ product: "se", taxData: "se", docs: "Self Employed User Guide" });
+  });
+
+  it("gives every heading an se- id that the list holds, in order", () => {
+    expect(anchorFaults(seHeadings, seListed, "se")).toEqual([]);
+    expect(seListed).toEqual(seHeadings.map((heading) => heading.id));
+  });
+
+  it("links only to its own headings", () => {
+    const ids = new Set(seListed);
+    const links = [...se.body.matchAll(/\]\(#([a-z0-9-]+)\)/g)].map((match) => match[1]);
+    expect(links.length).toBeGreaterThan(20);
+    expect(links.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it("names the VAT rate cell the workbook starts at 20, and never the 17.5% rate", () => {
+    const vatStatus = committedSidecar.sections.find((section) => section.anchor === "se-vat-status");
+    expect(vatStatus.cells).toContain("Apr!H2");
+    expect(vatStatus.text).toContain("Apr!H2 holds 20");
+    expect(se.body).not.toMatch(/17\.5/);
+  });
+
+  it("teaches the VAT return of the cheese shop's first VAT quarter through derive_vat_return and prepare_vat_return", () => {
+    const filing = committedSidecar.sections.find((section) => section.anchor === "se-vat-filing");
+    expect(filing.text).toContain("derive_vat_return");
+    expect(filing.text).toContain("prepare_vat_return");
+    expect(filing.text).toContain("30/06/2026 | 07/08/2026 | 910.00 | 859.80 | 50.20 | 28,200 | 20,029");
+  });
+
+  it("expands its rate markers into tables for every tax year its packages cover", () => {
+    const { markdown } = manualSource(seGuide);
+    expect(markdown).not.toContain("{{rates");
+    expect(markdown).toContain("| 2026-27 | 55p | 25p |");
+    expect(markdown).toContain("| 2026-27 | £12,570 | £37,700 | 6% | £12,570 | 2% above £50,270 |");
+    expect(markdown).toContain("| 2026-27 | £90,000 | 20% |");
+  });
+
+  it("has the sidecar and the web page the build writes", () => {
+    expect(committedSidecar).toEqual(JSON.parse(JSON.stringify(sidecarOf(se.body, { meta: se.meta, pageUrl: pageUrlOf("se") }))));
+    for (const id of seListed) expect(page).toContain(`id="${id}"`);
+    expect(page).toContain('href="../docs/Self%20Employed%20User%20Guide.pdf"');
+  });
+});
+
 describe("the manifest of the docs folder", () => {
   const docsDir = resolve(PUBLIC_DIR, "docs");
   const committed = JSON.parse(readFileSync(resolve(docsDir, MANIFEST_FILE), "utf8"));
@@ -268,10 +333,10 @@ describe("the manifest of the docs folder", () => {
     );
   });
 
-  it("is the one the build writes, with the Basic Sole Trader User Guide and walk-through marked built", () => {
-    expect(committed).toEqual(
-      docsManifest(readdirSync(docsDir), new Set(["Basic Sole Trader User Guide", "Basic Sole Trader - Getting Started"])),
-    );
+  it("is the one the build writes, with each manual's document marked built", () => {
+    const built = new Set(manualSources().map((path) => parseManual(readFileSync(path, "utf8")).meta.docs));
+    expect([...built].sort()).toEqual(["Basic Sole Trader - Getting Started", "Basic Sole Trader User Guide", "Self Employed User Guide"]);
+    expect(committed).toEqual(docsManifest(readdirSync(docsDir), built));
     expect(committed.documents.find((document) => document.title === "Basic Sole Trader - Getting Started")).toEqual({
       title: "Basic Sole Trader - Getting Started",
       built: true,

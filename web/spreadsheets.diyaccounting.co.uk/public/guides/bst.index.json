@@ -743,7 +743,7 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-making-tax-digital",
       "title": "Making Tax Digital for Income Tax",
       "level": 2,
-      "text": "Making Tax Digital for Income Tax applies to a sole trader whose qualifying income is over £50,000 from 6 April 2026, over £30,000 from 6 April 2027 and over £20,000 from 6 April 2028. Those in it keep digital records and send a quarterly update of the income and expense totals, by 7 August, 7 November, 7 February and 7 May. Records kept in a spreadsheet can be sent with bridging software. The workbook names the cells a bridging tool reads: each quarter and the year have a named range for each income and expense total, for example Q1ConsolidatedExpenses. DIY Accounting Submit does not send Income Tax updates today.",
+      "text": "Making Tax Digital for Income Tax applies to a sole trader whose qualifying income is over £50,000 from 6 April 2026, over £30,000 from 6 April 2027 and over £20,000 from 6 April 2028. Those in it keep digital records and send a quarterly update of the income and expense totals, by 7 August, 7 November, 7 February and 7 May. Records kept in a spreadsheet can be sent with bridging software. The workbook names the cells a bridging tool reads: each quarter and the year have a named range for each income and expense total, for example Q1_ConsolidatedExpenses. DIY Accounting Submit does not send Income Tax updates today.",
       "sheets": [],
       "cells": [],
       "references": [
@@ -807,7 +807,7 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-contact-information",
       "title": "Contact Information",
       "level": 2,
-      "text": "The website is the first place to look: https://spreadsheets.diyaccounting.co.uk/ These spreadsheets are free to use, and the source is available to read. Use them for your own accounts, or for your clients' accounts if you are an accountant or bookkeeper. Please do not redistribute them. Point people at the download page instead. Copyright (C) 2006-2026 DIY Accounting Limited. Licensed under the PolyForm Internal Use License 1.0.0 with an additional grant for accountants. Downloads: https://spreadsheets.diyaccounting.co.uk/. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk. Ask a question in the discussion forum: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/discussions Donate to help keep the packages updated: https://www.paypal.com/donate/?hostedbuttonid=XTEQ73HM52QQW",
+      "text": "The website is the first place to look: https://spreadsheets.diyaccounting.co.uk/ These spreadsheets are free to use, and the source is available to read. Use them for your own accounts, or for your clients' accounts if you are an accountant or bookkeeper. Please do not redistribute them. Point people at the download page instead. Copyright (C) 2006-2026 DIY Accounting Limited. Licensed under the PolyForm Internal Use License 1.0.0 with an additional grant for accountants. Downloads: https://spreadsheets.diyaccounting.co.uk/. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk. Ask a question in the discussion forum: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/discussions Donate to help keep the packages updated: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW",
       "sheets": [],
       "cells": [],
       "references": [],
