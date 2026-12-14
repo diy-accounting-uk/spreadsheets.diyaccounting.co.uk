@@ -2680,6 +2680,34 @@
       );
     }
 
+    // A sale or purchase in a VAT-registered book carries its VAT code and
+    // rate; Standard 20% is the default.
+    function vatSelectHtml() {
+      if (descriptor || (journal !== "sales" && journal !== "purchases")) return "";
+      var entity = (state.book && state.book.entityInformation) || {};
+      if (entity["diya-gl:vatRegistered"] !== true) return "";
+      var current = draft.vatCode || "S";
+      return (
+        '<select class="entry-add-vat" data-add-field="vatCode" aria-label="' +
+        esc(fieldLabel("VAT")) +
+        '">' +
+        window.DiyaGlEdits.vatChoices
+          .map(function (choice) {
+            return (
+              '<option value="' +
+              esc(choice.value) +
+              '"' +
+              (choice.value === current ? " selected" : "") +
+              ">" +
+              esc(choice.label) +
+              "</option>"
+            );
+          })
+          .join("") +
+        "</select>"
+      );
+    }
+
     // A payslip's further pay-run figures, folded away under the row so the
     // three figures most payslips need stay in line with the others. It
     // opens already when the draft holds one of them.
@@ -2718,7 +2746,8 @@
       accountOptions +
       "</select>" +
       extraFields.map(extraFieldHtml).join("") +
-      (journal === "sales"
+      vatSelectHtml() +
+      (journal === "sales" || journal === "purchases"
         ? '<input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice or receipt no." value="' +
           esc(draft.documentReference || "") +
           '" aria-label="' +
