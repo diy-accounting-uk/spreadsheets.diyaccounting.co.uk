@@ -10,7 +10,8 @@
 // to PAYE (income tax, both NI figures, Class 1A, student and postgraduate
 // loans), less what a Company book's Employer Payment Summaries set off
 // against PAYE in that month (statutory pay recovered, the Employment
-// Allowance used, CIS deductions suffered). A
+// Allowance used, CIS deductions suffered), or, on a sole trader's book, the
+// Employment Allowance its summaries claim. A
 // payment coded RP pays the oldest tax month still owing, so a month is paid
 // in time when the payments allocated to it by its due day cover what it
 // owes. A month whose due day falls after the book's last day is not yet
@@ -19,6 +20,7 @@
 import { trialBalance } from "./book-queries.js";
 import { employerPaymentSummaryPostings } from "./posting-rules.js";
 import { isPosted } from "./posting-status.js";
+import { taxMonthDays } from "./tax-calendar.js";
 
 const PAYE_ACCOUNT = "2400";
 const PAYE_BANK_CODE = "RP";
@@ -86,6 +88,37 @@ function withStatedAllowance(book) {
   return { ...book, employerPaymentSummaries: summaries };
 }
 
+// A sole trader who employs claims the Employment Allowance on an Employer
+// Payment Summary as a company does. The book keeps no PAYE account for the
+// claim to post to, so the allowance is set against each tax month's
+// employer NI from the month of the claim until it is used up. Amounts are in
+// pence, keyed by the tax month's name.
+function allowanceUsedByTaxMonth(book, months) {
+  const allowance = book.tax?.nationalInsurance?.employmentAllowance;
+  if (typeof allowance !== "number") return [];
+  const byTaxYear = new Map();
+  for (const summary of book.employerPaymentSummaries || []) {
+    byTaxYear.set(summary.taxYear, [...(byTaxYear.get(summary.taxYear) || []), summary]);
+  }
+  const used = [];
+  for (const [taxYear, summaries] of byTaxYear) {
+    const ordered = [...summaries].sort((a, b) => a.taxMonth - b.taxMonth);
+    const claim = ordered.find((summary) => summary.employmentAllowance === true);
+    if (!claim) continue;
+    let remaining = pence(allowance - (ordered[0].employmentAllowanceUsedBroughtForward || 0));
+    for (let taxMonth = claim.taxMonth; taxMonth <= 12 && remaining > 0; taxMonth++) {
+      const key = taxMonthOf(taxMonthDays(taxYear, taxMonth).first);
+      const month = months.get(key);
+      if (!month) continue;
+      const employerNI = [...month.employees.values()].reduce((total, employee) => total + employee.employerNI, 0);
+      const setOff = Math.min(employerNI, remaining);
+      remaining -= setOff;
+      used.push([key, setOff]);
+    }
+  }
+  return used;
+}
+
 /**
  * The PAYE a book's payroll lines owe for each tax month, by employee and in
  * total, and the payments coded to HMRC PAYE allocated oldest month first.
@@ -136,6 +169,8 @@ export function payeByTaxMonth(book, lines) {
         .reduce((total, posting) => total + posting.debit - posting.credit, 0);
       monthOf(taxMonthOf(entry.date)).setOff += pence(toPaye);
     }
+  } else {
+    for (const [taxMonth, used] of allowanceUsedByTaxMonth(book, months)) months.get(taxMonth).setOff += used;
   }
   for (const month of months.values()) {
     for (const employee of month.employees.values()) {

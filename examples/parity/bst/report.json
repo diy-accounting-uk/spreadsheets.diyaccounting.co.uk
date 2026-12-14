@@ -1015,6 +1015,14 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Fixed Assets: first van recorded (E103)",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "36000",
+      "actual": "36000",
+      "tolerance": "1"
+    },
+    {
       "key": "check/Fixed Assets: schedule total cost = asset additions",
       "unit": "verdict",
       "value": "pass",

@@ -144,15 +144,20 @@ export const payrollMonthOf = (onSheet, yearStart) =>
  */
 export const payrollYearStart = (financialYear) => new Date(Date.UTC(financialYear, 3, 6));
 
+// The first day of the tax month a day falls in: the 6th of its own month,
+// or of the month before for the 1st to the 5th.
+const taxMonthStartOf = (day) => new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() - (day.getUTCDate() >= 6 ? 0 : 1), 6));
+
 /**
  * The start date to put on the Employee sheet. The sheet finds an employee's
  * first payroll month by looking the date up on its own calendar, and the
  * calendar only covers the payroll year, so a date outside it has no month to
- * find. Anyone who was already being paid when the book's payroll record
- * opens gets the payroll year's first day, which is what the sheet's own
- * caption tells the employer to enter for an existing employee; anyone who
- * joined after that keeps their own day, and still never a day before the
- * calendar opens.
+ * find. Anyone who joined before the tax month the book's payroll record
+ * opens in was already being paid when it opened, and gets the payroll year's
+ * first day, which is what the sheet's own caption tells the employer to
+ * enter for an existing employee. Anyone who joined in that tax month or
+ * after keeps their own day, the first employee a book pays among them, and
+ * still never a day before the calendar opens.
  * @param {Date} joined - the day the employee started, in the book's own frame
  * @param {Date} booksOpened - the earliest payroll the book records, or null
  * @param {Date} onSheet - `joined` shifted into the package's frame
@@ -160,7 +165,7 @@ export const payrollYearStart = (financialYear) => new Date(Date.UTC(financialYe
  * @returns {Date}
  */
 export const payslipsStartDate = (joined, booksOpened, onSheet, yearStart) =>
-  (booksOpened && joined < booksOpened) || onSheet < yearStart ? yearStart : onSheet;
+  (booksOpened && joined < taxMonthStartOf(booksOpened)) || onSheet < yearStart ? yearStart : onSheet;
 
 /**
  * The earliest day the scenario's payroll records a payslip on, which is when

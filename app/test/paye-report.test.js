@@ -147,3 +147,43 @@ describe("a pay run with a student loan and an Employer Payment Summary reclaim"
     ]);
   });
 });
+
+describe("a sole trader's payroll with an Employer Payment Summary claiming the Employment Allowance", () => {
+  // Three monthly payslips, each with 154.95 of employer's NI, and an
+  // allowance of 300 claimed from tax month 3 (6 June to 5 July 2026): June's
+  // employer's NI is set off whole, July's in part, August's not at all.
+  const soleTrader = {
+    documentInfo: { periodCoveredStart: "2026-04-06", periodCoveredEnd: "2027-04-05" },
+    entityInformation: { "diya-gl:product": "SelfEmployed" },
+    tax: { nationalInsurance: { employmentAllowance: 300 } },
+    employees: [{ employeeID: "E1", name: "Shop assistant" }],
+    employerPaymentSummaries: [{ taxYear: "2026-27", taxMonth: 3, employmentAllowance: true }],
+  };
+  const payslip = (postingDate, entryNumber) => ({
+    entryNumber,
+    "sourceJournalID": "payroll",
+    postingDate,
+    "accountMainID": "5101",
+    "amount": 1450,
+    "diya-gl:employeeID": "E1",
+    "diya-gl:grossPay": 1450,
+    "diya-gl:incomeTax": 80.2,
+    "diya-gl:employeeNI": 32.16,
+    "diya-gl:employerNI": 154.95,
+    "diya-gl:netPay": 1337.64,
+  });
+  const payroll = [payslip("2026-06-28", "TXN-0001"), payslip("2026-07-28", "TXN-0002"), payslip("2026-08-28", "TXN-0003")];
+
+  it("sets the allowance against each month's employer's NI from the month of the claim until it is used", () => {
+    const [june, july, august] = payeByTaxMonth(soleTrader, payroll).months;
+    expect(june).toMatchObject({ taxMonth: "2026-06", setOff: 154.95, due: 112.36 });
+    expect(july).toMatchObject({ taxMonth: "2026-07", setOff: 145.05, due: 122.26 });
+    expect(august).toMatchObject({ taxMonth: "2026-08", setOff: 0, due: 267.31 });
+  });
+
+  it("sets nothing off when no summary claims the allowance", () => {
+    const unclaimed = { ...soleTrader, employerPaymentSummaries: [{ taxYear: "2026-27", taxMonth: 3 }] };
+    const [june] = payeByTaxMonth(unclaimed, payroll).months;
+    expect(june).toMatchObject({ setOff: 0, due: 267.31 });
+  });
+});
