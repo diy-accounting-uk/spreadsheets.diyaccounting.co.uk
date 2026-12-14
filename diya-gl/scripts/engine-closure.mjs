@@ -25,6 +25,7 @@ export const ENTRY_POINTS = [
   "app/bin/diya-gl-mcp.js",
   "app/lib/derivations/index.js",
   "app/lib/diya-gl-sample-book.js",
+  "app/lib/diya-gl-tutorials.js",
 ];
 
 const STATIC_IMPORT = /(?:^|[^\w.])(?:import\s+[\s\S]*?\s+from\s*|import\s*|export\s+[\s\S]*?\s+from\s*)["']([^"']+)["']/g;
