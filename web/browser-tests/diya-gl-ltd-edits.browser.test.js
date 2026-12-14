@@ -771,8 +771,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before + 1);
 
     const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(row.locator(".entry-account-name")).toHaveText("Current account");
-    await expect(row.locator(".entry-account-code")).toHaveText("1200");
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText("1200 — Current account");
     await expect(row.locator(".entry-detail")).toContainText("Ad hoc receipt");
     await expect(row.locator(".entry-amount-input")).toHaveValue("245.60");
 
@@ -815,6 +814,67 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
     await expect(page.locator("#undo-btn")).toHaveClass(/hidden/);
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
     await expect(page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]')).toHaveCount(0);
+  });
+});
+
+// ============================== the entries grid ==============================
+// Removing a posted sale keeps it and adds the credit note that reverses it.
+// The two net to nothing only as they stand, so the grid shows them as a
+// marked, read-only pair.
+
+test.describe("DIYA-GL Ltd page — the entries grid", () => {
+  async function addSale(page) {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "sales");
+    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", detail: "Extra Product A licence", amount: 1200 });
+    await expect(page.locator("#toast")).toContainText("Added a sales entry of £1,200.00");
+    return page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
+  }
+
+  test("a removed sale and its credit note show as a marked pair with no field and no remove button", async ({ page }) => {
+    const row = await addSale(page);
+    await row.locator('[data-delete-entry="NEW-0001"]').click();
+    await row.locator('[data-delete-reason="NEW-0001"]').fill("Entered twice");
+    await row.locator('[data-delete-confirm="NEW-0001"]').click();
+    await expect(page.locator("#toast")).toContainText("Removed NEW-0001.");
+
+    const original = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
+    const reversal = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001-R1"]');
+    await expect(original.locator("[data-reversal-mark]")).toHaveText("Reversed by NEW-0001-R1");
+    await expect(reversal.locator("[data-reversal-mark]")).toHaveText("Reverses NEW-0001");
+    await expect(original.locator(".entry-amount")).toHaveText("£1,200.00");
+    await expect(reversal.locator(".entry-amount")).toHaveText("-£1,200.00");
+    for (const pairRow of [original, reversal]) {
+      await expect(pairRow.locator("input, select")).toHaveCount(0);
+      await expect(pairRow.locator("[data-delete-entry]")).toHaveCount(0);
+    }
+    const text = await page.locator("body").innerText();
+    expect(text).not.toContain("changeLineAmount");
+    expect(text).not.toContain("refuses");
+  });
+
+  test("Cancel and Escape leave the line as it was and return focus to its remove button", async ({ page }) => {
+    const row = await addSale(page);
+    const before = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length);
+
+    await row.locator('[data-delete-entry="NEW-0001"]').click();
+    await row.locator('[data-delete-cancel="NEW-0001"]').click();
+    await expect(row.locator('[data-delete-entry="NEW-0001"]')).toBeFocused();
+
+    await row.locator('[data-delete-entry="NEW-0001"]').click();
+    await row.locator('[data-delete-reason="NEW-0001"]').fill("Entered twice");
+    await page.keyboard.press("Escape");
+    await expect(row.locator('[data-delete-entry="NEW-0001"]')).toBeFocused();
+
+    expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
+    await expect(row.locator(".entry-amount-input")).toHaveValue("1200.00");
+  });
+
+  test("the account cell is one select whose option names the code and the account", async ({ page }) => {
+    const row = await addSale(page);
+    await expect(row.locator(".entry-account-name, .entry-account-code")).toHaveCount(0);
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText(/^4000 — /);
   });
 });
 

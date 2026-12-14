@@ -1076,11 +1076,12 @@ table.entries-table td.entry-amount {
   border-color: var(--correction);
 }
 
-/* The date and account editors sit under the row's own read-only text
-   (the account cell keeps its name-and-code display too), styled the same
-   quiet way as the amount field: an edge only on hover and focus. */
+/* The date and account editors are styled the same quiet way as the amount
+   field: an edge only on hover and focus. Each is at least 24px tall, the
+   smallest target WCAG 2.5.8 allows. */
 .entry-date-input {
   display: block;
+  min-height: 24px;
   border: 1px solid transparent;
   border-radius: 2px;
   padding: 0.1rem 0.2rem;
@@ -1101,14 +1102,14 @@ table.entries-table td.entry-amount {
 }
 .entry-account-select {
   display: block;
-  margin-top: 0.2rem;
+  min-height: 24px;
   border: 1px solid transparent;
   border-radius: 2px;
   padding: 0.1rem 0.2rem;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   width: 100%;
   max-width: 100%;
 }
@@ -1176,6 +1177,30 @@ td.entry-actions:has(.entry-delete-ask) {
 
 .entry-row.is-unposted {
   background: rgba(220, 53, 69, 0.07);
+}
+/* The grid's buttons are at least 24px tall, as its fields are. */
+.entry-add-btn,
+.entry-delete,
+.entry-delete-confirm,
+.entry-delete-cancel {
+  min-height: 24px;
+}
+/* A line and the line that reverses it: read-only, each marked. */
+.entry-reversal-mark {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  color: var(--hint);
+  white-space: nowrap;
+}
+.entry-delete-cancel {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.82rem;
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.4rem;
 }
 .entry-flag {
   font-family: var(--font-ui);

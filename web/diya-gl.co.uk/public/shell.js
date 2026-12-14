@@ -1769,9 +1769,18 @@
       .catch(function (error) {
         state.committing = false;
         render();
-        var message = "That edit did not apply: " + (error && error.message ? error.message : error);
-        showToast(message, lockedEntryReversal(error));
+        console.error("That edit did not apply:", error);
+        showToast(refusalText(error), lockedEntryReversal(error));
       });
+  }
+
+  // The engine's refusal names its own functions; the page says what to do.
+  function refusalText(error) {
+    var message = String((error && error.message) || error || "");
+    if (/is reversed by /.test(message)) return "This entry is reversed. Add the corrected entry as a new one.";
+    if (/is the reversal of /.test(message)) return "This entry reverses another. Add the corrected entry as a new one.";
+    if (error && error.name === "LockedPeriodError") return "This entry is in a period a filing has closed, so it stays as filed.";
+    return "That edit did not apply, so your records are unchanged.";
   }
 
   // A line a filing locks is corrected by reversing it in a period still
@@ -2252,10 +2261,10 @@
     return null;
   }
 
-  // A reader knows "Advertising", not 5500, so the name leads and the code
-  // follows it in small text. A line the edit functions cannot name on its
-  // own (see entryAmountCell) keeps the display only, with no picker to post
-  // it under the wrong entry's number.
+  // A line that can be changed shows one control, the select, whose option
+  // reads "5500 — Advertising". A line the edit functions cannot name on its
+  // own (see entryAmountCell), and either line of a reversal pair, shows the
+  // name and code as text, with no picker.
   function entryAccountCell(r, journal) {
     var description = accountDescription(journal, r.account);
     var display =
@@ -2266,7 +2275,7 @@
       (r.posted
         ? ""
         : ' <span class="entry-flag" title="This account is outside the book\'s chart, so the amount reaches no total">no account</span>');
-    if (!r.addressable) return "<td>" + display + "</td>";
+    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + display + "</td>";
 
     var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
     var inChart = accounts.some(function (a) {
@@ -2291,9 +2300,12 @@
           );
         })
         .join("");
+    var outsideChart = r.posted
+      ? ""
+      : '<span class="entry-flag" title="This account is outside the book\'s chart, so the amount reaches no total">no account</span> ';
     return (
       "<td>" +
-      display +
+      outsideChart +
       '<select class="entry-account-select" data-account-entry="' +
       esc(r.entryNumber) +
       '" data-account-journal="' +
@@ -2311,7 +2323,7 @@
   // outside the accounting period is exactly what book-dates-in-period has
   // to be able to catch when a reader types one in.
   function entryDateCell(r) {
-    if (!r.addressable) return "<td>" + esc(r.date) + "</td>";
+    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(r.date) + "</td>";
     return (
       '<td><input type="date" class="entry-date-input" data-date-entry="' +
       esc(r.entryNumber) +
@@ -2328,6 +2340,7 @@
     return (
       '<tr class="entry-row' +
       (r.posted ? "" : " is-unposted") +
+      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
       '" data-entry="' +
       esc(r.entryNumber) +
       '">' +
@@ -2340,7 +2353,7 @@
       "</span></td>" +
       entryAmountCell(r) +
       "</tr>" +
-      (r.addressable && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
+      (r.addressable && !r.reverses && !r.reversedBy && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
     );
   }
 
@@ -2353,6 +2366,20 @@
   // one it shares with another line -- shows its figure and no controls,
   // rather than offering an edit that would move two lines at once.
   function entryAmountCell(r) {
+    // A line and the line that reverses it net to nothing only as they
+    // stand, so neither takes an edit. The reversal shows its amount signed.
+    if (r.reverses || r.reversedBy) {
+      var mark = r.reverses ? "Reverses " + r.reverses : "Reversed by " + r.reversedBy;
+      return (
+        '<td class="entry-amount">' +
+        fmtMoney(r.reverses ? -r.amount : r.amount) +
+        '</td><td class="entry-actions"><span class="entry-reversal-mark" data-reversal-mark="' +
+        esc(r.entryNumber) +
+        '">' +
+        esc(mark) +
+        "</span></td>"
+      );
+    }
     if (!r.addressable) {
       return (
         '<td class="entry-amount">' +
@@ -2948,8 +2975,16 @@
           '" placeholder="Why remove it?" />' +
           '<button type="button" class="entry-delete-confirm" data-delete-confirm="' +
           esc(entryNumber) +
-          '">Remove</button></span>';
+          '">Remove</button>' +
+          '<button type="button" class="entry-delete-cancel" data-delete-cancel="' +
+          esc(entryNumber) +
+          '">Cancel</button></span>';
         var input = cell.querySelector("[data-delete-reason]");
+        function cancelRemove() {
+          render();
+          var again = els.viewRoot.querySelector('[data-delete-entry="' + CSS.escape(entryNumber) + '"]');
+          if (again) again.focus();
+        }
         function confirmRemove() {
           var reason = input.value.trim();
           if (reason === "") {
@@ -2968,9 +3003,10 @@
           );
         }
         cell.querySelector("[data-delete-confirm]").addEventListener("click", confirmRemove);
-        input.addEventListener("keydown", function (event) {
-          if (event.key === "Enter") confirmRemove();
-          if (event.key === "Escape") render();
+        cell.querySelector("[data-delete-cancel]").addEventListener("click", cancelRemove);
+        cell.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && event.target === input) confirmRemove();
+          if (event.key === "Escape") cancelRemove();
         });
         input.focus();
       });
