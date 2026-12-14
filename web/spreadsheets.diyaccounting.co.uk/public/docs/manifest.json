@@ -30,7 +30,7 @@
     },
     {
       "title": "Company Accounts User Guide",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
@@ -43,36 +43,12 @@
       ]
     },
     {
-      "title": "CT600 User Guide",
-      "built": false,
-      "files": [
-        {
-          "format": "PDF",
-          "filename": "CT600 User Guide.pdf"
-        },
-        {
-          "format": "DOCX",
-          "filename": "CT600 User Guide.docx"
-        }
-      ]
-    },
-    {
       "title": "Dividend Voucher",
       "built": false,
       "files": [
         {
           "format": "DOCX",
           "filename": "Dividend Voucher.docx"
-        }
-      ]
-    },
-    {
-      "title": "Double Entry Accounts Guide",
-      "built": false,
-      "files": [
-        {
-          "format": "DOCX",
-          "filename": "Double Entry Accounts Guide.docx"
         }
       ]
     },

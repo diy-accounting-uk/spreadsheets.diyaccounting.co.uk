@@ -60,15 +60,16 @@ const headings = headingsOf(body);
 const listed = readAnchorList(BST_ANCHORS);
 
 describe("the manual sources", () => {
-  it("are the templates whose front matter names a product: the Basic Sole Trader manual and walk-through and the Payslip manual among them", () => {
+  it("are the templates whose front matter names a product: the Basic Sole Trader manual and walk-through, the Company and the Payslip manuals among them", () => {
     expect(manualSources().map((path) => path.slice(ROOT.length + 1))).toEqual(
       expect.arrayContaining([
         "app/templates/bst/bst-guide.md",
         "app/templates/bst/bst-getting-started.md",
+        "app/templates/ltd/ltd-guide.md",
         "app/templates/payslip/payslip-guide.md",
       ]),
     );
-    expect(isManual(readFileSync(resolve(ROOT, "app", "templates", "ltd", "ltd-guide.md"), "utf8"))).toBe(false);
+    expect(isManual("---\ntitle: A guide with a title only\n---\n# A\n")).toBe(false);
   });
 
   it("read the front matter's title, product, tax data and document name", () => {
@@ -303,7 +304,7 @@ describe("the rate tables", () => {
     expect(markdown).toContain("| 2020-21 | 45p | 25p |");
     expect(markdown).toContain("| 2026-27 | 100% | 14% | 6% |");
     expect(() => expandManual("Text {{rates mileage}} more.", { taxData: [], registry: new Map() })).toThrow(
-      "a rates marker stands on a line of its own",
+      "a table marker stands on a line of its own",
     );
     expect(() => rateTable("vat", [])).toThrow('No rate table is called "vat"');
     const payslip = manualSource(PAYSLIP_GUIDE).markdown;
@@ -457,6 +458,7 @@ describe("the manifest of the docs folder", () => {
     expect([...built].sort()).toEqual([
       "Basic Sole Trader - Getting Started",
       "Basic Sole Trader User Guide",
+      "Company Accounts User Guide",
       "Payslip User Guide",
       "Self Employed User Guide",
       "Taxi Driver User Guide",

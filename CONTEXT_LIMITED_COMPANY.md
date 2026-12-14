@@ -14,7 +14,7 @@
 | Tax regime | `ltd` (Corporation Tax financial years, 1 Apr - 31 Mar) |
 | MULTI_FILE | `true` -- 13 xlsx + 1 docx per package |
 | Year-end months | All 12 (Apr through Mar), generated from a single "Any" template |
-| CT scope | Small profits rate only (19% for profits up to 50,000) |
+| CT scope | Small profits rate, main rate, and main rate less marginal relief between the limits (`CorporationTax` G33/L33, G34/L34) |
 
 The Ltd product generates a complete limited company accounts package. Each package directory contains 13 Excel workbooks and 1 Word document covering financial accounts, sales/purchases ledgers, bank accounts, VAT returns, payslips, fixed assets, company secretary records, sales invoicing, expenses, and dividend vouchers. CT600 data is extracted from the CorporationTax and CT600 sheets within Financialaccounts.xlsx (CT600OnlineLookALike.xlsx has been removed from the template).
 
@@ -255,7 +255,7 @@ E17 Prepayments and        E27 Accruals and
 
 G31 holds the part of E31 the loans owe within one year (2610 at the year start). It is part of E31, so the accuracy check leaves it out; `TrialBalance` D41 opens with it beside the hire purchase and lease parts and D40 with the rest of E31.
 
-**E37 is the sheet's accuracy check**: `E13+E15+E16+E17+E18-E20-E21-E22-E23-E24-E26-E27+E28-E30-E31-E33-E34-E35`. It reads zero when the opening balance sheet balances.
+**E37 is the sheet's accuracy check**: `E13+E15+E16+E17+E18-E20-E21-E22-E23-E24-E25-E26-E27+E28-E30-E31-E33-E34-E35+E39-E36-E38-E40+L13-R13`. E25 is pension contributions due, E36 provisions for liabilities, E38 deferred tax, E39 called up share capital not paid, E40 the doubtful debts provision, and L13-R13 the intangible assets' cost less amortisation. It reads zero when the opening balance sheet balances.
 
 `TrialBalance` column D is the opening column, wired cell by cell to this sheet: D6-D10 to the cost columns, D11-D15 to the negated depreciation columns, D19/D20 to stock and debtors, D21 to prepayments (E17), D22-D25 to the four bank columns, D27 to accruals (minus E27), D28-D35 to the creditors, D39 to the directors loan, D42-D44 to capital and reserves. D91 sums the opening column and reads zero when the openings balance. Column EJ is the final balance: opening plus every in-year movement.
 
