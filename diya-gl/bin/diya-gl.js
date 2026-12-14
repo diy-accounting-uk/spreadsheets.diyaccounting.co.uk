@@ -36,9 +36,20 @@ if (subcommand === "--version" || subcommand === "-v") {
   process.exit(0);
 }
 
+const USAGE = [
+  `Usage: diya-gl <${Object.keys(SUBCOMMANDS).join("|")}> [args]`,
+  "       diya-gl <command> --help",
+  "       diya-gl --version",
+].join("\n");
+
+if (subcommand === "--help" || subcommand === "-h") {
+  console.log(USAGE);
+  process.exit(0);
+}
+
 const target = SUBCOMMANDS[subcommand];
 if (!target) {
-  console.error(`Usage: diya-gl <${Object.keys(SUBCOMMANDS).join("|")}> [args], or diya-gl --version`);
+  console.error(USAGE);
   process.exit(1);
 }
 runDistBin(target, rest);

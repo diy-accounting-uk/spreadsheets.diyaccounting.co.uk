@@ -39,10 +39,17 @@ import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
 import * as se from "../products/se.js";
 import * as ltd from "../products/ltd.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const PRODUCTS = { bst, taxi, se, ltd };
+
+const USAGE = [
+  "Usage: diya-gl recalc --package <bst|taxi|se|ltd> --data <book directory> --output-dir <dir> [--years <tax year file>] [--offset <duration>] [--entry-numbers]",
+  "       diya-gl recalc --package <bst|taxi|se|ltd> --source-dir <package directory> --output-dir <dir> [--mode saved|recalculate] [--year-end <YYYY-MM-DD>]",
+  "--years names a tax year file such as se-2026-2027 or ltd-2027. --mode recalculate needs LibreOffice.",
+].join("\n");
 
 // The package directory name carries this run's own year-end date
 // (YYYY-MM-DD), the same convention reconcile.js reads. --year-end overrides
@@ -95,6 +102,7 @@ function writeReportJson(outputDir, options) {
 }
 
 async function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const { packageName, sourceDir, outputDir, mode, dataDir, offset, years, yearEndArg, entryNumbers } = parseArgs(process.argv);
 
   const productMod = PRODUCTS[packageName];
