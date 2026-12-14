@@ -771,9 +771,9 @@ body[data-default-example] .sheet-tabs.hidden {
   display: table-cell;
 }
 
+/* The table scrolls sideways only; it runs down the page with the page. */
 .year-table-scroll {
-  overflow: auto;
-  max-height: 72vh;
+  overflow-x: auto;
   border: 1px solid var(--rule-faint);
   border-radius: var(--radius-lg);
   background: var(--paper-raised);
@@ -873,10 +873,16 @@ table.year-table {
   }
 }
 
-tfoot.year-totals tr {
+tr.year-adjustments th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.5rem 0.6rem;
   position: sticky;
-  bottom: 0;
-  z-index: 3;
+  left: 0;
+  background: var(--paper-raised);
+}
+tr.year-adjustments td {
+  border-top: 1px solid var(--rule);
 }
 tfoot.year-totals td,
 tfoot.year-totals th {
@@ -1189,6 +1195,9 @@ td.entry-actions:has(.entry-delete-ask) {
 .entry-delete-confirm,
 .entry-delete-cancel {
   min-height: 24px;
+}
+.entry-delete {
+  min-width: 24px;
 }
 /* A line and the line that reverses it: read-only, each marked. */
 .entry-reversal-mark {

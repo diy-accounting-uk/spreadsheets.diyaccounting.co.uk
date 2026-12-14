@@ -950,6 +950,8 @@
       derive: derive,
     },
     yearTable: {
+      // MnthP&L's year column is the sum of its months, row by row.
+      adjustments: [],
       defaultColumns: ["sales", "costOfSales", "totalExpenses", "operatingProfit"],
       alwaysHidden: [POSTED_TOTAL_KEY],
       composite: [],

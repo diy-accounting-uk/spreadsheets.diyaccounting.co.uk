@@ -2107,9 +2107,69 @@
       head +
       "</thead><tbody>" +
       rows +
+      renderYearAdjustmentsRow(cats) +
       '</tbody><tfoot class="year-totals">' +
       totals +
       "</tfoot></table></div>"
+    );
+  }
+
+  // What the workbook adds for the year alone, after the last month: the
+  // Year total less the sum of the months, column by column. Each non-zero
+  // figure names its source from the manifest's yearTable.adjustments.
+  function yearAdjustment(c) {
+    // A bookkeeping column, with no workbook cell for its year, has nothing to add.
+    if (!c.from && !c.cell) return 0;
+    var months = SNAPSHOT.months.reduce(function (sum, m) {
+      return sum + yearColValue(c, SNAPSHOT.monthly[m.key]);
+    }, 0);
+    var difference = Math.round((yearColValue(c, SNAPSHOT.annual) - months) * 100) / 100;
+    return Math.abs(difference) < 0.005 ? 0 : difference;
+  }
+
+  function yearAdjustmentSources(key) {
+    return (active.yearTable.adjustments || [])
+      .filter(function (adjustment) {
+        return adjustment.column === key;
+      })
+      .map(function (adjustment) {
+        return adjustment.source;
+      });
+  }
+
+  function yearAdjustmentHtml(key, amount) {
+    if (!amount) return '<span aria-hidden="true">–</span><span class="visually-hidden">No adjustment</span>';
+    var sources = yearAdjustmentSources(key).join("; ");
+    return (
+      '<span data-adjustment-source="' +
+      esc(sources) +
+      '" title="' +
+      esc(sources) +
+      '">' +
+      fmtMoney(amount) +
+      '</span><span class="visually-hidden">: ' +
+      esc(sources) +
+      "</span>"
+    );
+  }
+
+  function renderYearAdjustmentsRow(cats) {
+    return (
+      '<tr class="year-adjustments"><th>Year-end adjustments</th>' +
+      cats
+        .map(function (c) {
+          return (
+            '<td class="' +
+            yearColClass(c) +
+            '" data-adjustment="' +
+            esc(c.key) +
+            '">' +
+            yearAdjustmentHtml(c.key, yearAdjustment(c)) +
+            "</td>"
+          );
+        })
+        .join("") +
+      "</tr>"
     );
   }
 
@@ -2819,7 +2879,42 @@
           );
         })
         .join("") +
+      renderAdjustmentsCard(card) +
       "</div>"
+    );
+  }
+
+  // The month cards' own year-end adjustments, for the card's figures.
+  function renderAdjustmentsCard(card) {
+    var columns = yearTableColumns();
+    function columnOf(key) {
+      return (
+        columns.filter(function (c) {
+          return c.key === key;
+        })[0] || { key: key }
+      );
+    }
+    return (
+      '<div class="month-card year-adjustments-card"><div class="month-card-head"><span class="month-name">Year-end adjustments</span>' +
+      '<span class="mono" data-adjustment="' +
+      esc(card.headline) +
+      '">' +
+      yearAdjustmentHtml(card.headline, yearAdjustment(columnOf(card.headline))) +
+      '</span></div><div class="month-card-figures">' +
+      card.figures
+        .map(function (figure) {
+          return (
+            '<span class="figure-label">' +
+            esc(figure[0]) +
+            '</span><span class="figure-value" data-adjustment="' +
+            esc(figure[1]) +
+            '">' +
+            yearAdjustmentHtml(figure[1], yearAdjustment(columnOf(figure[1]))) +
+            "</span>"
+          );
+        })
+        .join("") +
+      "</div></div>"
     );
   }
 
@@ -2863,7 +2958,7 @@
         render();
       });
     }
-    Array.prototype.forEach.call(els.viewRoot.querySelectorAll(".month-card-head"), function (head) {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-month-card] > .month-card-head"), function (head) {
       head.addEventListener("click", function () {
         var key = head.closest(".month-card").getAttribute("data-month-card");
         state.openMonth = state.openMonth === key ? null : key;

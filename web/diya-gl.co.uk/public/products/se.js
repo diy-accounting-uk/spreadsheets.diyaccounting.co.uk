@@ -1863,6 +1863,7 @@
       derive: derive,
     },
     yearTable: {
+      adjustments: [],
       defaultColumns: ["sales", "costOfSales", "totalExpenses", "netProfit"],
       alwaysHidden: [POSTED_TOTAL_KEY],
       composite: [],

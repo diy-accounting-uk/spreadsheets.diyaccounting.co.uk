@@ -60,6 +60,57 @@
   // The year table's columns stop here; C30 to C35 print below the line.
   var LAST_CATEGORY_CELL = "C24";
   var DERIVED = { grossProfit: 1, totalExpenses: 1, netProfit: 1 };
+
+  // What the Profit & Loss Acc adds for the year alone: each row's year
+  // figure is ROUND(SUM(D:O),0) of its months, and motor expenses take the
+  // mileage allowance where the book claims one.
+  var BST_PL_SHEET = "Profit & Loss Acc";
+  function bstRounded(column, cell, words) {
+    return {
+      column: column,
+      sheet: BST_PL_SHEET,
+      cell: cell,
+      source: words + " rounded to whole pounds (" + BST_PL_SHEET + "!" + cell + ")",
+    };
+  }
+  var BST_YEAR_ADJUSTMENTS = [
+    bstRounded("sales", "C4", "Sales"),
+    bstRounded("costOfSales", "C6", "Cost of sales"),
+    bstRounded("directCosts", "C7", "Direct costs"),
+    bstRounded("costOfSalesComposite", "C6", "Cost of sales and direct costs"),
+    bstRounded("grossProfit", "C9", "Gross profit"),
+    bstRounded("employeeCosts", "C11", "Employee costs"),
+    bstRounded("premisesCosts", "C12", "Premises costs"),
+    bstRounded("repairs", "C13", "Repairs"),
+    bstRounded("generalAdmin", "C14", "General admin"),
+    {
+      column: "motorExpenses",
+      sheet: BST_PL_SHEET,
+      cell: "C15",
+      source:
+        "Motor expenses with the mileage allowance in place of the motor costs where the book claims it, rounded to whole pounds (" +
+        BST_PL_SHEET +
+        "!C15)",
+    },
+    bstRounded("travel", "C16", "Travel"),
+    bstRounded("advertising", "C17", "Advertising"),
+    bstRounded("legalProfessional", "C18", "Legal and professional costs"),
+    bstRounded("badDebts", "C19", "Bad debts"),
+    bstRounded("interestFinance", "C20", "Interest and finance"),
+    bstRounded("otherExpenses", "C21", "Other expenses"),
+    {
+      column: "totalExpenses",
+      sheet: BST_PL_SHEET,
+      cell: "C22",
+      source: "The sum of the expense rows' own adjustments (" + BST_PL_SHEET + "!C22)",
+    },
+    {
+      column: "netProfit",
+      sheet: BST_PL_SHEET,
+      cell: "C24",
+      source: "Gross profit less total expenses after their adjustments, rounded to whole pounds (" + BST_PL_SHEET + "!C24)",
+    },
+  ];
   var EXPENSE_KEYS = [
     "employeeCosts",
     "premisesCosts",
@@ -831,6 +882,7 @@
       closeYear: closeYear,
     },
     yearTable: {
+      adjustments: BST_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "totalExpenses", "netProfit"],
       alwaysHidden: ["costOfSales", "directCosts", "grossProfit"],
       composite: [{ key: "costOfSalesComposite", label: "Cost of Sales", from: ["costOfSales", "directCosts"] }],
