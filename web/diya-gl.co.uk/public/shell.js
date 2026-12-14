@@ -4021,7 +4021,7 @@
     });
     var periodLabel = add("label", "", { for: "submit-handoff-period" });
     var periodSelect = add("select", "", { id: "submit-handoff-period" });
-    var periodDate = add("input", "", { id: "submit-handoff-period-date", type: "date" });
+    var periodDate = add("input", "", { "id": "submit-handoff-period-date", "type": "date", "aria-label": "VAT period end date" });
     var message = add("p", "", { id: "submit-handoff-message", role: "status" });
     message.style.cssText = "margin:0;font-size:0.9rem;min-height:1.2em;";
     var row = document.createElement("div");
@@ -4060,8 +4060,11 @@
       return resourcesPromise;
     }
 
+    // Each refresh supersedes the one before; only the latest fills the period choices.
+    var refreshCount = 0;
     function refreshPeriod() {
       var kind = kindSelect.value;
+      var refresh = ++refreshCount;
       say("");
       forgetConfirmation();
       periodSelect.innerHTML = "";
@@ -4072,27 +4075,62 @@
       go.disabled = true;
       return loadEngine()
         .then(function (loaded) {
-          return handoff.periodChoices(loaded.engine, kind, current.book, current.lines, loaded.resources);
+          var quarters = kind === "vat" && active.vatQuarterEnds ? active.vatQuarterEnds(SNAPSHOT) : Promise.resolve(null);
+          return quarters.then(function (vatQuarters) {
+            return handoff.periodChoices(loaded.engine, kind, current.book, current.lines, loaded.resources, vatQuarters);
+          });
         })
         .then(function (choices) {
-          if (kindSelect.value !== kind) return;
+          if (refresh !== refreshCount) return;
           if (choices === null) {
             periodDate.style.display = "";
           } else {
             choices.forEach(function (choice) {
-              var option = document.createElement("option");
-              option.value = choice.value;
-              option.textContent = choice.label;
-              periodSelect.appendChild(option);
+              addPeriodOption(choice.value, choice.label);
             });
+            // A VAT return can be for a period end the book's quarters do not list.
+            if (kind === "vat") {
+              addPeriodOption(ANOTHER_PERIOD_END, "Another period end");
+              periodLabel.textContent = "VAT period";
+              periodLabel.setAttribute("for", "submit-handoff-period");
+            }
             periodSelect.style.display = "";
           }
+          if (pendingPeriodEnd && kind === "vat") choosePeriodEnd(pendingPeriodEnd);
+          pendingPeriodEnd = null;
           go.disabled = false;
         })
         .catch(function (error) {
           say(error && error.message ? error.message : String(error));
         });
     }
+
+    var ANOTHER_PERIOD_END = "another";
+    // A period end asked for before the choices arrive (the VAT view's link) is chosen once they do.
+    var pendingPeriodEnd = null;
+    function addPeriodOption(value, label) {
+      var option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      periodSelect.appendChild(option);
+    }
+    function showDateForAnother() {
+      periodDate.style.display = periodSelect.value === ANOTHER_PERIOD_END ? "" : "none";
+    }
+    // A listed quarter end is chosen in the list; any other date goes in the date field.
+    function choosePeriodEnd(periodEnd) {
+      var listed = Array.prototype.some.call(periodSelect.options, function (option) {
+        return option.value === periodEnd;
+      });
+      if (periodSelect.options.length === 0) {
+        periodDate.value = periodEnd;
+        return;
+      }
+      periodSelect.value = listed ? periodEnd : ANOTHER_PERIOD_END;
+      if (!listed) periodDate.value = periodEnd;
+      showDateForAnother();
+    }
+    periodSelect.addEventListener("change", showDateForAnother);
 
     kindSelect.addEventListener("change", refreshPeriod);
     [periodSelect, periodDate].forEach(function (input) {
@@ -4103,7 +4141,8 @@
     });
     go.addEventListener("click", function () {
       var kind = kindSelect.value;
-      var choice = kind === "vat" ? periodDate.value : periodSelect.value;
+      var listed = periodSelect.options.length > 0 && periodSelect.value !== ANOTHER_PERIOD_END;
+      var choice = listed ? periodSelect.value : periodDate.value;
       if (!choice) {
         say("Choose the period first.");
         return;
@@ -4153,7 +4192,7 @@
     if (kinds.indexOf(preset.kind) !== -1) {
       kindSelect.value = preset.kind;
       refreshPeriod();
-      if (preset.kind === "vat" && preset.periodEnd) periodDate.value = preset.periodEnd;
+      if (preset.kind === "vat" && preset.periodEnd) pendingPeriodEnd = preset.periodEnd;
     }
     kindSelect.focus();
   }

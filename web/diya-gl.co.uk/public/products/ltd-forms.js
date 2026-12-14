@@ -109,7 +109,7 @@
     });
   }
 
-  Promise.all([
+  var loaded = Promise.all([
     fetchText(LAYOUT_PATH),
     fetchText(FILING_PATHS.ct600),
     fetchText(FILING_PATHS.computation),
@@ -1081,7 +1081,24 @@
     );
   }
 
+  // The quarters the VAT returns view shows, each with the period end its
+  // VAT sheet's period cell holds in the live snapshot: the choices the
+  // Submit dialog offers for a VAT return. Waits for the layout fetch.
+  function vatQuarterEnds(snap) {
+    return loaded.then(function () {
+      if (!layout) throw new Error("The VAT return layout could not be read: " + (loadFailed && loadFailed.message));
+      var vat = layout.forms.vat;
+      return vat.quarters
+        .map(function (quarter) {
+          var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
+          return typeof periodEnd === "number" ? { quarter: quarter, periodEnd: excelDate(periodEnd) } : null;
+        })
+        .filter(Boolean);
+    });
+  }
+
   global.DiyaGlLtdForms = {
+    vatQuarterEnds: vatQuarterEnds,
     renderAccounts: renderAccounts,
     renderComputation: renderComputation,
     renderCt600: renderCt600,

@@ -154,6 +154,20 @@ describe("the figures a book hands over", () => {
     expect(sent.figures.vatReclaimedCurrPeriod).not.toBe(derived.workbookBoxes.box4);
   });
 
+  it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const quarters = [
+      { quarter: 1, periodEnd: "2025-06-30" },
+      { quarter: 2, periodEnd: "2025-09-30" },
+    ];
+    expect(await handoff.periodChoices(engine, "vat", book, lines, undefined, quarters)).toEqual([
+      { value: "2025-06-30", label: "Quarter 1, period ending 2025-06-30" },
+      { value: "2025-09-30", label: "Quarter 2, period ending 2025-09-30" },
+    ]);
+    expect(await handoff.periodChoices(engine, "vat", book, lines, undefined, [])).toBeNull();
+    expect(await handoff.periodChoices(engine, "vat", book, lines)).toBeNull();
+  });
+
   it("ITSA quarterly: tax year, period dates and the three figure groups", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
     const choices = await handoff.periodChoices(engine, "itsa-quarterly", book, lines);

@@ -46,6 +46,60 @@ async function openBookTab(page) {
   await expect(page.locator("#view-root .book-submit, #view-root .book-downloads").first()).toBeVisible();
 }
 
+// The dialog lists the book's VAT quarters; any other period end goes in the date field.
+async function chooseAnotherPeriodEnd(page) {
+  await expect(page.locator('#submit-handoff-period option[value="another"]')).toBeAttached({ timeout: 30_000 });
+  await page.locator("#submit-handoff-period").selectOption("another");
+  await expect(page.locator("#submit-handoff-period-date")).toBeVisible();
+}
+
+// The boxes a VAT returns view quarter prints, by HMRC field: box 1 is vatDueSales and so on.
+const BOX_FIELDS = {
+  1: "vatDueSales",
+  2: "vatDueAcquisitions",
+  4: "vatReclaimedCurrPeriod",
+  6: "totalValueSalesExVAT",
+  7: "totalValuePurchasesExVAT",
+  8: "totalValueGoodsSuppliedExVAT",
+  9: "totalAcquisitionsExVAT",
+};
+
+async function viewQuarterBoxes(page, quarter) {
+  await page.locator('.tab-btn[data-view="vat-returns"]').click();
+  const form = page.locator(".form-render").filter({ has: page.locator(".form-name", { hasText: new RegExp(`^Quarter ${quarter}\\b`) }) });
+  await expect(form).toHaveCount(1, { timeout: 30_000 });
+  const rows = await form.locator(".form-row").evaluateAll((rowEls) =>
+    rowEls.map((row) => ({
+      chip: (row.querySelector(".box-chip") || {}).textContent || "",
+      amount: (row.querySelector(".form-amount-box") || {}).textContent || "",
+    })),
+  );
+  const boxes = {};
+  for (const row of rows) {
+    const box = Number((row.chip.match(/\d+/) || [])[0]);
+    if (!BOX_FIELDS[box]) continue;
+    const text = row.amount.replace(/[£,\s]/g, "");
+    const negative = /^\(.*\)$/.test(text) || text.startsWith("-");
+    const value = Number(text.replace(/[()-]/g, "")) || 0;
+    boxes[BOX_FIELDS[box]] = negative ? -value : value;
+  }
+  return boxes;
+}
+
+async function quarterOneFragment(page) {
+  await page.evaluate(() => (window.__opened = []));
+  await openBookTab(page);
+  await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+  const period = page.locator("#submit-handoff-period");
+  await expect(period.locator("option").first()).toHaveText(/^Quarter 1, period ending \d{4}-\d{2}-\d{2}$/, { timeout: 30_000 });
+  await period.selectOption({ index: 0 });
+  await page.locator("#submit-handoff-go").click();
+  await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
+  const opened = await page.evaluate(() => window.__opened);
+  expect(opened).toHaveLength(1);
+  return decodeFragment(opened[0]);
+}
+
 function decodeFragment(url) {
   const hash = new URL(url).hash;
   expect(hash.startsWith("#books=")).toBe(true);
@@ -79,11 +133,46 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(sent.packageVersion).toMatch(/^\d+\.\d+\.\d+/);
   });
 
+  test("a VAT registered company book offers its five VAT quarters, and another period end", async ({ page }) => {
+    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openBookTab(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+    const options = page.locator("#submit-handoff-period option");
+    await expect(options).toHaveCount(6, { timeout: 30_000 });
+    const labels = await options.allInnerTexts();
+    expect(labels.slice(0, 5).map((label) => label.replace(/\d{4}-\d{2}-\d{2}$/, "<date>"))).toEqual(
+      [1, 2, 3, 4, 5].map((quarter) => `Quarter ${quarter}, period ending <date>`),
+    );
+    expect(labels[5]).toBe("Another period end");
+    await expect(page.locator("#submit-handoff-period-date")).toBeHidden();
+  });
+
+  test("Quarter 1's fragment carries the VAT returns view's Quarter 1 boxes, and still does after an edit", async ({ page }) => {
+    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    const before = await viewQuarterBoxes(page, 1);
+    const sentBefore = await quarterOneFragment(page);
+    expect(sentBefore.figures).toEqual(before);
+
+    // One more standard-rated sale in Quarter 1: a copy of the quarter's first sale.
+    await page.evaluate(async (periodEnd) => {
+      const { lines } = window.DiyaGlPage.currentBook();
+      const sale = lines.find((line) => line.sourceJournalID === "sales" && String(line.postingDate).slice(0, 10) <= periodEnd);
+      const added = Object.assign({}, sale, { entryNumber: sale.entryNumber + "-Q1", detailComment: "Another Quarter 1 sale" });
+      await window.DiyaGlPage.setLines(lines.concat([added]), "add a Quarter 1 sale");
+    }, sentBefore.period.periodEnd);
+
+    const after = await viewQuarterBoxes(page, 1);
+    expect(after.vatDueSales).toBeGreaterThan(before.vatDueSales);
+    const sentAfter = await quarterOneFragment(page);
+    expect(sentAfter.period.periodEnd).toBe(sentBefore.period.periodEnd);
+    expect(sentAfter.figures).toEqual(after);
+  });
+
   test("a VAT registered company book offers a VAT return for a period end date", async ({ page }) => {
     await openBook(page, "ltd", "ltd-brickwork-pro-vat");
     await openBookTab(page);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
-    await expect(page.locator("#submit-handoff-period-date")).toBeVisible({ timeout: 30_000 });
+    await chooseAnotherPeriodEnd(page);
     await page.locator("#submit-handoff-period-date").fill("2025-12-31");
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
@@ -105,7 +194,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await openBook(page, "ltd", "ltd-scenario-full");
     await openBookTab(page);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
-    await expect(page.locator("#submit-handoff-period-date")).toBeVisible({ timeout: 30_000 });
+    await chooseAnotherPeriodEnd(page);
     await page.locator("#submit-handoff-period-date").fill("2025-09-30");
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff-message")).toContainText("follow each line's tax code", { timeout: 30_000 });
@@ -142,7 +231,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
 
     await action.click();
     await expect(page.locator("#submit-handoff-kind")).toHaveValue("vat");
-    await expect(page.locator("#submit-handoff-period-date")).toHaveValue(periodEnd);
+    await expect(page.locator("#submit-handoff-period")).toHaveValue(periodEnd);
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
 
