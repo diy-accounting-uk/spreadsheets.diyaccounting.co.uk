@@ -611,6 +611,9 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        # The donate page reads git log of packages/ for its line, which a shallow clone lacks.
+        with:
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -646,6 +649,8 @@ jobs:
 
       - name: Build the donate page
         run: npm run build:donate-page
+        env:
+          ENVIRONMENT_NAME: ci
 
       - name: Build llms.txt and the Atom feed
         run: |

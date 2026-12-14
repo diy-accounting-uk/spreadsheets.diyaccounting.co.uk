@@ -96,14 +96,14 @@ function main() {
     facts = readPackageFacts(ROOT, new Date());
   } catch (error) {
     if (process.env.ENVIRONMENT_NAME !== undefined) throw error;
-    console.warn(`build-donate-page.mjs: ${error.message}; donate.html is written without the line about the packages.`);
+    console.warn(`build-donate-page.mjs: ${error.message}; donate.html is written with no line about the packages.`);
   }
 
   let html = readFileSync(TEMPLATE_PATH, "utf8");
   for (const [placeholder, key] of Object.entries(PLACEHOLDERS)) {
     html = html.split(placeholder).join(links[key]);
   }
-  html = html.split("{{PACKAGE_FACTS}}").join(facts);
+  html = html.split("{{PACKAGE_FACTS}}").join(facts ? `<p class="donate-facts">${facts}</p>` : "");
 
   writeFileSync(OUTPUT_PATH, html, "utf8");
   console.log(`donate.html written for environment "${environment}": ${OUTPUT_PATH}`);

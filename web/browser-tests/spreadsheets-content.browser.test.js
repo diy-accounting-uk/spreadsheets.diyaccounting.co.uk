@@ -192,9 +192,11 @@ test.describe("Spreadsheets donate.html", () => {
     try {
       expected = readPackageFacts(process.cwd(), new Date());
     } catch {
-      // A shallow clone gives no days, and the build writes the page without the line.
+      // A shallow clone gives no days, and the build writes the page with no line element.
     }
-    await expect(page.locator(".donate-section .donate-facts")).toHaveText(expected);
+    const line = page.locator(".donate-section .donate-facts");
+    if (expected) await expect(line).toHaveText(expected);
+    else await expect(line).toHaveCount(0);
     await expect(page.getByText("we rely on voluntary donations")).toHaveCount(0);
   });
 
