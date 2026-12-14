@@ -82,7 +82,7 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     await openLoadedBook(page);
     const tabIds = await page.locator(".tab-btn[data-view]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const manifestIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((v) => v.id));
-    expect(tabIds).toEqual(["summary", "checks", ...manifestIds]);
+    expect(tabIds).toEqual(["summary", "checks", "book", ...manifestIds]);
     expect(manifestIds).toHaveLength(9);
     expect(await page.evaluate(() => window.DiyaGlPage.manifest.id)).toBe("bst");
   });
@@ -181,7 +181,7 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     expect(outcome.rejected).toBe(true);
     expect(outcome.message).toContain('"x"');
     expect(outcome.stillMounted).toBe("bst");
-    await expect(page.locator(".tab-btn[data-view]")).toHaveCount(11);
+    await expect(page.locator(".tab-btn[data-view]")).toHaveCount(12);
   });
 
   test("loadManifest rejects for a product the site has no manifest for", async ({ page }) => {
@@ -211,106 +211,30 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
   });
 });
 
-test.describe("DIYA-GL books shell — New sits beside Save", () => {
-  test("neither product page links out to the download page", async ({ page }) => {
-    for (const file of ["bst.html", "se.html"]) {
+test.describe("DIYA-GL books shell — the Book tab holds the book's own actions", () => {
+  test("no product page links out to the download page or carries New, Save or a bottom action bar", async ({ page }) => {
+    for (const file of ["bst.html", "se.html", "ltd.html", "taxi.html", "index.html"]) {
       await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
       await expect(page.locator(".app-topbar .app-mark")).toBeVisible();
       await expect(page.locator(".app-back")).toHaveCount(0);
       await expect(page.locator('a[href*="download.html"]')).toHaveCount(0);
-      await expect(page.locator("#new-btn")).toHaveCount(1);
+      await expect(page.locator("#new-btn, #save-btn, #account-btn, #mobile-action-bar")).toHaveCount(0);
     }
   });
 
-  test("New is enabled beside Save once a book is loaded, on desktop and on a phone", async ({ page }) => {
-    await openEmptyPage(page);
-    // Neither has anything to act on until a book is loaded.
-    await expect(page.locator("#new-btn")).toBeHidden();
-    await expect(page.locator("#save-btn")).toBeHidden();
-
-    await page.locator(`[data-example="${EXAMPLE_KEY}"]`).click();
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-
-    const newBtn = page.locator("#new-btn");
-    const saveBtn = page.locator("#save-btn");
-    await expect(newBtn).toBeVisible();
-    await expect(newBtn).toBeEnabled();
-    await expect(page.locator("#new-btn .btn-label")).toHaveText("New");
-
-    // Same treatment as Save: the header's two book-level controls read as a
-    // pair, not as a control and an afterthought.
-    const style = (locator) =>
-      locator.evaluate((el) => {
-        const css = getComputedStyle(el);
-        return { border: css.borderColor, background: css.backgroundColor, height: el.getBoundingClientRect().height };
-      });
-    expect(await style(newBtn)).toEqual(await style(saveBtn));
-    const saveFollowsNew = await newBtn.evaluate(
-      (el) => !!(el.compareDocumentPosition(document.getElementById("save-btn")) & Node.DOCUMENT_POSITION_FOLLOWING),
-    );
-    expect(saveFollowsNew).toBe(true);
-
-    await page.setViewportSize(MOBILE_PORTRAIT);
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
-    const newMobile = page.locator("#new-btn-mobile");
-    const saveMobile = page.locator("#save-btn-mobile");
-    await expect(newMobile).toBeVisible();
-    await expect(newMobile).toBeEnabled();
-
-    // Equal prominence in the action bar: same fill, same width.
-    const boxes = await Promise.all([newMobile.boundingBox(), saveMobile.boundingBox()]);
-    expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThan(2);
-    const fills = await Promise.all(
-      [newMobile, saveMobile].map((locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor)),
-    );
-    expect(fills[0]).toBe(fills[1]);
-  });
-
-  test("New returns to the chooser, offering the book just left back", async ({ page }) => {
+  test("the Book tab opens another book in place of the one loaded", async ({ page }) => {
     await openLoadedBook(page);
-    const loadedName = await businessName(page);
+    await openView(page, "book");
+    const open = page.locator("#view-root .book-open");
+    await expect(open.locator('label[for="file-picker"]')).toHaveText("Choose a file");
+    await expect(open.getByRole("button", { name: "Start a new book" })).toBeVisible();
+    await expect(page.locator("#view-root .continue-offer")).toHaveCount(0);
 
-    await page.locator("#new-btn").click();
-
-    await expect(page.locator(".empty-state")).toBeVisible();
-    await expect(page.locator('label[for="file-picker"]')).toHaveText("Choose a file");
-    await expect(page.locator("[data-example]").first()).toBeVisible();
-    await expect(page.locator("#new-btn")).toBeHidden();
-    await expect(page.locator("#save-btn")).toBeHidden();
-    await expect(page.locator("#mobile-action-bar")).toBeHidden();
-
-    const offer = page.locator(".continue-offer");
-    await expect(offer).toBeVisible();
-    await expect(offer).toContainText(EXAMPLE_KEY);
-
-    await page.locator("#continue-btn").click();
+    const other = open.locator("[data-example]").nth(1);
+    const otherKey = await other.getAttribute("data-example");
+    await other.click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    expect(await businessName(page)).toBe(loadedName);
-  });
-
-  // A deep link never writes the autosave record, so this is the case where
-  // the store holds nothing: the offer New leaves behind still restores the
-  // book, which is why New discards nothing and asks nothing.
-  test("New drops the deep-link parameters and still offers a book autosave never saw", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(bstUrl(`?example=${EXAMPLE_KEY}&view=year`), { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    const loadedName = await businessName(page);
-    expect(await page.evaluate(() => window.DiyaGlAutosave.loadWorkingBook())).toBeFalsy();
-
-    await page.locator("#new-btn").click();
-    await expect(page.locator(".empty-state")).toBeVisible();
-
-    expect(new URL(page.url()).search).toBe("");
-    expect(new URL(page.url()).pathname).toBe("/bst.html");
-
-    await expect(page.locator(".continue-offer")).toContainText(EXAMPLE_KEY);
-    await page.locator("#continue-btn").click();
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    expect(await businessName(page)).toBe(loadedName);
-    // The book was never changed, so it is still the example the link
-    // fetches and the address bar names it again.
-    expect(new URL(page.url()).searchParams.get("example")).toBe(EXAMPLE_KEY);
+    expect(new URL(page.url()).searchParams.get("example")).toBe(otherKey);
   });
 
   test("the address bar names the example only while the book is still that example", async ({ page }) => {
@@ -333,41 +257,16 @@ test.describe("DIYA-GL books shell — New sits beside Save", () => {
     expect(new URL(page.url()).searchParams.get("example")).toBe(EXAMPLE_KEY);
   });
 
-  test("an edited book keeps the address bar clear through New and continue", async ({ page }) => {
-    await openLoadedBook(page);
-    await page.locator('.tab-btn[data-view="business-details"]').click();
-    const name = page.locator('[data-book-field="organizationIdentifier"]');
-    await name.fill("Precision Code Trading Ltd");
-    await name.press("Enter");
-    await expect(page.locator("#app-title")).toContainText("Precision Code Trading Ltd");
-    expect(new URL(page.url()).search).toBe("");
-
-    await page.locator("#new-btn").click();
-    await expect(page.locator(".continue-offer")).toBeVisible();
-    await page.locator("#continue-btn").click();
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-
-    // Continue restores the edited book with an empty undo stack, and the
-    // address bar still knows it is not the example.
-    expect(await businessName(page)).toBe("Precision Code Trading Ltd");
-    expect(await page.evaluate(() => window.DiyaGlEdits.undo.depth())).toBe(0);
-    expect(new URL(page.url()).search).toBe("");
-  });
-
-  test("the header and the chooser New returns to", async ({ page }) => {
+  test("the header and the Book tab", async ({ page }) => {
     await openLoadedBook(page);
     const toast = page.locator("#toast");
     await expect(toast).not.toHaveClass(/is-visible/, { timeout: 15_000 });
     await page.locator(".app-topbar").screenshot({ path: path.join(screenshotsDir, "ui-1-header-desktop.png") });
+    await openView(page, "book");
+    await page.screenshot({ path: path.join(screenshotsDir, "ui-1-book-tab-desktop.png"), fullPage: true });
 
     await page.setViewportSize(MOBILE_PORTRAIT);
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
-    await page.screenshot({ path: path.join(screenshotsDir, "ui-1-header-mobile.png") });
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.locator("#new-btn").click();
-    await expect(page.locator(".continue-offer")).toBeVisible();
-    await page.screenshot({ path: path.join(screenshotsDir, "ui-1-empty-state-after-new.png") });
+    await page.screenshot({ path: path.join(screenshotsDir, "ui-1-book-tab-mobile.png") });
   });
 });
 
@@ -447,18 +346,6 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
       .locator(".form-section")
       .first()
       .screenshot({ path: path.join(screenshotsDir, "ui-2-form-row-390-after.png") });
-  });
-
-  test("the toast sits above the mobile action bar, never over New or Save", async ({ page }) => {
-    await openLoadedBook(page);
-    await page.setViewportSize(MOBILE_PORTRAIT);
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
-    await page.keyboard.press("Control+z"); // nothing to undo yet -- the toast fires synchronously
-    const toast = page.locator("#toast");
-    await expect(toast).toHaveClass(/is-visible/);
-    const [toastBox, actionBarBox] = await Promise.all([toast.boundingBox(), page.locator("#mobile-action-bar").boundingBox()]);
-    expect(toastBox.y + toastBox.height, "toast bottom edge clears the action bar's top").toBeLessThanOrEqual(actionBarBox.y);
-    await page.screenshot({ path: path.join(screenshotsDir, "ui-2-toast-action-bar-after.png") });
   });
 
   async function entriesColumnsGeometry(page, file, example) {

@@ -194,8 +194,8 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     const held = await page.evaluate(() => window.DiyaGlPage.currentBook());
     expect(held.book.documentInfo.periodCoveredStart.toString().slice(0, 10)).toBe("2025-06-02");
 
-    await page.locator("#save-btn").click();
-    await page.getByRole("menuitem", { name: "Download as a spreadsheet package (.zip)" }).click();
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await page.getByRole("button", { name: "Spreadsheet package (.zip)", exact: true }).click();
     await expect(page.locator("#toast")).toContainText("No package is built for the period 2 June 2025 to 31 March 2026.");
     await expect(page.locator("#toast")).toContainText("Save the book as a diya-gl file instead.");
   });

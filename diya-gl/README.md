@@ -517,7 +517,7 @@ confirms. A link whose fragment is `#filing=<base64url of UTF-8 JSON>` carries
 figures being `box1` to `box9`; the page shows the filing, and for a VAT return each box that
 differs from the return the book derives for that period, before the customer records or declines
 it. The fragment never reaches a server, and the page reads it by the rules of the Submit handoff:
-32 KB at most, text cut at 200 characters, numbers only in the figures. The Save menu's "Record a
+32 KB at most, text cut at 200 characters, numbers only in the figures. The Book tab's "Record a
 filing made elsewhere" form takes the kind, period, filed date, reference and, for a VAT return,
 the nine boxes.
 

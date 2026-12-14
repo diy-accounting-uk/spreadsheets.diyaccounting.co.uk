@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -200,10 +200,7 @@ async function engineFailingLabels(page) {
 // ── The downloaded diya-gl zip's bookchecks.json ────────────────────────────
 
 async function downloadBookChecksJson(page) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: "Download the book as diya-gl (.zip)", exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
   const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);

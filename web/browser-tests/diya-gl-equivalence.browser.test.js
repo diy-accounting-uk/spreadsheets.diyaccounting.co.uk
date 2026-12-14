@@ -19,6 +19,7 @@ import { startStaticServer } from "./serve.js";
 import { s1, s2, s2ForPackage, s3, s3YearEnd, canonical, parseFigure, SCENARIOS } from "./r-sources.js";
 import { provenanceStamps, provenanceHeader } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -460,10 +461,7 @@ test.describe("DIYA-GL page — the SA103S form prints the form (A9)", () => {
 // values in app/lib/provenance.js agree ──────────────────────────────────
 
 async function triggerSaveDownload(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, menuItemName);
   const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
@@ -477,7 +475,7 @@ test.describe("DIYA-GL page — the browser bundle stamps the same as the CLI", 
     await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-    const bytes = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const bytes = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const zip = await JSZip.loadAsync(bytes);
     const bookToml = await zip.file("book.toml").async("string");
     const reportDocument = JSON.parse(await zip.file("report.json").async("string"));

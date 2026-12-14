@@ -5,7 +5,7 @@
 //
 // E3-E5 in PLAN_DIYA_GL_BST_CLI_MCP_WEB.md's test approach: every way a
 // file can reach the DIYA-GL page, sniffed by content; the diya-gl zip and
-// JSON downloads the save menu now offers; and the byte-identity rungs
+// JSON downloads the Book tab offers; and the byte-identity rungs
 // (A1, A2) that tie a browser export to a CLI export of the same book.
 //
 // Six byte kinds reach the page: a workbook, its package zip, a diya-gl
@@ -29,6 +29,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { readXlsxCellValues } from "../../app/lib/xlsx-reader.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -162,13 +163,10 @@ async function readDownload(download) {
   return Buffer.concat(chunks);
 }
 
-// Opens the save menu and clicks the named item, capturing the bytes it
-// downloads -- the same #save-btn / role=menuitem path a reader clicks.
+// Presses the named download on the Book tab, capturing the bytes it
+// downloads -- the same button a reader presses.
 async function triggerSaveDownload(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, menuItemName);
   const bytes = await readDownload(download);
   return { download, bytes };
 }
@@ -307,7 +305,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
     await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
     await waitForLoaded(page);
 
-    const { bytes } = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const { bytes } = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const zip = await JSZip.loadAsync(bytes);
     expect(Object.keys(zip.files).sort()).toEqual(["book.toml", "bookchecks.json", "lines.jsonl", "report.json"]);
 
@@ -322,7 +320,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
     await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
     await waitForLoaded(page);
 
-    const { bytes } = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const { bytes } = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const zip = await JSZip.loadAsync(bytes);
     const pageReportText = await zip.file("report.json").async("string");
 
@@ -345,11 +343,11 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
     await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
     await waitForLoaded(page);
 
-    const diyaGlZip = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const diyaGlZip = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const diyaGl = await JSZip.loadAsync(diyaGlZip.bytes);
     expect(Object.keys(diyaGl.files).sort()).toEqual(["book.toml", "bookchecks.json", "lines.jsonl", "report.json"]);
 
-    const json = await triggerSaveDownload(page, "Download the book as JSON (.json)");
+    const json = await triggerSaveDownload(page, "JSON (.json)");
     const document = JSON.parse(json.bytes.toString("utf-8"));
     expect(document.format).toBe("diya-gl");
     expect(document.version).toBe(1);
@@ -363,7 +361,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
     await dropFile(page, FIXTURES.workbook.bytes, FIXTURES.workbook.name);
     await waitForLoaded(page);
 
-    const pageZip = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const pageZip = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const pageZipFiles = await JSZip.loadAsync(pageZip.bytes);
     const pageBookToml = await pageZipFiles.file("book.toml").async("string");
     const pageLinesJsonl = await pageZipFiles.file("lines.jsonl").async("string");
@@ -384,7 +382,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await dropFile(page, FIXTURES.json.bytes, FIXTURES.json.name);
     await waitForLoaded(page);
-    const jsonOut = await triggerSaveDownload(page, "Download the book as JSON (.json)");
+    const jsonOut = await triggerSaveDownload(page, "JSON (.json)");
     expect(jsonOut.bytes.toString("utf-8")).toBe(precisionJsonText);
   });
 });
@@ -395,7 +393,7 @@ test.describe("DIYA-GL page — breakability", () => {
     await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
     await waitForLoaded(page);
 
-    const before = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const before = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const beforeReport = JSON.parse(await (await JSZip.loadAsync(before.bytes)).file("report.json").async("string"));
 
     await page.evaluate(async () => {
@@ -404,7 +402,7 @@ test.describe("DIYA-GL page — breakability", () => {
     });
     await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
-    const after = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const after = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const afterReport = JSON.parse(await (await JSZip.loadAsync(after.bytes)).file("report.json").async("string"));
 
     expect(afterReport).not.toEqual(beforeReport);

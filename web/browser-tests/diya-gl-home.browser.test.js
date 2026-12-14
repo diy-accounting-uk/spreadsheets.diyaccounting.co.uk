@@ -154,20 +154,18 @@ test.describe("DIYA-GL homepage — the start page on a bare address", () => {
     });
   }
 
-  test("the header buttons carry SVG icons, not emoji", async ({ page }) => {
+  test("the header's Undo button carries an SVG icon, not emoji", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    for (const id of ["account-btn", "undo-btn", "new-btn", "save-btn"]) {
-      const button = page.locator(`#${id}`);
-      await expect(button.locator("svg.btn-icon")).toHaveCount(1);
-      const ownText = await button.evaluate((el) =>
-        Array.from(el.childNodes)
-          .filter((node) => node.nodeType === Node.TEXT_NODE)
-          .map((node) => node.textContent.trim())
-          .join(""),
-      );
-      expect(ownText, `#${id} has no text of its own beside its label`).toBe("");
-    }
+    const button = page.locator("#undo-btn");
+    await expect(button.locator("svg.btn-icon")).toHaveCount(1);
+    const ownText = await button.evaluate((el) =>
+      Array.from(el.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent.trim())
+        .join(""),
+    );
+    expect(ownText, "#undo-btn has no text of its own beside its label").toBe("");
   });
 });
 
@@ -264,7 +262,7 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     await expect(kept).toContainText(
       "On this device, no account: kept on this device until you clear your browser data; download the file to keep it for good.",
     );
-    await expect(kept).toContainText("Resident Pro keeps it in your account, on any device.");
+    await expect(kept).toContainText("Resident Pro keeps it in your account.");
     await expect(page.locator("body")).not.toContainText(/sandbox|35-day/i);
   });
 
@@ -279,17 +277,19 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     );
   });
 
-  test("offers Sign in beside the Resident Pro line where the account service is on, and it opens the account panel", async ({ page }) => {
+  test("offers Sign in beside the Resident Pro line where the account service is on, and it starts the sign-in", async ({ page }) => {
     await page.addInitScript(() => {
       window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
     });
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
 
-    const signIn = page.locator("#start-sign-in");
+    await page.route("**/oauth2/authorize*", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }));
+    const signIn = page.locator(".start-kept").getByRole("button", { name: "Sign in", exact: true });
     await expect(signIn).toBeVisible();
+    const authorize = page.waitForRequest((request) => request.url().includes("/oauth2/authorize"));
     await signIn.click();
-    await expect(page.locator("#account-panel")).toBeVisible();
+    expect(new URL((await authorize).url()).searchParams.get("client_id")).toBe("test-diya-gl-client");
   });
 
   test("keeps the four runners in a closed disclosure, and fills sizes and the engine version once it opens", async ({ page }) => {

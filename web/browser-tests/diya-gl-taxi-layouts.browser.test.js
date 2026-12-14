@@ -100,7 +100,7 @@ test.describe("DIYA-GL Taxi books page — accessibility per viewport (E6)", () 
 //
 // Taxi's own year -> month -> week -> day drill goes one level deeper than
 // BST's flat entries grid, so this walk adds a week-row stop and a day's
-// "Add a fare" stop before reaching the same amount-commit and save-menu
+// "Add a fare" stop before reaching the same amount-commit and Book tab
 // stops diya-gl-layouts.browser.test.js proves for BST.
 
 async function tabTo(page, selector, { maxTabs = 100, backward = false } = {}) {
@@ -131,15 +131,11 @@ test.describe("DIYA-GL Taxi books page — keyboard-only traversal (E6)", () => 
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
 
-    // Stop 0: the account button -- cloud sign-in is live on this server, so
-    // the topbar now carries it ahead of Checks/Undo/New/Save.
-    await tabTo(page, "#account-btn");
+    // Stop 0: Sign in, in the start page's kept section -- cloud sign-in is
+    // live on this server.
+    await tabTo(page, '#book-account [data-action="sign-in"]');
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(
-      page.getByRole("button", {
-        name: "Sign in to save to a 35-day sandbox: your records are kept for 35 days after each save, on any device.",
-      }),
-    ).toBeFocused();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
 
     // Stop 1: the example button.
     await tabTo(page, '[data-example="taxi-scenario-basic"]');
@@ -175,22 +171,17 @@ test.describe("DIYA-GL Taxi books page — keyboard-only traversal (E6)", () => 
     await expect(page.locator("#toast")).toContainText("Added a fare of £45.00");
     await expect.poll(async () => page.locator('tr.day-row[data-day="2025-06-11"] td.num').first().innerText()).not.toBe(dayTotalBefore);
 
-    // Stop 6: the save control opens its menu. The draft commit restored
-    // focus inside the day grid, later in the document than the topbar, so
-    // this stop walks backward to it.
-    await tabTo(page, "#save-btn", { backward: true });
+    // Stop 6: the Book tab, reached backward from the view, opens
+    // on the three downloads.
+    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    const saveMenu = page.locator("#save-menu");
-    await expect(saveMenu).toBeVisible();
-    await expect(saveMenu.locator('[role="menuitem"]')).toHaveText([
-      "Download the book as diya-gl (.zip)",
-      "Download the book as JSON (.json)",
-      "Download as a spreadsheet package (.zip)",
-      "Save to my account",
-      "Save to my Google Drive",
+    await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
+      "DIYA-GL book (.zip)",
+      "JSON (.json)",
+      "Spreadsheet package (.zip)",
     ]);
-    await page.keyboard.press("Escape");
 
     expect(focusRingSamples.length).toBeGreaterThanOrEqual(7);
     for (const [i, hasRing] of focusRingSamples.entries()) {

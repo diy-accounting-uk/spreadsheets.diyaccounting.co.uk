@@ -3,7 +3,7 @@
 
 // web/browser-tests/diya-gl-submit-handoff.browser.test.js
 //
-// "File with DIY Accounting Submit" in the Save menu: offered only where the product's manifest
+// "File with DIY Accounting Submit" on the Book tab: offered only where the product's manifest
 // and the book allow a filing, derives the figures in the browser, and opens Submit's filing
 // page with them in the URL fragment.
 
@@ -41,9 +41,9 @@ async function openBook(page, product, example) {
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
-async function openSaveMenu(page) {
-  await page.locator("#save-btn, #save-btn-mobile").first().click();
-  await expect(page.locator("#save-menu")).toBeVisible();
+async function openBookTab(page) {
+  await page.locator('.tab-btn[data-view="book"]').click();
+  await expect(page.locator("#view-root .book-submit, #view-root .book-downloads").first()).toBeVisible();
 }
 
 function decodeFragment(url) {
@@ -57,10 +57,10 @@ function decodeFragment(url) {
 test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   test("a self employed book offers the quarterly update and opens Submit's period page with the figures", async ({ page }) => {
     await openBook(page, "se", "se-brickwork-pro-vat");
-    await openSaveMenu(page);
-    await page.getByRole("menuitem", { name: "File with DIY Accounting Submit" }).click();
+    await openBookTab(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: Income Tax quarterly update" }).click();
     await expect(page.locator("#submit-handoff")).toBeVisible();
-    await page.locator("#submit-handoff-kind").selectOption("itsa-quarterly");
+    await expect(page.locator("#submit-handoff-kind")).toHaveValue("itsa-quarterly");
     await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0);
@@ -69,7 +69,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(opened).toHaveLength(1);
     expect(
       opened[0].startsWith(
-        `${SUBMIT_ORIGIN}/hmrc/itsa/selfEmploymentPeriod.html?utm_source=diya-gl&utm_medium=book-save-menu&utm_campaign=se#books=`,
+        `${SUBMIT_ORIGIN}/hmrc/itsa/selfEmploymentPeriod.html?utm_source=diya-gl&utm_medium=book-tab&utm_campaign=se#books=`,
       ),
     ).toBe(true);
     const sent = decodeFragment(opened[0]);
@@ -81,8 +81,8 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
 
   test("a VAT registered company book offers a VAT return for a period end date", async ({ page }) => {
     await openBook(page, "ltd", "ltd-brickwork-pro-vat");
-    await openSaveMenu(page);
-    await page.getByRole("menuitem", { name: "File with DIY Accounting Submit" }).click();
+    await openBookTab(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     await expect(page.locator("#submit-handoff-period-date")).toBeVisible({ timeout: 30_000 });
     await page.locator("#submit-handoff-period-date").fill("2025-12-31");
     await page.locator("#submit-handoff-go").click();
@@ -91,7 +91,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     const opened = await page.evaluate(() => window.__opened);
     expect(opened).toHaveLength(1);
     expect(
-      opened[0].startsWith(`${SUBMIT_ORIGIN}/hmrc/vat/submitVat.html?utm_source=diya-gl&utm_medium=book-save-menu&utm_campaign=ltd#books=`),
+      opened[0].startsWith(`${SUBMIT_ORIGIN}/hmrc/vat/submitVat.html?utm_source=diya-gl&utm_medium=book-tab&utm_campaign=ltd#books=`),
     ).toBe(true);
     const sent = decodeFragment(opened[0]);
     expect(sent.kind).toBe("vat");
@@ -103,8 +103,8 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     page,
   }) => {
     await openBook(page, "ltd", "ltd-scenario-full");
-    await openSaveMenu(page);
-    await page.getByRole("menuitem", { name: "File with DIY Accounting Submit" }).click();
+    await openBookTab(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     await expect(page.locator("#submit-handoff-period-date")).toBeVisible({ timeout: 30_000 });
     await page.locator("#submit-handoff-period-date").fill("2025-09-30");
     await page.locator("#submit-handoff-go").click();
@@ -167,13 +167,13 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
 
   test("a company book that is not VAT registered offers no filing", async ({ page }) => {
     await openBook(page, "ltd", "ltd-brickwork-pro-nonvat");
-    await openSaveMenu(page);
-    await expect(page.getByRole("menuitem", { name: "File with DIY Accounting Submit" })).toHaveCount(0);
+    await openBookTab(page);
+    await expect(page.locator("[data-submit-kind]")).toHaveCount(0);
   });
 
   test("a Basic Sole Trader book offers no filing", async ({ page }) => {
     await openBook(page, "bst", "bst-scenario-basic");
-    await openSaveMenu(page);
-    await expect(page.getByRole("menuitem", { name: "File with DIY Accounting Submit" })).toHaveCount(0);
+    await openBookTab(page);
+    await expect(page.locator("[data-submit-kind]")).toHaveCount(0);
   });
 });

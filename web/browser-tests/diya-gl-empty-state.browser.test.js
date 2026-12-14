@@ -83,16 +83,6 @@ test.describe("DIYA-GL page — one decision on the card", () => {
       taxiKeys.map((key) => `taxi.html?example=${key}`),
     );
   });
-
-  test("mobile portrait keeps the save bar away until there is a book to save", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#mobile-action-bar")).toBeHidden();
-
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
-    await expect(page.locator(".month-cards")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
-  });
 });
 
 test.describe("DIYA-GL page — new-book form", () => {

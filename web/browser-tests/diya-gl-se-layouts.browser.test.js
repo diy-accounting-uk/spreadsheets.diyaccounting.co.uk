@@ -8,7 +8,7 @@
 // scrolling the page sideways; the journal switch and the account switch
 // one tab row on a phone; the VAT return one form per card; and one
 // keyboard-only run through load, the journal switch, a bank-line edit, a
-// settlement helper and the save menu.
+// settlement helper and the Book tab.
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -222,21 +222,17 @@ async function lineCount(page) {
 }
 
 test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
-  test("load, switch to the bank journal, edit a bank line, apply a settlement and open the save menu, keyboard only", async ({ page }) => {
+  test("load, switch to the bank journal, edit a bank line, apply a settlement and open the Book tab, keyboard only", async ({ page }) => {
     const focusRingSamples = [];
 
     await page.setViewportSize(VIEWPORTS.desktop);
     await page.goto(seUrl(), { waitUntil: "domcontentloaded" });
 
-    // The account button: cloud sign-in is live on this server, so the
-    // topbar now carries it ahead of Checks/Undo/New/Save.
-    await tabTo(page, "#account-btn");
+    // Sign in, in the start page's kept section: cloud sign-in is live on
+    // this server.
+    await tabTo(page, '#book-account [data-action="sign-in"]');
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(
-      page.getByRole("button", {
-        name: "Sign in to save to a 35-day sandbox: your records are kept for 35 days after each save, on any device.",
-      }),
-    ).toBeFocused();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
 
     // Load: the example button.
     await tabTo(page, `[data-example="${EXAMPLE}"]`);
@@ -299,22 +295,17 @@ test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${settlementId}"]`)).toHaveCount(0);
 
-    // Save: the topbar's control opens the save menu -- three downloads, the
-    // Submit hand-off and the two cloud saves.
-    await tabTo(page, "#save-btn", { backward: true });
+    // Book: the tab, reached backward from the view, opens on the three
+    // downloads.
+    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    const saveMenu = page.locator("#save-menu");
-    await expect(saveMenu).toBeVisible();
-    await expect(saveMenu.locator('[role="menuitem"]')).toHaveText([
-      "Download the book as diya-gl (.zip)",
-      "Download the book as JSON (.json)",
-      "Download as a spreadsheet package (.zip)",
-      "File with DIY Accounting Submit",
-      "Save to my account",
-      "Save to my Google Drive",
+    await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
+      "DIYA-GL book (.zip)",
+      "JSON (.json)",
+      "Spreadsheet package (.zip)",
     ]);
-    await page.keyboard.press("Escape");
 
     expect(focusRingSamples.length).toBe(8);
     for (const [i, hasRing] of focusRingSamples.entries()) {

@@ -40,7 +40,7 @@ import { addSaleLine, addPurchaseLine, addBankLine } from "../../app/lib/diya-gl
 import { changePayrollLine } from "../../app/lib/diya-gl-edits-ltd.js";
 import { bankLayout, BANK_ACCOUNT_FILES } from "../../app/lib/ltd-layout.js";
 import { LTD_WARNINGS } from "../../app/lib/book-checks/ltd.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -222,15 +222,12 @@ const EJ22_CURRENT_ACCOUNT = "cell/Financialaccounts.xlsx!TrialBalance!EJ22";
 const EJ91_AUDIT_ACCURACY = "cell/Financialaccounts.xlsx!TrialBalance!EJ91";
 const E2_BUSINESS_NAME = "cell/Financialaccounts.xlsx!OpenAccounts!E2";
 
-// The save menu's diya-gl zip download, captured and unzipped -- the same
+// The Book tab's diya-gl zip download, captured and unzipped -- the same
 // mechanism diya-gl-se-edits.browser.test.js and diya-gl-ltd-page.browser.test.js
 // both use, kept local here so this file does not reach into another
 // task's spec for a helper.
 async function downloadDiyaGlReport(page) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: "Download the book as diya-gl (.zip)", exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
   const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
