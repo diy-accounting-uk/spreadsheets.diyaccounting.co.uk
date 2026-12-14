@@ -243,6 +243,16 @@ body[data-default-example] .sheet-tabs.hidden {
   .app-title {
     font-size: 0.9rem;
   }
+  /* A phone header keeps the business name; the view's name stays in the
+     heading for a screen reader, and the tab strip shows it. */
+  .title-view {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
 }
 
 .icon-btn {
@@ -1199,12 +1209,13 @@ td.entry-actions:has(.entry-delete-ask) {
 .entry-delete {
   min-width: 24px;
 }
-/* A line and the line that reverses it: read-only, each marked. */
+/* A line and the line that reverses it: read-only, each marked in its
+   detail cell, the grid's widest column. */
 .entry-reversal-mark {
+  display: block;
   font-family: var(--font-ui);
   font-size: 0.75rem;
   color: var(--hint);
-  white-space: nowrap;
 }
 .entry-delete-cancel {
   border: 1px solid var(--rule);

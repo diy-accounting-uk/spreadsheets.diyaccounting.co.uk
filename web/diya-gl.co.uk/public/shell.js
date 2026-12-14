@@ -2418,11 +2418,19 @@
       esc(detail) +
       '">' +
       esc(detail) +
-      "</span></td>" +
+      "</span>" +
+      entryReversalMark(r) +
+      "</td>" +
       entryAmountCell(r) +
       "</tr>" +
       (r.addressable && !r.reverses && !r.reversedBy && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
     );
+  }
+
+  function entryReversalMark(r) {
+    if (!r.reverses && !r.reversedBy) return "";
+    var mark = r.reverses ? "Reverses " + r.reverses : "Reversed by " + r.reversedBy;
+    return '<span class="entry-reversal-mark" data-reversal-mark="' + esc(r.entryNumber) + '">' + esc(mark) + "</span>";
   }
 
   function isPayrollJournal(journal) {
@@ -2437,16 +2445,7 @@
     // A line and the line that reverses it net to nothing only as they
     // stand, so neither takes an edit. The reversal shows its amount signed.
     if (r.reverses || r.reversedBy) {
-      var mark = r.reverses ? "Reverses " + r.reverses : "Reversed by " + r.reversedBy;
-      return (
-        '<td class="entry-amount">' +
-        fmtMoney(r.reverses ? -r.amount : r.amount) +
-        '</td><td class="entry-actions"><span class="entry-reversal-mark" data-reversal-mark="' +
-        esc(r.entryNumber) +
-        '">' +
-        esc(mark) +
-        "</span></td>"
-      );
+      return '<td class="entry-amount">' + fmtMoney(r.reverses ? -r.amount : r.amount) + '</td><td class="entry-actions"></td>';
     }
     if (!r.addressable) {
       return (
@@ -4499,6 +4498,10 @@
       });
       els.toast.appendChild(actionBtn);
     }
+    // The donation prompt shares the top-right corner; a toast sits below it
+    // so the prompt's own buttons stay in reach.
+    var prompt = document.querySelector(".donation-prompt");
+    els.toast.style.top = prompt ? Math.round(prompt.getBoundingClientRect().bottom + 8) + "px" : "";
     els.toast.classList.add("is-visible");
     window.clearTimeout(toastTimer);
     if (!action) {
