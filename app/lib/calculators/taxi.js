@@ -45,30 +45,39 @@ function carriesBusinessMiles(line) {
   return line.measurableUnitOfMeasure === "miles" && typeof line.measurableQuantity === "number";
 }
 
-// The Fixed Assets schedule. A capital addition lands in the "Vehicles
-// under £12,000 bought after" block, which only ever claims a Writing Down
-// Allowance at the main rate -- never Annual Investment Allowance (verified
-// against the template: Fixed Assets!J47 = IF(D47>0,D47*J$4*(1-F47)," "),
-// with no AIA formula anywhere on this block). That is right for a car. An
+// The Fixed Assets schedule. A capital addition lands in the "Cars bought in
+// the year" block, which claims a Writing Down Allowance and never Annual
+// Investment Allowance (verified against the template: Fixed Assets!J47 =
+// IF(D47>0,D47*IF(R47="S",R$4,J$4)*(1-F47)," "), K47 = IF(D47>0,D47-J47," "),
+// where J4 = Admin!G5 and R4 = Admin!G6): the main rate, or the special rate
+// for a car the book puts in the special pool. That is right for a car. An
 // addition the book states is a purpose-built taxi is not a car, so it lands
 // in the "Fixed Assets incl Commercial vehicles bought after" block above
 // (rows 36 to 43), which claims the Annual Investment Allowance (I36 =
-// IF((D36>0),D36*I$4," "), K36 = IF(D36>0,D36-D36*I$4," ") where I4 =
-// Admin!G4).
+// IF((D36>0),D36*I$4*(1-F36)," "), K36 = IF(D36>0,D36-D36*I$4," ") where I4
+// = Admin!G4). On either block the private use share in column F reduces
+// the allowance claimed. commercial is the allowance the commercial block
+// claims, which the mileage comparison leaves out.
 function calculateFixedAssetSchedule(additions, taxData) {
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
+  const specialRate = taxData.capital_allowances.writing_down_allowance_special;
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
-  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0 };
+  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0, commercial: 0 };
   let vehicleCount = 0;
   let plantCount = 0;
   for (const asset of additions) {
+    const businessShare = 1 - (asset.private_use || 0);
     if (asset.purpose_built_taxi) {
       const aia = asset.cost * aiaRate;
-      schedule.I1 += aia;
+      schedule.I1 += aia * businessShare;
+      schedule.commercial += aia * businessShare;
       schedule.K1 += asset.cost - aia;
       if (plantCount++ === 0) schedule.D36 = asset.cost;
     } else {
-      const wda = asset.cost * wdaRate;
+      if (asset.special_rate && specialRate === undefined) {
+        throw new Error("A car in the special pool needs the tax year's capital_allowances.writing_down_allowance_special");
+      }
+      const wda = asset.cost * (asset.special_rate ? specialRate : wdaRate) * businessShare;
       schedule.J1 += wda;
       schedule.K1 += asset.cost - wda;
       if (vehicleCount++ === 0) schedule.D47 = asset.cost;
@@ -76,6 +85,11 @@ function calculateFixedAssetSchedule(additions, taxData) {
   }
   return schedule;
 }
+
+// The rows cellWrites fills: the "Cars bought in the year" block, and the
+// commercial block bought in the year.
+const FIXED_ASSET_CAR_ROWS = [47, 48, 49, 50, 51];
+const FIXED_ASSET_COMMERCIAL_ROWS = [36, 37, 38, 39, 40, 41, 42, 43];
 
 // The SE Short capital allowance chain (verified against the template: 'SE
 // Short'!D80 = IF(I1>0,I1,0), O80 = IF((J1+P1)>0,J1+P1,0), D85 =
@@ -211,11 +225,16 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   // The sheet weighs the mileage claim against what the vehicle actually cost
   // to run and charges one of them, never both (verified against the template:
   // 'Profit & Loss Acc'!B1 = ROUND(PurchasesMar!$A$2,0), the year's claim;
-  // J1 = ROUND(PurchasesMar!$I$2 + the Fixed Assets allowances,0); C1 =
-  // IF(B1>J1,"MILEAGE ALLOWANCE"," "), which every running-cost line reads as
-  // IF(C1="mileage allowance",0,...) and the mileage line reads the other way).
+  // J1 = ROUND(PurchasesMar!$I$2 + the Fixed Assets allowances less the
+  // commercial blocks',0); C1 = IF(AND(B1>J1, no T in Fixed Assets column R
+  // of the commercial rows),"MILEAGE ALLOWANCE"," "), which every running-cost
+  // line reads as IF(C1="mileage allowance",0,...) and the mileage line reads
+  // the other way). Simplified expenses exclude a hackney carriage, so a
+  // purpose-built taxi on the schedule keeps the actual costs.
   const vehicleRunningCosts = (byCode.d || 0) + (byCode.h || 0) + (byCode.r || 0) + (byCode.t || 0);
-  const takesMileageRoute = Math.round(mileageClaim) > Math.round(vehicleRunningCosts + capitalAllowances);
+  const comparisonFigure = Math.round(vehicleRunningCosts + capitalAllowances - fa.commercial);
+  const holdsPurposeBuiltTaxi = assetAdditions.some((asset) => asset.purpose_built_taxi);
+  const takesMileageRoute = !holdsPurposeBuiltTaxi && Math.round(mileageClaim) > comparisonFigure;
 
   // Vehicle running costs: fuel, car hire, repairs and servicing, road tax
   // and insurance (verified against the template: Profit & Loss Acc!B6:B9,
@@ -305,7 +324,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       B24: otherBusinessIncome,
       // The sheet's own comparison figure (J1), always present whichever
       // route the sheet takes -- it is what C1 below is decided against.
-      J1: Math.round(vehicleRunningCosts + capitalAllowances),
+      J1: comparisonFigure,
     },
     "VitalTax": {},
     "SE Short": {
@@ -346,7 +365,19 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       E25: totalTaxAndNI / 2,
       E26: totalTaxAndNI / 2,
     },
-    "Fixed Assets": {},
+    // The commercial blocks' totals: nothing is brought forward (row 15), and
+    // the in-year block (row 44) claims a purpose-built taxi's investment
+    // allowance and nothing else.
+    "Fixed Assets": {
+      I15: 0,
+      J15: 0,
+      P15: 0,
+      Q15: 0,
+      I44: Math.round(fa.commercial * 100) / 100,
+      J44: 0,
+      P44: 0,
+      Q44: 0,
+    },
     "PurchasesMar": {
       // The running mileage total the comparison is made on, and the claim
       // banded out of it (verified against the template: PurchasesMar!A1 =
@@ -373,6 +404,9 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       N23: taxData.national_insurance.class4_upper_limit,
       G4: taxData.capital_allowances.annual_investment_allowance,
       G5: taxData.capital_allowances.writing_down_allowance,
+      ...(taxData.capital_allowances.writing_down_allowance_special !== undefined && {
+        G6: taxData.capital_allowances.writing_down_allowance_special,
+      }),
       F21: taxData.mileage.higher_rate_limit,
       G21: taxData.mileage.higher_rate_pence,
       F22: taxData.mileage.lower_rate_start,
@@ -390,7 +424,18 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
 
   if (assetAdditions.length > 0) {
     results["Fixed Assets"].D47 = fa.D47;
-    if (assetAdditions.some((asset) => asset.purpose_built_taxi)) results["Fixed Assets"].D36 = fa.D36;
+    if (assetAdditions.some((asset) => asset.purpose_built_taxi)) {
+      results["Fixed Assets"].D36 = fa.D36;
+    }
+    // Column R as cellWrites fills it, row for row: T on a purpose-built
+    // taxi, S on a car in the special pool.
+    let carRow = FIXED_ASSET_CAR_ROWS[0];
+    let commercialRow = FIXED_ASSET_COMMERCIAL_ROWS[0];
+    for (const asset of assetAdditions) {
+      const row = asset.purpose_built_taxi ? commercialRow++ : carRow++;
+      if (asset.purpose_built_taxi) results["Fixed Assets"][`R${row}`] = "T";
+      else if (asset.special_rate) results["Fixed Assets"][`R${row}`] = "S";
+    }
     results["Fixed Assets"].I1 = Math.round(fa.I1 * 100) / 100;
     results["Fixed Assets"].J1 = Math.round(fa.J1 * 100) / 100;
     results["Fixed Assets"].K1 = Math.round(fa.K1 * 100) / 100;

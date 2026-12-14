@@ -307,7 +307,7 @@ test.describe("DIYA-GL page — the sign-in return", () => {
   test("exchanges the code, cleans the URL, restores the deep link, and lands signed in", async ({ page }) => {
     await withTestClientId(page);
     await page.goto(`${bstUrl()}?example=bst-scenario-basic&view=income-tax`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator('.tab-btn[data-view="income-tax"]')).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="income-tax"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
 
     await page.route(`${PROD_HOSTED_UI}/oauth2/authorize*`, async (route) => {
       const url = new URL(route.request().url());

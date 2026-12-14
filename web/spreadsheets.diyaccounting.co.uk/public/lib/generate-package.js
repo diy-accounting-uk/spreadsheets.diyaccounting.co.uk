@@ -14,6 +14,9 @@ var GENERATE_ASSET_ROOT = "/generate/assets";
 var GENERATE_SCHEMA_ROOT = "/schema";
 var GENERATE_LOAD_SIZE = "about 5 MB";
 var GENERATE_DOWNLOADED_URL = "/generate/downloaded.txt";
+// A page that offers no donation step sets this to true before Generate: the package then
+// downloads as soon as it is built, with no donation choice.
+var GENERATE_SKIP_DONATION = false;
 
 function GenerateError(message) {
   this.message = message;
@@ -250,6 +253,9 @@ function initGeneratePackage() {
     var intro = document.createElement("p");
     intro.className = "donate-suggested";
     intro.textContent = "Choose a donation amount. Stripe opens in a new tab and the package downloads here.";
+    var facts = document.createElement("p");
+    facts.className = "donate-facts";
+    facts.textContent = typeof DONATE_FACTS === "undefined" ? "" : DONATE_FACTS;
     var amounts = document.createElement("div");
     amounts.className = "amount-options";
     (typeof DONATE_LINKS === "undefined" ? [] : DONATE_LINKS).forEach(function (option) {
@@ -279,6 +285,7 @@ function initGeneratePackage() {
       fetch(downloadedMarkerUrl(result.yearEnd, 0), { cache: "no-store", keepalive: true }).catch(function () {});
     });
     skip.append(skipLink);
+    if (facts.textContent) choice.append(facts);
     choice.append(intro, amounts, skip);
     return choice;
   }
@@ -288,6 +295,10 @@ function initGeneratePackage() {
     var name = document.createElement("p");
     name.id = "company-generate-filename";
     name.textContent = result.filename;
+    if (GENERATE_SKIP_DONATION === true) {
+      showPackageWithoutDonation(result, name);
+      return;
+    }
     var button = document.createElement("button");
     button.type = "button";
     button.id = "company-generate-download";
@@ -302,7 +313,26 @@ function initGeneratePackage() {
       button.setAttribute("aria-expanded", "true");
       sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, 0));
     });
-    resultBox.append(name, button, choice);
+    resultBox.append(name, linkedPackageNote(), button, choice);
+    listPackage(result);
+  }
+
+  // The package downloads at once; the button downloads it again.
+  function showPackageWithoutDonation(result, name) {
+    var again = document.createElement("button");
+    again.type = "button";
+    again.id = "company-generate-download";
+    again.className = "btn-download btn-primary";
+    again.textContent = "Download again";
+    again.addEventListener("click", function () {
+      startDownload(result, 0);
+    });
+    resultBox.append(name, linkedPackageNote(), again);
+    listPackage(result);
+    startDownload(result, 0);
+  }
+
+  function listPackage(result) {
     list("What is in the package", packageContents(result));
     var differences = packageDifferences(result);
     if (differences.length > 0) list("Check these before you rely on the package", differences);

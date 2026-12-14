@@ -1,14 +1,21 @@
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-This article will help you get started using the Company Limited Package.
+This article tells you how to start a year in the Company Accounts package.
 
-The package is spreadsheet based, so you will need a spreadsheet package to run. If you don’t have Microsoft Excel and don’t plan to purchase it, you’ll need an alternative like OpenOffice which you can download free.
-There is a user guide with the package (Companyaccountsuserguide.pdf) which goes into some detail about what to do.
-    In short:
-    Feed last years profit and loss and balance sheet into Financialaccounts.xlsx > OpenAccounts
-    Add any outstanding creditors and debtors to Purchases > Opening Creditors and Sales > Opening Debtors
-    Add the Opening bank balances to the various cash and bank sheets
-    Ensure the balance sheet balances and all the opening balances reconcile with Open Accounts
-    Then your off, start feeding in sales, purchases and bank transactions and keep reviewing you position using the financial accounts file.
-    The files are all linked together so take care not to rename them and if you move the folder around move everything together with Excel closed.
-    We also have a forum here:[http://forums.teneric.co.uk/diy-accounting/](http://forums.teneric.co.uk/diy-accounting/) where you can post queries and search for solutions already present.
+The package is a set of linked Excel workbooks. It also opens in LibreOffice Calc. The user guide, `Company Accounts User Guide.pdf`, is in the package folder.
+
+## Before you enter the year
+
+- Keep all the workbooks in one folder. Do not rename them. Move the whole folder with Excel closed, because the files link to each other.
+- Enter last year's balance sheet and profit and loss account in `Financialaccounts.xlsx`, sheet `OpenAccounts`.
+- Enter the debts customers owed you at the year end in `Sales.xlsx`, sheet `OpeningDebtors`, and the bills you owed in `Purchases.xlsx`, sheet `OpeningCreditors`.
+- Enter the opening balance of each bank and cash account on its sheet.
+- Check that the opening balance sheet balances and that the opening balances agree with `OpenAccounts`.
+
+## During the year
+
+Enter each sale, purchase and bank transaction. Review the results in `Financialaccounts.xlsx` as the year goes on.
+
+## At the year end
+
+The company files its accounts with Companies House within 9 months of its financial year end. DIY Accounting Submit files the accounts, the confirmation statement and the Company Tax Return (CT600). [What can DIY Accounting Submit file for me?](what-can-diy-accounting-submit-file-for-me.html) lists each filing.

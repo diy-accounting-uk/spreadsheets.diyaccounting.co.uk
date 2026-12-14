@@ -69,7 +69,7 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(ltdUrl("?example=ltd-scenario-full&view=profit-loss"), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect(page.locator("#view-root")).not.toBeEmpty();
   });
 
@@ -99,7 +99,7 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => new URL(page.url()).search).toContain("view=profit-loss");
     await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-scenario-full");
   });
@@ -115,7 +115,7 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     expect(new URL(page.url()).search).toBe("");
   });
 });

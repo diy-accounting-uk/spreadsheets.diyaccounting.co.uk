@@ -825,29 +825,29 @@ Trade: Bricklaying, plastering and general building
 | Payslips calendar row 381: the date runs on unbroken from the tax year start | 46497 | 46497 | 0 | PASS |
 | Payslips calendar row 381: the month name is its payroll month counted from the tax year start | Mar | Mar |  | PASS |
 | Payslips!Payment B4 tax month 1 ends on the last day of Apr | 46142 | 46142 | 0 | PASS |
-| Payslips!Payment C4 tax month 1 is due on the 19th after it | 46161 | 46161 | 0 | PASS |
+| Payslips!Payment C4 tax month 1 is due on the 22nd after it | 46164 | 46164 | 0 | PASS |
 | Payslips!Payment B5 tax month 2 ends on the last day of May | 46173 | 46173 | 0 | PASS |
-| Payslips!Payment C5 tax month 2 is due on the 19th after it | 46192 | 46192 | 0 | PASS |
+| Payslips!Payment C5 tax month 2 is due on the 22nd after it | 46195 | 46195 | 0 | PASS |
 | Payslips!Payment B6 tax month 3 ends on the last day of Jun | 46203 | 46203 | 0 | PASS |
-| Payslips!Payment C6 tax month 3 is due on the 19th after it | 46222 | 46222 | 0 | PASS |
+| Payslips!Payment C6 tax month 3 is due on the 22nd after it | 46225 | 46225 | 0 | PASS |
 | Payslips!Payment B7 tax month 4 ends on the last day of Jul | 46234 | 46234 | 0 | PASS |
-| Payslips!Payment C7 tax month 4 is due on the 19th after it | 46253 | 46253 | 0 | PASS |
+| Payslips!Payment C7 tax month 4 is due on the 22nd after it | 46256 | 46256 | 0 | PASS |
 | Payslips!Payment B8 tax month 5 ends on the last day of Aug | 46265 | 46265 | 0 | PASS |
-| Payslips!Payment C8 tax month 5 is due on the 19th after it | 46284 | 46284 | 0 | PASS |
+| Payslips!Payment C8 tax month 5 is due on the 22nd after it | 46287 | 46287 | 0 | PASS |
 | Payslips!Payment B9 tax month 6 ends on the last day of Sep | 46295 | 46295 | 0 | PASS |
-| Payslips!Payment C9 tax month 6 is due on the 19th after it | 46314 | 46314 | 0 | PASS |
+| Payslips!Payment C9 tax month 6 is due on the 22nd after it | 46317 | 46317 | 0 | PASS |
 | Payslips!Payment B10 tax month 7 ends on the last day of Oct | 46326 | 46326 | 0 | PASS |
-| Payslips!Payment C10 tax month 7 is due on the 19th after it | 46345 | 46345 | 0 | PASS |
+| Payslips!Payment C10 tax month 7 is due on the 22nd after it | 46348 | 46348 | 0 | PASS |
 | Payslips!Payment B11 tax month 8 ends on the last day of Nov | 46356 | 46356 | 0 | PASS |
-| Payslips!Payment C11 tax month 8 is due on the 19th after it | 46375 | 46375 | 0 | PASS |
+| Payslips!Payment C11 tax month 8 is due on the 22nd after it | 46378 | 46378 | 0 | PASS |
 | Payslips!Payment B12 tax month 9 ends on the last day of Dec | 46387 | 46387 | 0 | PASS |
-| Payslips!Payment C12 tax month 9 is due on the 19th after it | 46406 | 46406 | 0 | PASS |
+| Payslips!Payment C12 tax month 9 is due on the 22nd after it | 46409 | 46409 | 0 | PASS |
 | Payslips!Payment B13 tax month 10 ends on the last day of Jan | 46418 | 46418 | 0 | PASS |
-| Payslips!Payment C13 tax month 10 is due on the 19th after it | 46437 | 46437 | 0 | PASS |
+| Payslips!Payment C13 tax month 10 is due on the 22nd after it | 46440 | 46440 | 0 | PASS |
 | Payslips!Payment B14 tax month 11 ends on the last day of Feb | 46446 | 46446 | 0 | PASS |
-| Payslips!Payment C14 tax month 11 is due on the 19th after it | 46465 | 46465 | 0 | PASS |
+| Payslips!Payment C14 tax month 11 is due on the 22nd after it | 46468 | 46468 | 0 | PASS |
 | Payslips!Payment B15 tax month 12 ends on the last day of Mar | 46477 | 46477 | 0 | PASS |
-| Payslips!Payment C15 tax month 12 is due on the 19th after it | 46496 | 46496 | 0 | PASS |
+| Payslips!Payment C15 tax month 12 is due on the 22nd after it | 46499 | 46499 | 0 | PASS |
 | Accounting profit to tax profit bridge closes to zero | 0 | 0 | 0 | PASS |
 | Category netting: Sales Product A (sales a) net reaches Profit & Loss Account!B5 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Sub contractors (purchases c) net reaches Profit & Loss Account!B15 with no residue | 0 | 0 | 0 | PASS |
@@ -2624,62 +2624,62 @@ Journal amounts include VAT at 20%.
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | B4 |  | 46142 |  |
-| C4 |  | 46161 |  |
+| C4 |  | 46164 |  |
 | D4 |  | 36.2 |  |
 | E4 |  | 90.5 |  |
 | I4 |  | 126.7 |  |
 | B5 |  | 46173 |  |
-| C5 |  | 46192 |  |
+| C5 |  | 46195 |  |
 | D5 |  | 36.2 |  |
 | E5 |  | 90.5 |  |
 | I5 |  | 126.7 |  |
 | B6 |  | 46203 |  |
-| C6 |  | 46222 |  |
+| C6 |  | 46225 |  |
 | D6 |  | 36.2 |  |
 | E6 |  | 90.5 |  |
 | I6 |  | 126.7 |  |
 | B7 |  | 46234 |  |
-| C7 |  | 46253 |  |
+| C7 |  | 46256 |  |
 | D7 |  | 36.2 |  |
 | E7 |  | 90.5 |  |
 | I7 |  | 126.7 |  |
 | B8 |  | 46265 |  |
-| C8 |  | 46284 |  |
+| C8 |  | 46287 |  |
 | D8 |  | 36.2 |  |
 | E8 |  | 90.5 |  |
 | I8 |  | 126.7 |  |
 | B9 |  | 46295 |  |
-| C9 |  | 46314 |  |
+| C9 |  | 46317 |  |
 | D9 |  | 36.2 |  |
 | E9 |  | 90.5 |  |
 | I9 |  | 126.7 |  |
 | B10 |  | 46326 |  |
-| C10 |  | 46345 |  |
+| C10 |  | 46348 |  |
 | D10 |  | 36.2 |  |
 | E10 |  | 90.5 |  |
 | I10 |  | 126.7 |  |
 | B11 |  | 46356 |  |
-| C11 |  | 46375 |  |
+| C11 |  | 46378 |  |
 | D11 |  | 36.2 |  |
 | E11 |  | 90.5 |  |
 | I11 |  | 126.7 |  |
 | B12 |  | 46387 |  |
-| C12 |  | 46406 |  |
+| C12 |  | 46409 |  |
 | D12 |  | 36.2 |  |
 | E12 |  | 90.5 |  |
 | I12 |  | 126.7 |  |
 | B13 |  | 46418 |  |
-| C13 |  | 46437 |  |
+| C13 |  | 46440 |  |
 | D13 |  | 36.2 |  |
 | E13 |  | 90.5 |  |
 | I13 |  | 126.7 |  |
 | B14 |  | 46446 |  |
-| C14 |  | 46465 |  |
+| C14 |  | 46468 |  |
 | D14 |  | 36.2 |  |
 | E14 |  | 90.5 |  |
 | I14 |  | 126.7 |  |
 | B15 |  | 46477 |  |
-| C15 |  | 46496 |  |
+| C15 |  | 46499 |  |
 | D15 |  | 36.2 |  |
 | E15 |  | 90.5 |  |
 | I15 |  | 126.7 |  |

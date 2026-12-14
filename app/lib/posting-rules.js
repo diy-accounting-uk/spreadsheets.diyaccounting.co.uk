@@ -60,6 +60,7 @@ import {
   OPENING_INTANGIBLE_ACCOUNT,
   CIS_DEDUCTION_FIELD,
   isStraddlingLine,
+  isZeroRatedOrExempt,
   signedAmount,
 } from "./scenario-extractor.js";
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
@@ -249,7 +250,8 @@ function salePostings(book, line) {
   if (LTD_SALES_CODE_MAP[line.accountMainID] === undefined) {
     throw new Error(`${lineName(line)} is a sale on account ${line.accountMainID}, which no Sales analysis column takes`);
   }
-  const rate = vatRateOf(book);
+  // A zero-rated or exempt sale carries no VAT, so the Sales sheet takes it gross.
+  const rate = isZeroRatedOrExempt(line) ? 0 : vatRateOf(book);
   const gross = signedAmount(line);
   const vat = (gross * rate) / (1 + rate);
   const cis = line[CIS_DEDUCTION_FIELD] || 0;
@@ -265,9 +267,10 @@ function purchasePostings(book, line) {
   if (LTD_PURCHASE_CODE_MAP[line.accountMainID] === undefined) {
     throw new Error(`${lineName(line)} is a purchase on account ${line.accountMainID}, which no Purchases analysis column takes`);
   }
-  // A loan's arrangement fee is exempt from VAT, so the Purchases sheet
-  // takes it gross whatever its code.
-  const rate = line["diya-gl:loanID"] !== undefined ? 0 : vatRateOf(book);
+  // A loan's arrangement fee is exempt from VAT whatever its code, and a
+  // zero-rated or exempt purchase carries no VAT, so the Purchases sheet
+  // takes either gross.
+  const rate = line["diya-gl:loanID"] !== undefined || isZeroRatedOrExempt(line) ? 0 : vatRateOf(book);
   const gross = signedAmount(line);
   const vat = (gross * rate) / (1 + rate);
   const cis = line[CIS_DEDUCTION_FIELD] || 0;
@@ -531,8 +534,9 @@ export function yearEndPostings(book, lines, taxData) {
     ["dividends-declared", dividendDeclared],
     [DIVIDENDS_CREDITOR, -dividendDeclared],
   ]);
-  // EH58 and EH35: interest received arrives net of tax deducted at source;
-  // the computation charges the gross and gives the tax back against the charge.
+  // EH58 and EH35: interest received that arrived net of tax deducted at
+  // source; the computation charges the gross and gives the tax back against
+  // the charge. Interest paid gross leaves both nil.
   entry("tax.corporationTax", "Tax deducted from interest received", [
     ["interest-received", trialBalance.EH58],
     [CORPORATION_TAX, trialBalance.EH35],

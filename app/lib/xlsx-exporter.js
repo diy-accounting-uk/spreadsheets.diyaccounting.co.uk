@@ -434,10 +434,10 @@ const TAXI_OTHER_INCOME_CAPTION = "Any other income";
 // A Taxi Driver Purchases tab, read off its own row 2 and 3 headings: A the
 // purchase date, B the supplier, C the invoice reference, D the expense code
 // letter the analysis columns key on, E the miles a mileage-log entry claims
-// and F what a bought purchase cost. Entries run from row 5 to row 199, where
+// and F what a bought purchase cost. Entries run from row 5 to row 204, where
 // the sheet's own column sums stop.
 const TAXI_PURCHASE_COLUMNS = { date: "A", supplier: "B", reference: "C", code: "D", mileage: "E", amount: "F" };
-const TAXI_PURCHASE_LAST_ROW = 199;
+const TAXI_PURCHASE_LAST_ROW = 204;
 
 // The account a taxi purchase falls to when its row carries a code letter the
 // chart does not name. Other expenses is the column the sheet itself keeps
@@ -752,6 +752,18 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   // rate to the row's gross, so a row of a registered company is standard
   // rated at it, and a company with the rate at zero charges no VAT at all.
   const ltdTaxCode = product === "ltd" ? { taxCode: taxRate > 0 ? "S" : "NA" } : {};
+  // A row whose VAT cell holds a nil value in place of the sheet's formula
+  // carries no VAT: the writer enters it for a zero-rated or exempt line and
+  // for a Company loan's arrangement fee. The sheet does not tell zero rated
+  // from exempt; both take the line whole in box 6 or box 7, so it reads as
+  // exempt.
+  const vatCol = product === "ltd" ? "G" : "H";
+  const markNilVat = (line, xml, row, strings) => {
+    if (!hasCellFormula(xml, `${vatCol}${row}`) && numberAt(xml, `${vatCol}${row}`, strings) === 0) {
+      line.taxCode = "E";
+      line.taxRate = 0;
+    }
+  };
 
   const salesRegionColumns = {
     "postingDate": "A",
@@ -803,6 +815,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       }
       const cisSuffered = numberAt(xml, `${salesCisColumn}${row}`, salesStrings);
       if (cisSuffered) line["diya-gl:cisDeduction"] = cisSuffered;
+      markNilVat(line, xml, row, salesStrings);
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Sales.xlsx");
     }
@@ -877,12 +890,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       if (description) line.lineItemComment = description;
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
-      // A Company row whose VAT cell is a nil value in place of the sheet's
-      // formula is exempt: the writer marks a loan's arrangement fee so.
-      if (product === "ltd" && !hasCellFormula(xml, `G${row}`) && numberAt(xml, `G${row}`, purchasesStrings) === 0) {
-        line.taxCode = "E";
-        line.taxRate = 0;
-      }
+      if (!claimsMileage) markNilVat(line, xml, row, purchasesStrings);
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Purchases.xlsx");
     }
@@ -1263,8 +1271,10 @@ const SCHEDULE_PRIVATE_USE_COLUMN = "M";
 
 // The single-file products keep one Fixed Assets sheet inside the workbook
 // and their writers fill only its in-year addition blocks: BST the Plant &
-// Machinery "NEW FIXED ASSETS Bought AFTER" rows and the Cars rows, Taxi the
-// "Vehicles under £12,000 bought after" rows and the plant block above them. Each block's extent is its own sub-total
+// Machinery "NEW FIXED ASSETS Bought AFTER" rows, the Cars rows and the Vans & Lorries rows, Taxi the
+// "Cars bought in the year" rows and the plant block above them. Taxi's
+// column F is the private use share on every row, and column R holds S on a
+// car that claims the special rate. Each block's extent is its own sub-total
 // formula (BST "Fixed Assets"!E72 = SUM(E67:E71), Taxi D52 = SUM(D47:D51)),
 // and each sheet heads its own columns in rows 1 and 2. The reference column
 // beside each row (BST D, Taxi C) takes the buying document's reference, not
@@ -1276,6 +1286,7 @@ const SINGLE_FILE_ASSET_BLOCKS = {
     sheet: "Fixed Assets",
     rows: [67, 68, 69, 70, 71],
     carRows: [97, 98, 99, 100, 101],
+    vanRows: [103, 104, 105, 106, 107],
     privateUse: "G",
     acquiredDate: "B",
     description: "C",
@@ -1287,6 +1298,8 @@ const SINGLE_FILE_ASSET_BLOCKS = {
     sheet: "Fixed Assets",
     rows: [47, 48, 49, 50, 51],
     purposeBuiltTaxiRows: [36, 37, 38, 39, 40, 41, 42, 43],
+    privateUseEveryRow: "F",
+    specialRateMarker: "R",
     acquiredDate: "A",
     description: "B",
     cost: "D",
@@ -1318,9 +1331,10 @@ async function singleFileAssetRegisterFrom(set, product) {
   const rows = [
     ...layout.rows.map((row) => ({ row })),
     ...(layout.carRows || []).map((row) => ({ row, car: true })),
+    ...(layout.vanRows || []).map((row) => ({ row, van: true })),
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
-  for (const { row, car, purposeBuiltTaxi } of rows) {
+  for (const { row, car, van, purposeBuiltTaxi } of rows) {
     const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
     if (cost === undefined || cost === 0) continue;
     const asset = { cost };
@@ -1328,7 +1342,21 @@ async function singleFileAssetRegisterFrom(set, product) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
     }
+    if (van) Object.assign(asset, { class: "motorVehicles", van: true });
     if (purposeBuiltTaxi) asset.purposeBuiltTaxi = true;
+    if (layout.privateUseEveryRow) {
+      const privateUse = numberAt(xml, `${layout.privateUseEveryRow}${row}`, sharedStrings);
+      if (privateUse > 0) asset.privateUseProportion = privateUse;
+    }
+    if (layout.specialRateMarker && !purposeBuiltTaxi) {
+      const marker = textAt(xml, `${layout.specialRateMarker}${row}`, sharedStrings);
+      if (
+        String(marker ?? "")
+          .trim()
+          .toUpperCase() === "S"
+      )
+        asset.capitalAllowancePool = "special";
+    }
     assign(asset, "description", textAt(xml, `${layout.description}${row}`, sharedStrings));
     assign(asset, "acquiredDate", dateAt(xml, `${layout.acquiredDate}${row}`, sharedStrings));
     assign(asset, "disposedDate", dateAt(xml, `${layout.disposedDate}${row}`, sharedStrings));
@@ -1889,7 +1917,11 @@ export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
 export async function extractLines(set, product, extractionMap) {
   if (product === "bst" || product === "taxi") {
     const workbook = await set.bytes(singleWorkbookName(set));
-    return product === "taxi" ? extractTaxiTransactions(workbook, extractionMap) : extractBstTransactions(workbook, extractionMap);
+    const lines = await (product === "taxi"
+      ? extractTaxiTransactions(workbook, extractionMap)
+      : extractBstTransactions(workbook, extractionMap));
+    nameStatedAssetPurchases(lines, await fixedAssetRegisterFrom(set, product));
+    return lines;
   }
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
@@ -1901,6 +1933,26 @@ export async function extractLines(set, product, extractionMap) {
     await extractPayrollTransactions(set, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
+}
+
+// The single-file Purchases sheets have no column for the asset a capital
+// purchase buys. An asset the Fixed Assets sheet holds on its Cars, Vans &
+// Lorries or purpose-built taxi rows is a kind the book states, and the loader
+// reads that statement through the purchase line's diya-gl:assetID, so the
+// purchase dated the asset's acquiredDate for its cost is named, the earliest
+// such purchase to each asset.
+function nameStatedAssetPurchases(lines, fixedAssets) {
+  const stated = fixedAssets.filter((asset) => asset.car || asset.van || asset.purposeBuiltTaxi);
+  for (const asset of stated) {
+    const line = lines.find(
+      (candidate) =>
+        candidate.sourceJournalID === "purchases" &&
+        candidate["diya-gl:assetID"] === undefined &&
+        String(candidate.postingDate).slice(0, 10) === String(asset.acquiredDate).slice(0, 10) &&
+        Math.abs(candidate.amount - asset.cost) < 0.005,
+    );
+    if (line) line["diya-gl:assetID"] = asset.assetID;
+  }
 }
 
 // The Sales sheet has no column for the asset a disposal sells. The register
@@ -2407,11 +2459,12 @@ export function packageTaxDataFile(adminXml, adminSharedStrings, product) {
 //   entityInformation.diya-gl:vatRegistered stays absent for the same
 //   reason -- so restating the year file's VAT rates on their books would
 //   carry a rate the package never entered.
-// The products whose fixed asset schedule keeps a special rate pool of its
-// own: Ltd's two-pool Schedule and the Self Employed Schedule's AC column at
-// Admin!G6. The BST and Taxi sheets keep one pool at one rate, so the year
-// file's special rate is not a rate their package entered.
-const SPECIAL_RATE_POOL_PRODUCTS = new Set(["se", "ltd"]);
+// The products whose fixed asset schedule claims a special rate: Ltd's
+// two-pool Schedule, the Self Employed Schedule's AC column at Admin!G6, and
+// the Taxi Driver car rows marked S, at Admin!G6. The BST sheets keep one
+// pool at one rate, so the year file's special rate is not a rate its
+// package entered.
+const SPECIAL_RATE_POOL_PRODUCTS = new Set(["se", "ltd", "taxi"]);
 
 function taxTablesFromRateData(raw, { includeVat = true, includeSpecialRate = true } = {}) {
   const tax = {};

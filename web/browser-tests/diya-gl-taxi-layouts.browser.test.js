@@ -3,8 +3,8 @@
 
 // web/browser-tests/diya-gl-taxi-layouts.browser.test.js
 //
-// E6 from PLAN_DIYA_GL_TAXI_CLI_MCP_WEB.md's test approach: the four layout
-// viewports, each clean under axe with a loaded book, plus one keyboard-only
+// The page's two layouts -- wide and phone portrait -- at five viewports down
+// to 320 wide, each clean under axe with a loaded book, plus one keyboard-only
 // traversal through year, month, week, day, add a fare, save -- Taxi's own
 // deeper drill than BST's flat entries grid.
 
@@ -12,6 +12,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { waitForSettledToast } from "./settled-toast.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -33,6 +34,7 @@ const VIEWPORTS = {
   "desktop-portrait": { width: 1024, height: 1366 },
   "mobile-landscape": { width: 844, height: 390 },
   "mobile-portrait": { width: 390, height: 844 },
+  "phone-320": { width: 320, height: 568 },
 };
 
 let closeServer;
@@ -76,6 +78,7 @@ test.describe("DIYA-GL Taxi books page — accessibility per viewport (E6)", () 
       test.skip(!AxeBuilder, `@axe-core/playwright is not installed. Install it with: ${AXE_INSTALL_HINT}`);
 
       await openLoadedBook(page, viewport);
+      await waitForSettledToast(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
 
       const seriousOrCritical = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");

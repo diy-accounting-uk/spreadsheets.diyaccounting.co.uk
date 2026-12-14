@@ -25,6 +25,7 @@ import {
 } from "../../../lib/product-sheets/payslips.js";
 import { excelSerialToUtcDate, formatSerialDate } from "../../../lib/product-sheets/serial-dates.js";
 import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
+import { payrollStartYearOfDay, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
 import { PAYSLIPS_CALENDAR_ANCHOR_CELL, SHORT_MONTHS } from "../layout.js";
@@ -112,6 +113,13 @@ export function checkPayroll(ctx) {
       ? payrollYearStart(payrollYearFromAccountingYearEnd(new Date(packageYearEnd)))
       : null;
   checkPayeSchedule({ check, num }, paymentSchedule, payrollYearOpens);
+  // The share of the month's statutory pay recovered from HMRC, at the payroll
+  // year's own rate. Asked for only where a month's payroll is checked.
+  const recoveryRate = (entries) =>
+    statutoryPayRecoveryRate(
+      payrollYearOpens ? payrollYearOpens.getUTCFullYear() : payrollStartYearOfDay(parseDate(entries[0].date)),
+      expected.small_employers_relief === true,
+    );
 
   // ── Payslips month tabs: the day each monthly payroll block opens ────────
   //
@@ -207,7 +215,7 @@ export function checkPayroll(ctx) {
       // The wages rows take the employer's pension, the employees' row less the
       // tab's statutory pay recovered; employer NI takes Class 1A less the
       // Employment Allowance used.
-      totalEmployeeGross += employeeSums.grossPay - statutoryPayRecoveredOf(entries, expected) + employeeSums.pensionEmployer;
+      totalEmployeeGross += employeeSums.grossPay - statutoryPayRecoveredOf(entries, recoveryRate) + employeeSums.pensionEmployer;
       totalDirectorGross += directorSums.grossPay + directorSums.pensionEmployer;
       totalEmployerNI +=
         employeeSums.employerNI +
@@ -244,7 +252,7 @@ export function checkPayroll(ctx) {
       check(
         `Payslips!Payment ${tab} I${row} total amount payable`,
         num(payment[`I${row}`]),
-        niDue + monthSums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, expected),
+        niDue + monthSums.incomeTax + loansOf(entries) - statutoryPayRecoveredOf(entries, recoveryRate),
       );
 
       // The same figures read off the tab the row is supposed to be reading.
@@ -267,7 +275,7 @@ export function checkPayroll(ctx) {
             num(monthTab[cells.employeeNI]) +
             num(monthTab[cells.incomeTax]) +
             num(monthTab[cells.studentLoan]) -
-            statutoryPayRecoveredOf(entries, expected),
+            statutoryPayRecoveredOf(entries, recoveryRate),
         );
       }
     });
@@ -496,7 +504,7 @@ export function checkPayroll(ctx) {
           (s, e) => s + (e.incomeTax || 0) + (e.employeeNI || 0) + (e.employerNI || 0) + (e.studentLoan || 0) + (e.class1ANI || 0),
           0,
         ) -
-        statutoryPayRecoveredOf(firstMonthEntries, expected) -
+        statutoryPayRecoveredOf(firstMonthEntries, recoveryRate) -
         firstMonthSetOffs.employmentAllowance -
         firstMonthSetOffs.cisSetOff;
       check(

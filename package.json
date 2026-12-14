@@ -39,6 +39,7 @@
     "build:knowledge-base": "node app/bin/build-knowledge-base.js",
     "build:article-steps": "node app/bin/build-article-steps.js",
     "build:references": "node app/bin/build-references.js",
+    "build:manuals": "node app/bin/build-manuals.js",
     "build:redirects": "node scripts/build-spreadsheets-redirects.cjs --site spreadsheets && node scripts/build-spreadsheets-redirects.cjs --site diya-gl",
     "build:donate-page": "node scripts/build-donate-page.mjs",
     "build:picker-api-key": "node scripts/build-picker-api-key.mjs",

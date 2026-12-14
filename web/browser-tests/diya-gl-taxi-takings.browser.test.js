@@ -16,6 +16,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -48,16 +49,19 @@ async function openBook(page, example, viewport) {
 }
 
 async function openMonth(page, monthKey) {
+  await yearTab(page);
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
 }
 
 async function openWeek(page, weekStart) {
+  await yearTab(page);
   const row = page.locator(`tr.week-row[data-week="${weekStart}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
 }
 
 async function addFareViaUI(page, date, { amount, detail, miles }) {
+  await yearTab(page);
   await page.locator(`[data-add-fare="${date}"]`).click();
   if (detail !== undefined) await page.locator('[data-draft-field="detail"]').fill(detail);
   if (miles !== undefined) await page.locator('[data-draft-field="miles"]').fill(String(miles));
@@ -71,6 +75,7 @@ async function addFareViaUI(page, date, { amount, detail, miles }) {
 // selector chasing both shapes is more fragile than reading the same figure
 // the page itself renders from.
 async function dayTakings(page, date) {
+  await yearTab(page);
   return page.evaluate((date) => {
     for (const month of Object.values(window.DIYA_GL_SNAPSHOT.takings.months)) {
       for (const week of month.weeks) {
@@ -133,16 +138,19 @@ test.describe("DIYA-GL Taxi books page — undo after a fare edit", () => {
 // month card's "Takings" reads.
 
 async function openMonthCard(page, monthKey) {
+  await yearTab(page);
   const head = page.locator(`[data-month-card="${monthKey}"] .month-card-head`);
   if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
 }
 
 async function openWeekCard(page, weekStart) {
+  await yearTab(page);
   const head = page.locator(`.week-card[data-week-card="${weekStart}"] .week-card-head`);
   if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
 }
 
 async function openDayCard(page, date) {
+  await yearTab(page);
   const head = page.locator(`.day-card[data-day-card="${date}"] .day-card-head`);
   if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
 }
@@ -224,17 +232,17 @@ test.describe("DIYA-GL Taxi books page — a fare's name and miles commit throug
 // it was. taxi-scenario-sp-sixty's P&L takes the mileage allowance, so a
 // fare added without miles is a day short of the claim and warns.
 
-function checksNeedingAttention(page) {
-  return page.locator("#inspector [data-book-check]:not(.pass)");
+async function checksNeedingAttention(page) {
+  return (await checksTab(page)).locator("[data-book-check]:not(.pass)");
 }
 
 test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle route", () => {
   test("on a book that claims actual costs, a fare added with miles says so and raises no warning", async ({ page }) => {
     await openBook(page, /taxi-scenario-basic/);
-    await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"] .check-label')).toHaveText(
+    await expect((await checksTab(page)).locator('[data-book-check="book-taxi-fare-miles"] .check-label')).toHaveText(
       "Fare days need no miles: this book's P&L claims actual costs",
     );
-    const before = await checksNeedingAttention(page).count();
+    const before = await (await checksNeedingAttention(page)).count();
 
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
@@ -249,8 +257,8 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await expect(page.locator("#toast")).toContainText("Added a fare of £250.00");
     await expect.poll(() => dayTakings(page, "2025-06-11")).toBe(450);
 
-    await expect(page.locator('#inspector [data-book-check="book-taxi-fare-miles"]')).toHaveClass(/pass/);
-    await expect(checksNeedingAttention(page)).toHaveCount(before);
+    await expect((await checksTab(page)).locator('[data-book-check="book-taxi-fare-miles"]')).toHaveClass(/pass/);
+    await expect(await checksNeedingAttention(page)).toHaveCount(before);
 
     // 10 miles at the 45p approved rate is a £4.50 mileage allowance, which
     // this book compares against its running costs and does not claim.
@@ -262,7 +270,7 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
 
   test("on a book that claims the mileage allowance, a fare added without miles raises the warning", async ({ page }) => {
     await openBook(page, /taxi-scenario-sp-sixty/);
-    const fareMiles = page.locator('#inspector [data-book-check="book-taxi-fare-miles"]');
+    const fareMiles = (await checksTab(page)).locator('[data-book-check="book-taxi-fare-miles"]');
     await expect(fareMiles).toHaveClass(/pass/);
 
     await openMonth(page, "2025-04");
@@ -276,6 +284,7 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await addFareViaUI(page, "2025-04-09", { amount: 60, detail: "School run" });
     await expect.poll(() => lineCount(page)).toBe(linesBefore + 1);
 
+    await checksTab(page);
     await expect(fareMiles).toHaveClass(/warn/);
     await expect(fareMiles.locator(".check-label")).toHaveText("Every fare day carrying miles elsewhere carries its own");
     await expect(fareMiles.locator(".check-offenders li")).toHaveCount(1);

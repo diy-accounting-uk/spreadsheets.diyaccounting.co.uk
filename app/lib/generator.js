@@ -21,6 +21,7 @@ import {
   payrollYearStart,
 } from "./payslips-layout.js";
 import { rollPayslipsCachedDateChain } from "./payslips-date-chain.js";
+import { payrollYear } from "./payroll-year.js";
 import { financialYearRatesFor, financialYearNumber } from "./tax/corporation-tax.js";
 import { mainWritingDownPercentForYearEnd } from "./tax/capital-allowances.js";
 import { refreshCachedValues, refreshZipCachedValues } from "./cached-values.js";
@@ -400,9 +401,11 @@ export function buildTaxiCellEdits(taxData, startYear) {
   numericEdits.L23 = ni.class4_upper_rate;
   numericEdits.N23 = ni.class4_upper_limit;
 
-  // Capital allowances — same as BST
+  // Capital allowances — as BST, with the special rate a car marked S in
+  // Fixed Assets column R claims
   numericEdits.G4 = ca.annual_investment_allowance;
   numericEdits.G5 = ca.writing_down_allowance;
+  numericEdits.G6 = ca.writing_down_allowance_special;
 
   // Depreciation — same as BST
   numericEdits.G13 = dep.land_and_property;
@@ -1370,8 +1373,10 @@ export async function generateSpreadsheet(templateBuffer, taxData, sheetsConfig)
     // renamed for another year end moves its block on to the accounting
     // period's months afterwards.
     const payrollYearOpens = utcDate(startYear, 4, 6);
+    const payroll = payrollYear(startYear);
     await datePayslipsMonthTabPeriods(zip, payslipsSheetPaths, payrollYearOpens);
-    await datePayslipsPaymentSchedule(zip, payslipsSheetPaths, payrollYearOpens);
+    await datePayslipsPaymentSchedule(zip, payslipsSheetPaths, payrollYearOpens, payroll.paye.due_day);
+    await applyPayrollYearToPayslips(zip, payslipsSheetPaths, startYear, payroll);
   }
 
   // Expenses claim form (Ltd only — when sheetsConfig.mileageMonths is
@@ -1903,19 +1908,223 @@ async function datePayslipsMonthTabPeriods(zip, sheetPaths, payrollYearOpens) {
 }
 
 // The PAYE schedule's own two dates a row.
-async function datePayslipsPaymentSchedule(zip, sheetPaths, payrollYearOpens) {
+async function datePayslipsPaymentSchedule(zip, sheetPaths, payrollYearOpens, dueDay) {
   const paymentPath = sheetPaths.get(PAYSLIPS_PAYMENT_SHEET);
   if (!paymentPath) throw new Error(`No ${PAYSLIPS_PAYMENT_SHEET} sheet in the Payslips workbook`);
   let paymentXml = await zip.file(paymentPath).async("string");
 
   for (let taxMonth = 0; taxMonth < PAYE_MONTH_END_ROWS.length; taxMonth++) {
     const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
-    const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth);
+    const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth, dueDay);
     paymentXml = setPaymentScheduleDate(paymentXml, `B${row}`, PAYE_MONTH_END_ROWS[taxMonth], ends);
     paymentXml = setPaymentScheduleDate(paymentXml, `C${row}`, PAYE_DUE_DATE_ROWS[taxMonth], due);
   }
 
   zip.file(paymentPath, paymentXml, { date: zip.file(paymentPath).date });
+}
+
+// ── Payslips: the payroll year's own rules ──────────────────────────────────
+//
+// What the template carries for one year that is in fact the payroll year's
+// own: the share of statutory pay recovered, the dates the Employee sheet's
+// validations accept and name, and the headings and inputs the PAYE schedule
+// needs. Each edit checks the template still holds what it replaces, so a
+// template that has moved is a change to see rather than a cell overwritten.
+
+const PAYSLIPS_EMPLOYEE_SHEET = "Employee";
+// The Employee sheet's instruction, which names the month tabs.
+const PAYSLIPS_EMPLOYEE_INSTRUCTION_CELL = "H5";
+const PAYSLIPS_EMPLOYEE_INSTRUCTION =
+  "Complete Employee details below and add calculated tax and wages to the monthly sheets (Apr, May, etc.), then switch to the Payslips sheet to generate payslips by selecting W or M (weekly/monthly) and the week or month number.";
+// One row under each employee block's "Enter D for Director" row: the
+// method a director's National Insurance is worked out by, AN (annual
+// earnings period) or AL (the alternative arrangement).
+const PAYSLIPS_DIRECTOR_NI_METHOD_ROWS = [31, 57, 83, 109, 135];
+const PAYSLIPS_DIRECTOR_NI_METHOD_LABEL = "Director's NI method (AN or AL)";
+// The youngest an employee can be: 16 by the end of the payroll year.
+const PAYSLIPS_YOUNGEST_STARTER_AGE = 16;
+// The template's own year in the Employee sheet's date messages.
+const PAYSLIPS_TEMPLATE_YEAR_RANGE = "06/04/09 TO 05/04/10";
+const PAYSLIPS_TEMPLATE_EXISTING_DATE = "enter 06/04/09";
+const PAYSLIPS_TEMPLATE_BIRTH_LIMIT = "<formula2>40273</formula2>";
+// The PAYE schedule's due-date and payment reference headings, and the two
+// columns the Employment Allowance takes: O the allowance used each month
+// (typed in, as the Employer Payment Summary claims it) and P what is left,
+// from the year's allowance in P3. The total payable (I) gives back what O
+// sets off.
+const PAYE_DUE_HEADING_CELL = "C2";
+const PAYE_REFERENCE_HEADING_CELL = "M2";
+const PAYE_REFERENCE_HEADING = "Payment reference suffix";
+const PAYE_TOTAL_PAYABLE_FORMULA = "D4+E4-F4-G4+H4";
+const EMPLOYMENT_ALLOWANCE_USED_COLUMN = "O";
+const EMPLOYMENT_ALLOWANCE_LEFT_COLUMN = "P";
+const EMPLOYMENT_ALLOWANCE_YEAR_CELL = "P3";
+const PAYE_SCHEDULE_LAST_ROW = 15;
+const PAYE_SCHEDULE_TOTAL_ROW = 16;
+
+const ddmmyy = (day) =>
+  `${String(day.getUTCDate()).padStart(2, "0")}/${String(day.getUTCMonth() + 1).padStart(2, "0")}/${String(day.getUTCFullYear() % 100).padStart(2, "0")}`;
+const ddmmyyyy = (day) =>
+  `${String(day.getUTCDate()).padStart(2, "0")}/${String(day.getUTCMonth() + 1).padStart(2, "0")}/${day.getUTCFullYear()}`;
+
+function replaceCounted(xml, from, to, expected, where) {
+  const found = xml.split(from).length - 1;
+  if (found !== expected) throw new Error(`${where}: expected ${expected} of "${from}", found ${found}`);
+  return xml.split(from).join(to);
+}
+
+// A cell's whole element, written into its row in column order whether the
+// row already holds the cell or not.
+function putCell(sheetXml, cellRef, cellXml) {
+  if (matchCell(sheetXml, cellRef)) return sheetXml.replace(matchCell(sheetXml, cellRef).fullMatch, cellXml);
+  const row = cellRef.match(/\d+$/)[0];
+  const rowMatch = sheetXml.match(new RegExp(`<row r="${row}"[^>]*?(?:/>|>[\\s\\S]*?</row>)`));
+  if (!rowMatch) throw new Error(`Row ${row} not found for ${cellRef}`);
+  const columnNumber = (ref) =>
+    ref
+      .replace(/\d+$/, "")
+      .split("")
+      .reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+  const target = columnNumber(cellRef);
+  let rowXml = rowMatch[0];
+  if (rowXml.endsWith("/>")) rowXml = rowXml.replace(/\s*\/>$/, "></row>");
+  const cells = [...rowXml.matchAll(/<c r="([A-Z]+\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)];
+  const after = cells.find((cell) => columnNumber(cell[1]) > target);
+  const updated = after ? rowXml.replace(after[0], cellXml + after[0]) : rowXml.replace(/<\/row>$/, `${cellXml}</row>`);
+  return sheetXml.replace(rowMatch[0], updated);
+}
+
+function styleOf(sheetXml, cellRef) {
+  const match = matchCell(sheetXml, cellRef);
+  if (!match) throw new Error(`Cell ${cellRef} not found to copy its style`);
+  const style = match.openTag.match(/\ss="(\d+)"/);
+  return style ? ` s="${style[1]}"` : "";
+}
+
+/**
+ * The payroll year's rules on a Payslips workbook: the Small Employers'
+ * Relief compensation on every month tab, the Employee sheet's date
+ * validations and messages, its instruction and a director's NI method, and
+ * the PAYE schedule's headings and Employment Allowance columns.
+ * @param {JSZip} zip
+ * @param {Map<string, string>} sheetPaths
+ * @param {number} startYear
+ * @param {Object} payroll - payrollYear(startYear)
+ */
+async function applyPayrollYearToPayslips(zip, sheetPaths, startYear, payroll) {
+  const { recovery_standard: standard, recovery_small_employers: smallEmployers } = payroll.statutory_pay;
+  const compensation = Number((smallEmployers - 1).toFixed(4));
+
+  // Each month tab: the 92% recovered without relief, and the compensation
+  // above the whole payment under it.
+  for (const tab of MONTH_NAMES_SHORT) {
+    const path = sheetPaths.get(tab);
+    if (!path) throw new Error(`The Payslips workbook has no ${tab} tab`);
+    let xml = await zip.file(path).async("string");
+    xml = replaceCounted(xml, "*0.09,0)", `*${compensation},0)`, 6, `Payslips ${tab} Small Employers' Relief compensation`);
+    xml = replaceCounted(xml, "*0.92)", `*${standard})`, 6, `Payslips ${tab} standard recovery`);
+    zip.file(path, xml, { date: zip.file(path).date });
+  }
+
+  // The Employee sheet.
+  const employeePath = sheetPaths.get(PAYSLIPS_EMPLOYEE_SHEET);
+  if (!employeePath) throw new Error("The Payslips workbook has no Employee sheet");
+  let employee = await zip.file(employeePath).async("string");
+  const opens = utcDate(startYear, 4, 6);
+  const closes = utcDate(startYear + 1, 4, 5);
+  const youngestBirth = utcDate(startYear + 1 - PAYSLIPS_YOUNGEST_STARTER_AGE, 4, 5);
+  employee = replaceCounted(
+    employee,
+    PAYSLIPS_TEMPLATE_YEAR_RANGE,
+    `${ddmmyy(opens)} TO ${ddmmyy(closes)}`,
+    3,
+    "Payslips Employee date messages",
+  );
+  employee = replaceCounted(employee, PAYSLIPS_TEMPLATE_EXISTING_DATE, `enter ${ddmmyy(opens)}`, 1, "Payslips Employee start date message");
+  employee = replaceCounted(
+    employee,
+    PAYSLIPS_TEMPLATE_BIRTH_LIMIT,
+    `<formula2>${toExcelSerial(youngestBirth)}</formula2>`,
+    1,
+    "Payslips Employee date of birth limit",
+  );
+  employee = replaceCounted(
+    employee,
+    'errorTitle="DATE OF BIRTH ERROR" error="Correct format is DD/MM/YYYY"',
+    `errorTitle="DATE OF BIRTH ERROR" error="Correct format is DD/MM/YYYY. An employee must be ${PAYSLIPS_YOUNGEST_STARTER_AGE} or over by ${ddmmyyyy(closes)}: born on or before ${ddmmyyyy(youngestBirth)}."`,
+    1,
+    "Payslips Employee date of birth message",
+  );
+  employee = setCellString(employee, PAYSLIPS_EMPLOYEE_INSTRUCTION_CELL, PAYSLIPS_EMPLOYEE_INSTRUCTION);
+  for (const row of PAYSLIPS_DIRECTOR_NI_METHOD_ROWS) {
+    employee = setCellString(employee, `B${row}`, PAYSLIPS_DIRECTOR_NI_METHOD_LABEL);
+    employee = putCell(employee, `D${row}`, `<c r="D${row}"${styleOf(employee, `D${row - 1}`)}/>`);
+  }
+  const directorMethod =
+    `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" promptTitle="DIRECTOR'S NI METHOD" ` +
+    `prompt="AN: National Insurance on the director's earnings for the whole year (the standard annual earnings period)._x000a_AL: the alternative arrangement, worked out each pay period and settled at the year end." ` +
+    `errorTitle="DIRECTOR'S NI METHOD" error="Enter AN or AL." sqref="${PAYSLIPS_DIRECTOR_NI_METHOD_ROWS.map((row) => `D${row}`).join(" ")}">` +
+    `<formula1>"AN,AL"</formula1></dataValidation>`;
+  const validations = employee.match(/<dataValidations([^>]*)count="(\d+)"([^>]*)>/);
+  if (!validations) throw new Error("The Payslips Employee sheet carries no data validations");
+  employee = employee
+    .replace(validations[0], `<dataValidations${validations[1]}count="${Number(validations[2]) + 1}"${validations[3]}>`)
+    .replace("</dataValidations>", `${directorMethod}</dataValidations>`);
+  zip.file(employeePath, employee, { date: zip.file(employeePath).date });
+
+  // The PAYE schedule.
+  const paymentPath = sheetPaths.get(PAYSLIPS_PAYMENT_SHEET);
+  let payment = await zip.file(paymentPath).async("string");
+  payment = setCellString(
+    payment,
+    PAYE_DUE_HEADING_CELL,
+    `HMRC payment due (electronic; a cheque must arrive by the ${payroll.paye.cheque_due_day}th)`,
+  );
+  payment = setCellString(payment, PAYE_REFERENCE_HEADING_CELL, PAYE_REFERENCE_HEADING);
+  const headingStyle = styleOf(payment, PAYE_REFERENCE_HEADING_CELL);
+  const runningStyle = styleOf(payment, "N4");
+  payment = putCell(
+    payment,
+    `${EMPLOYMENT_ALLOWANCE_USED_COLUMN}2`,
+    `<c r="${EMPLOYMENT_ALLOWANCE_USED_COLUMN}2"${headingStyle} t="inlineStr"><is><t>Employment Allowance used</t></is></c>`,
+  );
+  payment = putCell(
+    payment,
+    `${EMPLOYMENT_ALLOWANCE_LEFT_COLUMN}2`,
+    `<c r="${EMPLOYMENT_ALLOWANCE_LEFT_COLUMN}2"${headingStyle} t="inlineStr"><is><t>Employment Allowance left (year in P3)</t></is></c>`,
+  );
+  const allowance = payroll.employment_allowance.amount;
+  payment = putCell(
+    payment,
+    EMPLOYMENT_ALLOWANCE_YEAR_CELL,
+    `<c r="${EMPLOYMENT_ALLOWANCE_YEAR_CELL}"${runningStyle}><v>${allowance}</v></c>`,
+  );
+  for (let row = PAYE_SCHEDULE_FIRST_ROW; row <= PAYE_SCHEDULE_LAST_ROW; row++) {
+    const used = EMPLOYMENT_ALLOWANCE_USED_COLUMN;
+    payment = putCell(payment, `${used}${row}`, `<c r="${used}${row}"${runningStyle}/>`);
+    payment = putCell(
+      payment,
+      `${EMPLOYMENT_ALLOWANCE_LEFT_COLUMN}${row}`,
+      `<c r="${EMPLOYMENT_ALLOWANCE_LEFT_COLUMN}${row}"${runningStyle}><f>$P$3-SUM($${used}$${PAYE_SCHEDULE_FIRST_ROW}:${used}${row})</f><v>${allowance}</v></c>`,
+    );
+  }
+  payment = putCell(
+    payment,
+    `${EMPLOYMENT_ALLOWANCE_USED_COLUMN}${PAYE_SCHEDULE_TOTAL_ROW}`,
+    `<c r="${EMPLOYMENT_ALLOWANCE_USED_COLUMN}${PAYE_SCHEDULE_TOTAL_ROW}"${styleOf(payment, `L${PAYE_SCHEDULE_TOTAL_ROW}`)}><f>SUM(${EMPLOYMENT_ALLOWANCE_USED_COLUMN}${PAYE_SCHEDULE_FIRST_ROW}:${EMPLOYMENT_ALLOWANCE_USED_COLUMN}${PAYE_SCHEDULE_LAST_ROW})</f><v>0</v></c>`,
+  );
+  payment = replaceCounted(
+    payment,
+    `>${PAYE_TOTAL_PAYABLE_FORMULA}</f>`,
+    `>${PAYE_TOTAL_PAYABLE_FORMULA}-${EMPLOYMENT_ALLOWANCE_USED_COLUMN}4</f>`,
+    1,
+    "Payslips Payment total payable",
+  );
+  payment = payment
+    .replace(/<dimension ref="A1:O(\d+)"\/>/, '<dimension ref="A1:P$1"/>')
+    .replace(/(<col min="15" max="15" )width="[\d.]+"/, '$1width="11.6640625"')
+    .replace("</cols>", '<col min="16" max="16" width="11.6640625" style="212" customWidth="1"/></cols>');
+  zip.file(paymentPath, payment, { date: zip.file(paymentPath).date });
 }
 
 // One schedule date. The cell has to be reading the Admin calendar row the

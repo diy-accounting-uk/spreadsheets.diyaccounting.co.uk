@@ -2,73 +2,12 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 /**
- * docs-download.js — Populates the Documentation Downloads form on download.html.
- *
- * The document catalogue is hardcoded because the docs/ directory changes rarely.
- * Each entry maps a human-readable title to the available file formats.
+ * docs-download.js — Populates the Documentation Downloads form on download.html
+ * from docs/manifest.json, the list of every file in docs/ that
+ * app/bin/build-manuals.js writes: each document's title and its files by format.
  */
 (function () {
   "use strict";
-
-  var docs = [
-    {
-      title: "Basic Sole Trader - Getting Started",
-      files: [
-        { format: "PDF", filename: "Basic Sole Trader - Getting Started.pdf" },
-        { format: "PDF (Excel 2010)", filename: "Basic Sole Trader - Getting Started (Excel 2010).pdf" },
-      ],
-    },
-    {
-      title: "Basic Sole Trader User Guide",
-      files: [
-        { format: "PDF", filename: "Basic Sole Trader User Guide.pdf" },
-        { format: "DOCX", filename: "Basic Sole Trader User Guide.docx" },
-      ],
-    },
-    {
-      title: "Company Accounts User Guide",
-      files: [
-        { format: "PDF", filename: "Company Accounts User Guide.pdf" },
-        { format: "DOCX", filename: "Company Accounts User Guide.docx" },
-      ],
-    },
-    {
-      title: "CT600 User Guide",
-      files: [
-        { format: "PDF", filename: "CT600 User Guide.pdf" },
-        { format: "DOCX", filename: "CT600 User Guide.docx" },
-      ],
-    },
-    {
-      title: "Dividend Voucher",
-      files: [{ format: "DOCX", filename: "Dividend Voucher.docx" }],
-    },
-    {
-      title: "Double Entry Accounts Guide",
-      files: [{ format: "DOCX", filename: "Double Entry Accounts Guide.docx" }],
-    },
-    {
-      title: "Payslip User Guide",
-      files: [
-        { format: "PDF", filename: "Payslip User Guide.pdf" },
-        { format: "DOCX", filename: "Payslip User Guide.docx" },
-      ],
-    },
-    {
-      title: "Self Employed User Guide",
-      files: [
-        { format: "PDF", filename: "Self Employed User Guide.pdf" },
-        { format: "DOCX", filename: "Self Employed User Guide.docx" },
-      ],
-    },
-    {
-      title: "Taxi Driver User Guide",
-      files: [
-        { format: "PDF", filename: "Taxi Driver User Guide.pdf" },
-        { format: "DOCX", filename: "Taxi Driver User Guide.docx" },
-      ],
-    },
-  ];
 
   var titleSelect = document.getElementById("doc-title-select");
   var formatSelect = document.getElementById("doc-format-select");
@@ -78,19 +17,24 @@
     return;
   }
 
-  /* Populate the title dropdown */
-  titleSelect.innerHTML = "";
-  var placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "Select a document\u2026";
-  titleSelect.appendChild(placeholder);
+  var docs = [];
 
-  docs.forEach(function (doc, index) {
-    var opt = document.createElement("option");
-    opt.value = index;
-    opt.textContent = doc.title;
-    titleSelect.appendChild(opt);
-  });
+  /* Populate the title dropdown */
+  function populate(documents) {
+    docs = documents;
+    titleSelect.innerHTML = "";
+    var placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select a document\u2026";
+    titleSelect.appendChild(placeholder);
+
+    docs.forEach(function (doc, index) {
+      var opt = document.createElement("option");
+      opt.value = index;
+      opt.textContent = doc.title;
+      titleSelect.appendChild(opt);
+    });
+  }
 
   /* When the title changes, populate formats */
   titleSelect.addEventListener("change", function () {
@@ -142,4 +86,20 @@
   initOpt.textContent = "Select a document first";
   formatSelect.appendChild(initOpt);
   downloadBtn.classList.add("disabled");
+
+  fetch("docs/manifest.json")
+    .then(function (response) {
+      if (!response.ok) throw new Error("docs/manifest.json answered " + response.status);
+      return response.json();
+    })
+    .then(function (manifest) {
+      populate(manifest.documents);
+    })
+    .catch(function () {
+      titleSelect.innerHTML = "";
+      var failed = document.createElement("option");
+      failed.value = "";
+      failed.textContent = "The document list did not load";
+      titleSelect.appendChild(failed);
+    });
 })();

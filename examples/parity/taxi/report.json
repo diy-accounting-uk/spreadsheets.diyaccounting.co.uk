@@ -5,10 +5,10 @@
   "yearEnd": "2027-04-05",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.115+66d2fc9",
-    "taxDataHash": "0f32f91a3d18",
-    "templateHash": "d7683186f411",
-    "templateScorecard": "706 passed, 0 warnings, 0 failed",
+    "engineVersion": "1.2.116+9ec86f8",
+    "taxDataHash": "e190eee9be84",
+    "templateHash": "d1d98d99a444",
+    "templateScorecard": "708 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
   "values": [
@@ -46,6 +46,11 @@
       "key": "cell/Admin!G5",
       "unit": "rate",
       "value": "0.14"
+    },
+    {
+      "key": "cell/Admin!G6",
+      "unit": "rate",
+      "value": "0.06"
     },
     {
       "key": "cell/Admin!L16",
@@ -233,9 +238,25 @@
       "value": "0"
     },
     {
+      "key": "cell/Fixed Assets!I15",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixed Assets!I44",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixed Assets!J1",
       "unit": "money",
       "value": "1120"
+    },
+    {
+      "key": "cell/Fixed Assets!J15",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixed Assets!J44",
+      "value": "0"
     },
     {
       "key": "cell/Fixed Assets!K1",
@@ -248,8 +269,24 @@
       "value": "0"
     },
     {
+      "key": "cell/Fixed Assets!P15",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixed Assets!P44",
+      "value": "0"
+    },
+    {
       "key": "cell/Fixed Assets!Q1",
       "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixed Assets!Q15",
+      "value": "0"
+    },
+    {
+      "key": "cell/Fixed Assets!Q44",
       "value": "0"
     },
     {
@@ -983,6 +1020,14 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Admin: Special Rate WDA = tax data",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0.06",
+      "actual": "0.06",
+      "tolerance": "0.0001"
+    },
+    {
       "key": "check/Admin: VAT Registration Threshold = tax data",
       "unit": "verdict",
       "value": "pass",
@@ -1028,7 +1073,7 @@
       "value": "pass",
       "expected": "6880",
       "actual": "6880",
-      "tolerance": "0"
+      "tolerance": "0.01"
     },
     {
       "key": "check/Forecast: National Insurance",
@@ -1215,7 +1260,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/P&L: the comparison figure = running costs plus the schedule's allowances",
+      "key": "check/P&L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks'",
       "unit": "verdict",
       "value": "pass",
       "expected": "6100",
@@ -1756,6 +1801,13 @@
       "source": "cell/Admin!N5"
     },
     {
+      "key": "section/admin-generator-injected/special-rate-writing-down-allowance",
+      "label": "Special Rate Writing Down Allowance",
+      "unit": "rate",
+      "value": "0.06",
+      "source": "cell/Admin!G6"
+    },
+    {
       "key": "section/admin-generator-injected/vat-registration-threshold",
       "label": "VAT Registration Threshold",
       "unit": "money",
@@ -1917,8 +1969,8 @@
       "source": "cell/Draft Tax calculation!E17"
     },
     {
-      "key": "section/fixed-assets/new-asset-cost-vehicle-under-12-000",
-      "label": "New Asset Cost (Vehicle under £12,000)",
+      "key": "section/fixed-assets/new-asset-cost-car-bought-in-the-year",
+      "label": "New Asset Cost (Car bought in the year)",
       "unit": "money",
       "value": "8000",
       "source": "cell/Fixed Assets!D47"

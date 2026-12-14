@@ -294,6 +294,9 @@ main {
 }
 
 .reviews-link {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
   font-size: 0.85rem;
   color: var(--color-brand-primary);
 }
@@ -602,6 +605,69 @@ main {
   margin: 0 0 var(--spacing-md) 0;
 }
 
+.linked-note {
+  display: flow-root;
+  margin: var(--spacing-md) 0;
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+
+.linked-note.hidden {
+  display: none;
+}
+
+.linked-note img {
+  float: right;
+  margin: 0 0 var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+}
+
+.linked-note p {
+  margin: 0 0 var(--spacing-sm) 0;
+}
+
+.donation-thanks {
+  margin: var(--spacing-md) 0 var(--spacing-lg) 0;
+  padding: var(--spacing-lg);
+  background: #d4edda;
+  border: 2px solid #28a745;
+  border-radius: var(--radius-md);
+}
+
+.donation-thanks p,
+.donation-thanks h3 {
+  color: #155724;
+  margin: 0 0 var(--spacing-sm) 0;
+}
+
+.share-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.share-links.hidden {
+  display: none;
+}
+
+.share-links a,
+.share-links button {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #155724;
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #155724;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
 .download-available-actions {
   display: flex;
   flex-direction: column;
@@ -736,6 +802,30 @@ main {
   color: var(--color-text-muted);
 }
 
+.donate-wallets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Both marks draw 26px tall. Apple's keeps a quarter of its height clear on
+   every side. Google's artwork carries its own clear space inside the file:
+   the mark fills 400 of the 742 units of its height, so the file is 48px. */
+.wallet-mark {
+  width: auto;
+}
+
+.wallet-mark-apple {
+  height: 26px;
+  margin: 7px;
+}
+
+.wallet-mark-google {
+  height: 48px;
+}
+
 .donate-divider {
   display: flex;
   align-items: center;
@@ -761,9 +851,10 @@ main {
   justify-content: center;
 }
 
-.btn-paypal-secondary {
-  padding: 0.55rem 1.5rem;
-  font-size: 0.95rem;
+.paypal-donate-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .btn-paypal-donate {
@@ -1205,6 +1296,48 @@ footer {
 
 .kb-article li {
   margin-bottom: 0.3rem;
+}
+
+/* A product manual's web page (guides/<product>.html) */
+.manual {
+  overflow-wrap: break-word;
+}
+.manual ul,
+.manual ol {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.5rem;
+}
+.manual li {
+  margin-bottom: 0.3rem;
+}
+.manual img {
+  max-width: 100%;
+  height: auto;
+}
+.manual table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+.manual th,
+.manual td {
+  border: 1px solid #ccd6d6;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.manual caption {
+  caption-side: bottom;
+  font-size: 0.9em;
+  padding-top: 0.3rem;
+  text-align: left;
+}
+.manual .footnotes a {
+  overflow-wrap: anywhere;
+}
+.manual-downloads {
+  margin: 1rem 0;
 }
 
 /* Article attribution for AI-generated content */

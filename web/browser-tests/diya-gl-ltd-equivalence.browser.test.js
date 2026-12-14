@@ -184,12 +184,12 @@ async function openEveryMonth(page, running) {
 
 async function sweepPage(page, example) {
   await openBook(page, example);
-  const viewIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
+  const viewIds = ["summary", "checks", ...(await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id)))];
 
   const running = new Map();
   for (const view of viewIds) {
     await page.locator(`.tab-btn[data-view="${view}"]`).click();
-    await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
     await collectRenderedFigures(page, running);
     if (view === "year") await openEveryMonth(page, running);
   }

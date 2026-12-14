@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -160,6 +161,7 @@ const ALL_IDS = SHARED_IDS.concat(LTD_IDS);
 // the panel renders each id's row twice (open list, then again behind the
 // disclosure), so this dedupes by simply overwriting per id.
 async function bookCheckStates(page) {
+  await checksTab(page);
   return page.evaluate(() => {
     const out = {};
     document.querySelectorAll("[data-book-check]").forEach((el) => {
@@ -174,14 +176,14 @@ function flippedIds(before, after) {
   return ALL_IDS.filter((id) => before[id] !== after[id]).sort();
 }
 
-function bookCheck(page, id) {
-  return page.locator(`#inspector [data-book-check="${id}"]`);
+async function bookCheck(page, id) {
+  return (await checksTab(page)).locator(`[data-book-check="${id}"]`);
 }
 
 // ── Reading the engine checks (checkCompliance) ─────────────────────────────
 
 async function engineFailingLabels(page) {
-  const items = page.locator("#inspector .checks-list .check-item.fail");
+  const items = (await checksTab(page)).locator(".checks-list .check-item.fail");
   const count = await items.count();
   const labels = [];
   for (let i = 0; i < count; i++) {
@@ -241,7 +243,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-bank-line-has-side"]);
-    await expect(bookCheck(page, "book-ltd-bank-line-has-side")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-ltd-bank-line-has-side")).toHaveClass(/fail/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -264,7 +266,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-bank-code-analysed"]);
-    await expect(bookCheck(page, "book-ltd-bank-code-analysed")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-ltd-bank-code-analysed")).toHaveClass(/fail/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -282,7 +284,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-transfer-has-counter-leg"]);
-    await expect(bookCheck(page, "book-ltd-transfer-has-counter-leg")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-ltd-transfer-has-counter-leg")).toHaveClass(/warn/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -305,15 +307,15 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-dates-in-period", "book-ltd-straddling-line-has-vat-period"]);
-    await expect(bookCheck(page, "book-ltd-straddling-line-has-vat-period")).toHaveClass(/fail/);
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-ltd-straddling-line-has-vat-period")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
 
-    const check = bookCheck(page, "book-ltd-straddling-line-has-vat-period");
+    const check = await bookCheck(page, "book-ltd-straddling-line-has-vat-period");
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("date 2026-04-15 → 2026-03-31");
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-ltd-straddling-line-has-vat-period")).toHaveClass(/pass/);
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-ltd-straddling-line-has-vat-period")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -340,7 +342,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-payroll-line-names-employee"]);
-    await expect(bookCheck(page, "book-ltd-payroll-line-names-employee")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-ltd-payroll-line-names-employee")).toHaveClass(/fail/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -364,7 +366,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-dividend-within-distributable-profits"]);
-    await expect(bookCheck(page, "book-ltd-dividend-within-distributable-profits")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-ltd-dividend-within-distributable-profits")).toHaveClass(/warn/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -384,7 +386,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-cis-on-subcontractor-line"]);
-    await expect(bookCheck(page, "book-ltd-cis-on-subcontractor-line")).toHaveClass(/warn/);
+    await expect(await bookCheck(page, "book-ltd-cis-on-subcontractor-line")).toHaveClass(/warn/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);
@@ -417,7 +419,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-ltd-fixed-asset-rows-fit-schedule"]);
-    await expect(bookCheck(page, "book-ltd-fixed-asset-rows-fit-schedule")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-ltd-fixed-asset-rows-fit-schedule")).toHaveClass(/fail/);
 
     const bookChecksJson = await downloadBookChecksJson(page);
     const panelState = await bookCheckStates(page);

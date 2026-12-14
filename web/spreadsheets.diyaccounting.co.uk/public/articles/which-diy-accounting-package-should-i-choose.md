@@ -10,7 +10,7 @@ The VAT line decides most choices. You must register for VAT if your taxable tur
 
 
 **Taxi and private hire drivers**
-The [Taxi Driver](../products/taxi-driver.html) package is for self-employed taxi drivers, private hire drivers, van drivers and couriers. It compares the mileage allowance with your actual vehicle costs and selects the most tax-efficient method for your expenses claim.
+The [Taxi Driver](../products/taxi-driver.html) package is for self-employed taxi drivers, private hire drivers, van drivers and couriers. It compares the flat mileage rate with your actual vehicle costs. A black cab or hackney carriage cannot use the mileage rate, and once you use the mileage rate for a vehicle you keep it for as long as you use that vehicle ([GOV.UK: simplified expenses, vehicles](https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles)).
 
 
 **Limited companies**
@@ -20,7 +20,7 @@ A company files its return with commercial software. HMRC's online service for c
 
 
 **Employers**
-The [Payslip 05](../products/payslip-05.html) package prints payslips for 5 or 10 staff, for use beside a separate tax calculator such as HMRC's Basic PAYE Tools. The Self Employed and Company packages include their own payslip workbooks.
+The [Payslip 05](../products/payslip-05.html) package prints payslips for up to 5 employees, from the tax and National Insurance figures of a separate tax calculator such as HMRC's Basic PAYE Tools. The Self Employed and Company packages include their own payslip workbooks.
 
 
 **Making Tax Digital for Income Tax**

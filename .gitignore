@@ -29,6 +29,9 @@ CLAUDE.local.md
 # Generated diagrams
 *.drawio
 *.svg
+# The donate page's acceptance marks are the owners' artwork, not generated.
+!web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg
+!web/spreadsheets.diyaccounting.co.uk/public/images/google-pay-mark.svg
 
 # Generated spreadsheets redirect function (built from redirects.toml by scripts/build-spreadsheets-redirects.cjs)
 web/spreadsheets.diyaccounting.co.uk/redirect-function.js

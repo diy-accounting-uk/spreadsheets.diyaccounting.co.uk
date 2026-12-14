@@ -4,7 +4,6 @@
 import { toExcelSerial } from "../spreadsheet-runner.js";
 import { parseDate } from "../scenario-loader.js";
 import {
-  PAYE_DUE_DAY,
   PAYE_SCHEDULE_FIRST_ROW,
   PAYE_SCHEDULE_MONTH_TABS,
   PAYSLIPS_EMPLOYEE_BASE_ROWS,
@@ -12,12 +11,12 @@ import {
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL,
-  STATUTORY_PAY_RECOVERY,
   payeTaxMonthDates,
   payslipsMonthEntryRows,
   payslipsStartDate,
   payslipsWagesPaidCell,
 } from "../payslips-layout.js";
+import { payrollYear } from "../payroll-year.js";
 
 // Payslips.xlsx Jul (sheet5.xml) and Aug (sheet6.xml) shipped with 35 dead
 // #REF! cells: Jul!F11:F15 lost the weekly-block pay-date reference
@@ -107,14 +106,18 @@ export function writePayslipsEmployee(scenario, { payrollStart, payrollOpened, s
   return emp;
 }
 
+const dayOfMonth = (day) =>
+  day + (day % 10 === 1 && day !== 11 ? "st" : day % 10 === 2 && day !== 12 ? "nd" : day % 10 === 3 && day !== 13 ? "rd" : "th");
+
 // The PAYE remittance schedule: one row per tax month, each with the month it
 // ends and the day the payment falls due.
 export function checkPayeSchedule({ check, num }, paymentSchedule, payrollYearOpens) {
   if (paymentSchedule && payrollYearOpens) {
     const asSerial = (day) => toExcelSerial(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
+    const dueDay = payrollYear(payrollYearOpens.getUTCFullYear()).paye.due_day;
     PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
       const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
-      const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth);
+      const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth, dueDay);
       check(
         `Payslips!Payment B${row} tax month ${taxMonth + 1} ends on the last day of ${tab}`,
         num(paymentSchedule[`B${row}`]),
@@ -122,7 +125,7 @@ export function checkPayeSchedule({ check, num }, paymentSchedule, payrollYearOp
         0,
       );
       check(
-        `Payslips!Payment C${row} tax month ${taxMonth + 1} is due on the ${PAYE_DUE_DAY}th after it`,
+        `Payslips!Payment C${row} tax month ${taxMonth + 1} is due on the ${dayOfMonth(dueDay)} after it`,
         num(paymentSchedule[`C${row}`]),
         asSerial(due),
         0,
@@ -243,16 +246,17 @@ export function loansOf(entries) {
 
 /**
  * The statutory pay a month's payslips recover from HMRC: every kind but SSP,
- * at 109% under Small Employers' Relief and 92% without.
+ * at the payroll year's rate (statutoryPayRecoveryRate in payroll-year.js).
+ * The rate is asked for only when the month paid some, so a month without
+ * statutory pay needs no payroll year.
  * @param {Array} entries - a month's scenario payroll entries
- * @param {Object} scenario - its small_employers_relief says which rate
+ * @param {(entries: Array) => number} rateOf - gives the share recovered
  * @returns {number}
  */
-export function statutoryPayRecoveredOf(entries, scenario) {
-  const rate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+export function statutoryPayRecoveredOf(entries, rateOf) {
   const recoverable = entries.reduce(
     (total, entry) => total + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
     0,
   );
-  return recoverable * rate;
+  return recoverable === 0 ? 0 : recoverable * rateOf(entries);
 }

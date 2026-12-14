@@ -24,7 +24,11 @@ const load = (subset) => {
   const example = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", subset));
   return migrateToV4(example.book, example.lines);
 };
-const ltd = load("full");
+// The company's book without the van it bought in the year, so each case
+// below states the assets bought in it for itself.
+const ltd = (({ book, lines }) => ({ book: { ...book, fixedAssets: book.fixedAssets.filter((asset) => !asset.acquiredDate) }, lines }))(
+  load("full"),
+);
 const bst = load("bst");
 const kindOf = (kept, kind) => kept.kinds.find((entry) => entry.kind === kind);
 const GRANT = { date: "2034-03-31", reason: "Grant conditions: records kept 8 years after the project ends" };
@@ -211,7 +215,7 @@ describe("a book that holds the purchase of an asset", () => {
     expect(assetKind(kept).assets.map(({ assetID, claimEnds, keepUntil }) => [assetID, claimEnds, keepUntil])).toEqual([
       ["BST-FA-1", "2027-03-31", "2033-01-31"],
       ["BST-FA-2", "2026-03-31", "2032-01-31"],
-      ["BST-FA-3", "2026-03-31", "2032-01-31"],
+      ["LTD-FA-4", "2026-03-31", "2032-01-31"],
     ]);
     expect(kept.keepUntil).toBe("2033-01-31");
   });

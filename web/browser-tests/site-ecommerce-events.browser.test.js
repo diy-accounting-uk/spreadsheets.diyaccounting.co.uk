@@ -164,26 +164,26 @@ test.describe("donate.html — GA4 events", () => {
   test("a fixed-amount Stripe link fires begin_checkout with the amount and currency, without leaving the page", async ({ page }) => {
     await withConsent(page, `${baseUrl}/donate.html?product=BasicSoleTrader&filename=basic-sole-trader.xlsx`);
 
-    await preventNextDefault(page, '.stripe-donate-link[data-amount="20"]');
-    await page.click('.stripe-donate-link[data-amount="20"]');
+    await preventNextDefault(page, '.stripe-donate-link[data-amount="24"]');
+    await page.click('.stripe-donate-link[data-amount="24"]');
 
     const events = await gaEvents(page, "begin_checkout");
     const stripeCheckout = events.find((event) => event.payment_method === "stripe");
-    expect(stripeCheckout).toMatchObject({ currency: "GBP", value: 20, payment_method: "stripe" });
+    expect(stripeCheckout).toMatchObject({ currency: "GBP", value: 24, payment_method: "stripe" });
     expect(stripeCheckout.items[0].item_id).toBe("BasicSoleTrader");
     // Still on donate.html -- the click never reached buy.stripe.com.
     await expect(page.locator(".donate-amounts")).toBeVisible();
   });
 
-  test("the PayPal form fires begin_checkout with payment_method paypal, without leaving the page", async ({ page }) => {
+  test("the PayPal button fires begin_checkout with payment_method paypal and no amount, without leaving the page", async ({ page }) => {
     await withConsent(page, `${baseUrl}/donate.html?product=BasicSoleTrader&filename=basic-sole-trader.xlsx`);
 
     await preventNextDefault(page, "#paypal-donate-form", "submit");
-    await page.click("#paypal-donate-form button[type=submit]");
+    await page.getByRole("button", { name: "Donate with PayPal", exact: true }).click();
 
     const events = await gaEvents(page, "begin_checkout");
     const paypalCheckout = events.find((event) => event.payment_method === "paypal");
-    expect(paypalCheckout).toBeTruthy();
+    expect(paypalCheckout).toMatchObject({ currency: "GBP", value: 0, payment_method: "paypal" });
     expect(paypalCheckout.items[0].item_id).toBe("BasicSoleTrader");
     await expect(page.locator(".donate-amounts")).toBeVisible();
   });

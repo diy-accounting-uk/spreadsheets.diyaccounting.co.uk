@@ -15,6 +15,8 @@ const CODE_LETTER = "the code letter or code the writer enters in place of the p
 const OUTSTANDING = "the outstanding amount the writer enters for each opening or closing debtor or creditor";
 const PAY_RUN = "the pay date, employee and pay figures the writer enters for each pay run";
 const STOCK_COUNT = "the closing stock count the book records";
+const NIL_VAT = "the nil VAT the writer enters for a zero-rated or exempt line in place of the row's VAT formula";
+const STRADDLING_SHEET = /^[SP]0[2-6]Y[12]$/;
 
 const PAYSLIPS = [
   { sheets: MONTH_SHEET, range: "F49:F76", reason: PAY_RUN },
@@ -27,10 +29,12 @@ export const FORMULA_ALLOW_LISTS = {
   "ltd/Financialaccounts.xlsx": [{ sheets: /^Stock$/, range: "AB30:AB30", reason: STOCK_COUNT }],
   "ltd/Sales.xlsx": [
     { sheets: MONTH_SHEET, range: "E5:E300", reason: CODE_LETTER },
+    { sheets: MONTH_SHEET, range: "G5:G300", reason: NIL_VAT },
     { sheets: /^(?:Opening|Closing)Debtors$/, range: "H5:H300", reason: OUTSTANDING },
   ],
   "ltd/Purchases.xlsx": [
     { sheets: MONTH_SHEET, range: "E5:E300", reason: CODE_LETTER },
+    { sheets: MONTH_SHEET, range: "G5:G300", reason: NIL_VAT },
     { sheets: /^(?:Opening|Closing)Creditors$/, range: "H5:H200", reason: OUTSTANDING },
   ],
   "ltd/Currentaccount.xlsx": [
@@ -49,15 +53,21 @@ export const FORMULA_ALLOW_LISTS = {
     { sheets: MONTH_SHEET, range: "E6:E200", reason: CODE_LETTER },
     { sheets: MONTH_SHEET, range: "W6:W200", reason: CODE_LETTER },
   ],
-  "ltd/Vatreturns.xlsx": [],
+  "ltd/Vatreturns.xlsx": [{ sheets: STRADDLING_SHEET, range: "G5:G300", reason: NIL_VAT }],
   "ltd/Payslips.xlsx": PAYSLIPS,
   "ltd/Fixedassets.xlsx": [],
   "ltd/Companysecretary.xlsx": [],
   "ltd/Salesinvoice.xlsx": [],
   "ltd/expensesform.xlsx": [],
   "se/Financialaccounts.xlsx": [{ sheets: /^StockControl$/, range: "AB30:AB30", reason: STOCK_COUNT }],
-  "se/Sales.xlsx": [{ sheets: MONTH_SHEET, range: "F5:F300", reason: CODE_LETTER }],
-  "se/Purchases.xlsx": [{ sheets: MONTH_SHEET, range: "F5:F300", reason: CODE_LETTER }],
+  "se/Sales.xlsx": [
+    { sheets: MONTH_SHEET, range: "F5:F300", reason: CODE_LETTER },
+    { sheets: MONTH_SHEET, range: "H5:H300", reason: NIL_VAT },
+  ],
+  "se/Purchases.xlsx": [
+    { sheets: MONTH_SHEET, range: "F5:F300", reason: CODE_LETTER },
+    { sheets: MONTH_SHEET, range: "H5:H300", reason: NIL_VAT },
+  ],
   "se/Bank.xlsx": [
     { sheets: MONTH_SHEET, range: "E6:E200", reason: CODE_LETTER },
     { sheets: MONTH_SHEET, range: "S6:S200", reason: CODE_LETTER },
@@ -66,7 +76,10 @@ export const FORMULA_ALLOW_LISTS = {
     { sheets: MONTH_SHEET, range: "E6:E200", reason: CODE_LETTER },
     { sheets: MONTH_SHEET, range: "P6:P200", reason: CODE_LETTER },
   ],
-  "se/Vat.xlsx": [],
+  "se/Vat.xlsx": [
+    { sheets: /^S0[2-6]Y[12]$/, range: "F5:F300", reason: NIL_VAT },
+    { sheets: /^P0[2-6]Y[12]$/, range: "H5:H300", reason: NIL_VAT },
+  ],
   "se/Payslips.xlsx": PAYSLIPS,
   "se/Fixedassets.xlsx": [],
   "se/Salesinvoice.xlsx": [],

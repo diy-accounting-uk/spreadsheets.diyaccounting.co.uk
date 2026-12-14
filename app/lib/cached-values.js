@@ -1641,6 +1641,21 @@ const FUNCTIONS = {
     }
     return total;
   },
+  COUNTIF(args, ctx) {
+    if (args.length !== 2) return ERRORS.value;
+    const range = this.evaluate(args[0], ctx);
+    if (!(range instanceof Ref)) throw new Unevaluable("COUNTIF over an array");
+    const spec = this.scalar(this.evaluate(args[1], ctx), ctx);
+    if (isError(spec)) return spec;
+    const test = criterion(spec);
+    let count = 0;
+    for (let r = range.r1; r <= range.r2; r++) {
+      for (let c = range.c1; c <= range.c2; c++) {
+        if (test(this.cellValue(range.sheet, r, c, ctx.depth))) count++;
+      }
+    }
+    return count;
+  },
   // SUMIFS(sum_range, criteria_range1, criterion1, ...): a cell of the sum
   // range counts when the cell at the same offset of every criteria range
   // meets its criterion. Every range must have the sum range's shape.

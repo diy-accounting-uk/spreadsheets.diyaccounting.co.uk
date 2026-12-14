@@ -20,6 +20,7 @@ export default defineConfig({
       testMatch: [
         "**/spreadsheets-content.browser.test.js",
         "**/spreadsheets-download-lookup.browser.test.js",
+        "**/spreadsheets-docs-download.browser.test.js",
         "**/spreadsheets-download-generate.browser.test.js",
         "**/site-ecommerce-events.browser.test.js",
         "**/diya-gl-bst.browser.test.js",
@@ -74,6 +75,8 @@ export default defineConfig({
         "**/diya-gl-spec.browser.test.js",
         "**/diya-gl-ltd-ledgers.browser.test.js",
         "**/diya-gl-examples-clean.browser.test.js",
+        "**/spreadsheets-donation-return.browser.test.js",
+        "**/spreadsheets-linked-note.browser.test.js",
       ],
       workers: 1,
       outputDir: "./target/browser-test-results/",

@@ -52,7 +52,7 @@
         <p>
           The workbooks in a DIY Accounting package read figures from each other. If they show blanks or wrong figures, the files are
           usually not all in one folder, or Excel has not updated the links between them. Put every file from the zip in one new folder,
-          open the files from there and choose to update the links.
+          open them all from there and choose to update the links.
         </p>
         <h3>Why the workbooks link to each other</h3>
         <p>
@@ -81,6 +81,33 @@
           Excel for Mac can also ask for permission to reach the folder that holds the linked files. Grant it, and keep all the files in the
           same folder. For the programs that run the packages on a Mac, see
           <a href="using-our-packages-on-a-mac.html">using our packages on a Mac</a>.
+        </p>
+        <h3>Excel says Unable to refresh</h3>
+        <p>
+          Excel for Mac can show a banner: &ldquo;UNABLE TO REFRESH We couldn&rsquo;t get updated values from a linked workbook.&rdquo;,
+          with a Manage Workbook Links button. It means a workbook reads figures from another file of the package that Excel cannot reach.
+          This happens when you open a file from inside the zip, or open one workbook without the others. The figures you typed are safe.
+        </p>
+        <ol>
+          <li>Close the workbooks.</li>
+          <li>Extract the whole zip into one new folder.</li>
+          <li>Open every workbook in that folder.</li>
+          <li>In the workbook that shows the banner, choose Manage Workbook Links, then Refresh all.</li>
+        </ol>
+        <p>
+          The Workbook Links panel then says &ldquo;The linked workbook is open and will refresh automatically.&rdquo; beside each file.
+        </p>
+        <p>
+          <img
+            src="../images/workbook-links-panel.png"
+            alt="Excel's Workbook Links panel, with Refresh all at the top and the message that the linked workbook is open and will refresh automatically"
+            width="284"
+            height="417"
+          />
+        </p>
+        <p>
+          Do not choose Break all. It replaces each link with the figure it holds now, so the workbook stops reading the others and its
+          totals no longer follow your entries.
         </p>
         <h3>You moved or renamed the folder</h3>
         <p>

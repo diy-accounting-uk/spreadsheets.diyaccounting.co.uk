@@ -11,6 +11,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { waitForSettledToast } from "./settled-toast.js";
 
 let AxeBuilder = null;
 try {
@@ -96,6 +97,7 @@ for (const width of WIDTHS) {
   test(`at ${width} pixels axe finds no WCAG 2.2 A or AA violation`, async ({ page }, testInfo) => {
     test.skip(!AxeBuilder, `@axe-core/playwright is not installed. Install it with: ${AXE_INSTALL_HINT}`);
     await openSpec(page, width);
+    await waitForSettledToast(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     if (results.violations.length) {
       await testInfo.attach(`axe-violations-${width}.json`, {

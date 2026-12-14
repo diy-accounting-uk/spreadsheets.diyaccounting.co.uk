@@ -282,8 +282,10 @@ export const SE_ANCHORS = {
 // app/products/se.js's VAT_RATE_CELL); only Apr's copy is ever written.
 const VAT_RATE_CELL = "H2";
 
-const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "W", ACCOUNT_ID_COLUMN];
-const PURCHASES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "AD", ACCOUNT_ID_COLUMN];
+// H is a row's VAT, a formula the writer replaces with nil for a zero-rated
+// or exempt line.
+const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "W", ACCOUNT_ID_COLUMN];
+const PURCHASES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "AD", ACCOUNT_ID_COLUMN];
 // Sales and Purchases both keep an opening and a closing ledger sheet, one
 // entry a row from row 5, counterparty/invoice/amount in B/C/G -- the same
 // fifty rows (5 to 54) as xlsx-exporter.js's own LEDGER_ENTRY_ROWS, restated
@@ -409,7 +411,7 @@ function isFixedAssetsInputCell(sheet, cellRef) {
 }
 
 // The ten straddling VAT entry sheets, one row from row 5, date/name/
-// invoice/[description]/amount in the columns STRADDLING_SALES_COLUMNS or
+// invoice/[description]/amount/nil VAT in the columns STRADDLING_SALES_COLUMNS or
 // STRADDLING_PURCHASES_COLUMNS name, by the sheet's own S/P prefix.
 const STRADDLING_SALES_SHEETS = new Set(Object.keys(STRADDLING_PERIOD_ROWS).map((period) => `S${period}`));
 const STRADDLING_PURCHASES_SHEETS = new Set(Object.keys(STRADDLING_PERIOD_ROWS).map((period) => `P${period}`));

@@ -4,9 +4,9 @@
 // diya-gl/shell.js
 //
 // The DIYA-GL page shell: state, the empty state, the file picker and drop
-// zone, deep links, autosave, undo, the inspector, the save menu, the toast,
-// the mobile bars, the drift walker and the two shared views (home and the
-// month-in-a-year table). Which views a page carries, how its month rows
+// zone, deep links, autosave, undo, the save menu, the toast, the mobile
+// action bar, the drift walker and the three shared views (Summary, Checks
+// and the month-in-a-year table). Which views a page carries, how its month rows
 // group and what its snapshot holds come from the product manifest
 // (books/products/<id>.js) the page names in body[data-product]; the shell
 // mounts that manifest and can mount another when a file sniffs as a
@@ -53,10 +53,8 @@
 
   var state = {
     loaded: false,
-    view: "home",
+    view: "year",
     openMonth: null,
-    drawerOpen: false,
-    mobileTab: "books",
     newBookFormOpen: false,
     companyBookOpen: false,
     companyBookStart: null,
@@ -97,10 +95,6 @@
     els.sheetTabs = document.getElementById("sheet-tabs");
     els.viewRoot = document.getElementById("view-root");
     els.appBody = document.querySelector(".app-body");
-    els.inspector = document.getElementById("inspector");
-    els.inspectorDrawer = document.getElementById("inspector-drawer");
-    els.drawerBackdrop = document.getElementById("drawer-backdrop");
-    els.mobileTabbar = document.getElementById("mobile-tabbar");
     els.mobileActionBar = document.getElementById("mobile-action-bar");
     els.toast = document.getElementById("toast");
     els.saveBtn = document.getElementById("save-btn");
@@ -109,7 +103,6 @@
     els.newBtnMobile = document.getElementById("new-btn-mobile");
     els.undoBtn = document.getElementById("undo-btn");
     els.undoBtnMobile = document.getElementById("undo-btn-mobile");
-    els.drawerToggleBtn = document.getElementById("drawer-toggle-btn");
 
     bindGlobalControls();
     bindTierStrip();
@@ -144,7 +137,18 @@
     });
   }
 
-  var SHARED_VIEWS = { home: 1, year: 1 };
+  var SHARED_VIEWS = { summary: 1, checks: 1, year: 1 };
+
+  // The tabs about the book itself, ahead of the product's own views on
+  // every page.
+  var BOOK_VIEWS = [
+    { id: "summary", label: "Summary", shared: "summary" },
+    { id: "checks", label: "Checks", shared: "checks" },
+  ];
+
+  function allViews() {
+    return BOOK_VIEWS.concat(active.views);
+  }
 
   function validateManifest(manifest) {
     if (!manifest || !Array.isArray(manifest.views) || manifest.views.length === 0) {
@@ -787,32 +791,31 @@
     if (!state.loaded) {
       els.viewRoot.innerHTML = renderEmptyState();
       bindEmptyState();
-      els.inspector.innerHTML = "";
-      els.inspectorDrawer.innerHTML = "";
       return;
     }
 
-    var view = viewById(state.view) || active.views[0];
-    els.viewRoot.innerHTML = renderView(view);
+    var view = viewById(state.view) || viewById("year");
+    els.viewRoot.innerHTML = renderView(view) + renderViewSheets(view);
     applyDriftMarks(els.viewRoot);
     bindViewInteractions(view);
-    mountHeadlinesStrip();
+    if (view.shared === "summary") mountHeadlinesStrip();
     mountContinueBanner();
     maybeOfferFiguresDonation(view);
-
-    els.inspector.innerHTML = renderInspectorFull();
-    els.inspectorDrawer.innerHTML =
-      '<div class="drawer-handle"></div>' + (state.mobileTab === "checks" ? renderInspectorChecksOnly() : renderInspectorFull());
-    bindInspectorInteractions();
-    renderMobileTabbar();
     restoreEditFocus();
     syncDeepLinkUrl();
   }
 
   function viewById(id) {
-    return active.views.filter(function (v) {
+    return allViews().filter(function (v) {
       return v.id === id;
     })[0];
+  }
+
+  // The workbook sheets a view reads, in one line under it.
+  function renderViewSheets(view) {
+    var sheets = typeof view.sheets === "function" ? view.sheets(SNAPSHOT.context.productMod) : view.sheets;
+    if (!sheets) return "";
+    return '<p class="view-sheets">Workbook sheets: ' + esc(sheets) + "</p>";
   }
 
   // A commit re-renders the whole grid, so the row the reader was working in
@@ -849,17 +852,14 @@
     });
   }
 
-  // The year-at-a-glance strip: the first thing every loaded view shows,
-  // prepended fresh into view-root on every render (render() has just
-  // replaced the whole subtree, so there is never a stale mount to refresh
-  // instead). It is fed R itself, the report the snapshot already carries,
-  // reduced through the product's own headline declaration. A product whose
-  // module declares no headline keys shows no strip.
+  // The year at a glance, on the Summary tab: mounted fresh into the view on
+  // every render (render() has just replaced the whole subtree, so there is
+  // never a stale mount to refresh instead). It is fed R itself, the report
+  // the snapshot already carries, reduced through the product's own headline
+  // declaration.
   function mountHeadlinesStrip() {
-    if (!SNAPSHOT.context.productMod.HEADLINES) return;
-    var mountEl = document.createElement("div");
-    mountEl.id = "headlines-strip-mount";
-    els.viewRoot.insertBefore(mountEl, els.viewRoot.firstChild);
+    var mountEl = document.getElementById("headlines-strip-mount");
+    if (!mountEl) return;
     window.DiyaGlHeadlines.mountHeadlines(mountEl, {
       snapshot: SNAPSHOT,
       report: SNAPSHOT.report,
@@ -887,6 +887,9 @@
       (viewMeta ? '<span class="title-view">' + esc(viewMeta.label) + "</span>" : "");
   }
 
+  // Each tab is a link to its own ?view= address, so a view can be opened in
+  // a new tab or copied. A plain click switches the view in the page, which
+  // keeps an uploaded book open.
   function renderSheetTabs() {
     if (!state.loaded) {
       els.sheetTabs.innerHTML = "";
@@ -894,23 +897,13 @@
       return;
     }
     els.sheetTabs.classList.remove("hidden");
-    els.sheetTabs.innerHTML = active.views
-      .map(function (v) {
-        return (
-          '<button type="button" class="tab-btn" role="tab" data-view="' +
-          v.id +
-          '" aria-selected="' +
-          (v.id === state.view ? "true" : "false") +
-          '">' +
-          esc(v.label) +
-          "</button>"
-        );
-      })
-      .join("");
-    Array.prototype.forEach.call(els.sheetTabs.querySelectorAll(".tab-btn"), function (btn) {
-      btn.addEventListener("click", function () {
-        state.view = btn.getAttribute("data-view");
-        state.mobileTab = "books";
+    els.sheetTabs.innerHTML =
+      BOOK_VIEWS.map(tabLink).join("") + '<span class="tab-divider" aria-hidden="true"></span>' + active.views.map(tabLink).join("");
+    Array.prototype.forEach.call(els.sheetTabs.querySelectorAll(".tab-btn"), function (link) {
+      link.addEventListener("click", function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        state.view = link.getAttribute("data-view");
         render();
         scrollViewToTop();
       });
@@ -919,13 +912,37 @@
     updateTabStripFades();
   }
 
+  function tabLink(view) {
+    var label = view.id === "checks" ? checksTabLabel() : view.label;
+    var params = new URLSearchParams(window.location.search);
+    params.set("view", view.id);
+    return (
+      '<a class="tab-btn" href="?' +
+      esc(params.toString()) +
+      '" data-view="' +
+      view.id +
+      '"' +
+      (view.id === state.view ? ' aria-current="page"' : "") +
+      ">" +
+      esc(label) +
+      "</a>"
+    );
+  }
+
+  // The Checks tab says how many checks need attention, in its visible
+  // text, which is also its accessible name.
+  function checksTabLabel() {
+    var count = checkCounts().attention;
+    return count ? "Checks (" + count + ")" : "Checks";
+  }
+
   // The strip is narrower than its tabs on a phone, so the view being read
   // is brought into it rather than left off the end. scrollLeft is set
   // directly: scrollIntoView would scroll every ancestor, taking the page
   // with it.
   function scrollActiveTabIntoView() {
     var strip = els.sheetTabs;
-    var activeTab = strip.querySelector('.tab-btn[aria-selected="true"]');
+    var activeTab = strip.querySelector('.tab-btn[aria-current="page"]');
     if (!activeTab) return;
     strip.scrollLeft = Math.max(0, activeTab.offsetLeft - (strip.clientWidth - activeTab.offsetWidth) / 2);
   }
@@ -947,43 +964,9 @@
     strip.classList.toggle("fades-right", strip.scrollLeft < furthest - 1);
   }
 
-  function renderMobileTabbar() {
-    var tabs = [
-      { id: "books", label: "Book" },
-      { id: "checks", label: "Checks" },
-    ];
-    els.mobileTabbar.innerHTML =
-      '<div class="mobile-tabbar-inner" role="tablist" aria-label="Book sections">' +
-      tabs
-        .map(function (t) {
-          return (
-            '<button type="button" class="mobile-tab" role="tab" data-tab="' +
-            t.id +
-            '" aria-selected="' +
-            (state.mobileTab === t.id ? "true" : "false") +
-            '">' +
-            t.label +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div>";
-    Array.prototype.forEach.call(els.mobileTabbar.querySelectorAll(".mobile-tab"), function (btn) {
-      btn.addEventListener("click", function () {
-        var tab = btn.getAttribute("data-tab");
-        state.mobileTab = tab;
-        if (tab === "checks") {
-          openDrawer();
-        } else {
-          closeDrawer();
-        }
-        render();
-      });
-    });
-  }
-
   function renderView(view) {
-    if (view.shared === "home") return renderHome();
+    if (view.shared === "summary") return renderSummary();
+    if (view.shared === "checks") return renderChecksView();
     if (view.shared === "year") return renderYear();
     return view.render(SNAPSHOT, state, helpers);
   }
@@ -993,16 +976,11 @@
       bindYearView();
       return;
     }
-    if (view.shared === "home") {
-      Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-goto]"), function (a) {
-        a.addEventListener("click", function (e) {
-          e.preventDefault();
-          state.view = a.getAttribute("data-goto");
-          render();
-        });
-      });
+    if (view.shared === "checks") {
+      bindCheckHelpers();
       return;
     }
+    if (view.shared === "summary") return;
     if (view.bind) view.bind(els.viewRoot, state, helpers);
   }
 
@@ -1530,7 +1508,7 @@
     state.lines = null;
     state.context = null;
     state.bookChecks = [];
-    state.view = "home";
+    state.view = "year";
     state.openHelper = null;
     window.DiyaGlEdits.undo.clear();
     render();
@@ -1542,7 +1520,6 @@
   // the autosave store took a copy -- nothing to confirm before leaving.
   function startNewBook() {
     closeSaveMenu();
-    closeDrawer();
     clearDeepLinkUrl();
     closeCurrentBook();
     var heading = document.querySelector(".empty-state h2");
@@ -1804,37 +1781,13 @@
     });
   }
 
-  // ============================== home ==============================
+  // ============================== summary ==============================
 
-  function renderHome() {
-    var bd = SNAPSHOT.businessDetails;
-    var productMod = SNAPSHOT.context.productMod;
-    return (
-      "<h2>" +
-      esc(bd.organizationIdentifier) +
-      "</h2>" +
-      '<p class="view-period">' +
-      esc(bd.periodCoveredStart) +
-      " to " +
-      esc(bd.periodCoveredEnd) +
-      "</p>" +
-      '<ul class="home-nav-list">' +
-      active.views
-        .map(function (v) {
-          var sheets = typeof v.sheets === "function" ? v.sheets(productMod) : v.sheets;
-          return (
-            '<li><a href="#" data-goto="' +
-            v.id +
-            '"><span class="nav-item-label">' +
-            esc(v.label) +
-            '</span><span class="nav-item-sheets">' +
-            esc(sheets) +
-            "</span></a></li>"
-          );
-        })
-        .join("") +
-      "</ul>"
-    );
+  // The year at a glance: the headline totals, the charts and the months
+  // through the year. A product whose module declares no headlines says so.
+  function renderSummary() {
+    if (!SNAPSHOT.context.productMod.HEADLINES) return "<h2>Summary</h2><p>This book has no summary figures.</p>";
+    return '<h2>Summary</h2><div id="headlines-strip-mount"></div>';
   }
 
   // ============================== year table + drill ==============================
@@ -3182,41 +3135,69 @@
     );
   }
 
-  // ============================== inspector: checks, drift, helpers ==============================
+  // ============================== checks: counts, drift, helpers ==============================
+
+  function differingCells() {
+    return SNAPSHOT.drift.filter(function (d) {
+      return Math.abs(d.computed - d.asRead) >= 0.005;
+    });
+  }
+
+  function checkCounts() {
+    var all = SNAPSHOT.checks.concat(state.bookChecks);
+    var pass = all.filter(isPassing).length;
+    return { pass: pass, attention: all.length - pass, differing: differingCells().length };
+  }
+
+  function countText(n) {
+    return n.toLocaleString("en-GB");
+  }
 
   function renderDriftSummary() {
-    var checks = SNAPSHOT.checks;
-    var passCount =
-      checks.filter(function (c) {
-        return c.result === "pass";
-      }).length +
-      state.bookChecks.filter(function (c) {
-        return c.result === "pass";
-      }).length;
-    var warnCount =
-      checks.filter(function (c) {
-        return c.result !== "pass";
-      }).length +
-      state.bookChecks.filter(function (c) {
-        return c.result !== "pass";
-      }).length;
-    var driftCount = SNAPSHOT.drift.filter(function (d) {
-      return Math.abs(d.computed - d.asRead) >= 0.005;
-    }).length;
+    var counts = checkCounts();
     return (
-      '<div class="drift-summary">' +
-      '<div class="drift-summary-item pass"><span class="count">' +
-      passCount +
-      '</span><span class="caps-label">Pass</span></div>' +
-      '<div class="drift-summary-item warn"><span class="count">' +
-      warnCount +
-      '</span><span class="caps-label">Need attention</span></div>' +
-      '<div class="drift-summary-item"><span class="count">' +
-      driftCount +
-      '</span><span class="caps-label">' +
-      (SNAPSHOT.edited ? "Recalculated" : "Differ from workbook") +
-      "</span></div>" +
-      "</div>"
+      '<p class="drift-summary">' +
+      '<span class="drift-summary-item pass"><span class="count">' +
+      countText(counts.pass) +
+      "</span> " +
+      (counts.pass === 1 ? "check passes." : "checks pass.") +
+      '</span> <span class="drift-summary-item warn"><span class="count">' +
+      countText(counts.attention) +
+      "</span> " +
+      (counts.attention === 1 ? "needs attention." : "need attention.") +
+      '</span> <span class="drift-summary-item"><span class="count">' +
+      countText(counts.differing) +
+      "</span> " +
+      (counts.differing === 1 ? "cell " : "cells ") +
+      (SNAPSHOT.edited ? "recalculated." : counts.differing === 1 ? "differs from the workbook." : "differ from the workbook.") +
+      "</span></p>"
+    );
+  }
+
+  // The cells whose value the engine works out differently from the one the
+  // workbook was saved with: the core test of reading a spreadsheet.
+  function renderDriftTable() {
+    var cells = differingCells();
+    if (!cells.length) return "";
+    return (
+      '<table class="drift-table"><caption>' +
+      (SNAPSHOT.edited ? "Cells recalculated since the book was read" : "Cells that differ from the workbook") +
+      '</caption><thead><tr><th scope="col">Sheet and cell</th><th scope="col">Workbook</th><th scope="col">Engine</th></tr></thead><tbody>' +
+      cells
+        .map(function (d) {
+          return (
+            "<tr><td>" +
+            esc((d.file ? d.file + " " : "") + d.sheet + "!" + d.cell) +
+            (d.label ? '<br/><span class="drift-cell-label">' + esc(d.label) + "</span>" : "") +
+            '</td><td class="num">' +
+            fmtMoney(d.asRead) +
+            '</td><td class="num">' +
+            fmtMoney(d.computed) +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table>"
     );
   }
 
@@ -3226,10 +3207,12 @@
 
   // A wall of green rows is not reassurance. Everything that passes folds
   // into one line the reader can open; what needs attention stays open.
-  function passingDisclosure(count, rowsHtml) {
+  function passingDisclosure(count, rowsHtml, kind) {
     return (
       '<li class="checks-passing"><details><summary>' +
-      count +
+      countText(count) +
+      " " +
+      kind +
       (count === 1 ? " check passes" : " checks pass") +
       '</summary><ul class="checks-passing-list">' +
       rowsHtml +
@@ -3241,31 +3224,21 @@
   // runs. Both sides of each are derived from the same lines, so they follow
   // an edit rather than catching one -- what they catch is the calculator
   // and the book disagreeing.
-  function renderChecksList() {
-    function row(c) {
-      return (
-        '<li class="check-item ' +
-        c.result +
-        '"' +
-        rk("check/" + c.label) +
-        '><span class="check-marker" aria-hidden="true">' +
-        checkMarker(c.result) +
-        '</span><span class="check-body">' +
-        (c.result === "warn" ? '<span class="check-tier">Warning</span>' : "") +
-        '<span class="check-label">' +
-        esc(c.label) +
-        '</span><br/><span class="check-figures">' +
-        (c.result === "pass" ? "matches" : "expected " + fmtMoney(c.expected) + " · actual " + fmtMoney(c.actual)) +
-        "</span></span></li>"
-      );
-    }
-    var passing = SNAPSHOT.checks.filter(isPassing);
-    var open = SNAPSHOT.checks.filter(notPassing);
+  function engineCheckRow(c) {
     return (
-      '<p class="caps-label checks-group-label">Engine checks</p><ul class="checks-list">' +
-      open.map(row).join("") +
-      (passing.length ? passingDisclosure(passing.length, passing.map(row).join("")) : "") +
-      "</ul>"
+      '<li class="check-item ' +
+      c.result +
+      '"' +
+      rk("check/" + c.label) +
+      '><span class="check-marker" aria-hidden="true">' +
+      checkMarker(c.result) +
+      '</span><span class="check-body">' +
+      (c.result === "warn" ? '<span class="check-tier">Warning</span>' : "") +
+      '<span class="check-label">' +
+      esc(c.label) +
+      '</span><br/><span class="check-figures">' +
+      (c.result === "pass" ? "matches" : "expected " + fmtMoney(c.expected) + " · actual " + fmtMoney(c.actual)) +
+      "</span></span></li>"
     );
   }
 
@@ -3280,35 +3253,53 @@
   // be wrong while every total still adds up. A failing check carries its
   // fix-it; a warning is advisory and says so in a word, never in colour
   // alone.
-  function renderBookChecksList() {
-    function row(c) {
-      var isWarning = c.tier === "warning";
-      var figures = isWarning ? "" : c.result === "pass" ? "every line" : c.actual + (c.actual === 1 ? " line" : " lines");
-      return (
-        '<li class="check-item ' +
-        c.result +
-        (isWarning ? " is-warning" : "") +
-        '" data-book-check="' +
-        esc(c.id) +
-        '"><span class="check-marker" aria-hidden="true">' +
-        checkMarker(c.result) +
-        '</span><span class="check-body">' +
-        (c.result === "warn" ? '<span class="check-tier">Warning</span>' : "") +
-        '<span class="check-label">' +
-        esc(c.label) +
-        "</span>" +
-        (figures ? '<br/><span class="check-figures">' + figures + "</span>" : "") +
-        (c.result === "pass" ? "" : renderBookCheckDetail(c)) +
-        "</span></li>"
-      );
-    }
-    var passing = state.bookChecks.filter(isPassing);
-    var open = state.bookChecks.filter(notPassing);
+  function bookCheckRow(c) {
+    var isWarning = c.tier === "warning";
+    var figures = isWarning ? "" : c.result === "pass" ? "every line" : c.actual + (c.actual === 1 ? " line" : " lines");
     return (
-      '<p class="caps-label checks-group-label">Book checks</p><ul class="book-checks-list">' +
-      open.map(row).join("") +
-      (passing.length ? passingDisclosure(passing.length, passing.map(row).join("")) : "") +
-      "</ul>"
+      '<li class="check-item ' +
+      c.result +
+      (isWarning ? " is-warning" : "") +
+      '" data-book-check="' +
+      esc(c.id) +
+      '"><span class="check-marker" aria-hidden="true">' +
+      checkMarker(c.result) +
+      '</span><span class="check-body">' +
+      (c.result === "warn" ? '<span class="check-tier">Warning</span>' : "") +
+      '<span class="check-label">' +
+      esc(c.label) +
+      "</span>" +
+      (figures ? '<br/><span class="check-figures">' + figures + "</span>" : "") +
+      (c.result === "pass" ? "" : renderBookCheckDetail(c)) +
+      "</span></li>"
+    );
+  }
+
+  // The Checks tab: the counts, every check that needs attention with its
+  // helper, the cells that differ, then the passing checks folded away.
+  function renderChecksView() {
+    var openBook = state.bookChecks.filter(notPassing);
+    var openEngine = SNAPSHOT.checks.filter(notPassing);
+    var passingBook = state.bookChecks.filter(isPassing);
+    var passingEngine = SNAPSHOT.checks.filter(isPassing);
+    var attention = openBook.length || openEngine.length;
+    return (
+      '<section class="checks-view" id="checks">' +
+      '<h2 tabindex="-1">Checks</h2>' +
+      renderDriftSummary() +
+      (attention ? "<h3>Needs attention</h3>" : "") +
+      (openBook.length ? '<ul class="book-checks-list">' + openBook.map(bookCheckRow).join("") + "</ul>" : "") +
+      (openEngine.length ? '<ul class="checks-list">' + openEngine.map(engineCheckRow).join("") + "</ul>" : "") +
+      renderDriftTable() +
+      (passingBook.length
+        ? '<ul class="book-checks-list">' + passingDisclosure(passingBook.length, passingBook.map(bookCheckRow).join(""), "book") + "</ul>"
+        : "") +
+      (passingEngine.length
+        ? '<ul class="checks-list">' +
+          passingDisclosure(passingEngine.length, passingEngine.map(engineCheckRow).join(""), "engine") +
+          "</ul>"
+        : "") +
+      "</section>"
     );
   }
 
@@ -3447,20 +3438,6 @@
     );
   }
 
-  function renderInspectorFull() {
-    return (
-      "<h3>Checks &amp; drift</h3>" +
-      renderDriftSummary() +
-      renderBookChecksList() +
-      renderChecksList() +
-      '<div style="margin-top:1rem"><button type="button" class="btn btn-primary" id="inspector-save-btn">Save workbook</button></div>'
-    );
-  }
-
-  function renderInspectorChecksOnly() {
-    return "<h3>Checks &amp; drift</h3>" + renderDriftSummary() + renderBookChecksList() + renderChecksList();
-  }
-
   function bookCheckById(checkId) {
     return state.bookChecks.filter(function (c) {
       return c.id === checkId;
@@ -3505,39 +3482,31 @@
     state.focusField = check.helper.field;
     state.view = "year";
     yearState().entriesOpen = true;
-    closeDrawer();
     render();
   }
 
-  function bindInspectorInteractions() {
-    var btn = document.getElementById("inspector-save-btn");
-    if (btn) {
-      btn.addEventListener("click", handleSave);
-    }
-    // The inspector is rendered twice -- the desktop rail and the drawer --
-    // so the helper controls are bound by data attribute across both copies.
-    [els.inspector, els.inspectorDrawer].forEach(function (root) {
-      Array.prototype.forEach.call(root.querySelectorAll("[data-helper-preview]"), function (control) {
-        control.addEventListener("click", function () {
-          state.openHelper = control.getAttribute("data-helper-preview");
-          render();
-        });
+  function bindCheckHelpers() {
+    var root = els.viewRoot;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-helper-preview]"), function (control) {
+      control.addEventListener("click", function () {
+        state.openHelper = control.getAttribute("data-helper-preview");
+        render();
       });
-      Array.prototype.forEach.call(root.querySelectorAll("[data-helper-cancel]"), function (control) {
-        control.addEventListener("click", function () {
-          state.openHelper = null;
-          render();
-        });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-helper-cancel]"), function (control) {
+      control.addEventListener("click", function () {
+        state.openHelper = null;
+        render();
       });
-      Array.prototype.forEach.call(root.querySelectorAll("[data-helper-apply]"), function (control) {
-        control.addEventListener("click", function () {
-          applyHelper(control.getAttribute("data-helper-apply"));
-        });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-helper-apply]"), function (control) {
+      control.addEventListener("click", function () {
+        applyHelper(control.getAttribute("data-helper-apply"));
       });
-      Array.prototype.forEach.call(root.querySelectorAll("[data-helper-focus]"), function (control) {
-        control.addEventListener("click", function () {
-          focusOffender(control.getAttribute("data-helper-focus"), control.getAttribute("data-focus-entry"));
-        });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-helper-focus]"), function (control) {
+      control.addEventListener("click", function () {
+        focusOffender(control.getAttribute("data-helper-focus"), control.getAttribute("data-focus-entry"));
       });
     });
   }
@@ -3566,14 +3535,6 @@
       e.preventDefault();
       undoLastEdit();
     });
-    els.drawerToggleBtn.addEventListener("click", function () {
-      if (state.drawerOpen) {
-        closeDrawer();
-      } else {
-        openDrawer();
-      }
-    });
-    els.drawerBackdrop.addEventListener("click", closeDrawer);
     els.sheetTabs.addEventListener("scroll", updateTabStripFades);
 
     window.addEventListener("resize", function () {
@@ -3581,21 +3542,6 @@
     });
 
     bindDropZone();
-  }
-
-  function openDrawer() {
-    state.drawerOpen = true;
-    els.inspectorDrawer.classList.add("is-open");
-    els.drawerBackdrop.classList.remove("hidden");
-  }
-  function closeDrawer() {
-    state.drawerOpen = false;
-    els.inspectorDrawer.classList.remove("is-open");
-    els.drawerBackdrop.classList.add("hidden");
-    if (state.mobileTab === "checks") {
-      state.mobileTab = "books";
-      renderMobileTabbar();
-    }
   }
 
   // The live book and lines, as every edit has left them. Save writes what
@@ -4157,8 +4103,8 @@
   // export.js's --file mode writes as bookchecks.json and the MCP report
   // tool returns alongside R, run over this page's own live book and lines
   // with the tax data the load already resolved (SNAPSHOT.context.taxData --
-  // the same field edits.js's own bookChecks() reads for the inspector
-  // panel). Round-tripped through bookChecksJson's own sort and stringify, so
+  // the same field edits.js's own bookChecks() reads for the Checks
+  // tab). Round-tripped through bookChecksJson's own sort and stringify, so
   // the bytes writeDiyaGlZip's JSON.stringify produces for bookchecks.json
   // match a CLI export's byte for byte.
   function buildBookChecksForZip(engine, book, lines) {
@@ -4247,7 +4193,7 @@
 
   // Two nudges, never more than once a browser ever sees them: one the first
   // time the year view shows real figures, one after a save completes. Same
-  // Stripe link donate.html's own £10 button carries, plus a link to that
+  // Stripe link donate.html's own £12 button carries, plus a link to that
   // page for another amount or PayPal. Showing the prompt itself does not
   // gate on consent -- it is not analytics -- though it also sends the same
   // donation_prompt GA4 event every other page's trackEvent call sends.
@@ -4255,7 +4201,7 @@
   //
   // The link itself comes from donate-config.js, generated per environment
   // by scripts/build-donate-page.mjs from the same donate-links.toml
-  // donate.html's own £10 button reads -- one source, so ci can never carry
+  // donate.html's own £12 button reads -- one source, so ci can never carry
   // a live Payment Link here either. donate-config.js's script tag sits
   // before this one on every DIYA-GL page, so window.DIYA_GL_DONATE_LINK is
   // already set by the time this runs; there is no fallback link to fall
@@ -4314,7 +4260,7 @@
     donateLink.href = DONATE_STRIPE_LINK;
     donateLink.target = "_blank";
     donateLink.rel = "noopener";
-    donateLink.textContent = "Donate £10";
+    donateLink.textContent = "Donate £12";
     donateLink.addEventListener("click", function () {
       sendDonationPromptEvent(id, "followed");
     });

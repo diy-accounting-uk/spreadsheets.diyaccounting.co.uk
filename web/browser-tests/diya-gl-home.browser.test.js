@@ -108,7 +108,7 @@ test.describe("DIYA-GL homepage — the Ltd example boots on arrival", () => {
     await expectExampleLoaded(page);
     await expect(page.locator(".empty-state")).toHaveCount(0);
 
-    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-current", "page");
     const april = page.locator('.year-row[data-month="2025-04"]');
     await expect(april).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator(".month-detail-row")).toHaveCount(1);
@@ -166,12 +166,12 @@ test.describe("DIYA-GL homepage — the address bar", () => {
     expect(new URL(page.url()).search).toBe("");
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => new URL(page.url()).search).toContain("view=profit-loss");
     await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-brickwork-pro-vat");
 
     await page.locator('.tab-btn[data-view="year"]').click();
-    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => new URL(page.url()).search).toBe("");
   });
 });

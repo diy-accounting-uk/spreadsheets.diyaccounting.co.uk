@@ -237,8 +237,11 @@ function copyEngineData(dataOut) {
   // se's own regime file names a two-year span (se-2026-2027.toml); Ltd's
   // (LT-T7) names the single financial year its Admin sheet declares
   // (ltd-2027.toml). bst and taxi both read se's files, so no pattern of
-  // their own is needed.
-  const yearFiles = readdirSync(dataIn).filter((name) => /^se-\d{4}-\d{4}\.toml$/.test(name) || /^ltd-\d{4}\.toml$/.test(name));
+  // their own is needed. Each tax year's payroll rules (payroll-2026-2027.toml)
+  // ride beside them, for the Payslips workbook every SE and Ltd package carries.
+  const yearFiles = readdirSync(dataIn).filter(
+    (name) => /^se-\d{4}-\d{4}\.toml$/.test(name) || /^ltd-\d{4}\.toml$/.test(name) || /^payroll-\d{4}-\d{4}\.toml$/.test(name),
+  );
   for (const name of yearFiles) cpSync(resolve(dataIn, name), resolve(dataOut, name));
 
   // The form layouts, one per product, fetched by the books page at runtime
@@ -318,8 +321,10 @@ function copyRuntimeAssets() {
 }
 
 // The engine and only the Company package's files, for the download page's generate option: the
-// rate data of each Company year (and the self-employed years a Company roll forward reads), the templates' own meta and the thirteen workbooks and the
-// docx the Company meta names. The page's resource loader reads them under generate/assets/.
+// rate data of each Company year (and the self-employed years a Company roll forward reads), the
+// payroll rules of each tax year its Payslips workbook runs on, the templates' own meta and the
+// thirteen workbooks and the docx the Company meta names. The page's resource loader reads them
+// under generate/assets/.
 function copyGenerateAssets() {
   rmSync(GENERATE_DIR, { recursive: true, force: true });
 
@@ -331,7 +336,9 @@ function copyGenerateAssets() {
   const dataOut = resolve(assetsOut, "data");
   mkdirSync(dataOut, { recursive: true });
   const dataIn = resolve(ROOT, "app", "data");
-  for (const name of readdirSync(dataIn).filter((file) => /^ltd-\d{4}\.toml$/.test(file) || /^se-\d{4}-\d{4}\.toml$/.test(file))) {
+  const generateDataFiles = (file) =>
+    /^ltd-\d{4}\.toml$/.test(file) || /^se-\d{4}-\d{4}\.toml$/.test(file) || /^payroll-\d{4}-\d{4}\.toml$/.test(file);
+  for (const name of readdirSync(dataIn).filter(generateDataFiles)) {
     cpSync(resolve(dataIn, name), resolve(dataOut, name));
   }
 
@@ -499,7 +506,7 @@ function buildEngineModule(outfile, generatedSource) {
     banner: { js: ENGINE_LICENCE_COMMENT },
     plugins: [nodeAbsent, ajvAbsentPlugin(generatedSource)],
     metafile: true,
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: { "process.env.NODE_ENV": '"production"', "DIYA_GL_BUNDLE": "true" },
   });
 }
 

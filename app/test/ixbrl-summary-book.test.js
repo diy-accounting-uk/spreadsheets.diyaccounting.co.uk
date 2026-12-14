@@ -240,14 +240,14 @@ describe("the builders' small company accounts, read back", () => {
     expect(source.accounts.profitAndLoss.currentYear.tax).toBe(969);
   });
 
-  it("posts bank interest as a receipt coded K, net of the tax deducted, which the engine grosses back to the file's figure", async () => {
+  it("posts bank interest as a receipt coded K, as received, at the file's figure", async () => {
     const source = await readBookSource(fixture("builder-small-consistent.xhtml"), "x");
     const interest = source.lines.filter((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "K");
     expect(interest).toHaveLength(1);
     expect(interest[0]).toMatchObject({
       debitCreditCode: "D",
       accountMainID: "1200",
-      amount: 81,
+      amount: 100,
       documentReference: "IXBRL-OtherInterestReceivableSimilarIncomeFinanceIncome",
     });
     const results = await resultsOf(source.book, source.lines);

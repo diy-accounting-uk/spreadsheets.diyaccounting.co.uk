@@ -27,6 +27,7 @@ if (downloadUrl) {
   const browseContainer = document.getElementById("browse-products-container");
   linkContainer.classList.remove("hidden");
   browseContainer.classList.add("hidden");
+  showLinkedPackageNote(document.getElementById("donate-linked-note"), productId);
   skipLink.href = downloadUrl;
 
   // GA4 ecommerce: begin_checkout when donate page loads with a product
@@ -90,20 +91,21 @@ document.querySelectorAll(".stripe-donate-link").forEach(function (link) {
 });
 
 // GA4 ecommerce: begin_checkout when user submits the PayPal donate form.
-// PayPal's donate button has no fixed amount - the buyer sets it on PayPal's
-// own page, so it isn't known here.
+// The hosted button offers its own amounts on PayPal's page, so the amount
+// is not known here.
 document.getElementById("paypal-donate-form").addEventListener("submit", function () {
+  const value = 0;
   sessionStorage.removeItem("donateAmount");
   sessionStorage.removeItem("donateCurrency");
   trackEvent("begin_checkout", {
     currency: "GBP",
-    value: 0,
+    value: value,
     payment_method: "paypal",
     items: [
       {
         item_id: productId,
         item_name: productId,
-        price: 0,
+        price: value,
         currency: "GBP",
       },
     ],

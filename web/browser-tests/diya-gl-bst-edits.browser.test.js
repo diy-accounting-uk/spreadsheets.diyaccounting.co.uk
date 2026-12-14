@@ -28,6 +28,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -60,11 +61,13 @@ function parseMoney(text) {
 }
 
 async function yearTotal(page, column) {
+  await yearTab(page);
   const cells = page.locator("tfoot.year-totals td");
   return parseMoney(await cells.nth(COLUMNS[column] - 1).innerText());
 }
 
 async function monthCell(page, monthKey, column) {
+  await yearTab(page);
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   return parseMoney(await row.locator("td").nth(COLUMNS[column]).innerText());
 }
@@ -82,6 +85,7 @@ async function openBook(page, example = /bst-scenario-basic/) {
 // generated for -- so the row is found by month and its key handed back for
 // dating an entry into it.
 async function openAprilEntries(page) {
+  await yearTab(page);
   const april = page.locator('.year-row[data-month$="-04"]');
   if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
   const toggle = page.locator("#entries-toggle");
@@ -95,6 +99,7 @@ async function openAprilEntries(page) {
 // than on the click returning. The add row's own amount field clearing is
 // the signal that the entry landed and the grid was rebuilt.
 async function addEntry(page, journal, { date, account, detail, amount, paidBy }) {
+  await yearTab(page);
   const row = page.locator(`.entry-add-row[data-add-journal="${journal}"]`);
   if (date) await row.locator('[data-add-field="date"]').fill(date);
   if (account) await row.locator('[data-add-field="account"]').selectOption(account);
@@ -114,10 +119,12 @@ async function removeRow(row, reason = "Entered in error") {
 }
 
 async function expectYearTable(page, text) {
+  await yearTab(page);
   await expect.poll(() => page.locator(".year-table").innerText()).toBe(text);
 }
 
 async function expectYearTotal(page, column, value) {
+  await yearTab(page);
   await expect.poll(() => yearTotal(page, column)).toBe(value);
 }
 
@@ -133,12 +140,12 @@ async function undo(page) {
   });
 }
 
-function bookCheck(page, id) {
-  return page.locator(`#inspector [data-book-check="${id}"]`);
+async function bookCheck(page, id) {
+  return (await checksTab(page)).locator(`[data-book-check="${id}"]`);
 }
 
 async function allChecksPass(page) {
-  await expect(page.locator("#inspector .check-item.fail")).toHaveCount(0);
+  await expect((await checksTab(page)).locator(".check-item.fail")).toHaveCount(0);
 }
 
 // ── E1: the browser's report.json equals Node's after the same edit ───────
@@ -452,11 +459,11 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       amount: craftedLine.amount,
     });
 
-    const check = bookCheck(page, "book-amounts-whole-pence");
+    const check = await bookCheck(page, "book-amounts-whole-pence");
     await expect(check).toHaveClass(/fail/);
     await check.locator("[data-helper-preview]").click();
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/pass/);
 
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) => {
@@ -641,9 +648,9 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
   test("the featured book passes every book check before anything is broken", async ({ page }) => {
     await openBook(page);
     for (const id of ["book-dates-in-period", "book-accounts-in-chart", "book-amounts-whole-pence"]) {
-      await expect(bookCheck(page, id)).toHaveClass(/pass/);
+      await expect(await bookCheck(page, id)).toHaveClass(/pass/);
     }
-    await expect(page.locator("#inspector .book-checks-list .check-item.fail")).toHaveCount(0);
+    await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(0);
     await allChecksPass(page);
   });
 
@@ -652,7 +659,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
 
     // This book's turnover is far past the VAT registration threshold, so
     // its warning is one of the rows the panel opens on.
-    const vat = bookCheck(page, "book-vat-threshold");
+    const vat = await bookCheck(page, "book-vat-threshold");
     await expect(vat).toBeVisible();
     await expect(vat).toHaveClass(/warn/);
     await expect(vat).toContainText("Warning");
@@ -660,11 +667,11 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
 
     // Every passing check is still there, behind a disclosure that says how
     // many there are rather than printing them all.
-    const engineSummary = page.locator("#inspector .checks-list .checks-passing summary");
-    await expect(engineSummary).toHaveText(/^\d+ checks pass$/);
-    await expect(page.locator("#inspector .checks-list .checks-passing .check-item.pass").first()).toBeHidden();
+    const engineSummary = (await checksTab(page)).locator(".checks-list .checks-passing summary");
+    await expect(engineSummary).toHaveText(/^\d+ engine checks pass$/);
+    await expect((await checksTab(page)).locator(".checks-list .checks-passing .check-item.pass").first()).toBeHidden();
     await engineSummary.click();
-    await expect(page.locator("#inspector .checks-list .checks-passing .check-item.pass").first()).toBeVisible();
+    await expect((await checksTab(page)).locator(".checks-list .checks-passing .check-item.pass").first()).toBeVisible();
   });
 
   test("an entry dated outside the period is caught and moved back into it", async ({ page }) => {
@@ -674,20 +681,22 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     const profitBefore = await yearTotal(page, "netProfit");
     await addEntry(page, "purchases", { date: "2024-05-10", account: "5500", detail: "Last year's advertising", amount: 500 });
 
-    const check = bookCheck(page, "book-dates-in-period");
+    const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
     await expect(check).toContainText("2024-05-10");
     // Exactly this check moved: one defect, one flipped verdict.
-    await expect(page.locator("#inspector .book-checks-list .check-item.fail")).toHaveCount(1);
-    await expect(page.locator("#inspector .checks-list .check-item.fail")).toHaveCount(0);
+    await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(1);
+    await expect((await checksTab(page)).locator(".checks-list .check-item.fail")).toHaveCount(0);
 
     // The check names the line, so the entry it is talking about can be
     // followed all the way through the fix.
     const offender = await check.locator(".check-offenders li").first().innerText();
     const entryNumber = offender.split(" · ")[0];
     // Dated outside the twelve months, it belongs to no month's grid.
+    await yearTab(page);
     await expect(page.locator(`tr.entry-row[data-entry="${entryNumber}"]`)).toHaveCount(0);
 
+    await checksTab(page);
     await check.locator("[data-helper-preview]").click();
     const preview = check.locator(".helper-changes li");
     await expect(preview).toHaveCount(1);
@@ -697,11 +706,12 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
 
     await check.locator("[data-helper-apply]").click();
     await expect(page.locator("#toast")).toContainText("applied");
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
     await allChecksPass(page);
 
     // The entry itself is still there, still £500 against the same account,
     // now sitting in April of the book's own year.
+    await yearTab(page);
     const moved = page.locator(`.entries-table[data-journal="purchases"] tr.entry-row[data-entry="${entryNumber}"]`);
     await expect(moved).toHaveCount(1);
     await expect(moved.locator(".entry-amount-input")).toHaveValue("500.00");
@@ -710,7 +720,8 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     // Undo puts the broken book back, helper and all: the whole plan was one
     // step, and the entry is out of the period again.
     await undo(page);
-    await expect(bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
+    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
+    await yearTab(page);
     await expect(page.locator(`tr.entry-row[data-entry="${entryNumber}"]`)).toHaveCount(0);
   });
 
@@ -741,17 +752,17 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     // The amount reached no total: the money is simply not in the book.
     expect(await yearTotal(page, "netProfit")).toBe(profitBefore);
 
-    const check = bookCheck(page, "book-accounts-in-chart");
+    const check = await bookCheck(page, "book-accounts-in-chart");
     await expect(check).toHaveClass(/fail/);
     await expect(check).toContainText("5999");
-    await expect(page.locator("#inspector .book-checks-list .check-item.fail")).toHaveCount(1);
-    await expect(page.locator("#inspector .checks-list .check-item.fail")).toHaveCount(0);
+    await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(1);
+    await expect((await checksTab(page)).locator(".checks-list .check-item.fail")).toHaveCount(0);
 
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("account 5999 → 5002");
 
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
     await allChecksPass(page);
 
     // Reposted, the £700 now lands in the expenses it always belonged in.
@@ -764,10 +775,10 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
 
     await addEntry(page, "purchases", { date: "2025-04-19", account: "5500", detail: "Third of a bill", amount: 100.005 });
 
-    const check = bookCheck(page, "book-amounts-whole-pence");
+    const check = await bookCheck(page, "book-amounts-whole-pence");
     await expect(check).toHaveClass(/fail/);
-    await expect(page.locator("#inspector .book-checks-list .check-item.fail")).toHaveCount(1);
-    await expect(page.locator("#inspector .checks-list .check-item.fail")).toHaveCount(0);
+    await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(1);
+    await expect((await checksTab(page)).locator(".checks-list .check-item.fail")).toHaveCount(0);
     const entryNumber = (await check.locator(".check-offenders li").first().innerText()).split(" · ")[0];
 
     await check.locator("[data-helper-preview]").click();
@@ -776,20 +787,21 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await expect(preview).toContainText("amount 100.005 → 100.01");
 
     await check.locator("[data-helper-apply]").click();
-    await expect(bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/pass/);
+    await expect(await bookCheck(page, "book-amounts-whole-pence")).toHaveClass(/pass/);
     await allChecksPass(page);
 
     // The sheet's own P&L columns round to the pound, so the fix shows on
     // the line itself: the amount the book carries is now a real penny
     // figure rather than a third of one.
+    await yearTab(page);
     const rounded = page.locator(`.entries-table[data-journal="purchases"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
     await expect(rounded).toHaveValue("100.01");
   });
 
   test("no bank-item card: Basic Sole Trader has no bank book to make an entry from", async ({ page }) => {
     await openBook(page);
-    await expect(page.locator("#inspector")).not.toContainText("bank item");
-    await expect(page.locator("#inspector .helper-card")).toHaveCount(0);
+    await expect(await checksTab(page)).not.toContainText("bank item");
+    await expect((await checksTab(page)).locator(".helper-card")).toHaveCount(0);
   });
 });
 
@@ -813,7 +825,7 @@ test.describe("DIYA-GL page — drift after an edit", () => {
     const corrections = page.locator(".pencil-correction");
     await expect(corrections.first()).toBeVisible();
     await expect(corrections.first().locator(".drift-tag")).toHaveText("recalculated");
-    await expect(page.locator("#inspector .drift-summary")).toContainText("Recalculated");
+    await expect((await checksTab(page)).locator(".drift-summary")).toContainText("recalculated");
 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-edit-recalculated.png"), fullPage: false });
   });

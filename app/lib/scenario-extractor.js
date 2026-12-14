@@ -556,6 +556,7 @@ export function deriveStraddlingEntries(straddlingLines, journalType, nameField,
           [nameField]: line.detailComment,
           invoice: line.documentReference,
           amount: line.amount,
+          ...(isZeroRatedOrExempt(line) && { vat_exempt: true }),
         },
         line.entryNumber,
       ),
@@ -635,11 +636,12 @@ export function computeNetSales(salesLines) {
   return Math.round(netTotal);
 }
 
-// SE/Ltd spreadsheets always divide gross by 1.2 to get net in the analysis columns
+// SE/Ltd spreadsheets divide gross by 1.2 to get net in the analysis columns,
+// and take a zero-rated or exempt line at its gross.
 export function computeSpreadsheetNetSales(salesLines) {
   let netTotal = 0;
   for (const line of salesLines) {
-    netTotal += signedAmount(line) / 1.2;
+    netTotal += isZeroRatedOrExempt(line) ? signedAmount(line) : signedAmount(line) / 1.2;
   }
   return Math.round(netTotal);
 }
@@ -774,27 +776,30 @@ export function takingsOnlySales(grouped) {
  * The in-year capital purchases, as the Fixed Assets schedule takes them.
  * A purchase coded to the capital column capitalises out of the profit and
  * loss account; registering the same purchase on the schedule is what earns
- * it its allowance.
+ * it its allowance. A purchase whose diya-gl:assetID names an asset the book
+ * states is a van carries assetID and van, so the schedule puts it on its
+ * Vans & Lorries rows.
  *
  * @param {Array} lines - the filtered lines for one subset
  * @param {Object} purchaseCodeMap - accountMainID -> code letter
  * @param {string} capitalCode - the code letter the schedule reads
- * @returns {Array} {date, description, reference, cost}
+ * @param {Array} [fixedAssets] - the book's fixedAssets entries
+ * @returns {Array} {date, description, reference, cost, assetID?, van?}
  */
-export function fixedAssetAdditions(lines, purchaseCodeMap, capitalCode) {
+export function fixedAssetAdditions(lines, purchaseCodeMap, capitalCode, fixedAssets = []) {
+  const vans = new Set(fixedAssets.filter((asset) => asset.van).map((asset) => asset.assetID));
   return lines
     .filter((line) => line.sourceJournalID === "purchases" && purchaseCodeMap[line.accountMainID] === capitalCode)
-    .map((line) =>
-      tagEntry(
-        {
-          date: line.postingDate,
-          description: line.lineItemComment,
-          reference: line.documentReference,
-          cost: line.amount,
-        },
-        line.entryNumber,
-      ),
-    );
+    .map((line) => {
+      const addition = {
+        date: line.postingDate,
+        description: line.lineItemComment,
+        reference: line.documentReference,
+        cost: line.amount,
+      };
+      if (vans.has(line["diya-gl:assetID"])) Object.assign(addition, { assetID: line["diya-gl:assetID"], van: true });
+      return tagEntry(addition, line.entryNumber);
+    });
 }
 
 /**
@@ -970,15 +975,27 @@ function paymentLabel(line) {
 // reads; SE: PurchasesApr!W2 = IF(F2="v",I2," "), summed into W1, which
 // P&L!C25 reads) -- so a sales day's miles there would be claimed on top of
 // the fuel that actually paid for them.
-function lineMileage(line) {
+export function lineMileage(line) {
   if (line.measurableUnitOfMeasure !== "miles") return undefined;
   return typeof line.measurableQuantity === "number" ? line.measurableQuantity : undefined;
+}
+
+// A sale or purchase coded zero rated (Z) or exempt (E) carries no VAT: the
+// SE and Company journals take it at nil VAT, its gross being its net.
+export function isZeroRatedOrExempt(line) {
+  return line.taxCode === "Z" || line.taxCode === "E";
 }
 
 export function buildGrouped(
   filteredLines,
   purchaseCodeMap,
-  { carriesCisDeductions = true, carriesSourceFields = false, carriesPaymentLabels = false, carriesMileage = "none" } = {},
+  {
+    carriesCisDeductions = true,
+    carriesSourceFields = false,
+    carriesPaymentLabels = false,
+    carriesMileage = "none",
+    marksZeroRatedAndExempt = false,
+  } = {},
 ) {
   const sales = {};
   const purchases = {};
@@ -1004,6 +1021,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
+      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) sale.vat_exempt = true;
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1025,6 +1043,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
+      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) purchase.vat_exempt = true;
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;
@@ -1244,6 +1263,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`amount = ${txn.amount}`);
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
+      if (txn.vat_exempt) parts.push("vat_exempt = true");
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1264,6 +1284,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`amount = ${txn.amount}`);
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
+      if (txn.vat_exempt) parts.push("vat_exempt = true");
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1525,6 +1546,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`description = "${escapeTomlString(asset.description)}"`);
       parts.push(`reference = "${escapeTomlString(asset.reference)}"`);
       parts.push(`cost = ${asset.cost}`);
+      if (asset.van) parts.push("van = true");
       parts.push("");
     }
   }
@@ -1545,6 +1567,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`${nameField} = "${escapeTomlString(entry[nameField])}"`);
       parts.push(`invoice = "${entry.invoice}"`);
       parts.push(`amount = ${entry.amount}`);
+      if (entry.vat_exempt) parts.push("vat_exempt = true");
       parts.push("");
     }
   }

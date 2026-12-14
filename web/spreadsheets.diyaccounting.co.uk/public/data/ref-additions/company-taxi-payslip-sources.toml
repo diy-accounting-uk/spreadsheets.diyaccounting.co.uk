@@ -1,0 +1,289 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[[reference]]
+id = "REF652"
+claim = "DIY Accounting Submit files the Company Tax Return (CT600) of a UK limited company with HMRC"
+category = "company"
+articles = ["getting-started-with-company-limited-package", "what-can-diy-accounting-submit-file-for-me"]
+
+[[reference.source]]
+id = "SRC-SUBMIT-CT600"
+url = "https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html"
+title = "HMRC's Company Tax Return service has closed"
+publisher = "DIY Accounting Submit"
+extract = "Submit files Company Tax Return (CT600). Submit files The Company Tax Return CT600 (2026) Version 3 of a UK limited company."
+accessed = "2026-12-13"
+authority = "secondary"
+
+[[reference]]
+id = "REF653"
+claim = "A company is small if it has any 2 of: turnover of £15 million or less, £7.5 million or less on its balance sheet, 50 employees or less"
+category = "audit-exemption"
+articles = ["audit-exemptions-for-small-companies"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ANNUAL-ACCOUNTS-SMALL"
+url = "https://www.gov.uk/annual-accounts/microentities-small-and-dormant-companies"
+title = "Prepare annual accounts for a private limited company: Micro-entities, small and dormant companies"
+publisher = "GOV.UK / Companies House"
+extract = "Your company will be ‘small’ if it has any 2 of the following: a turnover of £15 million or less £7.5 million or less on its balance sheet 50 employees or less"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF654"
+claim = "For 2026 to 2027 an employer pays Class 1 National Insurance at 15% on earnings above the secondary threshold of £96 a week (£5,000 a year)"
+category = "paye-national-insurance"
+articles = ["dividend-tax-credit-tax-rate-income-tax", "new-employers-payroll-essentials", "pay-as-you-earn-wages-salaries-tax-scheme", "inland-revenue-p-a-y-e-returns-national-insurance-scheme"]
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYER-RATES-2026"
+url = "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027"
+title = "Rates and thresholds for employers 2026 to 2027"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Secondary threshold £96 per week £417 per month £5,000 per year. Employer (secondary) contribution rates: A 15%"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF655"
+claim = "An online Self Assessment return for 2025 to 2026 is due by 31 January 2027 and a paper return by 31 October 2026; a late return gets an initial £100 penalty"
+category = "self-assessment"
+articles = ["easy-taxi-driver-accounting", "d-i-y-accounting-cabsmart-taxi-driver-accounts"]
+
+[[reference.source]]
+id = "SRC-GOVUK-SA-DEADLINES"
+url = "https://www.gov.uk/self-assessment-tax-returns/deadlines"
+title = "Self Assessment tax returns: Deadlines"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "HMRC must receive your paper tax return by 11:59pm on 31 October 2026 or you’ll get a late filing penalty. You must submit your online tax return by 11:59pm on 31 January 2027 or you’ll get a late filing penalty."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-GOVUK-SA-PENALTIES"
+url = "https://www.gov.uk/self-assessment-tax-returns/penalties"
+title = "Self Assessment tax returns: Penalties"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You’ll get the following late filing penalties: an initial £100 penalty"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF656"
+claim = "A sole trader's flat rate for cars and goods vehicles is 55p a mile for the first 10,000 business miles from 6 April 2026 (45p before) and 25p after"
+category = "mileage-allowances"
+articles = ["easy-taxi-driver-accounting"]
+
+[[reference.source]]
+id = "SRC-GOVUK-SIMPLIFIED-VEHICLES"
+url = "https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles"
+title = "Simplified expenses if you're self-employed: Vehicles"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Vehicle Flat rate per mile for 2026-2027 tax year Flat rate per mile before 6 April 2026 Cars and goods vehicles first 10,000 miles 55p 45p Cars and goods vehicles after 10,000 miles 25p 25p"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF657"
+claim = "Simplified expenses cannot be used for cars designed for commercial use such as black cabs and hackney carriages"
+category = "mileage-allowances"
+articles = ["easy-taxi-driver-accounting", "d-i-y-accounting-cabsmart-taxi-driver-accounts"]
+
+[[reference.source]]
+id = "SRC-GOVUK-SIMPLIFIED-VEHICLES"
+url = "https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles"
+title = "Simplified expenses if you're self-employed: Vehicles"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You can use simplified expenses for: cars (except those designed for commercial use, for example, black cabs, hackney carriages or dual control driving instructors’ cars) goods vehicles (for example, vans) motorcycles"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF658"
+claim = "Once a sole trader uses the flat rates for a vehicle, they must continue to do so as long as they use that vehicle for the business, and cannot use them for a vehicle already claimed under capital allowances"
+category = "mileage-allowances"
+articles = ["easy-taxi-driver-accounting", "d-i-y-accounting-cabsmart-taxi-driver-accounts"]
+
+[[reference.source]]
+id = "SRC-GOVUK-SIMPLIFIED-VEHICLES"
+url = "https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles"
+title = "Simplified expenses if you're self-employed: Vehicles"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You cannot claim simplified expenses for a vehicle you’ve already claimed capital allowances for, or you’ve included as an expense when you worked out your business profits. Once you use the flat rates for a vehicle, you must continue to do so as long as you use that vehicle for your business."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF659"
+claim = "A self-employed person working from home 25 hours or more a month can claim a flat £10, £18 or £26 a month by hours worked"
+category = "self-employment-expenses"
+articles = ["easy-taxi-driver-accounting"]
+
+[[reference.source]]
+id = "SRC-GOVUK-SIMPLIFIED-HOME"
+url = "https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home"
+title = "Simplified expenses if you're self-employed: Working from home"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You can only use simplified expenses if you work for 25 hours or more a month from home. Hours of business use per month Flat rate per month 25 to 50 £10 51 to 100 £18 101 and more £26"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF660"
+claim = "Vans, lorries and trucks do not count as cars, so they qualify for the annual investment allowance of £1 million"
+category = "capital-allowances"
+articles = ["easy-taxi-driver-accounting"]
+
+[[reference.source]]
+id = "SRC-GOVUK-CA-BUSINESS-CARS"
+url = "https://www.gov.uk/capital-allowances/business-cars"
+title = "Claim capital allowances: Business cars"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Because they do not count as cars you can claim annual investment allowance and some first year allowances on: motorcycles - apart from those bought on or before 6 April 2009 lorries, vans and trucks"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-GOVUK-CA-AIA"
+url = "https://www.gov.uk/capital-allowances/annual-investment-allowance"
+title = "Claim capital allowances: Annual investment allowance"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "The AIA amount is £1 million."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF661"
+claim = "The 100% first year allowance for zero-emission goods vehicles applies only to vehicles bought before April 2025"
+category = "capital-allowances"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-CA-FYA"
+url = "https://www.gov.uk/capital-allowances/first-year-allowances"
+title = "Claim capital allowances: First year allowances"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "If you bought it before April 2025, you can claim 100% first year allowances on: plant or machinery for gas refuelling stations, for example, storage tanks, pumps and refuelling equipment for gas, biogas and hydrogen zero-emission goods vehicles"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF662"
+claim = "Most double cab pick-ups bought on or after 6 April 2025 (1 April 2025 for Corporation Tax) are cars for capital allowances"
+category = "capital-allowances"
+articles = []
+
+[[reference.source]]
+id = "SRC-HMRC-CA23511"
+url = "https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511"
+title = "CA23511 - Plant and Machinery Allowances (PMA): cars: double cab pick-ups"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "It follows that most, if not all, double cab pick-ups, which are equally suited to convey passengers or goods, will be classified as cars."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF663"
+claim = "An employer pays its PAYE bill by the 22nd of the next tax month (the 19th if paying by cheque through the post)"
+category = "paye-payment"
+articles = ["new-employers-payroll-essentials", "pay-as-you-earn-wages-salaries-tax-scheme", "inland-revenue-p-a-y-e-returns-national-insurance-scheme", "p-a-y-e-questions-and-answers", "small-business-payroll-software-package"]
+
+[[reference.source]]
+id = "SRC-GOVUK-PAY-PAYE"
+url = "https://www.gov.uk/pay-paye-tax"
+title = "Pay employers' PAYE"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You must pay your PAYE bill to HM Revenue and Customs ( HMRC ) by: the 22nd of the next tax month if you pay monthly ... If you pay by cheque through the post, it must reach HMRC by the 19th of the month."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF664"
+claim = "An employer reports pay and deductions in a Full Payment Submission on or before payday, and sends an Employer Payment Summary by the 19th of the following tax month when needed"
+category = "paye-forms"
+articles = ["income-tax-p-a-y-e-employers-payroll", "review-small-business-p-a-y-epayrollsoftware", "new-employers-payroll-essentials", "pay-as-you-earn-wages-salaries-tax-scheme", "inland-revenue-p-a-y-e-returns-national-insurance-scheme", "p-a-y-e-questions-and-answers", "small-business-payroll-software-package"]
+
+[[reference.source]]
+id = "SRC-GOVUK-RTI-REPORTS"
+url = "https://www.gov.uk/guidance/what-payroll-information-to-report-to-hmrc"
+title = "What payroll information to report to HMRC"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "you need to report your employee’s pay, any payrolled benefits , and deductions in a Full Payment Submission ( FPS ) on or before their payday (unless an exception applies). You will also need to send an Employer Payment Summary ( EPS ) by the 19th of the following tax month"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF665"
+claim = "The National Living Wage for workers aged 21 and over is £12.71 an hour from April 2026"
+category = "minimum-wage"
+articles = ["new-employers-payroll-essentials"]
+
+[[reference.source]]
+id = "SRC-GOVUK-NMW-RATES"
+url = "https://www.gov.uk/national-minimum-wage-rates"
+title = "National Minimum Wage and National Living Wage rates"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "21 and over 18 to 20 Under 18 Apprentice April 2026 £12.71 £10.85 £8 £8"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF666"
+claim = "For 2026 to 2027 the employee personal allowance and the Class 1 primary threshold are £242 a week, £1,048 a month, £12,570 a year"
+category = "paye-national-insurance"
+articles = ["new-employers-payroll-essentials", "pay-as-you-earn-wages-salaries-tax-scheme", "inland-revenue-p-a-y-e-returns-national-insurance-scheme"]
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYER-RATES-2026"
+url = "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027"
+title = "Rates and thresholds for employers 2026 to 2027"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Primary threshold £242 per week £1,048 per month £12,570 per year"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF667"
+claim = "HMRC's Basic PAYE Tools is free payroll software for businesses with fewer than 10 employees; it works out tax and National Insurance and sends it to HMRC"
+category = "payroll-software"
+articles = ["income-tax-p-a-y-e-employers-payroll", "review-small-business-p-a-y-epayrollsoftware", "new-employers-payroll-essentials", "inland-revenue-p-a-y-e-returns-national-insurance-scheme", "small-business-payroll-software-package"]
+
+[[reference.source]]
+id = "SRC-GOVUK-BASIC-PAYE-TOOLS"
+url = "https://www.gov.uk/basic-paye-tools"
+title = "Download HMRC's Basic PAYE Tools"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Basic PAYE Tools is free payroll software from HM Revenue and Customs ( HMRC ) for businesses with fewer than 10 employees. The software allows you to perform most payroll tasks, including working out the tax and National Insurance for your employees and sending this information to HMRC ."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF668"
+claim = "An employer may produce payslips with different software from its payroll software"
+category = "payroll-software"
+articles = ["small-business-payroll-software-package"]
+
+[[reference.source]]
+id = "SRC-GOVUK-RUNNING-PAYROLL"
+url = "https://www.gov.uk/running-payroll"
+title = "Running payroll"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Produce payslips for each employee (you can use different software if yours does not have this feature)."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF670"
+claim = "Commercial software files the Company Tax Return with HMRC; HMRC lists the suppliers"
+category = "corporation-tax"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-PREPARE-FILE-ACCOUNTS"
+url = "https://www.gov.uk/prepare-file-annual-accounts-for-limited-company"
+title = "Accounts and tax returns for private limited companies"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You’ll need to use commercial software to file your Company Tax Return with HMRC . There’s a list of commercial software suppliers you can use to file your Company Tax Return ."
+accessed = "2026-12-13"
+authority = "primary"

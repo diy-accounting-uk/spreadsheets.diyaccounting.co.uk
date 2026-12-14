@@ -575,8 +575,8 @@ async function buildYear(accounts, which, deps) {
   // movement in net assets, so the profit before tax is that movement with the tax the engine works put back.
   const stockMovement = current ? closingSheet.stock - opening.stock : 0;
   const additionsAmount = assets.additions;
-  // The ledger takes interest as received net of the tax deducted at source; the engine grosses it up to the figure the accounts state.
-  const interest = profitAndLoss ? money(n(profitAndLoss.interestReceivable) * (1 - n(taxData.corporation_tax?.small_profits_rate))) : 0;
+  // Banks pay a company's interest gross, so the ledger takes it as received, at the figure the accounts state.
+  const interest = profitAndLoss ? money(n(profitAndLoss.interestReceivable)) : 0;
   const postsFor = (derivedTax) => {
     const stated = profitAndLoss
       ? profitAndLossLines(profitAndLoss, {

@@ -8,7 +8,7 @@
 id = "REF249"
 claim = "Employers use National Insurance category letters to determine how much employer and employee must contribute"
 category = "paye-national-insurance"
-articles = ["income-tax-p-a-y-e-employers-payroll"]
+articles = ["inland-revenue-p-a-y-e-returns-national-insurance-scheme"]
 
 [[reference.source]]
 id = "SRC-GOVUK-NI-CATEGORIES"
@@ -23,7 +23,7 @@ authority = "primary"
 id = "REF250"
 claim = "Payroll software must calculate pay and deductions including income tax and National Insurance"
 category = "payroll-software"
-articles = ["income-tax-p-a-y-e-employers-payroll", "inland-revenue-p-a-y-e-returns-national-insurance-scheme"]
+articles = ["income-tax-p-a-y-e-employers-payroll", "inland-revenue-p-a-y-e-returns-national-insurance-scheme", "small-business-payroll-software-package"]
 
 [[reference.source]]
 id = "SRC-GOVUK-PAYE-SETUP"
@@ -38,7 +38,7 @@ authority = "primary"
 id = "REF251"
 claim = "Employers must pay employer's National Insurance contribution on employee earnings above £96 a week"
 category = "paye-national-insurance"
-articles = ["income-tax-p-a-y-e-employers-payroll"]
+articles = []
 
 [[reference.source]]
 id = "SRC-GOVUK-PAYE-SETUP"

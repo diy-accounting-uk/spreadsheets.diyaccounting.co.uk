@@ -318,19 +318,37 @@ const hpAgreements = book.hpAgreements.map((agreement) => ({
 // depreciation and is the register's own figure.
 const OPENING_ASSET_CATEGORIES = { motorVehicles: "motor", computerTechnology: "computer", landBuildings: "land" };
 
-const openingFixedAssets = book.fixedAssets.map((asset) => {
-  const opening = {
-    category: OPENING_ASSET_CATEGORIES[asset.class],
-    description: asset.description,
-    cost: asset.cost,
-    acc_dep: asset.accumulatedDepreciation,
-  };
-  if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
-  if (asset.capitalAllowancePool === "special") opening.pool = "special";
-  if (asset.singleAssetPool) opening.single_asset_pool = true;
-  if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
-  return opening;
-});
+// An asset a purchase line names by diya-gl:assetID is bought in the year, so
+// it reaches the Schedule through that line and is not held at the opening date.
+const purchasedAssetIDs = new Set(precisionLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+// A van the master book states is a Basic Sole Trader fact: its Fixed Assets
+// sheet has the Vans & Lorries rows. The Self Employed and Company Schedules
+// take an in-year addition from its purchase line alone and keep no cell that
+// says what the vehicle is, so those subsets hold neither the van nor the
+// purchase line's reference to it.
+const statedVanIDs = new Set(book.fixedAssets.filter((asset) => asset.van).map((asset) => asset.assetID));
+const withoutStatedVans = (assets) => assets.filter((asset) => !statedVanIDs.has(asset.assetID));
+const withoutStatedVanReferences = (lines) =>
+  lines.map((line) => {
+    if (!statedVanIDs.has(line["diya-gl:assetID"])) return line;
+    const { "diya-gl:assetID": _vanID, ...rest } = line;
+    return rest;
+  });
+const openingFixedAssets = book.fixedAssets
+  .filter((asset) => !purchasedAssetIDs.has(asset.assetID))
+  .map((asset) => {
+    const opening = {
+      category: OPENING_ASSET_CATEGORIES[asset.class],
+      description: asset.description,
+      cost: asset.cost,
+      acc_dep: asset.accumulatedDepreciation,
+    };
+    if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
+    if (asset.capitalAllowancePool === "special") opening.pool = "special";
+    if (asset.singleAssetPool) opening.single_asset_pool = true;
+    if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+    return opening;
+  });
 
 // SE's Schedule has no land block (se.js EXISTING_ASSET_ROWS only carries
 // motor and computer), the same restriction filterAdvanced already applies
@@ -427,7 +445,7 @@ const bstEntity = precisionSubsetEntity("BasicSoleTrader", { vatRegistered: fals
 // Assets schedule is where they earn their capital allowance, so the same
 // purchases are registered there. A schedule short of the journal strands the
 // spend in neither statement.
-const bstFixedAssetAdditions = fixedAssetAdditions(bstLines, BST_PURCHASE_CODE_MAP, "f");
+const bstFixedAssetAdditions = fixedAssetAdditions(bstLines, BST_PURCHASE_CODE_MAP, "f", book.fixedAssets);
 const bstOpeningLedger = bstOpeningBalances(openingDebtors, openingCreditors);
 
 const bstToml = formatScenarioToml(
@@ -460,7 +478,8 @@ const bstV2 = {
   debtors: book.debtors,
   creditors: book.creditors,
   fixedAssets: bstFixedAssetAdditions.map((asset, index) => ({
-    assetID: `BST-FA-${index + 1}`,
+    assetID: asset.assetID ?? `BST-FA-${index + 1}`,
+    ...(asset.van ? { class: "motorVehicles", van: true } : {}),
     description: asset.description,
     cost: asset.cost,
     acquiredDate: asset.date,
@@ -641,7 +660,11 @@ const advSalesLines = advLines.filter((l) => l.sourceJournalID === "sales");
 const SE_TURNOVER_ACCOUNTS = new Set(["4000", "4001", "4002", "4003"]);
 const advTurnoverLines = advSalesLines.filter((l) => SE_TURNOVER_ACCOUNTS.has(l.accountMainID));
 const advTotalSales = computeSpreadsheetNetSales(advTurnoverLines);
-const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, { carriesSourceFields: true, carriesMileage: "claims" });
+const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, {
+  carriesSourceFields: true,
+  carriesMileage: "claims",
+  marksZeroRatedAndExempt: true,
+});
 advGrouped.payroll = buildPayroll(advLines, { carriesSourceFields: true, employees: book.employees });
 const advPurchLines = advLines.filter((l) => l.sourceJournalID === "purchases");
 const advByCode = {};
@@ -712,7 +735,11 @@ const advV2 = {
   // Same restriction as seOpeningFixedAssets above: SE's Schedule has no
   // land block, so a land & buildings asset the master book holds is a Ltd
   // fact, not one this subset can carry.
-  fixedAssets: [...book.fixedAssets.filter((asset) => asset.class !== "landBuildings"), SE_SPECIAL_RATE_CAR, SE_SINGLE_ASSET_POOL_CAR],
+  fixedAssets: [
+    ...withoutStatedVans(book.fixedAssets).filter((asset) => asset.class !== "landBuildings"),
+    SE_SPECIAL_RATE_CAR,
+    SE_SINGLE_ASSET_POOL_CAR,
+  ],
   hpAgreements: book.hpAgreements,
 };
 
@@ -736,7 +763,7 @@ const advDiya = writeSubset(
     employees: book.employees,
     tables: advV2,
   },
-  withStraddling(advLines, { vatRegistered: true }),
+  withStraddling(withoutStatedVanReferences(advLines), { vatRegistered: true }),
 );
 
 // ============================================================================
@@ -748,7 +775,7 @@ const fullSalesLines = fullLines.filter((l) => l.sourceJournalID === "sales");
 const LTD_TURNOVER_ACCOUNTS = new Set(["4000", "4001", "4002", "4003", "4004"]);
 const fullTurnoverLines = fullSalesLines.filter((l) => LTD_TURNOVER_ACCOUNTS.has(l.accountMainID));
 const fullTotalSales = computeSpreadsheetNetSales(fullTurnoverLines);
-const fullGrouped = buildGrouped(fullLines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true });
+const fullGrouped = buildGrouped(fullLines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksZeroRatedAndExempt: true });
 fullGrouped.payroll = buildPayroll(fullLines, { carriesSourceFields: true, employees: book.employees });
 const fullPurchLines = fullLines.filter((l) => l.sourceJournalID === "purchases");
 const fullByCode = {};
@@ -863,7 +890,7 @@ const fullV2 = {
   stock: { openingValue: 10000, closingValue: 6000, materialsPercent: 0.03 },
   debtors: book.debtors,
   creditors: book.creditors,
-  fixedAssets: book.fixedAssets,
+  fixedAssets: withoutStatedVans(book.fixedAssets),
   hpAgreements: book.hpAgreements,
   dividends: book.dividends,
   members: book.members,
@@ -884,7 +911,7 @@ const fullDiya = writeSubset(
     employees: book.employees,
     tables: fullV2,
   },
-  withStraddling(fullLines, { vatRegistered: true }),
+  withStraddling(withoutStatedVanReferences(fullLines), { vatRegistered: true }),
 );
 
 // ============================================================================
@@ -1294,7 +1321,11 @@ function writeBrickworkSe(vatRegistered) {
   const salesLines = lines.filter((line) => line.sourceJournalID === "sales");
   const byCode = totalsByCode(lines, SE_PURCHASE_CODE_MAP);
   const vatDivisor = 1 + (vatRegistered ? TWIN_VAT_RATE : 0);
-  const grouped = buildGrouped(lines, SE_PURCHASE_CODE_MAP, { carriesSourceFields: true, carriesMileage: "claims" });
+  const grouped = buildGrouped(lines, SE_PURCHASE_CODE_MAP, {
+    carriesSourceFields: true,
+    carriesMileage: "claims",
+    marksZeroRatedAndExempt: true,
+  });
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const entity = brickworkEntity("SelfEmployed", { vatRegistered, soleTrader: true });
   const employees = brickworkEmployees(brickBook.employees.filter((employee) => !employee.isDirector));
@@ -1399,7 +1430,7 @@ function writeBrickworkLtd(vatRegistered) {
   const byCode = totalsByCode(lines, LTD_PURCHASE_CODE_MAP);
   const vatRate = vatRegistered ? TWIN_VAT_RATE : 0;
   const vatDivisor = 1 + vatRate;
-  const grouped = buildGrouped(lines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true });
+  const grouped = buildGrouped(lines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksZeroRatedAndExempt: true });
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const openingBalance = buildOpeningBalance(lines);
   const entity = brickworkEntity("Company", { vatRegistered, soleTrader: false });

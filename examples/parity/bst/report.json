@@ -5,8 +5,8 @@
   "yearEnd": "2027-03-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.115+66d2fc9",
-    "taxDataHash": "0f32f91a3d18",
+    "engineVersion": "1.2.116+9ec86f8",
+    "taxDataHash": "e190eee9be84",
     "templateHash": "be7f5ad48325",
     "templateScorecard": "818 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
@@ -176,6 +176,11 @@
       "key": "cell/Fixed Assets!E1",
       "unit": "money",
       "value": "39000"
+    },
+    {
+      "key": "cell/Fixed Assets!E103",
+      "unit": "money",
+      "value": "36000"
     },
     {
       "key": "cell/Fixed Assets!E67",
@@ -1644,6 +1649,13 @@
       "unit": "money",
       "value": "1800",
       "source": "cell/Fixed Assets!E67"
+    },
+    {
+      "key": "section/fixed-assets/new-van-cost-vans-lorries",
+      "label": "New Van Cost (Vans & Lorries)",
+      "unit": "money",
+      "value": "36000",
+      "source": "cell/Fixed Assets!E103"
     },
     {
       "key": "section/fixed-assets/total-balancing-charge",

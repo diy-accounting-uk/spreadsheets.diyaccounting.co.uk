@@ -3,6 +3,7 @@
 
 import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.js";
 import { checkVatChain } from "../../../lib/product-sheets/vat-chain.js";
+import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
 import { SE_VAT_LAYOUT } from "../layout.js";
 
@@ -76,7 +77,7 @@ export function checkVat(ctx) {
     let purchasesNet = 0;
     if (expected.sales) {
       for (const txs of Object.values(expected.sales)) {
-        for (const tx of txs) if (inQuarter(tx.date)) outputVat += tx.amount - tx.amount / (1 + rate);
+        for (const tx of txs) if (inQuarter(tx.date)) outputVat += tx.amount - tx.amount / (1 + transactionVatRate(tx, rate));
       }
     }
     if (expected.purchases) {
@@ -87,8 +88,9 @@ export function checkVat(ctx) {
           // no cell, and the claim the sheet makes of those miles is added
           // below, once for the month.
           if (tx.mileage) continue;
-          inputVat += tx.amount - tx.amount / (1 + rate);
-          purchasesNet += tx.amount / (1 + rate);
+          const net = tx.amount / (1 + transactionVatRate(tx, rate));
+          inputVat += tx.amount - net;
+          purchasesNet += net;
         }
       }
     }
@@ -104,12 +106,13 @@ export function checkVat(ctx) {
     // straddling sheets rather than a month tab, so a window that reaches
     // past the year end or before it picks those entries up as well.
     for (const entry of expected.vat_straddling_sales || []) {
-      if (inQuarter(entry.date)) outputVat += entry.amount - entry.amount / (1 + rate);
+      if (inQuarter(entry.date)) outputVat += entry.amount - entry.amount / (1 + transactionVatRate(entry, rate));
     }
     for (const entry of expected.vat_straddling_purchases || []) {
       if (!inQuarter(entry.date)) continue;
-      inputVat += entry.amount - entry.amount / (1 + rate);
-      purchasesNet += entry.amount / (1 + rate);
+      const net = entry.amount / (1 + transactionVatRate(entry, rate));
+      inputVat += entry.amount - net;
+      purchasesNet += net;
     }
     check(`VAT Q${q}: box 1/3 output VAT (G9) = scenario sales VAT for the quarter`, qtr.G9 || 0, outputVat, 1);
     check(`VAT Q${q}: box 4 input VAT (G15) = scenario purchases VAT for the quarter`, qtr.G15 || 0, inputVat, 1);

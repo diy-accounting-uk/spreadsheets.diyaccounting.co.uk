@@ -39,6 +39,7 @@ import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
 import { addSaleLine, addPurchaseLine, addBankLine } from "../../app/lib/diya-gl-edits.js";
 import { changePayrollLine } from "../../app/lib/diya-gl-edits-ltd.js";
 import { bankLayout, BANK_ACCOUNT_FILES } from "../../app/lib/ltd-layout.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -114,12 +115,13 @@ async function openNewLtdBook(page, businessName) {
 
 async function openView(page, viewId) {
   await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
 }
 
 // April is the month the fixture opens on and carries entries for, so every
 // hand edit below is made in a grid that is already showing.
 async function openAprilEntries(page) {
+  await yearTab(page);
   await openView(page, "year");
   const april = page.locator('.year-row[data-month="2025-04"]');
   if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
@@ -129,6 +131,7 @@ async function openAprilEntries(page) {
 }
 
 async function switchJournal(page, journalId) {
+  await yearTab(page);
   await page.locator(`.journal-switch-btn[data-journal-switch="${journalId}"]`).click();
   await expect(page.locator(`table.entries-table[data-journal="${journalId}"]`)).toBeVisible();
 }
@@ -139,6 +142,7 @@ async function switchJournal(page, journalId) {
 // direction: it has to land before code, since the code select's own
 // options are rebuilt off the chosen account and direction.
 async function addEntry(page, journal, { date, account, detail, amount, ...descriptorFields }) {
+  await yearTab(page);
   const row = page.locator(`.entry-add-row[data-add-journal="${journal}"]`);
   if (date) await row.locator('[data-add-field="date"]').fill(date);
   if (account) await row.locator('[data-add-field="account"]').selectOption(account);
@@ -154,14 +158,14 @@ async function addEntry(page, journal, { date, account, detail, amount, ...descr
 }
 
 async function allChecksPass(page) {
-  await expect(page.locator("#inspector .check-item.fail")).toHaveCount(0);
+  await expect((await checksTab(page)).locator(".check-item.fail")).toHaveCount(0);
 }
 
 // The engine checks' own failing set, read the same way
 // diya-gl-warnings.browser.test.js's engineFailingSet does: every
 // [data-r-key="check/<label>"] row carrying the fail class.
 async function engineFailingLabels(page) {
-  const items = page.locator("#inspector .checks-list .check-item.fail");
+  const items = (await checksTab(page)).locator(".checks-list .check-item.fail");
   const count = await items.count();
   const labels = [];
   for (let i = 0; i < count; i++) {
@@ -183,7 +187,7 @@ async function engineFailingLabels(page) {
 // "sale-from-receipt"/"receipt-for-sale" cases document the same thing).
 // This asserts no *other* check moved with it.
 async function allChecksPassExcept(page, expectedFailingLabels) {
-  await expect(page.locator("#inspector .book-checks-list .check-item.fail")).toHaveCount(0);
+  await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(0);
   expect(await engineFailingLabels(page)).toEqual(expectedFailingLabels.slice().sort());
 }
 
@@ -325,14 +329,14 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
 
     // The book warning names the gap and offers the helper that lists the
     // unpaid sales as the closing debtors; after Apply every check passes.
-    const listing = page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]');
+    const listing = (await checksTab(page)).locator('[data-book-check="book-ltd-closing-debtors-listing"]');
     await expect(listing).toHaveClass(/warn/);
     await listing.locator("[data-helper-preview]").click();
     await expect(listing.locator(".helper-changes li").first()).toContainText("closing debtor");
     await expect(listing.locator(".helper-changes")).toContainText("closing debtor added");
     await expect(listing.locator(".helper-changes")).not.toContainText("undefined");
     await listing.locator("[data-helper-apply]").click();
-    await expect(page.locator('#inspector [data-book-check="book-ltd-closing-debtors-listing"]')).toHaveClass(/pass/);
+    await expect((await checksTab(page)).locator('[data-book-check="book-ltd-closing-debtors-listing"]')).toHaveClass(/pass/);
     await expect.poll(() => engineFailingLabels(page)).toEqual([]);
     await allChecksPassExcept(page, []);
   });
@@ -569,6 +573,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
 
     await undo(page);
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
+    await openView(page, "bank");
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(1);
   });
 });

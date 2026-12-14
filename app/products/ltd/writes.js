@@ -269,6 +269,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // customer's ledger to HMRC's without either side of the books moving.
   if (scenario.sales) {
     processJournal(scenario.sales, salesWrites, "customer", "a", (sheet, row, tx) => {
+      // A zero-rated or exempt sale carries no output VAT, so its VAT cell is
+      // nil and the row's net is its gross.
+      if (tx.vat_exempt) sheet[`G${row}`] = 0;
       if (tx.cis_deduction) sheet[`V${row}`] = tx.cis_deduction;
     });
   }
@@ -284,10 +287,10 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // moving.
   if (scenario.purchases) {
     processJournal(scenario.purchases, purchasesWrites, "supplier", "g", (sheet, row, tx) => {
-      if (tx.cis_deduction) sheet[`AK${row}`] = tx.cis_deduction;
-      // An exempt line (a loan's arrangement fee) carries no input VAT, so
-      // its VAT cell is nil and the row's net is its gross.
+      // A zero-rated or exempt line, or a loan's arrangement fee, carries no
+      // input VAT, so its VAT cell is nil and the row's net is its gross.
       if (tx.vat_exempt) sheet[`G${row}`] = 0;
+      if (tx.cis_deduction) sheet[`AK${row}`] = tx.cis_deduction;
     });
   }
 

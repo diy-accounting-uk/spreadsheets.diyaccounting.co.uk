@@ -63,7 +63,7 @@ const TAXI_HEADER_ANCHORS = [
   { sheet: "Profit & Loss Acc", cell: "A5", label: "Sales Turnover" },
   { sheet: "Profit & Loss Acc", cell: "A11", label: "Mileage Allowance" },
   { sheet: "VitalTax", cell: "B29", label: "Total allowable expenses" },
-  { sheet: "Fixed Assets", cell: "A46", label: "Vehicles under £12,000 bought after" },
+  { sheet: "Fixed Assets", cell: "A46", label: "Cars bought in the year" },
   { sheet: "Draft Tax calculation", cell: "B17", label: "TOTAL Income Tax & NI Liability" },
   { sheet: "Wages Forecast", cell: "B41", label: "TAX & NI LIABILITY" },
   { sheet: "SalesApr", cell: "C2", label: "Customer Name (rental/other income)" },
@@ -116,12 +116,17 @@ const TAXI_SALES_INPUT_COLUMNS = new Set(["C", "D"]);
 // design, not an overtype. BZ is the writer's own account-carrier column,
 // which no template formula ever occupies.
 const TAXI_PURCHASE_INPUT_COLUMNS = new Set(["A", "B", "C", "D", "E", "F", ACCOUNT_ID_COLUMN]);
-const TAXI_PURCHASE_INPUT_ROWS = { first: 5, last: 199 };
-// The "Vehicles under £12,000" block: date/description/reference/cost
-// (A-D) cellWrites() fills, and F, the personal-use fraction the book
-// carries no field for (see PLAN_DIYA_GL_TAXI_CLI_MCP_WEB.md's horizons).
-const TAXI_FIXED_ASSETS_INPUT_COLUMNS = new Set(["A", "B", "C", "D", "F"]);
-const TAXI_FIXED_ASSETS_INPUT_ROWS = { first: 47, last: 51 };
+const TAXI_PURCHASE_INPUT_ROWS = { first: 5, last: 204 };
+// The blocks cellWrites() fills: the commercial block bought in the year
+// (rows 36-43) and "Cars bought in the year" (rows 47-51), each with its
+// date, description, reference and cost (A-D), the private use share (F)
+// and the marker in R: T for a purpose-built taxi, S for a car in the
+// special pool.
+const TAXI_FIXED_ASSETS_INPUT_COLUMNS = new Set(["A", "B", "C", "D", "F", "R"]);
+const TAXI_FIXED_ASSETS_INPUT_ROWS = [
+  { first: 36, last: 43 },
+  { first: 47, last: 51 },
+];
 
 let taxiBookFieldCellIndex;
 function bookFieldIndex() {
@@ -154,7 +159,7 @@ export function isTaxiInputCell(sheet, cellRef) {
     }
     if (
       sheet === "Fixed Assets" &&
-      inRange(ref.row, TAXI_FIXED_ASSETS_INPUT_ROWS.first, TAXI_FIXED_ASSETS_INPUT_ROWS.last) &&
+      TAXI_FIXED_ASSETS_INPUT_ROWS.some((block) => inRange(ref.row, block.first, block.last)) &&
       TAXI_FIXED_ASSETS_INPUT_COLUMNS.has(ref.col)
     ) {
       return true;

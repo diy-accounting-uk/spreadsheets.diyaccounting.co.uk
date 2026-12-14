@@ -958,7 +958,6 @@
     // fixture yet, so the empty state offers a file and a new book only.
     examples: [],
     views: [
-      { id: "home", label: "Home", sheets: "Home", shared: "home" },
       { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: viaModule("Views", "renderProfitLoss") },
       { id: "fixed-assets", label: "Vehicles", sheets: FIXED_ASSETS_SHEET, render: viaModule("Views", "renderVehicles") },

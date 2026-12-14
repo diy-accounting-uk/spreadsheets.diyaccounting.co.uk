@@ -357,13 +357,10 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
     expect(legendLeft, "the legend sits beside the pie, not under it").toBeGreaterThanOrEqual(svgRight - 1);
   });
 
-  test("the through-the-year charts start collapsed", async ({ page }) => {
+  test("the through-the-year charts are open under their own heading", async ({ page }) => {
     await mountStrip(page, snapshotFromReport(realReport));
-    const details = page.locator(".headline-through-year");
-    await expect(details).not.toHaveAttribute("open", "");
-    await expect(page.locator(".headline-through-year-body")).toBeHidden();
-
-    await page.locator(".headline-through-year summary").click();
+    await expect(page.locator(".headline-through-year h3")).toHaveText("Through the year");
+    await expect(page.locator(".headline-through-year details")).toHaveCount(0);
     await expect(page.locator(".headline-through-year-body")).toBeVisible();
   });
 

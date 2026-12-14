@@ -62,6 +62,7 @@ test.describe("the DIYA-GL runner — opened from disk, no server", () => {
     // The headline strip carries the example's own turnover figure, read
     // from the calculated report rather than a hand-typed cell -- a real
     // number, not a placeholder or a blank field.
+    await page.locator('.tab-btn[data-view="summary"]').click();
     await expect(page.locator(".headlines-strip")).toContainText("£409,180.00");
 
     await page.click("#save-btn");

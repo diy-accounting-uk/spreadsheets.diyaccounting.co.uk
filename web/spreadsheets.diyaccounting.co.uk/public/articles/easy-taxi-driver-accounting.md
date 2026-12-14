@@ -1,22 +1,43 @@
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-Taxi drivers must fill in a self employed tax return if they have worked as a taxi driver at anytime during the financial year. Self employed tax returns for 2008-09 have to be filed by 31st January 2010 to avoid the £100 late filing penalty with interest being charged on any tax not paid by this date.
-    The simplest solution to preparing the taxi driver accounts is to collect all the taxi receipts and expenses together, hand them over to a taxi accountant who will prepare the self employed tax return and might charge £150 to £500 for the privilege, that is taxing. Taxi accounting does not have to be taxing. Taxi drivers and cabbies can prepare the taxi accounts and self employed tax return.
-    *Taxi driver notes in preparing the taxi driver accounts*
-    **Mileage Allowances**
-    Taxi drivers can claim as an alternative to vehicle running costs mileage allowances of 55p for the first 10,000 miles from 6 April 2026 (45p from 2011 to 2026) and 25p per mile thereafter. You may not claim mileage allowance and vehicle running costs. Should you choose to claim the mileage allowance then keep good records of mileage covered, purpose of journey. With high fuel costs and the mileage allowances set in 2001 vehicle running costs tend to be higher when the vehicle cost is high and mileage allowances better when the vehicle cost is lower.
-    **Taxi Capital Allowances**
-    A purpose-built taxi can claim the annual investment allowance, because a hackney carriage (the traditional London black cab type) is not a car for capital allowances ([HMRC manual CA23510](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23510)). The allowance lets you deduct the full cost, up to £1 million, in the year of purchase ([GOV.UK: annual investment allowance](https://www.gov.uk/capital-allowances/annual-investment-allowance)). Any other taxi is a car. It cannot claim the annual investment allowance. It takes the writing down allowance at the main rate of 14% of the balance each year, or 18% before April 2026, or at the special rate of 6% ([GOV.UK: business cars](https://www.gov.uk/capital-allowances/business-cars)). If the vehicle is sold during the financial year the tax allowance is restricted to any loss made on resale and any profit made over the written down value is taxable as a balancing charge.
-    **Taxis bought on Hire Purchase**
-    Claim capital allowances on the original cost of the vehicle, interest and other charges count as business expenses and go in the tax return instead of depreciation which if deducted from taxi income is disallowed as a business expense since depreciation is a personal choice not a taxable expense.
-    **Taxi Running Costs**
-    When completing the self employed tax return taxi drivers should enter fuel costs in cost of sales not motoring expenses. Do not claim fuel expenses when you are on holiday, the revenue will check should they inquire into the taxi driver self employed tax return. Taxi running costs also include repairs, servicing and parts including tyres, road tax, taxi insurance and AA/ RAC membership. Include radio hire and taxi office costs in general administrative expenses.
-    **Household expenses**
-    If you run your taxi business from home you can claim a proportion of household expenses as business expenses. Household expenses are likely to be disallowed unless they are either specific to the business or a specific area of your home is devoted entirely to your business. The HMRC rules allow £2 per week household expenses to be claimed when the home is used without further evidence.
-    Spouse Costs
-    You can claim expenses for partners who work for your taxi business and payments up to £105 would not attract income tax or national insurance however any payments claimed must be real payments for real work done. HMRC naturally adopt a strict view on expenses claimed for partner work as it is an area some people might use to reduce the tax liability.
-    **Other Expenses**
-    Enter all business expenses in a named expense box on the self employed tax return. Avoid entries in Other Expenses if possible as any significant amounts in this box may give rise to an Revenue enquiry into the self employed tax return.
-    The best method of ensuring the taxi drivers tax bill is as low as possible is to meticulously maintain good records of all taxi receipts and taxi expenses and mileage covered offering the opportunity to compare vehicle running costs against mileage allowances and choose the most tax efficient option. General if the taxi cab capital allowances are high, vehicle running costs will be the best option and if taxi cab allowances are low then mileage allowances may well legally increase the costs you can claim and save you money.
-    **Resource Box:**
-    The author, Terry Cartwright, designs accounting spreadsheets including specific taxi driver accounts, Cabsmart, based upon excel spreadsheets that automatically produces an excel copy of the taxi driver self employed tax return from basic receipts and expenses for just £20. For further information visit: our taxi accounts page
+A self-employed taxi, private hire, van or courier driver sends a Self Assessment tax return for each tax year in which they work. For the 2025 to 2026 tax year the online return is due by 31 January 2027 and a paper return by 31 October 2026. A late return gets an initial £100 penalty.
+
+Keep every receipt and the record of your takings and business miles through the year. The Taxi Driver package adds them up, works out the profit and fills in the figures for the return.
+
+## Mileage or actual vehicle costs
+
+A sole trader can claim a flat rate for each business mile in a car or a goods vehicle: 55p a mile for the first 10,000 miles from 6 April 2026 (45p before) and 25p a mile after. The flat rate takes the place of the vehicle's running costs and capital allowances. You cannot claim both for one vehicle.
+
+A black cab or hackney carriage cannot use the flat rate, because it is a car designed for commercial use. A private hire car and a van can use it.
+
+Once you use the flat rate for a vehicle, you keep using it for as long as you use that vehicle in the business. You cannot use the flat rate for a vehicle on which you have already claimed capital allowances. So choose the method when you start to use the vehicle. The package shows both figures, so you can see which method gives the larger claim before you choose.
+
+Keep a record of each business journey: the date, the miles and the reason.
+
+## Capital allowances on the vehicle
+
+A purpose-built taxi of the hackney carriage type is not a car for capital allowances ([HMRC manual CA23510](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23510)). A van, lorry or truck is not a car either. Each can take the annual investment allowance of up to £1 million in the year of purchase. Any other taxi is a car. A car takes the writing down allowance at the main rate of 14% of the balance each year (18% before April 2026) or the special rate of 6% ([GOV.UK: business cars](https://www.gov.uk/capital-allowances/business-cars)).
+
+When you sell the vehicle, a sale for less than its tax written down value gives a further allowance, and a sale for more gives a balancing charge that adds to the profit.
+
+## A vehicle on hire purchase
+
+Claim capital allowances on the cost of the vehicle. The interest and other hire purchase charges are business expenses. Depreciation is not an allowable expense.
+
+## Running costs
+
+Running costs include fuel, repairs, servicing, tyres, road tax, insurance and breakdown cover. Claim only the business share: leave out fuel for holidays and private journeys. Radio hire and taxi office fees are business expenses too.
+
+## Working from home
+
+If you work from home for 25 hours or more a month, you can claim a flat rate of £10, £18 or £26 a month, by the hours you work there. You can claim the actual business share of the costs instead, if you can show it.
+
+## Paying a partner
+
+You can claim the pay of a spouse or partner who works in the business, if the pay is for real work at a rate you would pay someone else. Above the thresholds for the year, the pay goes through PAYE ([GOV.UK: rates and thresholds for employers](https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027)).
+
+## Other expenses
+
+Put each expense in the box on the return that names it. Keep the Other expenses box for items that fit no other box.
+
+The [Taxi Driver package](../products/taxi-driver.html) is free to download. The [Cabsmart article](d-i-y-accounting-cabsmart-taxi-driver-accounts.html) tells you what each workbook holds.

@@ -5,8 +5,9 @@
 // scripts/stripe-spreadsheets-setup.js
 //
 // Idempotent Stripe setup for spreadsheets donation Payment Links.
-// Creates a "Spreadsheet Donation" product, preset prices (£10, £20, £45),
-// and Payment Links including one with custom_amount enabled (pence-level input).
+// Creates a "Spreadsheet Donation" product, preset prices (£12, £24, £45),
+// and Payment Links including one with custom_amount enabled (pence-level
+// input, opening at £24 with a £5 minimum).
 //
 // Usage: STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-spreadsheets-setup.js
 
@@ -105,6 +106,10 @@ async function findOrCreatePrice(productId, amountPence, label) {
   return price;
 }
 
+// The Any amount price opens at the preset and refuses less than the minimum.
+const CUSTOM_PRESET_PENCE = 2400;
+const CUSTOM_MINIMUM_PENCE = 500;
+
 async function findOrCreateCustomPrice(productId) {
   const prices = await stripe.prices.list({
     product: productId,
@@ -112,7 +117,16 @@ async function findOrCreateCustomPrice(productId) {
     type: "one_time",
   });
 
-  const existing = prices.data.find((p) => p.custom_unit_amount && p.custom_unit_amount.enabled && p.currency === "gbp");
+  // An earlier Any amount price with another preset or minimum stays active
+  // for the link that already uses it, so match on both.
+  const existing = prices.data.find(
+    (p) =>
+      p.custom_unit_amount &&
+      p.custom_unit_amount.enabled &&
+      p.custom_unit_amount.preset === CUSTOM_PRESET_PENCE &&
+      p.custom_unit_amount.minimum === CUSTOM_MINIMUM_PENCE &&
+      p.currency === "gbp",
+  );
   if (existing) {
     console.log("Custom-amount price already exists:", existing.id);
     return existing;
@@ -123,10 +137,10 @@ async function findOrCreateCustomPrice(productId) {
     currency: "gbp",
     custom_unit_amount: {
       enabled: true,
-      minimum: 100, // £1.00 minimum
-      preset: 1500, // £15.00 default
+      minimum: CUSTOM_MINIMUM_PENCE,
+      preset: CUSTOM_PRESET_PENCE,
     },
-    metadata: { [METADATA_KEY]: "true", label: "custom" },
+    metadata: { [METADATA_KEY]: "true", label: "custom-24" },
   });
   console.log("Created custom-amount price:", price.id);
   return price;
@@ -159,32 +173,33 @@ async function main() {
   const product = await findOrCreateProduct();
 
   // Preset fixed prices
-  const price10 = await findOrCreatePrice(product.id, 1000, "£10");
-  const price20 = await findOrCreatePrice(product.id, 2000, "£20");
+  const price12 = await findOrCreatePrice(product.id, 1200, "£12");
+  const price24 = await findOrCreatePrice(product.id, 2400, "£24");
   const price45 = await findOrCreatePrice(product.id, 4500, "£45");
 
   // Custom amount price (allows pence-level input)
   const priceCustom = await findOrCreateCustomPrice(product.id);
 
   // Payment Links
-  const link10 = await findOrCreatePaymentLink(price10.id, "£10");
-  const link20 = await findOrCreatePaymentLink(price20.id, "£20");
+  const link12 = await findOrCreatePaymentLink(price12.id, "£12");
+  const link24 = await findOrCreatePaymentLink(price24.id, "£24");
   const link45 = await findOrCreatePaymentLink(price45.id, "£45");
-  const linkCustom = await findOrCreatePaymentLink(priceCustom.id, "custom");
+  // A new label, so the link made for the earlier Any amount price is not reused.
+  const linkCustom = await findOrCreatePaymentLink(priceCustom.id, "custom-24");
 
   const mode = STRIPE_SECRET_KEY.startsWith("sk_live_") ? "LIVE" : "TEST";
   const section = mode === "LIVE" ? "prod" : "ci";
   console.log(`\n=== Stripe Spreadsheets Donation Setup Complete (${mode} mode) ===`);
   console.log("Product ID:", product.id);
   console.log("\nPayment Links:");
-  console.log(`  £10:        ${link10.url}`);
-  console.log(`  £20:        ${link20.url}`);
+  console.log(`  £12:        ${link12.url}`);
+  console.log(`  £24:        ${link24.url}`);
   console.log(`  £45:        ${link45.url}`);
   console.log(`  Any amount: ${linkCustom.url}`);
 
   writeDonateLinksSection(section, {
-    amount10: link10.url,
-    amount20: link20.url,
+    amount12: link12.url,
+    amount24: link24.url,
     amount45: link45.url,
     custom: linkCustom.url,
   });

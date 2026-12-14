@@ -1751,7 +1751,6 @@
         "Open a Self Employed package as an editable DIYA-GL book in your browser. Nothing is uploaded; the files never leave your machine.",
     },
     views: [
-      { id: "home", label: "Home", sheets: "Home", shared: "home" },
       { id: "year", label: "Year", sheets: "Sales, Purchases, Bank, Cash, Payslips Apr–Mar", shared: "year" },
       { id: "bank", label: "Bank book", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },
       { id: "payroll", label: "Payroll", sheets: "Payslips, Payment, Wagesinterface", render: renderPayroll },

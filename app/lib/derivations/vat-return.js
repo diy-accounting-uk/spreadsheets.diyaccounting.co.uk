@@ -1,25 +1,44 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// vat-return.js — the nine VAT boxes for one obligation period, with HMRC's
-// field names, HMRC's rounding, and the journal lines that fed each box. The
-// lines are first attributed the way the Ltd engine's journal rows take them
-// (20% off every line) and reconciled against its Vatreturns.xlsx!Vatinterface
-// quarter columns. A quarter whose lines are all standard rated answers the
+// vat-return.js — the nine VAT boxes for one obligation period of a Self
+// Employed or Company book, with HMRC's field names, HMRC's rounding, and the
+// journal lines that fed each box. The lines are first attributed the way the
+// engine's journal rows take them (20% off every line, nil off a zero-rated or
+// exempt line) and reconciled against the product's Vatinterface quarter
+// columns. A quarter whose lines are all standard rated answers the
 // interface's figures. Any other quarter answers each line's VAT from its own
 // taxCode and taxRate, by HMRC's rules for the boxes (VAT Notice 700/12
-// sections 3.2 to 3.10 and 4.6), and states the difference from the workbook.
+// sections 3.2 to 3.10 and 4.6), and states any difference from the workbook.
 
 import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
-import { isStraddlingLine, LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP, signedAmount } from "../scenario-extractor.js";
+import {
+  isStraddlingLine,
+  isZeroRatedOrExempt,
+  lineMileage,
+  LTD_PURCHASE_CODE_MAP,
+  LTD_SALES_CODE_MAP,
+  SE_PURCHASE_CODE_MAP,
+  signedAmount,
+} from "../scenario-extractor.js";
 import { dateFromExcelSerial } from "../calculators/shared.js";
 import { VAT_RATE } from "../calculators/ltd.js";
 import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTERFACE_LAST_ROW } from "../tax/vat.js";
 import { isLoanFeeLine } from "../loans.js";
 
-const INTERFACE_SHEET = "Vatreturns.xlsx!Vatinterface";
+// The products whose package carries a VAT interface, with its sheet and the
+// map that picks the purchase lines the journals take.
+const VAT_PRODUCTS = {
+  se: { name: "Self Employed", interfaceSheet: "Vat.xlsx!Vatinterface", purchaseCodeMap: SE_PURCHASE_CODE_MAP },
+  ltd: { name: "Company", interfaceSheet: "Vatreturns.xlsx!Vatinterface", purchaseCodeMap: LTD_PURCHASE_CODE_MAP },
+};
+// Whether a VAT return is derived for the product's books.
+export function derivesVatReturn(product) {
+  return Object.hasOwn(VAT_PRODUCTS, product);
+}
+const PRODUCT_NAMES = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Company" };
 const MONTHS_IN_QUARTER = 3;
 const RATE_TOLERANCE = 1e-9;
 const BOXES_THAT_CAN_DIFFER = ["box1", "box3", "box4", "box5", "box6", "box7"];
@@ -59,16 +78,30 @@ function splitGross(gross) {
   return splitVat(gross, VAT_RATE);
 }
 
+// The VAT product a book belongs to; any other product is refused, naming the
+// business and the products a VAT return is derived for.
+function vatProductOf(book, product) {
+  const vatProduct = VAT_PRODUCTS[product];
+  if (vatProduct) return vatProduct;
+  const business = book?.entityInformation?.organizationIdentifier;
+  throw new Error(
+    `${business ? `${business} is` : "The book is"} a ${PRODUCT_NAMES[product] ?? product} book; ` +
+      "a VAT return is derived only for a Self Employed or a Company book",
+  );
+}
+
 /**
  * The interface rows the engine built for a book: one per period end, with
  * the month figures and, from the first accounting month on, the quarter sums
  * the return boxes read.
- * @param {Object} results - calculateFromDiyaGl() output for a Company (ltd) book
+ * @param {Object} results - calculateFromDiyaGl() output for a Self Employed (se) or Company (ltd) book
+ * @param {string} product - "se" or "ltd"
  * @returns {Array<{row: number, periodEnd: string, dueDate: string, month: Object, quarter: Object|null, flatRate: number}>}
  */
-export function interfaceRows(results) {
-  const sheet = results[INTERFACE_SHEET];
-  if (!sheet) throw new Error("The book's product carries no VAT interface; only a Company (ltd) book answers a VAT return");
+export function interfaceRows(results, product) {
+  const sheetName = VAT_PRODUCTS[product]?.interfaceSheet;
+  const sheet = sheetName ? results[sheetName] : undefined;
+  if (!sheet) throw new Error(`The ${PRODUCT_NAMES[product] ?? product} results carry no VAT interface`);
   const rows = [];
   for (let row = VATINTERFACE_FIRST_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
     const hasQuarter = row >= VATINTERFACE_FIRST_MONTH_ROW;
@@ -226,7 +259,7 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate) {
   const parts = differing.map((box) => `box ${box.slice(3)} £${figure(box, boxes[box])} (workbook £${figure(box, workbookBoxes[box])})`);
   return (
     `${departing.length} sales and purchases ${departing.length === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)}), ` +
-    `so the boxes follow each line's tax code and differ from the workbook's VAT return, which takes ${percent(standardRate)} VAT off every line: ` +
+    `so the boxes follow each line's tax code and differ from the workbook's VAT return, which takes ${percent(standardRate)} VAT off every line not coded Z or E: ` +
     `${parts.join(", ")}.`
   );
 }
@@ -234,8 +267,9 @@ function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate) {
 // The journal lines behind one quarter, bucketed the way the engine's month
 // tabs and straddling sheets take them: a line without diya-gl:vatPeriodEnd
 // lands on the month its postingDate names; a line with it lands on the
-// interface row carrying that period end.
-function linesForQuarter(lines, quarterRows) {
+// interface row carrying that period end. A Self Employed mileage claim is
+// priced by the sheet and carries no VAT, so it is left out.
+function linesForQuarter(lines, quarterRows, vatProduct) {
   const monthEnds = new Set(quarterRows.map((r) => r.periodEnd));
   const months = new Set(quarterRows.map((r) => monthKey(r.periodEnd)));
   const inQuarter = (line) => {
@@ -243,17 +277,24 @@ function linesForQuarter(lines, quarterRows) {
     return months.has(monthKey(line.postingDate));
   };
   const sales = lines.filter((l) => l.sourceJournalID === "sales" && LTD_SALES_CODE_MAP[l.accountMainID] && inQuarter(l));
-  const purchases = lines.filter((l) => l.sourceJournalID === "purchases" && LTD_PURCHASE_CODE_MAP[l.accountMainID] && inQuarter(l));
+  const purchases = lines.filter(
+    (l) =>
+      l.sourceJournalID === "purchases" &&
+      vatProduct.purchaseCodeMap[l.accountMainID] &&
+      !(vatProduct === VAT_PRODUCTS.se && lineMileage(l) !== undefined) &&
+      inQuarter(l),
+  );
   return { sales, purchases };
 }
 
 // What the workbook's Purchases and Sales sheets take from each line: VAT at
-// the standard rate out of every line, except an exempt loan fee, whose VAT
-// cell the writer sets to nil.
-function sumContributions(lines, part) {
+// the standard rate out of every line, except a zero-rated or exempt line and
+// a Company's loan fee, whose VAT cell the writer sets to nil.
+function sumContributions(lines, part, vatProduct) {
   return lines.reduce((total, line) => {
     const gross = signedAmount(line);
-    const split = isLoanFeeLine(line) ? { vat: 0, net: gross } : splitGross(gross);
+    const nil = isZeroRatedOrExempt(line) || (vatProduct === VAT_PRODUCTS.ltd && isLoanFeeLine(line));
+    const split = nil ? { vat: 0, net: gross } : splitGross(gross);
     return total + split[part];
   }, 0);
 }
@@ -276,8 +317,8 @@ function reconcile(label, attributed, engine) {
 }
 
 /**
- * The nine VAT return boxes for the quarter ending on periodEnd, from a
- * Company (ltd) book that declares itself VAT registered.
+ * The nine VAT return boxes for the quarter ending on periodEnd, from a Self
+ * Employed (se) or Company (ltd) book that declares itself VAT registered.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {{periodEnd: string, periodStart?: string, periodKey?: string}} params - periodEnd is the
@@ -292,8 +333,9 @@ function reconcile(label, attributed, engine) {
 export async function deriveVatReturn(book, lines, { periodEnd, periodStart, periodKey, resources } = {}) {
   if (!book || !lines) throw new Error("deriveVatReturn requires a book and its lines");
   if (!periodEnd) throw new Error("deriveVatReturn requires periodEnd (the obligation's period end, YYYY-MM-DD)");
-  refuseUnregistered(book);
   const product = productOf(book);
+  vatProductOf(book, product);
+  refuseUnregistered(book);
   const taxData = await loadTaxDataForBook(book, { resources });
   const results = calculateFromDiyaGl(book, lines, product, taxData, diyaGlToScenario(book, lines, product));
   return vatReturnFromResults(book, lines, taxData, results, { periodEnd, periodStart, periodKey });
@@ -301,8 +343,9 @@ export async function deriveVatReturn(book, lines, { periodEnd, periodStart, per
 
 function refuseUnregistered(book) {
   if (book.entityInformation?.["diya-gl:vatRegistered"] !== true) {
+    const business = book.entityInformation?.organizationIdentifier;
     throw new Error(
-      "The book does not declare the company VAT registered (entityInformation diya-gl:vatRegistered), so it carries no VAT return",
+      `The book does not declare ${business ?? "the business"} VAT registered (entityInformation diya-gl:vatRegistered), so it carries no VAT return`,
     );
   }
 }
@@ -319,9 +362,11 @@ function refuseUnregistered(book) {
  */
 export function vatReturnFromResults(book, lines, taxData, results, { periodEnd, periodStart, periodKey } = {}) {
   if (!periodEnd) throw new Error("vatReturnFromResults requires periodEnd (the obligation's period end, YYYY-MM-DD)");
+  const product = productOf(book);
+  const vatProduct = vatProductOf(book, product);
   refuseUnregistered(book);
   const entity = book.entityInformation ?? {};
-  const rows = interfaceRows(results);
+  const rows = interfaceRows(results, product);
   const wantedEnd = isoDate(periodEnd);
   const index = rows.findIndex((r) => r.periodEnd === wantedEnd);
   if (index < 0) {
@@ -343,11 +388,11 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   }
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
-  const { sales, purchases } = linesForQuarter(lines, quarterRows);
-  reconcile("box 1", sumContributions(sales, "vat"), row.quarter.salesVat);
-  reconcile("box 4", sumContributions(purchases, "vat"), row.quarter.purchasesVat);
-  reconcile("box 6", sumContributions(sales, "net"), row.quarter.salesNet);
-  reconcile("box 7", sumContributions(purchases, "net"), row.quarter.purchasesNet);
+  const { sales, purchases } = linesForQuarter(lines, quarterRows, vatProduct);
+  reconcile("box 1", sumContributions(sales, "vat", vatProduct), row.quarter.salesVat);
+  reconcile("box 4", sumContributions(purchases, "vat", vatProduct), row.quarter.purchasesVat);
+  reconcile("box 6", sumContributions(sales, "net", vatProduct), row.quarter.salesNet);
+  reconcile("box 7", sumContributions(purchases, "net", vatProduct), row.quarter.purchasesNet);
 
   const flatRate = row.flatRate > 0;
   const workbookBox1 = pence(row.quarter.salesVat);

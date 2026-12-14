@@ -12,6 +12,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const EXAMPLES = JSON.parse(fs.readFileSync(path.join(process.cwd(), "scripts/example-books.json"), "utf-8"));
@@ -33,14 +34,14 @@ async function openExample(page, product, key) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${baseUrl}/${product}.html?example=${key}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 60_000 });
-  await expect(page.locator("#inspector .checks-list .check-item").first()).toBeAttached({ timeout: 60_000 });
+  await expect((await checksTab(page)).locator(".checks-list .check-item").first()).toBeAttached({ timeout: 60_000 });
 }
 
 // The engine checks and the book checks that do not pass, the engine checks
 // by label and the book checks by id.
 async function needingAttention(page) {
   const named = [];
-  const engine = page.locator("#inspector .checks-list .check-item.fail, #inspector .checks-list .check-item.warn");
+  const engine = (await checksTab(page)).locator(".checks-list .check-item.fail, .checks-list .check-item.warn");
   for (let i = 0; i < (await engine.count()); i++) {
     const key = await engine.nth(i).getAttribute("data-r-key");
     named.push(
@@ -49,7 +50,7 @@ async function needingAttention(page) {
         .replace(/^check\//, ""),
     );
   }
-  const book = page.locator("#inspector .book-checks-list .check-item.fail, #inspector .book-checks-list .check-item.warn");
+  const book = (await checksTab(page)).locator(".book-checks-list .check-item.fail, .book-checks-list .check-item.warn");
   for (let i = 0; i < (await book.count()); i++) named.push(await book.nth(i).getAttribute("data-book-check"));
   return named.sort();
 }
@@ -67,13 +68,14 @@ for (const [product, examples] of Object.entries(EXAMPLES)) {
     test(`${example.key} needs attention only where its note says: ${kept.length}`, async ({ page }) => {
       await openExample(page, product, example.key);
       await expect.poll(() => needingAttention(page), { timeout: 30_000 }).toEqual(kept);
-      await expect(page.locator("#inspector .drift-summary-item.warn .count")).toHaveText(String(kept.length));
+      await expect((await checksTab(page)).locator(".drift-summary-item.warn .count")).toHaveText(String(kept.length));
     });
   }
 }
 
 test("the Basic Sole Trader full ledger owes less at the year end than it sold in the year", async ({ page }) => {
   await openExample(page, "bst", "bst-scenario-basic");
+  await yearTab(page);
   const sales = money(await page.locator("tfoot.year-totals td").nth(0).innerText());
   await page.locator('.tab-btn[data-view="debtors-creditors"]').click();
   const owed = money(await page.locator('[data-r-key*="cell/Debtors & Creditors!C29"]').first().innerText());

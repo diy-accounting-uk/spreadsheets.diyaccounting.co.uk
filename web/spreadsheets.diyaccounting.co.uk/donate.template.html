@@ -57,38 +57,37 @@
 
       <div class="donate-section">
         <h2>Support DIY Accounting</h2>
-        <p>
-          Thank you for choosing DIY Accounting. Our spreadsheets are free to download, but we rely on voluntary donations to fund ongoing
-          development, updates for new tax years, and customer support.
-        </p>
-        <p>
-          If you find our products useful, please consider making a donation of any amount. Every contribution helps us continue providing
-          free accounting tools to UK small businesses.
-        </p>
+        <p>The spreadsheets are free to download.</p>
+        {{PACKAGE_FACTS}}
 
         <div class="donate-amounts">
-          <p class="donate-suggested">Choose a donation amount:</p>
-          <div class="amount-options">
-            <a href="{{DONATE_LINK_10}}" class="btn-stripe-amount stripe-donate-link" data-amount="10">&pound;10</a>
-            <a href="{{DONATE_LINK_20}}" class="btn-stripe-amount stripe-donate-link" data-amount="20">&pound;20</a>
+          <p class="donate-suggested" id="donate-stripe-label">Choose a donation amount:</p>
+          <div class="amount-options" role="group" aria-labelledby="donate-stripe-label">
+            <a href="{{DONATE_LINK_12}}" class="btn-stripe-amount stripe-donate-link" data-amount="12">&pound;12</a>
+            <a href="{{DONATE_LINK_24}}" class="btn-stripe-amount stripe-donate-link" data-amount="24">&pound;24</a>
             <a href="{{DONATE_LINK_45}}" class="btn-stripe-amount stripe-donate-link" data-amount="45">&pound;45</a>
             <a href="{{DONATE_LINK_CUSTOM}}" class="btn-stripe-amount stripe-donate-link" data-amount="custom">Any amount</a>
           </div>
-          <p class="donate-hint">Secure payment via Stripe</p>
+          <p class="donate-hint donate-wallets">
+            <span>Card, Apple Pay or Google Pay through Stripe</span>
+            <img class="wallet-mark wallet-mark-apple" src="images/apple-pay-mark.svg" alt="Apple Pay" width="41" height="26" />
+            <img class="wallet-mark wallet-mark-google" src="images/google-pay-mark.svg" alt="Google Pay" width="71" height="48" />
+          </p>
         </div>
 
         <div class="donate-divider"><span>or</span></div>
 
         <div class="paypal-container">
-          <form action="https://www.paypal.com/donate" method="post" target="_top" id="paypal-donate-form">
+          <form action="https://www.paypal.com/donate" method="post" target="_top" id="paypal-donate-form" class="paypal-donate-form">
             <input type="hidden" name="hosted_button_id" value="XTEQ73HM52QQW" />
-            <button type="submit" class="btn-paypal-donate btn-paypal-secondary">
+            <button type="submit" class="btn-paypal-donate">
               <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-mark-color.svg" alt="" width="20" height="20" />
               Donate with PayPal
             </button>
           </form>
         </div>
 
+        <div class="hidden" id="donate-linked-note"></div>
         <p class="donate-skip hidden" id="download-link-container">
           <a href="#" id="skip-donate-link"> Download without donating </a>
         </p>
@@ -119,6 +118,7 @@
       </div>
     </footer>
 
+    <script src="lib/linked-package-note.js"></script>
     <script src="lib/donate-page.js"></script>
     <script type="application/ld+json">
       {

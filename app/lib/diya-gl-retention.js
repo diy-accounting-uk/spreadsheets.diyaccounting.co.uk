@@ -22,7 +22,7 @@
 export const KEEP_UNTIL_FIELD = "diya-gl:keepUntil";
 
 const SOLE_TRADER_PRODUCTS = ["BasicSoleTrader", "SelfEmployed", "TaxiDriver"];
-const PAYSLIP_PRODUCTS = ["Payslip05", "Payslip10", "Payslip20"];
+const PAYSLIP_PRODUCTS = ["Payslip05"];
 
 const isoOf = (value) =>
   value instanceof Date ? value.toISOString().slice(0, 10) : typeof value === "string" ? value.slice(0, 10) : undefined;

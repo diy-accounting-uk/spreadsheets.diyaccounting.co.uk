@@ -116,6 +116,15 @@ its directory takes in the table above. A generated spreadsheet package states i
 - **PolicyBee logo**
   (`web/spreadsheets.diyaccounting.co.uk/public/images/policybee-logo.png`). Used under the partner
   arrangement with PolicyBee. Not licensed onward.
+- **Apple Pay mark** (`web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg`),
+  Apple's artwork from https://developer.apple.com/apple-pay/marketing/ (`Apple-Pay-Mark.zip`,
+  `Apple_Pay_Mark_RGB_041619.svg`), unchanged, used under Apple's Apple Pay Marketing Guidelines
+  to show that Apple Pay is accepted. Apple Pay is a trademark of Apple Inc. Not licensed onward.
+- **Google Pay mark** (`web/spreadsheets.diyaccounting.co.uk/public/images/google-pay-mark.svg`),
+  Google's artwork from https://developers.google.com/pay/api/web/guides/brand-guidelines
+  (`Google-Pay-Acceptance.zip`, `google-pay-mark_800.svg`), unchanged, used under the Google Pay
+  brand guidelines to show that Google Pay is accepted. Google Pay is a trademark of Google LLC.
+  Not licensed onward.
 
 ### Runtime dependencies
 

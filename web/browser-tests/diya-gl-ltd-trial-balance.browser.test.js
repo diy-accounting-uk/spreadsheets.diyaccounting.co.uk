@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
+import { waitForSettledToast } from "./settled-toast.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -64,7 +65,7 @@ async function openTrialBalance(page, viewport = { width: 1440, height: 900 }) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
   await dropFile(page, await diyaGlZipOf(LTD_FULL_DIR), "precision-code-ltd-full.zip");
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-  await page.locator('.tab-btn[data-view="trial-balance"], #mobile-tabbar [data-view="trial-balance"]').first().click();
+  await page.locator('.tab-btn[data-view="trial-balance"]').click();
   await expect(page.locator("#trial-balance-table")).toBeVisible();
 }
 
@@ -259,6 +260,7 @@ test.describe("DIYA-GL Ltd page: an account's lines in the Trial balance", () =>
       await openFromLink(page, viewport);
       await openLines(page, "1200");
       await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+      await waitForSettledToast(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       if (results.violations.length) {
         await testInfo.attach(`axe-violations-${viewport.width}.json`, {

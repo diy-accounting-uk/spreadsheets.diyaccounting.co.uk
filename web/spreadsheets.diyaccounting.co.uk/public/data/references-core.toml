@@ -309,7 +309,7 @@ authority = "primary"
 id = "REF021"
 claim = "Income tax basic rate is 20% and higher rate is 40%"
 category = "income-tax"
-articles = ["sole-trader-business-start-up"]
+articles = ["sole-trader-business-start-up", "dividend-tax-credit-tax-rate-income-tax"]
 
 [[reference.source]]
 id = "SRC-GOVUK-INCOME-TAX"

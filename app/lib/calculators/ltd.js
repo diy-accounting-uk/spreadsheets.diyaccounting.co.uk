@@ -61,8 +61,8 @@ import {
   payslipsPeriodStartCell,
   payslipsWagesPaidCell,
   payrollYearStart,
-  STATUTORY_PAY_RECOVERY,
 } from "../payslips-layout.js";
+import { payrollYear, statutoryPayRecoveryRate } from "../payroll-year.js";
 import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
@@ -1153,14 +1153,17 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
   const payroll = payrollByTab(payrollEntries);
   const employeePayroll = payrollByTab(payrollEntries, (entry) => !isDirectorsLine(entry));
   const directorPayroll = payrollByTab(payrollEntries, isDirectorsLine);
-  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at
-  // 109% under Small Employers' Relief and 92% without; the Employer Payment
-  // Summaries set the Employment Allowance used and the CIS deductions
-  // suffered off against PAYE.
-  const recoveryRate = scenario.small_employers_relief ? STATUTORY_PAY_RECOVERY.smallEmployersRelief : STATUTORY_PAY_RECOVERY.standard;
+  // Each month tab recovers its statutory pay but SSP from HMRC (G1), at the
+  // payroll year's rate with or without Small Employers' Relief; the Employer
+  // Payment Summaries set the Employment Allowance used and the CIS
+  // deductions suffered off against PAYE.
   for (const tab of tabs) {
     const setOffs = (scenario.payroll_set_offs || {})[tab.toLowerCase()] || {};
-    payroll[tab].recovered = payroll[tab].recoverableStatutoryPay * recoveryRate;
+    const recoverable = payroll[tab].recoverableStatutoryPay;
+    payroll[tab].recovered =
+      recoverable === 0
+        ? 0
+        : recoverable * statutoryPayRecoveryRate(payrollYearOf(taxData, period), scenario.small_employers_relief === true);
     payroll[tab].employmentAllowance = setOffs.employmentAllowance || 0;
     payroll[tab].cisSetOff = setOffs.cisSetOff || 0;
   }
@@ -1250,7 +1253,6 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
     dividendDeclared,
     shareIssue,
     shareCapitalNotPaid,
-    smallProfitsRatePercent: admin.P7,
   });
 
   const monthlyPl = buildMonthlyProfitAndLoss(trialBalance, tabs);
@@ -1748,7 +1750,7 @@ function buildPayslipsPayment(payroll, payrollYearOpens) {
   const sheet = {};
   PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
     const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
-    const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth);
+    const { ends, due } = payeTaxMonthDates(payrollYearOpens, taxMonth, payrollYear(payrollYearOpens.getUTCFullYear()).paye.due_day);
     sheet[`B${row}`] = serialOf(ends);
     sheet[`C${row}`] = serialOf(due);
     const nationalInsurance = payroll[tab].employerNI + payroll[tab].employeeNI;
@@ -2305,12 +2307,12 @@ function buildTrialBalance(input) {
   for (const [row, values] of Object.entries(journals)) if (monthly[row]) monthly[row] = added(monthly[row], values);
   for (const [row, values] of Object.entries(monthly)) tb[`EJ${row}`] = sum(values) + (tb[`D${row}`] || 0);
 
-  // Interest received arrives net of the tax deducted at source, and the
-  // computation charges the gross figure. EH58 is the grossing-up and EH35
-  // gives the same tax back as a credit against the charge.
-  tb.EH58 = Math.round((tb.EJ58 / ((100 - input.smallProfitsRatePercent) / 100) - tb.EJ58) * 100) / 100;
-  tb.EJ58 += tb.EH58;
-  tb.EH35 = -tb.EH58;
+  // Banks have paid interest gross since 6 April 2016, so the computation
+  // charges interest received as it is recorded. EH58 grosses it up, and EH35
+  // gives the tax back against the charge, only when OpenAccounts!P8 says it
+  // arrived net of tax, which a book never states.
+  tb.EH58 = 0;
+  tb.EH35 = 0;
 
   // The fixed asset rows. Cost carries the additions and drops the disposals,
   // accumulated depreciation carries the year's charge and drops the
@@ -2967,13 +2969,15 @@ function straddlingTotals(scenario, row, rate) {
   if (!period) return totals;
   for (const entry of scenario.vat_straddling_sales || []) {
     if (entry.period !== period) continue;
-    totals.salesVat += sheetVat(entry.amount, rate);
-    totals.salesNet += sheetNet(entry.amount, rate);
+    const entryRate = entry.vat_exempt ? 0 : rate;
+    totals.salesVat += sheetVat(entry.amount, entryRate);
+    totals.salesNet += sheetNet(entry.amount, entryRate);
   }
   for (const entry of scenario.vat_straddling_purchases || []) {
     if (entry.period !== period) continue;
-    totals.purchasesVat += sheetVat(entry.amount, rate);
-    totals.purchasesNet += sheetNet(entry.amount, rate);
+    const entryRate = entry.vat_exempt ? 0 : rate;
+    totals.purchasesVat += sheetVat(entry.amount, entryRate);
+    totals.purchasesNet += sheetNet(entry.amount, entryRate);
   }
   return totals;
 }
@@ -3309,8 +3313,8 @@ function attributeLtdResults(attribution, context) {
   }
   for (const [row, months] of Object.entries(tbMonthly)) tb[`EJ${row}`] = unionOf(all(months), D(row));
   const journal = (row) => all(journalEntries[row] || []);
-  tb.EH58 = tb.EJ58;
-  tb.EH35 = tb.EJ58;
+  tb.EH58 = unionOf();
+  tb.EH35 = unionOf();
 
   for (const [className, row] of Object.entries(SCHEDULE_COST_ROWS)) {
     const block = blocks[className];

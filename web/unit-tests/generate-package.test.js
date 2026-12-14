@@ -118,3 +118,9 @@ describe("generatedDownloadEvent", () => {
     expect(event.items[0]).toEqual({ item_id: filename, item_name: filename, price: 20, currency: "GBP" });
   });
 });
+
+describe("GENERATE_SKIP_DONATION", () => {
+  it("is false unless a page sets it, so the donation choice shows by default", () => {
+    expect(run("GENERATE_SKIP_DONATION")).toBe(false);
+  });
+});

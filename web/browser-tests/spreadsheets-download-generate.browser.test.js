@@ -201,6 +201,10 @@ test.describe("Download page generate option", () => {
     await page.screenshot({ path: "target/browser-test-results/download-generate-ready.png", fullPage: true });
 
     await expect(page.locator("#company-generate-download")).toHaveText("Download with optional donation");
+    const note = page.locator("#company-generate-result [data-linked-note]");
+    await expect(note).toContainText("Unzip the whole package into one folder and open every workbook.");
+    await expect(note.locator("a")).toHaveAttribute("href", "articles/linked-workbooks-show-blank-or-wrong-figures.html");
+    await expect(note.locator("img")).toHaveAttribute("src", "images/workbook-links-panel.png");
     await expect(page.locator("#company-generate-filename")).toHaveText("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
     const { name, entries, zip } = await downloadedZip(page);
     expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
@@ -237,8 +241,8 @@ test.describe("Download page generate option", () => {
 
     const links = choice.locator(".stripe-donate-link");
     const expected = [
-      ["£10", "10", ciDonateLinks.amount10],
-      ["£20", "20", ciDonateLinks.amount20],
+      ["£12", "12", ciDonateLinks.amount12],
+      ["£24", "24", ciDonateLinks.amount24],
       ["£45", "45", ciDonateLinks.amount45],
       ["Any amount", "custom", ciDonateLinks.custom],
     ];
@@ -332,5 +336,44 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-status")).toContainText("The package builder is not available now.");
     await page.locator("#period-select").selectOption("1");
     await expect(page.locator("#download-donate-btn")).toHaveAttribute("href", /2025-03-31/);
+  });
+});
+
+test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => {
+  test("left false, the built package waits behind the donation choice and nothing downloads until a choice", async ({ page }) => {
+    let downloads = 0;
+    page.on("download", () => (downloads += 1));
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    await expect(page.locator("#company-generate-download")).toHaveText("Download with optional donation");
+    await expect(page.locator("#company-generate-donate")).toHaveCount(1);
+    expect(downloads).toBe(0);
+    const { name } = await downloadedZip(page);
+    expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+  });
+
+  test("set true before Generate, the package downloads at once with no donation choice", async ({ page }) => {
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await page.evaluate(() => {
+      GENERATE_SKIP_DONATION = true;
+    });
+    const download = page.waitForEvent("download", { timeout: BUILD_TIMEOUT });
+    const marker = markerRequest(page, "0");
+    await generate(page);
+    const saved = await download;
+    await marker;
+    expect(saved.suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    const zip = await JSZip.loadAsync(fs.readFileSync(await saved.path()));
+    expect(Object.keys(zip.files).filter((entry) => entry.endsWith("Financialaccounts.xlsx"))).toHaveLength(1);
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.");
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
+    await expect(page.locator("#company-generate-skip")).toHaveCount(0);
+    await expect(page.locator(".stripe-donate-link")).toHaveCount(0);
+    await expect(page.locator("#company-generate-result [data-linked-note]")).toBeVisible();
+
+    const again = page.waitForEvent("download");
+    await page.locator("#company-generate-download").click();
+    expect((await again).suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
   });
 });

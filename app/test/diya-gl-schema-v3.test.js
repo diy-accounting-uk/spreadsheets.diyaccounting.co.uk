@@ -129,6 +129,19 @@ describe("the schema version a book reads against", () => {
     expect(schemaVersionOf(undefined)).toBe("v2");
   });
 
+  it.each([undefined, "diya-gl/3", "diya-gl/4"].flatMap((marker) => [10, 20].map((size) => [marker, `Payslip${size}`])))(
+    "a book marked %s refuses the product %s, which no package ships",
+    (marker, product) => {
+      const book = parseTOML(readFileSync(join(FULL_DIR, "book.toml"), "utf8"));
+      const documentInfo = { ...book.documentInfo, ...(marker === undefined ? {} : { "diya-gl:formatVersion": marker }) };
+      const withProduct = (name) => ({ ...book, documentInfo, entityInformation: { ...book.entityInformation, "diya-gl:product": name } });
+      expect(validateBook(withProduct("Payslip05")).valid).toBe(true);
+      const refused = validateBook(withProduct(product));
+      expect(refused.valid).toBe(false);
+      expect(refused.errors.join("; ")).toContain("diya-gl:product must be equal to one of the allowed values");
+    },
+  );
+
   it.each(SCHEMA_VERSIONS)("the %s schema pair carries its own $id", (version) => {
     expect(readSchema(version, "book").$id).toBe(`https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-book-${version}.schema.json`);
     expect(readSchema(version, "lines").$id).toBe(`https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-${version}.schema.json`);

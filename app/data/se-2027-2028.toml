@@ -45,7 +45,7 @@ fixtures_and_fittings = 0.20
 computer_equipment = 0.33
 motor_vehicles = 0.25
 
-# Approved mileage rates: gov.uk "Travel - mileage and fuel rates and allowances", cars and vans, tax year 2026 to 2027, unchanged for 2027-28: 55p first 10,000 miles, 25p after.
+# Flat rate per mile for a sole trader's cars and goods vehicles: gov.uk "Simplified expenses if you're self-employed: Vehicles" (https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles), tax year 2026 to 2027, unchanged for 2027-28: 55p first 10,000 miles, 25p after.
 [mileage]
 higher_rate_limit = 10000
 higher_rate_pence = 0.55

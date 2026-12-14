@@ -58,7 +58,8 @@ export function splitVat(gross, rate) {
 export function straddlingPeriodTotals(entries, rate) {
   const totals = {};
   for (const entry of entries || []) {
-    const { vat, net } = splitVat(entry.amount, rate);
+    // A zero-rated or exempt entry carries no VAT.
+    const { vat, net } = splitVat(entry.amount, entry.vat_exempt ? 0 : rate);
     const period = (totals[entry.period] ||= { vat: 0, net: 0 });
     period.vat += vat;
     period.net += net;

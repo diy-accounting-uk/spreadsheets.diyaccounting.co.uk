@@ -35,7 +35,7 @@ authority = "primary"
 
 [[reference]]
 id = "REF140"
-claim = "Dividend tax rates are 8.75% basic rate, 33.75% higher rate, and 39.35% additional rate (not 10% and 32.5% as formerly)"
+claim = "Dividend tax rates from 6 April 2026 to 5 April 2027 are 10.75% basic rate, 35.75% higher rate and 39.35% additional rate"
 category = "dividends"
 articles = ["dividend-tax-credit-tax-rate-income-tax"]
 
@@ -44,13 +44,13 @@ id = "SRC-GOVUK-DIV-TAX-RATES"
 url = "https://www.gov.uk/tax-on-dividends"
 title = "Tax on dividends"
 publisher = "GOV.UK / HM Revenue & Customs"
-extract = "Basic rate: 8.75%. Higher rate: 33.75%. Additional rate: 39.35%."
-accessed = "2026-02-06"
+extract = "This table shows the rates from 6 April 2026 to 5 April 2027. Basic rate 10.75% Higher rate 35.75% Additional rate 39.35%"
+accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
 id = "REF141"
-claim = "The 10% dividend tax credit was abolished from April 2016 and replaced by a dividend allowance; the allowance is £500 for 2024/25"
+claim = "There is no dividend tax credit; a shareholder pays tax only on dividend income above the dividend allowance of £500 a year"
 category = "dividends"
 articles = ["dividend-tax-credit-tax-rate-income-tax", "directors-loansand-dividends"]
 
@@ -68,8 +68,8 @@ id = "SRC-GOVUK-DIV-ALLOWANCE-AMT"
 url = "https://www.gov.uk/tax-on-dividends"
 title = "Tax on dividends"
 publisher = "GOV.UK / HM Revenue & Customs"
-extract = "6 April 2024 to 5 April 2025: £500"
-accessed = "2026-02-06"
+extract = "You also get a dividend allowance of £500 each year."
+accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]

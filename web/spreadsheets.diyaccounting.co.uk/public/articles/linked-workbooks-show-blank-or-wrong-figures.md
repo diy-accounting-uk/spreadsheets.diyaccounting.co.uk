@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-The workbooks in a DIY Accounting package read figures from each other. If they show blanks or wrong figures, the files are usually not all in one folder, or Excel has not updated the links between them. Put every file from the zip in one new folder, open the files from there and choose to update the links.
+The workbooks in a DIY Accounting package read figures from each other. If they show blanks or wrong figures, the files are usually not all in one folder, or Excel has not updated the links between them. Put every file from the zip in one new folder, open them all from there and choose to update the links.
 
 
 **Why the workbooks link to each other**
@@ -19,6 +19,21 @@ A package such as [Self Employed](../products/self-employed.html) or [Company Ac
 When Excel opens a workbook that links to other files, it can ask whether to update the links. Choose to update. A file that came from the internet or an email can open in Protected View. Choose Enable Editing first, then update the links.
 
 Excel for Mac can also ask for permission to reach the folder that holds the linked files. Grant it, and keep all the files in the same folder. For the programs that run the packages on a Mac, see [using our packages on a Mac](using-our-packages-on-a-mac.html).
+
+
+**Excel says Unable to refresh**
+Excel for Mac can show a banner: "UNABLE TO REFRESH We couldn't get updated values from a linked workbook.", with a Manage Workbook Links button. It means a workbook reads figures from another file of the package that Excel cannot reach. This happens when you open a file from inside the zip, or open one workbook without the others. The figures you typed are safe.
+
+1. Close the workbooks.
+2. Extract the whole zip into one new folder.
+3. Open every workbook in that folder.
+4. In the workbook that shows the banner, choose Manage Workbook Links, then Refresh all.
+
+The Workbook Links panel then says "The linked workbook is open and will refresh automatically." beside each file.
+
+![Excel's Workbook Links panel, with Refresh all at the top and the message that the linked workbook is open and will refresh automatically](../images/workbook-links-panel.png)
+
+Do not choose Break all. It replaces each link with the figure it holds now, so the workbook stops reading the others and its totals no longer follow your entries.
 
 
 **You moved or renamed the folder**

@@ -252,8 +252,10 @@ describe("isLtdInputCell against the writer's own output", () => {
   // predicate: any it accepts as an input cell must be one of the writer's
   // own documented prompt-formula overwrites (a "Enter Letter"/"Enter Code"
   // column, a ledger's own balance echo, the first Sales tab's VAT-rate
-  // default, the Payslips monthly block's own per-row defaults, or the
-  // Stock sheet's own physical-count formula) -- never anything else. Proved
+  // default, the Payslips monthly block's own per-row defaults, the
+  // straddling VAT sheets' VAT formula that a zero-rated or exempt line
+  // overwrites with nil, or the Stock sheet's own physical-count formula)
+  // -- never anything else. Proved
   // against both year ends, since the exception set is the same set of
   // columns whichever month starts the book's tabs.
   const KNOWN_PROMPT_FORMULA_KEYS = new Set([
@@ -262,6 +264,7 @@ describe("isLtdInputCell against the writer's own output", () => {
     "Sales.xlsx!OpeningDebtors!H",
     "Sales.xlsx!ClosingDebtors!H",
     "Purchases.xlsx!month!E",
+    "Purchases.xlsx!month!G",
     "Purchases.xlsx!OpeningCreditors!H",
     "Purchases.xlsx!ClosingCreditors!H",
     "Currentaccount.xlsx!month!E",
@@ -276,6 +279,9 @@ describe("isLtdInputCell against the writer's own output", () => {
     "Payslips.xlsx!month!M",
     "Payslips.xlsx!month!R",
     "Financialaccounts.xlsx!Stock!AB",
+    ...["S02Y1", "S03Y1", "S04Y2", "S05Y2", "S06Y2", "P02Y1", "P03Y1", "P04Y2", "P05Y2", "P06Y2"].map(
+      (sheet) => `Vatreturns.xlsx!${sheet}!G`,
+    ),
   ]);
 
   it.each([

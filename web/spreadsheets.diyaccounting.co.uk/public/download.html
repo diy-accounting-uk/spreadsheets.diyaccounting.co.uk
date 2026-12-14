@@ -53,6 +53,21 @@
         <a href="index.html">&larr; Back to products</a>
       </nav>
 
+      <section class="donation-thanks hidden" id="donation-thanks" aria-labelledby="donation-thanks-text">
+        <p id="donation-thanks-text">Thank you for your donation: it keeps these spreadsheets free for everyone.</p>
+        <h3>Tell someone who keeps their own records</h3>
+        <button type="button" id="share-native" class="btn-download btn-secondary hidden">Share</button>
+        <ul class="share-links" id="share-links">
+          <li><a data-network="x" target="_blank" rel="noopener noreferrer">X</a></li>
+          <li><a data-network="facebook" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+          <li><a data-network="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a data-network="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+          <li><a data-network="email">Email</a></li>
+          <li><button type="button" data-network="copy" class="share-copy">Copy link</button></li>
+        </ul>
+        <p id="share-status" role="status" aria-live="polite"></p>
+      </section>
+
       <div class="download-section">
         <h2 id="product-title">Download</h2>
         <p id="product-description">Select your product and accounting period below.</p>
@@ -97,6 +112,7 @@
             </div>
           </div>
 
+          <div class="hidden" id="download-linked-note"></div>
           <div class="download-actions">
             <a href="donate.html" id="download-donate-btn" class="btn-download btn-primary"> Download with optional donation </a>
           </div>
@@ -105,6 +121,7 @@
         <div class="download-available hidden" id="download-available" role="alert">
           <h3>&#11015; Your download is available</h3>
           <p>Your spreadsheet is ready to download.</p>
+          <div class="hidden" id="download-available-linked-note"></div>
           <div class="download-available-actions">
             <a href="#" id="download-available-btn" class="btn-download btn-primary" download>Download Now</a>
             <a href="#" id="download-available-link" class="download-available-url">Download link</a>
@@ -174,8 +191,11 @@
       </div>
 
       <div class="download-section" style="margin-top: 2em">
-        <h2>View your records in DIYA-GL <span class="kb-category-badge">35-day sandbox</span></h2>
-        <p>View and edit your records in DIYA-GL, free in your browser, with a 35-day sandbox when you sign in.</p>
+        <h2>View your records in DIYA-GL <span class="kb-category-badge">Free</span></h2>
+        <p>
+          View and edit your records in DIYA-GL, free in your browser. Keep them in your browser, in a file or in your own Google Drive. A
+          Resident Pro subscription also keeps them in your DIY Accounting account.
+        </p>
 
         <div class="download-actions">
           <a href="https://diya-gl.co.uk/" id="diya-gl-link" class="btn-download">Open DIYA-GL</a>
@@ -210,6 +230,7 @@
     <script src="lib/company-register.js"></script>
     <script src="lib/company-lookup.js"></script>
     <script src="lib/donate-links.js"></script>
+    <script src="lib/linked-package-note.js"></script>
     <script src="lib/generate-package.js"></script>
     <script src="lib/download-page.js"></script>
     <script src="lib/docs-download.js"></script>

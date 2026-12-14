@@ -12,7 +12,7 @@
 
 export const PROVENANCE_DATA = {
   formatVersion: "diya-gl/4",
-  engineVersion: "1.2.115+e0454473f",
+  engineVersion: "1.2.116+9ec86f8",
   taxDataHash: "e190eee9be84",
   reconciledCommit: "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
   templates: {
@@ -21,8 +21,8 @@ export const PROVENANCE_DATA = {
       scorecard: "818 passed, 0 warnings, 0 failed",
     },
     taxi: {
-      hash: "d7683186f411",
-      scorecard: "706 passed, 0 warnings, 0 failed",
+      hash: "d1d98d99a444",
+      scorecard: "708 passed, 0 warnings, 0 failed",
     },
     se: {
       hash: "da2aa1f8b08a",

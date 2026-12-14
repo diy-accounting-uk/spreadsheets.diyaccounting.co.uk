@@ -4,6 +4,8 @@
 import { entryOf, unionOf } from "../../lib/entry-attribution.js";
 import { journalAnalysisAmounts } from "../../lib/journal-accounts.js";
 import { isDirectorsPayslip, statutoryPayRecoveredOf } from "../../lib/product-sheets/payslips.js";
+import { payrollStartYearOf, payrollStartYearOfDay, statutoryPayRecoveryRate } from "../../lib/payroll-year.js";
+import { parseDate } from "../../lib/scenario-loader.js";
 import { fmt } from "../../lib/product-sheets/format.js";
 import { vatSection } from "../../lib/product-sheets/vat-chain.js";
 import { netOfVat, sheetNetOfVat, transactionVatRate, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
@@ -256,7 +258,7 @@ export function journalTotalsByCode(journal, rate, defaultCode) {
 
 // One row per journal category that crosses into another statement, so the
 // gross-to-net step is stated where it happens rather than only in total.
-export function categoryNetting(results, scenario) {
+export function categoryNetting(results, scenario, taxData) {
   // With no journal there is nothing to net: every row would compare a nil
   // against whatever the sheet holds and read as a category that lost its
   // whole value on the way.
@@ -335,7 +337,12 @@ export function categoryNetting(results, scenario) {
         if (isDirectorsPayslip(employees, entry)) directorGross += payroll;
         else employeeGross += payroll;
       });
-      employeeGross -= statutoryPayRecoveredOf(entries, scenario);
+      employeeGross -= statutoryPayRecoveredOf(entries, (paid) =>
+        statutoryPayRecoveryRate(
+          taxData?.financial_year?.start ? payrollStartYearOf(taxData) : payrollStartYearOfDay(parseDate(paid[0].date)),
+          scenario.small_employers_relief === true,
+        ),
+      );
     }
     rows.push({
       code: "purchases w",

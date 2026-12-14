@@ -4908,6 +4908,7 @@ date = 2025-10-25
 description = "Ford Transit Custom van"
 reference = "PUR-FA-002"
 cost = 36000
+van = true
 
 [expected]
 total_sales = 409180

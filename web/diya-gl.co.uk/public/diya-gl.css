@@ -48,7 +48,6 @@
   --radius-lg: 8px;
   --topbar-h: 3.25rem;
   --tabstrip-h: 2.5rem;
-  --mobile-tabbar-h: 2.6rem;
   --mobile-action-bar-h: 3.4rem;
 
   color-scheme: light;
@@ -346,27 +345,33 @@ body[data-default-example] .sheet-tabs.hidden {
 
 .tab-btn {
   flex: none;
-  appearance: none;
-  border: none;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--pencil);
-  padding: 0 0.75rem;
+  text-decoration: none;
+  padding: 0 0.65rem;
   height: var(--tabstrip-h);
   border-bottom: 2px solid transparent;
-  cursor: pointer;
   white-space: nowrap;
 }
 .tab-btn:hover {
   color: var(--ink);
 }
-.tab-btn[aria-selected="true"] {
+.tab-btn[aria-current="page"] {
   color: var(--ink);
   border-bottom-color: var(--rule);
+}
+/* Between the tabs about the book and the product's own views. */
+.tab-divider {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 1.1rem;
+  margin: 0 0.35rem;
+  background: var(--rule-faint);
 }
 
 /* ============================== App body =============================== */
@@ -405,6 +410,13 @@ body[data-default-example] .sheet-tabs.hidden {
   margin: -0.4rem 0 1rem;
 }
 
+/* The workbook sheets the view reads, under it. */
+.view-sheets {
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  margin: 1.5rem 0 0;
+}
+
 .view-period {
   color: var(--ink-faint);
   font-size: 0.85rem;
@@ -422,39 +434,6 @@ body[data-default-example] .sheet-tabs.hidden {
   white-space: pre-line;
   border-left: 5px solid var(--correction);
   padding-left: 0.75rem;
-}
-
-/* ============================== Home view ============================== */
-
-.home-nav-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.6rem;
-}
-
-.home-nav-list a {
-  display: block;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--rule-faint);
-  border-radius: var(--radius-lg);
-  background: var(--paper-raised);
-  color: var(--ink);
-  text-decoration: none;
-  box-shadow: var(--shadow);
-}
-.home-nav-list a:hover {
-  border-color: var(--rule);
-}
-.home-nav-list .nav-item-label {
-  font-weight: 600;
-  display: block;
-}
-.home-nav-list .nav-item-sheets {
-  color: var(--pencil);
-  font-size: 0.78rem;
 }
 
 /* ============================== Empty state ============================= */
@@ -1309,35 +1288,46 @@ td.entry-actions:has(.entry-delete-ask) {
   color: var(--pencil);
 }
 
-/* ============================== Checks / inspector ======================= */
+/* ============================== Checks ============================== */
 
-.inspector {
-  background: var(--paper-raised);
-  border-left: 1px solid var(--rule-faint);
-  padding: 1rem;
-  overflow-y: auto;
+.checks-view {
+  max-width: 72rem;
 }
-
+.checks-view ul + ul {
+  margin-top: 0.5rem;
+}
 .drift-summary {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-}
-.drift-summary-item {
-  flex: 1;
-  min-width: 90px;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--rule-faint);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  box-shadow: var(--shadow);
-  text-align: center;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
 }
 .drift-summary-item .count {
   font-family: var(--font-mono);
-  font-size: 1.3rem;
-  display: block;
+  font-weight: 700;
+}
+.drift-table {
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.85rem;
+}
+.drift-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.4rem;
+}
+.drift-table th,
+.drift-table td {
+  border-bottom: 1px solid var(--rule-faint);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.drift-table td.num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.drift-cell-label {
+  color: var(--ink-faint);
+  font-size: 0.78rem;
 }
 .drift-summary-item.pass .count {
   color: var(--rule);
@@ -1494,40 +1484,6 @@ ul.checks-passing-list {
 .helper-actions .btn {
   padding: 0.35rem 0.7rem;
   font-size: 0.78rem;
-}
-
-/* Drawer variant (desktop portrait) and mobile bottom-sheet share this */
-.inspector-drawer {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-height: 70vh;
-  background: var(--paper-raised);
-  border-top: 1px solid var(--rule);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
-  transform: translateY(100%);
-  transition: transform 0.22s ease;
-  z-index: 30;
-  overflow-y: auto;
-  padding: 1rem;
-}
-.inspector-drawer.is-open {
-  transform: translateY(0);
-}
-.drawer-handle {
-  width: 2.5rem;
-  height: 4px;
-  background: var(--rule-faint);
-  border-radius: 2px;
-  margin: 0 auto 0.75rem;
-}
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.25);
-  z-index: 25;
 }
 
 /* ============================== Panels ============================== */
@@ -1789,36 +1745,6 @@ table.kv-table tr.total td {
 
 /* ============================== Mobile chrome ============================== */
 
-.mobile-tabbar {
-  display: none;
-  height: var(--mobile-tabbar-h);
-  position: sticky;
-  bottom: 0;
-  background: var(--paper-raised);
-  border-top: 1px solid var(--rule-faint);
-  z-index: 22;
-}
-.mobile-tabbar-inner {
-  display: flex;
-}
-.mobile-tab {
-  flex: 1;
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 0.6rem 0;
-  font-family: var(--font-ui);
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--pencil);
-  cursor: pointer;
-}
-.mobile-tab[aria-selected="true"] {
-  color: var(--rule);
-  font-weight: 700;
-}
-
 .mobile-action-bar {
   display: none;
   height: var(--mobile-action-bar-h);
@@ -1937,102 +1863,23 @@ table.kv-table tr.total td {
   }
 }
 
-/* Hidden by default; the desktop-portrait layout below is the only one that
-   shows it (the only layout where the inspector's content lives behind a
-   drawer the reader must ask for). */
-.drawer-toggle-btn {
+/* ============================================================================
+   TWO LAYOUTS
+   ============================================================================
+   Wide: every view at full width, the year as one table. Phone portrait
+   (under 900px and taller than wide): the year as month cards under sticky
+   year totals, and the action bar at the foot. */
+
+.month-cards,
+.year-summary-sticky {
   display: none;
 }
 
-/* ============================================================================
-   FOUR LAYOUTS
-   ============================================================================
-   Breakpoint: 900px marks desktop vs mobile. Orientation (landscape = width
-   >= height) picks the rail/table variant vs the drawer/stacked variant,
-   independent of the desktop/mobile split -- so all four combinations are
-   real layouts, not one fluid layout with a media query bolted on. */
-
-/* --- Desktop landscape: year table left (~2/3), inspector rail right --- */
-@media (min-width: 900px) and (orientation: landscape) {
-  .app-body {
-    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  }
-  .inspector {
-    display: block;
-    position: sticky;
-    top: calc(var(--topbar-h) + var(--tabstrip-h));
-    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h));
-  }
-  .inspector-drawer,
-  .drawer-backdrop,
-  .mobile-tabbar,
-  .mobile-action-bar,
-  .drawer-toggle-btn {
-    display: none !important;
-  }
-  .month-cards,
-  .year-summary-sticky {
-    display: none !important;
-  }
-}
-
-/* --- Desktop portrait: year table full width, inspector as bottom drawer --- */
-@media (min-width: 900px) and (orientation: portrait) {
-  .app-body {
-    grid-template-columns: 1fr;
-  }
-  .inspector {
-    display: none;
-  }
-  .mobile-tabbar,
-  .mobile-action-bar {
-    display: none !important;
-  }
-  .drawer-toggle-btn {
-    display: inline-flex;
-  }
-  .month-cards,
-  .year-summary-sticky {
-    display: none !important;
-  }
-}
-
-/* --- Mobile landscape: the columnar table, horizontally scrollable, month column frozen --- */
-/* The bottom bars are app chrome, not part of the page: the view scrolls in
-   the space above them, so a control can never sit under one. */
-@media (max-width: 899px) and (orientation: landscape) {
-  .app-body {
-    grid-template-columns: 1fr;
-    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h) - var(--mobile-tabbar-h));
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .inspector {
-    display: none;
-  }
-  .mobile-tabbar {
-    display: block;
-  }
-  .mobile-action-bar {
-    display: none !important;
-  }
-  .drawer-toggle-btn {
-    display: none !important;
-  }
-  .month-cards,
-  .year-summary-sticky {
-    display: none !important;
-  }
-  .view-root {
-    padding: 0.6rem;
-  }
-}
-
-/* --- Mobile portrait: stacked month cards, sticky year totals, bottom action bar --- */
+/* The action bar is app chrome, not part of the page: the view scrolls in
+   the space above it, so a control can never sit under it. */
 @media (max-width: 899px) and (orientation: portrait) {
   .app-body {
-    grid-template-columns: 1fr;
-    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h) - var(--mobile-tabbar-h) - var(--mobile-action-bar-h));
+    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h) - var(--mobile-action-bar-h));
     min-height: 0;
     overflow-y: auto;
   }
@@ -2040,17 +1887,8 @@ table.kv-table tr.total td {
   .year-summary-sticky {
     top: 0;
   }
-  .inspector {
-    display: none;
-  }
-  .mobile-tabbar {
-    display: block;
-  }
   .mobile-action-bar {
     display: flex;
-  }
-  .drawer-toggle-btn {
-    display: none !important;
   }
   .year-table-scroll {
     display: none !important;
@@ -2063,6 +1901,12 @@ table.kv-table tr.total td {
   }
   .year-summary-sticky {
     display: block !important;
+  }
+}
+
+@media (max-width: 899px) and (orientation: landscape) {
+  .view-root {
+    padding: 0.6rem;
   }
 }
 
@@ -2092,7 +1936,7 @@ table.kv-table tr.total td {
 }
 @media (max-width: 899px) and (orientation: portrait) {
   #toast {
-    bottom: calc(var(--mobile-tabbar-h) + var(--mobile-action-bar-h) + 0.75rem);
+    bottom: calc(var(--mobile-action-bar-h) + 0.75rem);
   }
 }
 
@@ -2621,20 +2465,12 @@ table.kv-table tr.total td {
   border-top: 1px solid var(--rule-faint);
   padding-top: 0.35rem;
 }
-.headline-through-year summary {
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 0.9rem;
+.headline-through-year h3 {
+  font-size: 0.95rem;
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--ink);
-  padding: 0.35rem 0;
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-}
-@media (pointer: coarse) {
-  .headline-through-year summary {
-    min-height: 44px;
-  }
+  margin: 0.5rem 0;
 }
 .headline-through-year-body {
   margin-top: 0.5rem;

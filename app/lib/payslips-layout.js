@@ -81,10 +81,6 @@ export const payslipsMonthEntryRows = (monthIndex) => [0, 1, 2, 3, 4].map((i) =>
 // month tab's statutory pay recovery reads.
 export const PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL = "M11";
 
-// Statutory pay recovered from HMRC: 92% of each kind but SSP, or 109% (the
-// whole payment and 9% compensation) under Small Employers' Relief.
-export const STATUTORY_PAY_RECOVERY = { standard: 0.92, smallEmployersRelief: 1.09 };
-
 // The month tab's other per-employee columns the writers fill: P the student
 // and postgraduate loans, Q the other deductions, G the statutory pay kind
 // and H its amount.
@@ -199,22 +195,21 @@ export function payrollRecordOpened(payroll, parse) {
 export const PAYE_SCHEDULE_FIRST_ROW = 4;
 export const PAYE_MONTH_END_ROWS = [26, 57, 87, 118, 149, 179, 210, 240, 271, 302, 330, 361];
 export const PAYE_DUE_DATE_ROWS = [45, 76, 106, 137, 168, 198, 229, 259, 290, 321, 350, 381];
-// The day of the month a PAYE payment falls due, in the month after the tax
-// month it settles.
-export const PAYE_DUE_DAY = 19;
-
 /**
  * The two dates a PAYE schedule row carries: the end of the calendar month the
- * tax month runs to, and the day the payment for it falls due.
+ * tax month runs to, and the day the payment for it falls due in the month
+ * after (the payroll year's paye.due_day).
  * @param {Date} payrollYearOpens - payrollYearStart() for this package
  * @param {number} taxMonthIndex - 0-11, row 4 being 0
+ * @param {number} dueDay - the day of the month the payment falls due
  * @returns {{ends: Date, due: Date}}
  */
-export function payeTaxMonthDates(payrollYearOpens, taxMonthIndex) {
+export function payeTaxMonthDates(payrollYearOpens, taxMonthIndex, dueDay) {
+  if (!Number.isInteger(dueDay)) throw new Error(`A PAYE due day must be a day of the month, not ${dueDay}`);
   const months = payrollYearOpens.getUTCFullYear() * 12 + payrollYearOpens.getUTCMonth() + taxMonthIndex;
   return {
     ends: new Date(Date.UTC(Math.floor(months / 12), (months % 12) + 1, 0)),
-    due: new Date(Date.UTC(Math.floor((months + 1) / 12), (months + 1) % 12, PAYE_DUE_DAY)),
+    due: new Date(Date.UTC(Math.floor((months + 1) / 12), (months + 1) % 12, dueDay)),
   };
 }
 

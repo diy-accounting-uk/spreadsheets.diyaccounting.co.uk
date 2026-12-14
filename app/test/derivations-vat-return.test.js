@@ -16,13 +16,16 @@ import { parse as parseTOML } from "smol-toml";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { calculatedResultsFor } from "../bin/export.js";
-import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { addPurchaseLine, addSaleLine } from "../lib/diya-gl-edits.js";
 import { LTD_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../lib/scenario-extractor.js";
 import { deriveVatReturn, interfaceRows, isoFromSerial } from "../lib/derivations/vat-return.js";
 import { buildBooksFromPlan, companyBookPlans } from "./support/book-generators.js";
+import { cellWrites as seCellWrites } from "../products/se/writes.js";
+import { cellWrites as ltdCellWrites } from "../products/ltd/writes.js";
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const BRICKWORK_LTD_VAT = resolve(EXAMPLES_DIR, "brickwork-pro", "ltd-vat");
@@ -106,7 +109,7 @@ describe("deriveVatReturn", () => {
       });
 
       it("states the workbook's figures for every in-year month end, equal to the interface row's quarter columns", async () => {
-        const rows = interfaceRows(results).filter((r) => r.quarter);
+        const rows = interfaceRows(results, "ltd").filter((r) => r.quarter);
         expect(rows).toHaveLength(15);
         for (const row of rows) {
           const answer = await deriveVatReturn(book, lines, { periodEnd: row.periodEnd });
@@ -163,7 +166,7 @@ describe("deriveVatReturn", () => {
     });
   }
 
-  it("takes the VAT of Precision Code Ltd's exempt, outside the scope and non-supply lines out of the workbook's boxes, quarter by quarter", async () => {
+  it("takes the VAT of Precision Code Ltd's outside the scope and non-supply lines out of the workbook's boxes, and agrees with it on the exempt lines, quarter by quarter", async () => {
     const { book, lines } = loadDiyaGlData(resolve(EXAMPLES_DIR, "precision-code-ltd", "full"));
     const notSupplies = [];
     for (const [start, end] of [
@@ -179,21 +182,22 @@ describe("deriveVatReturn", () => {
       expect(purchases.every((l) => l.taxCode === "OS" || l.taxCode === "E")).toBe(true);
       expect(purchases.length).toBeGreaterThan(0);
       const workbook = answer.workbookBoxes;
-      // The workbook takes a sixth of every gross as VAT and the rest as net.
-      // An outside the scope sale counts whole in box 6; a sale that is not a
-      // supply is in no box; an exempt purchase counts whole in box 7; an
-      // outside the scope purchase is in no box.
+      // The workbook takes a sixth of every gross not coded Z or E as VAT and
+      // the rest as net, and an exempt line whole as net. An outside the
+      // scope sale counts whole in box 6; a sale that is not a supply is in
+      // no box; an exempt purchase counts whole in box 7 in both; an outside
+      // the scope purchase is in no box.
       const outsideScope = sales.filter((l) => l.taxCode === "OS");
       const notSupply = sales.filter((l) => l.taxCode === "NA");
       notSupplies.push(...notSupply);
-      const exempt = purchases.filter((l) => l.taxCode === "E");
+      const outsideScopePurchases = purchases.filter((l) => l.taxCode === "OS");
       expect(Math.abs(answer.boxes.box1 - (workbook.box1 - grossOf(sales) / 6))).toBeLessThan(0.011);
-      expect(Math.abs(answer.boxes.box4 - (workbook.box4 - grossOf(purchases) / 6))).toBeLessThan(0.011);
+      expect(Math.abs(answer.boxes.box4 - (workbook.box4 - grossOf(outsideScopePurchases) / 6))).toBeLessThan(0.011);
       expect(answer.boxes.box3).toBe(answer.boxes.box1);
       expect(answer.boxes.box5).toBe(pence(answer.boxes.box3 - answer.boxes.box4));
       expect(Math.abs(answer.boxes.box6 - (workbook.box6 + grossOf(outsideScope) / 6 - grossOf(notSupply) / 1.2))).toBeLessThanOrEqual(1);
       expect(answer.lines.box6.some((l) => l.taxCode === "NA")).toBe(false);
-      expect(Math.abs(answer.boxes.box7 - (workbook.box7 - grossOf(purchases) / 1.2 + grossOf(exempt)))).toBeLessThanOrEqual(1);
+      expect(Math.abs(answer.boxes.box7 - (workbook.box7 - grossOf(outsideScopePurchases) / 1.2))).toBeLessThanOrEqual(1);
       expect(answer.followsTaxCodes).toBe(true);
       expect(answer.workbookDifference).toMatch(/so the boxes follow each line's tax code and differ from the workbook's VAT return/);
       expect(answer.workbookDifference).toContain(`box 4 £${answer.boxes.box4.toLocaleString("en-GB", { minimumFractionDigits: 2 })}`);
@@ -232,7 +236,7 @@ describe("deriveVatReturn", () => {
       return { book, lines };
     };
 
-    it("one zero-rated sale and one exempt purchase beside standard rated lines give the boxes worked by hand", async () => {
+    it("one zero-rated sale and one exempt purchase beside standard rated lines give the boxes worked by hand, which the workbook's VAT return equals", async () => {
       const { book, lines } = bookWith([
         trade("sales", "2025-07-10", "4000", 1200, "S", { taxRate: 0.2 }),
         trade("sales", "2025-08-12", "4001", 500, "Z", { taxRate: 0 }),
@@ -241,23 +245,11 @@ describe("deriveVatReturn", () => {
       ]);
       const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
       // Box 1: 1200 / 6 = 200. Box 4: 240 / 6 = 40. Box 6: 1000 + 500. Box 7: 200 + 300.
-      expect(answer.boxes).toEqual({ box1: 200, box2: 0, box3: 200, box4: 40, box5: 160, box6: 1500, box7: 500, box8: 0, box9: 0 });
-      // The workbook takes 20% off all four lines.
-      expect(answer.workbookBoxes).toEqual({
-        box1: pence(1700 / 6),
-        box2: 0,
-        box3: pence(1700 / 6),
-        box4: pence(540 / 6),
-        box5: pence(pence(1700 / 6) - pence(540 / 6)),
-        box6: Math.round(1700 / 1.2),
-        box7: Math.round(540 / 1.2),
-        box8: 0,
-        box9: 0,
-      });
-      expect(answer.workbookDifference).toBe(
-        "2 sales and purchases lines are not standard rated (1 E, 1 Z), so the boxes follow each line's tax code and differ from the workbook's VAT return, which takes 20% VAT off every line: " +
-          "box 1 £200.00 (workbook £283.33), box 3 £200.00 (workbook £283.33), box 4 £40.00 (workbook £90.00), box 5 £160.00 (workbook £193.33), box 6 £1,500 (workbook £1,417), box 7 £500 (workbook £450).",
-      );
+      const byHand = { box1: 200, box2: 0, box3: 200, box4: 40, box5: 160, box6: 1500, box7: 500, box8: 0, box9: 0 };
+      expect(answer.boxes).toEqual(byHand);
+      expect(answer.workbookBoxes).toEqual(byHand);
+      expect(answer.followsTaxCodes).toBe(true);
+      expect(answer.workbookDifference).toBeNull();
       expect(answer.lines.box1.map((l) => l.taxCode)).toEqual(["S"]);
       expect(answer.lines.box6.map((l) => [l.taxCode, l.contributes])).toEqual([
         ["S", 1000],
@@ -339,7 +331,7 @@ describe("deriveVatReturn", () => {
     const { book, lines } = loadDiyaGlData(BRICKWORK_LTD_VAT);
     const unregistered = { ...book, entityInformation: { ...book.entityInformation, "diya-gl:vatRegistered": false } };
     await expect(deriveVatReturn(unregistered, lines, { periodEnd: "2025-06-30" })).rejects.toThrow(
-      /not declare the company VAT registered/,
+      /does not declare BrickWork Pro Ltd VAT registered/,
     );
   });
 
@@ -353,3 +345,162 @@ describe("deriveVatReturn", () => {
     await expect(deriveVatReturn(book, moved, { periodEnd: "2025-09-30" })).rejects.toThrow(/cannot be derived/);
   });
 });
+
+describe("a zero-rated sale and an exempt purchase in a Self Employed and a Company book", () => {
+  const rateFile = (name) => parseTOML(readFileSync(resolve(EXAMPLES_DIR, "..", "app", "data", name), "utf8"));
+  const PRODUCTS = [
+    {
+      product: "se",
+      rates: "se-2025-2026.toml",
+      businessName: "Tax Codes Trading",
+      vatColumn: "H",
+      write: (scenario) => seCellWrites(scenario, 2025),
+    },
+    {
+      product: "ltd",
+      rates: "ltd-2025.toml",
+      businessName: "Tax Codes Ltd",
+      vatColumn: "G",
+      write: (scenario) => ltdCellWrites(scenario, 2025, 3),
+    },
+  ];
+  let sequence = 0;
+  const trade = (journal, day, account, amount, taxCode) => ({
+    entryNumber: `Z-${String(++sequence).padStart(3, "0")}`,
+    sourceJournalID: journal,
+    postingDate: day,
+    accountMainID: account,
+    amount,
+    documentType: "invoice",
+    documentReference: `ZREF-${sequence}`,
+    detailComment: "Counterparty",
+    taxCode,
+    taxRate: taxCode === "S" ? 0.2 : 0,
+  });
+  const bookOf = ({ product, rates, businessName }) => {
+    const book = buildNewBook({ product, businessName, yearEnd: "2026-03-31", vatRegistered: true }, rateFile(rates));
+    let lines = [];
+    for (const line of [
+      trade("sales", "2025-07-10", "4000", 1200, "S"),
+      trade("sales", "2025-07-12", "4000", 500, "Z"),
+      trade("purchases", "2025-07-20", "5000", 240, "S"),
+      trade("purchases", "2025-07-21", "5000", 300, "E"),
+    ]) {
+      lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
+    }
+    return { book, lines };
+  };
+
+  for (const entry of PRODUCTS) {
+    it(`a ${entry.product} workbook holds nil VAT on the zero-rated sale and the exempt purchase, and the standard rated rows keep the sheet's VAT`, () => {
+      const { book, lines } = bookOf(entry);
+      const writes = entry.write(diyaGlToScenario(book, lines, entry.product));
+      // A standard rated row leaves the VAT cell to its own formula; a
+      // zero-rated or exempt row has the cell overwritten with nil.
+      const sales = writes["Sales.xlsx"].Jul;
+      const purchases = writes["Purchases.xlsx"].Jul;
+      const grossColumn = entry.product === "se" ? "G" : "F";
+      const rowOf = (sheet, amount) => [5, 6].find((row) => sheet[`${grossColumn}${row}`] === amount);
+      expect(sheetCell(sales, entry.vatColumn, rowOf(sales, 500))).toBe(0);
+      expect(sheetCell(purchases, entry.vatColumn, rowOf(purchases, 300))).toBe(0);
+      expect(sheetCell(sales, entry.vatColumn, rowOf(sales, 1200))).toBeUndefined();
+      expect(sheetCell(purchases, entry.vatColumn, rowOf(purchases, 240))).toBeUndefined();
+    });
+
+    it(`derive_vat_return on the ${entry.product} book answers the nine boxes with no workbook difference`, async () => {
+      const { book, lines } = bookOf(entry);
+      const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+      // Box 1: 1200 / 6 = 200. Box 4: 240 / 6 = 40. Box 6: 1000 + 500. Box 7: 200 + 300.
+      const byHand = { box1: 200, box2: 0, box3: 200, box4: 40, box5: 160, box6: 1500, box7: 500, box8: 0, box9: 0 };
+      expect(answer.boxes).toEqual(byHand);
+      expect(answer.workbookBoxes).toEqual(byHand);
+      expect(answer.workbookDifference).toBeNull();
+    });
+  }
+
+  it("refuses a Basic Sole Trader book, naming the products a VAT return is derived for", async () => {
+    const book = buildNewBook({ product: "bst", businessName: "Plain Trading", yearEnd: "2026-04-05" }, rateFile("se-2025-2026.toml"));
+    await expect(deriveVatReturn(book, [], { periodEnd: "2025-06-30" })).rejects.toThrow(
+      "Plain Trading is a Basic Sole Trader book; a VAT return is derived only for a Self Employed or a Company book",
+    );
+  });
+});
+
+describe("a zero-rated sale and an exempt purchase in a VAT period before the accounting year", () => {
+  const rateFile = (name) => parseTOML(readFileSync(resolve(EXAMPLES_DIR, "..", "app", "data", name), "utf8"));
+  const PRODUCTS = [
+    {
+      product: "se",
+      rates: "se-2025-2026.toml",
+      workbook: "Vat.xlsx",
+      salesVatColumn: "F",
+      purchasesVatColumn: "H",
+      write: (scenario) => seCellWrites(scenario, 2025),
+    },
+    {
+      product: "ltd",
+      rates: "ltd-2025.toml",
+      workbook: "Vatreturns.xlsx",
+      salesVatColumn: "G",
+      purchasesVatColumn: "G",
+      write: (scenario) => ltdCellWrites(scenario, 2025, 3),
+    },
+  ];
+  let sequence = 0;
+  const straddling = (journal, account, amount, taxCode) => ({
+    "entryNumber": `ST-${String(++sequence).padStart(3, "0")}`,
+    "sourceJournalID": journal,
+    "postingDate": "2025-03-10",
+    "accountMainID": account,
+    amount,
+    "documentType": "invoice",
+    "documentReference": `STREF-${sequence}`,
+    "detailComment": "Counterparty",
+    taxCode,
+    "taxRate": taxCode === "S" ? 0.2 : 0,
+    "diya-gl:vatPeriodEnd": "2025-03-31",
+  });
+  const bookOf = ({ product, rates }) => {
+    const rateData = rateFile(rates);
+    const book = buildNewBook({ product, businessName: "Straddling Trading", yearEnd: "2026-03-31", vatRegistered: true }, rateData);
+    let lines = [];
+    for (const line of [
+      straddling("sales", "4000", 1200, "S"),
+      straddling("sales", "4000", 600, "Z"),
+      straddling("purchases", "5000", 240, "S"),
+      straddling("purchases", "5000", 300, "E"),
+    ]) {
+      lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
+    }
+    return { book, lines };
+  };
+
+  for (const entry of PRODUCTS) {
+    it(`a ${entry.product} book writes nil VAT over the zero-rated and exempt straddling rows and leaves the standard rated rows to the sheet`, () => {
+      const { book, lines } = bookOf(entry);
+      const scenario = diyaGlToScenario(book, lines, entry.product);
+      expect(scenario.vat_straddling_sales.map((e) => [e.amount, e.vat_exempt === true])).toEqual([
+        [1200, false],
+        [600, true],
+      ]);
+      const writes = entry.write(scenario)[entry.workbook];
+      expect([writes.S03Y1[`${entry.salesVatColumn}5`], writes.S03Y1[`${entry.salesVatColumn}6`]]).toEqual([undefined, 0]);
+      expect([writes.P03Y1[`${entry.purchasesVatColumn}5`], writes.P03Y1[`${entry.purchasesVatColumn}6`]]).toEqual([undefined, 0]);
+    });
+
+    it(`a ${entry.product} book's VAT interface takes the zero-rated and exempt straddling lines whole as net and VAT off the standard ones`, async () => {
+      const { book, lines } = bookOf(entry);
+      const taxData = await loadTaxDataForBook(book);
+      const results = calculateFromDiyaGl(book, lines, entry.product, taxData, diyaGlToScenario(book, lines, entry.product));
+      const row = interfaceRows(results, entry.product).find((r) => r.periodEnd === "2025-03-31");
+      // Sales: 1,200 standard rated is 1,000 net and 200 VAT; 600 zero rated is 600 net.
+      // Purchases: 240 standard rated is 200 net and 40 VAT; 300 exempt is 300 net.
+      expect(row.month.salesNet).toBeCloseTo(1600, 6);
+      expect(row.month.salesVat).toBeCloseTo(200, 6);
+      expect(row.month.purchasesNet).toBeCloseTo(500, 6);
+      expect(row.month.purchasesVat).toBeCloseTo(40, 6);
+    });
+  }
+});
+
+const sheetCell = (sheet, column, row) => (row === undefined ? Symbol("no row") : sheet[`${column}${row}`]);

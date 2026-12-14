@@ -89,7 +89,8 @@ function s2KeysFor(outDir, dataDir, product = "ltd") {
 }
 
 const LTD_VIEWS = [
-  "home",
+  "summary",
+  "checks",
   "year",
   "bank",
   "ledgers",

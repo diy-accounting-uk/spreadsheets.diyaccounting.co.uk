@@ -83,7 +83,7 @@ describe("download page step by product", () => {
     expect(step.href).toBe(submitStepUrl({ medium: "download", campaign: slug }));
   });
 
-  it.each(["BasicSoleTrader", "Payslip05", "Payslip10", "Payslip20", "", "Unknown"])("offers %s no step", (productId) => {
+  it.each(["BasicSoleTrader", "Payslip05", "", "Unknown"])("offers %s no step", (productId) => {
     expect(stepFor(productId, "download")).toBeNull();
   });
 

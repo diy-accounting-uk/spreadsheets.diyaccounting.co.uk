@@ -1116,6 +1116,7 @@ supplier = "Hiscox"
 description = "Professional indemnity insurance"
 code = "n"
 amount = 1440
+vat_exempt = true
 account = "5700"
 
 [[purchases.apr]]
@@ -2724,6 +2725,7 @@ supplier = "Simply Business"
 description = "Contents insurance renewal"
 code = "n"
 amount = 360
+vat_exempt = true
 account = "5700"
 
 [[purchases.oct]]

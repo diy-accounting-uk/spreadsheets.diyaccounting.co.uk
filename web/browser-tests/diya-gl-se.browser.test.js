@@ -135,7 +135,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.book.entityInformation["diya-gl:product"])).toBe("SelfEmployed");
     const tabIds = await page.locator(".tab-btn[data-view]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const manifestIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
-    expect(tabIds).toEqual(manifestIds);
+    expect(tabIds).toEqual(["summary", "checks", ...manifestIds]);
   });
 
   test("the year total is the profit and loss account's own turnover", async ({ page }) => {
@@ -155,12 +155,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     const viewIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
     for (const viewId of viewIds) {
       await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-      await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
-      // Home is a navigation list, not a set of figures.
-      if (viewId === "home") {
-        await expect(page.locator(".home-nav-list a")).toHaveCount(viewIds.length);
-        continue;
-      }
+      await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
       expect(await page.locator("#view-root [data-r-key]").count(), `${viewId} renders a report key`).toBeGreaterThan(0);
     }
     expect(errors).toEqual([]);

@@ -250,11 +250,11 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
     expect(ct.K41).toBeCloseTo(schedule.K1 - schedule.AI1 - schedule.S1, 6);
   });
 
-  it("provides 11,696.03 at the year's average rate and books it on 2710", () => {
-    expect(ct.K35).toBeCloseTo(29322.41, 2);
+  it("provides 11,692.74 at the year's average rate and books it on 2710", () => {
+    expect(ct.K35).toBeCloseTo(29227.16, 2);
     expect(ct.K42).toBeCloseTo(ct.K35 / ct.K28, 9);
-    expect(ct.K43).toBe(11696.03);
-    expect(tb.EJ45).toBe(-11696.03);
+    expect(ct.K43).toBe(11692.74);
+    expect(tb.EJ45).toBe(-11692.74);
     expect(Math.abs(tb.EJ91)).toBeLessThan(0.005);
   });
 });

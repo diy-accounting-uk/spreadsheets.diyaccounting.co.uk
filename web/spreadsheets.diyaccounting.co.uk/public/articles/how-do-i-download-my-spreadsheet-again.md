@@ -10,7 +10,7 @@ Not sure which package you need? Read [which DIY Accounting package should I cho
 2. Under Product, choose the package, for example [Self Employed](../products/self-employed.html) or [Company Accounts](../products/company.html).
 3. Under Accounting period (year-end), choose the year end of the accounts you want.
 4. Choose Download Now. You can make a donation first, or skip it.
-5. Save the zip file in your Documents folder, then extract all of it into a new folder.
+5. Save the zip file in your Documents folder, then extract all of it into a new folder. A Company or Self Employed package is several linked workbooks: open them all from that folder, so the links between them refresh. See [why linked workbooks show blank figures](linked-workbooks-show-blank-or-wrong-figures.html).
 
 Do not open a file before you save it into that folder. A file opened first can create temporary links between the workbooks. The package guide explains this.
 
@@ -38,4 +38,4 @@ The packages are Excel files. For the options on a Mac, see [using our packages 
 
 
 **Your records online**
-The download page also links to DIYA-GL, where you can view and edit your records in your browser with a 35-day sandbox when you sign in.
+The download page also links to DIYA-GL, where you can view and edit your records free in your browser. You keep them in your browser, in a file or in your own Google Drive. A Resident Pro subscription also keeps them in your DIY Accounting account.

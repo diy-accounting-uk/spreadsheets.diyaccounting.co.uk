@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// guide.js — Generate PDF user guide from markdown template.
+// guide.js — Generate a user guide from its markdown template: the package
+// PDF, and for a manual (a template with front matter, app/lib/manual.js) the
+// web PDF, the DOCX and the HTML of its web page from the same expanded source.
 // Uses pandoc + weasyprint. Install: the pandoc .pkg from https://pandoc.org/installing.html and `pip install weasyprint`.
 //
 // SOURCE_DATE_EPOCH is set for reproducible PDF output:
@@ -9,10 +11,18 @@
 //   - Override: pass sourceDateEpoch parameter (e.g. git commit timestamp)
 
 import { execFileSync } from "child_process";
-import { dirname, resolve } from "path";
-import { existsSync, statSync } from "fs";
+import { dirname, resolve, basename } from "path";
+import { existsSync, statSync, readFileSync, readdirSync, writeFileSync, rmSync } from "fs";
+import { fileURLToPath } from "url";
+import { parse as parseTOML } from "smol-toml";
 
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "./generator.js";
+import { isManual, parseManual, expandManual, packageTaxYears, loadReferences } from "./manual.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const DATA_DIR = resolve(ROOT, "app", "data");
+const PACKAGES_DIR = resolve(ROOT, "packages");
+const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
 
 // pandoc renders the guide as HTML before weasyprint prints it, and the HTML
 // template carries author, description and keywords through to the PDF's own
@@ -33,22 +43,76 @@ export function pandocArguments(markdownPath, outputPath) {
   ];
 }
 
-export async function generatePdf(markdownPath, outputPath, sourceDateEpoch) {
+// The product name a template's meta.toml gives, as the package folders carry it.
+function productNameBeside(markdownPath) {
+  const meta = parseTOML(readFileSync(resolve(dirname(markdownPath), "meta.toml"), "utf8"));
+  return meta.product.name;
+}
+
+/**
+ * A manual's markdown as pandoc takes it: the front matter dropped, each rate
+ * marker a table for every tax year the product's packages cover, and a
+ * footnote for each reference. A template without front matter is returned
+ * as it is.
+ * @param {string} markdownPath
+ * @param {{packageFolders?: string[]}} [options] - defaults to the folders under packages/
+ * @returns {{manual: Object|null, markdown: string}}
+ */
+export function manualSource(markdownPath, { packageFolders } = {}) {
+  const text = readFileSync(markdownPath, "utf8");
+  if (!isManual(text)) return { manual: null, markdown: text };
+  const { meta, body } = parseManual(text);
+  const folders = packageFolders ?? readdirSync(PACKAGES_DIR);
+  const years = packageTaxYears(folders, productNameBeside(markdownPath), meta.taxData);
+  if (years.length === 0) throw new Error(`${markdownPath}: no package covers a tax year of ${meta.taxData}`);
+  const taxData = years.map((stem) => parseTOML(readFileSync(resolve(DATA_DIR, `${stem}.toml`), "utf8")));
+  return { manual: { meta, body, years }, markdown: expandManual(body, { taxData, registry: loadReferences(PUBLIC_DIR) }) };
+}
+
+// Run pandoc on a guide from the markdown's own directory, so relative image
+// paths (screenshots/home.png) resolve. A manual's expanded source is written
+// beside it for the run and removed after.
+function runPandoc(markdownPath, args, sourceDateEpoch) {
   if (!existsSync(markdownPath)) {
     throw new Error(`Markdown file not found: ${markdownPath}`);
   }
-
-  const epoch = sourceDateEpoch ?? Math.floor(statSync(markdownPath).mtimeMs / 1000);
-
-  // Resolve to absolute paths so they work regardless of cwd
   const absMd = resolve(markdownPath);
-  const absOut = resolve(outputPath);
   const mdDir = dirname(absMd);
+  const epoch = sourceDateEpoch ?? Math.floor(statSync(absMd).mtimeMs / 1000);
+  const { manual, markdown } = manualSource(absMd);
+  const input = manual ? resolve(mdDir, `.${basename(absMd, ".md")}.expanded.md`) : absMd;
+  if (manual) writeFileSync(input, markdown);
+  try {
+    // The front matter is dropped from the expanded source, so its title
+    // reaches the document's own properties as pagetitle, which sets them
+    // without printing a second title above the guide's heading.
+    const title = manual ? ["--metadata", `pagetitle=${manual.meta.title}`, "--metadata", `title-meta=${manual.meta.title}`] : [];
+    return execFileSync("pandoc", [...args(input), ...title], {
+      cwd: mdDir,
+      stdio: ["ignore", "pipe", "pipe"],
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, SOURCE_DATE_EPOCH: String(epoch) },
+    });
+  } finally {
+    if (manual) rmSync(input, { force: true });
+  }
+}
 
-  // Run pandoc from the markdown's directory so relative image paths (e.g. screenshots/home.png) resolve naturally
-  execFileSync("pandoc", pandocArguments(absMd, absOut), {
-    cwd: mdDir,
-    stdio: "pipe",
-    env: { ...process.env, SOURCE_DATE_EPOCH: String(epoch) },
-  });
+export async function generatePdf(markdownPath, outputPath, sourceDateEpoch) {
+  runPandoc(markdownPath, (input) => pandocArguments(input, resolve(outputPath)), sourceDateEpoch);
+}
+
+/** The guide as a Word document, with the same metadata as its PDF. */
+export async function generateDocx(markdownPath, outputPath, sourceDateEpoch) {
+  runPandoc(
+    markdownPath,
+    (input) => [input, "-o", resolve(outputPath), "--metadata", `author=${PACKAGE_AUTHOR}`, "--metadata", `description=${PACKAGE_RIGHTS}`],
+    sourceDateEpoch,
+  );
+}
+
+/** The guide's body as an HTML fragment for its web page, headings keeping their fixed ids. */
+export function generateHtmlFragment(markdownPath, sourceDateEpoch) {
+  return runPandoc(markdownPath, (input) => [input, "-t", "html5", "--wrap=none", "--shift-heading-level-by=1"], sourceDateEpoch);
 }

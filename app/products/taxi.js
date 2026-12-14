@@ -205,7 +205,7 @@ export function cellWrites(scenario, targetStartYear = null) {
         sheet[`D${row}`] = tx.code;
         // A mileage-log entry buys nothing: its whole expense is the claim the
         // approved rate makes of the miles. Column E takes them (PurchasesApr!E1
-        // = SUM(E5:E199), added to the Sales sheet's own column into the running
+        // = SUM(E5:E204), added to the Sales sheet's own column into the running
         // total at A1 and priced at U4), so writing the amount in column F as
         // well would charge the same journey twice.
         if (tx.mileage) sheet[`E${row}`] = tx.mileage;
@@ -215,11 +215,15 @@ export function cellWrites(scenario, targetStartYear = null) {
     }
   }
 
-  // Fixed asset additions go on the "Fixed Assets" sheet's "Vehicles under
-  // £12,000 bought after" block (rows 47-51, 5 slots), which claims the main
-  // writing down rate. An addition the book states is a purpose-built taxi is
-  // not a car, so it goes on the "Fixed Assets incl Commercial vehicles bought
-  // after" block (rows 36-43), which claims the annual investment allowance.
+  // Fixed asset additions go on the "Fixed Assets" sheet's "Cars bought in
+  // the year" block (rows 47-51, 5 slots), which claims the main writing down
+  // rate, or the special rate when column R holds S. An addition the book
+  // states is a purpose-built taxi is not a car, so it goes on the "Fixed
+  // Assets incl Commercial vehicles bought after" block (rows 36-43), which
+  // claims the annual investment allowance; column R holds T, which keeps
+  // the Profit & Loss account off the mileage route (simplified expenses
+  // exclude a hackney carriage). Column F holds the private use share, which
+  // reduces the allowance on either block.
   // A Purchases entry coded "f" only reaches the analysis column S, which no
   // P&L formula reads -- it does not register the asset on the
   // capital-allowance schedule, so this write is a separate, deliberate step
@@ -238,6 +242,9 @@ export function cellWrites(scenario, targetStartYear = null) {
       if (asset.description) fa[`B${row}`] = asset.description;
       if (asset.reference) fa[`C${row}`] = asset.reference;
       fa[`D${row}`] = asset.cost;
+      if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
+      if (asset.purpose_built_taxi) fa[`R${row}`] = "T";
+      else if (asset.special_rate) fa[`R${row}`] = "S";
     }
   }
 
@@ -410,7 +417,7 @@ export const CELL_MAP = [
   ["PurchasesMar", "I2", "Vehicle running costs for the year",  "accounts.purchases (vehicleRunningCosts)",  "Purchase Analysis", 0, "money"],
   ["PurchasesMar", "T1", "Vehicle purchases capitalised",       "fixedAssets (purchased, year total)",       "Purchase Analysis", 0, "money"],
   // ── Fixed Assets schedule ──
-  ["Fixed Assets", "D47", "New Asset Cost (Vehicle under £12,000)", "fixedAssets[0].cost",              "Fixed Assets", 1, "money"],
+  ["Fixed Assets", "D47", "New Asset Cost (Car bought in the year)", "fixedAssets[0].cost",              "Fixed Assets", 1, "money"],
   ["Fixed Assets", "D36", "New Asset Cost (Purpose-built taxi)",    "fixedAssets[0].cost",              "Fixed Assets", 1, "money"],
   ["Fixed Assets", "I1",  "Total Annual Investment Allowance",      "tax.capitalAllowances.aia (schedule)",            "Fixed Assets", 0, "money"],
   ["Fixed Assets", "J1",  "Total Writing Down Allowance",           "tax.capitalAllowances.wda (schedule)",            "Fixed Assets", 1, "money"],
@@ -434,6 +441,7 @@ export const CELL_MAP = [
   ["Admin", "N23", "NI Class 4 Upper Limit",               "tax.nationalInsurance.class4UpperProfits","Admin (Generator Injected)", 0, "money"],
   ["Admin", "G4",  "Annual Investment Allowance Rate",     "tax.capitalAllowances.annualInvestmentAllowance", "Admin (Generator Injected)", 0, "rate"],
   ["Admin", "G5",  "Writing Down Allowance Rate",          "tax.capitalAllowances.mainRateWDA",       "Admin (Generator Injected)", 0, "rate"],
+  ["Admin", "G6",  "Special Rate Writing Down Allowance",  "tax.capitalAllowances.specialRateWDA",    "Admin (Generator Injected)", 0, "rate"],
   ["Admin", "F21", "Mileage Higher Rate Limit",            "tax.mileage.higherRateLimit",             "Admin (Generator Injected)", 0, "count"],
   ["Admin", "G21", "Mileage Higher Rate Pence",             "tax.mileage.carFirst10000",               "Admin (Generator Injected)", 0, "rate"],
   ["Admin", "F22", "Mileage Lower Rate Start",              "tax.mileage.lowerRateStart",              "Admin (Generator Injected)", 0, "count"],
@@ -514,10 +522,41 @@ export function standardReads() {
     if (!reads["Profit & Loss Acc"].includes(cell)) reads["Profit & Loss Acc"].push(cell);
   }
 
+  // The mileage comparison leaves out the commercial blocks' allowances, and
+  // a T in column R of a commercial row (a purpose-built taxi) keeps the
+  // Profit & Loss account off the mileage route.
+  reads["Fixed Assets"] = reads["Fixed Assets"] || [];
+  for (const cell of [...COMMERCIAL_TOTAL_CELLS, ...COMMERCIAL_MARKER_CELLS]) {
+    if (!reads["Fixed Assets"].includes(cell)) reads["Fixed Assets"].push(cell);
+  }
+
   return reads;
 }
 
 const MONTHLY_PROFIT_AND_LOSS_ROWS = [5, 12, 22, 24];
+
+// The commercial blocks of the Fixed Assets sheet: their totals rows (15,
+// brought forward; 44, bought in the year) and their column R markers.
+const COMMERCIAL_TOTAL_CELLS = ["I15", "I44", "J15", "J44", "P15", "P44", "Q15", "Q44"];
+const COMMERCIAL_MARKER_CELLS = [7, 8, 9, 10, 11, 12, 13, 14, 36, 37, 38, 39, 40, 41, 42, 43].map((row) => `R${row}`);
+
+// The allowance the commercial blocks claim, which the mileage comparison
+// leaves out (Profit & Loss Acc!J1).
+function commercialAllowance(fa) {
+  const total = (cell) => fa?.[cell] || 0;
+  return total("I15") + total("I44") + total("J15") + total("J44") + total("P15") + total("P44") - total("Q15") - total("Q44");
+}
+
+// A purpose-built taxi on a commercial row: simplified expenses exclude a
+// hackney carriage, so the sheet never takes the mileage route.
+function sheetHoldsPurposeBuiltTaxi(fa) {
+  return COMMERCIAL_MARKER_CELLS.some(
+    (cell) =>
+      String(fa?.[cell] ?? "")
+        .trim()
+        .toUpperCase() === "T",
+  );
+}
 
 function monthlyProfitAndLossCells() {
   return MONTHLY_PROFIT_AND_LOSS_ROWS.flatMap((row) => MONTH_COLS.map((col) => `${col}${row}`));
@@ -691,12 +730,14 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     : 0;
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
-  const takesMileageRoute = Math.round(mileageClaim) > Math.round((purchases?.I2 || 0) + scheduleAllowance);
+  const comparison = Math.round((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
+  const holdsPurposeBuiltTaxi = fixedAssetAdditions(expected, "f").some((asset) => asset.purpose_built_taxi);
+  const takesMileageRoute = !holdsPurposeBuiltTaxi && Math.round(mileageClaim) > comparison;
   if (taxData && businessMiles && purchases) {
     check("Purchases: business miles carried = the journals' miles", purchases.A1 || 0, businessMiles, 0);
     check("Purchases: mileage claimed = those miles at the tax year's approved rates", purchases.A2 || 0, mileageClaim, 0.01);
     check(
-      "P&L: Mileage Allowance = the claim when it beats running the vehicle",
+      "P&L: Mileage Allowance = the claim when it beats running the vehicle and no purpose-built taxi is on the schedule",
       pl.B11 || 0,
       takesMileageRoute ? Math.ceil(mileageClaim) : 0,
     );
@@ -708,13 +749,9 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // and Fixed Assets cells J1 is built from, breaks its own check and
   // nothing else.
   if (purchases && pl.J1 !== undefined) {
-    check(
-      "P&L: the comparison figure = running costs plus the schedule's allowances",
-      pl.J1,
-      Math.round((purchases.I2 || 0) + scheduleAllowance),
-      0,
-    );
-    const sheetRoute = Math.round(purchases.A2 || 0) > pl.J1 ? "MILEAGE ALLOWANCE" : "";
+    check("P&L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks'", pl.J1, comparison, 0);
+    const sheetRoute =
+      !sheetHoldsPurposeBuiltTaxi(results["Fixed Assets"]) && Math.round(purchases.A2 || 0) > pl.J1 ? "MILEAGE ALLOWANCE" : "";
     checkText("P&L: the route follows the comparison", String(pl.C1 ?? "").trim(), sheetRoute);
   }
 
@@ -740,24 +777,35 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   }
 
   // Fixed asset chain: Fixed Assets sheet -> P&L Capital Allowances (B10).
-  // Taxi vehicles under £12,000 claim a Writing Down Allowance at the main
-  // rate, not the 100% AIA BST's non-vehicle assets get -- the expected
-  // allowance is recomputed independently from the read-back Admin rate, so
-  // this check also stands in as the Admin-echo check for that cell.
+  // A car claims a Writing Down Allowance at the main rate, or the special
+  // rate when it is in the special pool; a purpose-built taxi claims the
+  // Annual Investment Allowance; the private use share reduces either
+  // claim. The expected allowance is recomputed from the scenario's own
+  // additions and the read-back Admin rates, so these checks also stand in
+  // as the Admin-echo checks for those cells.
   const expectedAdditions = fixedAssetAdditions(expected, "f");
   if (expectedAdditions.length > 0 && results["Fixed Assets"]) {
     const fa = results["Fixed Assets"];
     const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
     check("Fixed Assets: New asset cost recorded", (fa.D47 || 0) + (fa.D36 || 0), expected.fixed_asset_cost ?? assetCost);
-    check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, assetCost - (fa.I1 || 0) - (fa.J1 || 0), 0);
 
     if (results.Admin) {
-      const wdaRate = results.Admin.G5;
-      const vehicleCost = fa.D47 || 0;
-      check("Fixed Assets: WDA claimed = cost x Admin WDA rate", fa.J1 || 0, vehicleCost * wdaRate);
-      if (expectedAdditions.some((asset) => asset.purpose_built_taxi)) {
-        check("Fixed Assets: AIA claimed = plant cost x Admin AIA rate", fa.I1 || 0, (fa.D36 || 0) * results.Admin.G4);
+      const businessShare = (asset) => 1 - (asset.private_use || 0);
+      const cars = expectedAdditions.filter((asset) => !asset.purpose_built_taxi);
+      const taxis = expectedAdditions.filter((asset) => asset.purpose_built_taxi);
+      const carRate = (asset) => (asset.special_rate ? results.Admin.G6 : results.Admin.G5);
+      const wda = cars.reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
+      check("Fixed Assets: WDA claimed = cost x Admin WDA rate", fa.J1 || 0, wda);
+      if (taxis.length > 0) {
+        const aia = taxis.reduce((sum, asset) => sum + asset.cost * results.Admin.G4 * businessShare(asset), 0);
+        check("Fixed Assets: AIA claimed = plant cost x Admin AIA rate", fa.I1 || 0, aia);
       }
+      // A car's pool drops by the allowance it claims; a purpose-built
+      // taxi's by its whole investment allowance, whatever its private use.
+      const writtenDown =
+        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset) * businessShare(asset), 0) +
+        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0);
+      check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
     }
 
     // The P&L charges the schedule's allowance only on the actual-cost route:
@@ -796,6 +844,9 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     check("Admin: NI Class 4 Upper Limit = tax data", admin.N23, ni.class4_upper_limit);
     check("Admin: AIA Rate = tax data", admin.G4, ca.annual_investment_allowance, 0.0001);
     check("Admin: WDA Rate = tax data", admin.G5, ca.writing_down_allowance, 0.0001);
+    if (ca.writing_down_allowance_special !== undefined) {
+      check("Admin: Special Rate WDA = tax data", admin.G6, ca.writing_down_allowance_special, 0.0001);
+    }
     check("Admin: Mileage Higher Rate Limit = tax data", admin.F21, mil.higher_rate_limit);
     check("Admin: Mileage Higher Rate Pence = tax data", admin.G21, mil.higher_rate_pence, 0.0001);
     check("Admin: Mileage Lower Rate Start = tax data", admin.F22, mil.lower_rate_start);

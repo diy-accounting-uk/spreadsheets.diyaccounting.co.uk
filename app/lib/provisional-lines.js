@@ -14,8 +14,9 @@
 import { trialBalance } from "./book-queries.js";
 import { yearEndPostings } from "./posting-rules.js";
 import { payeByTaxMonth } from "./paye-report.js";
-import { vatReturnFromResults, interfaceRows } from "./derivations/vat-return.js";
+import { derivesVatReturn, vatReturnFromResults, interfaceRows } from "./derivations/vat-return.js";
 import { isPosted } from "./posting-status.js";
+import { productOf } from "./product-workbook.js";
 
 export const PROVISIONAL = "provisional";
 export const PROVISIONAL_FIELD = "diya-gl:provisional";
@@ -194,8 +195,10 @@ function taxPayments(book, lines, posted, after, through, { taxData, results }) 
       .reduce((total, line) => total + pence(line.amount), 0);
 
   const quarterEndMonth = vatQuarterEndMonth(book, posted);
-  if (taxData && results && book.entityInformation?.["diya-gl:vatRegistered"] === true && quarterEndMonth !== null) {
-    for (const row of interfaceRows(results)) {
+  const registered = taxData && results && book.entityInformation?.["diya-gl:vatRegistered"] === true && quarterEndMonth !== null;
+  const product = registered ? productOf(book) : null;
+  if (registered && derivesVatReturn(product)) {
+    for (const row of interfaceRows(results, product)) {
       if (!row.quarter || !row.periodEnd || Number(row.periodEnd.slice(5, 7)) % 3 !== quarterEndMonth) continue;
       let vat;
       try {

@@ -7,6 +7,8 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { readPackageFacts } from "../../scripts/package-facts.mjs";
+import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const booksDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -20,6 +22,21 @@ function readBooksHtml(filename) {
 }
 
 test.describe("Spreadsheets index.html", () => {
+  test("every reviews link is a touch target at least 24px high", async ({ page }) => {
+    const server = await startStaticServer(publicDir);
+    try {
+      await page.goto(`${server.baseUrl}/index.html`, { waitUntil: "load" });
+      const links = page.locator("#mainContent a.reviews-link");
+      await expect(links).toHaveCount(2);
+      for (const link of await links.all()) {
+        const box = await link.boundingBox();
+        expect(box.height).toBeGreaterThanOrEqual(24);
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
   test("has correct meta tags", async ({ page }) => {
     await page.setContent(readHtml("index.html"), { waitUntil: "domcontentloaded" });
 
@@ -165,6 +182,51 @@ test.describe("Spreadsheets donate.html", () => {
 
     const formAction = await paypalForm.getAttribute("action");
     expect(formAction).toBe("https://www.paypal.com/donate");
+    await expect(paypalForm.locator('input[name="hosted_button_id"]')).toHaveCount(1);
+  });
+
+  test("states the packages' line the build read from git log", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    let expected = "";
+    try {
+      expected = readPackageFacts(process.cwd(), new Date());
+    } catch {
+      // A shallow clone gives no days, and the build writes the page with no line element.
+    }
+    const line = page.locator(".donate-section .donate-facts");
+    if (expected) await expect(line).toHaveText(expected);
+    else await expect(line).toHaveCount(0);
+    await expect(page.getByText("we rely on voluntary donations")).toHaveCount(0);
+  });
+
+  test("says how Stripe takes the donation, with the Apple Pay and Google Pay marks", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const line = page.locator(".donate-amounts .donate-wallets");
+    await expect(line).toContainText("Card, Apple Pay or Google Pay through Stripe");
+    await expect(line.locator('img[alt="Apple Pay"]')).toHaveAttribute("src", "images/apple-pay-mark.svg");
+    await expect(line.locator('img[alt="Google Pay"]')).toHaveAttribute("src", "images/google-pay-mark.svg");
+    await expect(page.getByText("Secure payment via Stripe")).toHaveCount(0);
+  });
+
+  test("offers one PayPal button that posts the hosted button and no amount, beside the four Stripe amounts", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const form = page.locator("#paypal-donate-form");
+    await expect(form.locator("button[type=submit]")).toHaveText(["Donate with PayPal"]);
+    await expect(form.locator('input[name="hosted_button_id"]')).toHaveValue("XTEQ73HM52QQW");
+    await expect(page.locator('form[action*="paypal.com"] [name="amount"]')).toHaveCount(0);
+    const stripe = await page.locator(".stripe-donate-link").evaluateAll((links) => links.map((link) => link.textContent.trim()));
+    expect(stripe).toEqual(["£12", "£24", "£45", "Any amount"]);
+  });
+
+  test("names the Stripe amounts as a group and the PayPal button by how it pays", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const stripe = page.getByRole("group", { name: "Choose a donation amount:" });
+    await expect(stripe.getByRole("link", { name: "£12", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Donate with PayPal", exact: true })).toHaveCount(1);
   });
 });
 

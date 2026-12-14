@@ -1,6 +1,13 @@
+---
+title: DIY Accounting Basic Sole Trader User Guide
+product: bst
+taxData: se
+docs: Basic Sole Trader User Guide
+videos: {}
+---
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-# DIY Accounting Basic Sole Trader User Guide
+# DIY Accounting Basic Sole Trader User Guide {#bst-user-guide}
 
 Thank you for using DIY Accounting as your accounting system.
 
@@ -11,25 +18,25 @@ Entering the data is no more complicated than entering your financial informatio
 
 The spreadsheets were designed from the standard accounting format used for existing clients to make financial transactions fast, easy to enter and understand. Formula driven so that minimum data is entered with automated analysis producing monthly profit & loss accounts, live debtor and creditor reports, self-assessment tax returns.
 
-## Contents
+## Contents {#bst-contents}
 
-- [Getting Started](#getting-started)
-- [Preparing to Get Started](#preparing-to-get-started)
-- [Protection and Parameters](#protection-and-parameters)
-- [Sales Spreadsheet](#sales-spreadsheet)
-- [Purchases Spreadsheet](#purchases-spreadsheet)
-- [Stock](#stock)
-- [Bank Account Transactions](#bank-account-transactions)
-- [Financial Accounts](#financial-accounts)
-- [Taxation](#taxation)
-- [Contact Information](#contact-information)
-- [Glossary: Purchase Column Headings](#glossary-purchase-column-headings)
+- [Getting Started](#bst-getting-started)
+- [Preparing to Get Started](#bst-preparing-to-get-started)
+- [Protection and Parameters](#bst-protection-and-parameters)
+- [Sales Spreadsheet](#bst-sales-spreadsheet)
+- [Purchases Spreadsheet](#bst-purchases-spreadsheet)
+- [Stock](#bst-stock)
+- [Bank Account Transactions](#bst-bank-account-transactions)
+- [Financial Accounts](#bst-financial-accounts)
+- [Taxation](#bst-taxation)
+- [Contact Information](#bst-contact-information)
+- [Glossary: Purchase Column Headings](#bst-glossary-purchase-column-headings)
 
-## Getting Started
+## Getting Started {#bst-getting-started}
 
 This section details the steps required to install and run DIY Accounting Basic Sole Trader.
 
-### Download and Install
+### Download and Install {#bst-download-and-install}
 
 1. Go to the download page on the DIY Accounting website.
 2. Download the package for your version of Excel.
@@ -37,7 +44,7 @@ This section details the steps required to install and run DIY Accounting Basic 
 4. Extract the contents of the zip file to a new folder by right clicking on the zip file and selecting "Extract All".
 5. Open the extracted folder — you will find the spreadsheet file and this guide.
 
-### Open the Spreadsheet
+### Open the Spreadsheet {#bst-open-the-spreadsheet}
 
 1. Open the financial accounts spreadsheet file.
 2. If prompted about macros or protected view, click "Enable Editing" and/or "Enable Content".
@@ -56,7 +63,7 @@ The Home sheet organises the worksheets into four groups:
 
 You can also navigate between sheets using the tabs along the bottom of the Excel window.
 
-### First Sales and Purchases
+### First Sales and Purchases {#bst-first-sales-and-purchases}
 
 To get started with your first month of accounting:
 
@@ -66,11 +73,11 @@ To get started with your first month of accounting:
 4. Enter your purchase transactions following the column guide below.
 5. Check the **Profit & Loss Acc** sheet — your entries should appear automatically.
 
-### First Stocktake
+### First Stocktake {#bst-first-stocktake}
 
-If your business carries physical stock of goods for resale, go to the **PurchasesStock** sheet and enter your opening stock value. See the [Stock](#stock) section for details.
+If your business carries physical stock of goods for resale, go to the **PurchasesStock** sheet and enter your opening stock value. See the [Stock](#bst-stock) section for details.
 
-### Month End
+### Month End {#bst-month-end}
 
 At the end of each month:
 
@@ -79,17 +86,17 @@ At the end of each month:
 3. Review the **Profit & Loss Acc** sheet for the monthly result.
 4. Protect completed monthly sheets to prevent accidental changes.
 
-## Preparing to Get Started
+## Preparing to Get Started {#bst-preparing-to-get-started}
 
 Before starting entries to the worksheets there is a small amount of customisation to be carried out in relation to updating of accounting information from your previous accounting year if applicable.
 
-### Business Details
+### Business Details {#bst-business-details}
 
 The **Business Details** sheet captures your business information — name, postcode, business start date, and accounts date. These details are transferred to the Self-Employment Tax Return.
 
 ![Business Details sheet — enter your business information here](screenshots/business-details.png)
 
-### Fixed Assets
+### Fixed Assets {#bst-opening-fixed-assets}
 
 The fixed asset schedule is located on the **Fixed Assets** sheet. Where the business has fixed assets acquired prior to the start of the financial year that have been subject to capital tax allowances the fixed asset schedule should be updated.
 
@@ -99,9 +106,9 @@ Enter the net written down value after previous tax allowances have been claimed
 
 If a vehicle is also used for personal in addition to business purposes then enter the percentage of private use based upon mileage covered in column M. This "private use percentage" has the effect of reducing the level of capital allowances claimed by the percentage entered in column M.
 
-## Protection and Parameters
+## Protection and Parameters {#bst-protection-and-parameters}
 
-### Worksheet Protection
+### Worksheet Protection {#bst-worksheet-protection}
 
 Financial Accounts spreadsheets are protected to preserve the formulae. With the exception of the Admin sheet a protection password was not used.
 
@@ -115,17 +122,17 @@ The data entry spreadsheets Sales and Purchases have not been protected. A manua
 
 Create a back-up copy of your spreadsheets for use as a test model and also provide a source from which any formula driven cells subsequently overwritten may be replaced.
 
-### Formulae Parameters
+### Formulae Parameters {#bst-formulae-parameters}
 
 Preset formulae have been entered in both the sales and purchase spreadsheets down to row 204. This allows up to 200 sales and purchase transactions to be entered and analysed which is sufficient for most small and medium sized businesses.
 
 If the number of sales or purchase transactions exceeds 200 in any month the formulae will require extending to the additional rows used. To extend the formula driven cells click each formula bearing cell in the row, place the cursor on the bottom right hand corner of the cell, a + appears, click and drag the + down to the required row number. Note do NOT click and drag formula cells ACROSS the page as this destroys the formulae.
 
-### Column Totals
+### Column Totals {#bst-column-totals}
 
 There is no need to change the formula in row 1 which totals each column as this has been preset on both the sales and purchase spreadsheets to add up all cells in each column down to row 999.
 
-### Printing Parameters
+### Printing Parameters {#bst-printing-parameters}
 
 Printing areas of the sales and purchase spreadsheets have been restricted to the first 68 rows. This prevents many sheets of blank pages being printed if rows below 68 are not used.
 
@@ -134,7 +141,7 @@ To change the printing area to suit your own requirements:
 - Go to the menu option: Click **File > Page setup > Sheet**
 - In the "Print area" box delete 68 and enter the number of rows to be printed
 
-## Sales Spreadsheet
+## Sales Spreadsheet {#bst-sales-spreadsheet}
 
 Transactions to be recorded are from the start to the end of the tax year. Record transactions 1–5 April in March.
 
@@ -142,7 +149,7 @@ There are 12 monthly sales sheets: **SalesApr**, **SalesMay**, **SalesJun**, **S
 
 ![SalesApr sheet — enter sales transactions with date, customer, payment method, and gross value](screenshots/sales-apr.png)
 
-### Data Entry
+### Data Entry {#bst-sales-entry}
 
 The columns for entering details of your sales are A–G (plus J and K for sub contractors only).
 
@@ -156,18 +163,18 @@ The columns for entering details of your sales are A–G (plus J and K for sub c
 - **Column J** — Sub contractors only: enter income tax deducted by contractors on CIS certificate
 - **Column K** — Sub contractors only: enter reference number from CIS certificate
 
-### Formulae Driven Automated Columns
+### Formulae Driven Automated Columns {#bst-sales-formula-columns}
 
 No entries required in these columns:
 
 - **Column H** — Unpaid sales automatically shown if column D is left blank
 - **Column I** — Number of days unpaid automatically produced if unpaid sales in column H
 
-### What Happens to the Information Entered?
+### What Happens to the Information Entered? {#bst-sales-what-happens-next}
 
 Row 1 totals each column down to row 999. The totals of each sheet are then collected by the financial accounting spreadsheet to produce the monthly profit and loss account and self assessment tax return. The sales mileage if recorded is also automatically transferred to the purchases spreadsheet which adds the sales mileage to the purchase mileage and calculates the mileage allowance.
 
-## Purchases Spreadsheet
+## Purchases Spreadsheet {#bst-purchases-spreadsheet}
 
 Transactions to be recorded are from the start to the end of the tax year. Record transactions 1–5 April in March.
 
@@ -175,7 +182,7 @@ There are 12 monthly purchase sheets: **PurchasesApr**, **PurchasesMay**, **Purc
 
 ![PurchasesApr sheet — enter purchase transactions with date, supplier, expense code, and gross value](screenshots/purchases-apr.png)
 
-### Data Entry
+### Data Entry {#bst-purchases-entry}
 
 The columns for entering details of your purchases are A–G and X.
 
@@ -190,7 +197,7 @@ The columns for entering details of your purchases are A–G and X.
 - **Column Y** — For subcontractors only: enter the income tax deducted from the purchase invoice
 - **Column Z** — For subcontractors only: enter the certificate number
 
-### Formulae Driven Automated Columns
+### Formulae Driven Automated Columns {#bst-purchases-formula-columns}
 
 No entries required in these columns:
 
@@ -198,13 +205,15 @@ No entries required in these columns:
 - **Column I** — Automatically calculates the number of days the purchase has been outstanding
 - **Columns J–W** — The letters entered in column E automatically update the expense analysis
 
-### Mileage Allowances
+### Mileage Allowances {#bst-purchases-mileage-allowances}
 
-Purchase and sales mileage, if recorded, are calculated and included as a business expense on row 4. No entry is required on this row which has been automated. The formulae in respect of mileage allowances automatically calculate the amount in accordance with the HMRC rates: 45p a mile for the first 10,000 business miles up to tax year 2025 to 2026, and 55p from tax year 2026 to 2027; 25p a mile after that. The workbook uses the rate of its own tax year.
+Purchase and sales mileage, if recorded, are calculated and included as a business expense on row 4. No entry is required on this row which has been automated. The formulae in respect of mileage allowances automatically calculate the amount in accordance with the HMRC rates. The workbook holds the rate for the first 10,000 business miles in `Admin!G21` and the rate after that in `Admin!G22`, each for its own tax year.[^REF199][^REF200]
+
+{{rates mileage}}
 
 Claiming mileage allowance rather than the costs of the vehicles often works out more unless the vehicle is only lightly used and also avoids the vehicle becoming a tax liability to the self employed since owning a vehicle and using it for both personal and business use generates a tax benefit which increases your personal tax liability.
 
-## Stock
+## Stock {#bst-stock}
 
 The **PurchasesStock** worksheet is only applicable to those businesses that carry physical stock of goods for resale.
 
@@ -222,7 +231,7 @@ The formulae on this worksheet then assume the same stock value at the end of ea
 
 Cell D30 — Enter the closing stock value at the end of the financial year to enable the automated formulae to accurately calculate the annual net profit or loss.
 
-## Bank Account Transactions
+## Bank Account Transactions {#bst-bank-account-transactions}
 
 The accounting system works without a dedicated business bank account. It is appropriate to use the system whether business bank accounts exist or not.
 
@@ -236,9 +245,9 @@ If you have not already done so update the purchase worksheet column D "payment 
 
 Repeat the same review procedure for any sales receipts that may not already have been entered on the sales worksheets including sales and bank interest received.
 
-## Financial Accounts
+## Financial Accounts {#bst-financial-accounts}
 
-### Fixed Assets
+### Fixed Assets {#bst-fixed-assets}
 
 Fixed items are physical items used by the business over a period of more than one year. Depreciation spreads the financial effect on profits over the life of the asset but does not have an effect on the business tax as depreciation is disallowed as an expense. Instead the business receives tax allowances on the cost of assets to set against its profit.
 
@@ -246,9 +255,11 @@ Fixed items are physical items used by the business over a period of more than o
 
 When the fixed asset schedule is completed the capital allowances are automatically calculated and update the profit tax return. Capital allowances on vehicles are automatically reduced by the personal use %.
 
-100% of the cost of plant and equipment can be set off against profits in the year purchased which is called Annual Investment Allowance. The remaining value of the asset and other written down values are then written off against future years profits at the main rate on the Admin sheet of the book value remaining. Cars do not qualify for the Annual Investment Allowance, so a car follows the rules in "Where a Car Goes" below.
+100% of the cost of plant and equipment can be set off against profits in the year purchased which is called Annual Investment Allowance. The workbook holds the Annual Investment Allowance share in `Admin!G4`. The remaining value of the asset and other written down values are then written off against future years profits at the main rate in `Admin!G5`, of the book value remaining.[^REF010] Cars do not qualify for the Annual Investment Allowance, so a car follows the rules in "Where a Car Goes" below.
 
-#### Where a Car Goes
+{{rates capital-allowances}}
+
+#### Where a Car Goes {#bst-where-a-car-goes}
 
 The section headed NEW FIXED ASSETS Bought AFTER on the Fixed Assets sheet starts at Row 59. It has one block for each kind of asset:
 
@@ -286,11 +297,11 @@ If an earlier year has a car on a Plant row, see [where does a car go in the fix
 
 Businesses should set a consistent policy in the treatment of fixed assets and it is suggested that only long term assets (used more than one year) and costing over £100 should be classified as "fixed".
 
-#### Data Entry — Purchases Worksheet
+#### Data Entry — Purchases Worksheet {#bst-fixed-assets-purchases-entry}
 
 Enter F in the expense code column of the purchases worksheet. Column X — Fixed assets automatically updates with the cost of the asset. Column Z — Enter asset description. Update the fixed asset schedule each month.
 
-#### Data Entry — Fixed Assets Sheet
+#### Data Entry — Fixed Assets Sheet {#bst-fixed-assets-sheet-entry}
 
 Enter new acquisitions in the additions section of the schedule which is shaded in green.
 
@@ -305,7 +316,7 @@ If an asset is sold or scrapped record the transaction on the sales spreadsheet.
 - **Column L** — Enter the date the asset was sold or otherwise disposed of
 - **Column M** — Enter the amount received for the asset
 
-#### Formulae Driven Automated Columns
+#### Formulae Driven Automated Columns {#bst-fixed-assets-formula-columns}
 
 No Entries required:
 
@@ -317,7 +328,7 @@ No Entries required:
 - **Column P** — Automatically calculates any additional capital allowances resulting from a sale
 - **Column N** — Automatically calculates any balancing charge if the asset was sold at a price higher than the written down value
 
-### Profit and Loss Account
+### Profit and Loss Account {#bst-profit-and-loss-account}
 
 No entries are required. All the financial information is generated automatically from the sales, purchases and payroll sheets each month to produce a monthly profit and loss account and the annual result to date.
 
@@ -336,7 +347,7 @@ The Profit & Loss Acc sheet shows:
 
 Its usefulness is to enable progress to a successful financial result to be monitored and should banks or other institutions request up to date accounts then you have exactly that at the touch of a print button.
 
-### Debtors & Creditors
+### Debtors & Creditors {#bst-debtors-and-creditors}
 
 No entries required. This report extracts from the sales and purchase spreadsheets the amounts still outstanding either from customers who haven't yet paid or suppliers awaiting payment. This report will only be accurate if the method of payment column has been maintained up to date.
 
@@ -344,7 +355,7 @@ No entries required. This report extracts from the sales and purchase spreadshee
 
 The Debtors side (left) shows sales not yet received for each month. The Creditors side (right) shows purchases still to be paid. Totals at the bottom show the amount owed by customers and the amount owed to suppliers.
 
-### Self Employment Tax Return (Short)
+### Self Employment Tax Return (Short) {#bst-self-employment-tax-return-short}
 
 No entries are required. All the information is updated automatically from the worksheets.
 
@@ -360,7 +371,7 @@ This return is provided to assist in the completion of the year end self employe
 - **Net business profit** — box 28, net business profit for tax purposes
 - **Total taxable profits** — box 31
 
-### Draft Tax Calculation
+### Draft Tax Calculation {#bst-draft-tax-calculation}
 
 This section is provided as a Guide only to the income tax impact of the business profit. The actual tax payable is dependent on both individual tax allowances and income from other sources.
 
@@ -373,15 +384,15 @@ The Income Tax sheet shows:
 - **Income Tax** — calculated at the basic and higher rate bands
 - **Class 4 National Insurance** — calculated on profits above the lower threshold
 - **Total Income Tax & NI Liability** — the combined amount due
-- **Future Tax Liability** — payment on account dates and amounts (if liability exceeds £500)
+- **Payments on Account** — payment on account dates and amounts (due unless last year's bill was under £1,000 or more than 80% was taxed at source)
 
-## Taxation
+## Taxation {#bst-taxation}
 
-### Expense Guidance Notes
+### Expense Guidance Notes {#bst-expense-guidance-notes}
 
 The HMRC rules for employees/directors claiming expenses are quite strict since they recognise this area as a potential source of tax avoidance.
 
-#### To Comply with HMRC Criteria
+#### To Comply with HMRC Criteria {#bst-to-comply-with-hmrc-criteria}
 
 - Every expense item should ideally be receipted, with limited company expenses, particularly by directors, receipts should be attached to an expense sheet and countersigned
 - Mileage records have to be maintained showing date of journey, reason for journey and mileage covered
@@ -392,30 +403,30 @@ The HMRC rules for employees/directors claiming expenses are quite strict since 
 - Only the business element of household bills may be claimed
 - Amounts relating to a different business may not be claimed
 
-### Mileage Allowances
+### Mileage Allowances {#bst-mileage-allowances}
 
-Everyone can claim as an alternative to vehicle running costs mileage allowances: 45p a mile for the first 10,000 business miles up to tax year 2025 to 2026, and 55p from tax year 2026 to 2027; 25p a mile after that. The formulae in the spreadsheets automatically calculate these rates, and the workbook uses the rate of its own tax year. You may not claim mileage allowance and vehicle running costs.
+Everyone can claim mileage allowances as an alternative to vehicle running costs, at the rates in the table under [Mileage Allowances](#bst-purchases-mileage-allowances): the workbook reads them from `Admin!G21` and `Admin!G22` for its own tax year.[^REF199][^REF200] You may not claim mileage allowance and vehicle running costs.
 
 Should you choose to claim the mileage allowance then keep good records of mileage covered, purpose of journey. You might consider entering the mileage against sales or purchase invoices which naturally provides the date and purpose of the journey.
 
-### Travel & Subsistence Allowances
+### Travel & Subsistence Allowances {#bst-travel-and-subsistence-allowances}
 
 - You may claim a lunch allowance of £5 or the receipted amount if larger, provided there is only yourself present at lunch and you are away from your normal workplace for more than 5 hours
 - You may claim a dinner allowance of £10 or the receipted amount if larger, provided there is only yourself present at dinner and you are away from your normal workplace for more than 10 hours
 - If you stay away from home overnight you may claim a subsistence allowance of £5 per night to cover incidental expenditure, all other expenditure being receipted. This allowance is increased to £10 if the overnight stay is out of the UK
 - If you stay at a friend or relatives house instead of a hotel you may claim an allowance of £25 per night
 
-### Household Expenses
+### Household Expenses {#bst-household-expenses}
 
 You may claim a proportion of household expenses appropriate to the area of your home used for business purposes. If you claim domestic expenses then specific rooms should be designated as business only. For example, if you reside in a 3 bed-roomed house with a lounge and dining room, ignoring the kitchen and bathroom you have 5 rooms. If one bedroom is used as a store room and the dining room used exclusively as an office then 2 rooms are designated as business use. It would be appropriate for 2/5 of domestic costs to be claimed as a business expense. Use a single room exclusively for business purposes and you could claim 1/5 of the domestic bills.
 
 Domestic bills would be heat & power costs — gas & electricity, rent, general & water rates. If you own the property you can claim mortgage interest (not the capital element) although this is not advised as should you claim mortgage interest HMRC can claim the same proportion of any profit made on that property as a taxable profit when sold.
 
-### Partner Assistance
+### Partner Assistance {#bst-partner-assistance}
 
 Generally HMRC do not like claims being made by self-employed businesses in respect of partners' wages and normally seek to identify if this claim was real or merely tax avoidance. If partners' wages are claimed as a business expense you should be able to produce evidence that the amount claimed has actually been paid, e.g. pay by cheque to your partners' bank account. The amount paid should be consistence with the amount of work done. For a claim to succeed the partner should have performed specific duties such as the business bookkeeping, placing advertisements, answering sales calls, quoting for work, invoicing clients, delivering goods and services, etc. Stating the partner duties as "Girl (or Man) Friday" would not be acceptable.
 
-## Contact Information
+## Contact Information {#bst-contact-information}
 
 Our website is the first place to look for any information: https://spreadsheets.diyaccounting.co.uk/
 
@@ -425,7 +436,7 @@ Please raise a question in our discussion forum here: https://github.com/diy-acc
 
 Or donate to help keep the packages updated here: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW
 
-## Glossary: Purchase Column Headings
+## Glossary: Purchase Column Headings {#bst-glossary-purchase-column-headings}
 
 | Category | Expense Code | Purchases Column | Description |
 |----------|-------------|-----------------|-------------|

@@ -3,7 +3,7 @@
 
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { checkSalesinvoice } from "../../../lib/product-sheets/salesinvoice.js";
-import { netOfVat, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { PROFIT_BRIDGE_CHECK, categoryNettingCheckName } from "../../../lib/report-generator.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { checkForecastTaxAndNi } from "../../../lib/tax/income-tax.js";
@@ -154,7 +154,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     check("Purchases: mileage claimed = those miles at the tax year's approved rates", num(yearEndPurchases.A2), mileageClaim, 0.01);
     let cashMotorNet = 0;
     for (const transactions of Object.values(expected.purchases || {})) {
-      for (const tx of transactions) if (tx.code === "v" && !tx.mileage) cashMotorNet += netOfVat(tx.amount, rate);
+      for (const tx of transactions) if (tx.code === "v" && !tx.mileage) cashMotorNet += netOfVat(tx.amount, transactionVatRate(tx, rate));
     }
     check("P&L: Motor Expenses = motoring paid for + the mileage claimed", num(pl.B25), cashMotorNet + mileageClaim);
   }
@@ -179,7 +179,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   if (openingStock !== undefined && closingStock !== undefined && expected.purchases) {
     let stockPurchasesNet = 0;
     for (const transactions of Object.values(expected.purchases)) {
-      for (const tx of transactions) if (tx.code === "s") stockPurchasesNet += netOfVat(tx.amount, rate);
+      for (const tx of transactions) if (tx.code === "s") stockPurchasesNet += netOfVat(tx.amount, transactionVatRate(tx, rate));
     }
     check("P&L: materials = stock purchases net + the year's stock movement", num(pl.B14), stockPurchasesNet + openingStock - closingStock);
   }

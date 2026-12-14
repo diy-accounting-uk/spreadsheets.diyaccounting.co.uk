@@ -114,7 +114,7 @@ async function sweepEveryView(page) {
 
   for (const viewId of viewIds) {
     await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-    await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
     const root = page.locator("#view-root");
     await expect(root).toBeVisible();
     rootHtmlByView[viewId] = (await root.innerHTML()).trim();
@@ -145,7 +145,6 @@ test.describe("DIYA-GL page — Ltd page boots on a real package (LT-T7)", () =>
     const { viewIds, rootHtmlByView } = await sweepEveryView(page);
 
     expect(viewIds).toEqual([
-      "home",
       "year",
       "bank",
       "ledgers",

@@ -204,7 +204,7 @@ describe("key figures read off the trial balance's accounts", () => {
       291.6667 +
       1550.0004 +
       6331.875 +
-      1500 +
+      1800 +
       600 +
       3800 +
       416.6667 +

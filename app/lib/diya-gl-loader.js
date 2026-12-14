@@ -87,13 +87,14 @@ export function bookAssetOf(opening) {
   return BOOK_ASSET_OF.get(opening);
 }
 
-// A car, or a purpose-built taxi, is a fact the book states on its fixedAssets
-// entry, never one read off a description. The purchase line that buys the
+// A car, a van, or a purpose-built taxi, is a fact the book states on its
+// fixedAssets entry, never one read off a description. The purchase line that buys the
 // asset names it by diya-gl:assetID, so the transaction made from that line
 // carries the statement and the writer and the calculator put the asset on
 // the rows the workbook gives it: the Cars rows for a car, which claims the
-// main rate and never the annual investment allowance, and the plant block for
-// a taxi on the Taxi Driver workbook.
+// main rate and never the annual investment allowance, the Vans & Lorries rows
+// for a van on the Basic Sole Trader workbook, and the plant block for a taxi
+// on the Taxi Driver workbook.
 //
 // The Self Employed and Basic Sole Trader workbooks and the Company Schedule
 // have Cars rows. The Taxi Driver workbook sends every purchase to its
@@ -113,7 +114,11 @@ function assertStatedAssetKinds(fixedAssets, product) {
     if (asset.car && asset.purposeBuiltTaxi) {
       throw new Error(`Fixed asset ${asset.assetID} is marked both a car and a purpose-built taxi`);
     }
+    if (asset.van && (asset.car || asset.purposeBuiltTaxi)) {
+      throw new Error(`Fixed asset ${asset.assetID} is marked a van and also a ${asset.car ? "car" : "purpose-built taxi"}`);
+    }
     if (asset.car) assertStatedAssetClass(asset, "a car", classRequired);
+    if (asset.van) assertStatedAssetClass(asset, "a van", classRequired);
     if (asset.purposeBuiltTaxi) {
       if (product !== "taxi") {
         throw new Error(
@@ -125,9 +130,17 @@ function assertStatedAssetKinds(fixedAssets, product) {
   }
 }
 
-// The fixedAssets entries a purchase line can state a kind for, by assetID.
+// The fixedAssets entries a purchase line can state a kind, a pool or a
+// private use share for, by assetID.
 function statedAssetsByID(fixedAssets) {
-  return new Map((fixedAssets || []).filter((asset) => asset.car || asset.purposeBuiltTaxi).map((asset) => [asset.assetID, asset]));
+  return new Map(
+    (fixedAssets || [])
+      .filter(
+        (asset) =>
+          asset.car || asset.van || asset.purposeBuiltTaxi || asset.capitalAllowancePool === "special" || asset.privateUseProportion > 0,
+      )
+      .map((asset) => [asset.assetID, asset]),
+  );
 }
 
 function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
@@ -433,7 +446,12 @@ export function diyaGlToScenario(book, bookLines, product) {
   // separate Bank.xlsx/Cash.xlsx journal entry rather than a flag on the
   // sales/purchases row itself.
   const carriesPaymentLabels = product === "bst";
-  const grouped = buildGrouped(filteredLines, purchaseCodeMap, { carriesSourceFields: true, carriesMileage, carriesPaymentLabels });
+  const grouped = buildGrouped(filteredLines, purchaseCodeMap, {
+    carriesSourceFields: true,
+    carriesMileage,
+    carriesPaymentLabels,
+    marksZeroRatedAndExempt: product === "ltd" || product === "se",
+  });
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
@@ -994,11 +1012,11 @@ export function diyaGlToScenario(book, bookLines, product) {
           cost: l.amount,
         };
         const stated = statedAssets.get(l["diya-gl:assetID"]);
-        if (stated?.car) {
-          addition.car = true;
-          if (stated.privateUseProportion > 0) addition.private_use = stated.privateUseProportion;
-        }
+        if (stated?.car) addition.car = true;
+        if (stated?.capitalAllowancePool === "special") addition.special_rate = true;
+        if (stated?.van) addition.van = true;
         if (stated?.purposeBuiltTaxi) addition.purpose_built_taxi = true;
+        if (stated && stated.privateUseProportion > 0) addition.private_use = stated.privateUseProportion;
         return tagEntry(addition, l.entryNumber);
       });
     if (additions.length > 0) {
@@ -1208,17 +1226,19 @@ export function extractTaxDataFromBook(book, product, yearFiles) {
     };
   } else {
     // SE/BST/Taxi use a single writing_down_allowance key; the Self Employed
-    // schedule also keeps a special rate pool.
+    // schedule and the Taxi Driver car rows also claim a special rate.
     baseTaxData.capital_allowances = {
       annual_investment_allowance: annualInvestmentAllowance,
       writing_down_allowance: capitalAllowance(ca.mainRateWDA, "writing_down_allowance", "mainRateWDA"),
     };
-    if (product === "se") {
+    if (product === "se" || product === "taxi") {
       baseTaxData.capital_allowances.writing_down_allowance_special = capitalAllowance(
         ca.specialRateWDA,
         "writing_down_allowance_special",
         "specialRateWDA",
       );
+    }
+    if (product === "se") {
       baseTaxData.capital_allowances.structures_and_buildings_allowance = capitalAllowance(
         ca.structuresAndBuildingsAllowance,
         "structures_and_buildings_allowance",

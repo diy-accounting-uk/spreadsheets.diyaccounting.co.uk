@@ -227,13 +227,13 @@ describe.each(PACKAGES)("the blank Payslips workbook for $name", (pkg) => {
     expect(book.value("Employee", "O9")).toBe(serial(new Date(Date.UTC(dateOf(opens).getUTCFullYear() + 1, 3, 5))));
   });
 
-  it("ends each PAYE schedule row on its month's own last day, and dues it on the 19th after", () => {
+  it("ends each PAYE schedule row on its month's own last day, and dues it on the 22nd after, the day an electronic payment is due", () => {
     PAYE_SCHEDULE_MONTH_TABS.forEach((tab, taxMonth) => {
       const row = PAYE_SCHEDULE_FIRST_ROW + taxMonth;
-      const { ends, due } = payeTaxMonthDates(dateOf(opens), taxMonth);
+      const { ends, due } = payeTaxMonthDates(dateOf(opens), taxMonth, 22);
       expect(book.value("Payment", `B${row}`), `Payment B${row} (${tab})`).toBe(serial(ends));
       expect(book.value("Payment", `C${row}`), `Payment C${row} (${tab})`).toBe(serial(due));
-      expect(dateOf(book.value("Payment", `C${row}`)).getUTCDate(), `Payment C${row} (${tab})`).toBe(19);
+      expect(dateOf(book.value("Payment", `C${row}`)).getUTCDate(), `Payment C${row} (${tab})`).toBe(22);
     });
   });
 
@@ -436,7 +436,7 @@ describeCalc("se Payslips PAYE schedule checks against the recalculated package"
 
   it.each([
     ["B4", ["Payslips!Payment B4 tax month 1 ends on the last day of Apr"]],
-    ["C4", ["Payslips!Payment C4 tax month 1 is due on the 19th after it"]],
+    ["C4", ["Payslips!Payment C4 tax month 1 is due on the 22nd after it"]],
     ["B15", ["Payslips!Payment B15 tax month 12 ends on the last day of Mar"]],
     ["D6", ["Payslips!Payment jun D6 NI due", "Payslips!Payment D6 NI due is the jun tab's own"]],
     ["E6", ["Payslips!Payment jun E6 income tax due", "Payslips!Payment E6 income tax due is the jun tab's own"]],

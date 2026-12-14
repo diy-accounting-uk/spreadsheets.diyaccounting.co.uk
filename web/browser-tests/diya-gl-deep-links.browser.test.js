@@ -68,7 +68,7 @@ test.describe("DIYA-GL page — #book= opens a whole book from the link", () => 
 
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
     await expect(page.locator(".empty-state")).toHaveCount(0);
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => page.url()).not.toContain("#book=");
     expect(new URL(page.url()).search).toBe("?view=profit-loss");
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-book-link-loaded.png") });
@@ -114,7 +114,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl("?example=bst-scenario-basic&view=income-tax"), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator('.tab-btn[data-view="income-tax"]')).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="income-tax"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect(page.locator(".form-render .form-name")).toHaveText(/Income Tax/);
   });
 
@@ -156,7 +156,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => new URL(page.url()).search).toContain("view=profit-loss");
     await expect.poll(() => new URL(page.url()).search).toContain("example=bst-scenario-basic");
   });
@@ -172,7 +172,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     expect(new URL(page.url()).search).toBe("");
   });
 });
@@ -208,7 +208,7 @@ test.describe("DIYA-GL page — SE deep links", () => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(seUrl("?example=se-brickwork-pro-nonvat&view=bank"), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect(page.locator("h2")).toContainText("Bank book");
   });
 
@@ -276,7 +276,7 @@ test.describe("DIYA-GL page — ?book=<url> opens a book from an allowed host", 
 
       await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
       await expect(page.locator(".empty-state")).toHaveCount(0);
-      await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
       await expect.poll(() => new URL(page.url()).searchParams.has("book")).toBe(false);
       expect(new URL(page.url()).search).toBe("?view=profit-loss");
       if (file === "book.zip") await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-book-url-loaded.png") });

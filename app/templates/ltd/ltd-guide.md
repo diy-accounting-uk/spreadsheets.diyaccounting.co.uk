@@ -370,7 +370,7 @@ No entries required. Notes detailing fixed assets, directors emoluments, dividen
 
 ### Corporation Tax
 
-No entries required. Corporation Tax for small companies is calculated at the small profits rate (19%). The net bank interest is automatically grossed up for CT purposes.
+No entries required. Corporation Tax for small companies is calculated at the small profits rate (19%). Banks pay interest gross (https://www.gov.uk/hmrc-internal-manuals/savings-and-investment-manual/saim9020), so it is taxed as received. Only interest received net of tax needs an X in `OpenAccounts!P8`, which grosses it up and deducts the tax.
 
 ### CT600
 

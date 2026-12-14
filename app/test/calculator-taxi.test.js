@@ -306,7 +306,7 @@ describe("Taxi calculator checks are breakable", () => {
       .filter((n) => !brokenBefore.includes(n));
 
     expect(newlyBroken.sort()).toEqual([
-      "P&L: Mileage Allowance = the claim when it beats running the vehicle",
+      "P&L: Mileage Allowance = the claim when it beats running the vehicle and no purpose-built taxi is on the schedule",
       "Purchases: business miles carried = the journals' miles",
       "Purchases: mileage claimed = those miles at the tax year's approved rates",
     ]);
@@ -428,7 +428,7 @@ describe("Taxi calculator checks are breakable", () => {
       ...results,
       "Profit & Loss Acc": { ...results["Profit & Loss Acc"], J1: results["Profit & Loss Acc"].J1 + 1 },
     }));
-    expect(newlyBroken).toEqual(["P&L: the comparison figure = running costs plus the schedule's allowances"]);
+    expect(newlyBroken).toEqual(["P&L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks'"]);
   });
 
   it("deleting the route cell on SP Sixty's mileage route fails only the route check", () => {

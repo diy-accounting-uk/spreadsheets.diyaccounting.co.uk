@@ -20,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
+import { openView } from "./diya-gl-views.js";
 import { CELL_MAP } from "../../app/products/bst.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -81,8 +82,8 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     await openLoadedBook(page);
     const tabIds = await page.locator(".tab-btn[data-view]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const manifestIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((v) => v.id));
-    expect(tabIds).toEqual(manifestIds);
-    expect(manifestIds).toHaveLength(10);
+    expect(tabIds).toEqual(["summary", "checks", ...manifestIds]);
+    expect(manifestIds).toHaveLength(9);
     expect(await page.evaluate(() => window.DiyaGlPage.manifest.id)).toBe("bst");
   });
 
@@ -180,7 +181,7 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     expect(outcome.rejected).toBe(true);
     expect(outcome.message).toContain('"x"');
     expect(outcome.stillMounted).toBe("bst");
-    await expect(page.locator(".tab-btn[data-view]")).toHaveCount(10);
+    await expect(page.locator(".tab-btn[data-view]")).toHaveCount(11);
   });
 
   test("loadManifest rejects for a product the site has no manifest for", async ({ page }) => {
@@ -203,6 +204,7 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
       const headlines = snapshot.context.engine.headlinesFromReport(snapshot.report, snapshot.context.productMod.HEADLINES);
       return headlines.tiles.turnover.value;
     });
+    await openView(page, "summary");
     const tile = parseMoney(await page.locator('[data-r-key="headline/turnover"]').textContent());
     expect(tile).toBe(fromReport);
     expect(fromReport).toBeGreaterThan(0);
@@ -495,15 +497,13 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
       await page.goto(`${baseUrl}/bst.html?example=${EXAMPLE_KEY}`, { waitUntil: "domcontentloaded" });
       await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-      const selectors = [
-        ".year-row",
-        ".all-categories-toggle",
-        ".checks-passing > details > summary",
-        ".headline-legend-item",
-        ".headline-table-toggle",
-        ".headline-through-year summary",
-      ];
-      for (const selector of selectors) {
+      const selectorsByView = {
+        year: [".year-row", ".all-categories-toggle"],
+        checks: [".checks-passing > details > summary"],
+        summary: [".headline-legend-item", ".headline-table-toggle"],
+      };
+      for (const [viewId, selector] of Object.entries(selectorsByView).flatMap(([view, list]) => list.map((item) => [view, item]))) {
+        await openView(page, viewId);
         const el = page.locator(selector).first();
         await expect(el, selector).toBeAttached();
         const height = await el.evaluate((node) => node.getBoundingClientRect().height);

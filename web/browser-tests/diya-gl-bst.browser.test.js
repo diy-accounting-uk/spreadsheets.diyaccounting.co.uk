@@ -13,6 +13,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
+import { checksTab, openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const spreadsheetsPublicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
@@ -61,14 +62,13 @@ async function openLoadedBook(page, viewport, exampleName = /bst-scenario-basic/
 // of the two the current viewport actually shows -- mobile portrait hides
 // .year-table-scroll in favour of .month-cards, but both are always in the
 // DOM, so document order alone proves "above" at every layout.
-async function expectStripAboveYearTable(page) {
-  await expect(page.locator(".headlines-strip")).toBeAttached();
-  const stripPrecedesTable = await page.evaluate(() => {
-    const strip = document.querySelector(".headlines-strip");
-    const table = document.querySelector(".year-table-scroll");
-    return !!(strip && table && strip.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-  expect(stripPrecedesTable).toBe(true);
+// The Year view opens on its own heading, with no headlines strip above it,
+// and the view spans the page: no rail beside it.
+async function expectYearViewAtTop(page, viewport) {
+  await expect(page.locator("#view-root > h2").first()).toHaveText("Year");
+  await expect(page.locator("#view-root .headlines-strip")).toHaveCount(0);
+  const viewWidth = await page.locator("#view-root").evaluate((el) => el.getBoundingClientRect().width);
+  expect(viewWidth, "the view spans the page").toBeGreaterThanOrEqual(viewport.width - 20);
 }
 
 async function uploadFile(page, buffer, name) {
@@ -147,7 +147,7 @@ test.describe("DIYA-GL page — empty state", () => {
     await expect(page.getByRole("button", { name: /bst-brickwork-pro-nonvat/ })).toBeEnabled();
     await expect(page.getByRole("button", { name: /bst-sp-sixty/ })).toBeEnabled();
 
-    // Sheet tabs and inspector are not shown before a book is loaded.
+    // The view tabs are not shown before a book is loaded.
     await expect(page.locator("#sheet-tabs")).toHaveClass(/hidden/);
   });
 
@@ -370,14 +370,16 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("checks panel shows live pass/fail verdicts from the engine", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await expect(page.locator("#inspector .check-item")).not.toHaveCount(0);
-    await expect(page.locator("#inspector .check-item.fail")).toHaveCount(0);
+    const checks = await checksTab(page);
+    await expect(checks.locator(".check-item")).not.toHaveCount(0);
+    await expect(checks.locator(".check-item.fail")).toHaveCount(0);
 
     // A passing check says it matches; only a failure is worth two figures.
-    const passing = page.locator("#inspector .checks-list .check-item.pass").first();
+    const passing = checks.locator(".checks-list .check-item.pass").first();
     await expect(passing.locator(".check-figures")).toHaveText("matches");
-    await expect(page.locator("#inspector .drift-summary")).toContainText("Need attention");
-    await expect(page.locator("#inspector .drift-summary")).toContainText("Differ from workbook");
+    await expect(checks.locator(".drift-summary")).toContainText(
+      /checks? pass(es)?\. .* needs? attention\. .* cells? differs? from the workbook\./,
+    );
   });
 
   test("the Admin view names the tax year, not the file the rates came from", async ({ page }) => {
@@ -447,67 +449,37 @@ test.describe("DIYA-GL page — the rung: upload, drift, breakability", () => {
   });
 });
 
-test.describe("DIYA-GL page — four layouts", () => {
-  test("desktop landscape: inspector rail beside the year table", async ({ page }) => {
-    await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await expectStripAboveYearTable(page);
+test.describe("DIYA-GL page — two layouts", () => {
+  for (const name of ["desktop-landscape", "desktop-portrait", "mobile-landscape"]) {
+    test(`${name}: the year table leads the Year view at full width`, async ({ page }) => {
+      await openLoadedBook(page, VIEWPORTS[name]);
+      await expectYearViewAtTop(page, VIEWPORTS[name]);
 
-    await expect(page.locator("#inspector")).toBeVisible();
-    await expect(page.locator("#inspector .checks-list")).toBeVisible();
-    await expect(page.locator("#mobile-tabbar")).toBeHidden();
-    await expect(page.locator("#drawer-toggle-btn")).toBeHidden();
+      await expect(page.locator(".year-table-scroll")).toBeVisible();
+      await expect(page.locator(".month-cards")).toBeHidden();
+      await expect(page.locator("#mobile-action-bar")).toBeHidden();
 
-    // The strip leads, but it does not fill the screen: the first month of
-    // the year table is on the page the reader lands on, unscrolled.
-    const firstRowBottom = await page
-      .locator(".year-table tbody tr.year-row")
-      .first()
-      .evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(firstRowBottom, "April's row sits within the first screen").toBeLessThanOrEqual(VIEWPORTS["desktop-landscape"].height);
+      // April's row is on the screen the reader lands on, unscrolled.
+      const firstRowTop = await page
+        .locator(".year-table tbody tr.year-row")
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().top);
+      expect(firstRowTop, "April's row starts within the first screen").toBeLessThan(VIEWPORTS[name].height);
 
-    await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-desktop-landscape.png"), fullPage: false });
-  });
+      await page.screenshot({ path: path.join(screenshotsDir, `diya-gl-bst-${name}.png`), fullPage: false });
+    });
+  }
 
-  test("desktop portrait: inspector collapses to a bottom drawer opened by the toggle", async ({ page }) => {
-    await openLoadedBook(page, VIEWPORTS["desktop-portrait"]);
-    await expectStripAboveYearTable(page);
-
-    await expect(page.locator("#inspector")).toBeHidden();
-    await expect(page.locator("#drawer-toggle-btn")).toBeVisible();
-    await expect(page.locator("#inspector-drawer")).not.toHaveClass(/is-open/);
-
-    await page.locator("#drawer-toggle-btn").click();
-    await expect(page.locator("#inspector-drawer")).toHaveClass(/is-open/);
-    await expect(page.locator("#inspector-drawer .checks-list")).toBeVisible();
-
-    await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-desktop-portrait.png"), fullPage: false });
-  });
-
-  test("mobile landscape: the columnar table scrolls horizontally with the month column frozen", async ({ page }) => {
+  test("mobile landscape: the month column stays frozen while the table scrolls", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["mobile-landscape"]);
-    await expectStripAboveYearTable(page);
-
-    await expect(page.locator(".year-table-scroll")).toBeVisible();
-    await expect(page.locator(".month-cards")).toBeHidden();
-    await expect(page.locator("#mobile-tabbar")).toBeVisible();
-
-    const monthCellPosition = await page
-      .locator(".year-table td.month-cell")
-      .first()
-      .evaluate((el) => getComputedStyle(el).position);
-    expect(monthCellPosition).toBe("sticky");
-    const monthCellLeft = await page
-      .locator(".year-table td.month-cell")
-      .first()
-      .evaluate((el) => getComputedStyle(el).left);
-    expect(monthCellLeft).toBe("0px");
-
-    await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-mobile-landscape.png"), fullPage: false });
+    const monthCell = page.locator(".year-table td.month-cell").first();
+    expect(await monthCell.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    expect(await monthCell.evaluate((el) => getComputedStyle(el).left)).toBe("0px");
   });
 
   test("mobile portrait: stacked month cards with a sticky year-totals header and a bottom action bar", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["mobile-portrait"]);
-    await expectStripAboveYearTable(page);
+    await expectYearViewAtTop(page, VIEWPORTS["mobile-portrait"]);
 
     await expect(page.locator(".month-cards")).toBeVisible();
     await expect(page.locator(".year-table-scroll")).toBeHidden();
@@ -554,18 +526,23 @@ test.describe("DIYA-GL page — four layouts", () => {
     await expect.poll(async () => Number((await salesFigure.innerText()).replace(/[£,]/g, ""))).toBe(before + 250);
   });
 
-  test("mobile portrait: the headlines strip leads the Book tab; the Checks tab opens the drawer without it", async ({ page }) => {
-    await openLoadedBook(page, VIEWPORTS["mobile-portrait"]);
+  for (const name of ["desktop-landscape", "mobile-portrait"]) {
+    test(`${name}: the headlines are on the Summary tab only, and the checks on the Checks tab`, async ({ page }) => {
+      await openLoadedBook(page, VIEWPORTS[name]);
 
-    const firstChildId = await page.locator("#view-root > *").first().getAttribute("id");
-    expect(firstChildId).toBe("headlines-strip-mount");
-    await expect(page.locator("#view-root .headline-tiles [data-r-key^='headline/']")).toHaveCount(4);
+      await openView(page, "summary");
+      await expect(page.locator("#view-root > h2").first()).toHaveText("Summary");
+      await expect(page.locator("#view-root .headline-tiles [data-r-key^='headline/']")).toHaveCount(4);
+      await expect(page.locator(".headline-through-year h3")).toHaveText("Through the year");
+      await expect(page.locator(".headline-through-year-body")).toBeVisible();
 
-    await page.locator('.mobile-tab[data-tab="checks"]').click();
-    await expect(page.locator("#inspector-drawer")).toHaveClass(/is-open/);
-    await expect(page.locator("#inspector-drawer .checks-list")).toBeVisible();
-    await expect(page.locator("#inspector-drawer .headlines-strip")).toHaveCount(0);
-  });
+      const checks = await checksTab(page);
+      await expect(checks.locator(".checks-list").first()).toBeAttached();
+      await expect(page.locator("#view-root .headlines-strip")).toHaveCount(0);
+      const viewWidth = await page.locator("#view-root").evaluate((el) => el.getBoundingClientRect().width);
+      expect(viewWidth, "the checks span the page").toBeGreaterThanOrEqual(VIEWPORTS[name].width - 20);
+    });
+  }
 });
 
 test.describe("Spreadsheets download.html — DIYA-GL entry panel", () => {
@@ -580,7 +557,9 @@ test.describe("Spreadsheets download.html — DIYA-GL entry panel", () => {
     await expect(heading).toBeVisible();
 
     const section = page.locator(".download-section", { has: heading });
-    await expect(section).toContainText("35-day sandbox");
+    await expect(section).toContainText("free in your browser");
+    await expect(section).toContainText("Resident Pro subscription also keeps them in your DIY Accounting account");
+    await expect(section).not.toContainText("sandbox");
 
     const link = section.locator("#diya-gl-link");
     await expect(link).toHaveAttribute("href", "https://diya-gl.co.uk/");

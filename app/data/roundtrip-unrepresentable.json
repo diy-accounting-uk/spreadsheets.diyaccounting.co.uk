@@ -8,6 +8,14 @@
       "reason": "The Taxi Fixed Assets vehicle block takes a date, a description, a reference and a cost, with no cell for an asset identifier, and the purchase row that buys the asset carries no reference back to the block."
     },
     {
+      "field": "diya-gl:assetID",
+      "blocks": [
+        { "product": "bst", "block": "purchases" },
+        { "product": "se", "block": "purchases" }
+      ],
+      "reason": "The Basic Sole Trader Fixed Assets sheet and the Self Employed Schedule hold no asset identifier, so a purchase that buys a stated asset comes back naming the register's own numbering (FA-0001 on) or nothing, never the book's identifier."
+    },
+    {
       "field": "diya-gl:cisDeduction",
       "products": ["bst", "taxi"],
       "reason": "The BST and Taxi single-file templates carry no contractors column on either journal. The SE and Ltd packages keep both sides of the scheme: the tax withheld from a sub-contractor on the purchases journal's CIS certificates column, and the tax a contractor customer withheld on the sales journal's CIS tax deducted column."
@@ -309,8 +317,8 @@
     },
     {
       "path": "tax.capitalAllowances.specialRateWDA",
-      "products": ["bst", "taxi"],
-      "reason": "The Basic Sole Trader and Taxi Driver Fixed Assets sheets keep one writing down pool at Admin's single rate. The Self Employed Schedule keeps a special rate pool at Admin!G6, which the year files state as writing_down_allowance_special."
+      "products": ["bst"],
+      "reason": "The Basic Sole Trader Fixed Assets sheet keeps one writing down pool at Admin's single rate. The Self Employed Schedule and the Taxi Driver vehicles block keep a special rate at Admin!G6, which the year files state as writing_down_allowance_special."
     },
     {
       "path": "tax.incomeTax.additionalRate",
