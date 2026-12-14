@@ -200,6 +200,16 @@ test.describe("Spreadsheets donate.html", () => {
     await expect(page.getByText("we rely on voluntary donations")).toHaveCount(0);
   });
 
+  test("offers Resident Pro in one line that links to Submit's bundles page", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const link = page.locator(".donate-section .donate-upsell a");
+    await expect(link).toHaveText(
+      "Resident Pro, £39.99 a year: file VAT returns and accounts, and download spreadsheets with no donation step, kept in a list",
+    );
+    await expect(link).toHaveAttribute("href", "https://submit.diyaccounting.co.uk/bundles.html");
+  });
+
   test("says how Stripe takes the donation, with the Apple Pay and Google Pay marks", async ({ page }) => {
     await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
 
