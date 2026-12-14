@@ -455,8 +455,10 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
 
     const pageContent = await page.textContent("body");
     expect(pageContent).toContain("Support DIY Accounting");
-    expect(pageContent).toContain("voluntary donation");
-    console.log(" Donate page content is present");
+    await expect(page.locator(".donate-facts")).toHaveText(
+      /^(Updated on \d+ days? since 6 April \d{4}, the latest on \d{1,2} [A-Z][a-z]+|Not updated since 6 April \d{4} yet, the latest on \d{1,2} [A-Z][a-z]+ \d{4}), with the \d{4}-\d{2} rates\.$/,
+    );
+    console.log(` Package facts line: "${(await page.locator(".donate-facts").textContent()).trim()}"`);
 
     // ============================================================
     // STEP 3: Verify Stripe donate links (primary)
@@ -466,8 +468,11 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     console.log("=".repeat(60));
 
     const stripeLinks = page.locator(".stripe-donate-link");
+    await expect(stripeLinks).toHaveText(["£12", "£24", "£45", "Any amount"]);
     const stripeLinkCount = await stripeLinks.count();
-    expect(stripeLinkCount).toBeGreaterThanOrEqual(3);
+    await expect(page.locator(".donate-wallets .wallet-mark")).toHaveCount(2);
+    await expect(page.locator(".donate-wallets img[alt='Apple Pay']")).toBeVisible();
+    await expect(page.locator(".donate-wallets img[alt='Google Pay']")).toBeVisible();
 
     const isProd =
       spreadsheetsBaseUrl === "https://spreadsheets.diyaccounting.co.uk" ||
@@ -496,7 +501,8 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await expect(paypalForm).toBeAttached({ timeout: 5000 });
     const formAction = await paypalForm.getAttribute("action");
     expect(formAction).toBe("https://www.paypal.com/donate");
-    console.log(" PayPal donate form exists as secondary option");
+    await expect(paypalForm.locator(".btn-paypal-donate")).toHaveText(["£12", "£24", "£45", "Any amount"]);
+    console.log(" PayPal donate form exists as secondary option, with the same four amounts");
 
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-07-donate-options.png` });
 
@@ -1070,15 +1076,20 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     console.log(" Clicked the se-scenario-advanced example button");
 
     // ============================================================
-    // STEP 3: Wait for the headlines strip and check its four tiles
-    // against S2 (the JS engine over the same book) run through
-    // headlinesFromReport and the page's own fmtMoney rule -- the
-    // expected text is derived here, not typed.
+    // STEP 3: The book opens on the Year view. The Summary tab holds
+    // the headlines strip; check its tiles against S2 (the JS engine
+    // over the same book) run through headlinesFromReport and the
+    // page's own fmtMoney rule -- the expected text is derived here,
+    // not typed.
     // ============================================================
     console.log("\n" + "=".repeat(60));
-    console.log("STEP 3: Check the headlines strip against derived figures");
+    console.log("STEP 3: Check the Summary tab's headlines against derived figures");
     console.log("=".repeat(60));
 
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Year", { timeout: 30000 });
+    await expect(page.locator("tfoot.year-totals")).toBeVisible();
+    await page.locator('.tab-btn[data-view="summary"]').click();
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Summary");
     await expect(page.locator(".headlines-strip")).toBeVisible({ timeout: 30000 });
 
     const seReportMap = s2("examples/precision-code-ltd/advanced", "se-advanced", "se");
@@ -1155,13 +1166,15 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-23-books-taxi-loaded.png` });
 
     // ============================================================
-    // STEP 4: The four headline tiles are present
+    // STEP 4: The Summary tab carries the four headline tiles
     // ============================================================
     console.log("\n" + "=".repeat(60));
-    console.log("STEP 4: Check the four headline tiles");
+    console.log("STEP 4: Check the four headline tiles on the Summary tab");
     console.log("=".repeat(60));
 
-    await expect(page.locator(".headline-tiles [data-r-key^='headline/']")).toHaveCount(4);
+    await page.locator('.tab-btn[data-view="summary"]').click();
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Summary");
+    await expect(page.locator(".headline-tiles [data-r-key^='headline/']")).toHaveCount(4, { timeout: 30000 });
     console.log(" The four headline tiles are present");
 
     // ============================================================
@@ -1214,16 +1227,15 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     console.log(" Clicked the ltd-scenario-full example button");
 
     // ============================================================
-    // STEP 3: Wait for the headlines strip and the year totals row,
-    // and check both against S2 (the JS engine over the same book) run
-    // through headlinesFromReport and the page's own fmtMoney rule --
-    // the expected text is derived here, not typed.
+    // STEP 3: The book opens on the Year view, whose totals row carries
+    // the turnover; the Summary tab holds the headlines strip. Check
+    // both against S2 (the JS engine over the same book) run through
+    // headlinesFromReport and the page's own fmtMoney rule -- the
+    // expected text is derived here, not typed.
     // ============================================================
     console.log("\n" + "=".repeat(60));
-    console.log("STEP 3: Check the headlines strip and year totals against derived figures");
+    console.log("STEP 3: Check the year totals and the Summary tab's headlines against derived figures");
     console.log("=".repeat(60));
-
-    await expect(page.locator(".headlines-strip")).toBeVisible({ timeout: 30000 });
 
     const ltdReportMap = s2("examples/precision-code-ltd/full", "ltd-full", "ltd");
     const ltdReport = { values: Array.from(ltdReportMap, ([key, entry]) => ({ key, value: entry.value, unit: entry.unit })) };
@@ -1231,14 +1243,18 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const ltdMoneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
     const fmtMoney = (n) => ltdMoneyFmt.format(Number(canonicalForUnit(String(n), "money")));
 
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Year", { timeout: 30000 });
+    const yearTotals = page.locator("tfoot.year-totals");
+    await expect(yearTotals).toContainText(fmtMoney(ltdHeadlines.keys["headline/turnover"]), { timeout: 30000 });
+    console.log(" Year totals row carries the turnover figure");
+
+    await page.locator('.tab-btn[data-view="summary"]').click();
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Summary");
+    await expect(page.locator(".headlines-strip")).toBeVisible({ timeout: 30000 });
     for (const [key, value] of Object.entries(ltdHeadlines.keys)) {
       await expect(page.locator(`[data-r-key="${key}"]`)).toHaveText(fmtMoney(value));
       console.log(` ${key} carries ${fmtMoney(value)}`);
     }
-
-    const yearTotals = page.locator("tfoot.year-totals");
-    await expect(yearTotals).toContainText(fmtMoney(ltdHeadlines.keys["headline/turnover"]), { timeout: 30000 });
-    console.log(" Year totals row carries the same turnover figure as the headline tile");
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-25-books-ltd-loaded.png` });
 
     // ============================================================
