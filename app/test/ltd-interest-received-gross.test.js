@@ -128,7 +128,8 @@ describe("the Company Purchases months", () => {
 describe("the Dividend Voucher", () => {
   it("has a date paid line and no dividend tax credit", async () => {
     const zip = await JSZip.loadAsync(readFileSync(resolve(LTD, "Dividend Voucher.docx")));
-    const text = (await zip.file("word/document.xml").async("string")).replace(/<[^>]+>/g, "");
+    const xml = await zip.file("word/document.xml").async("string");
+    const text = [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((match) => match[1]).join("");
     expect(text).toContain("Date Paid");
     expect(text).not.toMatch(/Tax Credit/i);
   });

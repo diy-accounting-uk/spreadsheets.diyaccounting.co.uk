@@ -202,6 +202,16 @@ describe("the web page's sidecar index", () => {
     });
     expect(mileage.text).toContain("Purchase and sales mileage, if recorded");
   });
+
+  it.each([
+    ["a nested comment", "Before <!-- outer <!-- inner --> still outer --> after.", "Before still outer --> after."],
+    ["a comment that a removal joins", "Before <!<!-- x -->-- hidden --> after.", "Before after."],
+    ["an unterminated comment", "Before <!-- never closed, to the end", "Before"],
+  ])("leaves no comment marker in a section's text after %s", (_, line, expected) => {
+    const sidecar = sidecarOf(`## Notes {#bst-notes}\n\n${line}\n`, { meta: { ...meta, videos: {} }, pageUrl: "https://example.test/" });
+    expect(sidecar.sections[0].text).toBe(expected);
+    expect(sidecar.sections[0].text).not.toContain("<!--");
+  });
 });
 
 describe("the web page", () => {

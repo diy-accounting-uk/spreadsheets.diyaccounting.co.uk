@@ -277,9 +277,21 @@ export function expandManual(body, { taxData, registry }) {
   return notes.length ? `${expanded.trimEnd()}\n\n${notes.join("\n")}\n` : expanded;
 }
 
+// Removes HTML comments until none is left, then drops an unterminated
+// "<!--" and what follows it, so the text can hold no comment marker.
+function withoutComments(markdown) {
+  let text = markdown;
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "");
+  } while (text !== previous);
+  const open = text.indexOf("<!--");
+  return open === -1 ? text : text.slice(0, open);
+}
+
 function plainText(markdown) {
-  return markdown
-    .replace(/<!--[\s\S]*?-->/g, "")
+  return withoutComments(markdown)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\[\^REF[0-9]+\]/g, "")
