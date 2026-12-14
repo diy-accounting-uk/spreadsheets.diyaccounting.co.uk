@@ -40,7 +40,13 @@ export function parseManual(text) {
   if (meta.videos !== undefined && (typeof meta.videos !== "object" || Array.isArray(meta.videos))) {
     throw new Error("The manual's front matter videos map a heading id to a video id");
   }
-  return { meta: { ...meta, videos: meta.videos || {} }, body: text.slice(match[0].length) };
+  if (meta.examples !== undefined && (!Array.isArray(meta.examples) || meta.examples.some((folder) => typeof folder !== "string"))) {
+    throw new Error("The manual's front matter examples list the examples folders that hold its workbooks");
+  }
+  return {
+    meta: { ...meta, videos: meta.videos || {}, examples: meta.examples || [`${meta.product}-latest`] },
+    body: text.slice(match[0].length),
+  };
 }
 
 /**
@@ -220,7 +226,9 @@ export function packageTaxYears(packageFolders, productName, regime) {
 
 const pence = (rate) => `${Math.round(rate * 100)}p`;
 const percent = (rate) => `${Math.round(rate * 10000) / 100}%`;
-const pounds = (amount) => `£${amount.toLocaleString("en-GB")}`;
+const ordinal = (day) => `${day}${[11, 12, 13].includes(day % 100) ? "th" : { 1: "st", 2: "nd", 3: "rd" }[day % 10] || "th"}`;
+const pounds = (amount) =>
+  `£${amount.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 // Each table: its columns, and for each tax year the row its tax data gives.
 const RATE_TABLES = {
@@ -255,6 +263,30 @@ const RATE_TABLES = {
     caption: "VAT registration threshold and standard rate, by tax year (`Admin!F26`, `Admin!F27`)",
     columns: ["Tax year", "Registration threshold", "Standard rate"],
     row: (data) => [data.tax_year.label, pounds(data.vat.registration_threshold), percent(data.vat.standard_rate)],
+  },
+  "statutory-pay": {
+    caption: "Statutory pay and its recovery, by tax year (`Apr!AE60`, `Apr!AE62`)",
+    columns: [
+      "Tax year",
+      "Statutory Sick Pay a week",
+      "Sick pay starts",
+      "Other statutory pay a week",
+      "Recovered",
+      "Recovered with Small Employers' Relief",
+    ],
+    row: (data) => [
+      data.tax_year.label,
+      pounds(data.ssp.weekly_rate),
+      data.ssp.paid_from_first_day ? "First day of sickness" : "Fourth qualifying day",
+      pounds(data.statutory_pay.weekly_flat_rate),
+      percent(data.statutory_pay.recovery_standard),
+      percent(data.statutory_pay.recovery_small_employers),
+    ],
+  },
+  "employment-allowance": {
+    caption: "Employment Allowance, by tax year (`Payment!P3`)",
+    columns: ["Tax year", "Employment Allowance", "PAYE due, paid electronically"],
+    row: (data) => [data.tax_year.label, pounds(data.employment_allowance.amount), `${ordinal(data.paye.due_day)} of the next tax month`],
   },
 };
 

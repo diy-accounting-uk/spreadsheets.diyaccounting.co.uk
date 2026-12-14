@@ -28,7 +28,7 @@ const headings = headingsOf(body);
 const listed = readAnchorList(ANCHORS);
 const prose = body.replace(/<!--[\s\S]*?-->/g, "");
 
-const workbook = await JSZip.loadAsync(exampleWorkbooks("taxi")[0]);
+const workbook = await JSZip.loadAsync(exampleWorkbooks(["taxi-latest"])[0]);
 const sheetMap = await buildSheetMap(workbook);
 const sharedStrings = await loadSharedStrings(workbook);
 async function valueOf(sheet, cell) {
@@ -65,7 +65,7 @@ describe("the Taxi Driver manual source", () => {
 
   it("names only cells inside the example workbook's used range", async () => {
     expect(cellsOf(body).length).toBeGreaterThan(60);
-    expect(await cellFaults(cellsOf(body), exampleWorkbooks("taxi"))).toEqual([]);
+    expect(await cellFaults(cellsOf(body), exampleWorkbooks(["taxi-latest"]))).toEqual([]);
   });
 
   it("cites a registry source for the vehicle rules: the flat rate binds, a hackney carriage is excluded, a van is not a car", () => {

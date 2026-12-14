@@ -69,7 +69,9 @@ function sweepSet(label, isCompany, loadSet, rules) {
 }
 
 describe("the template workbooks", () => {
-  for (const product of readdirSync(TEMPLATES_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+  for (const product of readdirSync(TEMPLATES_DIR, { withFileTypes: true }).filter(
+    (entry) => entry.isDirectory() && readdirSync(join(TEMPLATES_DIR, entry.name)).some((file) => file.endsWith(".xlsx")),
+  )) {
     const dir = join(TEMPLATES_DIR, product.name);
     describe(product.name, () => sweepSet(`templates/${product.name}`, product.name === "ltd", () => filesIn(dir), SWEEP_RULES));
   }

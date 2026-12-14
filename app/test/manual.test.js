@@ -9,8 +9,9 @@
 // the download page reads.
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { readFileSync, readdirSync } from "fs";
-import { resolve, dirname } from "path";
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "fs";
+import { resolve, dirname, join } from "path";
+import { tmpdir } from "os";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 
@@ -41,27 +42,94 @@ const BST_GUIDE = resolve(ROOT, "app", "templates", "bst", "bst-guide.md");
 const BST_ANCHORS = resolve(ROOT, "app", "templates", "bst", "bst-guide.anchors.toml");
 const BST_GETTING_STARTED = resolve(ROOT, "app", "templates", "bst", "bst-getting-started.md");
 const BST_GETTING_STARTED_ANCHORS = resolve(ROOT, "app", "templates", "bst", "bst-getting-started.anchors.toml");
+const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
+const PAYSLIP_GUIDE = resolve(TEMPLATES_DIR, "payslip", "payslip-guide.md");
+const PAYSLIP_ANCHORS = resolve(TEMPLATES_DIR, "payslip", "payslip-guide.anchors.toml");
 const taxData = (stem) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `${stem}.toml`), "utf8"));
+
+// Every payslip guide under a templates folder, at any depth.
+function payslipGuides(dir) {
+  return readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((path) => /payslip[^/]*guide[^/]*\.md$/i.test(path))
+    .sort();
+}
 
 const { meta, body } = parseManual(readFileSync(BST_GUIDE, "utf8"));
 const headings = headingsOf(body);
 const listed = readAnchorList(BST_ANCHORS);
 
 describe("the manual sources", () => {
-  it("are the templates whose front matter names a product, the Basic Sole Trader manual and walk-through among them", () => {
-    const sources = manualSources().map((path) => path.slice(ROOT.length + 1));
-    expect(sources).toContain("app/templates/bst/bst-guide.md");
-    expect(sources).toContain("app/templates/bst/bst-getting-started.md");
+  it("are the templates whose front matter names a product: the Basic Sole Trader manual and walk-through and the Payslip manual among them", () => {
+    expect(manualSources().map((path) => path.slice(ROOT.length + 1))).toEqual(
+      expect.arrayContaining([
+        "app/templates/bst/bst-guide.md",
+        "app/templates/bst/bst-getting-started.md",
+        "app/templates/payslip/payslip-guide.md",
+      ]),
+    );
     expect(isManual(readFileSync(resolve(ROOT, "app", "templates", "ltd", "ltd-guide.md"), "utf8"))).toBe(false);
   });
 
   it("read the front matter's title, product, tax data and document name", () => {
-    expect(meta).toMatchObject({ product: "bst", taxData: "se", docs: "Basic Sole Trader User Guide", videos: {} });
+    expect(meta).toMatchObject({
+      product: "bst",
+      taxData: "se",
+      docs: "Basic Sole Trader User Guide",
+      videos: {},
+      examples: ["bst-latest"],
+    });
     expect(() => parseManual("---\ntitle: A\n---\n# A\n")).toThrow("has no product");
+  });
+
+  it("read the example folders a manual's cells are checked against, the product's own by default", () => {
+    expect(parseManual(readFileSync(PAYSLIP_GUIDE, "utf8")).meta.examples).toEqual(["se-latest", "ltd-latest"]);
+    expect(() => parseManual("---\ntitle: A\nproduct: a\ntaxData: se\ndocs: A\nexamples: se-latest\n---\n")).toThrow("examples list");
   });
 
   it("find no fault in any manual", async () => {
     for (const path of manualSources()) expect(await manualFaults(path)).toEqual([]);
+  });
+});
+
+describe("the one payslip guide", () => {
+  it("is app/templates/payslip/payslip-guide.md, and no second payslip guide exists under app/templates", () => {
+    expect(payslipGuides(TEMPLATES_DIR)).toEqual(["payslip/payslip-guide.md"]);
+  });
+
+  it("is the guide both the Self Employed and the Company packages carry", () => {
+    for (const product of ["se", "ltd"]) {
+      const productMeta = parseTOML(readFileSync(resolve(TEMPLATES_DIR, product, "meta.toml"), "utf8"));
+      expect(resolve(TEMPLATES_DIR, product, productMeta.template.payslip_guide)).toBe(PAYSLIP_GUIDE);
+    }
+  });
+
+  it("finds a second copy beside a product's own files", () => {
+    const dir = mkdtempSync(join(tmpdir(), "payslip-guides-"));
+    try {
+      for (const folder of ["payslip", "se"]) {
+        mkdirSync(join(dir, folder));
+        writeFileSync(join(dir, folder, "payslip-guide.md"), "# Payslip\n");
+      }
+      expect(payslipGuides(dir)).toEqual(["payslip/payslip-guide.md", "se/payslip-guide.md"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("gives every heading a payslip- id that its list holds, once each", () => {
+    const payslip = parseManual(readFileSync(PAYSLIP_GUIDE, "utf8"));
+    const payslipHeadings = headingsOf(payslip.body);
+    expect(payslip.meta).toMatchObject({ product: "payslip", taxData: "payroll", docs: "Payslip User Guide" });
+    expect(anchorFaults(payslipHeadings, readAnchorList(PAYSLIP_ANCHORS), "payslip")).toEqual([]);
+    expect(readAnchorList(PAYSLIP_ANCHORS)).toEqual(payslipHeadings.map((heading) => heading.id));
+  });
+
+  it("names cells of the Payslips and the accounts workbooks that the examples hold", async () => {
+    const payslip = parseManual(readFileSync(PAYSLIP_GUIDE, "utf8"));
+    const cells = cellsOf(payslip.body).map((cell) => `${cell.sheet}!${cell.cell}`);
+    expect(cells).toEqual(expect.arrayContaining(["Employee!D57", "Jun!T61", "Payment!O6", "Wagesinterface!J4", "WagesInterface!P4"]));
+    expect(await cellFaults(cellsOf(payslip.body), exampleWorkbooks(payslip.meta.examples))).toEqual([]);
   });
 });
 
@@ -112,7 +180,7 @@ describe("the fixed heading ids", () => {
 describe("the cells a manual names", () => {
   let workbooks;
   beforeAll(() => {
-    workbooks = exampleWorkbooks("bst");
+    workbooks = exampleWorkbooks(meta.examples);
   });
 
   it("include the opening, closing and check cells of every entry sheet, each inside the example workbook's used range", async () => {
@@ -200,6 +268,35 @@ describe("the rate tables", () => {
     expect(table.split("\n").slice(2, 4)).toEqual(["| 2025-26 | 100% | 18% | 6% |", "| 2026-27 | 100% | 14% | 6% |"]);
   });
 
+  it("cover the tax years of the Payslip 05 packages from the payroll data", () => {
+    expect(packageTaxYears(folders, "Payslip 05", "payroll")).toEqual([
+      "payroll-2020-2021",
+      "payroll-2021-2022",
+      "payroll-2022-2023",
+      "payroll-2023-2024",
+      "payroll-2024-2025",
+      "payroll-2025-2026",
+      "payroll-2026-2027",
+    ]);
+  });
+
+  it("give sick pay from the fourth qualifying day to 2025-26 and from the first day from 2026-27, with the recovery rates of each year", () => {
+    const table = rateTable("statutory-pay", [taxData("payroll-2024-2025"), taxData("payroll-2025-2026"), taxData("payroll-2026-2027")]);
+    expect(table.split("\n").slice(2, 5)).toEqual([
+      "| 2024-25 | £116.75 | Fourth qualifying day | £184.03 | 92% | 103% |",
+      "| 2025-26 | £118.75 | Fourth qualifying day | £187.18 | 92% | 108.5% |",
+      "| 2026-27 | £123.25 | First day of sickness | £194.32 | 92% | 109% |",
+    ]);
+  });
+
+  it("give the Employment Allowance of each year and the 22nd as the PAYE due day", () => {
+    const table = rateTable("employment-allowance", [taxData("payroll-2024-2025"), taxData("payroll-2025-2026")]);
+    expect(table.split("\n").slice(2, 4)).toEqual([
+      "| 2024-25 | £5,000 | 22nd of the next tax month |",
+      "| 2025-26 | £10,500 | 22nd of the next tax month |",
+    ]);
+  });
+
   it("take the place of each marker in the expanded manual, and a marker inside a paragraph is refused", () => {
     const { markdown } = manualSource(BST_GUIDE);
     expect(markdown).not.toContain("{{rates");
@@ -209,6 +306,10 @@ describe("the rate tables", () => {
       "a rates marker stands on a line of its own",
     );
     expect(() => rateTable("vat", [])).toThrow('No rate table is called "vat"');
+    const payslip = manualSource(PAYSLIP_GUIDE).markdown;
+    expect(payslip).not.toContain("{{rates");
+    expect(payslip).toContain("| 2020-21 | £95.85 | Fourth qualifying day | £151.20 | 92% | 103% |");
+    expect(payslip).toContain("| 2026-27 | £10,500 | 22nd of the next tax month |");
   });
 });
 
@@ -217,6 +318,17 @@ describe("the web page's sidecar index", () => {
 
   it("is the one the build writes from the manual as it stands", () => {
     expect(committed).toEqual(JSON.parse(JSON.stringify(sidecarOf(body, { meta, pageUrl: pageUrlOf("bst") }))));
+  });
+
+  it("of the Payslip manual is the one the build writes, with the cells and references of each section", () => {
+    const payslip = parseManual(readFileSync(PAYSLIP_GUIDE, "utf8"));
+    const sidecar = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "guides", "payslip.index.json"), "utf8"));
+    expect(sidecar).toEqual(JSON.parse(JSON.stringify(sidecarOf(payslip.body, { meta: payslip.meta, pageUrl: pageUrlOf("payslip") }))));
+    expect(sidecar.sections.find((section) => section.anchor === "payslip-pay-hmrc")).toMatchObject({
+      url: "https://spreadsheets.diyaccounting.co.uk/guides/payslip.html#payslip-pay-hmrc",
+      sheets: ["Payment"],
+      references: ["REF663", "REF788"],
+    });
   });
 
   it("holds one record per section, with its anchor address, cells and references", () => {
@@ -257,6 +369,13 @@ describe("the web page's sidecar index", () => {
 
 describe("the web page", () => {
   const page = readFileSync(resolve(PUBLIC_DIR, "guides", "bst.html"), "utf8");
+
+  it("of the Payslip manual carries every listed id as an anchor and links its two downloads", () => {
+    const payslipPage = readFileSync(resolve(PUBLIC_DIR, "guides", "payslip.html"), "utf8");
+    for (const id of readAnchorList(PAYSLIP_ANCHORS)) expect(payslipPage).toContain(`id="${id}"`);
+    expect(payslipPage).toContain('href="../docs/Payslip%20User%20Guide.pdf"');
+    expect(payslipPage).toContain('href="../docs/Payslip%20User%20Guide.docx"');
+  });
 
   it("carries every listed id as an anchor and links the two downloads", () => {
     for (const id of listed) expect(page).toContain(`id="${id}"`);
@@ -338,6 +457,7 @@ describe("the manifest of the docs folder", () => {
     expect([...built].sort()).toEqual([
       "Basic Sole Trader - Getting Started",
       "Basic Sole Trader User Guide",
+      "Payslip User Guide",
       "Self Employed User Guide",
       "Taxi Driver User Guide",
     ]);

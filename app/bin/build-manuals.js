@@ -14,7 +14,8 @@
 // matter's page names the web page; it defaults to the product.
 // Before it writes anything the build checks the manual: its heading ids
 // against <product>-guide.anchors.toml, the cells it names against the
-// product's examples/<product>-latest workbooks, and its reference footnotes
+// workbooks of its examples folders (examples/<product>-latest unless its front
+// matter lists others), and its reference footnotes
 // against the registry. Then it writes:
 //   web/spreadsheets.diyaccounting.co.uk/public/docs/<docs>.pdf and .docx
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.html (and the screenshots it shows)
@@ -70,13 +71,15 @@ export function manualSources() {
 /** The name of a manual's web page and sidecar: the front matter's page, or the product. */
 export const pageOf = (meta) => meta.page || meta.product;
 
-/** The example workbooks the cell check reads for a product. */
-export function exampleWorkbooks(product) {
-  const dir = join(EXAMPLES_DIR, `${product}-latest`);
-  if (!existsSync(dir)) throw new Error(`No examples/${product}-latest folder holds the workbook the manual's cells are checked against`);
-  const files = readdirSync(dir).filter((file) => file.endsWith(".xlsx"));
-  if (files.length === 0) throw new Error(`examples/${product}-latest holds no workbook`);
-  return files.sort().map((file) => readFileSync(join(dir, file)));
+/** The example workbooks the cell check reads: every workbook in each named examples folder. */
+export function exampleWorkbooks(folders) {
+  return folders.flatMap((folder) => {
+    const dir = join(EXAMPLES_DIR, folder);
+    if (!existsSync(dir)) throw new Error(`No examples/${folder} folder holds the workbook the manual's cells are checked against`);
+    const files = readdirSync(dir).filter((file) => file.endsWith(".xlsx"));
+    if (files.length === 0) throw new Error(`examples/${folder} holds no workbook`);
+    return files.sort().map((file) => readFileSync(join(dir, file)));
+  });
 }
 
 /**
@@ -90,7 +93,7 @@ export async function manualFaults(path) {
   const listed = existsSync(listPath) ? readAnchorList(listPath) : [];
   return [
     ...anchorFaults(headingsOf(body), listed, meta.product),
-    ...(await cellFaults(cellsOf(body), exampleWorkbooks(meta.product))),
+    ...(await cellFaults(cellsOf(body), exampleWorkbooks(meta.examples))),
     ...referenceFaults(referencesOf(body), loadReferences(PUBLIC_DIR)),
   ];
 }

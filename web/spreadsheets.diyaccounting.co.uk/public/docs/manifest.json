@@ -78,7 +78,7 @@
     },
     {
       "title": "Payslip User Guide",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
