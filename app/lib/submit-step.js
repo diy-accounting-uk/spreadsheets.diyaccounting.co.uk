@@ -34,6 +34,7 @@ export const COMPANIES_HOUSE_ARTICLE_LINES = {
   "limited-company-directors-report": ACCOUNTS_LINE,
   "audit-exemptions-for-small-companies": ACCOUNTS_LINE,
   "how-to-correct-company-accounts-after-you-have-filed-them": ACCOUNTS_LINE,
+  "start-your-company-books-from-the-accounts-on-file-at-companies-house": ACCOUNTS_LINE,
 };
 
 export function submitStepUrl({ medium, campaign, path = "" }) {

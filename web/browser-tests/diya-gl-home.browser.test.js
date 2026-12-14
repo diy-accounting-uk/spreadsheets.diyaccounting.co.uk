@@ -268,6 +268,17 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     await expect(page.locator("body")).not.toContainText(/sandbox|35-day/i);
   });
 
+  test("the footer says company books can start from Companies House and links Submit's company page", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+    const line = page.locator(".app-footer .footer-companies-house");
+    await expect(line).toContainText("Company books can start from the accounts on file at Companies House.");
+    await expect(line.getByRole("link", { name: "Start from what Companies House holds" })).toHaveAttribute(
+      "href",
+      "https://submit.diyaccounting.co.uk/companies-house/companySearch.html?utm_source=diya-gl&utm_medium=home",
+    );
+  });
+
   test("offers Sign in beside the Resident Pro line where the account service is on, and it opens the account panel", async ({ page }) => {
     await page.addInitScript(() => {
       window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";

@@ -939,6 +939,8 @@
       label: function (values) {
         return values.businessName;
       },
+      // Submit's company page, which starts the book from the last filed accounts.
+      fromCompaniesHouse: "companies-house/companySearch.html",
     },
     upload: {
       validate: validateUpload,

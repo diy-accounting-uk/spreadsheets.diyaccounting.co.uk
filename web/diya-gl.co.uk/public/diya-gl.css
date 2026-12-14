@@ -630,6 +630,13 @@ body[data-default-example] .sheet-tabs.hidden {
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+.new-book-from-companies-house {
+  margin: 0.75rem 0 0;
+}
+.new-book-from-companies-house a {
+  color: var(--rule);
+  font-weight: 600;
+}
 
 /* The new book from a company: a search box, the matches, then the periods of the chosen
    company. The matches and periods are buttons in a list, the same shape as the example list. */

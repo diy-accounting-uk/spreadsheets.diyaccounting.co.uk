@@ -1136,8 +1136,23 @@
       '<button type="submit" class="btn btn-primary">Create book</button>' +
       '<button type="button" class="btn" id="new-book-cancel">Cancel</button>' +
       "</div>" +
+      (active.newBook.fromCompaniesHouse && window.DIYA_GL_CLOUD_CONFIG
+        ? renderFromCompaniesHouseLine(active.newBook.fromCompaniesHouse)
+        : "") +
       "</form>"
     );
+  }
+
+  // Submit's own page for a company's books. The offline runner carries no
+  // cloud-config.js, so it has no Submit origin and draws no line.
+  function renderFromCompaniesHouseLine(submitPath) {
+    var href =
+      window.DIYA_GL_CLOUD_CONFIG.submitOrigin +
+      "/" +
+      submitPath +
+      "?utm_source=diya-gl&utm_medium=new-book-form&utm_campaign=" +
+      active.id;
+    return '<p class="new-book-from-companies-house"><a href="' + esc(href) + '">Start from what Companies House holds</a></p>';
   }
 
   function renderNewBookField(field) {
