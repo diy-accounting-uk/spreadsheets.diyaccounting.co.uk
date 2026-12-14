@@ -849,7 +849,15 @@
       els.topbarTitle.textContent = "Open a DIYA-GL book";
       return;
     }
-    els.topbarTitle.innerHTML = '<span class="title-business">' + esc(SNAPSHOT.businessDetails.organizationIdentifier) + "</span>";
+    // "BrickWork Pro Ltd, Year": the comma is text, so the heading reads as
+    // one phrase to a screen reader as well as on the page.
+    var view = viewById(state.view) || viewById("year");
+    els.topbarTitle.innerHTML =
+      '<span class="title-business">' +
+      esc(SNAPSHOT.businessDetails.organizationIdentifier) +
+      '</span><span class="title-view">, ' +
+      esc(view.label) +
+      "</span>";
   }
 
   // Each tab is a link to its own ?view= address, so a view can be opened in
@@ -4372,7 +4380,7 @@
     if (!action) {
       toastTimer = window.setTimeout(function () {
         els.toast.classList.remove("is-visible");
-      }, 4000);
+      }, 5000);
     }
   }
 

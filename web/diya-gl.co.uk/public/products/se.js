@@ -836,7 +836,7 @@
       ) +
       "</div>";
     return (
-      "<h2>Profit &amp; Loss Account</h2>" +
+      "<h2>P&amp;L</h2>" +
       statement +
       '<button type="button" class="btn" id="pl-months-toggle" aria-expanded="' +
       (view.monthsOpen ? "true" : "false") +
@@ -902,7 +902,7 @@
 
   function renderQuarterly(snap, state, helpers) {
     return (
-      "<h2>Quarterly summary</h2>" +
+      "<h2>Quarterly</h2>" +
       '<p class="view-lede">The three product sales lines and the two direct cost lines only, quarter by quarter, as the VitalTax sheet prints them.</p>' +
       '<div class="panel-card panel-form-width">' +
       sectionTable(snap, helpers, QUARTERLY_SECTION, true) +
@@ -912,7 +912,7 @@
 
   function renderForecast(snap, state, helpers) {
     return (
-      "<h2>Profit forecast</h2>" +
+      "<h2>Forecast</h2>" +
       '<p class="view-lede">The projected year the sheet builds from the months that have traded so far.</p>' +
       '<div class="panel-card panel-form-width">' +
       sectionTable(snap, helpers, FORECAST_SECTION, true) +

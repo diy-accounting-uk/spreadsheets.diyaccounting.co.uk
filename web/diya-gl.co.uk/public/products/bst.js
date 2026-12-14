@@ -427,7 +427,7 @@
       }
       return { label: label, value: row.value || 0, rKeyAttr: helpers.rkFor(row.sheet, row.cell), total: !!meta.total };
     });
-    return "<h2>Profit &amp; Loss Account</h2>" + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
+    return "<h2>P&amp;L</h2>" + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
   }
 
   function renderStock(snap, state, helpers) {
@@ -466,7 +466,7 @@
       );
     }
     return (
-      "<h2>Debtors &amp; Creditors</h2>" +
+      "<h2>Debtors/Creditors</h2>" +
       '<div class="panel-grid">' +
       ledger("Debtors", snap.debtors) +
       ledger("Creditors", snap.creditors) +
@@ -513,7 +513,7 @@
       return { label: label, value: f[field], rKeyAttr: helpers.rkFor(FIXED_ASSETS_SHEET, FIXED_ASSET_CELLS[field]) };
     }
     return (
-      "<h2>Fixed Assets</h2>" +
+      "<h2>Fixed assets</h2>" +
       '<div class="panel-card"><h3>The register</h3>' +
       renderAssetRegister(f.register, f.totalCost, helpers) +
       "</div>" +
@@ -682,7 +682,7 @@
       })
       .join("");
     return (
-      "<h2>Business Details</h2>" +
+      "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityFields +
       helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date" }) +
@@ -794,13 +794,13 @@
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
       { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock },
       { id: "debtors-creditors", label: "Debtors/Creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
-      { id: "fixed-assets", label: "Fixed Assets", sheets: "Fixed Assets", render: renderFixedAssets },
+      { id: "fixed-assets", label: "Fixed assets", sheets: "Fixed Assets", render: renderFixedAssets },
       {
         id: "income-tax",
         label: "Income Tax",
         sheets: "Income Tax",
         render: function (snap, state, helpers) {
-          return renderIncomeTaxForm(snap, state, helpers) + renderProfitBridge(snap, state, helpers);
+          return "<h2>Income Tax</h2>" + renderIncomeTaxForm(snap, state, helpers) + renderProfitBridge(snap, state, helpers);
         },
       },
       {
@@ -808,12 +808,12 @@
         label: "SA103S",
         sheets: "SE Short",
         render: function (snap, state, helpers) {
-          return global.DiyaGlBstForms.renderSa103s(snap, state, helpers);
+          return "<h2>SA103S</h2>" + global.DiyaGlBstForms.renderSa103s(snap, state, helpers);
         },
       },
       {
         id: "business-details",
-        label: "Business Details",
+        label: "Business details",
         sheets: "Business Details",
         render: renderBusinessDetails,
         bind: bindBusinessDetails,

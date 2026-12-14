@@ -653,7 +653,7 @@
       ) +
       "</div>";
     return (
-      "<h2>Profit &amp; Loss Account</h2>" +
+      "<h2>P&amp;L</h2>" +
       statement +
       '<button type="button" class="btn" id="pl-months-toggle" aria-expanded="' +
       (view.monthsOpen ? "true" : "false") +

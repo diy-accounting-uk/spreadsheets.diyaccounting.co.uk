@@ -218,7 +218,7 @@ test.describe("DIYA-GL homepage — examples by product", () => {
 
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
     await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-scenario-full");
-    await expect(page.locator("#app-title")).toHaveText("Precision Code Ltd");
+    await expect(page.locator("#app-title")).toHaveText("Precision Code Ltd, P&L");
   });
 });
 

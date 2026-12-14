@@ -75,6 +75,7 @@ export default defineConfig({
         "**/diya-gl-spec.browser.test.js",
         "**/diya-gl-ltd-ledgers.browser.test.js",
         "**/diya-gl-examples-clean.browser.test.js",
+        "**/diya-gl-view-headings.browser.test.js",
         "**/spreadsheets-donation-return.browser.test.js",
         "**/spreadsheets-linked-note.browser.test.js",
       ],

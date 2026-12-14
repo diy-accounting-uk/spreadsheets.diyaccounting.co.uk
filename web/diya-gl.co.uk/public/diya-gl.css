@@ -216,7 +216,6 @@ body[data-default-example] .sheet-tabs.hidden {
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
   font-family: var(--font-ui);
   font-weight: 600;
   font-size: 0.95rem;
@@ -227,6 +226,12 @@ body[data-default-example] .sheet-tabs.hidden {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.title-view {
+  flex: none;
+  white-space: pre;
+  font-weight: 400;
+  color: var(--ink-faint);
 }
 /* A phone header keeps the whole mark and the business name, with less
    space between them. */
@@ -2008,32 +2013,31 @@ table.kv-table tr.total td {
 
 /* ============================== Toast ============================== */
 
+/* Top right, under the header and the tab strip, clear of the view's own
+   heading and fields. */
 #toast {
   position: fixed;
-  left: 50%;
-  bottom: 1.25rem;
-  transform: translate(-50%, 8px);
+  top: calc(var(--topbar-h) + var(--tabstrip-h) + 0.5rem);
+  right: 1rem;
+  transform: translateY(-8px);
   background: var(--ink);
   color: var(--paper);
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
   font-size: 0.82rem;
-  max-width: 90vw;
+  max-width: min(360px, calc(100vw - 2rem));
   opacity: 0;
   pointer-events: none;
   transition:
     opacity 0.18s ease,
     transform 0.18s ease;
-  z-index: 50;
+  /* Above the donation prompt, which shares the corner, so a toast's own
+     button stays clickable while it shows. */
+  z-index: 70;
 }
 #toast.is-visible {
   opacity: 1;
-  transform: translate(-50%, 0);
-}
-@media (max-width: 899px) and (orientation: portrait) {
-  #toast {
-    bottom: calc(var(--mobile-action-bar-h) + 0.75rem);
-  }
+  transform: translateY(0);
 }
 
 /* ============================== Donation prompt ============================== */

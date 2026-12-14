@@ -211,6 +211,14 @@
     };
   }
 
+  // A view whose body is a form, which carries its own h3 title, gets the
+  // view's h2 in its tab's words above it.
+  function headed(title, render) {
+    return function (snapshot, state, helpers) {
+      return "<h2>" + title + "</h2>" + render(snapshot, state, helpers);
+    };
+  }
+
   function bindViaModule(name, fn) {
     return function (root, state, helpers) {
       var mod = module(name);
@@ -821,7 +829,7 @@
       return helpers.field(pair[0], pair[1], bd[pair[1]], { hint: "kept in the book; the workbook has no cell for it" });
     }).join("");
     return (
-      "<h2>Business Details</h2>" +
+      "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityFields +
       bookOnlyFields +
@@ -961,13 +969,13 @@
       { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: viaModule("Views", "renderProfitLoss") },
       { id: "fixed-assets", label: "Vehicles", sheets: FIXED_ASSETS_SHEET, render: viaModule("Views", "renderVehicles") },
-      { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: viaModule("Views", "renderComputation") },
-      { id: "sa103s", label: "SA103S", sheets: "SE Short", render: viaModule("Forms", "renderSa103s") },
+      { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: headed("Tax", viaModule("Views", "renderComputation")) },
+      { id: "sa103s", label: "SA103S", sheets: "SE Short", render: headed("SA103S", viaModule("Forms", "renderSa103s")) },
       { id: "quarterly", label: "Quarterly", sheets: "VitalTax", render: viaModule("Views", "renderQuarterly") },
       { id: "forecast", label: "Forecast", sheets: forecastSheetOf, render: viaModule("Views", "renderForecast") },
       {
         id: "business-details",
-        label: "Business Details",
+        label: "Business details",
         sheets: "Business Details",
         render: renderBusinessDetails,
         bind: bindBusinessDetails,
