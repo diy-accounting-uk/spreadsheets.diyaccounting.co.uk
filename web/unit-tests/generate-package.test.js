@@ -124,3 +124,24 @@ describe("GENERATE_SKIP_DONATION", () => {
     expect(run("GENERATE_SKIP_DONATION")).toBe(false);
   });
 });
+
+describe("the entry an amount saves for the return from Stripe or PayPal", () => {
+  const company = { number: "06846849", name: "DIY ACCOUNTING LIMITED", yearEnd: "2027-03-31" };
+
+  it("reads back the company, the year end and the amount it was saved with", () => {
+    const saved = run(`pendingGenerateEntry(${JSON.stringify(company)}, "45")`);
+    expect(run(`readPendingGenerate(${JSON.stringify(saved)})`)).toEqual({ ...company, donation: "45" });
+    expect(run(`readPendingGenerate(pendingGenerateEntry(${JSON.stringify(company)}, "custom"))`).donation).toBe("custom");
+  });
+
+  it("reads as none when it is missing, not JSON or without a company and a year end", () => {
+    expect(run("readPendingGenerate(null)")).toBeNull();
+    expect(run('readPendingGenerate("{not json")')).toBeNull();
+    expect(run(`readPendingGenerate(${JSON.stringify(JSON.stringify({ number: "06846849", name: "X" }))})`)).toBeNull();
+    expect(run(`readPendingGenerate(${JSON.stringify(JSON.stringify({ name: "X", yearEnd: "2027-03-31" }))})`)).toBeNull();
+  });
+
+  it("names the package by the company and the year end as the page shows it", () => {
+    expect(run(`generatedPackageWords(${JSON.stringify(company)})`)).toBe("DIY ACCOUNTING LIMITED 31 March 2027");
+  });
+});

@@ -143,8 +143,13 @@ async function chooseFirstPeriod(page, handleRegister, answerProfile = profile) 
   await expect(page.locator("#company-generate")).toBeVisible();
 }
 
+const GENERATE_NAME = "Generate DIY ACCOUNTING LIMITED 31 March 2026 spreadsheets with optional donation";
+const GENERATED_DOWNLOAD_NAME = "Download DIY ACCOUNTING LIMITED 31 March 2026";
+
+// Opens the donation choice and takes "Download without donating", which builds the package at once.
 async function generate(page) {
-  await page.getByRole("button", { name: "Generate", exact: true }).click();
+  await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+  await page.locator("#company-generate-skip").click();
 }
 
 async function cellReader(zip, entries, workbookName, sheetName) {
@@ -163,11 +168,10 @@ function markerRequest(page, donation) {
   });
 }
 
-async function downloadedZip(page) {
-  await page.locator("#company-generate-download").click();
+async function downloadedZip(page, donation = "0") {
   const download = page.waitForEvent("download");
-  const marker = markerRequest(page, "0");
-  await page.locator("#company-generate-skip").click();
+  const marker = markerRequest(page, donation);
+  await page.locator("#company-generate-download").click();
   const saved = await download;
   await marker;
   const zip = await JSZip.loadAsync(fs.readFileSync(await saved.path()));
@@ -200,8 +204,9 @@ test.describe("Download page generate option", () => {
     await expect(contents).toContainText("Register of members: left for you. The public Companies House data lists no shareholders.");
     await page.screenshot({ path: "target/browser-test-results/download-generate-ready.png", fullPage: true });
 
-    await expect(page.locator("#company-generate-download")).toHaveText("Download with optional donation");
-    const note = page.locator("#company-generate-result [data-linked-note]");
+    await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
+    await expect(page.locator("#company-generate-result [data-linked-note]")).toHaveCount(0);
+    const note = page.locator("[data-linked-note]");
     await expect(note).toContainText("Unzip the whole package into one folder and open every workbook.");
     await expect(note.locator("a")).toHaveAttribute("href", "articles/linked-workbooks-show-blank-or-wrong-figures.html");
     await expect(note.locator("img")).toHaveAttribute("src", "images/workbook-links-panel.png");
@@ -222,19 +227,14 @@ test.describe("Download page generate option", () => {
     expect(opening("E34")).toBe(134);
   });
 
-  test("the download offers donate.html's amounts and Payment Links, and each link downloads the package", async ({ page, context }) => {
-    await context.route("https://buy.stripe.com/**", (route) =>
-      route.fulfill({ status: 200, contentType: "text/html", body: "<p>Stripe</p>" }),
-    );
+  test("the donation choice offers donate.html's amounts and Payment Links, and builds nothing before a choice", async ({ page }) => {
+    const requests = [];
+    page.on("request", (request) => requests.push(request.url()));
     await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
-    await generate(page);
-    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
-
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const choice = page.locator("#company-generate-donate");
-    await expect(choice).toBeHidden();
-    await page.locator("#company-generate-download").click();
     await expect(choice).toBeVisible();
-    await expect(page.locator("#company-generate-download")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#company-generate-btn")).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#company-generate-skip")).toHaveText("Download without donating");
     await choice.scrollIntoViewIfNeeded();
     await page.locator("#company-generate").screenshot({ path: "target/browser-test-results/download-generate-donate-choice.png" });
@@ -251,19 +251,56 @@ test.describe("Download page generate option", () => {
       const link = links.nth(index);
       await expect(link).toHaveText(label);
       await expect(link).toHaveAttribute("href", url);
-      await expect(link).toHaveAttribute("target", "_blank");
-
-      const opened = context.waitForEvent("page");
-      const download = page.waitForEvent("download");
-      const marker = markerRequest(page, amount);
-      await link.click();
-      const stripePage = await opened;
-      await stripePage.waitForLoadState();
-      expect(stripePage.url()).toBe(url);
-      expect((await download).suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
-      await marker;
-      await stripePage.close();
+      await expect(link).not.toHaveAttribute("target", /./);
+      await expect(link).toHaveAttribute("data-amount", amount);
     }
+    expect(requests.filter((url) => url.includes("/generate/") || url.includes("/api/v1/public/company-register"))).toEqual([]);
+    await expect(page.locator("#company-generate-download")).toHaveCount(0);
+  });
+
+  test("an amount goes to Stripe in the same tab, and the return builds the package for its named button", async ({ page }) => {
+    await page.route("https://buy.stripe.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<p>Stripe</p>" }),
+    );
+    const registerRequests = [];
+    await chooseFirstPeriod(page, (route) => {
+      registerRequests.push(route.request());
+      return route.fulfill(json(ixbrlAnswer));
+    });
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+    await page.locator("#company-generate-donate .stripe-donate-link", { hasText: "£24" }).click();
+    await page.waitForURL(ciDonateLinks.amount24);
+    expect(registerRequests).toHaveLength(0);
+
+    await page.goto(`${server.baseUrl}/download.html?stripe=success`);
+    await expect(page.locator("#company-generate-prompt")).toHaveText("Generating DIY ACCOUNTING LIMITED 31 March 2026 spreadsheets");
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    expect(registerRequests).toHaveLength(1);
+    await expect(page.locator("#product-select")).toHaveValue("Company");
+    await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
+    const { name } = await downloadedZip(page, "24");
+    expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+
+    await page.reload();
+    await expect(page.locator("#download-form")).toBeVisible();
+    await expect(page.locator("#company-generate-download")).toHaveCount(0);
+    expect(registerRequests).toHaveLength(1);
+  });
+
+  test("back from Stripe without paying shows the donation choice again", async ({ page }) => {
+    await page.route("https://buy.stripe.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<p>Stripe</p>" }),
+    );
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+    await page.locator("#company-generate-donate .stripe-donate-link", { hasText: "£12" }).click();
+    await page.waitForURL(ciDonateLinks.amount12);
+    await page.goBack();
+    await expect(page.locator("#company-generate-donate")).toBeVisible();
+    await expect(page.locator("#company-generate-skip")).toHaveText("Download without donating");
+    await expect(page.locator("#company-generate-btn")).toHaveText(GENERATE_NAME);
+    await expect(page.locator("#company-generate-download")).toHaveCount(0);
   });
 
   test("a company whose last accounts are a PDF gets a package with no opening figures and the reason", async ({ page }) => {
@@ -324,7 +361,7 @@ test.describe("Download page generate option", () => {
       await generate(page);
       await expect(page.locator("#company-generate-status")).toContainText(message);
       await expect(page.locator("#company-generate-download")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Generate", exact: true })).toBeEnabled();
+      await expect(page.getByRole("button", { name: GENERATE_NAME, exact: true })).toBeEnabled();
       await page.locator("#period-select").selectOption("1");
       await expect(page.locator("#download-donate-btn")).toHaveAttribute("href", /2025-03-31/);
     });
@@ -340,14 +377,17 @@ test.describe("Download page generate option", () => {
 });
 
 test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => {
-  test("left false, the built package waits behind the donation choice and nothing downloads until a choice", async ({ page }) => {
+  test("left false, the package is built only after the donation choice and downloads from its own button", async ({ page }) => {
     let downloads = 0;
     page.on("download", () => (downloads += 1));
     await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
-    await generate(page);
-    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
-    await expect(page.locator("#company-generate-download")).toHaveText("Download with optional donation");
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     await expect(page.locator("#company-generate-donate")).toHaveCount(1);
+    await expect(page.locator("#company-generate-download")).toHaveCount(0);
+    await page.locator("#company-generate-skip").click();
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
     expect(downloads).toBe(0);
     const { name } = await downloadedZip(page);
     expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
@@ -360,7 +400,7 @@ test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => 
     });
     const download = page.waitForEvent("download", { timeout: BUILD_TIMEOUT });
     const marker = markerRequest(page, "0");
-    await generate(page);
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const saved = await download;
     await marker;
     expect(saved.suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
@@ -370,10 +410,55 @@ test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => 
     await expect(page.locator("#company-generate-donate")).toHaveCount(0);
     await expect(page.locator("#company-generate-skip")).toHaveCount(0);
     await expect(page.locator(".stripe-donate-link")).toHaveCount(0);
-    await expect(page.locator("#company-generate-result [data-linked-note]")).toBeVisible();
+    await expect(page.locator("[data-linked-note]")).toHaveCount(1);
+    await expect(page.locator("[data-linked-note]")).toBeVisible();
 
     const again = page.waitForEvent("download");
     await page.locator("#company-generate-download").click();
     expect((await again).suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+  });
+});
+
+test.describe("Download page with a company found — the button names and the Workbook Links note", () => {
+  for (const width of [1440, 390]) {
+    test(`at ${width} pixels each button names what it downloads, and the note shows once`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.addInitScript(() => window.localStorage.setItem("consent.analytics", "denied"));
+      await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+      const periods = page.getByRole("list", { name: "Periods with accounts not yet filed" }).getByRole("button");
+      await expect(periods.first()).toContainText("Populate with Companies House data");
+      await expect(page.locator("#company-generate-btn")).toHaveText(GENERATE_NAME);
+      await expect(page.locator("#download-donate-btn")).toHaveText("Download for March 2026 with optional donation");
+      await expect(page.locator("#download-site-package")).toHaveText("GB Accounts Company 2026-03-31 (Any) Excel 2007.zip");
+
+      await generate(page);
+      await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+      await expect(page.locator("#company-generate-prompt")).toHaveText(
+        "Your DIY ACCOUNTING LIMITED 31 March 2026 spreadsheets, filled in from what Companies House holds.",
+      );
+      const generated = page.locator("#company-generate-result");
+      await expect(generated.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
+      await expect(generated.locator("#company-generate-filename")).toHaveText("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+      const site = page.locator(".download-actions");
+      await expect(site.locator("#download-donate-btn")).toHaveText("Download for March 2026 with optional donation");
+      await expect(generated.locator("#company-generate-download")).not.toContainText("donation");
+      await expect(site.locator("#download-site-package")).toHaveText("GB Accounts Company 2026-03-31 (Any) Excel 2007.zip");
+
+      await expect(page.locator('img[src="images/workbook-links-panel.png"]')).toHaveCount(1);
+      const noteBottom = await page.locator("#download-linked-note").evaluate((element) => element.getBoundingClientRect().bottom);
+      for (const button of ["#company-generate-download", "#download-donate-btn"]) {
+        const top = await page.locator(button).evaluate((element) => element.getBoundingClientRect().top);
+        expect(top, button).toBeGreaterThan(noteBottom);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: `target/browser-test-results/download-button-names-${width}.png`, fullPage: true });
+    });
+  }
+
+  test("the site package's button names the year end chosen in the list", async ({ page }) => {
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await page.locator("#period-select").selectOption("1");
+    await expect(page.locator("#download-donate-btn")).toHaveText("Download for March 2025 with optional donation");
+    await expect(page.locator("#download-site-package")).toHaveText("GB Accounts Company 2025-03-31 (Any) Excel 2007.zip");
   });
 });

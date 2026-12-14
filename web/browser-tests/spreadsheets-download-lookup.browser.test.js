@@ -138,31 +138,36 @@ test.describe("Download page company lookup", () => {
     await page.screenshot({ path: "target/browser-test-results/download-company-lookup.png", fullPage: true });
   });
 
-  test("choosing a period selects its year end in the list and marks the package ready", async ({ page }) => {
+  test("choosing a period selects its year end in the list and offers to populate the package", async ({ page }) => {
     await openPage(page, answerBothCalls);
     await page.locator("#company-query").fill("example trading");
     await page.getByRole("button", { name: "Find company" }).click();
     await page.getByRole("button", { name: /00000006/ }).click();
     const periods = page.getByRole("list", { name: "Periods with accounts not yet filed" }).getByRole("button");
-    await expect(periods.nth(0)).toContainText("Package ready to download");
+    await expect(periods.nth(0)).toContainText("Populate with Companies House data");
+    await expect(periods.nth(0)).not.toContainText("no ready-made package");
     await periods.nth(1).click();
     await expect(page.locator("#period-select")).toHaveValue("0");
     await periods.nth(0).click();
     await expect(page.locator("#period-select")).toHaveValue("1");
-    await expect(page.locator("#company-status")).toContainText("Selected in the year-end list. A package is ready to download.");
+    await expect(page.locator("#company-status")).toContainText(
+      "Selected in the year-end list. Generate fills a package with Companies House data.",
+    );
     await expect(page.locator("#download-donate-btn")).toHaveAttribute("href", /2025-03-31/);
   });
 
-  test("a year end with no package shows that none is built yet and leaves the list alone", async ({ page }) => {
+  test("a year end with no ready-made package says so and leaves the list alone", async ({ page }) => {
     await openPage(page, answerBothCalls);
     await page.locator("#company-query").fill("example trading");
     await page.getByRole("button", { name: "Find company" }).click();
     await page.getByRole("button", { name: /00000006/ }).click();
     const periods = page.getByRole("list", { name: "Periods with accounts not yet filed" }).getByRole("button");
     const before = await page.locator("#period-select").inputValue();
-    await expect(periods.nth(2)).toContainText("No package built yet");
+    await expect(periods.nth(2)).toContainText("Populate with Companies House data, no ready-made package");
     await periods.nth(2).click();
-    await expect(page.locator("#company-status")).toContainText("No package is built for this year end yet.");
+    await expect(page.locator("#company-status")).toContainText(
+      "No ready-made package for this year end. Generate fills one with Companies House data.",
+    );
     await expect(page.locator("#period-select")).toHaveValue(before);
   });
 

@@ -69,7 +69,8 @@ function initCompanyLookup(getProductPeriods, selectPackage, periodChosen) {
       button.append(words);
       if (period.overdue) button.append(mark("company-mark company-mark-overdue", "Overdue"));
       if (period.computed) button.append(mark("company-mark", "Computed as the twelve months after the period before"));
-      var packageMark = packageIndex >= 0 ? "Package ready to download" : "No package built yet";
+      var packageMark =
+        packageIndex >= 0 ? "Populate with Companies House data" : "Populate with Companies House data, no ready-made package";
       button.append(mark("company-mark " + (packageIndex >= 0 ? "company-mark-ready" : "company-mark-none"), packageMark));
       button.addEventListener("click", function () {
         if (packageIndex >= 0) selectPackage(packageIndex);
@@ -79,8 +80,8 @@ function initCompanyLookup(getProductPeriods, selectPackage, periodChosen) {
             formatIsoDate(period.end) +
             ". " +
             (packageIndex >= 0
-              ? "Selected in the year-end list. A package is ready to download."
-              : "No package is built for this year end yet."),
+              ? "Selected in the year-end list. Generate fills a package with Companies House data."
+              : "No ready-made package for this year end. Generate fills one with Companies House data."),
         );
       });
       item.append(button);
