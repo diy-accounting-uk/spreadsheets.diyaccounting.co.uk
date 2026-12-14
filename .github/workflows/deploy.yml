@@ -452,7 +452,7 @@ jobs:
       # The one pin for every Submit script this job fetches by raw URL. Scripts from another
       # repository are pinned to a commit so that a merge there is not an immediate, unversioned
       # release into our CI. The fetched scripts import each other, so they move together.
-      SUBMIT_SCRIPTS_SHA: PIN_AFTER_SUBMIT_MERGE
+      SUBMIT_SCRIPTS_SHA: ccf12869b8b553f8b6bf0b9aedfcd0e6d1ae91f9
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
