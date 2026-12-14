@@ -228,29 +228,15 @@ body[data-default-example] .sheet-tabs.hidden {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.title-view {
-  flex: none;
-  font-weight: 400;
-  color: var(--ink-faint);
-}
-.title-view::before {
-  content: "— ";
-}
-/* A phone header carries the business name; the tab strip underneath
-   already says which view is open. */
+/* A phone header keeps the whole mark and the business name, with less
+   space between them. */
 @media (max-width: 560px) {
   .app-topbar {
     gap: 0.45rem;
     padding: 0 0.5rem;
   }
-  .app-mark span {
-    display: none;
-  }
   .app-title {
     font-size: 0.9rem;
-  }
-  .title-view {
-    display: none;
   }
 }
 
@@ -271,6 +257,12 @@ body[data-default-example] .sheet-tabs.hidden {
 .icon-btn:hover {
   border-color: var(--rule);
   background: var(--tint);
+}
+.icon-btn .btn-icon {
+  width: 20px;
+  height: 20px;
+  fill: var(--rule);
+  flex: none;
 }
 /* An icon is a guess until it is read: where the header has room, the
    control says what it does. The aria-label carries it everywhere else. */
@@ -438,15 +430,22 @@ body[data-default-example] .sheet-tabs.hidden {
 
 /* ============================== Empty state ============================= */
 
+/* The start page: opening a book on the left, the examples on the right;
+   one column under 900px, the opening part first. */
 .empty-state {
-  max-width: 560px;
-  margin: 2rem auto;
-  padding: 2rem;
-  border: 1px solid var(--rule-faint);
-  border-radius: var(--radius-lg);
-  text-align: center;
-  background: var(--paper-raised);
-  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.5rem 0 1rem;
+}
+@media (min-width: 900px) {
+  .empty-state {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    padding-top: 1.5rem;
+  }
 }
 .empty-state h2 {
   margin-top: 0;
@@ -458,15 +457,84 @@ body[data-default-example] .sheet-tabs.hidden {
 .empty-state-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
 }
 .picker-row {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
+}
+.start-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.start-kept {
+  margin-top: 1.5rem;
+}
+.start-kept h3,
+.start-examples h2 {
+  font-size: 1rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0 0 0.4rem;
+}
+.start-kept p {
+  margin: 0.3rem 0;
+  color: var(--ink);
+}
+.start-kept .btn {
+  min-height: 36px;
+  padding: 0.25rem 0.8rem;
+  margin-left: 0.25rem;
+}
+.start-offline {
+  margin-top: 1.25rem;
+  font-size: 0.9rem;
+}
+.start-offline summary {
+  cursor: pointer;
+  color: var(--rule);
+  font-weight: 600;
+  padding: 0.7rem 0;
+}
+.runner-list {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+.runner-list li {
+  margin: 0.2rem 0;
+}
+.runner-list a {
+  color: var(--rule);
+}
+.runner-meta {
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+}
+.runner-meta:empty::after {
+  content: " (0.0 MB, v0.0.00)";
+  visibility: hidden;
+}
+.product-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.product-switch-btn {
+  min-height: 40px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+}
+.product-switch-btn[aria-pressed="true"] {
+  background: var(--rule);
+  border-color: var(--rule);
+  color: var(--on-rule);
 }
 /* Buttons follow the site's .btn-download shapes: 2px teal border, white
    surface, semibold; the primary fills teal. 44px minimum tap target per the
@@ -530,6 +598,7 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 .example-btn {
   display: flex;
+  text-decoration: none;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.1rem;
@@ -617,7 +686,7 @@ body[data-default-example] .sheet-tabs.hidden {
    fresh options, never loaded until the reader asks for it. */
 .continue-offer {
   text-align: left;
-  margin-bottom: 1.25rem;
+  margin: 1rem 0 0;
   padding: 0.9rem 1rem;
   border-left: 4px solid var(--rule);
   border-radius: 0 var(--radius) var(--radius) 0;
@@ -625,10 +694,8 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 .continue-offer h3 {
   margin: 0 0 0.3rem;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--pencil);
+  font-size: 0.95rem;
+  color: var(--ink);
 }
 .continue-offer p {
   margin: 0 0 0.6rem;
@@ -645,17 +712,14 @@ body[data-default-example] .sheet-tabs.hidden {
    line names the four accepted kinds; a drop while a book is loaded is
    refused elsewhere (bst.js), so nothing here styles that case. -- */
 .empty-state.is-drag-over {
-  border-color: var(--rule);
+  border-radius: var(--radius-lg);
   background: var(--tint);
-  box-shadow: 0 0 0 3px var(--rule-faint);
+  box-shadow: 0 0 0 3px var(--rule);
 }
 .drop-hint {
   margin: 0.25rem 0 0.5rem;
   font-size: 0.82rem;
   color: var(--hint);
-}
-#new-book-btn {
-  align-self: center;
 }
 
 /* ============================== Year table ============================== */
@@ -2526,105 +2590,6 @@ table.kv-table tr.total td {
 }
 
 /* ============================================================
-   Home strip (index.html): the product links, the three tiers and the
-   offline runners, above the topbar of the page's own default example.
-   ============================================================ */
-
-.home-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.75rem 2rem;
-  padding: 0.9rem 0.9rem 0.8rem;
-  background: var(--paper-raised);
-  border-bottom: 1px solid var(--rule-faint);
-}
-.home-products,
-.runner-row,
-.cross-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-.home-products .caps-label,
-.runner-row .caps-label,
-.cross-links .caps-label {
-  flex-basis: 100%;
-}
-.home-products a,
-.runner-row a,
-.cross-links a {
-  display: inline-block;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  color: var(--rule);
-  font-weight: 600;
-  font-size: 0.85rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.home-products a:hover,
-.runner-row a:hover,
-.cross-links a:hover {
-  background: var(--tint);
-  border-color: var(--rule-dark);
-  color: var(--rule-dark);
-}
-.runner-row a {
-  font-weight: 400;
-  border-color: var(--rule-faint);
-  color: var(--ink);
-}
-/* Reserve the width of the size and version text that the runner manifest fills in, so the row
-   does not wrap onto another line when it arrives. */
-.runner-row .runner-meta:empty::after {
-  content: " (0.0 MB, v0.0.00)";
-  visibility: hidden;
-}
-.runner-row .runner-meta {
-  opacity: 0.65;
-  font-size: 0.75rem;
-}
-.tier-strip {
-  flex: 1 1 22rem;
-  margin: 0;
-  padding: 0.6rem 0.9rem;
-  list-style: none;
-  border-left: 4px solid var(--rule);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  background: var(--tint);
-  font-size: 0.85rem;
-  color: var(--ink);
-}
-.tier-strip li + li {
-  margin-top: 0.25rem;
-}
-.tier-strip strong {
-  color: var(--rule-dark);
-}
-@media (max-width: 560px) {
-  .home-strip {
-    gap: 0.6rem;
-    padding: 0.6rem 0.5rem;
-  }
-  .tier-strip {
-    flex-basis: 100%;
-  }
-}
-
-/* The continue offer over the homepage's example: the same card the empty
-   state shows, sat above the headlines strip of the demonstration book. */
-.continue-banner {
-  max-width: 560px;
-  margin: 0 0 1rem;
-}
-.continue-banner .continue-offer {
-  margin-bottom: 0;
-}
-
-/* ============================================================
    Footer
    ============================================================ */
 
@@ -2645,4 +2610,62 @@ table.kv-table tr.total td {
 }
 .form-file-action .btn {
   text-decoration: none;
+}
+
+/* ============================================================
+   Consent banner (lib/consent-banner.js, shared with the spreadsheets site)
+   ============================================================ */
+
+/* Sticky at the foot of the page: it keeps its own place at the end of the
+   document, so the page scrolls every control clear of it. At phone
+   portrait the action bar owns the foot of the screen, so the banner sits
+   in the flow under the footer. The toast, the donation card and the
+   account panel stack above it, so it never covers their controls. */
+#consent-banner {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--paper-raised);
+  color: var(--ink);
+  border-top: 2px solid var(--rule);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+}
+#consent-banner a {
+  color: var(--rule);
+}
+.consent-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.consent-actions button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 2px solid var(--rule);
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+#consent-accept {
+  background: var(--rule);
+  color: var(--on-rule);
+}
+#consent-decline {
+  background: var(--paper-raised);
+  color: var(--rule);
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  #consent-banner {
+    position: static;
+    box-shadow: none;
+  }
 }

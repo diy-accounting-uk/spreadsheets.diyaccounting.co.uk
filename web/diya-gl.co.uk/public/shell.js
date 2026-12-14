@@ -58,14 +58,13 @@
     newBookFormOpen: false,
     companyBookOpen: false,
     companyBookStart: null,
+    // The product whose examples the start page lists; null is the page's own.
+    startProduct: null,
+    startOfflineOpen: false,
     savedBook: null, // { book, lines, source, savedAt }, once the autosave check resolves
     // Set when a continued working book was already changed before this
     // session picked it up; isEdited() adds what this session has done.
     editedAtLoad: false,
-    // True while the loaded book is the one body[data-default-example]
-    // named and the URL did not: the homepage's own example, over which
-    // the continue offer shows as a banner and whose URL stays clean.
-    loadedFromPageDefault: false,
     // The live book: D as the page currently holds it. Every edit replaces
     // state.lines with the array edits.js returned and recomputes the
     // whole book from it -- there is no incremental update.
@@ -105,7 +104,6 @@
     els.undoBtnMobile = document.getElementById("undo-btn-mobile");
 
     bindGlobalControls();
-    bindTierStrip();
     if (window.DiyaGlCloud) window.DiyaGlCloud.mount();
 
     var productId = document.body.dataset.product;
@@ -116,10 +114,9 @@
       // A link carrying ?example=... loads that book on its own -- it never
       // writes the autosave record, so whatever a reader had saved stays
       // untouched and is still offered the next time they arrive without a
-      // link. The saved-book check runs first on every arrival, so a page
-      // whose own default example loads (the homepage) can offer the saved
-      // book as a banner over it; a link arrival shows no offer, and a plain
-      // arrival shows it on the empty state as before.
+      // link. The saved-book check runs first on every arrival; a link
+      // arrival shows no offer, and a plain arrival shows it on the start
+      // page.
       var deepLink = parseDeepLinkParams();
       checkForSavedBook().then(function () {
         if (deepLink.book !== null) {
@@ -222,17 +219,6 @@
     });
   }
 
-  // The homepage's tier strip names the resident account only where the
-  // account list reports the tier as offered; cloud.js announces each
-  // list's entitlement on document, and a page without the line ignores it.
-  function bindTierStrip() {
-    var residentLine = document.getElementById("tier-resident");
-    if (!residentLine) return;
-    document.addEventListener("diya-gl:entitlement", function (event) {
-      residentLine.hidden = !(event.detail && event.detail.residentTier);
-    });
-  }
-
   // ============================== view state ==============================
 
   function viewState(id, init) {
@@ -259,24 +245,18 @@
   // ?company=<number> opens the Ltd page's "New book from a company" for that company, and
   // &yearEnd=YYYY-MM-DD builds the book for that period straight away.
   // Unknown view/month values are ignored; an unknown example shows the
-  // empty state with a message naming the ids the manifest knows. A page
-  // that names its own example in body[data-default-example] (with
-  // data-default-view and data-default-month) boots that one when the URL
-  // names none; the URL's own example always wins over the attributes.
+  // start page with a message naming the ids the manifest knows.
 
   function parseDeepLinkParams() {
     var params = new URLSearchParams(window.location.search);
-    var defaults = document.body.dataset;
-    var fromPageDefault = !params.get("example") && !!defaults.defaultExample && bookFragmentData() === null && !params.get("book");
     return {
       book: bookFragmentData(),
       bookUrl: params.get("book"),
-      example: params.get("example") || defaults.defaultExample || null,
-      view: params.get("view") || (fromPageDefault ? defaults.defaultView : null) || null,
-      month: params.get("month") || (fromPageDefault ? defaults.defaultMonth : null) || null,
+      example: params.get("example") || null,
+      view: params.get("view") || null,
+      month: params.get("month") || null,
       download: params.get("download"),
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
-      fromPageDefault: fromPageDefault,
     };
   }
 
@@ -457,13 +437,6 @@
     });
   }
 
-  function isAtPageDefault() {
-    var defaults = document.body.dataset;
-    var viewMatches = state.view === (defaults.defaultView || "year");
-    var monthMatches = !defaults.defaultMonth || state.openMonth === defaults.defaultMonth;
-    return viewMatches && monthMatches;
-  }
-
   function getExamples() {
     return (window.DiyaGlExamples && window.DiyaGlExamples[active.id]) || [];
   }
@@ -488,7 +461,7 @@
       );
       return;
     }
-    loadExample(deepLink.example, { skipAutosave: true, fromPageDefault: deepLink.fromPageDefault }).then(function (snapshot) {
+    loadExample(deepLink.example, { skipAutosave: true }).then(function (snapshot) {
       if (snapshot) applyDeepLinkViewAndMonth(deepLink, snapshot);
     });
   }
@@ -533,9 +506,8 @@
     if (!state.loaded || !SNAPSHOT.source || SNAPSHOT.source.kind !== "example") return;
     // A changed book is no longer the example the link would fetch, so the
     // address bar stops offering it. An undo back to the example brings it
-    // back. The page's own default example at its default view and month
-    // is what the bare URL already gives, so that stays bare too.
-    if (isEdited() || (state.loadedFromPageDefault && isAtPageDefault())) {
+    // back.
+    if (isEdited()) {
       clearDeepLinkUrl();
       return;
     }
@@ -799,7 +771,6 @@
     applyDriftMarks(els.viewRoot);
     bindViewInteractions(view);
     if (view.shared === "summary") mountHeadlinesStrip();
-    mountContinueBanner();
     maybeOfferFiguresDonation(view);
     restoreEditFocus();
     syncDeepLinkUrl();
@@ -870,21 +841,15 @@
     });
   }
 
-  // The business name is the half a reader needs; the view name gives way
-  // to it when the header runs out of room (the tab strip below says which
-  // view this is anyway).
+  // The header names the business only: the tab strip says which view is
+  // open, and a view name beside the business ran into it for a screen
+  // reader.
   function renderTopbarTitle() {
     if (!state.loaded) {
-      els.topbarTitle.textContent = "DIYA-GL — " + active.title + " bookkeeping";
+      els.topbarTitle.textContent = "Open a DIYA-GL book";
       return;
     }
-    var name = SNAPSHOT.businessDetails.organizationIdentifier;
-    var viewMeta = viewById(state.view);
-    els.topbarTitle.innerHTML =
-      '<span class="title-business">' +
-      esc(name) +
-      "</span>" +
-      (viewMeta ? '<span class="title-view">' + esc(viewMeta.label) + "</span>" : "");
+    els.topbarTitle.innerHTML = '<span class="title-business">' + esc(SNAPSHOT.businessDetails.organizationIdentifier) + "</span>";
   }
 
   // Each tab is a link to its own ?view= address, so a view can be opened in
@@ -1005,14 +970,129 @@
     );
   }
 
+  // The four products, each with its own page. A page mounts one product's
+  // manifest, so an example of another product is a link to that product's
+  // page, which loads it there.
+  var START_PRODUCTS = [
+    { id: "ltd", title: "Limited Company", page: "ltd.html" },
+    { id: "se", title: "Self Employed", page: "se.html" },
+    { id: "bst", title: "Basic Sole Trader", page: "bst.html" },
+    { id: "taxi", title: "Taxi Driver", page: "taxi.html" },
+  ];
+
+  function startProducts() {
+    var own = START_PRODUCTS.filter(function (product) {
+      return product.id === active.id;
+    });
+    return own.concat(
+      START_PRODUCTS.filter(function (product) {
+        return product.id !== active.id;
+      }),
+    );
+  }
+
+  function exampleLink(product, example) {
+    return (
+      '<a class="btn example-btn" href="' +
+      esc(product.page + "?example=" + encodeURIComponent(example.key)) +
+      '"><span class="example-name">' +
+      esc(example.name) +
+      '</span><span class="example-id">' +
+      esc(example.key) +
+      " — " +
+      esc(example.note) +
+      "</span></a>"
+    );
+  }
+
+  function renderStartExamples() {
+    var shownId = state.startProduct || active.id;
+    var shown = START_PRODUCTS.filter(function (product) {
+      return product.id === shownId;
+    })[0];
+    var examples = (window.DiyaGlExamples && window.DiyaGlExamples[shown.id]) || [];
+    return (
+      '<section class="start-examples" aria-labelledby="start-examples-heading">' +
+      '<h2 id="start-examples-heading">Examples</h2>' +
+      '<div class="product-switch" role="group" aria-label="Product">' +
+      startProducts()
+        .map(function (product) {
+          return (
+            '<button type="button" class="btn product-switch-btn" data-start-product="' +
+            esc(product.id) +
+            '" aria-pressed="' +
+            (product.id === shownId ? "true" : "false") +
+            '">' +
+            esc(product.title) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<div class="example-list">' +
+      examples
+        .map(function (example) {
+          return shown.id === active.id ? exampleButton(example) : exampleLink(shown, example);
+        })
+        .join("") +
+      "</div>" +
+      "</section>"
+    );
+  }
+
+  function renderStartKept() {
+    var cloud = window.DiyaGlCloud;
+    var offerSignIn = !!(cloud && cloud.isEnabled() && !cloud.signedInName());
+    return (
+      '<section class="start-kept" aria-labelledby="start-kept-heading">' +
+      '<h3 id="start-kept-heading">Where your book is kept</h3>' +
+      "<p><strong>On this device, no account:</strong> kept on this device until you clear your browser data; download the file to keep it for good.</p>" +
+      "<p>Resident Pro keeps it in your account, on any device." +
+      (offerSignIn ? ' <button type="button" class="btn" id="start-sign-in">Sign in</button>' : "") +
+      "</p>" +
+      "</section>"
+    );
+  }
+
+  var RUNNER_FILES = [
+    { product: "bst", title: "Basic Sole Trader" },
+    { product: "se", title: "Self Employed" },
+    { product: "taxi", title: "Taxi Driver" },
+    { product: "ltd", title: "Limited Company" },
+  ];
+
+  function renderStartOffline() {
+    return (
+      '<details class="start-offline" id="start-offline"' +
+      (state.startOfflineOpen ? " open" : "") +
+      ">" +
+      '<summary>Use it offline (four runner files<span class="runner-version"></span>)</summary>' +
+      "<p>Each file is the whole engine for one product. Open it from your own disk with no network.</p>" +
+      '<ul class="runner-list">' +
+      RUNNER_FILES.map(function (runner) {
+        return (
+          '<li><a href="runners/diya-gl-' +
+          runner.product +
+          '.html" data-product="' +
+          runner.product +
+          '" download>' +
+          esc(runner.title) +
+          '<span class="runner-meta"></span></a></li>'
+        );
+      }).join("") +
+      "</ul>" +
+      "</details>"
+    );
+  }
+
   function renderEmptyState() {
     return (
       '<div class="empty-state">' +
-      '<h2 tabindex="-1">View your records in DIYA-GL</h2>' +
+      '<section class="start-open" aria-labelledby="start-open-heading">' +
+      '<h2 id="start-open-heading" tabindex="-1">Open a book</h2>' +
       "<p>" +
       esc(active.emptyState.intro) +
       "</p>" +
-      (state.savedBook ? renderContinueOffer() : "") +
       '<div class="empty-state-actions">' +
       '<div class="picker-row">' +
       '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
@@ -1021,22 +1101,25 @@
       '<p class="drop-hint" id="drop-hint">' +
       DROP_HINT_RESTING +
       "</p>" +
+      "</div>" +
+      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
+      (state.savedBook ? renderContinueOffer() : "") +
+      '<div class="start-new">' +
       '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
       (state.newBookFormOpen ? "true" : "false") +
       '">Start a new book</button>' +
-      (state.newBookFormOpen ? renderNewBookForm() : "") +
       (active.newBookFromCompany
         ? '<button type="button" class="btn" id="company-book-btn" aria-expanded="' +
           (state.companyBookOpen ? "true" : "false") +
-          '">New book from a company</button>' +
-          (state.companyBookOpen ? '<div id="company-book" class="company-book"></div>' : "")
+          '">New book from a company</button>'
         : "") +
-      '<div class="example-list">' +
-      '<span class="caps-label">Or load an example</span>' +
-      getExamples().map(exampleButton).join("") +
       "</div>" +
-      "</div>" +
-      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
+      (state.newBookFormOpen ? renderNewBookForm() : "") +
+      (active.newBookFromCompany && state.companyBookOpen ? '<div id="company-book" class="company-book"></div>' : "") +
+      renderStartKept() +
+      renderStartOffline() +
+      "</section>" +
+      renderStartExamples() +
       "</div>"
     );
   }
@@ -1109,19 +1192,6 @@
       '<button type="button" class="btn" id="discard-btn">Discard</button>' +
       "</div></div>"
     );
-  }
-
-  // The same offer as a banner over the page's own default example: the
-  // reader arrived at the homepage with a working book saved, and the
-  // example underneath is only the demonstration. It goes once the reader
-  // edits the example, because the autosave record is then the example.
-  function mountContinueBanner() {
-    if (!state.savedBook || !state.loadedFromPageDefault || isEdited()) return;
-    var banner = document.createElement("div");
-    banner.className = "continue-banner";
-    banner.innerHTML = renderContinueOffer();
-    els.viewRoot.insertBefore(banner, els.viewRoot.firstChild);
-    bindContinueOffer();
   }
 
   function bindContinueOffer() {
@@ -1218,12 +1288,79 @@
     }
 
     bindContinueOffer();
+    bindStartPage();
 
     Array.prototype.forEach.call(document.querySelectorAll("[data-example]"), function (btn) {
       btn.addEventListener("click", function () {
         if (btn.disabled) return;
         loadExample(btn.getAttribute("data-example"));
       });
+    });
+  }
+
+  function bindStartPage() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-start-product]"), function (btn) {
+      btn.addEventListener("click", function () {
+        state.startProduct = btn.getAttribute("data-start-product");
+        render();
+        var pressed = document.querySelector('[data-start-product="' + state.startProduct + '"]');
+        if (pressed) pressed.focus();
+      });
+    });
+
+    var signIn = document.getElementById("start-sign-in");
+    if (signIn) {
+      signIn.addEventListener("click", function () {
+        document.getElementById("account-btn").click();
+      });
+    }
+
+    var offline = document.getElementById("start-offline");
+    offline.addEventListener("toggle", function () {
+      state.startOfflineOpen = offline.open;
+      if (offline.open) fillRunnerManifest(offline);
+    });
+    if (offline.open) fillRunnerManifest(offline);
+    Array.prototype.forEach.call(offline.querySelectorAll("a[data-product]"), function (link) {
+      link.addEventListener("click", function () {
+        var event = window.buildRunnerDownloadEvent(link.dataset.product);
+        if (typeof gtag === "function") gtag("event", event.name, event.params);
+      });
+    });
+  }
+
+  function fillRunnerManifest(offline) {
+    runnerManifest().then(function (manifest) {
+      if (manifest) showRunnerManifest(offline, manifest);
+    });
+  }
+
+  // The runners' sizes and engine version, from the manifest
+  // scripts/build-runner.mjs writes beside the files it describes. It is
+  // built only into target/, so a local server finds no manifest: the fetch
+  // fails and the list stays plain links. Fetched once per page, when the
+  // disclosure first opens.
+  var runnerManifestPromise = null;
+  function runnerManifest() {
+    if (!runnerManifestPromise) {
+      runnerManifestPromise = fetch("runners/runners.json")
+        .then(function (response) {
+          return response.ok ? response.json() : null;
+        })
+        .catch(function () {
+          return null;
+        });
+    }
+    return runnerManifestPromise;
+  }
+
+  function showRunnerManifest(offline, manifest) {
+    var version = manifest.length ? manifest[0]["diya-gl:engineVersion"] : null;
+    var versionEl = offline.querySelector(".runner-version");
+    if (version && versionEl) versionEl.textContent = ", engine v" + version;
+    manifest.forEach(function (entry) {
+      var meta = offline.querySelector('a[data-product="' + entry.product + '"] .runner-meta');
+      if (meta) meta.textContent = " (" + (entry.bytes / (1024 * 1024)).toFixed(1) + " MB)";
     });
   }
 
@@ -1544,7 +1681,6 @@
   function applyLoadedSnapshot(snapshot, opts) {
     window.DiyaGlEdits.undo.clear();
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
-    state.loadedFromPageDefault = !!(opts && opts.fromPageDefault);
     applySnapshot(snapshot, opts);
     state.loaded = true;
     state.view = "year";

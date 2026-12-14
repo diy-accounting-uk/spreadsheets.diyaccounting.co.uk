@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="ltd.css" />
     <script src="lib/analytics.js"></script>
     <script src="lib/consent-banner.js"></script>
+    <script src="lib/ecommerce-events.js"></script>
     <script src="lib/company-register.js"></script>
     <script type="application/ld+json">
       {
@@ -55,7 +56,7 @@
     <div id="app">
       <header class="app-topbar">
         <a class="app-mark" href="ltd.html">DIYA<span>-GL</span></a>
-        <h1 id="app-title" class="app-title">DIYA-GL — Limited Company bookkeeping</h1>
+        <h1 id="app-title" class="app-title">Open a DIYA-GL book</h1>
         <button
           type="button"
           class="icon-btn theme-toggle"
@@ -75,16 +76,30 @@
           aria-label="Sign in to save to your account"
           aria-expanded="false"
         >
-          &#128100;<span class="btn-label">Sign in</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.42 0-8 2.24-8 5v2h16v-2c0-2.76-3.58-5-8-5z" /></svg
+          ><span class="btn-label">Sign in</span>
         </button>
         <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
-          &#8630;<span class="btn-label">Undo</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.95 7.95 0 0 1 12.5 10.5c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
+            /></svg
+          ><span class="btn-label">Undo</span>
         </button>
         <button type="button" id="new-btn" class="icon-btn new-btn hidden" title="New book" aria-label="New book">
-          &#128196;<span class="btn-label">New</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zm-1 3h2v3h3v2h-3v3h-2v-3H9v-2h3v-3z"
+            /></svg
+          ><span class="btn-label">New</span>
         </button>
         <button type="button" id="save-btn" class="icon-btn save-btn hidden" title="Save workbook" aria-label="Save workbook">
-          &#128190;<span class="btn-label">Save</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"
+            /></svg
+          ><span class="btn-label">Save</span>
         </button>
       </header>
 

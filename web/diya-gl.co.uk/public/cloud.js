@@ -529,14 +529,10 @@
     return rem * parseFloat(getComputedStyle(document.documentElement).fontSize);
   }
 
-  // The landing page carries a product strip above the topbar (home-strip in
-  // index.html), so the topbar's sticky top:0 only takes hold once that
-  // strip has scrolled past -- before then the topbar, the tab strip and the
-  // Account button all sit lower than --topbar-h/--tabstrip-h assume. Reading
-  // the topbar and tab strip's own rendered position (rather than trusting
-  // those two variables to already describe it) keeps the panel clear of the
-  // button at every width, every scroll position and on every page, loaded
-  // book or none.
+  // Reading the topbar and tab strip's own rendered position, where
+  // --topbar-h and --tabstrip-h only assume it, keeps the panel clear of the
+  // Account button at every width, every scroll position and on every page,
+  // loaded book or none.
   function positionPanel() {
     if (!panelEl) return;
     var topbarEl = document.querySelector(".app-topbar");

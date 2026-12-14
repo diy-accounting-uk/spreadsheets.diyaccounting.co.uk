@@ -271,7 +271,6 @@ test.describe("Books pages have a footer", () => {
 
 test.describe("DIYA-GL pages link back to Submit and Spreadsheets", () => {
   const SUBMIT_FOOTER_HREF = "https://submit.diyaccounting.co.uk/?utm_source=diya-gl&utm_medium=footer";
-  const SUBMIT_NAV_HREF = "https://submit.diyaccounting.co.uk/?utm_source=diya-gl&utm_medium=nav";
   const productFiles = ["index.html", "bst.html", "se.html", "ltd.html", "taxi.html"];
 
   for (const file of productFiles) {
@@ -283,14 +282,6 @@ test.describe("DIYA-GL pages link back to Submit and Spreadsheets", () => {
       await expect(footer.locator('a[href="https://spreadsheets.diyaccounting.co.uk/"]')).toBeVisible();
     });
   }
-
-  test("index.html home strip links to submit.diyaccounting.co.uk and spreadsheets.diyaccounting.co.uk", async ({ page }) => {
-    await page.setContent(readBooksHtml("index.html"), { waitUntil: "domcontentloaded" });
-
-    const homeStrip = page.locator(".home-strip");
-    await expect(homeStrip.locator(`a[href="${SUBMIT_NAV_HREF}"]`)).toBeVisible();
-    await expect(homeStrip.locator('a[href="https://spreadsheets.diyaccounting.co.uk/"]')).toBeVisible();
-  });
 });
 
 test.describe("All HTML pages have required structure", () => {

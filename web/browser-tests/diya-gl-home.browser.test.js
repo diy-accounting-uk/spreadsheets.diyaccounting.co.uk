@@ -3,15 +3,15 @@
 
 // web/browser-tests/diya-gl-home.browser.test.js
 //
-// The DIYA-GL homepage, index.html: the Ltd page's shell booting its own
-// default example (body[data-default-example], -view and -month) under the
-// home strip. The example loads with real figures at the year view with
-// April 2025 open and the address bar stays bare; a saved working book is
-// offered as a banner over it; the URL's own ?example= still wins over the
-// attributes; and the tier strip's resident line appears only once the
-// account list reports the tier.
+// The DIYA-GL homepage, index.html: a bare address opens the start page with
+// no book loaded. Opening a book sits on the left, the examples of every
+// product on the right behind a four-button switch, where the page's own
+// examples load in place and another product's are links to its page. A
+// saved working book is offered there, the URL's own ?example= still loads
+// its book, and the offline runners sit in a closed disclosure.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
@@ -21,7 +21,8 @@ const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
 
 const DESKTOP_LANDSCAPE = { width: 1440, height: 900 };
-const PROD_API_BASE = "https://submit.diyaccounting.co.uk/api/v1";
+const PHONE = { width: 390, height: 844 };
+const PHONE_320 = { width: 320, height: 568 };
 
 let closeServer;
 let baseUrl;
@@ -40,17 +41,13 @@ function homeUrl(search) {
   return `${baseUrl}/index.html${search || ""}`;
 }
 
-function money(text) {
-  return Number(String(text).replace(/[£,\s]/g, ""));
-}
-
-async function expectExampleLoaded(page) {
+async function expectBookLoaded(page, name) {
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-  await expect(page.locator("#app-title")).toContainText("BrickWork Pro Ltd");
+  await expect(page.locator("#app-title")).toContainText(name);
 }
 
-// Seeds the autosave record the ordinary way: a different Ltd example loaded
-// through its own button on ltd.html, which writes the working book.
+// Seeds the autosave record the ordinary way: a Ltd example loaded through
+// its own button on ltd.html, which writes the working book.
 async function seedSavedBook(page) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /ltd-scenario-full/ }).click();
@@ -60,187 +57,263 @@ async function seedSavedBook(page) {
     .toBe("ltd-scenario-full");
 }
 
-async function withTestClientId(page) {
-  await page.addInitScript(() => {
-    window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
-  });
-}
-
-// A signed-in tab without the OAuth exchange: the sessionStorage keys
-// cloud.js's processPendingReturn() would have written.
-async function withSignedInSession(page) {
-  await page.addInitScript(() => {
-    function b64url(obj) {
-      const json = JSON.stringify(obj);
-      const base64 = btoa(unescape(encodeURIComponent(json)));
-      return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-    var claims = { sub: "user-1", email: "reader@example.com" };
-    var idToken = b64url({ alg: "none" }) + "." + b64url(claims) + ".sig";
-    window.sessionStorage.setItem("diya-gl.cloud.idToken", idToken);
-    window.sessionStorage.setItem("diya-gl.cloud.accessToken", "access-1");
-    window.sessionStorage.setItem("diya-gl.cloud.refreshToken", "refresh-1");
-    window.sessionStorage.setItem("diya-gl.cloud.expiresAt", String(Date.now() + 3600_000));
-    window.sessionStorage.setItem("diya-gl.cloud.user", JSON.stringify(claims));
-  });
-}
-
-async function withBooksList(page, entitlement) {
-  await page.route(`${PROD_API_BASE}/books`, (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ books: [], entitlement }),
-    }),
+// Every visible element of the start page that shows nothing (no text, no
+// image, no form control) and is wider than 100 pixels: a region drawn with
+// nothing in it.
+async function emptyWideElements(page) {
+  return page.locator(".empty-state").evaluate((root) =>
+    Array.from(root.querySelectorAll("*"))
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        if (box.width <= 100 || box.height === 0) return false;
+        if (getComputedStyle(el).visibility === "hidden") return false;
+        // A closed disclosure's content is not drawn, though Chromium keeps its boxes.
+        const closed = el.closest("details:not([open])");
+        if (closed && !el.closest("summary")) return false;
+        if (el.textContent.trim() !== "") return false;
+        return !el.matches("svg, img, input, select, textarea") && !el.querySelector("svg, img, input, select, textarea");
+      })
+      .map((el) => el.outerHTML.slice(0, 120)),
   );
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.setViewportSize(DESKTOP_LANDSCAPE);
-});
-
-test.describe("DIYA-GL homepage — the Ltd example boots on arrival", () => {
-  test("loads BrickWork Pro Ltd at the year view with April 2025 open, figures showing and a bare address", async ({ page }) => {
+test.describe("DIYA-GL homepage — the start page on a bare address", () => {
+  test("loads no book: the start page opens, with the header naming it and the address bare", async ({ page }) => {
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
 
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    await expectExampleLoaded(page);
-    await expect(page.locator(".empty-state")).toHaveCount(0);
-
-    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-current", "page");
-    const april = page.locator('.year-row[data-month="2025-04"]');
-    await expect(april).toHaveAttribute("aria-expanded", "true");
-    await expect(page.locator(".month-detail-row")).toHaveCount(1);
-
-    const salesTotal = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();
-    await expect(salesTotal).toBeVisible();
-    expect(money(await salesTotal.textContent())).toBeGreaterThan(0);
-
+    await expect(page.locator(".empty-state")).toBeVisible();
+    await expect(page.locator("#app-title")).toHaveText("Open a DIYA-GL book");
+    await expect(page.getByRole("heading", { name: "Open a book" })).toBeVisible();
+    await expect(page.locator('label[for="file-picker"]')).toHaveText("Choose a file");
+    await expect(page.locator(".tab-btn")).toHaveCount(0);
+    await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
+    await expect(page.locator(".home-strip")).toHaveCount(0);
+    expect(await page.locator("body").getAttribute("data-default-example")).toBeNull();
     expect(new URL(page.url()).search).toBe("");
     expect(pageErrors).toEqual([]);
 
-    await page.screenshot({ path: path.join(screenshotsDir, "dg-1g-homepage.png"), fullPage: true });
+    await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-start-1440.png") });
   });
 
-  test("the home strip links the four products and the four runners relatively, with the resident tier line hidden", async ({ page }) => {
+  for (const [name, viewport] of [
+    ["390", PHONE],
+    ["320", PHONE_320],
+  ]) {
+    test(`at ${name} wide the first screen shows Open a book and Choose a file with no scrolling`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+
+      const heading = page.getByRole("heading", { name: "Open a book" });
+      const picker = page.locator('label[for="file-picker"]');
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(picker).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.scrollingElement.scrollTop)).toBe(0);
+      expect(await page.locator(".app-body").evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(page.locator(".app-mark")).toHaveText("DIYA-GL");
+
+      await page.screenshot({ path: path.join(screenshotsDir, `diya-gl-start-${name}.png`) });
+    });
+  }
+
+  for (const [name, viewport] of [
+    ["1440", DESKTOP_LANDSCAPE],
+    ["390", PHONE],
+  ]) {
+    test(`at ${name} wide no element of the start page is empty and wider than 100 pixels`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".empty-state")).toBeVisible();
+      expect(await emptyWideElements(page)).toEqual([]);
+
+      // Breakability: an empty block drawn into the start page is found.
+      await page.locator(".start-open").evaluate((section) => {
+        const block = document.createElement("div");
+        block.className = "probe-empty-block";
+        block.style.height = "20px";
+        section.appendChild(block);
+      });
+      expect(await emptyWideElements(page)).toEqual(['<div class="probe-empty-block" style="height: 20px;"></div>']);
+    });
+  }
+
+  for (const [name, viewport] of [
+    ["1440", DESKTOP_LANDSCAPE],
+    ["390", PHONE],
+    ["320", PHONE_320],
+  ]) {
+    test(`at ${name} wide the start page has no serious or critical axe violation`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".empty-state")).toBeVisible();
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      const seriousOrCritical = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(seriousOrCritical.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
+
+  test("the header buttons carry SVG icons, not emoji", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+    for (const id of ["account-btn", "undo-btn", "new-btn", "save-btn"]) {
+      const button = page.locator(`#${id}`);
+      await expect(button.locator("svg.btn-icon")).toHaveCount(1);
+      const ownText = await button.evaluate((el) =>
+        Array.from(el.childNodes)
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent.trim())
+          .join(""),
+      );
+      expect(ownText, `#${id} has no text of its own beside its label`).toBe("");
+    }
+  });
+});
+
+test.describe("DIYA-GL homepage — examples by product", () => {
+  test("lists the page's own Limited Company examples first, as buttons that load in place", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
 
-    const productLinks = page.locator(".home-products a");
-    expect(await productLinks.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual([
-      "bst.html",
-      "se.html",
-      "taxi.html",
-      "ltd.html",
+    const switchButtons = page.locator("[data-start-product]");
+    expect(await switchButtons.evaluateAll((buttons) => buttons.map((b) => b.textContent))).toEqual([
+      "Limited Company",
+      "Self Employed",
+      "Basic Sole Trader",
+      "Taxi Driver",
     ]);
+    await expect(page.locator('[data-start-product="ltd"]')).toHaveAttribute("aria-pressed", "true");
 
-    const runnerLinks = page.locator(".runner-row a");
-    expect(await runnerLinks.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual([
+    const ltdKeys = await page.evaluate(() => window.DiyaGlExamples.ltd.map((example) => example.key));
+    const shownKeys = await page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example));
+    expect(shownKeys).toEqual(ltdKeys);
+
+    await page.getByRole("button", { name: /ltd-brickwork-pro-vat/ }).click();
+    await expectBookLoaded(page, "BrickWork Pro Ltd");
+    await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-brickwork-pro-vat");
+  });
+
+  test("another product's examples are links to that product's page, which loads the example", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+
+    await page.locator('[data-start-product="se"]').click();
+    await expect(page.locator('[data-start-product="se"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-start-product="se"]')).toBeFocused();
+    await expect(page.locator(".example-list [data-example]")).toHaveCount(0);
+
+    const seExamples = await page.evaluate(() => window.DiyaGlExamples.se.map((example) => ({ key: example.key, name: example.name })));
+    const hrefs = await page.locator(".example-list a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    expect(hrefs).toEqual(seExamples.map((example) => `se.html?example=${example.key}`));
+
+    await page.locator(".example-list a").first().click();
+    await expect(page).toHaveURL(new RegExp(`/se\\.html\\?example=${seExamples[0].key}`));
+    await expectBookLoaded(page, seExamples[0].name);
+  });
+
+  test("?example= in the URL loads that book and is kept in the address bar", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(homeUrl("?example=ltd-scenario-full&view=profit-loss"), { waitUntil: "domcontentloaded" });
+
+    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-scenario-full");
+    await expect(page.locator("#app-title")).toHaveText("Precision Code Ltd");
+  });
+});
+
+test.describe("DIYA-GL homepage — a saved working book", () => {
+  test("is offered on the start page and loads only on Continue", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await seedSavedBook(page);
+
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+    const offer = page.locator(".empty-state .continue-offer");
+    await expect(offer).toBeVisible({ timeout: 10_000 });
+    await expect(offer).toContainText("ltd-scenario-full");
+    await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
+
+    await offer.getByRole("button", { name: "Continue" }).click();
+    await expectBookLoaded(page, "Precision Code Ltd");
+  });
+
+  test("is discarded from the start page and not offered again", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await seedSavedBook(page);
+
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+    const offer = page.locator(".empty-state .continue-offer");
+    await expect(offer).toBeVisible({ timeout: 10_000 });
+    await offer.getByRole("button", { name: "Discard" }).click();
+    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    expect(await page.evaluate(() => window.DiyaGlAutosave.loadWorkingBook())).toBeFalsy();
+
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".empty-state")).toBeVisible();
+    await expect(page.locator(".continue-offer")).toHaveCount(0);
+  });
+});
+
+test.describe("DIYA-GL homepage — where the book is kept, and offline", () => {
+  test("says where the book is kept on this device and in Resident Pro, with no sandbox", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+
+    const kept = page.locator(".start-kept");
+    await expect(kept.getByRole("heading", { name: "Where your book is kept" })).toBeVisible();
+    await expect(kept).toContainText(
+      "On this device, no account: kept on this device until you clear your browser data; download the file to keep it for good.",
+    );
+    await expect(kept).toContainText("Resident Pro keeps it in your account, on any device.");
+    await expect(page.locator("body")).not.toContainText(/sandbox|35-day/i);
+  });
+
+  test("offers Sign in beside the Resident Pro line where the account service is on, and it opens the account panel", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
+    });
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+
+    const signIn = page.locator("#start-sign-in");
+    await expect(signIn).toBeVisible();
+    await signIn.click();
+    await expect(page.locator("#account-panel")).toBeVisible();
+  });
+
+  test("keeps the four runners in a closed disclosure, and fills sizes and the engine version once it opens", async ({ page }) => {
+    await page.setViewportSize(DESKTOP_LANDSCAPE);
+    let manifestRequests = 0;
+    await page.route(`${baseUrl}/runners/runners.json`, (route) => {
+      manifestRequests += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          ["bst", "se", "taxi", "ltd"].map((product, index) => ({
+            product,
+            "bytes": (index + 5) * 1024 * 1024,
+            "diya-gl:engineVersion": "9.8.7",
+          })),
+        ),
+      });
+    });
+    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+
+    const offline = page.locator("#start-offline");
+    await expect(offline).not.toHaveAttribute("open", "");
+    expect(await offline.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual([
       "runners/diya-gl-bst.html",
       "runners/diya-gl-se.html",
       "runners/diya-gl-taxi.html",
       "runners/diya-gl-ltd.html",
     ]);
+    expect(manifestRequests).toBe(0);
 
-    await expect(page.locator("#tier-device")).toBeVisible();
-    await expect(page.locator("#tier-sandbox")).toBeVisible();
-    await expect(page.locator("#tier-resident")).toBeHidden();
-    await expect(page.locator("#tier-resident-pro")).toBeHidden();
-    await expect(page.locator("#tier-resident-pro")).toContainText("£199 a year");
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-  });
-
-  test("?example= in the URL wins over the page's default and is kept in the address bar", async ({ page }) => {
-    await page.goto(homeUrl("?example=ltd-scenario-full"), { waitUntil: "domcontentloaded" });
-
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    await expect(page.locator("#app-title")).toContainText("Precision Code Ltd");
-    await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-scenario-full");
-  });
-});
-
-test.describe("DIYA-GL homepage — the address bar", () => {
-  test("gains the deep link once the reader leaves the default view and clears again on the way back", async ({ page }) => {
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    await expectExampleLoaded(page);
-    expect(new URL(page.url()).search).toBe("");
-
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
-    await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
-    await expect.poll(() => new URL(page.url()).search).toContain("view=profit-loss");
-    await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-brickwork-pro-vat");
-
-    await page.locator('.tab-btn[data-view="year"]').click();
-    await expect(page.locator('.tab-btn[data-view="year"]')).toHaveAttribute("aria-current", "page");
-    await expect.poll(() => new URL(page.url()).search).toBe("");
-  });
-});
-
-test.describe("DIYA-GL homepage — a saved working book", () => {
-  test("is offered as a banner over the example and left untouched by the example load", async ({ page }) => {
-    await seedSavedBook(page);
-
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    await expectExampleLoaded(page);
-
-    const banner = page.locator(".continue-banner .continue-offer");
-    await expect(banner).toBeVisible({ timeout: 10_000 });
-    await expect(banner).toContainText("ltd-scenario-full");
-    await expect(page.locator(".empty-state")).toHaveCount(0);
-    expect(await page.evaluate(() => window.DiyaGlAutosave.loadWorkingBook().then((record) => record.source.label))).toBe(
-      "ltd-scenario-full",
-    );
-
-    await banner.getByRole("button", { name: "Continue" }).click();
-    await expect(page.locator("#app-title")).toContainText("Precision Code Ltd", { timeout: 30_000 });
-    await expect(page.locator(".continue-banner")).toHaveCount(0);
-  });
-
-  test("is discarded from the banner, which then goes while the example stays", async ({ page }) => {
-    await seedSavedBook(page);
-
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    await expectExampleLoaded(page);
-    const banner = page.locator(".continue-banner .continue-offer");
-    await expect(banner).toBeVisible({ timeout: 10_000 });
-
-    await banner.getByRole("button", { name: "Discard" }).click();
-    await expect(page.locator(".continue-banner")).toHaveCount(0);
-    await expect(page.locator("#app-title")).toContainText("BrickWork Pro Ltd");
-    expect(await page.evaluate(() => window.DiyaGlAutosave.loadWorkingBook())).toBeFalsy();
-  });
-
-  test("is still offered on the empty state of a product page, as before", async ({ page }) => {
-    await seedSavedBook(page);
-
-    await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".empty-state .continue-offer")).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator(".continue-banner")).toHaveCount(0);
-  });
-});
-
-test.describe("DIYA-GL homepage — the resident tier line", () => {
-  test("shows once the account list reports the resident tier", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await withBooksList(page, { reason: "active-subscription", expiry: null, residentTier: true });
-
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#tier-resident")).toBeHidden();
-    await page.click("#account-btn");
-    await expect(page.locator(".account-entitlement")).toContainText("Subscribed");
-    await expect(page.locator("#tier-resident")).toBeVisible();
-    await expect(page.locator("#tier-resident")).toContainText("£39.99 a year");
-  });
-
-  test("stays hidden while the account list reports the tier as disabled", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await withBooksList(page, { reason: "tier-disabled", expiry: null, residentTier: false });
-
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    await page.click("#account-btn");
-    await expect(page.locator(".account-entitlement")).toContainText("35-day sandbox");
-    await expect(page.locator("#tier-resident")).toBeHidden();
+    await offline.locator("summary").click();
+    await expect(offline.locator("summary")).toHaveText("Use it offline (four runner files, engine v9.8.7)");
+    await expect(offline.locator('a[data-product="bst"]')).toHaveText("Basic Sole Trader (5.0 MB)");
+    await expect(offline.locator('a[data-product="ltd"]')).toHaveText("Limited Company (8.0 MB)");
+    expect(manifestRequests).toBe(1);
   });
 });

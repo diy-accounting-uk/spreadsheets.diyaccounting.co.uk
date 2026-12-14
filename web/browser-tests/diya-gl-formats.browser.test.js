@@ -263,7 +263,7 @@ test.describe("DIYA-GL page — every way in", () => {
     await expect(toast).toContainText("Close this book first");
 
     await toast.locator(".toast-action-btn").click();
-    await expect(page.locator(".empty-state h2")).toHaveText("View your records in DIYA-GL");
+    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
     await expect(page.locator(".continue-offer")).toBeVisible();
   });
 });
