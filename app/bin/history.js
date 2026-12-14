@@ -22,6 +22,7 @@ import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { readHistoryFile, writeHistoryFile } from "../lib/diya-gl-portable-history.js";
 import { readHistoryFolder, readHistoryGit, writeHistoryFolder, writeHistoryGit } from "../lib/diya-gl-portable-history-files.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
   "Usage: diya-gl history export <versions file> --to <book directory> [--git]",
@@ -96,6 +97,7 @@ export function recordHistory({ source, by, message, at = now() }) {
 }
 
 function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const options = parseArgs(process.argv);
   if (options.action === "export") {
     const versions = exportHistory(options);

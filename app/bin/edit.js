@@ -21,6 +21,7 @@ import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { HISTORY_FIELD } from "../lib/diya-gl-history.js";
 import { EDIT_NAMES, runEdit } from "../lib/mcp/diya-gl-tools.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
   "Usage: diya-gl edit <book directory> --edit <name> --params <json> --by <name> [--reason <text>]",
@@ -105,6 +106,7 @@ export function editBookDirectory(options) {
 }
 
 function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const options = parseArgs(process.argv);
   const { event } = editBookDirectory(options);
   if (!event) {

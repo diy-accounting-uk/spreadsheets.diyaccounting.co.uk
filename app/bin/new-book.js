@@ -18,6 +18,7 @@ import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { writeBookDirectory } from "./export.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
   "Usage: diya-gl new-book --product <bst|se|taxi|ltd> --name <business> --year-end <YYYY-MM-DD> [--vat] [--output-dir <dir>]",
@@ -46,6 +47,7 @@ function parseArgs(argv) {
 }
 
 async function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const { outputDir, ...params } = parseArgs(process.argv);
   const { book, lines, bookChecks } = await TOOLS.new_book.handler(createSession(), params);
   const resolvedOutput = resolve(outputDir);

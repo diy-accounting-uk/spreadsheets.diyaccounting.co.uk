@@ -14,11 +14,13 @@
 // the way an installed caller does.
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { execFileSync } from "child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync } from "fs";
+import { execFileSync, spawnSync } from "child_process";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "fs";
 import { readFile } from "fs/promises";
-import { resolve, dirname } from "path";
+import { basename, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+
+import JSZip from "jszip";
 
 import { engineClosure } from "../../diya-gl/scripts/engine-closure.mjs";
 
@@ -88,6 +90,99 @@ describe("diya-gl package", () => {
       const target = resolve(DIYA_GL_DIR, "dist", relativePath);
       expect(existsSync(target), relativePath).toBe(true);
     }
+  });
+
+  it("every command prints its usage for --help and -h and exits 0, through the dispatcher and its own bin", () => {
+    const dispatcher = resolve(DIYA_GL_DIR, pkg.bin["diya-gl"]);
+    const invocations = [];
+    for (const flag of ["--help", "-h"]) {
+      invocations.push({ label: `diya-gl ${flag}`, script: dispatcher, args: [flag], usage: "Usage: diya-gl" });
+      for (const [name, relativePath] of Object.entries(pkg.bin)) {
+        if (name === "diya-gl") continue;
+        const subcommand = name.slice("diya-gl-".length);
+        const usage = `Usage: diya-gl ${subcommand}`;
+        invocations.push({ label: `diya-gl ${subcommand} ${flag}`, script: dispatcher, args: [subcommand, flag], usage });
+        invocations.push({ label: `${name} ${flag}`, script: resolve(DIYA_GL_DIR, relativePath), args: [flag], usage });
+      }
+    }
+    expect(invocations).toHaveLength(46);
+    const failures = [];
+    for (const { label, script, args, usage } of invocations) {
+      const run = spawnSync(process.execPath, [script, ...args], { input: "", encoding: "utf8", timeout: 20000 });
+      const output = `${run.stdout}${run.stderr}`;
+      const problems = [];
+      if (run.status !== 0) problems.push(`exit ${run.status}`);
+      if (!run.stdout.split("\n").some((line) => line.startsWith(usage))) problems.push(`no line starting "${usage}"`);
+      if (output.includes("node app/")) problems.push('prints "node app/"');
+      if (problems.length) failures.push(`${label}: ${problems.join(", ")}\n${output.trim().split("\n").slice(0, 2).join("\n")}`);
+    }
+    expect(failures, failures.join("\n\n")).toEqual([]);
+  }, 120000);
+
+  describe("on the free blank Basic Sole Trader workbook", () => {
+    const blankPackageDir = resolve(
+      ROOT,
+      "packages",
+      readdirSync(resolve(ROOT, "packages"))
+        .filter((name) => name.startsWith("GB Accounts Basic Sole Trader "))
+        .sort()
+        .at(-1),
+    );
+    const blankWorkbook = resolve(
+      blankPackageDir,
+      readdirSync(blankPackageDir).find((name) => name.endsWith(".xlsx")),
+    );
+    const scratch = resolve(ROOT, "target", "diya-gl-blank-workbook");
+    const blankZip = resolve(scratch, "blank-download.zip");
+    const runBin = (name, args) =>
+      spawnSync(process.execPath, [resolve(DIYA_GL_DIR, pkg.bin[name]), ...args], { input: "", encoding: "utf8", timeout: 60000 });
+    const stackFrame = /^\s+at /m;
+    const noEntries = /^The workbook has no entries yet\. Enter a sale or a purchase in it, or point at a workbook that has entries\.$/m;
+
+    beforeAll(async () => {
+      rmSync(scratch, { recursive: true, force: true });
+      mkdirSync(scratch, { recursive: true });
+      const zip = new JSZip();
+      zip.file(basename(blankWorkbook), await readFile(blankWorkbook));
+      writeFileSync(blankZip, await zip.generateAsync({ type: "nodebuffer" }));
+    });
+
+    it.each([
+      ["the .xlsx", () => blankWorkbook],
+      ["the .zip", () => blankZip],
+    ])("read-workbook --file on %s prints one plain line and exits 3", (_, source) => {
+      const run = runBin("diya-gl-read-workbook", ["--file", source(), "--output-dir", resolve(scratch, "read")]);
+      expect(run.stderr).toMatch(noEntries);
+      expect(run.stderr).not.toMatch(stackFrame);
+      expect(run.status).toBe(3);
+    });
+
+    it("view prints the same plain line and exits 3", () => {
+      const run = runBin("diya-gl-view", [blankWorkbook, "--no-open"]);
+      expect(run.stderr).toMatch(noEntries);
+      expect(run.stderr).not.toMatch(stackFrame);
+      expect(run.status).toBe(3);
+    });
+
+    it("recalc reports the blank workbook's saved figures and exits 0", () => {
+      const run = runBin("diya-gl-recalc", [
+        "--package",
+        "bst",
+        "--source-dir",
+        blankPackageDir,
+        "--output-dir",
+        resolve(scratch, "recalc"),
+      ]);
+      expect(`${run.stdout}${run.stderr}`).not.toMatch(stackFrame);
+      expect(run.status).toBe(0);
+      expect(existsSync(resolve(scratch, "recalc", "report.json"))).toBe(true);
+    });
+
+    it("documents exit 3 in the usage of read-workbook and view", () => {
+      for (const name of ["diya-gl-read-workbook", "diya-gl-view"]) {
+        expect(runBin(name, ["--help"]).stdout, name).toMatch(/^Exit 3: the workbook has no entries yet\.$/m);
+      }
+    });
   });
 
   it("the published files list's directory roots exist after prepack", () => {

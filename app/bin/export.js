@@ -63,6 +63,8 @@ import {
 } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
+import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
 
 // A book read through --file whose sniffed product disagrees with the
 // --package it was given, so the CLI reports it by name rather than
@@ -106,8 +108,10 @@ function parseArgs(argv) {
   const outputDir = getArg("--output-dir");
 
   const usage =
-    "Usage: node app/bin/export.js --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
-    "   or: node app/bin/export.js --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>]";
+    "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
+    "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>]\n" +
+    "Exit 3: the workbook has no entries yet.";
+  exitWithUsageOnHelp(argv, usage);
 
   if (!sourceDir && !file) {
     console.error(usage);
@@ -346,6 +350,10 @@ async function main() {
 // must never trigger a second, argv-driven run of this file's own main().
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch((err) => {
+    if (err instanceof NoEntriesError) {
+      console.error(err.message);
+      process.exit(NO_ENTRIES_EXIT_CODE);
+    }
     console.error(err);
     process.exit(1);
   });

@@ -24,6 +24,7 @@ import { DOCUMENT_KINDS, documentsByEntry } from "../lib/diya-gl-documents.js";
 import { documentFromBytes, readDocumentFolder, verifyDocuments, writeDocumentFiles } from "../lib/diya-gl-documents-files.js";
 import { planDocumentImport } from "../lib/document-import.js";
 import { editBookDirectory, planBookDirectoryEdit, writeBookDirectory } from "./edit.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
   "Usage: diya-gl attach <book directory> --entry <entryNumber> --file <path> --by <name> [--kind <kind>] [--reason <text>]",
@@ -134,6 +135,7 @@ export function listBookDirectory({ data, entryNumber }) {
 }
 
 async function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const options = parseArgs(process.argv);
   if (options.folder !== undefined) {
     const { attached, unmatched, alreadyAttached } = await importFolderToBookDirectory(options);

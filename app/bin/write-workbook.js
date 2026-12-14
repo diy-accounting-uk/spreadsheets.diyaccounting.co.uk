@@ -21,6 +21,7 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { saveWorkbook, saveWorkbookFiles, savePackageZip, productOf } from "../lib/product-workbook.js";
 import { productModule, PRODUCTS } from "../lib/products.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -36,8 +37,9 @@ function parseArgs(argv) {
   const asZip = args.includes("--zip");
 
   const usage =
-    "Usage: node app/bin/write-workbook.js --data <dir> --output-dir <dir> [--zip] [--offset <duration>]\n" +
-    "   or: node app/bin/write-workbook.js --file <path> --output-dir <dir> [--zip]";
+    "Usage: diya-gl write-workbook --data <dir> --output-dir <dir> [--zip] [--offset <duration>]\n" +
+    "   or: diya-gl write-workbook --file <path> --output-dir <dir> [--zip]";
+  exitWithUsageOnHelp(argv, usage);
 
   if (!dataDir && !file) {
     console.error(usage);

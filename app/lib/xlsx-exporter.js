@@ -21,6 +21,7 @@ import { accountClassesOfBook } from "./account-classes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV4 } from "./diya-gl-v4.js";
+import { NoEntriesError } from "./no-entries-error.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
 import {
   JOURNALS_COLUMNS,
@@ -1887,7 +1888,7 @@ export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
   const postings = lines.filter((line) => line.sourceJournalID !== "journal");
   if (postings.length === 0) {
     if (statedPeriod) return statedPeriod;
-    throw new Error("No postings to take an accounting period from");
+    throw new NoEntriesError();
   }
 
   let startYear = Infinity;
