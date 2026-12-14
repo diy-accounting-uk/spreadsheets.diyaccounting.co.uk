@@ -125,7 +125,7 @@ GitHub repository variables:
 - `SPREADSHEETS_DEPLOY_ROLE_ARN`: CDK deploy in the spreadsheets account.
 - `SPREADSHEETS_CERTIFICATE_ARN`: the ACM certificate for CloudFront.
 - `DIYA_GL_CERTIFICATE_ARN`: the ACM certificate for the diya-gl.co.uk distribution.
-- `SUBMIT_TEST_USER_ROLE_ARN`: Submit's cross-account role in its prod account; the pages target Submit's released environment on every host. When set, the ci behaviour job mints a new Cognito test user through it and runs the cloud sign-in case on `https://ci.diya-gl.co.uk`.
+- `SUBMIT_TEST_USER_ROLE_ARN`: Submit's cross-account role in its prod account; the pages target Submit's released environment on every host. When set, the ci behaviour job mints a new Cognito test user through it, redeems a `resident-pro-test-pass` for that user (a DIYA-GL book save needs Resident Pro), and runs the cloud sign-in case on `https://ci.diya-gl.co.uk`.
 
 ## AWS and code
 
