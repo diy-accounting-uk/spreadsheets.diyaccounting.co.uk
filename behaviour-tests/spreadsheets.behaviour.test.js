@@ -1887,8 +1887,18 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       await openBookTab(page);
       const saveButton = panel.getByRole("button", { name: "Save to my account", exact: true });
       await expect(saveButton, "STEP 7 failed: the Book tab never offered Save to my account").toBeVisible({ timeout: 15000 });
+      // A first save lists the account before its PUT to look for a near-duplicate, and the
+      // Book tab's own list can still be in flight, so only a list GET answered after the PUT
+      // carries the saved book.
       const isBooksListResponse = (response) => response.request().method() === "GET" && /\/api\/v1\/books$/.test(response.url());
-      const listResponseReceived = page.waitForResponse(isBooksListResponse, { timeout: 30000 });
+      const isBookPutResponse = (response) => response.request().method() === "PUT" && /\/api\/v1\/books\/[^/]+$/.test(response.url());
+      let bookPutAnswered = false;
+      page.on("response", (response) => {
+        if (isBookPutResponse(response)) bookPutAnswered = true;
+      });
+      const listResponseReceived = page.waitForResponse((response) => bookPutAnswered && isBooksListResponse(response), {
+        timeout: 30000,
+      });
       await saveButton.click();
 
       // A save that matches a book already in the account updates it, so the toast is the only
