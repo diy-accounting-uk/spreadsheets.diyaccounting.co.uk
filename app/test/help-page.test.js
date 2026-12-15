@@ -74,7 +74,7 @@ describe("the help page, guides/index.html", () => {
 
   it("links every video that has a YouTube id", () => {
     const published = readVideos(GUIDES_DIR).filter((video) => video.youtubeId);
-    expect(published.length).toBe(6);
+    expect(published.length).toBe(9);
     for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
   });
 
