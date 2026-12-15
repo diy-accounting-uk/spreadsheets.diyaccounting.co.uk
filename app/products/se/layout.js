@@ -84,6 +84,19 @@ export const STRADDLING_PURCHASES_COLUMNS = { date: "A", name: "B", invoice: "C"
 // C17:J17 entry cell under the label in C16.
 export const BUSINESS_DESCRIPTION_CELL = "C17";
 
+// The SA103F front page's box 1 "Business name - unless it is in your own
+// name", the merged C12:J12 entry under the C11 label. 'SE Full'!C15 reads it.
+export const BUSINESS_NAME_CELL = "C12";
+
+// Box 3 "First line of your business address", the merged C25:J25 entry under
+// the C23:C24 label. 'SE Full'!C28 reads it.
+export const BUSINESS_ADDRESS_CELL = "C25";
+
+// Box 4 "Postcode of your business", the merged C30:D30 entry under the C29
+// label. 'SE Short'!C22 and 'SE Full'!C33 read it; F30 beside it stays empty,
+// as the Basic Sole Trader's F17 does.
+export const BUSINESS_POSTCODE_CELL = "C30";
+
 export const STOCK_OPENING_COUNT_CELL = "AB6";
 
 export const STOCK_CLOSING_COUNT_CELL = "AB30";

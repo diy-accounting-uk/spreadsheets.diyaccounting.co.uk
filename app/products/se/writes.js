@@ -29,7 +29,10 @@ import {
   BANK_ACCOUNT_FILES,
   BANK_LAYOUTS,
   BASIS_PERIOD_CELLS,
+  BUSINESS_ADDRESS_CELL,
   BUSINESS_DESCRIPTION_CELL,
+  BUSINESS_NAME_CELL,
+  BUSINESS_POSTCODE_CELL,
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
   EXISTING_ASSET_ROWS,
@@ -319,6 +322,9 @@ export function composeWrites(scenario, targetStartYear) {
     // "Description of business" and C17:J17 is the merged box under it, in
     // the same entry style C5 carries.
     if (biz.description) bd[BUSINESS_DESCRIPTION_CELL] = biz.description;
+    if (biz.name) bd[BUSINESS_NAME_CELL] = biz.name;
+    if (biz.address) bd[BUSINESS_ADDRESS_CELL] = biz.address;
+    if (biz.postcode) bd[BUSINESS_POSTCODE_CELL] = biz.postcode;
   }
   // The annual SA103F figures the trader states rather than the books
   // compute. Each lands on the box the return prints for it; the sheet's own
@@ -650,6 +656,23 @@ export function composeWrites(scenario, targetStartYear) {
       STRADDLING_PURCHASES_COLUMNS,
       straddlingOptions,
     );
+
+  // A3 of a Bank.xlsx month tab is the bank statement's balance at the
+  // month's end (Cash.xlsx's is the physical cash count), and A4 = A2 - A3
+  // checks it against the tab's closing balance. A statement balance the book
+  // records on the last day of a month goes there; one recorded on another day
+  // has no cell on the tab.
+  for (const statement of scenario.statement_balances || []) {
+    const d = shiftDate(parseDate(statement.date));
+    const nextDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
+    if (nextDay.getUTCMonth() === d.getUTCMonth()) continue;
+    const fileName = BANK_ACCOUNT_FILES[statement.account];
+    if (!fileName) throw new Error(`Statement balance dated ${statement.date} names unknown account ${statement.account}`);
+    const targetWrites = fileName === "Cash.xlsx" ? cashWrites : bankWrites;
+    const sheetName = MONTH_SHEETS[MONTH_KEYS[(d.getUTCMonth() + 9) % 12]];
+    if (!targetWrites[sheetName]) targetWrites[sheetName] = {};
+    targetWrites[sheetName].A3 = statement.balance;
+  }
 
   const salesinvoiceWrites = writeSalesinvoice(scenario, rate);
 

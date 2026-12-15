@@ -2127,9 +2127,16 @@ const ENTITY_CELLS = {
     taxRegistrationNumber: "O5",
   },
   // The SA103F front page runs label then entry down column C: C5 the
-  // taxpayer's name and C17, the merged box under the C16 "Description of
-  // business" label, the trade.
-  se: { file: "Financialaccounts.xlsx", sheet: "Business Details", organizationIdentifier: "C5", organizationDescription: "C17" },
+  // taxpayer's name, C17 the trade, C25 the first line of the business
+  // address and C30 its postcode.
+  se: {
+    file: "Financialaccounts.xlsx",
+    sheet: "Business Details",
+    organizationIdentifier: "C5",
+    organizationDescription: "C17",
+    organizationAddressLine: "C25",
+    organizationPostcode: "C30",
+  },
   ltd: {
     "file": "Financialaccounts.xlsx",
     "sheet": "OpenAccounts",
