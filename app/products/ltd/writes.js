@@ -500,49 +500,37 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     };
   }
 
-  // Opening/closing debtors (Sales.xlsx)
-  if (scenario.opening_debtors) {
-    if (!salesWrites.OpeningDebtors) salesWrites.OpeningDebtors = {};
-    let row = 5;
-    for (const d of scenario.opening_debtors) {
-      salesWrites.OpeningDebtors[`B${row}`] = d.customer;
-      if (d.invoice) salesWrites.OpeningDebtors[`C${row}`] = d.invoice;
-      salesWrites.OpeningDebtors[`H${row}`] = d.amount;
-      row++;
-    }
-  }
-  if (scenario.closing_debtors) {
-    if (!salesWrites.ClosingDebtors) salesWrites.ClosingDebtors = {};
-    let row = 5;
-    for (const d of scenario.closing_debtors) {
-      salesWrites.ClosingDebtors[`B${row}`] = d.customer;
-      if (d.invoice) salesWrites.ClosingDebtors[`C${row}`] = d.invoice;
-      salesWrites.ClosingDebtors[`H${row}`] = d.amount;
-      row++;
-    }
-  }
-
-  // Opening/closing creditors (Purchases.xlsx)
-  if (scenario.opening_creditors) {
-    if (!purchasesWrites.OpeningCreditors) purchasesWrites.OpeningCreditors = {};
-    let row = 5;
-    for (const c of scenario.opening_creditors) {
-      purchasesWrites.OpeningCreditors[`B${row}`] = c.supplier;
-      if (c.invoice) purchasesWrites.OpeningCreditors[`C${row}`] = c.invoice;
-      purchasesWrites.OpeningCreditors[`H${row}`] = c.amount;
-      row++;
-    }
-  }
-  if (scenario.closing_creditors) {
-    if (!purchasesWrites.ClosingCreditors) purchasesWrites.ClosingCreditors = {};
-    let row = 5;
-    for (const c of scenario.closing_creditors) {
-      purchasesWrites.ClosingCreditors[`B${row}`] = c.supplier;
-      if (c.invoice) purchasesWrites.ClosingCreditors[`C${row}`] = c.invoice;
-      purchasesWrites.ClosingCreditors[`H${row}`] = c.amount;
-      row++;
-    }
-  }
+  // The opening and closing ledgers (Sales.xlsx and Purchases.xlsx). Each
+  // sheet takes an entry a row from row 5: A the date, B the counterparty, C
+  // the invoice and F the amount including VAT, which C1 ("Total in C1
+  // should equal F1") checks against the balance sheet. G and H work out the
+  // VAT and the net amount from F. The opening entries are dated the day
+  // before the package's period opens, the closing entries its last day.
+  const periodStartIndex = targetStartYear ? (targetStartYear + 1) * 12 + (yem - 1) - 11 : null;
+  const ledgerDate = (timing) => {
+    if (periodStartIndex === null) return undefined;
+    const year = Math.floor(periodStartIndex / 12);
+    const month = periodStartIndex % 12;
+    const day = timing === "opening" ? new Date(Date.UTC(year, month, 0)) : new Date(Date.UTC(year, month + 12, 0));
+    return toExcelSerial(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
+  };
+  const writeLedger = (writes, sheetName, entries, nameField, timing) => {
+    if (!entries) return;
+    if (!writes[sheetName]) writes[sheetName] = {};
+    const sheet = writes[sheetName];
+    const date = ledgerDate(timing);
+    entries.forEach((entry, index) => {
+      const row = 5 + index;
+      if (date !== undefined) sheet[`A${row}`] = date;
+      sheet[`B${row}`] = entry[nameField];
+      if (entry.invoice) sheet[`C${row}`] = entry.invoice;
+      sheet[`F${row}`] = entry.amount;
+    });
+  };
+  writeLedger(salesWrites, "OpeningDebtors", scenario.opening_debtors, "customer", "opening");
+  writeLedger(salesWrites, "ClosingDebtors", scenario.closing_debtors, "customer", "closing");
+  writeLedger(purchasesWrites, "OpeningCreditors", scenario.opening_creditors, "supplier", "opening");
+  writeLedger(purchasesWrites, "ClosingCreditors", scenario.closing_creditors, "supplier", "closing");
 
   // Stock (Financialaccounts.xlsx Stock sheet). The opening figure reaches the
   // sheet from the opening balance sheet (D6 and AB6 both read
@@ -995,6 +983,22 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         sheet[`${block.amount}${row}`] = placement.amount;
       }
     }
+  }
+
+  // A3 of a month tab is the balance on the bank statement at the month's
+  // end, and A4 = A2 - A3 checks it against the tab's closing balance. A
+  // statement balance the book records on the last day of a month goes there;
+  // one recorded on another day has no cell on the tab.
+  for (const statement of scenario.statement_balances || []) {
+    const d = shiftDate(parseDate(statement.date));
+    const nextDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
+    if (nextDay.getUTCMonth() === d.getUTCMonth()) continue;
+    const fileName = BANK_ACCOUNT_FILES[statement.account];
+    if (!fileName) throw new Error(`Statement balance dated ${statement.date} names unknown account ${statement.account}`);
+    const tabName = getTabForDate(d);
+    if (!bankFileWrites[fileName]) bankFileWrites[fileName] = {};
+    if (!bankFileWrites[fileName][tabName]) bankFileWrites[fileName][tabName] = {};
+    bankFileWrites[fileName][tabName].A3 = statement.balance;
   }
 
   // Straddling VAT periods (Vatreturns.xlsx). A business registered for VAT on

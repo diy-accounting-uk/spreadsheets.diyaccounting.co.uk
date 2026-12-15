@@ -342,9 +342,9 @@
 <ol type="1">
 <li>Type the cost of the fixed assets by class in <code>OpenAccounts!G13</code> to <code>OpenAccounts!L13</code> and their depreciation to date in <code>OpenAccounts!M13</code> to <code>OpenAccounts!R13</code>: plant 1,200 and 360, computers 900 and 684, motor vehicles 7,500 and 7,500. Type the net book value in <code>OpenAccounts!E13</code>: 1,056.</li>
 <li>Type the stock in <code>OpenAccounts!E15</code> (7,900) and the trade debtors in <code>OpenAccounts!E16</code> (780). Prepayments and accrued income go in <code>OpenAccounts!E17</code>.</li>
-<li>Type each bank balance in row 18, <code>OpenAccounts!G18</code> to <code>OpenAccounts!J18</code> (current account 61,013.56, cash 150), and their total in <code>OpenAccounts!E18</code> (61,163.56). Type an overdrawn account as a negative number.</li>
+<li>Type each bank balance in row 18, <code>OpenAccounts!G18</code> to <code>OpenAccounts!J18</code> (current account 62,673.56, cash 150), and their total in <code>OpenAccounts!E18</code> (62,823.56). Type an overdrawn account as a negative number.</li>
 <li>Type the trade creditors in <code>OpenAccounts!E20</code> (4,260), and any Corporation Tax owed in <code>OpenAccounts!E24</code>, pension contributions due in <code>OpenAccounts!E25</code>, PAYE, VAT and CIS owed in <code>OpenAccounts!G26</code> to <code>OpenAccounts!I26</code> with their total in <code>OpenAccounts!E26</code>, and accruals and deferred income in <code>OpenAccounts!E27</code>.</li>
-<li>Type the director’s loan account in <code>OpenAccounts!E30</code>, as a positive number when the company owes the director (66,539.56) and a negative number when the director owes the company.</li>
+<li>Type the director’s loan account in <code>OpenAccounts!E30</code>, as a positive number when the company owes the director (68,199.56) and a negative number when the director owes the company.</li>
 <li>Type the share capital in <code>OpenAccounts!E33</code> (100) and the retained profit in <code>OpenAccounts!E34</code>.</li>
 <li>Type last year’s profit and loss account in rows 43 to 84. The published accounts print it as the comparative year. L5 is the company’s first year, so it leaves them empty.</li>
 </ol>
@@ -728,7 +728,7 @@
 </tr>
 </tbody>
 </table>
-<p>Check: <code>Apr!A4</code> reads 0 and <code>Apr!B4</code> says the bank and the statement balance. For L5’s current account the year opens at 61,013.56.</p>
+<p>Check: <code>Apr!A4</code> reads 0 and <code>Apr!B4</code> says the bank and the statement balance. For L5’s current account the year opens at 62,673.56.</p>
 <h4 id="ltd-bank-codes">Code letters</h4>
 <p>A transfer between the company’s own accounts takes the code of the other account: BB for the current account, BS for savings, BD for the credit card and BC for cash. Enter it on both accounts.</p>
 <table>
@@ -945,7 +945,7 @@
 <h4 id="ltd-directors-loan">Director’s loan account</h4>
 <p>Money a director takes out of the company that is neither pay nor a dividend is a loan from the company. Money a director puts in, or pays on the company’s behalf, is a loan to it.</p>
 <p>Do: enter each on the bank tab with code DL: a receipt when the director pays in, a payment when the director takes out. Type the opening balance in <code>OpenAccounts!E30</code>.</p>
-<p>In L5, the company owes Rosa Curdwell 66,539.56 at the start, the value of the shop she brought in. It repays her in twelve payments coded DL, so the account closes at nil. In L7 she draws 300 a month, coded DL, and the account closes with her owing the company 3,600.</p>
+<p>In L5, the company owes Rosa Curdwell 68,199.56 at the start, the value of the shop she brought in. It repays her in twelve payments coded DL, so the account closes at nil. In L7 she draws 300 a month, coded DL, and the account closes with her owing the company 3,600.</p>
 <p>The rule: when a director still owes the company money nine months after the year end, the company pays tax on the loan at the dividend upper rate for the tax year it was made, 35.75% from 6 April 2026, reported on the supplementary page CT600A<a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup>20</sup></a>. The company reclaims the tax once the loan is repaid. A loan over £10,000 at any time in the tax year is also a benefit in kind for the director<a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup>21</sup></a>. For L7, unless 3,600 is repaid by 1 January 2028, the tax is 1,287.</p>
 <p>The CT600 sheet does not work out this tax: its box for it, <code>CT600!AJ149</code>, is empty. Add the tax to the Company Tax Return yourself, or file through Submit, which takes it from the DIYA-GL book. The published balance sheet prints an overdrawn account as a negative figure on its Directors Loan Account line among the creditors due after more than one year. The money is owed to the company: in the accounts you file it belongs among the debtors.</p>
 <h4 id="ltd-statutory-registers">Statutory registers</h4>

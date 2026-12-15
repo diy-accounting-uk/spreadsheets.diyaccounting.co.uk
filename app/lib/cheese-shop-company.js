@@ -9,6 +9,7 @@
 // figures of the step before it: L5 on the sole trader's L4.
 
 import { buildNewBook } from "./diya-gl-new-book.js";
+import { CLEARED_FIELD, bankLedgerBalance, bankReconciliation } from "./diya-gl-reconcile.js";
 import {
   SHOP,
   COUNTERPARTIES,
@@ -860,5 +861,23 @@ export async function l7(deps) {
   const beforeVatPayments = numbered(lines);
   const returns = [];
   for (const periodEnd of VAT_QUARTER_ENDS) returns.push(await deps.deriveVatReturn(book, beforeVatPayments, { periodEnd }));
-  return { book, lines: numbered([...lines, ...companyVatLines(returns)]), returns, benefits };
+  const yearLines = numbered([...lines, ...companyVatLines(returns)]);
+  return { book: withAprilStatement(book, yearLines), lines: clearedToAprilStatement(book, yearLines), returns, benefits };
+}
+
+// The current account's bank statement at the end of April: its balance
+// agrees with the book's, and every line it covers is marked cleared on the
+// day it was posted, so April reconciles in the workbook (A3 and A4 of the
+// Apr tab) and in the book's own month end.
+export const APRIL_STATEMENT_DAY = "2026-04-30";
+
+function withAprilStatement(book, lines) {
+  const balance = bankLedgerBalance(book, lines, "1200", APRIL_STATEMENT_DAY);
+  return { ...book, "diya-gl:statementBalances": { 1200: [{ date: APRIL_STATEMENT_DAY, balance }] } };
+}
+
+function clearedToAprilStatement(book, lines) {
+  const { openItems } = bankReconciliation(book, lines, { account: "1200", date: APRIL_STATEMENT_DAY });
+  const cleared = new Set(openItems.map((item) => item.entryNumber));
+  return lines.map((line) => (cleared.has(line.entryNumber) ? { ...line, [CLEARED_FIELD]: line.postingDate.slice(0, 10) } : line));
 }

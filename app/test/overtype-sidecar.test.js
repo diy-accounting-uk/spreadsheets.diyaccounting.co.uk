@@ -343,7 +343,9 @@ describe("the extraction map's cell-to-field half", () => {
       cell: "C5",
       field: "entityInformation.organizationIdentifier",
     });
-    expect(map.fieldForCell(null, "Business Details", "C12").field).toBe("entityInformation.organizationPostcode");
+    expect(map.fieldForCell(null, "Business Details", "C8").field).toBe("entityInformation.organizationDescription");
+    expect(map.fieldForCell(null, "Business Details", "C17").field).toBe("entityInformation.organizationPostcode");
+    expect(map.fieldForCell(null, "Business Details", "C7")).toBeUndefined();
   });
 
   it("names the ledger, stock and Admin cells too", () => {

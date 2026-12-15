@@ -27,6 +27,7 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../lt
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { LTD_DIRECTORS_LOAN_WARNINGS } from "./ltd-directors-loan.js";
 import { trialBalance } from "../book-queries.js";
+import { isoDay } from "../diya-gl-filings.js";
 import { controlAccounts } from "../diya-gl-reconcile.js";
 import { isInYearJournalLine, postsAsInYearJournal } from "../journal-accounts.js";
 import { leaseOnBalanceSheet, leaseAtCommencement } from "../leases.js";
@@ -1236,13 +1237,15 @@ function bankStatementDiffersWarning(ctx) {
   const offenders = [];
   for (const account of Object.keys(statements).sort()) {
     for (const statement of statements[account]) {
-      const row = trialBalance(ctx.book, ctx.lines, { to: statement.date }).accounts.find(function (entry) {
+      // A book read from TOML holds the day as a date, not a string.
+      const day = isoDay(statement.date);
+      const row = trialBalance(ctx.book, ctx.lines, { to: day }).accounts.find(function (entry) {
         return entry.account === account;
       });
       const books = row ? Math.round((row.debit - row.credit) * 100) / 100 : 0;
       const difference = Math.round((statement.balance - books) * 100) / 100;
       if (Math.abs(difference) >= PENNY) {
-        offenders.push({ account: account, date: statement.date, statement: statement.balance, books: books, difference: difference });
+        offenders.push({ account: account, date: day, statement: statement.balance, books: books, difference: difference });
       }
     }
   }

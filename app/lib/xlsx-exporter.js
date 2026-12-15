@@ -2108,19 +2108,16 @@ const SE_GOODS_FOR_OWN_USE_CELL = "O50";
 const SE_LOSSES_BROUGHT_FORWARD_CELL = "D50";
 
 const ENTITY_CELLS = {
+  // 'SE Short'!C13 reads C8 back as box 1 and C22/F22 read C17 for box 2, so
+  // those are the cells the form prints; O8 reads O5 for the UTR box. The
+  // address and town have no cell of the form's own and stay in the book.
   bst: {
     file: null,
     sheet: "Business Details",
     organizationIdentifier: "C5",
-    organizationDescription: "C7",
-    organizationAddressLine: "C8",
-    organizationTown: "C10",
-    organizationPostcode: "C12",
+    organizationDescription: "C8",
+    organizationPostcode: "C17",
   },
-  // 'SE Short'!C13 reads C8 back as box 1 and C22/F22 read C17 for box 2, so
-  // those are the cells the form actually prints; O8 reads O5 for the UTR
-  // box. The address and town have no cell of the form's own and stay in
-  // the book only.
   taxi: {
     file: null,
     sheet: "Business Details",
@@ -2799,6 +2796,7 @@ async function employeesFrom(payslipsZip, payrollLines) {
     // letter, so a director's real NI category is not on the sheet to read
     // back.
     assign(employee, "niCategory", category === "D" ? undefined : category);
+    assign(employee, "nationalInsuranceNumber", textAt(xml, `M${base + EMPLOYEE_OFFSETS.niNumber}`, sharedStrings) || undefined);
     employees.push(employee);
   }
   return employees;
@@ -2903,11 +2901,6 @@ export async function ltdNotCarried(set, book, trialBalanceAccounts = []) {
   for (const field of EMPLOYEE_FIELDS_WITH_NO_CELL) {
     entries.push({ path: `employees[].${field}`, reason: `The Payslips Employee block has no cell for ${field}.` });
   }
-  entries.push({
-    path: "employees[].nationalInsuranceNumber",
-    reason:
-      'The Payslips Employee block keeps the number in M15 beside its "National Insurance number" label (K15), and the writer leaves that cell empty for a book\'s employee.',
-  });
 
   const payslipsZip = await openWorkbook(set, "Payslips.xlsx");
   const employeeSheet = payslipsZip ? await openSheet(payslipsZip, "Employee") : null;
@@ -3011,8 +3004,9 @@ async function registersFrom(companySecretaryZip) {
 // Where a named debtor or creditor balance is entered, per product, ledger
 // and timing. SE and Ltd keep a sheet per ledger per timing in the Sales and
 // Purchases workbooks, each running one entry a row from row 5 with B the
-// counterparty, C the invoice reference and the net amount in the column the
-// sheet totals (SE G1 = SUM(G5:G300), Ltd H1 = SUM(H5:H300)). Neither the
+// counterparty, C the invoice reference and the amount including VAT in the
+// column the sheet checks against the balance sheet (SE G1 = SUM(G5:G300),
+// Ltd F1 = SUM(F5:F300)). Neither the
 // Basic Sole Trader nor the Taxi package names a debtor or a creditor
 // anywhere: BST keeps a monthly outstanding table instead (see
 // BST_OPENING_LEDGER_CELLS), and Taxi keeps no ledger sheet at all.
@@ -3030,12 +3024,12 @@ const LEDGER_BLOCKS = {
   },
   ltd: {
     debtors: {
-      opening: { file: "Sales.xlsx", sheet: "OpeningDebtors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "H" },
-      closing: { file: "Sales.xlsx", sheet: "ClosingDebtors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "H" },
+      opening: { file: "Sales.xlsx", sheet: "OpeningDebtors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "F" },
+      closing: { file: "Sales.xlsx", sheet: "ClosingDebtors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "F" },
     },
     creditors: {
-      opening: { file: "Purchases.xlsx", sheet: "OpeningCreditors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "H" },
-      closing: { file: "Purchases.xlsx", sheet: "ClosingCreditors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "H" },
+      opening: { file: "Purchases.xlsx", sheet: "OpeningCreditors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "F" },
+      closing: { file: "Purchases.xlsx", sheet: "ClosingCreditors", rows: LEDGER_ENTRY_ROWS, counterparty: "B", invoice: "C", amount: "F" },
     },
   },
 };
@@ -3455,12 +3449,13 @@ export function bookFieldCells(product) {
       employeeID: "employees[].employeeID",
       payFrequency: "employees[].payFrequency",
       niCategory: "employees[].niCategory",
+      niNumber: "employees[].nationalInsuranceNumber",
     };
     for (const base of EMPLOYEE_BASE_ROWS) {
       for (const [offsetField, offset] of Object.entries(EMPLOYEE_OFFSETS)) {
         const field = EMPLOYEE_FIELD_NAMES[offsetField];
-        if (!field) continue; // niNumber: EMPLOYEE_OFFSETS carries the offset but no extractor reads it yet
-        cells.push({ file: "Payslips.xlsx", sheet: "Employee", cell: `D${base + offset}`, field });
+        const column = offsetField === "niNumber" ? "M" : "D";
+        cells.push({ file: "Payslips.xlsx", sheet: "Employee", cell: `${column}${base + offset}`, field });
       }
     }
 

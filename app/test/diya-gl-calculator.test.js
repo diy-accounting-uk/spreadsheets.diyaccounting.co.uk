@@ -178,7 +178,9 @@ describe("calculateFromDiyaGl — BST", () => {
     const { book, lines } = loadDiyaGlData(BST_DATA);
     results = calculateFromDiyaGl(book, lines, "bst", taxData, bstScenarioFor(book, lines));
     expect(results["Business Details"].C5).toBe("Precision Code Trading");
-    expect(results["Business Details"].C10).toBe("Manchester");
+    expect(results["Business Details"].C8).toBe(book.entityInformation.organizationDescription);
+    expect(results["Business Details"].C17).toBe(book.entityInformation.organizationPostcode);
+    expect(results["Business Details"].C10).toBeUndefined();
   });
 
   // ── Debtors & Creditors ──

@@ -827,6 +827,7 @@ export function diyaGlToScenario(book, bookLines, product) {
         if (asset.leaseID !== undefined) opening.lease_id = asset.leaseID;
         if (asset.capitalAllowancePool === "special") opening.pool = "special";
         if (asset.car) opening.car = true;
+        if (asset.van) opening.van = true;
         // A single asset pool is a fact the book states, never one the loader
         // infers: private use puts an asset in its own pool (CAA 2001 s.206),
         // so a private use share without the marker is a contradiction. The
@@ -1033,8 +1034,19 @@ export function diyaGlToScenario(book, bookLines, product) {
   }
 
   // Employees from book.toml
+  // Bank statement balances, one per account and day.
+  if (book["diya-gl:statementBalances"]) {
+    scenario.statement_balances = Object.entries(book["diya-gl:statementBalances"]).flatMap(([account, entries]) =>
+      entries.map((entry) => ({ account, date: entry.date, balance: entry.balance })),
+    );
+  }
+
+  // The payroll writers read the scenario's niNumber, the name the scenario
+  // TOMLs use; a book carries the number as nationalInsuranceNumber.
   if (book.employees) {
-    scenario.employees = book.employees;
+    scenario.employees = book.employees.map((employee) =>
+      employee.nationalInsuranceNumber ? { ...employee, niNumber: employee.nationalInsuranceNumber } : employee,
+    );
   }
 
   return scenario;

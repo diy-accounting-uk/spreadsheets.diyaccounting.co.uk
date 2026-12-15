@@ -33,6 +33,7 @@ import {
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
   EXISTING_ASSET_ROWS,
+  existingAssetBlock,
   GOODS_FOR_OWN_USE_CELL,
   LOSSES_BROUGHT_FORWARD_CELL,
   HP_AGREEMENT_ROWS,
@@ -451,15 +452,16 @@ export function composeWrites(scenario, targetStartYear) {
     const fa = fixedAssetsWrites.Schedule;
     const nextRow = Object.fromEntries(Object.keys(EXISTING_ASSET_ROWS).map((category) => [category, 0]));
     for (const asset of scenario.opening_fixed_assets) {
-      const rows = EXISTING_ASSET_ROWS[asset.category];
+      const block = existingAssetBlock(asset);
+      const rows = EXISTING_ASSET_ROWS[block];
       const assetEntry = { code: asset.category, amount: asset.cost };
       if (!rows) {
         skips.push(skipped("openingFixedAsset", assetEntry, "the Schedule carries no block for this asset category"));
         continue;
       }
-      const row = rows[nextRow[asset.category]++];
+      const row = rows[nextRow[block]++];
       if (row === undefined) {
-        const why = `the Schedule's ${asset.category} block holds ${rows.length} assets brought forward`;
+        const why = `the Schedule's ${block} block holds ${rows.length} assets brought forward`;
         skips.push(skipped("openingFixedAsset", assetEntry, why));
         continue;
       }
@@ -486,7 +488,7 @@ export function composeWrites(scenario, targetStartYear) {
       if (asset.tax_wdv) fa[`O${row}`] = asset.tax_wdv;
       if (asset.pool === "special") fa[`${SPECIAL_RATE_POOL_MARKER_COLUMN}${row}`] = SPECIAL_RATE_POOL_MARKER;
       if (asset.single_asset_pool) fa[`${SINGLE_ASSET_POOL_MARKER_COLUMN}${row}`] = SINGLE_ASSET_POOL_MARKER;
-      seatedByCategory[asset.category].push(asset);
+      seatedByCategory[block].push(asset);
       rowOfAsset.set(asset, row);
     }
   }

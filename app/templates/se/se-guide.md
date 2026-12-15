@@ -136,7 +136,7 @@ A sole trader does not have to draw up a balance sheet. Enter the opening balanc
 | Cash in the till on the first day | Cash.xlsx, tab `Apr`, `Apr!A1` | 150 |
 | Opening stock | Financialaccounts.xlsx, `StockControl!AB6` | 5,200 |
 | Invoices your customers still owe | Sales.xlsx, tab `OpeningDebtors` | 640 |
-| Invoices you still owe your suppliers | Purchases.xlsx, tab `OpeningCreditors` | 3,700 |
+| Invoices you still owe your suppliers | Purchases.xlsx, tab `OpeningCreditors` | 2,040 |
 | Fixed assets owned at the start | Fixedassets.xlsx, tab `Schedule`, EXISTING FIXED ASSETS section | The van: cost 7,500, depreciation to date 1,875 |
 
 Enter the fixed assets you owned at the start of the year. The capital allowances of this year use their tax written down values. Enter opening stock in `StockControl!AB6` only. `StockControl!D6` is a formula that reads it.
@@ -376,7 +376,7 @@ Where: Bank.xlsx, the month's tab, from row 6. Receipts in columns A to F, payme
 Do, for the example's April statement (L2):
 
 1. On row 6, type 20/04/2026, Lantern Tea Room, CCS-012, code DR and 640.00 in columns A to F.
-2. On row 6, type 10/04/2026, Big Cheese Wholesale, BCW-4112, code CR and 3,700.00 in columns O to T.
+2. On row 6, type 10/04/2026, Big Cheese Wholesale, BCW-4112, code CR and 2,040.00 in columns O to T.
 3. On row 8, type 28/04/2026, Rosa Curdwell, code DL and 1,100.00 in columns O to T.
 
 Check: `Apr!E1` and `Apr!S1` show 0. They are the receipts and payments less their analysis columns.

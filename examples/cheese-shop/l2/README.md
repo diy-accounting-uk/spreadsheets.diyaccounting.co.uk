@@ -16,7 +16,7 @@ The business and every name in it are made up: Curdwell Cheese Shop, Rosa Curdwe
 |---|---|---:|
 | Stock | Financialaccounts.xlsx | 5,200 |
 | Owed by customers | debtors register | 640 |
-| Owed to suppliers | creditors register | 3,700 |
+| Owed to suppliers | creditors register | 2,040 |
 | Current account | Bank.xlsx | 7,500 |
 | Cash in the till | Cash.xlsx | 150 |
 

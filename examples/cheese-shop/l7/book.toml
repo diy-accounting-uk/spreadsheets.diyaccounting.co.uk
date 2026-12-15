@@ -401,6 +401,10 @@ shares = 100
 nominalValue = 1.00
 acquiredDate = 2026-04-01
 
+[["diya-gl:statementBalances"."1200"]]
+date = 2026-04-30
+balance = 13647.84
+
 [tax.nationalInsurance]
 class1EmployerRate = 0.1500
 class1EmployerSecondaryThreshold = 5000.00

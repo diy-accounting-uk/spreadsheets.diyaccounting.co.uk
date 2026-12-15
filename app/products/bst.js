@@ -78,16 +78,16 @@ export function cellWrites(scenario, targetStartYear) {
   const monthOffset = targetStartYear ? periodShiftMonths(scenario, targetStartYear, BST_YEAR_END_MONTH) : 0;
   const shiftDate = (d) => shiftMonths(d, monthOffset);
 
-  // Business Details
+  // Business Details. 'SE Short'!C13 reads C8 back as box 1 and C22/F22
+  // read C17 for box 2. C7 and C15 are the boxes' labels, and the sheet has
+  // no address cell, so the address and town stay in the book.
   if (scenario.business || scenario.metadata) {
     writes["Business Details"] = {};
     const bd = writes["Business Details"];
     const biz = scenario.business || {};
     bd.C5 = biz.name || scenario.metadata?.name || "";
-    if (biz.description) bd.C7 = biz.description;
-    if (biz.address) bd.C8 = biz.address;
-    if (biz.town) bd.C10 = biz.town;
-    if (biz.postcode) bd.C12 = biz.postcode;
+    if (biz.description) bd.C8 = biz.description;
+    if (biz.postcode) bd.C17 = biz.postcode;
   }
 
   if (scenario.sales) {
@@ -213,10 +213,8 @@ export const TAX_SHEET = "Income Tax";
 export const CELL_MAP = [
   // ── Business Details ──
   ["Business Details", "C5",  "Business Name",       "entityInformation.organizationIdentifier",  "Business Details", 0, "text"],
-  ["Business Details", "C7",  "Description",         "entityInformation.organizationDescription", "Business Details", 0, "text"],
-  ["Business Details", "C8",  "Address",             "entityInformation.organizationAddressLine", "Business Details", 0, "text"],
-  ["Business Details", "C10", "Town",                "entityInformation.organizationTown",        "Business Details", 0, "text"],
-  ["Business Details", "C12", "Postcode",            "entityInformation.organizationPostcode",     "Business Details", 0, "text"],
+  ["Business Details", "C8",  "Description of business", "entityInformation.organizationDescription", "Business Details", 0, "text"],
+  ["Business Details", "C17", "Postcode",            "entityInformation.organizationPostcode",     "Business Details", 0, "text"],
   // ── Profit & Loss Account ──
   ["Profit & Loss Acc", "C4",  "Sales Turnover",                   "gl-cor:amount (salesTurnover)",     "Profit & Loss Account", 0, "money"],
   ["Profit & Loss Acc", "C6",  "Cost of Sales (stock + direct)",   "gl-cor:amount (costOfSales)",       "Profit & Loss Account", 1, "money"],

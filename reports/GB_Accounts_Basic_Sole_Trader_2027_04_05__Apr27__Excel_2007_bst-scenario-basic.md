@@ -60,6 +60,7 @@ Trade: IT consultancy and software development
 | Debtors & Creditors: amount owed to suppliers = the opening figure plus every month still to be paid | 11588 | 11588 | 0 | PASS |
 | Fixed Assets: schedule total cost = asset additions | 39000 | 39000 | 0 | PASS |
 | Fixed Assets: first addition recorded | 1800 | 1800 | 0 | PASS |
+| Fixed Assets: first van recorded (E103) | 36000 | 36000 | 0 | PASS |
 | Fixed Assets: AIA claimed = schedule cost x Admin AIA rate | 39000 | 39000 | 0 | PASS |
 | Fixed Assets: Schedule capital allowance total = P&L Capital Allowances | 39000 | 39000 | 0 | PASS |
 | P&L: Taxable Profit = Net Profit - Capital Allowances | 225651 | 225651 | 0 | PASS |
@@ -129,9 +130,7 @@ Trade: IT consultancy and software development
 | | Amount |
 |---|------:|
 | Business Name | Precision Code Trading |
-| Description | IT consultancy and software development |
-| Address | 123 High Street |
-| Town | Manchester |
+| Description of business | IT consultancy and software development |
 | Postcode | M1 1AA |
 
 ## Profit & Loss Account
@@ -277,6 +276,26 @@ Trade: IT consultancy and software development
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Plant & Machinery) | 1,800 |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Van Cost (Vans & Lorries) | 36,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 2 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 3 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 4 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 5 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Written Down Tax Value | — |
 | Total Original Cost | 39,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total First Year Allowance / AIA | 39,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 0 |
@@ -319,10 +338,8 @@ Trade: IT consultancy and software development
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C5 | Business Name | Precision Code Trading | entityInformation.organizationIdentifier |
-| C7 | Description | IT consultancy and software development | entityInformation.organizationDescription |
-| C8 | Address | 123 High Street | entityInformation.organizationAddressLine |
-| C10 | Town | Manchester | entityInformation.organizationTown |
-| C12 | Postcode | M1 1AA | entityInformation.organizationPostcode |
+| C8 | Description of business | IT consultancy and software development | entityInformation.organizationDescription |
+| C17 | Postcode | M1 1AA | entityInformation.organizationPostcode |
 
 ### Profit & Loss Acc
 
@@ -439,6 +456,7 @@ Trade: IT consultancy and software development
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | E67 | New Asset Cost (Plant & Machinery) | 1800 | fixedAssets[0].cost |
+| E103 | New Van Cost (Vans & Lorries) | 36000 | fixedAssets[van].cost |
 | E1 | Total Original Cost | 39000 | fixedAssets (totalCost) |
 | K1 | Total First Year Allowance / AIA | 39000 | tax.capitalAllowances.aia (schedule) |
 | L1 | Total Writing Down Allowance | 0 | tax.capitalAllowances.wda (schedule) |

@@ -21,7 +21,7 @@ The business and every name in it are made up: Curdwell Cheese Shop, Rosa Curdwe
 - 52 weeks of takings, banked on Saturdays, alternately by card and in cash.
 - The 300 owed by Lantern Tea Room and the 1,800 owed to Big Cheese Wholesale at the start are settled in April.
 - Lantern Tea Room's March order of 640, on 30 days' credit: no payment is recorded, so it shows on Debtors & Creditors as March sales not yet received.
-- Twelve monthly orders from Big Cheese Wholesale. March's, 3,700, is still to be paid at the year end.
+- Twelve monthly orders from Big Cheese Wholesale. March's, 2,040, is still to be paid at the year end.
 - Rent of 850 a month to Ostler Row Estates, van fuel, the phone and card terminal, insurance and a bookkeeping review.
 - 140 business miles in Rosa Curdwell's own car to a cheese fair, claimed at the year's mileage rate: 77.
 - A used van for 7,500, stated as a van, so it goes on the Vans and Lorries rows and claims the Annual Investment Allowance.
@@ -31,23 +31,23 @@ The business and every name in it are made up: Curdwell Cheese Shop, Rosa Curdwe
 
 | Figure | Where | Amount |
 |---|---|---:|
-| Turnover | Profit & Loss Acc C4 | 89,680 |
-| Cost of sales | Profit & Loss Acc C6 | 44,800 |
-| Gross profit | Profit & Loss Acc C9 | 44,880 |
+| Turnover | Profit & Loss Acc C4 | 63,000 |
+| Cost of sales | Profit & Loss Acc C6 | 24,130 |
+| Gross profit | Profit & Loss Acc C9 | 38,870 |
 | Expenses | Profit & Loss Acc C22 | 12,773 |
-| Net profit | Profit & Loss Acc C24 | 32,107 |
+| Net profit | Profit & Loss Acc C24 | 26,097 |
 | Capital allowances (the van) | Profit & Loss Acc C26 | 7,500 |
-| Taxable profit, SE Short box 28 | SE Short D99 | 24,607 |
+| Taxable profit, SE Short box 28 | SE Short D99 | 18,597 |
 | Amount owed by customers at the year end | Debtors & Creditors C29 | 940 |
-| Amount owed to suppliers at the year end | Debtors & Creditors F29 | 5,500 |
-| Income Tax | Income Tax sheet | 2,407.40 |
-| Class 4 NI | Income Tax sheet | 722.22 |
-| Income Tax and Class 4 NI | Income Tax sheet | 3,129.62 |
-| Each payment on account, 31 January 2028 and 31 July 2028 | half the bill above | 1,564.81 |
+| Amount owed to suppliers at the year end | Debtors & Creditors F29 | 3,840 |
+| Income Tax | Income Tax sheet | 1,205.40 |
+| Class 4 NI | Income Tax sheet | 361.62 |
+| Income Tax and Class 4 NI | Income Tax sheet | 1,567.02 |
+| Each payment on account, 31 January 2028 and 31 July 2028 | half the bill above | 783.51 |
 
-Debtors & Creditors C29 and F29 add the amounts owed at the start to the months still unpaid, so they still count the 300 and the 1,800 settled in April. Step L2 opens on the invoices unpaid at the year end alone: 640 owed by Lantern Tea Room and 3,700 owed to Big Cheese Wholesale.
+Debtors & Creditors C29 and F29 add the amounts owed at the start to the months still unpaid, so they still count the 300 and the 1,800 settled in April. Step L2 opens on the invoices unpaid at the year end alone: 640 owed by Lantern Tea Room and 2,040 owed to Big Cheese Wholesale.
 
-Turnover is just under the 90,000 VAT registration threshold, so the shop does not register this year.
+Turnover is under the 90,000 VAT registration threshold, so the shop does not register this year.
 
 The year's Self Assessment return is due by 31 January 2028, with the balance of the tax.
 

@@ -110,7 +110,7 @@ tradeDebtors = 780.00
 tradeCreditors = 3330.00
 
 [openingBalances.bankAccounts]
-"1200" = 21294.00
+"1200" = 22954.00
 "1220" = 150.00
 
 [stock]

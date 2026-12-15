@@ -120,18 +120,20 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-business-details",
       "title": "Business Details",
       "level": 3,
-      "text": "The job: give the business details that the tax return pages print. - Where: Business Details. - Do: enter the business name in Business Details!C5, the description in Business Details!C7, the address in Business Details!C8, the town in Business Details!C10 and the postcode in Business Details!C12. - Check: the same details show at the top of SE Short, in SE Short!C8 onwards. The start and end dates of the year and the date the accounts are made up to come from the Admin sheet. Business Details sheet: the business name, description and address",
+      "text": "The job: give the business details that the tax return pages print. - Where: Business Details. - Do: enter your name in Business Details!C5, the description of the business in Business Details!C8 (box 1, under its label in C7) and the postcode in Business Details!C17 (box 2). Use Business Details!C10 and Business Details!C12 when the description needs more lines. The sheet has no box for the address. - Check: SE Short shows the name in SE Short!C8, the description in SE Short!C13 and the postcode in SE Short!C22. The start and end dates of the year and the date the accounts are made up to come from the Admin sheet. Business Details sheet: your name, the description of the business and the postcode",
       "sheets": [
         "Business Details",
         "SE Short"
       ],
       "cells": [
         "Business Details!C5",
-        "Business Details!C7",
         "Business Details!C8",
+        "Business Details!C17",
         "Business Details!C10",
         "Business Details!C12",
-        "SE Short!C8"
+        "SE Short!C8",
+        "SE Short!C13",
+        "SE Short!C22"
       ],
       "references": [],
       "videos": []
@@ -770,7 +772,7 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/bst.html#bst-cell-map",
       "title": "Where to Enter Each Figure",
       "level": 2,
-      "text": "| Sheet | Cells | What to enter | Shows it worked | | Business Details | Business Details!C5, Business Details!C7, Business Details!C8, Business Details!C10, Business Details!C12 | Name, description, address, town, postcode | SE Short!C8 | | PurchasesStock | PurchasesStock!D5 | Stock at the start of the year | Profit & Loss Acc!C6 | | PurchasesStock | PurchasesStock!D30 | Stock at the end of the year | Profit & Loss Acc!C6 | | Debtors & Creditors | Debtors & Creditors!C3, Debtors & Creditors!F3 | Owed by customers and to suppliers at the start | Debtors & Creditors!C29, Debtors & Creditors!F29 | | SalesApr to SalesMar | Columns A to G from row 4 (J and K for CIS) | Each sale | Row 1 totals, Profit & Loss Acc!C4 | | PurchasesApr to PurchasesMar | Columns A to G and X from row 5 (Y and Z for CIS) | Each purchase | Row 1 totals, PurchasesApr!E1 blank | | Fixed Assets | Columns B to D, G and I of the existing rows 6 to 57 | Assets brought forward, with the written down value in column I | Fixed Assets!I57 | | Fixed Assets | Columns B to E and G of the new rows 59 to 110 | Assets bought in the year | Fixed Assets!E110, cell X2 on the purchase sheets | | Fixed Assets | Columns O and P of an asset's row | The date sold and the money received | Columns Q and R |",
+      "text": "| Sheet | Cells | What to enter | Shows it worked | | Business Details | Business Details!C5, Business Details!C8, Business Details!C10, Business Details!C12, Business Details!C17 | Name, the description (three lines), postcode | SE Short!C8, SE Short!C13, SE Short!C22 | | PurchasesStock | PurchasesStock!D5 | Stock at the start of the year | Profit & Loss Acc!C6 | | PurchasesStock | PurchasesStock!D30 | Stock at the end of the year | Profit & Loss Acc!C6 | | Debtors & Creditors | Debtors & Creditors!C3, Debtors & Creditors!F3 | Owed by customers and to suppliers at the start | Debtors & Creditors!C29, Debtors & Creditors!F29 | | SalesApr to SalesMar | Columns A to G from row 4 (J and K for CIS) | Each sale | Row 1 totals, Profit & Loss Acc!C4 | | PurchasesApr to PurchasesMar | Columns A to G and X from row 5 (Y and Z for CIS) | Each purchase | Row 1 totals, PurchasesApr!E1 blank | | Fixed Assets | Columns B to D, G and I of the existing rows 6 to 57 | Assets brought forward, with the written down value in column I | Fixed Assets!I57 | | Fixed Assets | Columns B to E and G of the new rows 59 to 110 | Assets bought in the year | Fixed Assets!E110, cell X2 on the purchase sheets | | Fixed Assets | Columns O and P of an asset's row | The date sold and the money received | Columns Q and R |",
       "sheets": [
         "Business Details",
         "SE Short",
@@ -782,11 +784,13 @@
       ],
       "cells": [
         "Business Details!C5",
-        "Business Details!C7",
         "Business Details!C8",
         "Business Details!C10",
         "Business Details!C12",
+        "Business Details!C17",
         "SE Short!C8",
+        "SE Short!C13",
+        "SE Short!C22",
         "PurchasesStock!D5",
         "Profit & Loss Acc!C6",
         "PurchasesStock!D30",

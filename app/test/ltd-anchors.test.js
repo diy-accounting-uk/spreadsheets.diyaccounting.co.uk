@@ -251,7 +251,7 @@ describe("isLtdInputCell against the writer's own output", () => {
   // Every formula cell the March template ships, cross-checked against the
   // predicate: any it accepts as an input cell must be one of the writer's
   // own documented prompt-formula overwrites (a "Enter Letter"/"Enter Code"
-  // column, a ledger's own balance echo, the first Sales tab's VAT-rate
+  // column, the first Sales tab's VAT-rate
   // default, the Payslips monthly block's own per-row defaults, the
   // straddling VAT sheets' VAT formula that a zero-rated or exempt line
   // overwrites with nil, or the Stock sheet's own physical-count formula)
@@ -261,12 +261,8 @@ describe("isLtdInputCell against the writer's own output", () => {
   const KNOWN_PROMPT_FORMULA_KEYS = new Set([
     "Sales.xlsx!month!E",
     "Sales.xlsx!month!G",
-    "Sales.xlsx!OpeningDebtors!H",
-    "Sales.xlsx!ClosingDebtors!H",
     "Purchases.xlsx!month!E",
     "Purchases.xlsx!month!G",
-    "Purchases.xlsx!OpeningCreditors!H",
-    "Purchases.xlsx!ClosingCreditors!H",
     "Currentaccount.xlsx!month!E",
     "Currentaccount.xlsx!month!W",
     "Savingaccount.xlsx!month!E",

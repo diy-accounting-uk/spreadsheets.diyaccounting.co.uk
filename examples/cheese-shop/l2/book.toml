@@ -106,7 +106,7 @@ accountType = "bank"
 [openingBalances]
 stock = 5200.00
 tradeDebtors = 640.00
-tradeCreditors = 3700.00
+tradeCreditors = 2040.00
 
 [openingBalances.bankAccounts]
 "1200" = 7500.00
@@ -131,7 +131,7 @@ timing = "closing"
 [[creditors]]
 counterparty = "Big Cheese Wholesale"
 invoice = "BCW-4112"
-amount = 3700.00
+amount = 2040.00
 timing = "opening"
 
 [[creditors]]

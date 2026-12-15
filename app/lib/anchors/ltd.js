@@ -416,10 +416,9 @@ const PURCHASES_CIS_COLUMN = "AK";
 const VAT_RATE_CELL = "G2";
 
 // Both journals also keep an opening and a closing ledger sheet, one entry a
-// row from row 5, counterparty/invoice/amount in B/C/H (Ltd's ledgers keep H
-// for the amount, not SE's G -- see cellWrites()'s opening/closing
-// debtor/creditor writers).
-const LEDGER_COLUMNS = ["B", "C", "H"];
+// row from row 5: date, counterparty, invoice and the amount including VAT in
+// A/B/C/F, the column F1 totals (see writeLedger() in the Company writer).
+const LEDGER_COLUMNS = ["A", "B", "C", "F"];
 const LEDGER_LAST_ROW = 54;
 
 function isSalesInputCell(sheet, monthTabs, cellRef) {

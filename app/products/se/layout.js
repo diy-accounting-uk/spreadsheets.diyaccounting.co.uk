@@ -191,11 +191,21 @@ export const EXISTING_ASSET_ROWS = {
   fixtures: [22, 23, 24, 25, 26],
   computer: [30, 31, 32, 33, 34],
   motor: [38, 39, 40, 41, 42],
+  van: [50, 51, 52, 53, 54],
 };
+
+// The block an asset brought forward sits on. A van goes on the Vans &
+// Lorries rows (B49), whose capital allowance (R50) takes no private use
+// share, so a van the book says is used privately stays on the motor rows,
+// which apply the share in M.
+export function existingAssetBlock(asset) {
+  if (asset.category === "motor" && asset.van && !(asset.private_use > 0)) return "van";
+  return asset.category;
+}
 // The block the Schedule has no capital allowance columns on.
 export const NO_CAPITAL_ALLOWANCE_CATEGORY = "land";
 // The order an in-year disposal pairs with the existing asset rows in.
-export const DISPOSAL_CATEGORY_ORDER = ["motor", "computer", "plant", "fixtures", "land"];
+export const DISPOSAL_CATEGORY_ORDER = ["motor", "van", "computer", "plant", "fixtures", "land"];
 
 export const NEW_PLANT_ROWS = [67, 68, 69, 70, 71];
 
