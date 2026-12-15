@@ -427,14 +427,17 @@ function changedPaths(baseRef) {
     return { escalate: `HEAD and ${baseRef} share no history` };
   }
   const mb = mergeBase.trim();
-  const paths = new Set();
+  const paths = new Set(lines(git(["diff", "--name-only", mb, "HEAD"], { allowFail: true })));
+  // provenance-data.js is rebuilt in place before tests run (CI's
+  // build:provenance-data step, the browser tier here), so an uncommitted
+  // change to it is a build product and routes nothing. A committed change
+  // still routes, through the diff above.
   for (const set of [
-    git(["diff", "--name-only", mb, "HEAD"], { allowFail: true }),
     git(["diff", "--name-only", "HEAD"], { allowFail: true }),
     git(["diff", "--name-only", "--cached"], { allowFail: true }),
     git(["ls-files", "--others", "--exclude-standard"], { allowFail: true }),
   ]) {
-    for (const p of lines(set)) paths.add(p);
+    for (const p of lines(set)) if (p !== PROVENANCE_FILE) paths.add(p);
   }
   if (paths.size === 0) {
     return { escalate: `nothing differs from ${baseRef} and the tree is clean` };

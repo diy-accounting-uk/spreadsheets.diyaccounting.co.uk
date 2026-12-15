@@ -654,3 +654,8 @@ keywords = ["car", "cars rows", "fixed assets", "capital allowances", "plant", "
 id = "how-to-correct-company-accounts-after-you-have-filed-them"
 priority = 134
 keywords = ["amended accounts", "revised accounts", "correct accounts", "amend accounts", "companies house", "28 days", "section 454", "micro-entity", "dormant company", "small company"]
+
+[[article]]
+id = "start-your-company-books-from-the-accounts-on-file-at-companies-house"
+priority = 135
+keywords = ["companies house", "filed accounts", "opening balances", "new company books", "balance sheet", "register", "DIYA-GL", "next year", "accounting records"]

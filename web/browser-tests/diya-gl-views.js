@@ -25,3 +25,15 @@ export async function checksTab(page) {
 export async function yearTab(page) {
   await openView(page, "year");
 }
+
+// The Book tab's three downloads, by the button's words: "DIYA-GL book
+// (.zip)", "JSON (.json)" or "Spreadsheet package (.zip)". The view that
+// was open is opened again afterwards, so a test can carry on where it was.
+export async function downloadFromBookTab(page, name) {
+  const back = await page.locator('.tab-btn[aria-current="page"]').getAttribute("data-view");
+  await openView(page, "book");
+  const button = page.locator("#view-root .book-downloads").getByRole("button", { name, exact: true });
+  const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+  if (back && back !== "book") await openView(page, back);
+  return download;
+}

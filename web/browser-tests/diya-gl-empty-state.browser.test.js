@@ -62,14 +62,26 @@ test.describe("DIYA-GL page — one decision on the card", () => {
     await expect(page.locator(".empty-state #drop-hint")).toContainText("drop");
   });
 
-  test("mobile portrait keeps the save bar away until there is a book to save", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test("a product page lists its own examples first, and the other products' as links to their pages", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#mobile-action-bar")).toBeHidden();
 
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
-    await expect(page.locator(".month-cards")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
+    expect(await page.locator("[data-start-product]").evaluateAll((buttons) => buttons.map((b) => b.dataset.startProduct))).toEqual([
+      "bst",
+      "ltd",
+      "se",
+      "taxi",
+    ]);
+    const bstKeys = await page.evaluate(() => window.DiyaGlExamples.bst.map((example) => example.key));
+    expect(await page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example))).toEqual(
+      bstKeys,
+    );
+
+    await page.locator('[data-start-product="taxi"]').click();
+    const taxiKeys = await page.evaluate(() => window.DiyaGlExamples.taxi.map((example) => example.key));
+    expect(await page.locator(".example-list a").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(
+      taxiKeys.map((key) => `taxi.html?example=${key}`),
+    );
   });
 });
 
@@ -194,7 +206,7 @@ test.describe("DIYA-GL page — IndexedDB autosave", () => {
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator(".empty-state h2")).toHaveText("View your records in DIYA-GL");
+    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
     await expect(page.locator(".continue-offer")).toHaveCount(0);
 
     await page.getByRole("button", { name: /bst-sp-sixty/ }).click();

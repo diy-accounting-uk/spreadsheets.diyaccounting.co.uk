@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="bst.css" />
     <script src="lib/analytics.js"></script>
     <script src="lib/consent-banner.js"></script>
+    <script src="lib/ecommerce-events.js"></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -54,7 +55,7 @@
     <div id="app">
       <header class="app-topbar">
         <a class="app-mark" href="bst.html">DIYA<span>-GL</span></a>
-        <h1 id="app-title" class="app-title">DIYA-GL — Basic Sole Trader bookkeeping</h1>
+        <h1 id="app-title" class="app-title">Open a DIYA-GL book</h1>
         <button
           type="button"
           class="icon-btn theme-toggle"
@@ -66,37 +67,19 @@
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z" />
           </svg>
         </button>
-        <button
-          type="button"
-          id="account-btn"
-          class="icon-btn account-btn hidden"
-          title="Sign in to save to your account"
-          aria-label="Sign in to save to your account"
-          aria-expanded="false"
-        >
-          &#128100;<span class="btn-label">Sign in</span>
-        </button>
         <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
-          &#8630;<span class="btn-label">Undo</span>
-        </button>
-        <button type="button" id="new-btn" class="icon-btn new-btn hidden" title="New book" aria-label="New book">
-          &#128196;<span class="btn-label">New</span>
-        </button>
-        <button type="button" id="save-btn" class="icon-btn save-btn hidden" title="Save workbook" aria-label="Save workbook">
-          &#128190;<span class="btn-label">Save</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.95 7.95 0 0 1 12.5 10.5c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
+            /></svg
+          ><span class="btn-label">Undo</span>
         </button>
       </header>
 
       <nav id="sheet-tabs" class="sheet-tabs hidden" aria-label="Book views"></nav>
 
       <div class="app-body" role="region" aria-label="Book view" tabindex="0">
-        <main id="view-root" class="view-root" aria-live="polite"></main>
-      </div>
-
-      <div id="mobile-action-bar" class="mobile-action-bar">
-        <button type="button" id="undo-btn-mobile" class="btn hidden">Undo</button>
-        <button type="button" id="new-btn-mobile" class="btn btn-primary action-bar-main">New book</button>
-        <button type="button" id="save-btn-mobile" class="btn btn-primary action-bar-main hidden">Save workbook</button>
+        <main id="view-root" class="view-root"></main>
       </div>
     </div>
 
@@ -130,7 +113,6 @@
     <script src="donate-config.js"></script>
     <script src="cloud-config.js"></script>
     <script src="cloud.js"></script>
-    <script src="drive.js"></script>
     <script src="link-hosts.js"></script>
     <script src="submit-handoff.js"></script>
     <script src="shell.js"></script>

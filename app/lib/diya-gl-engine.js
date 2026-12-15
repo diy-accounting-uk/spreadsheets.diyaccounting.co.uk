@@ -144,6 +144,9 @@ export { NEW_BOOK_CHARTS, newBookChart, buildNewBook } from "./diya-gl-new-book.
 // A sample book for a tutorial, a test or a demo, marked diya-gl:sample.
 export { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-book.js";
 
+// Tutorials over the sample books: the definitions and the checks of a step.
+export { TUTORIALS, tutorialOf, stepOf, tutorialProblems, startTutorialStep, stepEntries, checkStep } from "./diya-gl-tutorials.js";
+
 // The book of a company's next period from what Companies House holds.
 export { buildBookFromRegister, RegisterBookError } from "./diya-gl-register-book.js";
 

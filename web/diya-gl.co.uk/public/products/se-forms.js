@@ -366,7 +366,7 @@
         return renderComputationLine(snap, helpers, form, line);
       })
       .join("");
-    return "<h2>Income Tax computation</h2>" + form.render("Income Tax computation", c.microcopy, form.section("", rows));
+    return "<h2>Income Tax</h2>" + form.render("Income Tax computation", c.microcopy, form.section("", rows));
   }
 
   global.DiyaGlSeForms = {

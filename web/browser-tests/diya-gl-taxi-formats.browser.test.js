@@ -26,6 +26,7 @@ import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { validateTaxiAnchors } from "../../app/lib/anchors/taxi.js";
 import { AnchorError } from "../../app/lib/anchors/run.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -97,7 +98,7 @@ test.beforeAll(async ({ browser }) => {
   await page.goto(`${baseUrl}/taxi.html`, { waitUntil: "domcontentloaded" });
   await dropFile(page, FIXTURES.workbook.bytes, FIXTURES.workbook.name);
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-  const jsonBytes = (await triggerSaveDownload(page, "Download the book as JSON (.json)")).bytes;
+  const jsonBytes = (await triggerSaveDownload(page, "JSON (.json)")).bytes;
   FIXTURES.json = { bytes: jsonBytes, name: "taxi-diya-gl.json" };
   FIXTURES.jsonZip = { bytes: await zipOf({ "book.json": jsonBytes.toString("utf-8") }), name: "taxi-diya-gl.json.zip" };
   await page.close();
@@ -148,10 +149,7 @@ async function readDownload(download) {
 }
 
 async function triggerSaveDownload(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, menuItemName);
   const bytes = await readDownload(download);
   return { download, bytes };
 }
@@ -220,7 +218,7 @@ test.describe("DIYA-GL Taxi books page — the round trip (E3)", () => {
     await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
     await dropFile(page, FIXTURES.json.bytes, FIXTURES.json.name);
     await waitForLoaded(page);
-    const jsonOut = await triggerSaveDownload(page, "Download the book as JSON (.json)");
+    const jsonOut = await triggerSaveDownload(page, "JSON (.json)");
     expect(jsonOut.bytes.toString("utf-8")).toBe(FIXTURES.json.bytes.toString("utf-8"));
   });
 });

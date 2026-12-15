@@ -6,7 +6,7 @@
 // The page's two layouts -- wide and phone portrait -- at five viewports down
 // to 320 wide, each clean under axe with the CT600 view open and the
 // Bank view open on ltd-scenario-full, a keyboard-only traversal through a
-// payroll figure edit and a Bank view settlement helper to the save menu,
+// payroll figure edit and a Bank view settlement helper to the Book tab,
 // and the CT600 form's two financial-year groups stacking at mobile
 // portrait. Follows diya-gl-layouts.browser.test.js's shape (BST's own E6).
 
@@ -168,7 +168,7 @@ async function activeElementAttr(page, attr) {
 }
 
 test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () => {
-  test("load, edit a payroll figure, switch to the Bank view, apply a helper, and open the save menu, keyboard only", async ({ page }) => {
+  test("load, edit a payroll figure, switch to the Bank view, apply a helper, and open the Book tab, keyboard only", async ({ page }) => {
     // Real Tab presses, not shortcuts: with fifteen views and the headline
     // strip's pie-chart legend on every one (both add tab stops absent from
     // BST's own four-view page), this run is genuinely several hundred key
@@ -179,15 +179,11 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(ltdUrl(), { waitUntil: "domcontentloaded" });
 
-    // Stop 0: the account button -- cloud sign-in is live on this server, so
-    // the topbar now carries it ahead of Checks/Undo/New/Save.
-    await tabTo(page, "#account-btn");
+    // Stop 0: Sign in, in the start page's kept section -- cloud sign-in is
+    // live on this server.
+    await tabTo(page, '#book-account [data-action="sign-in"]');
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(
-      page.getByRole("button", {
-        name: "Sign in to save to a 35-day sandbox: your records are kept for 35 days after each save, on any device.",
-      }),
-    ).toBeFocused();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
 
     // Stop 1: the example button. Loading a book always lands on the Year
     // view (shell.js's applyLoadedSnapshot sets state.view = "year"), so
@@ -275,24 +271,17 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await page.keyboard.press("Enter");
     await expect(page.locator("#toast")).toContainText("Added the missing half");
 
-    // Stop 9: the save control opens its menu. The settlement commit reset
-    // focus to the document body (no focusEntry to restore, unlike an
-    // amount edit), so this stop walks forward from the top of the page.
-    await tabTo(page, "#save-btn");
+    // Stop 9: the Book tab, reached backward from the view, opens
+    // on the three downloads.
+    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    const saveMenu = page.locator("#save-menu");
-    await expect(saveMenu).toBeVisible();
-    await expect(saveMenu.locator('[role="menuitem"]')).toHaveText([
-      "Download the book as diya-gl (.zip)",
-      "Download the book as JSON (.json)",
-      "Download as a spreadsheet package (.zip)",
-      "File with DIY Accounting Submit",
-      "Record a filing made elsewhere",
-      "Save to my account",
-      "Save to my Google Drive",
+    await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
+      "DIYA-GL book (.zip)",
+      "JSON (.json)",
+      "Spreadsheet package (.zip)",
     ]);
-    await page.keyboard.press("Escape");
 
     expect(focusRingSamples.length).toBeGreaterThanOrEqual(6);
     for (const [i, hasRing] of focusRingSamples.entries()) {

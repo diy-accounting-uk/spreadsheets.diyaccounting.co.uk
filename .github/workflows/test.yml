@@ -115,10 +115,15 @@ jobs:
       actions: read
     outputs:
       green: ${{ steps.check.outputs.green }}
+      scope-base: ${{ steps.scope.outputs.base }}
     steps:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The scope base below walks HEAD's ancestors; trees, not blobs.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -144,6 +149,13 @@ jobs:
             echo "green=false" | tee -a "$GITHUB_OUTPUT"
             echo "no prior GREEN record for $HASH"
           fi
+
+      - name: Find the newest ancestor with a GREEN record, which app-test and browser-test route against
+        id: scope
+        if: steps.check.outputs.green != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-scope-base.mjs
 
   build:
     needs: [green-check]
@@ -247,6 +259,10 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The router diffs against the scope base, so it needs the history.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Install LibreOffice Calc
         if: ${{ !cancelled() }}
@@ -275,11 +291,13 @@ jobs:
         run: npm run build:provenance-data
 
       - name: Run tests
-        run: npm test
+        run: |
+          if [ -n "$SCOPE_BASE" ]; then npm test -- --base "$SCOPE_BASE"; else npm test -- --all; fi
         env:
           # The gate, browser and infra tiers have their own jobs, so this one
           # routes the app tiers. Anything it delegates prints as DELEGATED.
           TEST_SCOPE_TIERS: unit,calc
+          SCOPE_BASE: ${{ needs.green-check.outputs.scope-base }}
 
       - name: Run CI-only export-tuple check
         # Outside scripts/test-scope.mjs's routing, by filename convention --
@@ -574,6 +592,10 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The router diffs against the scope base, so it needs the history.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -591,7 +613,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run browser tests
-        run: npm run test:browser
+        run: |
+          if [ -n "$SCOPE_BASE" ]; then npm test -- --base "$SCOPE_BASE"; else npm test -- --all; fi
+        env:
+          # The router builds the packages, provenance data, bundle and runners
+          # before the specs it picks.
+          TEST_SCOPE_TIERS: browser
+          SCOPE_BASE: ${{ needs.green-check.outputs.scope-base }}
 
       - name: Upload artifacts
         if: ${{ !cancelled() }}

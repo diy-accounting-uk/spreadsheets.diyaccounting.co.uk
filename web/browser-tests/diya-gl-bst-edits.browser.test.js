@@ -28,7 +28,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -156,14 +156,11 @@ async function allChecksPass(page) {
 // own directory, so the two sides start from the same D.
 const BST_SCENARIO_BASIC_DIR = "examples/precision-code-ltd/bst";
 
-// The save menu's diya-gl zip download, captured and unzipped -- the same
+// The Book tab's diya-gl zip download, captured and unzipped -- the same
 // mechanism diya-gl-formats.browser.test.js uses for A1/A2, kept local here so
 // this file does not reach into another task's spec for a helper.
 async function downloadDiyaGlReport(page) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: "Download the book as diya-gl (.zip)", exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
   const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
@@ -262,9 +259,8 @@ test.describe("DIYA-GL page — in-place edits", () => {
     await openAprilEntries(page);
 
     const row = page.locator('.entries-table[data-journal="purchases"] tbody tr.entry-row').first();
-    const code = await row.locator(".entry-account-code").innerText();
-    await expect(row.locator(".entry-account-name")).not.toBeEmpty();
-    expect(code).toMatch(/^\d+$/);
+    const account = await row.locator(".entry-account-select option:checked").innerText();
+    expect(account).toMatch(/^\d+ — \S/);
 
     // The whole detail is on the element's title even when the cell shows
     // only as much as fits.
@@ -529,8 +525,8 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
     expect(await yearTotal(page, "netProfit")).toBe(profitBefore);
-    const movedRow = page.locator(`tr.entry-row[data-entry="${entryNumber}"] .entry-account-code`);
-    await expect(movedRow).toHaveText(newAccountMainID);
+    const movedRow = page.locator(`tr.entry-row[data-entry="${entryNumber}"] .entry-account-select`);
+    await expect(movedRow).toHaveValue(newAccountMainID);
 
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) =>
@@ -588,18 +584,17 @@ test.describe("DIYA-GL page — undo", () => {
     await expect(page.locator("#undo-btn")).toHaveClass(/hidden/);
   });
 
-  test("mobile portrait offers undo in the bottom action bar", async ({ page }) => {
+  test("mobile portrait offers undo in the topbar", async ({ page }) => {
     await openBook(page);
     await openAprilEntries(page);
     const start = await yearTotal(page, "netProfit");
     await addEntry(page, "purchases", { date: "2025-04-15", account: "5500", detail: "Undo me on a phone", amount: 60 });
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
-    await expect(page.locator("#undo-btn-mobile")).toBeVisible();
+    await expect(page.locator("#undo-btn")).toBeVisible();
 
-    await page.locator("#undo-btn-mobile").click();
-    await expect(page.locator("#undo-btn-mobile")).toBeHidden();
+    await page.locator("#undo-btn").click();
+    await expect(page.locator("#undo-btn")).toBeHidden();
 
     // Back on a landscape desktop, the year table shows the book restored.
     await page.setViewportSize(DESKTOP_LANDSCAPE);

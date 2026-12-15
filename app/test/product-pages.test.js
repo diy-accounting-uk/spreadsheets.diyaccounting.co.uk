@@ -75,6 +75,15 @@ describe("buildProductPageHtml", () => {
     });
   }
 
+  it("says on the Company page alone that its books can start from Companies House, linking Submit's company page", () => {
+    const line =
+      /Company books can start from the accounts on file at Companies House\.\s*<a href="https:\/\/submit\.diyaccounting\.co\.uk\/companies-house\/companySearch\.html\?utm_source=spreadsheets&amp;utm_medium=product-page&amp;utm_campaign=company">Start from what Companies House holds<\/a>/;
+    expect(buildProductPageHtml({ id: "Company", name: "Company", description: "unused" })).toMatch(line);
+    for (const id of ["BasicSoleTrader", "SelfEmployed", "TaxiDriver", "Payslip05"]) {
+      expect(buildProductPageHtml({ id, name: NAMES[id], description: "unused" })).not.toContain("Companies House holds");
+    }
+  });
+
   it("keeps the Organization record in the agreed order", () => {
     expect(Object.keys(ORGANIZATION)).toEqual(["@context", "@type", "name", "legalName", "url", "address", "identifier", "sameAs"]);
     expect(ORGANIZATION.identifier.value).toBe("06846849");

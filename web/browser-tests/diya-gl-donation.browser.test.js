@@ -12,6 +12,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -53,90 +54,43 @@ async function loadExample(page) {
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
-// Loading an example writes it into the URL as a deep link (diya-gl/shell.js's
-// syncDeepLinkUrl), so a plain reload boots the same book straight back up
-// through bootFromDeepLink -- no example button to click, and none of the
-// empty state's own async continue-offer race to wait out.
-async function reloadLoadedBook(page) {
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+// The same Book tab button a reader presses, waiting out the real download
+// the click triggers so the test does not hang on it.
+async function triggerSave(page, name) {
+  await downloadFromBookTab(page, name);
+  await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
 }
 
-// The same #save-btn / role=menuitem path a reader clicks, waiting out the
-// real download the click triggers so the test does not hang on it.
-async function triggerSave(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  await Promise.all([page.waitForEvent("download"), item.click()]);
-}
-
-test.describe("DIYA-GL page — the figures donation prompt", () => {
-  test("appears once the year view first shows a loaded book's figures, links the Stripe donation, and stays gone across a reload once dismissed", async ({
-    page,
-  }) => {
-    await expect(page.locator("#donation-prompt-figures")).toHaveCount(0);
-
+test.describe("DIYA-GL page — the donation line", () => {
+  test("nothing asks for a donation on arrival or when a book loads", async ({ page }) => {
+    await expect(page.locator(".donation-prompt, #donation-line")).toHaveCount(0);
     await loadExample(page);
+    await expect(page.locator(".donation-prompt, #donation-line")).toHaveCount(0);
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await expect(page.locator("#view-root .book-downloads")).toBeVisible();
+    await expect(page.locator(".donation-prompt, #donation-line")).toHaveCount(0);
+  });
 
-    const prompt = page.locator("#donation-prompt-figures");
-    await expect(prompt).toBeVisible();
-    await expect(prompt).toContainText("DIYA-GL is free to use");
+  test("the first download shows one line under the button pressed, linking the Stripe donation", async ({ page }) => {
+    await loadExample(page);
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await triggerSave(page, "JSON (.json)");
 
-    const donateLink = prompt.locator("a.btn-primary");
-    await expect(donateLink).toHaveAttribute("href", await donateStripeLink(page));
+    const line = page.locator("#donation-line");
+    await expect(line).toHaveCount(1);
+    await expect(line).toContainText("please consider a donation");
+    const pressed = page.locator("#view-root .book-downloads li").filter({ has: page.getByRole("button", { name: "JSON (.json)" }) });
+    await expect(pressed.locator("#donation-line")).toHaveCount(1);
+
+    const donateLink = line.locator("a.btn-primary");
     await expect(donateLink).toHaveText("Donate £12");
+    await expect(donateLink).toHaveAttribute("href", await donateStripeLink(page));
     await expect(donateLink).toHaveAttribute("target", "_blank");
     await expect(donateLink).toHaveAttribute("rel", "noopener");
 
-    await prompt.locator(".donation-prompt-dismiss").click();
-    await expect(prompt).toHaveCount(0);
-
-    // A reload -- the localStorage flag survives it -- does not bring the
-    // prompt back, even once the year view renders the same figures again.
-    await reloadLoadedBook(page);
-    await expect(page.locator("#donation-prompt-figures")).toHaveCount(0);
-  });
-
-  test("does not appear before a book is loaded", async ({ page }) => {
-    await expect(page.locator("#donation-prompt-figures")).toHaveCount(0);
-  });
-});
-
-test.describe("DIYA-GL page — the save donation prompt", () => {
-  test("appears once a save completes, links the Stripe donation, and does not return on a later save", async ({ page }) => {
-    await loadExample(page);
-    await expect(page.locator("#donation-prompt-save")).toHaveCount(0);
-
-    await triggerSave(page, "Download the book as JSON (.json)");
-    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
-
-    const prompt = page.locator("#donation-prompt-save");
-    await expect(prompt).toBeVisible();
-    await expect(prompt).toContainText("please consider a donation");
-
-    const donateLink = prompt.locator("a.btn-primary");
-    await expect(donateLink).toHaveText("Donate £12");
-    await expect(donateLink).toHaveAttribute("href", await donateStripeLink(page));
-    await expect(donateLink).toHaveAttribute("rel", "noopener");
-
-    await prompt.locator(".donation-prompt-dismiss").click();
-    await expect(prompt).toHaveCount(0);
-
-    await triggerSave(page, "Download the book as JSON (.json)");
-    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
-    await expect(page.locator("#donation-prompt-save")).toHaveCount(0);
-  });
-
-  test("a reload after a save does not bring the prompt back", async ({ page }) => {
-    await loadExample(page);
-    await triggerSave(page, "Download the book as diya-gl (.zip)");
-    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
-    await expect(page.locator("#donation-prompt-save")).toBeVisible();
-
-    await reloadLoadedBook(page);
-    await triggerSave(page, "Download the book as diya-gl (.zip)");
-    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
-    await expect(page.locator("#donation-prompt-save")).toHaveCount(0);
+    // A later download of another file keeps the one line where it was.
+    await triggerSave(page, "DIYA-GL book (.zip)");
+    await expect(page.locator("#donation-line")).toHaveCount(1);
+    await expect(pressed.locator("#donation-line")).toHaveCount(1);
   });
 });

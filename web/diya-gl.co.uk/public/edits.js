@@ -350,6 +350,32 @@
    * "payroll" -- entry.kind, set from that descriptor, routes to
    * addBankLine or addPayrollLine instead.
    */
+  // The VAT choices a sale or purchase in a VAT-registered book is added
+  // under, with the tax code and rate the VAT return reads off each line.
+  var VAT_CHOICES = [
+    { value: "S", label: "Standard 20%", taxRate: 0.2 },
+    { value: "R", label: "Reduced 5%", taxRate: 0.05 },
+    { value: "Z", label: "Zero", taxRate: 0 },
+    { value: "E", label: "Exempt", taxRate: 0 },
+    { value: "OS", label: "Outside the scope", taxRate: 0 },
+  ];
+
+  function vatChoiceOf(value) {
+    var choice = VAT_CHOICES.filter(function (c) {
+      return c.value === value;
+    })[0];
+    if (!choice)
+      throw new Error(
+        "No VAT choice " +
+          value +
+          ": choose one of " +
+          VAT_CHOICES.map(function (c) {
+            return c.value;
+          }).join(", "),
+      );
+    return choice;
+  }
+
   async function addEntry(book, lines, entry) {
     var api = await engine();
     if (entry.kind === "bank") return addBankEntry(api, book, lines, entry);
@@ -365,6 +391,11 @@
     };
     if (entry.documentReference && entry.documentReference.trim()) line.documentReference = entry.documentReference.trim();
     if (entry.paymentMethod) line.paymentMethod = entry.paymentMethod;
+    if (entry.vatCode) {
+      var choice = vatChoiceOf(entry.vatCode);
+      line.taxCode = choice.value;
+      line.taxRate = choice.taxRate;
+    }
     var added =
       entry.journal === "sales"
         ? entered(api, api.addSaleLine, book, lines, { line: line })
@@ -406,6 +437,7 @@
     applyHelper: applyHelper,
     addEntry: addEntry,
     payRunFields: PAY_RUN_FIELDS,
+    vatChoices: VAT_CHOICES,
     changeAmount: changeAmount,
     changeDate: changeDate,
     changeAccount: changeAccount,

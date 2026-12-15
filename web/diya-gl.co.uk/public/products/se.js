@@ -609,12 +609,61 @@
   // builds, sourced from BANK_LAYOUTS in app/products/se.js), filtered to
   // the side the entry's direction posts to.
   var DIRECTION_ANALYSIS_SIDE = { D: "receiptCodes", C: "paymentCodes" };
+  // Each code's name, in the words of Bank.xlsx's and Cash.xlsx's row 3
+  // column headings. A code reads differently by workbook and direction:
+  // DL is capital introduced on a receipt and drawings on a payment.
+  var BANK_CODE_NAMES = {
+    "Bank.xlsx": {
+      D: {
+        BC: "Cash paid into bank",
+        DR: "Amount received debtors",
+        CR: "Amount received creditors",
+        K: "Bank interest received",
+        RV: "HMRC refunded",
+        DL: "Capital introduced",
+        X: "Bank contra items",
+      },
+      C: {
+        BC: "Cash withdrawn from bank",
+        CR: "Amount paid creditors",
+        DR: "Amount paid debtors",
+        W: "Net wages paid",
+        B: "HP interest, leasing and bank charges",
+        J: "Bank loan and overdraft interest",
+        RP: "HMRC payments",
+        DL: "Drawings",
+        X: "Bank contra items",
+      },
+    },
+    "Cash.xlsx": {
+      D: {
+        BB: "Amount drawn from bank",
+        DR: "Amount received debtors",
+        CR: "Amount received creditors",
+        DL: "Capital introduced",
+      },
+      C: {
+        BB: "Cash paid into bank",
+        CR: "Amount paid creditors",
+        DR: "Amount paid debtors",
+        W: "Net wages paid",
+        J: "Hire purchase interest and leasing",
+        RP: "HMRC payments",
+        DL: "Drawings",
+      },
+    },
+  };
+
   function bankAddCodes(snapshot, account, direction) {
     var found = ((snapshot.bank || {}).accounts || []).filter(function (a) {
       return a.id === String(account);
     })[0];
     if (!found) return [];
-    return found.analysis[DIRECTION_ANALYSIS_SIDE[direction] || "receiptCodes"];
+    var side = DIRECTION_ANALYSIS_SIDE[direction] ? direction : "D";
+    var names = BANK_CODE_NAMES[found.file][side];
+    return found.analysis[DIRECTION_ANALYSIS_SIDE[side]].map(function (code) {
+      return { value: code, label: code + " — " + names[code] };
+    });
   }
 
   // A payroll entry's employee comes off the book's own employee register.
@@ -836,7 +885,7 @@
       ) +
       "</div>";
     return (
-      "<h2>Profit &amp; Loss Account</h2>" +
+      "<h2>P&amp;L</h2>" +
       statement +
       '<button type="button" class="btn" id="pl-months-toggle" aria-expanded="' +
       (view.monthsOpen ? "true" : "false") +
@@ -902,7 +951,7 @@
 
   function renderQuarterly(snap, state, helpers) {
     return (
-      "<h2>Quarterly summary</h2>" +
+      "<h2>Quarterly</h2>" +
       '<p class="view-lede">The three product sales lines and the two direct cost lines only, quarter by quarter, as the VitalTax sheet prints them.</p>' +
       '<div class="panel-card panel-form-width">' +
       sectionTable(snap, helpers, QUARTERLY_SECTION, true) +
@@ -912,7 +961,7 @@
 
   function renderForecast(snap, state, helpers) {
     return (
-      "<h2>Profit forecast</h2>" +
+      "<h2>Forecast</h2>" +
       '<p class="view-lede">The projected year the sheet builds from the months that have traded so far.</p>' +
       '<div class="panel-card panel-form-width">' +
       sectionTable(snap, helpers, FORECAST_SECTION, true) +
@@ -1814,6 +1863,7 @@
       derive: derive,
     },
     yearTable: {
+      adjustments: [],
       defaultColumns: ["sales", "costOfSales", "totalExpenses", "netProfit"],
       alwaysHidden: [POSTED_TOTAL_KEY],
       composite: [],

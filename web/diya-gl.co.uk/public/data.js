@@ -114,7 +114,7 @@
     return manifest.months.keyOf ? manifest.months.keyOf(line) : monthKeyOf(line.postingDate);
   }
 
-  function entryOf(line, posted, addressable) {
+  function entryOf(line, posted, addressable, reversedBy) {
     return {
       entryNumber: line.entryNumber,
       date: line.postingDate,
@@ -124,6 +124,8 @@
       amount: line.amount,
       posted: posted,
       addressable: addressable,
+      reverses: line["diya-gl:reversesEntry"] || null,
+      reversedBy: reversedBy[line.entryNumber] || null,
     };
   }
 
@@ -173,6 +175,10 @@
     }
     var lastKey = months[months.length - 1].key;
     var entryNumberCounts = addressableEntryNumbers(lines);
+    var reversedBy = {};
+    for (i = 0; i < lines.length; i++) {
+      if (lines[i]["diya-gl:reversesEntry"]) reversedBy[lines[i]["diya-gl:reversesEntry"]] = lines[i].entryNumber;
+    }
 
     for (i = 0; i < lines.length; i++) {
       var line = lines[i];
@@ -189,7 +195,7 @@
       // among them, so it comes off the month's figure.
       var posted = placed.key !== null;
       if (posted) monthly[monthKey][placed.key] += line.documentType === "credit-note" ? -line.amount : line.amount;
-      entries[monthKey][placed.journal].push(entryOf(line, posted, addressable));
+      entries[monthKey][placed.journal].push(entryOf(line, posted, addressable, reversedBy));
     }
 
     if (manifest.months.closeYear) manifest.months.closeYear(monthly[lastKey], book);

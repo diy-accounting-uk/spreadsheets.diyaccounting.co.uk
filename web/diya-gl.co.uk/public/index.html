@@ -8,13 +8,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="View and edit your Basic Sole Trader, Self Employed, Taxi Driver or Limited Company records in DIYA-GL, free in your browser. Sign in for a 35-day sandbox that keeps your records for 35 days after each save, on any device."
+      content="Open a DIY Accounting spreadsheet or a DIYA-GL book in your browser: the DIYA-GL engine reads it, recalculates every figure and check, and shows where the workbook and the engine differ. Nothing is uploaded."
     />
     <link rel="canonical" href="https://diya-gl.co.uk/" />
     <meta property="og:title" content="DIYA-GL — UK small business bookkeeping, free in your browser" />
     <meta
       property="og:description"
-      content="View and edit your Basic Sole Trader, Self Employed, Taxi Driver or Limited Company records in DIYA-GL, free in your browser. Sign in for a 35-day sandbox that keeps your records for 35 days after each save, on any device."
+      content="Open a DIY Accounting spreadsheet or a DIYA-GL book in your browser: the DIYA-GL engine reads it, recalculates every figure and check, and shows where the workbook and the engine differ. Nothing is uploaded."
     />
     <meta property="og:url" content="https://diya-gl.co.uk/" />
     <meta property="og:site_name" content="DIY Accounting" />
@@ -35,7 +35,7 @@
         "@type": "SoftwareApplication",
         "name": "DIYA-GL by DIY Accounting",
         "url": "https://diya-gl.co.uk",
-        "description": "UK small business bookkeeping in the browser: sole trader, self employed, taxi driver and limited company books, with a 35-day sandbox on sign-in",
+        "description": "The DIYA-GL engine in the browser: it reads sole trader, self employed, taxi driver and limited company books, recalculates every figure and check, and shows where the workbook and the engine differ",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Any (web browser)",
         "offers": {
@@ -85,86 +85,13 @@
       }
     </script>
   </head>
-  <body
-    class="diya-books"
-    data-product="ltd"
-    data-default-example="ltd-brickwork-pro-vat"
-    data-default-view="year"
-    data-default-month="2025-04"
-  >
+  <body class="diya-books" data-product="ltd">
     <a href="#view-root" class="skip-link">Skip to main content</a>
 
     <div id="app">
-      <section class="home-strip" aria-label="DIYA-GL">
-        <nav class="home-products" aria-label="Products">
-          <span class="caps-label">Your records, free in the browser</span>
-          <a href="bst.html">Basic Sole Trader</a>
-          <a href="se.html">Self Employed</a>
-          <a href="taxi.html">Taxi Driver</a>
-          <a href="ltd.html">Limited Company</a>
-        </nav>
-        <ul class="tier-strip" aria-label="Where your records are kept">
-          <li id="tier-device">
-            <strong>On this device, no account:</strong> kept on this device until you clear your browser data; download the file to keep it
-            for good.
-          </li>
-          <li id="tier-sandbox">
-            <strong>35-day sandbox, signed in:</strong> your records are kept for 35 days after each save, on any device.
-          </li>
-          <li id="tier-resident" hidden><strong>Resident Pro, £39.99 a year:</strong> kept until you delete it, on any device.</li>
-          <li id="tier-resident-pro" hidden>
-            <strong>Resident Pro, £199 a year:</strong> manage a practice's clients — file VAT, Income Tax Self Assessment and micro-entity
-            accounts to HMRC and Companies House on their behalf.
-          </li>
-        </ul>
-        <nav class="runner-row" aria-label="Take it offline">
-          <span class="caps-label">Take it offline</span>
-          <a href="runners/diya-gl-bst.html" data-product="bst" download>Basic Sole Trader<span class="runner-meta"></span></a>
-          <a href="runners/diya-gl-se.html" data-product="se" download>Self Employed<span class="runner-meta"></span></a>
-          <a href="runners/diya-gl-taxi.html" data-product="taxi" download>Taxi Driver<span class="runner-meta"></span></a>
-          <a href="runners/diya-gl-ltd.html" data-product="ltd" download>Limited Company<span class="runner-meta"></span></a>
-        </nav>
-        <nav class="cross-links" aria-label="Also from DIY Accounting">
-          <span class="caps-label">Also from DIY Accounting</span>
-          <a href="https://spreadsheets.diyaccounting.co.uk/">Spreadsheets</a>
-          <a href="https://submit.diyaccounting.co.uk/?utm_source=diya-gl&amp;utm_medium=nav">Submit VAT MTD</a>
-        </nav>
-      </section>
-
-      <script>
-        // The runner row's own sizes and engine version, from the manifest
-        // scripts/build-runner.mjs writes beside the files it describes.
-        // Built only into target/, so a local server or a browser test
-        // finds no manifest -- the fetch fails and the row stays the plain
-        // links above, with no console error.
-        (function () {
-          document.querySelectorAll(".runner-row a[data-product]").forEach(function (link) {
-            link.addEventListener("click", function () {
-              var event = buildRunnerDownloadEvent(link.dataset.product);
-              if (typeof gtag === "function") gtag("event", event.name, event.params);
-            });
-          });
-          fetch("runners/runners.json")
-            .then(function (response) {
-              return response.ok ? response.json() : null;
-            })
-            .then(function (manifest) {
-              if (!manifest) return;
-              manifest.forEach(function (entry) {
-                var link = document.querySelector('.runner-row a[data-product="' + entry.product + '"]');
-                var meta = link && link.querySelector(".runner-meta");
-                if (!meta) return;
-                var megabytes = (entry.bytes / (1024 * 1024)).toFixed(1);
-                meta.textContent = " (" + megabytes + " MB, v" + entry["diya-gl:engineVersion"] + ")";
-              });
-            })
-            .catch(function () {});
-        })();
-      </script>
-
       <header class="app-topbar">
         <a class="app-mark" href="index.html">DIYA<span>-GL</span></a>
-        <h1 id="app-title" class="app-title">DIYA-GL — Limited Company bookkeeping</h1>
+        <h1 id="app-title" class="app-title">Open a DIYA-GL book</h1>
         <button
           type="button"
           class="icon-btn theme-toggle"
@@ -176,37 +103,19 @@
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z" />
           </svg>
         </button>
-        <button
-          type="button"
-          id="account-btn"
-          class="icon-btn account-btn hidden"
-          title="Sign in to save to your account"
-          aria-label="Sign in to save to your account"
-          aria-expanded="false"
-        >
-          &#128100;<span class="btn-label">Sign in</span>
-        </button>
         <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
-          &#8630;<span class="btn-label">Undo</span>
-        </button>
-        <button type="button" id="new-btn" class="icon-btn new-btn hidden" title="New book" aria-label="New book">
-          &#128196;<span class="btn-label">New</span>
-        </button>
-        <button type="button" id="save-btn" class="icon-btn save-btn hidden" title="Save workbook" aria-label="Save workbook">
-          &#128190;<span class="btn-label">Save</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.95 7.95 0 0 1 12.5 10.5c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
+            /></svg
+          ><span class="btn-label">Undo</span>
         </button>
       </header>
 
       <nav id="sheet-tabs" class="sheet-tabs hidden" aria-label="Book views"></nav>
 
       <div class="app-body" role="region" aria-label="Book view" tabindex="0">
-        <main id="view-root" class="view-root" aria-live="polite"></main>
-      </div>
-
-      <div id="mobile-action-bar" class="mobile-action-bar">
-        <button type="button" id="undo-btn-mobile" class="btn hidden">Undo</button>
-        <button type="button" id="new-btn-mobile" class="btn btn-primary action-bar-main">New book</button>
-        <button type="button" id="save-btn-mobile" class="btn btn-primary action-bar-main hidden">Save workbook</button>
+        <main id="view-root" class="view-root"></main>
       </div>
     </div>
 
@@ -215,6 +124,12 @@
         <a href="https://spreadsheets.diyaccounting.co.uk/">spreadsheets.diyaccounting.co.uk</a> ·
         <a href="https://submit.diyaccounting.co.uk/?utm_source=diya-gl&amp;utm_medium=footer">Submit VAT MTD</a> ·
         <a href="spec.html">The DIYA-GL file format</a>
+      </p>
+      <p class="footer-companies-house">
+        Company books can start from the accounts on file at Companies House.
+        <a href="https://submit.diyaccounting.co.uk/companies-house/companySearch.html?utm_source=diya-gl&amp;utm_medium=home"
+          >Start from what Companies House holds</a
+        >.
       </p>
       <p>
         DIY Accounting Spreadsheets&trade; is free to use, source available under the
@@ -242,7 +157,6 @@
     <script src="donate-config.js"></script>
     <script src="cloud-config.js"></script>
     <script src="cloud.js"></script>
-    <script src="drive.js"></script>
     <script src="link-hosts.js"></script>
     <script src="company-book.js"></script>
     <script src="submit-handoff.js"></script>

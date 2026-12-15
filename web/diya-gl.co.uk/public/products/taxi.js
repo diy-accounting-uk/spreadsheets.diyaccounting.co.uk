@@ -54,6 +54,38 @@
   // The rows the sheet computes rather than sums from lines: two allowance
   // rows the tax data decides, the two subtotals and the two profit lines.
   var DERIVED = { capitalAllowances: 1, mileageAllowance: 1, costOfSales: 1, grossProfit: 1, totalExpenses: 1, netProfit: 1 };
+
+  // What the Profit & Loss Acc adds for the year alone. On the mileage route
+  // the allowance stands in place of fuel, repairs and road tax; capital
+  // allowances come from Fixed Assets at the year end; every other row
+  // rounds its months to whole pounds.
+  var TAXI_PL_SHEET = "Profit & Loss Acc";
+  function taxiAdjustment(column, cell, words) {
+    return { column: column, sheet: TAXI_PL_SHEET, cell: cell, source: words + " (" + TAXI_PL_SHEET + "!" + cell + ")" };
+  }
+  var MILEAGE_ROUTE = "on the mileage route the mileage allowance stands in their place";
+  var TAXI_YEAR_ADJUSTMENTS = [
+    taxiAdjustment("sales", "B5", "Takings rounded down to whole pounds"),
+    taxiAdjustment("fuel", "B6", "Fuel rounded up to whole pounds; " + MILEAGE_ROUTE),
+    taxiAdjustment("carHire", "B7", "Car hire rounded up to whole pounds"),
+    taxiAdjustment("repairs", "B8", "Repairs rounded up to whole pounds; " + MILEAGE_ROUTE),
+    taxiAdjustment("roadTaxInsurance", "B9", "Road tax and insurance rounded up to whole pounds; " + MILEAGE_ROUTE),
+    taxiAdjustment("capitalAllowances", "B10", "Capital allowances, a year-end figure from Fixed Assets"),
+    taxiAdjustment("mileageAllowance", "B11", "Mileage allowance in place of fuel, repairs and road tax"),
+    taxiAdjustment("costOfSales", "B12", "Vehicle costs after their rows' adjustments, rounded up to whole pounds"),
+    taxiAdjustment("grossProfit", "B13", "Takings less vehicle costs after their adjustments"),
+    taxiAdjustment("employeeCosts", "B14", "Employee costs rounded up to whole pounds"),
+    taxiAdjustment("premisesCosts", "B15", "Premises costs rounded up to whole pounds"),
+    taxiAdjustment("generalAdmin", "B16", "General admin rounded up to whole pounds"),
+    taxiAdjustment("advertising", "B17", "Advertising rounded up to whole pounds"),
+    taxiAdjustment("legalProfessional", "B18", "Legal and professional costs rounded up to whole pounds"),
+    taxiAdjustment("interestFinance", "B19", "Interest and finance rounded up to whole pounds"),
+    taxiAdjustment("bankCharges", "B20", "Bank charges rounded up to whole pounds"),
+    taxiAdjustment("otherExpenses", "B21", "Other expenses rounded up to whole pounds"),
+    taxiAdjustment("totalExpenses", "B22", "Running costs after their rows' adjustments, rounded up to whole pounds"),
+    taxiAdjustment("netProfit", "B23", "Gross profit less running costs after their adjustments, rounded down to whole pounds"),
+    taxiAdjustment("otherIncome", "B24", "Other income rounded down to whole pounds"),
+  ];
   // Taxi code letter (the value TAXI_PURCHASE_CODE_MAP gives a purchase
   // code) to snapshot key.
   var LETTER_KEYS = {
@@ -208,6 +240,14 @@
     return function (snapshot, state, helpers) {
       var mod = module(name);
       return mod === LOADING_MODULE ? LOADING_HTML : mod[fn](snapshot, state, helpers);
+    };
+  }
+
+  // A view whose body is a form, which carries its own h3 title, gets the
+  // view's h2 in its tab's words above it.
+  function headed(title, render) {
+    return function (snapshot, state, helpers) {
+      return "<h2>" + title + "</h2>" + render(snapshot, state, helpers);
     };
   }
 
@@ -821,7 +861,7 @@
       return helpers.field(pair[0], pair[1], bd[pair[1]], { hint: "kept in the book; the workbook has no cell for it" });
     }).join("");
     return (
-      "<h2>Business Details</h2>" +
+      "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityFields +
       bookOnlyFields +
@@ -961,13 +1001,13 @@
       { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: viaModule("Views", "renderProfitLoss") },
       { id: "fixed-assets", label: "Vehicles", sheets: FIXED_ASSETS_SHEET, render: viaModule("Views", "renderVehicles") },
-      { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: viaModule("Views", "renderComputation") },
-      { id: "sa103s", label: "SA103S", sheets: "SE Short", render: viaModule("Forms", "renderSa103s") },
+      { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: headed("Tax", viaModule("Views", "renderComputation")) },
+      { id: "sa103s", label: "SA103S", sheets: "SE Short", render: headed("SA103S", viaModule("Forms", "renderSa103s")) },
       { id: "quarterly", label: "Quarterly", sheets: "VitalTax", render: viaModule("Views", "renderQuarterly") },
       { id: "forecast", label: "Forecast", sheets: forecastSheetOf, render: viaModule("Views", "renderForecast") },
       {
         id: "business-details",
-        label: "Business Details",
+        label: "Business details",
         sheets: "Business Details",
         render: renderBusinessDetails,
         bind: bindBusinessDetails,
@@ -988,6 +1028,7 @@
       derive: derive,
     },
     yearTable: {
+      adjustments: TAXI_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "otherIncome", "costOfSales", "totalExpenses", "netProfit"],
       alwaysHidden: ["capitalAllowances", "mileageAllowance", "grossProfit"],
       composite: [],

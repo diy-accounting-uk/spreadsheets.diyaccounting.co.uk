@@ -9,6 +9,12 @@
 // script never merges with a conflicting account copy and never overwrites
 // one without asking -- a clash always shows a card with the choice.
 //
+// The account shows in one place: the "Where this book is kept" section of
+// the Book tab and of the start page. shell.js renders an empty slot there
+// and hands it to mountAccount(); this file fills it. Saving to an account
+// needs Resident Pro: a signed-in reader without it sees the books the
+// account already holds, with Open, and a link to Submit's bundles page.
+//
 // shell.js calls into the functions this file publishes on
 // window.DiyaGlCloud; nothing here calls back into shell.js except
 // through the narrow surface window.DiyaGlPage exposes (currentBook,
@@ -20,9 +26,9 @@
   // isEnabled()'s three guards: a real client id (committed once
   // IdentityStack deploys), a page origin the OAuth exchange can trust, and
   // the crypto.subtle PKCE needs. Any one of these failing turns the whole
-  // feature off -- the topbar carries no button, the save menu keeps its
-  // two items, and the file:// runner (which fails the second and third
-  // guards on its own) needs no extra guard of its own.
+  // feature off -- the kept section shows the device line alone, and the
+  // file:// runner (which fails the second and third guards on its own)
+  // needs no extra guard of its own.
   function isEnabled() {
     var config = window.DIYA_GL_CLOUD_CONFIG;
     if (!config || !config.clientId) return false;
@@ -61,25 +67,6 @@
   }
 
   captureOAuthReturn();
-
-  // Section 6: Stripe returns the browser to returnTo?checkout=success or
-  // ?checkout=canceled, session_id and all. returnTo carries no query of
-  // its own (the checkout body sends origin+pathname only), so stripping
-  // these two known keys is enough -- there is no deep link to restore.
-  var pendingCheckoutReturn = null;
-
-  function captureCheckoutReturn() {
-    var params = new URLSearchParams(window.location.search);
-    var checkout = params.get("checkout");
-    if (!checkout) return;
-    pendingCheckoutReturn = checkout;
-    params.delete("checkout");
-    params.delete("session_id");
-    var search = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (search ? "?" + search : "") + window.location.hash);
-  }
-
-  captureCheckoutReturn();
 
   // ============================== storage ==============================
   // Every key this file writes carries this prefix, so sign-out can clear
@@ -223,11 +210,6 @@
     sendCloudEvent(window.buildCloudOpenEvent(source));
   }
 
-  function sendBillingEvent(action) {
-    if (typeof window.buildCloudBillingEvent !== "function") return;
-    sendCloudEvent(window.buildCloudBillingEvent(action));
-  }
-
   // ============================== sign-in redirect and exchange ==============================
 
   function redirectUri() {
@@ -336,22 +318,6 @@
 
   function clearLink() {
     removeStorage("link");
-  }
-
-  // The tab's Drive link for the currently loaded book (LP-24): fileId and
-  // headRevisionId, kept beside the S3 link rather than replacing it, since
-  // a book can be tracked in one store, the other, both or neither.
-  function getDriveLink() {
-    var raw = readStorage("driveLink");
-    return raw ? JSON.parse(raw) : null;
-  }
-
-  function setDriveLink(link) {
-    if (!link) {
-      removeStorage("driveLink");
-      return;
-    }
-    writeStorage("driveLink", JSON.stringify(link));
   }
 
   // Journey 3.7 step 2: every diya-gl.cloud.* key, whatever this build has
@@ -483,6 +449,11 @@
     if (error.status === 403 && error.code === "book-limit-reached") {
       return "Your account holds 20 DIYA-GL books, the most it keeps. Delete one to save another.";
     }
+    // Any other refusal carries its own words (records-need-resident-pro and
+    // the like), and the reader sees those.
+    if (error.status === 403 && error.message && error.message !== "Request failed") {
+      return error.message;
+    }
     if (error.status === 404) {
       return "That book is no longer in your account.";
     }
@@ -495,11 +466,9 @@
     return "Your account could not be reached. Your book is safe on this page -- try the download.";
   }
 
-  // ============================== the panel ==============================
+  // ============================== the account section ==============================
 
-  var panelEl = null;
-  var backdropEl = null;
-  var accountBtnEl = null;
+  var accountEl = null;
   var panelState = { status: "signed-out" };
 
   function esc(value) {
@@ -508,142 +477,33 @@
     });
   }
 
-  function ensurePanel() {
-    if (panelEl) return;
-    panelEl = document.createElement("div");
-    panelEl.id = "account-panel";
-    panelEl.className = "account-panel hidden";
-    panelEl.setAttribute("role", "dialog");
-    panelEl.setAttribute("aria-label", "Your DIYA-GL account");
-    panelEl.addEventListener("click", handlePanelClick);
-    document.body.appendChild(panelEl);
-
-    backdropEl = document.createElement("div");
-    backdropEl.id = "account-backdrop";
-    backdropEl.className = "account-backdrop hidden";
-    backdropEl.addEventListener("click", closePanel);
-    document.body.appendChild(backdropEl);
-  }
-
-  function remToPx(rem) {
-    return rem * parseFloat(getComputedStyle(document.documentElement).fontSize);
-  }
-
-  // The landing page carries a product strip above the topbar (home-strip in
-  // index.html), so the topbar's sticky top:0 only takes hold once that
-  // strip has scrolled past -- before then the topbar, the tab strip and the
-  // Account button all sit lower than --topbar-h/--tabstrip-h assume. Reading
-  // the topbar and tab strip's own rendered position (rather than trusting
-  // those two variables to already describe it) keeps the panel clear of the
-  // button at every width, every scroll position and on every page, loaded
-  // book or none.
-  function positionPanel() {
-    if (!panelEl) return;
-    var topbarEl = document.querySelector(".app-topbar");
-    var tabstripEl = document.querySelector(".sheet-tabs");
-    var topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 0;
-    var tabstripBottom = tabstripEl ? tabstripEl.getBoundingClientRect().bottom : 0;
-    var gap = remToPx(0.75);
-    var top = Math.max(topbarBottom, tabstripBottom) + gap;
-    panelEl.style.setProperty("--account-panel-top", top + "px");
-    panelEl.style.setProperty("--account-panel-max-height", "calc(100vh - " + top + "px - " + gap + "px)");
-  }
-
-  function handlePanelKeydown(event) {
-    if (event.key !== "Escape") return;
-    closePanel();
-    if (accountBtnEl) accountBtnEl.focus();
-  }
-
-  // Every click anywhere in the document reaches here while the panel is
-  // open; a click inside the panel is the data-action handler's job, and a
-  // click on the Account button is its own toggle's job (mount()) -- this
-  // only closes for a click genuinely outside both, on any width, which is
-  // what the desktop card needs since #account-backdrop (the mobile bottom
-  // sheet's click-outside layer) is display:none there.
-  // composedPath(), not event.target, because a click on a panel control
-  // (delete a book, choose a menu action that opens the panel signed-out)
-  // can itself trigger a renderPanel() that replaces panelEl's children
-  // before this listener runs -- event.target would then be a node
-  // already detached from panelEl, and Node.contains() reads false for a
-  // node that isn't attached to anything. composedPath() is the path the
-  // event was dispatched along, fixed before any handler ran.
-  function handleOutsideClick(event) {
-    if (!isPanelOpen()) return;
-    var path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
-    if (path.indexOf(panelEl) !== -1) return;
-    if (accountBtnEl && path.indexOf(accountBtnEl) !== -1) return;
-    closePanel();
-  }
-
-  // The accessible name (aria-label) must contain the visible label ("Sign
-  // in" or "Account") as a literal substring -- WCAG 2.5.3 Label in Name.
-  // The email goes in aria-label and title so it stays discoverable to both
-  // a screen reader and a sighted user hovering the button, but it never
-  // replaces the visible label as the name.
-  function syncAccountButton() {
-    if (!accountBtnEl) return;
-    var session = getSession();
-    var label = accountBtnEl.querySelector(".btn-label");
-    if (session) {
-      var email = session.user && session.user.email;
-      accountBtnEl.title = email || "Account";
-      accountBtnEl.setAttribute("aria-label", email ? "Account, signed in as " + email : "Account");
-      if (label) label.textContent = "Account";
-    } else {
-      var signInTitle = "Sign in to save to a 35-day sandbox: your records are kept for 35 days after each save, on any device.";
-      accountBtnEl.title = signInTitle;
-      accountBtnEl.setAttribute("aria-label", signInTitle);
-      if (label) label.textContent = "Sign in";
+  // shell.js renders the slot afresh on every render of the Book tab or the
+  // start page and hands it here. opts.list is true on the Book tab: opening
+  // it fetches the account's list for a signed-in reader whose list is not
+  // yet shown. The start page fetches only when the reader asks.
+  var LISTED = { list: 1, loading: 1, conflict: 1 };
+  function mountAccount(el, opts) {
+    if (!isEnabled() || !el) return;
+    accountEl = el;
+    accountEl.addEventListener("click", handlePanelClick);
+    if (getSession() && !LISTED[panelState.status] && !panelState.confirm && panelState.status !== "failure") {
+      if (opts && opts.list) {
+        fetchBooksList();
+        return;
+      }
+      panelState = { status: "idle" };
     }
-  }
-
-  function isPanelOpen() {
-    return !!(panelEl && !panelEl.classList.contains("hidden"));
-  }
-
-  // Every renderPanel() branch replaces panelEl's whole content, so the
-  // close button is prepended here rather than appended once to panelEl
-  // itself, which an innerHTML assignment would otherwise wipe out.
-  var CLOSE_BUTTON_HTML = '<button type="button" class="account-panel-close" data-action="close-panel" aria-label="Close">&times;</button>';
-
-  // Shows the panel with whatever panelState the caller has already set --
-  // callers that want a fresh list call fetchBooksList() (which sets
-  // "loading" and calls this itself), never this directly with a stale
-  // state.
-  function openPanel() {
-    ensurePanel();
-    panelEl.classList.remove("hidden");
-    backdropEl.classList.remove("hidden");
-    if (accountBtnEl) accountBtnEl.setAttribute("aria-expanded", "true");
-    positionPanel();
-    window.addEventListener("scroll", positionPanel, { passive: true });
-    window.addEventListener("resize", positionPanel);
-    document.addEventListener("keydown", handlePanelKeydown);
-    // Deferred a tick: openPanel() often runs from a click on some other
-    // element entirely (a save-menu item, the Account button itself before
-    // this listener existed) that is still bubbling towards document when
-    // this line runs -- registering synchronously would catch that same
-    // click and close the panel it had just opened.
-    window.setTimeout(function () {
-      document.addEventListener("click", handleOutsideClick);
-    }, 0);
     renderPanel();
   }
 
-  function closePanel() {
-    if (panelEl) panelEl.classList.add("hidden");
-    if (backdropEl) backdropEl.classList.add("hidden");
-    if (accountBtnEl) accountBtnEl.setAttribute("aria-expanded", "false");
-    window.removeEventListener("scroll", positionPanel);
-    window.removeEventListener("resize", positionPanel);
-    document.removeEventListener("keydown", handlePanelKeydown);
-    document.removeEventListener("click", handleOutsideClick);
+  function isMounted() {
+    return !!(accountEl && accountEl.isConnected);
   }
 
   function showSignInFailure(message) {
     panelState = { status: "failure", message: message };
-    openPanel();
+    renderPanel();
+    if (!isMounted()) showToastMessage(message);
   }
 
   function periodLabel(book) {
@@ -658,18 +518,10 @@
   function expiryLabel(book) {
     if (book.retention === "resident") return "kept until you delete it";
     if (!book.expiresAt) return "";
-    var remainingMs = Math.max(0, new Date(book.expiresAt).getTime() - Date.now());
-    var days = Math.floor(remainingMs / (24 * 60 * 60 * 1000));
-    if (days > 1) return "expires in " + days + " days";
-    if (days === 1) return "expires in 1 day";
-    return "expires today";
+    return "kept until " + new Date(book.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   }
 
-  function storeBadge(book) {
-    return book.store === "drive" ? '<span class="account-row-badge">Drive</span> ' : "";
-  }
-
-  function renderBookRow(book) {
+  function renderBookRow(book, canSave) {
     var versions = book.versions || [];
     var expanded = panelState.expandedBookId === book.bookId;
     var versionsHtml = "";
@@ -709,7 +561,6 @@
       esc(book.title) +
       "</strong>" +
       '<div class="account-row-meta">' +
-      storeBadge(book) +
       esc(book.product) +
       ", " +
       esc(periodLabel(book)) +
@@ -732,185 +583,82 @@
       '<button type="button" class="btn" data-action="toggle-versions" data-book-id="' +
       esc(book.bookId) +
       '">Versions</button>' +
-      '<button type="button" class="btn" data-action="delete" data-book-id="' +
-      esc(book.bookId) +
-      '" data-title="' +
-      esc(book.title) +
-      '" data-versions-count="' +
-      versions.length +
-      '">Delete</button>' +
+      (canSave
+        ? '<button type="button" class="btn" data-action="delete" data-book-id="' +
+          esc(book.bookId) +
+          '" data-title="' +
+          esc(book.title) +
+          '" data-versions-count="' +
+          versions.length +
+          '">Delete</button>'
+        : "") +
       "</div>" +
       versionsHtml +
       "</div>"
     );
   }
 
-  // Drive's own panel state: a browser-only save and open, reached from the
-  // save menu's "Save to my Google Drive" item with no Submit sign-in and
-  // no entitlement check. panelState.driveConnectMessage carries the
-  // refused or expired wording, cleared the next time the card would not
-  // show. Connected, the rows below reuse renderBookRow -- toBookRow() in
-  // drive.js already shapes a Drive file the same way an account book
-  // arrives from Submit's list.
-  function renderPickDriveButton() {
-    return window.DiyaGlDrive.isPickerOffered()
-      ? '<p><button type="button" class="btn" data-action="pick-drive">Open from Google Drive</button></p>'
-      : "";
+  // Resident Pro, and only Resident Pro, saves: Submit's list reports it as
+  // entitlement.reason "active-subscription". residentTier is true for every
+  // caller while the tier is on, so it does not decide the save.
+  function hasResidentPro(entitlement) {
+    return !!(entitlement && entitlement.reason === "active-subscription");
   }
 
-  function renderDrive(state) {
-    if (!(window.DiyaGlDrive && window.DiyaGlDrive.hasToken())) {
-      var message = state.driveConnectMessage;
-      return (
-        '<p class="account-panel-head">Save this book to a "DIYA-GL" folder in your own Google Drive.</p>' +
-        (message ? '<p class="account-row-meta account-error">' + esc(message) + "</p>" : "") +
-        '<button type="button" class="btn btn-primary" data-action="connect-drive">Connect Google Drive</button>' +
-        renderPickDriveButton()
-      );
-    }
-    var sorted = (state.books || []).slice().sort(function (a, b) {
-      return new Date(b.updatedAt) - new Date(a.updatedAt);
-    });
-    var current = window.DiyaGlPage && window.DiyaGlPage.currentBook();
-    var rowsHtml = sorted.length
-      ? sorted.map(renderBookRow).join("")
-      : '<p class="account-empty">No DIYA-GL books in your Google Drive folder yet.' +
-        (current ? " Save this book to Google Drive." : "") +
-        "</p>";
-    return '<div class="account-panel-head">Your Google Drive</div>' + renderPickDriveButton() + rowsHtml;
+  function bundlesUrl() {
+    var config = window.DIYA_GL_CLOUD_CONFIG || {};
+    return (config.submitOrigin || "") + "/bundles.html";
   }
 
-  function renderList(books, entitlement, session) {
+  function renderList(books, entitlement, session, notice) {
+    var canSave = hasResidentPro(entitlement);
     var sorted = (books || []).slice().sort(function (a, b) {
       return new Date(b.updatedAt) - new Date(a.updatedAt);
     });
     var current = window.DiyaGlPage && window.DiyaGlPage.currentBook();
+    var head = canSave
+      ? '<p class="account-panel-head"><strong>In your account:</strong> kept until you delete it, on any device.</p>' +
+        (current ? '<p><button type="button" class="btn btn-primary" data-action="save">Save to my account</button></p>' : "")
+      : '<p class="account-panel-head">Saving a DIYA-GL book to your account needs Resident Pro, £39.99 a year.</p>' +
+        '<p><a class="btn" href="' +
+        esc(bundlesUrl()) +
+        '">Resident Pro on DIY Accounting Submit</a></p>';
     var rowsHtml = sorted.length
-      ? sorted.map(renderBookRow).join("")
-      : '<p class="account-empty">No DIYA-GL books in your account yet.' + (current ? " Save this book to my account." : "") + "</p>";
+      ? sorted
+          .map(function (book) {
+            return renderBookRow(book, canSave);
+          })
+          .join("")
+      : canSave
+        ? '<p class="account-empty">No DIYA-GL books in your account yet.</p>'
+        : "";
     return (
-      DEVICE_ROW_SLOT +
-      '<div class="account-panel-head">' +
-      esc((session.user && session.user.email) || "Your account") +
+      head +
+      (notice ? '<p class="account-panel-head account-error" role="alert">' + esc(notice) + "</p>" : "") +
+      '<div class="account-signed-in">Signed in as ' +
+      esc((session && session.user && session.user.email) || "your account") +
       "</div>" +
       rowsHtml +
-      renderEntitlement(entitlement) +
       '<button type="button" class="btn" data-action="sign-out">Sign out</button>'
     );
   }
 
-  // ============================== on this device ==============================
-  // The one autosave slot shell.js keeps (autosave.js), surfaced at the top
-  // of the account panel whichever side of sign-in the reader is on.
-  // renderList and renderSignedOut leave an empty slot; mountDeviceRow()
-  // reads the record fresh on every panel open (never cached here, so a
-  // Clear made through the continue offer or New shows up the next time the
-  // panel opens) and fills the slot once loadWorkingBook() resolves --
-  // never rejects, so the row simply stays absent when there is no record.
-  var DEVICE_ROW_SLOT = '<div id="account-device-row-slot"></div>';
-  var deviceRowToken = 0;
-
-  function deviceRowHtml(record) {
-    if (!record) return "";
-    var label = (record.source && record.source.label) || "your working book";
-    var formatSavedAt = window.DiyaGlPage && window.DiyaGlPage.formatSavedAt;
-    var when = typeof formatSavedAt === "function" ? formatSavedAt(record.savedAt) : "";
+  function renderIdle(session) {
     return (
-      '<div class="account-device-row">' +
-      "<div>" +
-      "<strong>On this device — " +
-      esc(label) +
-      "</strong>" +
-      '<div class="account-row-meta">' +
-      (when ? "saved " + esc(when) + "<br>" : "") +
-      "kept on this device until you clear your browser data; download the file to keep it for good" +
+      '<div class="account-signed-in">Signed in as ' +
+      esc((session && session.user && session.user.email) || "your account") +
       "</div>" +
-      "</div>" +
-      '<button type="button" class="btn" data-action="clear-device-book">Clear</button>' +
-      "</div>"
+      '<p><button type="button" class="btn" data-action="retry-list">Show the DIYA-GL books in my account</button></p>' +
+      '<button type="button" class="btn" data-action="sign-out">Sign out</button>'
     );
-  }
-
-  function mountDeviceRow() {
-    var token = ++deviceRowToken;
-    if (!window.DiyaGlAutosave) return;
-    window.DiyaGlAutosave.loadWorkingBook().then(function (record) {
-      if (token !== deviceRowToken || !panelEl) return;
-      var slot = panelEl.querySelector("#account-device-row-slot");
-      if (slot) slot.innerHTML = deviceRowHtml(record);
-    });
-  }
-
-  // Routed through window.DiyaGlPage so shell.js's own state.savedBook and
-  // the continue offer clear in the same call -- the panel never calls
-  // DiyaGlAutosave.clearWorkingBook() itself, which would clear the store
-  // twice over.
-  function clearDeviceBook() {
-    if (!(window.DiyaGlPage && typeof window.DiyaGlPage.discardSavedBook === "function")) return;
-    window.DiyaGlPage.discardSavedBook().then(mountDeviceRow);
-  }
-
-  var RESIDENT_LAPSE_GRACE_DAYS = 30;
-
-  function entitlementDate(value) {
-    return new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
-  }
-
-  function subscribeButton() {
-    return (
-      '<div class="account-row-actions"><button type="button" class="btn btn-primary" data-action="subscribe" data-interval="annual">Subscribe</button></div>' +
-      '<p class="account-entitlement-monthly"><button type="button" class="account-entitlement-monthly-link" data-action="subscribe" data-interval="monthly">or £3.99 a month</button></p>'
-    );
-  }
-
-  // tier-disabled always renders the plain sandbox card; an active
-  // subscription renders the subscribed card regardless of the flag (a
-  // reader already paying keeps their card even if the tier were switched
-  // off under them). no-subscription and expired render the upgrade offer
-  // only where residentTier is true -- everywhere else they fall through to
-  // the plain sandbox card with no Subscribe button.
-  function renderEntitlement(entitlement) {
-    var reason = entitlement && entitlement.reason;
-    if (reason === "active-subscription") {
-      return (
-        '<div class="account-entitlement"><span class="account-entitlement-label">Subscribed: kept until you delete it</span>' +
-        '<div class="account-row-actions"><button type="button" class="btn" data-action="manage-subscription">Manage subscription</button></div>' +
-        "</div>"
-      );
-    }
-    if (entitlement && entitlement.residentTier) {
-      if (reason === "no-subscription") {
-        return (
-          '<div class="account-entitlement"><span class="account-entitlement-label">35-day sandbox. Keep your records for £39.99 a year.</span>' +
-          subscribeButton() +
-          "</div>"
-        );
-      }
-      if (reason === "expired") {
-        var expiredOn = entitlementDate(entitlement.expiry);
-        var booksExpireOn = entitlementDate(new Date(entitlement.expiry).getTime() + RESIDENT_LAPSE_GRACE_DAYS * 24 * 60 * 60 * 1000);
-        return (
-          '<div class="account-entitlement"><span class="account-entitlement-label">Your subscription ended ' +
-          expiredOn +
-          ". These DIYA-GL books expire " +
-          booksExpireOn +
-          ".</span>" +
-          subscribeButton() +
-          "</div>"
-        );
-      }
-    }
-    return '<div class="account-entitlement"><span class="account-entitlement-label">35-day sandbox</span></div>';
   }
 
   function renderSignedOut() {
     return (
-      DEVICE_ROW_SLOT +
-      '<p class="account-panel-head">Sign in to save to a 35-day sandbox: your records are kept for 35 days after each save, on any device.</p>' +
+      '<p class="account-panel-head">Resident Pro keeps it in your account.</p>' +
       '<button type="button" class="btn btn-primary" data-action="sign-in">Sign in</button>'
     );
   }
-
   function renderFailure(message) {
     return (
       '<p class="account-panel-head account-error">' +
@@ -962,19 +710,6 @@
         "</div>"
       );
     }
-    if (confirm.store === "drive") {
-      return (
-        '<p class="account-panel-head">Delete ' +
-        esc(confirm.title) +
-        "? It moves to your Google Drive bin.</p>" +
-        '<div class="account-row-actions">' +
-        '<button type="button" class="btn btn-primary" data-action="confirm-delete" data-book-id="' +
-        esc(confirm.bookId) +
-        '">Delete</button>' +
-        '<button type="button" class="btn" data-action="cancel-confirm">Cancel</button>' +
-        "</div>"
-      );
-    }
     return (
       '<p class="account-panel-head">Delete ' +
       esc(confirm.title) +
@@ -986,24 +721,6 @@
       esc(confirm.bookId) +
       '">Delete</button>' +
       '<button type="button" class="btn" data-action="cancel-confirm">Cancel</button>' +
-      "</div>"
-    );
-  }
-
-  // The Drive equivalent of renderConflict's etag-mismatch card: Drive has
-  // no version counter, only headRevisionId, so the second line reads off
-  // the file's own modifiedTime instead of a version number.
-  function renderDriveConflict(state) {
-    return (
-      '<div class="account-conflict">' +
-      '<p class="account-panel-head">This book changed in Google Drive.</p>' +
-      '<div class="account-row"><span>In your Drive — saved ' +
-      esc(new Date(state.current.modifiedTime).toLocaleString()) +
-      "</span></div>" +
-      '<div class="account-row-actions">' +
-      '<button type="button" class="btn btn-primary" data-action="drive-conflict-retry">Try again</button>' +
-      '<button type="button" class="btn" data-action="drive-conflict-cancel">Cancel</button>' +
-      "</div>" +
       "</div>"
     );
   }
@@ -1042,18 +759,17 @@
   }
 
   function setPanelContent(html) {
-    panelEl.innerHTML = CLOSE_BUTTON_HTML + html;
+    accountEl.innerHTML = html;
   }
 
   function renderPanel() {
-    if (!panelEl) return;
+    if (!isMounted()) return;
     if (panelState.status === "failure") {
       setPanelContent(renderFailure(panelState.message));
       return;
     }
     if (panelState.status === "signed-out") {
       setPanelContent(renderSignedOut());
-      mountDeviceRow();
       return;
     }
     if (panelState.confirm) {
@@ -1064,8 +780,8 @@
       setPanelContent(renderConflict(panelState));
       return;
     }
-    if (panelState.status === "drive-conflict") {
-      setPanelContent(renderDriveConflict(panelState));
+    if (panelState.status === "idle") {
+      setPanelContent(renderIdle(getSession()));
       return;
     }
     if (panelState.status === "loading") {
@@ -1077,12 +793,7 @@
       return;
     }
     if (panelState.status === "list") {
-      setPanelContent(renderList(panelState.books, panelState.entitlement, getSession()));
-      mountDeviceRow();
-      return;
-    }
-    if (panelState.status === "drive") {
-      setPanelContent(renderDrive(panelState));
+      setPanelContent(renderList(panelState.books, panelState.entitlement, getSession(), panelState.notice));
       return;
     }
     setPanelContent(renderSignedOut());
@@ -1094,84 +805,37 @@
   function handlePanelError(error) {
     if (error instanceof CloudSignedOutError) {
       panelState = { status: "failure", message: error.message };
-      syncAccountButton();
       renderPanel();
       return;
     }
     if (error && (error.status || error.reachFailure)) {
       panelState = { status: "error", message: messageForApiError(error) };
     } else {
-      console.error("diya-gl: the account panel failed locally", error);
+      console.error("diya-gl: the account section failed locally", error);
       panelState = { status: "error", message: "The book list could not be shown (" + ((error && error.name) || "Error") + ")." };
     }
     renderPanel();
   }
 
-  // Section 5's error table for Drive: a dropped-token error (drive.js
-  // already cleared it on a 401/403, or the silent re-request came back
-  // empty) just re-lists, which is what brings the Connect row back. Every
-  // other Drive failure gets the reach-failure card, storageQuotaExceeded's
-  // own wording aside.
-  function driveErrorMessage(error) {
-    if (error && error.name === "DriveApiError" && error.status === 403 && error.reason === "storageQuotaExceeded") {
-      return "Your Drive is full. The download still works.";
-    }
-    return messageForApiError({ status: (error && error.status) || 0 });
-  }
-
-  // An expired token whose silent re-request came back empty, or any other
-  // Drive error, drops back to the Connect card -- drive.js has already
-  // cleared the token on a 401/403.
-  function handleDriveError(error) {
-    if (error && error.name === "DriveSignedOutError") {
-      panelState = { status: "drive" };
-      renderPanel();
-      return;
-    }
-    panelState = { status: "error", message: driveErrorMessage(error) };
-    renderPanel();
-  }
-
-  // Every list carries the reader's entitlement; the page hears it here
-  // (shell.js's tier strip shows the resident tier only where residentTier
-  // is reported) without reading the panel.
   function fetchAllBooks() {
     return apiFetch("/books", { method: "GET" }).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (!response.ok) throw apiError(response.status, body);
-        document.dispatchEvent(new CustomEvent("diya-gl:entitlement", { detail: body.entitlement }));
         return { books: body.books || [], entitlement: body.entitlement };
       });
     });
   }
 
-  function fetchBooksList() {
+  function fetchBooksList(notice) {
     panelState = { status: "loading" };
-    openPanel();
+    renderPanel();
     return fetchAllBooks()
       .then(function (result) {
-        trackSandboxExpiry(result.books);
-        panelState = { status: "list", books: result.books, entitlement: result.entitlement };
+        panelState = { status: "list", books: result.books, entitlement: result.entitlement, notice: notice || null };
         renderPanel();
       })
       .catch(function (error) {
         handlePanelError(error);
-      });
-  }
-
-  // Drive's own list, reached with no Submit session and no /books call of
-  // any kind -- separate from the account's S3 books fetchBooksList()
-  // fetches.
-  function fetchDriveList() {
-    panelState = { status: "loading" };
-    openPanel();
-    return window.DiyaGlDrive.list()
-      .then(function (books) {
-        panelState = { status: "drive", books: books };
-        renderPanel();
-      })
-      .catch(function (error) {
-        handleDriveError(error);
       });
   }
 
@@ -1194,69 +858,8 @@
     return window.btoa(binary);
   }
 
-  // A revision opened from a Drive row's own version, or the row's current
-  // headRevisionId when no specific one was picked -- either way the bytes
-  // come back through alt=media and load the same File-based path an
-  // uploaded file already uses.
-  function performDriveOpen(book, revisionId) {
-    panelState = { status: "loading" };
-    renderPanel();
-    window.DiyaGlDrive.open(book.driveFileId, revisionId || null)
-      .then(function (blob) {
-        var file = new File([blob], (book.title || "book") + ".zip", { type: "application/zip" });
-        return window.DiyaGlPage.loadFile(file).then(function () {
-          clearLink();
-          setDriveLink({ fileId: book.driveFileId, headRevisionId: revisionId || book.driveHeadRevisionId });
-          sendCloudEvent(window.buildCloudDriveOpenEvent(revisionId ? "revision" : "latest"));
-          closePanel();
-        });
-      })
-      .catch(function (error) {
-        handleDriveError(error);
-      });
-  }
-
-  // The Picker's choice: any .xlsx, package zip or diya-gl zip in the
-  // reader's Drive. Only a diya-gl zip becomes the tab's Drive link, so a
-  // later save never overwrites a workbook the reader picked.
-  function openPickedFile(picked) {
-    panelState = { status: "loading" };
-    renderPanel();
-    return window.DiyaGlDrive.open(picked.id, null).then(function (blob) {
-      var file = new File([blob], picked.name, { type: blob.type });
-      return window.DiyaGlPage.loadFile(file).then(function () {
-        clearLink();
-        if (!/\.diya-gl\.zip$/.test(picked.name)) {
-          setDriveLink(null);
-          return null;
-        }
-        return window.DiyaGlDrive.headRevision(picked.id).then(function (headRevisionId) {
-          setDriveLink({ fileId: picked.id, headRevisionId: headRevisionId });
-        });
-      });
-    });
-  }
-
-  function performDrivePick() {
-    window.DiyaGlDrive.pick()
-      .then(function (picked) {
-        if (!picked) return;
-        return openPickedFile(picked).then(function () {
-          sendCloudEvent(window.buildCloudDriveOpenEvent("picker"));
-          closePanel();
-        });
-      })
-      .catch(function (error) {
-        handleDriveError(error);
-      });
-  }
-
   function performOpen(bookId, version) {
-    var book = findBookInPanel(bookId);
-    if (book && book.store === "drive") {
-      performDriveOpen(book, version);
-      return;
-    }
+    var listed = panelState.previous || panelState;
     panelState = { status: "loading" };
     renderPanel();
     apiFetch("/books/" + encodeURIComponent(bookId) + "/versions/" + encodeURIComponent(version || "latest"), { method: "GET" })
@@ -1271,9 +874,9 @@
               latestETag: body.metadata.latestETag,
               latestVersion: body.metadata.latestVersion,
             });
-            setDriveLink(null);
             sendCloudOpenEvent(version ? "revision" : "latest");
-            closePanel();
+            panelState = { status: "list", books: listed.books, entitlement: listed.entitlement };
+            renderPanel();
           });
         });
       })
@@ -1297,23 +900,6 @@
     performOpen(bookId, version);
   }
 
-  // Trashing puts the file in the reader's own Drive bin (the confirm card
-  // already named it so), so there is no equivalent of the S3 path's
-  // link-forgetting step -- the file still exists, just not in the folder.
-  function performDriveDelete(book) {
-    panelState = { status: "loading" };
-    renderPanel();
-    window.DiyaGlDrive.trash(book.driveFileId)
-      .then(function () {
-        var driveLink = getDriveLink();
-        if (driveLink && driveLink.fileId === book.driveFileId) setDriveLink(null);
-        return fetchDriveList();
-      })
-      .catch(function (error) {
-        handleDriveError(error);
-      });
-  }
-
   // Submit refuses to delete a book the law still asks the business to keep: a 409 with the code
   // early-delete, the date it is kept until and the words to show. The reader then chooses to
   // delete it anyway, which repeats the DELETE with confirm=early, or to keep it.
@@ -1329,10 +915,6 @@
 
   function performDelete(bookId, confirmEarly) {
     var book = findBookInPanel(bookId);
-    if (book && book.store === "drive") {
-      performDriveDelete(book);
-      return;
-    }
     var listed = panelState.previous || { status: panelState.status, books: panelState.books };
     var title = panelState.confirm ? panelState.confirm.title : (book && book.title) || "";
     panelState = { status: "loading" };
@@ -1357,7 +939,6 @@
           // keeps its link.
           var link = getLink();
           if (link && link.bookId === bookId) clearLink();
-          removeStorage(LAST_BOOK_COUNT_KEY);
           return fetchBooksList();
         });
       })
@@ -1367,12 +948,11 @@
   }
 
   function requestDelete(bookId, title, versionsCount) {
-    var book = findBookInPanel(bookId);
     var before = panelState;
     panelState = {
       status: before.status,
       books: before.books,
-      confirm: { kind: "delete", bookId: bookId, title: title, versionsCount: versionsCount, store: book && book.store },
+      confirm: { kind: "delete", bookId: bookId, title: title, versionsCount: versionsCount },
       previous: before,
     };
     renderPanel();
@@ -1398,28 +978,6 @@
   function sendSaveEvent(product, outcome) {
     if (typeof window.buildCloudSaveEvent !== "function") return;
     sendCloudEvent(window.buildCloudSaveEvent(product, outcome));
-  }
-
-  // DG-6: the reader's own deletes reset this (performDelete), so a shorter
-  // list here always means their sandbox books lapsed, never a removal they
-  // asked for. Nothing is stored until the first list of the session, so
-  // that one never fires a false drop against a session that read no count
-  // yet.
-  var LAST_BOOK_COUNT_KEY = "lastBookCount";
-
-  function sendSandboxExpiredEvent(missing) {
-    if (typeof window.buildSandboxExpiredSeenEvent !== "function") return;
-    sendCloudEvent(window.buildSandboxExpiredSeenEvent(missing));
-  }
-
-  function trackSandboxExpiry(books) {
-    var count = (books || []).length;
-    var storedRaw = readStorage(LAST_BOOK_COUNT_KEY);
-    if (storedRaw !== null) {
-      var stored = Number(storedRaw);
-      if (count < stored) sendSandboxExpiredEvent(stored - count);
-    }
-    writeStorage(LAST_BOOK_COUNT_KEY, String(count));
   }
 
   function sendConflictEvent(resolution) {
@@ -1509,7 +1067,7 @@
           accountBook: accountBook,
           pending: { bookId: bookId, artifact: artifact, book: book, product: product, editedAt: editedAt },
         };
-        openPanel();
+        renderPanel();
       })
       .catch(function () {
         panelState = {
@@ -1518,7 +1076,7 @@
           accountBook: null,
           pending: { bookId: bookId, artifact: artifact, book: book, product: product, editedAt: editedAt },
         };
-        openPanel();
+        renderPanel();
       });
   }
 
@@ -1528,7 +1086,7 @@
       conflictKind: "write-conflict",
       pending: { bookId: bookId, ifMatch: ifMatch, artifact: artifact, book: book, product: product, editedAt: editedAt },
     };
-    openPanel();
+    renderPanel();
   }
 
   // Journey 3.5 steps 5-7: the one call every save path (a fresh id, an
@@ -1545,8 +1103,9 @@
         }
         if (!response.ok) {
           sendSaveEvent(product, "failed");
-          showToastMessage(messageForApiError(apiError(response.status, body)));
-          return;
+          var refusal = messageForApiError(apiError(response.status, body));
+          showToastMessage(refusal);
+          return fetchBooksList(refusal);
         }
         // The account holds the book from here on: whatever the page does
         // next must never turn a stored save into the reach-failure message.
@@ -1559,7 +1118,7 @@
         try {
           if (metadata) setLink({ bookId: bookId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion });
           sendSaveEvent(product, isNew ? "created" : "updated");
-          if (isPanelOpen()) fetchBooksList();
+          fetchBooksList();
         } catch (afterSaveError) {
           console.error("diya-gl: the save landed; a step after it failed", afterSaveError);
         }
@@ -1567,7 +1126,7 @@
     });
   }
 
-  // Journey 3.5: the save menu's "Save to my account" item.
+  // Journey 3.5: the kept section's "Save to my account" button.
   function saveCurrentBook() {
     var current = window.DiyaGlPage && window.DiyaGlPage.currentBook();
     if (!current) return;
@@ -1576,7 +1135,7 @@
     // which would show the "session ended" wording instead.
     if (!getSession()) {
       panelState = { status: "signed-out" };
-      openPanel();
+      renderPanel();
       return;
     }
     var product = window.DiyaGlPage.productId();
@@ -1605,187 +1164,9 @@
       });
   }
 
-  // ============================== Google Drive ==============================
-
-  function sendDriveConnectEvent(step) {
-    if (typeof window.buildCloudDriveConnectEvent !== "function") return;
-    sendCloudEvent(window.buildCloudDriveConnectEvent(step));
-  }
-
-  function sendDriveSaveEvent(product, outcome) {
-    if (typeof window.buildCloudDriveSaveEvent !== "function") return;
-    sendCloudEvent(window.buildCloudDriveSaveEvent(product, outcome));
-  }
-
-  // Journey step 3-4 of the Drive design: performDriveSave() re-reads
-  // currentBook() and rebuilds the artifact fresh each time it runs, so a
-  // retry off the conflict card carries whatever the page shows right now,
-  // never a stale copy from the first attempt.
-  function performDriveSave() {
-    var current = window.DiyaGlPage && window.DiyaGlPage.currentBook();
-    if (!current) return;
-    var product = window.DiyaGlPage.productId();
-    window.DiyaGlPage.buildArtifact("diya-gl-zip")
-      .then(function (artifact) {
-        var driveLink = getDriveLink();
-        var info = (current.book && current.book.documentInfo) || {};
-        var params = {
-          fileId: driveLink ? driveLink.fileId : null,
-          headRevisionId: driveLink ? driveLink.headRevisionId : null,
-          title: bookTitle(current.book),
-          product: product,
-          periodStart: isoDate(info.periodCoveredStart),
-          periodEnd: isoDate(info.periodCoveredEnd),
-          engineVersion: bookProvenance(current.book).engineVersion,
-          bytes: artifact.bytes,
-        };
-        return window.DiyaGlDrive.save(params).then(function (fileMeta) {
-          setDriveLink({ fileId: fileMeta.id, headRevisionId: fileMeta.headRevisionId });
-          sendDriveSaveEvent(product, driveLink ? "updated" : "created");
-          showToastMessage("Saved to your DIYA-GL folder in Google Drive.");
-          if (isPanelOpen()) fetchDriveList();
-        });
-      })
-      .catch(function (error) {
-        if (error && error.name === "DriveConflictError") {
-          panelState = { status: "drive-conflict", current: error.current };
-          openPanel();
-          return;
-        }
-        if (error && error.name === "DriveSignedOutError") {
-          panelState = { status: "drive" };
-          openPanel();
-          return;
-        }
-        sendDriveSaveEvent(product, "failed");
-        showToastMessage(driveErrorMessage(error));
-      });
-  }
-
-  // Set the moment "Save to my Google Drive" is chosen without a token
-  // held; connectDrive()'s success callback reads it back and saves rather
-  // than merely re-listing.
-  var pendingDriveSaveRequested = false;
-
-  function connectDrive() {
-    sendDriveConnectEvent("started");
-    window.DiyaGlDrive.connect()
-      .then(function () {
-        sendDriveConnectEvent("granted");
-        panelState.driveConnectMessage = null;
-        if (pendingDriveSaveRequested) {
-          pendingDriveSaveRequested = false;
-          performDriveSave();
-        } else {
-          fetchDriveList();
-        }
-      })
-      .catch(function () {
-        sendDriveConnectEvent("refused");
-        pendingDriveSaveRequested = false;
-        panelState.driveConnectMessage = "Google Drive was not connected.";
-        renderPanel();
-      });
-  }
-
-  // The save menu's "Save to my Google Drive" item: a token already held
-  // saves straight away; otherwise the panel opens on the Connect card and
-  // the save runs once the reader connects.
-  // The save menu's only Drive entry point, so it doubles as "open": the
-  // panel opens every time, not only on the first connect, or a reader
-  // already connected in this tab would never see a book they saved from
-  // another device.
-  function saveToDrive() {
-    var current = window.DiyaGlPage && window.DiyaGlPage.currentBook();
-    if (!current) return;
-    if (window.DiyaGlDrive && window.DiyaGlDrive.hasToken()) {
-      panelState = { status: "loading" };
-      openPanel();
-      performDriveSave();
-      return;
-    }
-    // No Submit session, no /books call -- this opens the panel straight
-    // on the Connect card.
-    pendingDriveSaveRequested = true;
-    panelState = { status: "drive" };
-    openPanel();
-  }
-
-  // A Drive row's versions are not carried in the list response (unlike an
-  // S3 book's), so the first expand fetches them; a later toggle on the
-  // same row reuses what is already there.
   function toggleVersions(bookId) {
-    if (panelState.expandedBookId === bookId) {
-      panelState.expandedBookId = null;
-      renderPanel();
-      return;
-    }
-    var book = findBookInPanel(bookId);
-    if (book && book.store === "drive" && !(book.versions && book.versions.length)) {
-      window.DiyaGlDrive.revisions(book.driveFileId)
-        .then(function (revisions) {
-          book.versions = revisions.map(function (revision) {
-            return { version: revision.id, size: Number(revision.size) || 0, createdAt: revision.modifiedTime };
-          });
-          panelState.expandedBookId = bookId;
-          renderPanel();
-        })
-        .catch(function (error) {
-          handleDriveError(error);
-        });
-      return;
-    }
-    panelState.expandedBookId = bookId;
+    panelState.expandedBookId = panelState.expandedBookId === bookId ? null : bookId;
     renderPanel();
-  }
-
-  // Every billing failure -- a bad response, a network error, a missing
-  // url field -- lands on messageForApiError's own default branch, the
-  // same "try the download" wording the books routes already show for a
-  // reach failure. Only a signed-out session gets the different panel.
-  function handleBillingError(error) {
-    if (error instanceof CloudSignedOutError) {
-      handlePanelError(error);
-      return;
-    }
-    showToastMessage(messageForApiError(error && error.status ? error : { status: 0 }));
-  }
-
-  // Section 6: the checkout route. Submit's server sets metadata.hashedSub
-  // from the id token; the panel re-reads entitlement from the next list
-  // call once the reader returns from Stripe (processPendingCheckoutReturn).
-  function startSubscription(interval) {
-    if (!getSession()) return;
-    sendBillingEvent("subscribe-started");
-    apiFetch("/billing/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bundleId: "resident-pro", interval: interval || "annual", returnTo: redirectUri() }),
-    })
-      .then(function (response) {
-        return parseJsonBody(response).then(function (body) {
-          if (!response.ok || !body.checkoutUrl) throw apiError(response.status, body);
-          window.location.assign(body.checkoutUrl);
-        });
-      })
-      .catch(handleBillingError);
-  }
-
-  // The entitlement card's "Manage subscription" action: Submit's portal
-  // route returns the customer-portal URL for the reader's own Stripe
-  // customer, read back through the same returnTo the checkout route takes.
-  function openBillingPortal() {
-    if (!getSession()) return;
-    sendBillingEvent("manage-opened");
-    var query = new URLSearchParams({ returnTo: redirectUri() });
-    apiFetch("/billing/portal?" + query.toString(), { method: "GET" })
-      .then(function (response) {
-        return parseJsonBody(response).then(function (body) {
-          if (!response.ok || !body.portalUrl) throw apiError(response.status, body);
-          window.location.assign(body.portalUrl);
-        });
-      })
-      .catch(handleBillingError);
   }
 
   // Ends the session server-side before the local one: revokes the refresh token (Cognito's
@@ -1820,8 +1201,6 @@
     var session = getSession();
     if (session) revokeAndSignOut(session, config);
     clearAllStorage();
-    closePanel();
-    syncAccountButton();
     sendLogoutEvent();
     var query = new URLSearchParams({ client_id: config.clientId, logout_uri: redirectUri() });
     window.location.assign(config.hostedUi + "/logout?" + query.toString());
@@ -1832,29 +1211,18 @@
     if (!target) return;
     var action = target.getAttribute("data-action");
     var bookId = target.getAttribute("data-book-id");
-    if (action === "close-panel") {
-      closePanel();
-      if (accountBtnEl) accountBtnEl.focus();
-    } else if (action === "sign-in") {
+    if (action === "sign-in") {
       signIn();
     } else if (action === "sign-out") {
       signOut();
-    } else if (action === "clear-device-book") {
-      clearDeviceBook();
+    } else if (action === "save") {
+      saveCurrentBook();
     } else if (action === "retry-list") {
       fetchBooksList();
     } else if (action === "open") {
       requestOpen(bookId, target.getAttribute("data-version") || null);
     } else if (action === "toggle-versions") {
       toggleVersions(bookId);
-    } else if (action === "connect-drive") {
-      connectDrive();
-    } else if (action === "pick-drive") {
-      performDrivePick();
-    } else if (action === "drive-conflict-retry") {
-      performDriveSave();
-    } else if (action === "drive-conflict-cancel") {
-      closePanel();
     } else if (action === "delete") {
       requestDelete(bookId, target.getAttribute("data-title"), Number(target.getAttribute("data-versions-count")));
     } else if (action === "confirm-open") {
@@ -1866,10 +1234,6 @@
     } else if (action === "cancel-confirm") {
       panelState = panelState.previous || { status: panelState.status, books: panelState.books };
       renderPanel();
-    } else if (action === "subscribe") {
-      startSubscription(target.getAttribute("data-interval"));
-    } else if (action === "manage-subscription") {
-      openBillingPortal();
     } else if (action === "conflict-new-book") {
       var conflictPending = panelState.pending;
       sendConflictEvent("new-book");
@@ -1887,7 +1251,7 @@
       requestOpen(panelState.pending.bookId, null);
     } else if (action === "conflict-cancel") {
       sendConflictEvent("cancelled");
-      closePanel();
+      fetchBooksList();
     } else if (action === "retry-save") {
       var retryPending = panelState.pending;
       submitPut(
@@ -1902,8 +1266,8 @@
     }
   }
 
-  // Journey 3.2 steps 5-8, run once the topbar button and panel exist so a
-  // failure or a success both have somewhere to render.
+  // Journey 3.2 steps 5-8, run at mount: a failure shows in the kept section
+  // when the page draws it, and as a toast.
   function processPendingReturn() {
     if (!pendingReturn) return;
     var result = pendingReturn;
@@ -1937,7 +1301,6 @@
         clearTransient();
         sendSignInEvent("returned");
         sendLoginEvent(claims);
-        syncAccountButton();
         fetchBooksList();
       })
       .catch(function (error) {
@@ -1947,41 +1310,9 @@
       });
   }
 
-  // Section 6, the return from Stripe: never trust the query flag as proof
-  // of entitlement -- the entitlement card renders from the next list
-  // call's top-level entitlement.reason, not from checkout=success itself.
-  function processPendingCheckoutReturn() {
-    if (!pendingCheckoutReturn) return;
-    var result = pendingCheckoutReturn;
-    pendingCheckoutReturn = null;
-    if (result === "success") {
-      showToastMessage("Thanks, your subscription is active. Saving to your account is on.");
-      if (getSession()) fetchBooksList();
-    } else if (result === "canceled") {
-      showToastMessage("Checkout cancelled. Your book is safe on this page.");
-    }
-  }
-
   function mount() {
     if (!isEnabled()) return;
-    accountBtnEl = document.getElementById("account-btn");
-    if (!accountBtnEl) return;
-    accountBtnEl.classList.remove("hidden");
-    syncAccountButton();
-    accountBtnEl.addEventListener("click", function () {
-      if (isPanelOpen()) {
-        closePanel();
-        return;
-      }
-      if (getSession()) {
-        fetchBooksList();
-      } else {
-        panelState = { status: "signed-out" };
-        openPanel();
-      }
-    });
     processPendingReturn();
-    processPendingCheckoutReturn();
   }
 
   // The signed-in account's email, the name the page has for whoever is
@@ -1995,13 +1326,10 @@
     isEnabled: isEnabled,
     signedInName: signedInName,
     mount: mount,
-    openPanel: openPanel,
-    closePanel: closePanel,
+    mountAccount: mountAccount,
     signIn: signIn,
     signOut: signOut,
     saveCurrentBook: saveCurrentBook,
-    saveToDrive: saveToDrive,
-    startSubscription: startSubscription,
     randomUrlSafe: randomUrlSafe,
     challengeFor: challengeFor,
   };

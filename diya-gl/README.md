@@ -253,7 +253,8 @@ console.log(answer.hmrc); // { vatDueSales, vatDueAcquisitions, totalVatDue, ...
 
 ### `deriveItsaQuarterlyUpdate(book, lines, { periodEndDate?, quarterlyPeriodType?, taxYear? })`
 
-One period of HMRC's Self Employment Business API from a Self Employed book. In 2023-24 and
+One period of HMRC's Self Employment Business API from a Self Employed, Basic Sole Trader or Taxi
+Driver book. In 2023-24 and
 2024-25 each period carries its own figures; from 2025-26 each carries the running total from
 6 April. `periodEndDate` picks the period among the year's four; without it every period is
 answered. `quarterlyPeriodType` is `standard` (6 April quarters, the default) or `calendar`.
@@ -271,7 +272,9 @@ const [period] = answer.periods; // { periodDates, periodIncome, periodExpenses,
 ### `deriveItsaAnnualSubmission(book, lines, { taxYear? })`
 
 The year's allowances and adjustments for the same API's annual submission, from a Self
-Employed book, restricted to the fields HMRC accepts for that tax year. `taxYear` (as
+Employed, Basic Sole Trader or Taxi Driver book, restricted to the fields HMRC accepts for that
+tax year. A book with no capital additions and no adjustments answers its computed allowances
+and adjustments at nil. `taxYear` (as
 `2025-26`) overrides the year the book's dates imply. The answer carries `allowances`,
 `adjustments`, `omitted` and `warnings`.
 
@@ -514,7 +517,7 @@ confirms. A link whose fragment is `#filing=<base64url of UTF-8 JSON>` carries
 figures being `box1` to `box9`; the page shows the filing, and for a VAT return each box that
 differs from the return the book derives for that period, before the customer records or declines
 it. The fragment never reaches a server, and the page reads it by the rules of the Submit handoff:
-32 KB at most, text cut at 200 characters, numbers only in the figures. The Save menu's "Record a
+32 KB at most, text cut at 200 characters, numbers only in the figures. The Book tab's "Record a
 filing made elsewhere" form takes the kind, period, filed date, reference and, for a VAT return,
 the nine boxes.
 

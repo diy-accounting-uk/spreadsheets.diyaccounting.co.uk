@@ -4,7 +4,8 @@
 // derivations-itsa.test.js — deriveItsaQuarterlyUpdate and
 // deriveItsaAnnualSubmission over the BrickWork Pro self-employed VAT book:
 // the field slots follow the mapping's api.years, a cumulative year answers a
-// running total, a field the template cannot source is omitted, and the
+// running total, a field the template cannot source is omitted, an annual
+// answer of nil figures comes from a book with nothing to claim, and the
 // refusals name what is wrong.
 
 import { resolve, dirname } from "path";
@@ -12,6 +13,9 @@ import { fileURLToPath } from "url";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { readBookSource } from "../lib/diya-gl-interchange.js";
+import { savePackageZip } from "../lib/product-workbook.js";
+import { PRODUCTS } from "../lib/products.js";
 import {
   annualFieldSlotsForTaxYear,
   deriveItsaAnnualSubmission,
@@ -21,6 +25,7 @@ import {
 
 const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "examples");
 const SE_VAT = resolve(EXAMPLES_DIR, "brickwork-pro", "se-vat");
+const SE_ADVANCED = resolve(EXAMPLES_DIR, "precision-code-ltd", "advanced");
 const LTD = resolve(EXAMPLES_DIR, "precision-code-ltd", "full");
 
 function readPath(target, path) {
@@ -196,4 +201,35 @@ describe("deriveItsaAnnualSubmission", () => {
     const ltd = loadDiyaGlData(LTD);
     await expect(deriveItsaAnnualSubmission(ltd.book, ltd.lines)).rejects.toThrow(/"ltd" book/);
   });
+
+  test("a book with no capital additions and no adjustments answers the eight computed fields at nil, which is right", async () => {
+    book.fixedAssets = [];
+    const withoutVan = lines.filter((line) => line["diya-gl:assetID"] !== "FA-VAN-001");
+    expect(withoutVan.length).toBe(lines.length - 1);
+    const answer = await deriveItsaAnnualSubmission(book, withoutVan);
+    expect(answer.allowances).toEqual({
+      allowanceOnSales: 0,
+      annualInvestmentAllowance: 0,
+      capitalAllowanceMainPool: 0,
+      capitalAllowanceSpecialRatePool: 0,
+      enhancedCapitalAllowance: 0,
+    });
+    expect(answer.adjustments).toEqual({ balancingChargeOther: 0, goodsAndServicesOwnUse: 0, outstandingBusinessIncome: 0 });
+  });
+
+  test("a filled package's capital allowances and adjustments reach the annual answer as the book's do", async () => {
+    const advanced = loadDiyaGlData(SE_ADVANCED);
+    const fromBook = await deriveItsaAnnualSubmission(advanced.book, advanced.lines);
+    expect(fromBook.allowances.annualInvestmentAllowance).toBe(52500);
+    expect(fromBook.allowances.capitalAllowanceMainPool).toBe(4320);
+    expect(fromBook.adjustments.goodsAndServicesOwnUse).toBe(640);
+    expect(fromBook.adjustments.outstandingBusinessIncome).toBe(2083.33);
+
+    const { zip } = await savePackageZip(advanced.book, advanced.lines);
+    const filled = await readBookSource(zip, "package.zip", { products: PRODUCTS });
+    expect(filled.product).toBe("se");
+    const fromPackage = await deriveItsaAnnualSubmission(filled.book, filled.lines);
+    expect(fromPackage.allowances).toEqual(fromBook.allowances);
+    expect(fromPackage.adjustments).toEqual(fromBook.adjustments);
+  }, 60000);
 });

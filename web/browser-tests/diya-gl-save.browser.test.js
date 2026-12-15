@@ -15,6 +15,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -105,7 +106,7 @@ test.describe("books save — the browser save path produces a well-formed downl
     }
   });
 
-  test("the save menu's spreadsheet package holds the Company workbooks", async ({ page }) => {
+  test("the Book tab's spreadsheet package holds the Company workbooks", async ({ page }) => {
     const { baseUrl, close } = await startStaticServer(
       PUBLIC_DIR,
       path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"),
@@ -115,10 +116,7 @@ test.describe("books save — the browser save path produces a well-formed downl
       await page.goto(`${baseUrl}/ltd.html?example=ltd-scenario-full`, { waitUntil: "domcontentloaded" });
       await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-      await page.click("#save-btn");
-      const item = page.getByRole("menuitem", { name: "Download as a spreadsheet package (.zip)", exact: true });
-      await item.waitFor({ state: "visible" });
-      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), item.click()]);
+      const download = await downloadFromBookTab(page, "Spreadsheet package (.zip)");
 
       expect(download.suggestedFilename()).toMatch(/\.zip$/);
       const stream = await download.createReadStream();

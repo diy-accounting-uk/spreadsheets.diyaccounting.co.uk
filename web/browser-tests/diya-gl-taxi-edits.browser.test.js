@@ -20,7 +20,7 @@ import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { applyNamedEdit } from "./r-sources.js";
 import { addSaleLine, changeLineQuantity } from "../../app/lib/diya-gl-edits.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -96,10 +96,7 @@ async function readMoney(page, selector) {
 }
 
 async function downloadDiyaGlReport(page) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: "Download the book as diya-gl (.zip)", exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
   const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
@@ -458,7 +455,7 @@ test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts t
 
     await openMonth(page, "2025-07");
     await openEntries(page);
-    const movedRow = page.locator('tr.entry-row[data-entry="E2-5002"] .entry-account-code');
-    await expect(movedRow).toHaveText("6200");
+    const movedRow = page.locator('tr.entry-row[data-entry="E2-5002"] .entry-account-select');
+    await expect(movedRow).toHaveValue("6200");
   });
 });

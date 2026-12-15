@@ -243,6 +243,10 @@ const PACKAGE_PART_SHEETS = [
 const MONTH_TABS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const BANK_BOOK_PART = "a bank or cash book of a multi-file package";
 
+// The sheets the Taxi Driver template carries and the Basic Sole Trader
+// template has not got.
+const TAXI_ONLY_SHEETS = ["VitalTax", "Draft Tax calculation", "Wages Forecast"];
+
 function packagePartOf(sheetNames) {
   for (const { part, sheets } of PACKAGE_PART_SHEETS) {
     if (sheets.every((sheet) => sheetNames.has(sheet))) return part;
@@ -259,10 +263,10 @@ function packagePartOf(sheetNames) {
 // StockControl, which the single-file templates have not got.
 //
 // A set of one workbook is either Basic Sole Trader or Taxi Driver, told
-// apart by which product's anchor table it passes; a workbook that fails
-// both is reported against the Basic Sole Trader table, since that is the
-// one every single-file upload was checked against before Taxi's table
-// existed. A hub carried alongside at least one sibling file is a package:
+// apart by the sheets only the Taxi template carries, and then held to that
+// product's anchor table alone: a Taxi workbook whose template has drifted
+// is refused against the Taxi table, naming the drift, and a workbook with
+// none of the Taxi sheets is held to the Basic Sole Trader table. A hub carried alongside at least one sibling file is a package:
 // Ltd's own hub keeps Currentaccount.xlsx beside it, so a package that isn't
 // Ltd is read as Self Employed here, missing or renamed sibling included --
 // the anchor guard (readWorkbookSource, over SE_ANCHORS) is what actually
@@ -284,19 +288,12 @@ export async function sniffProduct(set, name) {
   if (part) throw new PackagePartError(workbookName, part);
 
   const bytes = await set.bytes(workbookName);
-  try {
-    await validateBstAnchors(bytes);
-    return "bst";
-  } catch (bstAnchorError) {
-    if (!(bstAnchorError instanceof AnchorError)) throw bstAnchorError;
-    try {
-      await validateTaxiAnchors(bytes);
-      return "taxi";
-    } catch (taxiAnchorError) {
-      if (!(taxiAnchorError instanceof AnchorError)) throw taxiAnchorError;
-      throw bstAnchorError;
-    }
+  if (TAXI_ONLY_SHEETS.some((sheet) => sheetNames.has(sheet))) {
+    await validateTaxiAnchors(bytes);
+    return "taxi";
   }
+  await validateBstAnchors(bytes);
+  return "bst";
 }
 
 // A workbook uploaded on its own is addressed by the name it arrived under,

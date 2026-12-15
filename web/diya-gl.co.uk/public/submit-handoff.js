@@ -67,10 +67,16 @@
     });
   }
 
-  // The period ends the book can answer, for the period choice. VAT has no list to offer (any
-  // quarter end in the accounting year), so it returns null and the page asks for a date.
-  async function periodChoices(engine, kind, book, lines, resources) {
-    if (kind === "vat") return null;
+  // The period ends the book can answer, for the period choice. For VAT, vatQuarters are the
+  // quarters the product's VAT view shows ({ quarter, periodEnd }); a product with none returns
+  // null and the page asks for a date.
+  async function periodChoices(engine, kind, book, lines, resources, vatQuarters) {
+    if (kind === "vat") {
+      if (!vatQuarters || vatQuarters.length === 0) return null;
+      return vatQuarters.map(function (quarter) {
+        return { value: quarter.periodEnd, label: "Quarter " + quarter.quarter + ", period ending " + quarter.periodEnd };
+      });
+    }
     if (kind === "itsa-quarterly") {
       var quarterly = await engine.deriveItsaQuarterlyUpdate(book, lines, { resources: resources });
       return quarterly.periods.map(function (period) {

@@ -5,7 +5,7 @@
 //
 // Recording a filing in a company's DIYA-GL book: a link carrying the filing in "#filing=..."
 // shows it, with each VAT box that differs from the return the book derives, and records it
-// only when the customer accepts; the Save menu's form records a filing made elsewhere.
+// only when the customer accepts; the Book tab's form records a filing made elsewhere.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
@@ -93,10 +93,10 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
     await expect(page.locator("#record-filing")).toHaveCount(0);
   });
 
-  test("the Save menu's form records a VAT return filed elsewhere, with its nine boxes", async ({ page }) => {
+  test("the Book tab's form records a VAT return filed elsewhere, with its nine boxes", async ({ page }) => {
     await openBook(page);
-    await page.locator("#save-btn, #save-btn-mobile").first().click();
-    await page.getByRole("menuitem", { name: "Record a filing made elsewhere" }).click();
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await page.getByRole("button", { name: "Record a filing made elsewhere" }).click();
     await expect(page.locator("#record-filing")).toBeVisible();
     await page.locator("#record-filing-kind").selectOption("vat");
     await page.locator("#record-filing-period-start").fill(PERIOD.periodStart);
@@ -116,8 +116,8 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
 
   test("the form records annual accounts without boxes", async ({ page }) => {
     await openBook(page);
-    await page.locator("#save-btn, #save-btn-mobile").first().click();
-    await page.getByRole("menuitem", { name: "Record a filing made elsewhere" }).click();
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await page.getByRole("button", { name: "Record a filing made elsewhere" }).click();
     await page.locator("#record-filing-kind").selectOption("accounts");
     await expect(page.locator("#record-filing-box1")).toBeHidden();
     await page.locator("#record-filing-period-start").fill("2025-04-01");

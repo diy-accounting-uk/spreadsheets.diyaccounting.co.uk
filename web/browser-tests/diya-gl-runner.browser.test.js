@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const RUNNER_PATH = path.join(ROOT, "target", "runners", "diya-gl-bst.html");
@@ -65,11 +66,9 @@ test.describe("the DIYA-GL runner — opened from disk, no server", () => {
     await page.locator('.tab-btn[data-view="summary"]').click();
     await expect(page.locator(".headlines-strip")).toContainText("£409,180.00");
 
-    await page.click("#save-btn");
-    await page.click("#save-menu >> text=Download the book as diya-gl (.zip)");
-    await page.waitForEvent("download", { timeout: 30_000 }).then((d) => (download = d));
+    download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
 
-    expect(download, "the save menu's own download fired").not.toBeNull();
+    expect(download, "the Book tab's own download fired").not.toBeNull();
     const savePath = test.info().outputPath("runner-save.zip");
     await download.saveAs(savePath);
 
