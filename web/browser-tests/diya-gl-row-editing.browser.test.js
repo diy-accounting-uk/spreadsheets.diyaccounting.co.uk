@@ -81,9 +81,6 @@ async function openAprilEntries(page) {
 
 async function enableAllCategories(page) {
   await yearTab(page);
-  // The corner donation card can sit over the toggle on a wide screen.
-  const donationDismiss = page.locator(".donation-prompt .donation-prompt-dismiss");
-  if (await donationDismiss.isVisible()) await donationDismiss.click();
   const checkbox = page.locator("#all-categories-toggle");
   if (!(await checkbox.isChecked())) await checkbox.check();
   await expect(page.locator(".year-table-scroll")).toHaveClass(/show-all-categories/);

@@ -300,3 +300,32 @@ test.describe("DIYA-GL Ltd books page — layout screenshots (LT-T14)", () => {
     });
   }
 });
+
+test.describe("DIYA-GL Ltd page — cards and form rows at 1440", () => {
+  test("each debtors and creditors card holds its whole table", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${ltdUrl()}?example=ltd-scenario-full&view=ledgers`, { waitUntil: "domcontentloaded" });
+    const cards = page.locator("#view-root .panel-grid > .panel-card");
+    await expect(cards.first()).toBeVisible({ timeout: 60_000 });
+    const overflowing = await cards.evaluateAll((all) =>
+      all
+        .map((card) => ({ name: card.querySelector("h3").textContent, table: card.querySelector("table"), card }))
+        .filter(({ table, card }) => table && table.getBoundingClientRect().right > card.getBoundingClientRect().right - 1)
+        .map(({ name }) => name),
+    );
+    expect(overflowing).toEqual([]);
+  });
+
+  test("a VAT return's period end and payment day stand apart from their labels", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${ltdUrl()}?example=ltd-scenario-full&view=vat-returns`, { waitUntil: "domcontentloaded" });
+    const row = page.locator("#view-root .form-period-row").first();
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    const gap = await row.evaluate((el) => {
+      const label = el.querySelector(".form-period-label").getBoundingClientRect();
+      const date = el.querySelector(".form-period-date").getBoundingClientRect();
+      return date.left - label.right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(8);
+  });
+});

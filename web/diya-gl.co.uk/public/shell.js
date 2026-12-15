@@ -767,10 +767,25 @@
     var view = viewById(state.view) || viewById("year");
     els.viewRoot.innerHTML = renderView(view) + renderViewSheets(view);
     applyDriftMarks(els.viewRoot);
+    focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);
     if (view.shared === "summary") mountHeadlinesStrip();
     restoreEditFocus();
     syncDeepLinkUrl();
+  }
+
+  // A card whose table is wider than itself scrolls sideways; a keyboard
+  // reader scrolls it only once it takes focus, so it becomes a named region
+  // in the tab order. A card that fits stays out of it.
+  function focusScrollingCards(root) {
+    root.querySelectorAll(".panel-card").forEach(function (card) {
+      if (card.scrollWidth > card.clientWidth + 1) {
+        var heading = card.querySelector("h3");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "region");
+        card.setAttribute("aria-label", heading ? heading.textContent : "Table");
+      }
+    });
   }
 
   function viewById(id) {
@@ -4544,10 +4559,6 @@
       });
       els.toast.appendChild(actionBtn);
     }
-    // The donation prompt shares the top-right corner; a toast sits below it
-    // so the prompt's own buttons stay in reach.
-    var prompt = document.querySelector(".donation-prompt");
-    els.toast.style.top = prompt ? Math.round(prompt.getBoundingClientRect().bottom + 8) + "px" : "";
     els.toast.classList.add("is-visible");
     window.clearTimeout(toastTimer);
     if (!action) {
