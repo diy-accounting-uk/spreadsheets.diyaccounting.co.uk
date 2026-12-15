@@ -534,6 +534,19 @@ describe("buildIndicators for the Taxi Driver", () => {
     expect(text).toContain("running costs 4,980.00 charged, mileage allowance 0.00");
   });
 
+  it("names the capital allowances between the profit and loss account's net profit and box 21's", () => {
+    expect(text).toContain("net profit 28,565.00 after 1,120.00 of capital allowances charged in cost of sales");
+    expect(text).toContain(
+      "net profit before capital allowances (box 21) 29,685.00, which is the profit and loss account's net profit of 28,565.00 " +
+        "with the 1,120.00 of capital allowances it charges in cost of sales added back",
+    );
+  });
+
+  it("says the other business income stays out of turnover", () => {
+    expect(text).toContain("Turnover 36,045.00 of fares");
+    expect(text).toContain("Other business income 500.00 stays out of turnover and net profit; the self assessment carries it at box 30.");
+  });
+
   it("puts the capital allowances beside the vehicle purchases they were claimed on", () => {
     expect(text).toContain("Capital allowances of 1,120.00 claimed against 8,000.00 of vehicle purchases capitalised");
   });
@@ -625,6 +638,15 @@ describe("scenarioHeadline", () => {
     };
     const headline = scenarioHeadline(withDisposal, "se-scenario-advanced", PRODUCTS.se);
     expect(headline).toContain("including 15,000.00 of fixed asset disposals, which are not turnover");
+  });
+
+  it("states the other business income inside the sales invoiced, which turnover leaves out", () => {
+    const taxi = loadScenario(resolve(ROOT, "app", "test", "fixtures", "taxi-scenario-basic.toml"));
+    expect(taxi.expected.total_sales + taxi.expected.total_other_income).toBe(36545);
+    const headline = scenarioHeadline(taxi, "taxi-scenario-basic", PRODUCTS.taxi);
+    expect(headline).toContain(
+      "sales invoiced 36,545.00 across 12 months including 500.00 of other business income, which the profit and loss account keeps off turnover",
+    );
   });
 
   it("does not double the full stop a fixture's own prose already carries", () => {
