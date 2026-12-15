@@ -324,11 +324,19 @@ function allowances(report, { deductions, additions }) {
   };
 }
 
-function selfAssessmentLine(report, split, { from, fromLabel, to, toLabel }) {
+// A product whose profit and loss account charges capital allowances above its net
+// profit (the Taxi P&L carries them in cost of sales) prints a box 21 net profit
+// with those allowances added back, so addedBack names the P&L figure and the
+// allowances between the two.
+function selfAssessmentLine(report, split, { from, fromLabel, to, toLabel, addedBack = null }) {
   const opening = requireValue(report, SA103S, from);
   const closing = requireValue(report, SA103S, to);
+  const openingText = addedBack
+    ? `Self assessment: ${fromLabel} ${amount(opening)}, which is the profit and loss account's net profit of ${amount(addedBack.netProfit)} ` +
+      `with the ${amount(addedBack.allowances)} of capital allowances it charges in cost of sales added back,`
+    : `Self assessment: ${fromLabel} ${amount(opening)},`;
   return [
-    `Self assessment: ${fromLabel} ${amount(opening)},`,
+    openingText,
     `less ${amount(split.total)} of capital allowances (${split.claimed.map((part) => `${part.label} ${amount(part.figure)}`).join(", ")}),`,
     `plus ${split.added.join(" and ")},`,
     `gives a ${toLabel} of ${amount(closing)}.`,
@@ -538,6 +546,8 @@ function taxiIndicators(report) {
   const turnover = requireValue(report, "Profit & Loss Account", "Turnover (Total Fares)");
   const gross = requireValue(report, "Profit & Loss Account", "Gross Profit");
   const net = requireValue(report, "Profit & Loss Account", "Net Profit");
+  const chargedAllowances = requireValue(report, "Profit & Loss Account", "Capital Allowances");
+  const otherIncome = requireValue(report, "Profit & Loss Account", "Any Other Business Income");
   const mileage = value(report, "Profit & Loss Account", "Mileage Allowance");
   const running = value(report, "Purchase Analysis", "Vehicle running costs for the year");
   const capitalised = value(report, "Purchase Analysis", "Vehicle purchases capitalised");
@@ -552,15 +562,17 @@ function taxiIndicators(report) {
 
   return [
     runLine(report),
-    `Turnover ${amount(turnover)}, gross profit ${amount(gross)}, net profit ${amount(net)}.`,
+    `Turnover ${amount(turnover)} of fares, gross profit ${amount(gross)}, net profit ${amount(net)} after ${amount(chargedAllowances)} of capital allowances charged in cost of sales.`,
+    `Other business income ${amount(otherIncome)} stays out of turnover and net profit; the self assessment carries it at box 30.`,
     vehicleCosts,
     mileageLine(report, { claimed: value(report, "Purchase Analysis", "Mileage claimed for the year") }),
     `Capital allowances of ${amount(split.total)} claimed against ${amount(capitalised)} of vehicle purchases capitalised.`,
     selfAssessmentLine(report, split, {
       from: "Net profit/loss",
-      fromLabel: "net profit",
+      fromLabel: "net profit before capital allowances (box 21)",
       to: "Net business profit",
       toLabel: "net business profit",
+      addedBack: { netProfit: net, allowances: chargedAllowances },
     }),
     incomeTaxLine(report, "Draft Tax Calculation"),
     bridgeLine(report),

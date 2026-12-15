@@ -95,6 +95,8 @@ const MAX_RUNS = 6;
 // capitalCodes and disposalCodes are the purchase and sales code letters a product treats as
 // capital. The headline states their totals apart from trading, so capital spending does not
 // read as a cost the profit and loss account has lost and a disposal does not read as sales.
+// otherIncomeAccounts are the sales accounts a product keeps off turnover; the headline states
+// their total too, so the sales invoiced do not read as a turnover the accounts have lost.
 //
 // notes carries what the indicators cannot say for themselves: where a zero is the shipped
 // workbook working as designed. Each one is a fact about the shipped files, checked against
@@ -104,6 +106,7 @@ export const PRODUCTS = {
     name: "Taxi Driver",
     reportPrefix: "GB_Accounts_Taxi_Driver",
     capitalCodes: { f: "vehicles and other fixed assets" },
+    otherIncomeAccounts: { 4001: "other business income" },
     notes: [
       "The workbook charges either actual vehicle running costs with capital allowances, or the mileage allowance, whichever leaves the lower profit. The option it does not take reads zero.",
     ],
@@ -282,6 +285,13 @@ function totalsByCode(rows, codes) {
   return rows.reduce((total, row) => (row.code in codes ? total + (typeof row.amount === "number" ? row.amount : 0) : total), 0);
 }
 
+function totalsByAccount(rows, accounts) {
+  return rows.reduce(
+    (total, row) => (String(row.account) in accounts ? total + (typeof row.amount === "number" ? row.amount : 0) : total),
+    0,
+  );
+}
+
 // Whether the scenario says the business is registered. Some fixtures declare the flag and
 // some only carry a VAT number; both mean registered.
 export function vatRegistrationOf(scenario) {
@@ -316,7 +326,14 @@ export function scenarioHeadline(scenario, scenarioName, product = null) {
   if (sales.length > 0) {
     const disposals = totalsByCode(sales, product?.disposalCodes ?? {});
     const disposalNote = disposals > 0 ? ` including ${money.format(disposals)} of fixed asset disposals, which are not turnover` : "";
-    scale.push(`sales invoiced ${money.format(sumField(sales, "amount"))} across ${monthsCovered(scenario.sales)} months${disposalNote}`);
+    const otherIncome = totalsByAccount(sales, product?.otherIncomeAccounts ?? {});
+    const otherIncomeNote =
+      otherIncome > 0
+        ? ` including ${money.format(otherIncome)} of ${Object.values(product.otherIncomeAccounts).join(" and ")}, which the profit and loss account keeps off turnover`
+        : "";
+    scale.push(
+      `sales invoiced ${money.format(sumField(sales, "amount"))} across ${monthsCovered(scenario.sales)} months${disposalNote}${otherIncomeNote}`,
+    );
   }
   const purchases = flattenMonths(scenario.purchases);
   if (purchases.length > 0) {
