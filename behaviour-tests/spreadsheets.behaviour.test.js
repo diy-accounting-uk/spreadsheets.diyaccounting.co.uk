@@ -1439,33 +1439,30 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await page.goto(diyaGlBaseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-diya-gl-homepage-initial.png` });
 
-    // Check page title
     const title = await page.title();
     console.log(` Page title: "${title}"`);
 
-    // Wait for the year totals to appear, which indicates the example has loaded
-    const yearTotals = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]');
+    await expect(page.getByRole("heading", { name: "Open a book" })).toBeVisible({ timeout: 30000 });
+    console.log(` Start page shows "Open a book"`);
+
+    await page.locator('.example-list [data-example="ltd-brickwork-pro-vat"]').click();
+
+    const yearTotals = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();
     await expect(yearTotals).toBeVisible({ timeout: 30000 });
     console.log(` Year totals are visible; example loaded`);
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-diya-gl-homepage-loaded.png` });
 
-    // Check app title contains BrickWork Pro Ltd (updated when example loads)
-    const appTitle = page.locator("#app-title");
-    await expect(appTitle).toBeVisible({ timeout: 10000 });
-    const titleText = await appTitle.textContent();
-    expect(titleText).toContain("BrickWork Pro Ltd");
+    await expect(page.locator("#app-title")).toContainText("BrickWork Pro Ltd", { timeout: 10000 });
     console.log(` App title contains "BrickWork Pro Ltd"`);
 
-    // Check year totals with a value above zero
     const yearTotalsText = await yearTotals.textContent();
     const yearTotalsValue = parseFloat(yearTotalsText.replace(/[^0-9.]/g, ""));
     expect(yearTotalsValue).toBeGreaterThan(0);
     console.log(` Year totals show £${yearTotalsValue.toFixed(2)}`);
 
-    // Check URL has no query string
-    const url = page.url();
-    expect(new URL(url).search).toBe("");
-    console.log(` URL has no query string`);
+    // The loaded example writes its key into the address bar, so a copied link reopens it.
+    await expect.poll(() => new URL(page.url()).searchParams.get("example")).toBe("ltd-brickwork-pro-vat");
+    console.log(` URL names the loaded example`);
 
     console.log("\n" + "=".repeat(60));
     console.log("TEST COMPLETE - DIYA-GL homepage verified");
