@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+
+// web/browser-tests/spreadsheets-help.browser.test.js
+// Opens the help page, guides/index.html, and checks that every manual
+// section, every ladder step and every published video is one link away.
+// Screenshots at each width go to target/help-page/.
+
+import { test, expect } from "@playwright/test";
+import path from "node:path";
+import { readHelpInputs, readVideos, youtubeUrl, downloadUrl, diyaGlBookUrl } from "../../app/lib/help-page.js";
+import { startStaticServer } from "./serve.js";
+
+const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
+const guidesDir = path.join(publicDir, "guides");
+const { manuals, ladder } = readHelpInputs(process.cwd(), guidesDir);
+const published = readVideos(guidesDir).filter((video) => video.youtubeId);
+
+let server;
+test.beforeAll(async () => {
+  server = await startStaticServer(publicDir);
+});
+test.afterAll(async () => {
+  await server.close();
+});
+
+for (const width of [1440, 390]) {
+  test(`help page opens at ${width}px with every manual section, ladder step and video linked, and no horizontal scroll`, async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.setViewportSize({ width, height: 900 });
+    const response = await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
+    expect(response.status()).toBe(200);
+    await expect(page.locator("article.help h1")).toHaveText("Help");
+
+    const hrefs = new Set(
+      await page.locator("article.help a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+    );
+    for (const { manual, gettingStarted } of manuals) {
+      for (const sidecar of [manual, gettingStarted].filter(Boolean)) {
+        const pageName = new URL(sidecar.url).pathname.split("/").pop();
+        expect(hrefs.has(pageName), `${pageName} linked`).toBe(true);
+        const missing = sidecar.sections
+          .map((section) => `${pageName}#${encodeURIComponent(section.anchor)}`)
+          .filter((href) => !hrefs.has(href));
+        expect(missing, `${pageName} sections not linked`).toEqual([]);
+      }
+    }
+    for (const step of ladder) {
+      const row = page.locator(`#ladder-${step.step.toLowerCase()}`);
+      await expect(row.locator(`a[href="${downloadUrl(step.info.catalogueId)}"]`)).toHaveCount(1);
+      await expect(row.locator(`a[href="${diyaGlBookUrl(step.page, step.key)}"]`)).toHaveCount(1);
+    }
+    for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
+    expect(hrefs.has("../knowledge-base.html")).toBe(true);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+
+    const decline = page.getByRole("button", { name: /decline/i });
+    if (await decline.isVisible()) await decline.click();
+    await page.screenshot({ path: path.join(process.cwd(), "target", "help-page", `help-${width}.png`), fullPage: true });
+    await page.locator("#ladder").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(process.cwd(), "target", "help-page", `help-${width}-ladder.png`) });
+  });
+}
+
+test("a manual section link from the help page opens the manual at that section", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
+  const { manual } = manuals.find((entry) => entry.info.product === "se");
+  const section = manual.sections[3];
+  await page.locator(`a[href="se.html#${encodeURIComponent(section.anchor)}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/guides/se\\.html#${section.anchor}$`));
+  await expect(page.locator(`[id="${section.anchor}"]`)).toBeAttached();
+});

@@ -21,6 +21,7 @@
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.html (and the screenshots it shows)
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.index.json
 //   web/spreadsheets.diyaccounting.co.uk/public/docs/manifest.json
+//   web/spreadsheets.diyaccounting.co.uk/public/guides/index.html, the help page (app/lib/help-page.js)
 // The package PDF is written by app/bin/generate.js through the same app/lib/guide.js.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, copyFileSync } from "fs";
@@ -46,6 +47,7 @@ import {
   manualPage,
   docsManifest,
 } from "../lib/manual.js";
+import { HELP_PAGE, helpPage, readHelpInputs } from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
@@ -172,6 +174,9 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const manifest = writeManifest(builtTitles);
   console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtTitles.size} built`);
+  const help = readHelpInputs(ROOT, GUIDES_DIR);
+  writeFileSync(join(GUIDES_DIR, HELP_PAGE), helpPage(help));
+  console.log(`Help page: ${help.manuals.length} manuals, ${help.ladder.length} ladder steps, ${help.videos.length} videos`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
