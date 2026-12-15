@@ -4,9 +4,8 @@
 // web/browser-tests/diya-gl-measurement.browser.test.js
 //
 // The GA4 events diya-gl/shell.js sends: a book loaded (with its product and
-// source kind), a save (with its format) and the two donation prompts
-// (figures, save), each shown once and again when its Stripe link is
-// followed. analytics.js's own local gtag() always queues onto
+// source kind), a save (with its format) and the donation line, shown after
+// the first download and again when its Stripe link is followed. analytics.js's own local gtag() always queues onto
 // window.dataLayer, whether or not the remote gtag.js reached
 // googletagmanager.com, so reading that array back is the same signal a
 // browser's own network tab would show.
@@ -14,6 +13,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -52,10 +52,7 @@ async function loadExample(page) {
 }
 
 async function triggerSave(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  await Promise.all([page.waitForEvent("download"), item.click()]);
+  await downloadFromBookTab(page, menuItemName);
 }
 
 function gaEvents(page, eventName) {
@@ -83,38 +80,28 @@ test.describe("DIYA-GL page — measurement", () => {
 
   test("a save sends book_saved with the product and the chosen format", async ({ page }) => {
     await loadExample(page);
-    await triggerSave(page, "Download the book as JSON (.json)");
+    await triggerSave(page, "JSON (.json)");
     await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
 
     const events = await gaEvents(page, "book_saved");
     expect(events).toEqual([{ product: "bst", format: "json" }]);
   });
 
-  test("the figures donation prompt sends donation_prompt shown, then followed on its Stripe link", async ({ page }) => {
+  test("the donation line sends donation_prompt shown after the first download, then followed on its Stripe link", async ({ page }) => {
     await loadExample(page);
+    expect(await gaEvents(page, "donation_prompt")).toEqual([]);
 
-    let events = await gaEvents(page, "donation_prompt");
-    expect(events).toEqual([{ prompt: "figures", action: "shown" }]);
+    await triggerSave(page, "DIYA-GL book (.zip)");
+    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
+    expect(await gaEvents(page, "donation_prompt")).toEqual([{ prompt: "save", action: "shown" }]);
 
-    const prompt = page.locator("#donation-prompt-figures");
-    await expect(prompt).toBeVisible();
-    const donateLink = prompt.locator("a.btn-primary");
+    await page.locator('.tab-btn[data-view="book"]').click();
+    const donateLink = page.locator("#donation-line a.btn-primary");
     await expect(donateLink).toHaveAttribute("href", await donateStripeLink(page));
     await donateLink.click();
-
-    events = await gaEvents(page, "donation_prompt");
-    expect(events).toEqual([
-      { prompt: "figures", action: "shown" },
-      { prompt: "figures", action: "followed" },
+    expect(await gaEvents(page, "donation_prompt")).toEqual([
+      { prompt: "save", action: "shown" },
+      { prompt: "save", action: "followed" },
     ]);
-  });
-
-  test("the save donation prompt sends donation_prompt shown after a save completes", async ({ page }) => {
-    await loadExample(page);
-    await triggerSave(page, "Download the book as diya-gl (.zip)");
-    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
-
-    const events = await gaEvents(page, "donation_prompt");
-    expect(events).toContainEqual({ prompt: "save", action: "shown" });
   });
 });

@@ -1439,33 +1439,30 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await page.goto(diyaGlBaseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-diya-gl-homepage-initial.png` });
 
-    // Check page title
     const title = await page.title();
     console.log(` Page title: "${title}"`);
 
-    // Wait for the year totals to appear, which indicates the example has loaded
-    const yearTotals = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]');
+    await expect(page.getByRole("heading", { name: "Open a book" })).toBeVisible({ timeout: 30000 });
+    console.log(` Start page shows "Open a book"`);
+
+    await page.locator('.example-list [data-example="ltd-brickwork-pro-vat"]').click();
+
+    const yearTotals = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();
     await expect(yearTotals).toBeVisible({ timeout: 30000 });
     console.log(` Year totals are visible; example loaded`);
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-diya-gl-homepage-loaded.png` });
 
-    // Check app title contains BrickWork Pro Ltd (updated when example loads)
-    const appTitle = page.locator("#app-title");
-    await expect(appTitle).toBeVisible({ timeout: 10000 });
-    const titleText = await appTitle.textContent();
-    expect(titleText).toContain("BrickWork Pro Ltd");
+    await expect(page.locator("#app-title")).toContainText("BrickWork Pro Ltd", { timeout: 10000 });
     console.log(` App title contains "BrickWork Pro Ltd"`);
 
-    // Check year totals with a value above zero
     const yearTotalsText = await yearTotals.textContent();
     const yearTotalsValue = parseFloat(yearTotalsText.replace(/[^0-9.]/g, ""));
     expect(yearTotalsValue).toBeGreaterThan(0);
     console.log(` Year totals show £${yearTotalsValue.toFixed(2)}`);
 
-    // Check URL has no query string
-    const url = page.url();
-    expect(new URL(url).search).toBe("");
-    console.log(` URL has no query string`);
+    // The loaded example writes its key into the address bar, so a copied link reopens it.
+    await expect.poll(() => new URL(page.url()).searchParams.get("example")).toBe("ltd-brickwork-pro-vat");
+    console.log(` URL names the loaded example`);
 
     console.log("\n" + "=".repeat(60));
     console.log("TEST COMPLETE - DIYA-GL homepage verified");
@@ -1584,12 +1581,11 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
   // month by default and only renders that open month's entry rows, so
   // dating growth anywhere else keeps a save of tens of thousands of lines
   // from also asking the browser to render tens of thousands of grid rows.
-  // Saves through the same menu and toast-or-duplicate race step 7 uses
-  // above, measures the artifact actually built for that save, and deletes
+  // Saves through the same Book tab button step 7 uses above, measures the artifact actually built for that save, and deletes
   // the row afterwards so the case leaves nothing behind in the account.
   const isBookDeleteResponse = (response) => response.request().method() === "DELETE" && /\/api\/v1\/books\//.test(response.url());
 
-  // Clicks the panel's delete confirmation and answers Submit's early-delete refusal (a 409 for a
+  // Clicks the account section's delete confirmation and answers Submit's early-delete refusal (a 409 for a
   // book the law still asks the business to keep) with "Delete anyway". Resolves to the response
   // of the delete that landed. The response has to be awaited from before the click that causes it.
   async function confirmBookDelete(page, panel, label) {
@@ -1610,22 +1606,15 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     return confirmedLanded;
   }
 
-  // #account-btn is a strict toggle: clicking it with the panel already open
-  // closes it. Every step that wants the list has to know which way the panel
-  // is facing, and a step that leaves it open silently disarms the next one's
-  // click.
-  async function showAccountPanel(panel, accountBtn) {
-    if (await panel.isVisible().catch(() => false)) return;
-    await accountBtn.click();
+  // The account's rows sit in the Book tab's kept section; opening the tab
+  // fetches the list.
+  async function openBookTab(page) {
+    const tab = page.locator('.tab-btn[data-view="book"]');
+    if ((await tab.getAttribute("aria-current")) !== "page") await tab.click();
+    await expect(tab, "the Book tab would not open").toHaveAttribute("aria-current", "page", { timeout: 10000 });
   }
 
-  async function hideAccountPanel(panel, accountBtn) {
-    if (!(await panel.isVisible().catch(() => false))) return;
-    await accountBtn.click();
-    await expect(panel, "the account panel would not close").toBeHidden({ timeout: 10000 });
-  }
-
-  async function saveGrownBookAndClean(page, panel, accountBtn, bookTitle, exampleLines, extraCount, sizeLabel) {
+  async function saveGrownBookAndClean(page, panel, bookTitle, exampleLines, extraCount, sizeLabel) {
     const measured = await page.evaluate(
       async ({ exampleLines, extraCount }) => {
         // documentInfo carries its period as a Date, while a line's postingDate
@@ -1662,15 +1651,12 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
         `the PUT body's zipBase64 is ${measured.base64Bytes} bytes`,
     );
 
-    // Save with the panel closed, as a person would, so the click cannot land
-    // on the panel overlay and so the list opened below is fetched fresh.
-    await hideAccountPanel(panel, accountBtn);
-    await page.click("#save-btn");
-    const cloudMenuItem = page.getByRole("menuitem", { name: "Save to my account", exact: true });
-    await expect(cloudMenuItem, `${sizeLabel} case failed: the save menu never carried a Save to my account item`).toBeVisible({
-      timeout: 10000,
+    await openBookTab(page);
+    const saveButton = panel.getByRole("button", { name: "Save to my account", exact: true });
+    await expect(saveButton, `${sizeLabel} case failed: the Book tab never offered Save to my account`).toBeVisible({
+      timeout: 15000,
     });
-    await cloudMenuItem.click();
+    await saveButton.click();
 
     // A save that matches a book already in the account updates it, so the toast is the only
     // outcome. A body this size takes longer to reach the account than step 7's small one.
@@ -1681,7 +1667,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     );
     console.log(` Saved the ${sizeLabel} book to the account`);
 
-    await showAccountPanel(panel, accountBtn);
+    // A save lists the account again, so the row shows without another click.
     const rowToDelete = panel.locator(".account-row", { hasText: bookTitle }).first();
     await expect(rowToDelete, `${sizeLabel} case failed: the book was not listed to delete`).toBeVisible({ timeout: 15000 });
     await rowToDelete.getByRole("button", { name: "Delete", exact: true }).click();
@@ -1768,27 +1754,23 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
 
     try {
       // ============================================================
-      // STEP 1: Open the books page and the signed-out account panel
+      // STEP 1: Open the books page and its signed-out kept section
       // ============================================================
       console.log("\n" + "=".repeat(60));
-      console.log("STEP 1: Open the books page and the account panel");
+      console.log("STEP 1: Open the books page and its kept section");
       console.log("=".repeat(60));
 
       const booksUrl = `${diyaGlBaseUrl}/bst.html`;
       await page.goto(booksUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
       await shot("01-books-page");
 
-      const accountBtn = page.locator("#account-btn");
-      await expect(accountBtn, "STEP 1 failed: the account button never appeared").toBeVisible({ timeout: 15000 });
-      await accountBtn.click();
-      const panel = page.locator("#account-panel");
-      await expect(panel, "STEP 1 failed: the account panel never opened").toBeVisible({ timeout: 10000 });
+      const panel = page.locator("#book-account");
       await expect(
-        panel.getByRole("button", { name: "Sign in" }),
-        "STEP 1 failed: the signed-out panel's Sign in button never appeared",
-      ).toBeVisible({ timeout: 10000 });
-      await shot("02-panel-signed-out");
-      console.log(" Signed-out account panel is showing the Sign in button");
+        panel.getByRole("button", { name: "Sign in", exact: true }),
+        "STEP 1 failed: the start page's kept section never showed Sign in",
+      ).toBeVisible({ timeout: 15000 });
+      await shot("02-kept-signed-out");
+      console.log(" The start page's kept section is showing the Sign in button");
 
       // ============================================================
       // STEP 2: Sign in and land on the ci hosted UI
@@ -1798,7 +1780,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       console.log("=".repeat(60));
 
       const appOrigin = new URL(page.url()).origin;
-      await panel.getByRole("button", { name: "Sign in" }).click();
+      await panel.getByRole("button", { name: "Sign in", exact: true }).click();
       await page
         .waitForURL((url) => url.origin !== appOrigin, { timeout: 20000 })
         .catch((error) => {
@@ -1870,7 +1852,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
         });
       await expect(
         panel.locator('[data-action="sign-out"]'),
-        "STEP 5 failed: never reached the signed-in account panel after returning from the hosted UI",
+        "STEP 5 failed: never reached the signed-in kept section after returning from the hosted UI",
       ).toBeVisible({ timeout: 20000 });
       await shot("08-signed-in");
       console.log(" Returned to the books page signed in");
@@ -1882,7 +1864,6 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       console.log("STEP 6: Load an example");
       console.log("=".repeat(60));
 
-      await hideAccountPanel(panel, accountBtn); // the example button sits under the panel
       await page.locator('[data-example="bst-scenario-basic"]').click();
       const yearTotals = page.locator("tfoot.year-totals");
       await expect(yearTotals, "STEP 6 failed: the example never loaded").toContainText("£409,180.00", { timeout: 30000 });
@@ -1897,16 +1878,28 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       const exampleLines = await page.evaluate(() => window.DiyaGlPage.currentBook().lines);
 
       // ============================================================
-      // STEP 7: Save to the account through the save menu
+      // STEP 7: Save to the account from the Book tab
       // ============================================================
       console.log("\n" + "=".repeat(60));
-      console.log("STEP 7: Save to the account through the save menu");
+      console.log("STEP 7: Save to the account from the Book tab");
       console.log("=".repeat(60));
 
-      await page.click("#save-btn");
-      const cloudMenuItem = page.getByRole("menuitem", { name: "Save to my account", exact: true });
-      await expect(cloudMenuItem, "STEP 7 failed: the save menu never carried a Save to my account item").toBeVisible({ timeout: 10000 });
-      await cloudMenuItem.click();
+      await openBookTab(page);
+      const saveButton = panel.getByRole("button", { name: "Save to my account", exact: true });
+      await expect(saveButton, "STEP 7 failed: the Book tab never offered Save to my account").toBeVisible({ timeout: 15000 });
+      // A first save lists the account before its PUT to look for a near-duplicate, and the
+      // Book tab's own list can still be in flight, so only a list GET answered after the PUT
+      // carries the saved book.
+      const isBooksListResponse = (response) => response.request().method() === "GET" && /\/api\/v1\/books$/.test(response.url());
+      const isBookPutResponse = (response) => response.request().method() === "PUT" && /\/api\/v1\/books\/[^/]+$/.test(response.url());
+      let bookPutAnswered = false;
+      page.on("response", (response) => {
+        if (isBookPutResponse(response)) bookPutAnswered = true;
+      });
+      const listResponseReceived = page.waitForResponse((response) => bookPutAnswered && isBooksListResponse(response), {
+        timeout: 30000,
+      });
+      await saveButton.click();
 
       // A save that matches a book already in the account updates it, so the toast is the only
       // outcome; the example's own "Loaded" toast may still be showing, so wait for the wording.
@@ -1925,23 +1918,13 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       console.log("STEP 8: See the row in the list");
       console.log("=".repeat(60));
 
-      // The panel was closed in step 6; the save in step 7 ran through the
-      // save menu on the "saved" outcome, which never re-fetches the list,
-      // but the "duplicate" outcome opens the panel itself and its own
-      // resolution already triggered one re-list. Closing before reopening
-      // makes the GET this step waits for unconditional either way.
-      await hideAccountPanel(panel, accountBtn);
-      const isBooksListResponse = (response) => response.request().method() === "GET" && /\/api\/v1\/books$/.test(response.url());
-      const listResponseReceived = page.waitForResponse(isBooksListResponse, { timeout: 15000 });
-      await showAccountPanel(panel, accountBtn);
-      await expect(panel, "STEP 8 failed: the account panel never reopened").toBeVisible({ timeout: 10000 });
-
+      // A save lists the account again; that GET is the one awaited here.
       const savedRow = panel.locator(".account-row", { hasText: bookTitle }).first();
       await expect(savedRow, "STEP 8 failed: the saved book never appeared as a row in the account list").toBeVisible({
         timeout: 15000,
       });
       await shot("11-row-listed");
-      console.log(" The saved book is listed in the account panel");
+      console.log(" The saved book is listed in the Book tab");
 
       // The deploy workflow redeems a resident-pro-test-pass for the test user
       // before this case runs, so Submit answers entitlement.reason
@@ -1974,13 +1957,12 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       // The book being reopened is the one already on the page, so its year
       // totals read the same before and after -- that assertion alone can
       // pass on the old render while the GET for the fresh copy is still in
-      // flight. cloud.js only closes the account panel once that GET has
-      // resolved and the reopened book has rendered, so waiting for the
-      // panel to close is what actually proves the open finished, and it is
-      // what step 10's own accountBtn.click() needs to be true: it toggles,
-      // so a still-open panel there closes it instead of opening a fresh
-      // list.
-      await expect(panel, "STEP 9 failed: opening the book never closed the account panel").toBeHidden({ timeout: 20000 });
+      // flight. A loaded book opens on the Year view, so the Year tab turning
+      // current is what proves the open finished.
+      await expect(
+        page.locator('.tab-btn[data-view="year"]'),
+        "STEP 9 failed: opening the book never showed its Year view",
+      ).toHaveAttribute("aria-current", "page", { timeout: 20000 });
       await expect(yearTotals, "STEP 9 failed: the opened book never rendered its year totals").toContainText("£409,180.00", {
         timeout: 20000,
       });
@@ -1994,7 +1976,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       console.log("STEP 10: Delete it");
       console.log("=".repeat(60));
 
-      await showAccountPanel(panel, accountBtn); // step 9 left it closed, so this opens a fresh list
+      await openBookTab(page); // step 9 left the Year view showing, so this lists the account afresh
       const rowToDelete = panel.locator(".account-row", { hasText: bookTitle }).first();
       await expect(rowToDelete, "STEP 10 failed: the book was not listed to delete").toBeVisible({ timeout: 15000 });
       await rowToDelete.getByRole("button", { name: "Delete", exact: true }).click();
@@ -2020,7 +2002,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       console.log("STEP 11: Save a ~20KB book");
       console.log("=".repeat(60));
 
-      const smallSave = await saveGrownBookAndClean(page, panel, accountBtn, bookTitle, exampleLines, 100, "~20KB");
+      const smallSave = await saveGrownBookAndClean(page, panel, bookTitle, exampleLines, 100, "~20KB");
       expect(smallSave.base64Bytes, "the ~20KB case should sit above the WAF's 8192-byte body limit").toBeGreaterThan(8192);
       expect(smallSave.base64Bytes, "the ~20KB case should sit below CloudFront's 64KB body-inspection boundary").toBeLessThan(65536);
       await shot("14-saved-small");
@@ -2033,7 +2015,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       console.log("STEP 12: Save a ~500KB book");
       console.log("=".repeat(60));
 
-      const largeSave = await saveGrownBookAndClean(page, panel, accountBtn, bookTitle, exampleLines, 90000, "~500KB");
+      const largeSave = await saveGrownBookAndClean(page, panel, bookTitle, exampleLines, 90000, "~500KB");
       expect(largeSave.base64Bytes, "the ~500KB case should sit well beyond CloudFront's 64KB body-inspection boundary").toBeGreaterThan(
         65536,
       );
@@ -2041,10 +2023,10 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       await shot("15-saved-large");
 
       // ============================================================
-      // STEP 13: Sign out and see the signed-out panel
+      // STEP 13: Sign out and see the signed-out kept section
       // ============================================================
       console.log("\n" + "=".repeat(60));
-      console.log("STEP 13: Sign out and see the signed-out panel");
+      console.log("STEP 13: Sign out and see the signed-out kept section");
       console.log("=".repeat(60));
 
       const signOutBtn = panel.locator('[data-action="sign-out"]');
@@ -2055,13 +2037,12 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
         .catch((error) => {
           throw new Error(`STEP 13 failed: sign-out never returned to the books page (still at ${page.url()})`, { cause: error });
         });
-      await accountBtn.click();
       await expect(
-        panel.getByRole("button", { name: "Sign in" }),
-        "STEP 13 failed: the panel never showed the signed-out state after sign-out",
+        panel.getByRole("button", { name: "Sign in", exact: true }),
+        "STEP 13 failed: the kept section never showed the signed-out state after sign-out",
       ).toBeVisible({ timeout: 15000 });
       await shot("16-signed-out");
-      console.log(" Signed out and saw the signed-out account panel");
+      console.log(" Signed out and saw the signed-out kept section");
 
       console.log("\n" + "=".repeat(60));
       console.log("TEST COMPLETE - Cloud sign-in journey verified");
@@ -2071,213 +2052,4 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
       throw error;
     }
   });
-
-  test(
-    "DIYA-GL books page: the Drive save item opens the Connect card for any entitlement.reason, and the CSP lets Google Identity Services load " +
-      "(stops before consent, which cannot be driven headlessly)",
-    async ({ page }) => {
-      // ============================================================
-      // Guard: the same three TEST_AUTH_* variables and apex-host check the
-      // Cloud sign-in case above needs -- this case signs in the same way,
-      // then reads the entitlement the account list reports rather than
-      // assuming one. Consent, the folder, the upload and its revisions
-      // need a Google account this job has none of, so the case ends at
-      // the Connect row.
-      // ============================================================
-      const testAuthUsername = process.env.TEST_AUTH_USERNAME || "";
-      const testAuthPassword = process.env.TEST_AUTH_PASSWORD || "";
-      const testAuthTotpSecret = process.env.TEST_AUTH_TOTP_SECRET || "";
-      let diyaGlHostname = "";
-      try {
-        diyaGlHostname = new URL(diyaGlBaseUrl).hostname;
-      } catch {
-        diyaGlHostname = "";
-      }
-      const isDiyaGlHost = diyaGlHostname === "ci.diya-gl.co.uk" || diyaGlHostname === "diya-gl.co.uk";
-
-      const missing = [];
-      if (!isDiyaGlHost) missing.push("DIYA_GL_BASE_URL naming the ci or prod host");
-      if (!testAuthUsername) missing.push("TEST_AUTH_USERNAME");
-      if (!testAuthPassword) missing.push("TEST_AUTH_PASSWORD");
-      if (!testAuthTotpSecret) missing.push("TEST_AUTH_TOTP_SECRET");
-      test.skip(missing.length > 0, `Drive gate case needs: ${missing.join(", ")}`);
-
-      test.setTimeout(120_000);
-
-      const { TOTP, Secret } = await import("otpauth");
-
-      const driveScreenshotPath = `${screenshotPath}/drive-gate`;
-      fs.mkdirSync(driveScreenshotPath, { recursive: true });
-      const shot = (name) => page.screenshot({ path: `${driveScreenshotPath}/${timestamp()}-${name}.png` });
-
-      const consoleErrors = [];
-      page.on("pageerror", (error) => consoleErrors.push(String(error)));
-      page.on("console", (message) => {
-        if (message.type() === "error") consoleErrors.push(message.text());
-      });
-
-      // ============================================================
-      // STEP 1: Sign in, the same journey the Cloud sign-in case drives
-      // ============================================================
-      console.log("\n" + "=".repeat(60));
-      console.log("STEP 1: Sign in");
-      console.log("=".repeat(60));
-
-      const booksUrl = `${diyaGlBaseUrl}/bst.html`;
-      await page.goto(booksUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
-      const accountBtn = page.locator("#account-btn");
-      await expect(accountBtn, "STEP 1 failed: the account button never appeared").toBeVisible({ timeout: 15000 });
-
-      const appOrigin = new URL(page.url()).origin;
-      await accountBtn.click();
-      const panel = page.locator("#account-panel");
-      await panel.getByRole("button", { name: "Sign in" }).click();
-      await page
-        .waitForURL((url) => url.origin !== appOrigin, { timeout: 20000 })
-        .catch((error) => {
-          throw new Error(`STEP 1 failed: sign-in never redirected to the hosted UI (still at ${page.url()})`, { cause: error });
-        });
-      await page.waitForLoadState("domcontentloaded");
-
-      await page.waitForSelector('input[name="username"]', { state: "attached", timeout: 20000 }).catch((error) => {
-        throw new Error(`STEP 1 failed: the hosted UI sign-in form never rendered (still at ${page.url()})`, { cause: error });
-      });
-      await page.waitForSelector('input[name="password"]', { state: "attached", timeout: 5000 });
-      await typeIntoVisibleField(page, 'input[name="username"]', testAuthUsername);
-      await typeIntoVisibleField(page, 'input[name="password"]', testAuthPassword);
-      await page.evaluate(() => {
-        for (const form of document.querySelectorAll("form")) form.noValidate = true;
-      });
-      await clickVisibleButton(page, 'input[name="signInSubmitButton"]');
-      await page.waitForLoadState("networkidle").catch(() => {});
-
-      const totpFieldSelector = 'input[name="totpCode"], input[name="SOFTWARE_TOKEN_MFA_CODE"], input[type="text"][inputmode="numeric"]';
-      const totpField = await page.waitForSelector(totpFieldSelector, { state: "attached", timeout: 8000 }).catch(() => null);
-      if (totpField) {
-        // The Cloud sign-in case above signs the same user in moments before
-        // this one, and Cognito accepts each TOTP code once. Within the same
-        // 30-second period the code it used is spent, so the hosted UI stays
-        // on /mfa; wait for the next period and submit the fresh code.
-        const totp = new TOTP({ secret: Secret.fromBase32(testAuthTotpSecret), algorithm: "SHA1", digits: 6, period: 30 });
-        const submitTotp = async () => {
-          await typeIntoVisibleField(page, totpFieldSelector, totp.generate());
-          await clickVisibleButton(page, 'input[name="signInSubmitButton"], button[type="submit"], input[type="submit"]');
-          await page.waitForLoadState("networkidle").catch(() => {});
-        };
-        await submitTotp();
-        if (new URL(page.url()).pathname === "/mfa") {
-          await page.waitForTimeout(30000 - (Date.now() % 30000) + 1000);
-          await submitTotp();
-        }
-      }
-
-      await page
-        .waitForURL((url) => url.origin === appOrigin, { timeout: 20000 })
-        .catch((error) => {
-          throw new Error(`STEP 1 failed: the hosted UI never returned to the books page (still at ${page.url()})`, { cause: error });
-        });
-      await expect(
-        panel.locator('[data-action="sign-out"]'),
-        "STEP 1 failed: never reached the signed-in account panel after returning from the hosted UI",
-      ).toBeVisible({ timeout: 20000 });
-      await shot("01-signed-in");
-      console.log(" Signed in");
-
-      // ============================================================
-      // STEP 2: Read the entitlement the account list reports
-      // ============================================================
-      console.log("\n" + "=".repeat(60));
-      console.log("STEP 2: Read the entitlement the account list reports");
-      console.log("=".repeat(60));
-
-      const isBooksListResponse = (response) => response.request().method() === "GET" && /\/api\/v1\/books$/.test(response.url());
-      const listResponseReceived = page.waitForResponse(isBooksListResponse, { timeout: 15000 });
-      await accountBtn.click(); // the panel opened by sign-in is still showing the list from the redirect; close and reopen for a fresh one
-      await accountBtn.click();
-      const listResponse = await listResponseReceived;
-      const listBody = await listResponse.json();
-      const reason = listBody.entitlement?.reason;
-      console.log(` entitlement.reason: ${reason}`);
-
-      // ============================================================
-      // STEP 3: The Drive save item and Connect card show whatever that reason
-      // ============================================================
-      console.log("\n" + "=".repeat(60));
-      console.log("STEP 3: Check the Drive save item opens the Connect card for any entitlement");
-      console.log("=".repeat(60));
-
-      await accountBtn.click(); // close the panel so the example button underneath it can be clicked
-      await page.locator('[data-example="bst-scenario-basic"]').click();
-      await expect(page.locator("tfoot.year-totals"), "STEP 3 failed: the example never loaded").toContainText("£409,180.00", {
-        timeout: 30000,
-      });
-
-      await page.click("#save-btn");
-      await expect(page.getByRole("menu"), "STEP 3 failed: the save menu never opened").toBeVisible({ timeout: 10000 });
-      const driveItem = page.getByRole("menuitem", { name: "Save to my Google Drive", exact: true });
-
-      await expect(driveItem, `STEP 3 failed: the Drive save item did not appear for entitlement.reason "${reason}"`).toBeVisible({
-        timeout: 5000,
-      });
-      await driveItem.click();
-      await expect(
-        panel.locator('[data-action="connect-drive"]'),
-        `STEP 3 failed: the Connect card did not appear for entitlement.reason "${reason}"`,
-      ).toBeVisible({ timeout: 10000 });
-      await shot("02-connect-card");
-      console.log(
-        ` The Drive save item opened the Connect card for entitlement.reason "${reason}". Stopping here: the consent window Google opens on Connect cannot be driven headlessly.`,
-      );
-      await accountBtn.click();
-
-      // ============================================================
-      // STEP 4: The deployed CSP lets Google Identity Services load
-      // ============================================================
-      console.log("\n" + "=".repeat(60));
-      console.log("STEP 4: Load https://accounts.google.com/gsi/client under the deployed CSP");
-      console.log("=".repeat(60));
-
-      await page.evaluate(
-        () =>
-          new Promise((resolveLoad, rejectLoad) => {
-            const script = document.createElement("script");
-            script.src = "https://accounts.google.com/gsi/client";
-            script.onload = resolveLoad;
-            script.onerror = () => rejectLoad(new Error("gsi/client failed to load"));
-            document.head.appendChild(script);
-          }),
-      );
-      await shot("03-gsi-loaded");
-      console.log(" Google Identity Services loaded under the deployed CSP");
-
-      // ============================================================
-      // STEP 5: No CSP violation was reported
-      // ============================================================
-      console.log("\n" + "=".repeat(60));
-      console.log("STEP 5: Check for a CSP violation");
-      console.log("=".repeat(60));
-
-      const bodyText = await page.locator("body").innerText();
-      expect(bodyText, "STEP 5 failed: the page text carried a Content Security Policy violation").not.toContain("Content Security Policy");
-      const cspViolations = consoleErrors.filter((error) => /content security policy/i.test(error));
-      expect(cspViolations, `STEP 5 failed: the console reported a CSP violation: ${cspViolations.join(" | ")}`).toEqual([]);
-      console.log(" No CSP violation was reported");
-
-      // ============================================================
-      // STEP 6: Sign out
-      // ============================================================
-      console.log("\n" + "=".repeat(60));
-      console.log("STEP 6: Sign out");
-      console.log("=".repeat(60));
-
-      await accountBtn.click();
-      await panel.locator('[data-action="sign-out"]').click();
-      await page.waitForURL((url) => url.origin === appOrigin && !url.search.includes("code="), { timeout: 20000 }).catch(() => {});
-      console.log(" Signed out");
-
-      console.log("\n" + "=".repeat(60));
-      console.log("TEST COMPLETE - Drive save item and CSP verified");
-      console.log("=".repeat(60));
-    },
-  );
 });

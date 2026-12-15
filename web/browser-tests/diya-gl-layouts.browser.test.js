@@ -133,21 +133,17 @@ async function activeElementAttr(page, attr) {
 }
 
 test.describe("DIYA-GL page — keyboard-only traversal (E6)", () => {
-  test("load, drill into a month, edit an amount, and open the save menu, keyboard only", async ({ page }) => {
+  test("load, drill into a month, edit an amount, and open the Book tab, keyboard only", async ({ page }) => {
     const focusRingSamples = [];
 
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    // Stop 0: the account button -- cloud sign-in is live on this server, so
-    // the topbar now carries it ahead of Checks/Undo/New/Save.
-    await tabTo(page, "#account-btn");
+    // Stop 0: Sign in, in the start page's kept section -- cloud sign-in is
+    // live on this server.
+    await tabTo(page, '#book-account [data-action="sign-in"]');
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(
-      page.getByRole("button", {
-        name: "Sign in to save to a 35-day sandbox: your records are kept for 35 days after each save, on any device.",
-      }),
-    ).toBeFocused();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
 
     // Stop 1: the example button.
     await tabTo(page, '[data-example="bst-scenario-basic"]');
@@ -213,22 +209,17 @@ test.describe("DIYA-GL page — keyboard-only traversal (E6)", () => {
       console.log("E6 keyboard traversal: no [data-helper-preview] control is present (every check passes); step skipped.");
     }
 
-    // Stop 5: the save control opens its menu. The amount commit restored
-    // focus inside the entries grid, later in the document than the topbar,
-    // so this stop walks backward to it.
-    await tabTo(page, "#save-btn", { backward: true });
+    // Stop 5: the Book tab, reached backward from the view, opens
+    // on the three downloads.
+    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    const saveMenu = page.locator("#save-menu");
-    await expect(saveMenu).toBeVisible();
-    await expect(saveMenu.locator('[role="menuitem"]')).toHaveText([
-      "Download the book as diya-gl (.zip)",
-      "Download the book as JSON (.json)",
-      "Download as a spreadsheet package (.zip)",
-      "Save to my account",
-      "Save to my Google Drive",
+    await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
+      "DIYA-GL book (.zip)",
+      "JSON (.json)",
+      "Spreadsheet package (.zip)",
     ]);
-    await page.keyboard.press("Escape");
 
     expect(focusRingSamples.length).toBeGreaterThanOrEqual(6);
     for (const [i, hasRing] of focusRingSamples.entries()) {

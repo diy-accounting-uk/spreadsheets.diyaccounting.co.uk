@@ -48,7 +48,6 @@
   --radius-lg: 8px;
   --topbar-h: 3.25rem;
   --tabstrip-h: 2.5rem;
-  --mobile-action-bar-h: 3.4rem;
 
   color-scheme: light;
 }
@@ -310,12 +309,6 @@ body[data-default-example] .sheet-tabs.hidden {
   flex-shrink: 0;
 }
 
-.save-btn,
-.new-btn {
-  border-color: var(--rule);
-  color: var(--rule-dark);
-}
-
 .undo-btn {
   font-size: 1.15rem;
 }
@@ -505,7 +498,6 @@ body[data-default-example] .sheet-tabs.hidden {
 .start-kept .btn {
   min-height: 36px;
   padding: 0.25rem 0.8rem;
-  margin-left: 0.25rem;
 }
 .start-offline {
   margin-top: 1.25rem;
@@ -1864,24 +1856,6 @@ table.kv-table tr.total td {
   }
 }
 
-/* ============================== Mobile chrome ============================== */
-
-.mobile-action-bar {
-  display: none;
-  height: var(--mobile-action-bar-h);
-  align-items: center;
-  position: sticky;
-  bottom: 0;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--paper-raised);
-  border-top: 1px solid var(--rule-faint);
-  z-index: 22;
-}
-.mobile-action-bar .action-bar-main {
-  flex: 1;
-}
-
 /* Mobile-portrait stacked month cards */
 .month-cards {
   display: flex;
@@ -1989,27 +1963,23 @@ table.kv-table tr.total td {
    ============================================================================
    Wide: every view at full width, the year as one table. Phone portrait
    (under 900px and taller than wide): the year as month cards under sticky
-   year totals, and the action bar at the foot. */
+   year totals. */
 
 .month-cards,
 .year-summary-sticky {
   display: none;
 }
 
-/* The action bar is app chrome, not part of the page: the view scrolls in
-   the space above it, so a control can never sit under it. */
+/* The view scrolls under the topbar and the tab strip. */
 @media (max-width: 899px) and (orientation: portrait) {
   .app-body {
-    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h) - var(--mobile-action-bar-h));
+    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h));
     min-height: 0;
     overflow-y: auto;
   }
   /* The view is its own scroller here, so the year totals pin to its top. */
   .year-summary-sticky {
     top: 0;
-  }
-  .mobile-action-bar {
-    display: flex;
   }
   .year-table-scroll {
     display: none !important;
@@ -2060,115 +2030,79 @@ table.kv-table tr.total td {
   transform: translateY(0);
 }
 
-/* ============================== Donation prompt ============================== */
+/* ============================== The Book tab ============================== */
 
-/* books/shell.js's two donation nudges: a small corner card, never a modal,
-   so the page underneath stays clickable and an edit in progress keeps its
-   focus. */
-.donation-prompt {
-  position: fixed;
-  top: calc(var(--topbar-h) + var(--tabstrip-h) + 0.75rem);
-  right: 1rem;
-  z-index: 60;
-  max-width: 280px;
-  background: var(--paper-raised);
-  border: 1px solid var(--rule-faint);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  padding: 0.85rem 1rem;
+/* Five sections down one column: where the book is kept, the downloads,
+   Submit, opening another book and the offline runners. */
+.book-view {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.5rem 0 1.5rem;
 }
-.donation-prompt p {
-  margin: 0 1.25rem 0.65rem 0;
+.book-view h2 {
+  margin-top: 0;
+}
+.book-view section {
+  margin-top: 1.5rem;
+}
+.book-view h3 {
+  font-size: 1rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0 0 0.5rem;
+}
+.book-view h4 {
+  font-size: 0.9rem;
+  margin: 1rem 0 0.4rem;
+}
+.book-download-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.book-download-list .btn,
+.book-submit .btn {
+  min-height: 40px;
+}
+
+/* The donation line, under the download button the reader pressed. */
+.donation-line {
+  margin: 0.5rem 0 0.25rem;
   font-size: 0.85rem;
   color: var(--ink);
-}
-.donation-prompt-dismiss {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.5rem;
-  border: none;
-  background: none;
-  color: var(--ink-faint);
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0.2rem;
-}
-.donation-prompt-actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.donation-prompt-actions .btn {
+.donation-line .btn {
+  text-decoration: none;
   min-height: 36px;
   padding: 0.4rem 0.9rem;
   font-size: 0.82rem;
 }
-.donation-prompt-link {
+.donation-line-other {
   font-size: 0.8rem;
   color: var(--rule);
   text-decoration: underline;
 }
-@media (max-width: 899px) and (orientation: portrait) {
-  .donation-prompt {
-    left: 0.75rem;
-    right: 0.75rem;
-    max-width: none;
-  }
-}
 
-/* ============================== Account panel ============================== */
+/* ============================== The kept section ============================== */
 
-/* books/cloud.js's sign-in and "save to my account" panel: a card anchored
-   under the topbar on the right at 900px and up, over the same corner the
-   donation prompt uses. It carries a higher z-index than that prompt so an
-   open panel's buttons stay clickable instead of sitting under the prompt's
-   own actions.
-
-   top and max-height fall back to the topbar/tab-strip CSS variables (the
-   layout on every page but the landing one, where the topbar is already
-   docked at the viewport's top edge), but cloud.js sets
-   --account-panel-top/--account-panel-max-height from the topbar and
-   Account button's own measured position before every open, every scroll
-   and every resize while it's open. The landing page carries a product
-   strip above the topbar, so the topbar only reaches the top of the
-   viewport once that strip has scrolled past -- a plain CSS offset from
-   the two variables alone would then float the panel over the button
-   instead of clear of it. */
-.account-panel {
-  position: fixed;
-  top: var(--account-panel-top, calc(var(--topbar-h) + var(--tabstrip-h) + 0.75rem));
-  right: 1rem;
-  z-index: 61;
-  width: min(360px, calc(100vw - 2rem));
-  max-height: var(--account-panel-max-height, calc(100vh - var(--topbar-h) - var(--tabstrip-h) - 2rem));
-  overflow-y: auto;
-  background: var(--paper-raised);
-  border: 1px solid var(--rule-faint);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  padding: 0.85rem 1rem;
-}
-.account-panel-close {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.6rem;
-  border: none;
-  background: none;
-  color: var(--ink-faint);
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0.2rem 0.4rem;
-}
-.account-panel-close:hover {
-  color: var(--ink);
-}
+/* "Where this book is kept", on the Book tab and the start page: the device
+   line from shell.js, then cloud.js's account rows in #book-account. */
 .account-panel-head {
-  font-size: 0.85rem;
   color: var(--ink);
-  margin: 0 2rem 0.75rem 0;
+  margin: 0 0 0.75rem;
+}
+.account-signed-in {
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+  margin-bottom: 0.4rem;
 }
 .account-row {
   display: flex;
@@ -2203,38 +2137,6 @@ table.kv-table tr.total td {
   padding-left: 0.5rem;
   border-left: 2px solid var(--rule-faint);
 }
-.account-device-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding-bottom: 0.6rem;
-  margin-bottom: 0.6rem;
-  border-bottom: 1px solid var(--rule-faint);
-}
-.account-entitlement {
-  margin-top: 0.75rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--rule-faint);
-  font-size: 0.82rem;
-}
-.account-entitlement-label {
-  font-weight: 600;
-}
-.account-entitlement-monthly {
-  margin: 0.35rem 0 0;
-}
-.account-entitlement-monthly-link {
-  border: none;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-size: 0.8rem;
-  color: var(--rule);
-  text-decoration: underline;
-  cursor: pointer;
-}
 .account-conflict {
   font-size: 0.85rem;
 }
@@ -2248,30 +2150,7 @@ table.kv-table tr.total td {
 .account-error {
   color: var(--correction);
 }
-/* C10: the backdrop belongs to the mobile bottom sheet only -- the desktop
-   card is never a modal, so display:none here keeps it out of the hit-test
-   order entirely rather than merely invisible, which would otherwise catch
-   every click on the rest of the page while the panel is open. */
-#account-backdrop {
-  display: none;
-}
 @media (max-width: 899px) and (orientation: portrait) {
-  .account-panel {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    width: auto;
-    max-height: 70vh;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-  #account-backdrop:not(.hidden) {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.25);
-    z-index: 55;
-  }
   .account-row {
     flex-direction: column;
   }

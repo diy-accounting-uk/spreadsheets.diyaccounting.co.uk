@@ -24,6 +24,7 @@ import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -82,10 +83,7 @@ async function uploadFile(page, buffer, name) {
 }
 
 async function triggerSaveDownload(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, menuItemName);
   const stream = await download.createReadStream();
   const chunks = [];
   for await (const chunk of stream) chunks.push(chunk);
@@ -99,7 +97,7 @@ test.describe("DIYA-GL Taxi books page — same information, same results (A1, A
   test("A1: the diya-gl zip's book.toml and lines.jsonl equal the served example, byte for byte", async ({ page }) => {
     await openBasicBook(page);
 
-    const bytes = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const bytes = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const zip = await JSZip.loadAsync(bytes);
     expect(Object.keys(zip.files).sort()).toEqual(["book.toml", "bookchecks.json", "lines.jsonl", "report.json"]);
 
@@ -112,7 +110,7 @@ test.describe("DIYA-GL Taxi books page — same information, same results (A1, A
   test("A2: the diya-gl zip's report.json equals report.js --data's, byte for byte", async ({ page }) => {
     await openBasicBook(page);
 
-    const bytes = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const bytes = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const zip = await JSZip.loadAsync(bytes);
     const pageReportText = await zip.file("report.json").async("string");
 

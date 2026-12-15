@@ -135,7 +135,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.book.entityInformation["diya-gl:product"])).toBe("SelfEmployed");
     const tabIds = await page.locator(".tab-btn[data-view]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const manifestIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
-    expect(tabIds).toEqual(["summary", "checks", ...manifestIds]);
+    expect(tabIds).toEqual(["summary", "checks", "book", ...manifestIds]);
   });
 
   test("the year total is the profit and loss account's own turnover", async ({ page }) => {

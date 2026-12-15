@@ -325,12 +325,17 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the topbar controls carry a visible label at desktop widths and a name everywhere", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await expect(page.locator("#save-btn .btn-label")).toBeVisible();
-    await expect(page.locator("#save-btn")).toHaveAttribute("aria-label", "Save workbook");
+    await page.locator('.tab-btn[data-view="business-details"]').click();
+    const name = page.locator('[data-book-field="organizationIdentifier"]');
+    await name.fill("Precision Code Trading Ltd");
+    await name.press("Enter");
+    await expect(page.locator("#undo-btn .btn-label")).toBeVisible();
+    await expect(page.locator("#undo-btn")).toHaveAttribute("aria-label", "Undo the last change");
 
     // On a phone the labels give way, but the accessible names do not.
     await page.setViewportSize(VIEWPORTS["mobile-portrait"]);
-    await expect(page.locator("#save-btn .btn-label")).toBeHidden();
+    await expect(page.locator("#undo-btn .btn-label")).toBeHidden();
+    await expect(page.locator("#undo-btn")).toBeVisible();
     await expect(page.locator(".theme-toggle")).toHaveAttribute("aria-label", "Colour scheme: device setting. Switch to light.");
   });
 
@@ -457,7 +462,6 @@ test.describe("DIYA-GL page — two layouts", () => {
 
       await expect(page.locator(".year-table-scroll")).toBeVisible();
       await expect(page.locator(".month-cards")).toBeHidden();
-      await expect(page.locator("#mobile-action-bar")).toBeHidden();
 
       // April's row is on the screen the reader lands on, unscrolled.
       const firstRowTop = await page
@@ -477,13 +481,12 @@ test.describe("DIYA-GL page — two layouts", () => {
     expect(await monthCell.evaluate((el) => getComputedStyle(el).left)).toBe("0px");
   });
 
-  test("mobile portrait: stacked month cards with a sticky year-totals header and a bottom action bar", async ({ page }) => {
+  test("mobile portrait: stacked month cards with a sticky year-totals header", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["mobile-portrait"]);
     await expectYearViewAtTop(page, VIEWPORTS["mobile-portrait"]);
 
     await expect(page.locator(".month-cards")).toBeVisible();
     await expect(page.locator(".year-table-scroll")).toBeHidden();
-    await expect(page.locator("#mobile-action-bar")).toBeVisible();
 
     const stickyPosition = await page.locator("#year-summary-sticky").evaluate((el) => getComputedStyle(el).position);
     expect(stickyPosition).toBe("sticky");

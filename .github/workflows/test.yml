@@ -612,14 +612,6 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Build the pages the browser tests read
-        run: |
-          node app/bin/build-product-pages.js
-          node app/bin/build-knowledge-base.js
-          node app/bin/build-references.js
-          node app/bin/build-llms-txt.js
-          node app/bin/build-feed.js
-
       - name: Run browser tests
         run: |
           if [ -n "$SCOPE_BASE" ]; then npm test -- --base "$SCOPE_BASE"; else npm test -- --all; fi

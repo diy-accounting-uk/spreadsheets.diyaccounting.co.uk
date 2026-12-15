@@ -3,7 +3,8 @@
 
 // web/browser-tests/diya-gl-cloud.browser.test.js
 //
-// Sign-in and "save to my account" (diya-gl/cloud.js), exercised with the
+// Sign-in and "save to my account" (diya-gl/cloud.js), in the kept section of
+// the start page and the Book tab, exercised with the
 // authorize, token and API calls stubbed through page.route -- no real
 // Cognito pool or Submit deployment is reached. Every case sets a test
 // client id before cloud.js's own script runs (an addInitScript override
@@ -84,24 +85,6 @@ async function withSignedInSession(page) {
   });
 }
 
-// Seeds autosave.js's own IndexedDB record directly, the way withSignedInSession
-// seeds sessionStorage: before the page's own scripts run, so shell.js's boot
-// (checkForSavedBook) picks it up as state.savedBook and cloud.js's device row
-// finds it the first time the panel opens.
-async function withSavedWorkingBook(page, record) {
-  await page.addInitScript((seeded) => {
-    var request = indexedDB.open("diya-books-autosave", 1);
-    request.onupgradeneeded = function () {
-      if (!request.result.objectStoreNames.contains("workingBook")) {
-        request.result.createObjectStore("workingBook");
-      }
-    };
-    request.onsuccess = function () {
-      request.result.transaction("workingBook", "readwrite").objectStore("workingBook").put(seeded, "current");
-    };
-  }, record);
-}
-
 function fakeIdToken(claims) {
   function b64url(obj) {
     return Buffer.from(JSON.stringify(obj)).toString("base64url");
@@ -134,8 +117,25 @@ function cloudStorageKeys(page) {
   return page.evaluate(() => Object.keys(window.sessionStorage).filter((key) => key.indexOf("diya-gl.cloud.") === 0));
 }
 
+// Submit's list reports Resident Pro as entitlement.reason "active-subscription".
+const RESIDENT_PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:00.000Z", residentTier: true };
+
+// The kept section's account rows: on the Book tab once a book is loaded,
+// which fetches the list; on the start page, the reader asks for the list.
 async function openAccountPanel(page) {
-  await page.click("#account-btn");
+  const bookTab = page.locator('.tab-btn[data-view="book"]');
+  if (await bookTab.count()) {
+    if ((await bookTab.getAttribute("aria-current")) !== "page") await bookTab.click();
+  } else {
+    const show = page.locator('#book-account [data-action="retry-list"]');
+    if (await show.count()) await show.click();
+  }
+  await expect(page.locator("#book-account")).not.toBeEmpty();
+}
+
+async function saveToAccount(page) {
+  await openAccountPanel(page);
+  await page.locator("#book-account").getByRole("button", { name: "Save to my account", exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -146,124 +146,47 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("DIYA-GL page — signed out", () => {
-  test("the signed-out page offers sign-in, and the save menu's third item opens the same panel", async ({ page }) => {
+  test("the start page and the Book tab say where the book is kept and offer Sign in", async ({ page }) => {
     await withTestClientId(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    const accountBtn = page.locator("#account-btn");
-    await expect(accountBtn).toBeVisible();
-    // The accessible name must carry the visible "Sign in" label, not just
-    // the email or a paraphrase of it (WCAG 2.5.3 Label in Name).
-    await expect(accountBtn).toHaveAccessibleName(/^Sign in\b/);
-
-    await accountBtn.click();
-    const panel = page.locator("#account-panel");
-    await expect(panel).toBeVisible();
-    // The close button plus "Sign in".
-    await expect(panel.locator("button")).toHaveCount(2);
-    await expect(panel.getByRole("button", { name: "Sign in" })).toBeVisible();
-    await accountBtn.click();
-    await expect(panel).toBeHidden();
+    const kept = page.locator(".start-kept");
+    await expect(kept).toContainText(
+      "On this device, no account: kept on this device until you clear your browser data; download the file to keep it for good.",
+    );
+    await expect(kept).toContainText("Resident Pro keeps it in your account.");
+    await expect(kept.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 
     await loadExample(page);
-    await page.click("#save-btn");
-    const cloudItem = page.getByRole("menuitem", { name: "Save to my account", exact: true });
-    await expect(cloudItem).toBeVisible();
-    await cloudItem.click();
-    await expect(panel).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await page.locator('.tab-btn[data-view="book"]').click();
+    const bookKept = page.locator("#view-root .start-kept");
+    await expect(bookKept).toContainText("On this device, no account:");
+    await expect(page.locator("#book-autosaved-at")).toContainText("Last saved on this device ");
+    await expect(bookKept.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
+      "DIYA-GL book (.zip)",
+      "JSON (.json)",
+      "Spreadsheet package (.zip)",
+    ]);
+    await expect(page.locator("body")).not.toContainText("35-day");
   });
 
-  test("a disabled config hides the account button and keeps a save menu of the three downloads, with no console error", async ({
-    page,
-  }) => {
+  test("a disabled config keeps the device line and the three downloads, with no account rows and no console error", async ({ page }) => {
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(String(error)));
     await page.addInitScript(() => {
       window.DIYA_GL_CLOUD_TEST_CLIENT_ID = null;
-      window.DIYA_GL_DRIVE_TEST_CLIENT_ID = null;
     });
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await expect(page.locator("#account-btn")).toBeHidden();
+    await expect(page.locator("#book-account")).toHaveCount(0);
 
     await loadExample(page);
-    await page.click("#save-btn");
-    await expect(page.getByRole("menu")).toBeVisible();
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "Download the book as diya-gl (.zip)",
-      "Download the book as JSON (.json)",
-      "Download as a spreadsheet package (.zip)",
-    ]);
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await expect(page.locator("#view-root .start-kept")).toContainText("On this device, no account:");
+    await expect(page.locator("#book-account")).toHaveCount(0);
+    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveCount(3);
 
     expect(pageErrors).toEqual([]);
-  });
-});
-
-test.describe("DIYA-GL page — closing the account panel", () => {
-  test("the close button closes the panel and returns focus to the Account button", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.click("#account-btn");
-    const panel = page.locator("#account-panel");
-    await expect(panel).toBeVisible();
-
-    await panel.getByRole("button", { name: "Close" }).click();
-    await expect(panel).toBeHidden();
-    await expect(page.locator("#account-btn")).toBeFocused();
-  });
-
-  test("Escape closes the panel and returns focus to the Account button", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.click("#account-btn");
-    const panel = page.locator("#account-panel");
-    await expect(panel).toBeVisible();
-
-    await page.keyboard.press("Escape");
-    await expect(panel).toBeHidden();
-    await expect(page.locator("#account-btn")).toBeFocused();
-  });
-
-  test("a click outside the panel closes it on desktop, where the backdrop stays invisible", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.click("#account-btn");
-    const panel = page.locator("#account-panel");
-    await expect(panel).toBeVisible();
-    await expect(page.locator("#account-backdrop")).toHaveCSS("display", "none");
-
-    // A point clear of both the panel (top-right corner) and the Account
-    // button that opened it.
-    await page.mouse.click(60, 400);
-    await expect(panel).toBeHidden();
-  });
-
-  // The landing page carries a product strip (.home-strip) above the
-  // topbar, so at the top of the page the topbar -- and the Account button
-  // inside it -- sit in normal document flow below that strip rather than
-  // already docked at the sticky top:0 position --topbar-h/--tabstrip-h
-  // assume. A plain CSS offset from those two variables floated the panel
-  // up over the button in exactly this state.
-  test("the Account button stays clickable with the panel open on the landing page, before its product strip has scrolled past", async ({
-    page,
-  }) => {
-    await withTestClientId(page);
-    await page.goto(indexUrl(), { waitUntil: "domcontentloaded" });
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-
-    const accountBtn = page.locator("#account-btn");
-    const panel = page.locator("#account-panel");
-    await accountBtn.click();
-    await expect(panel).toBeVisible();
-
-    // Covered, this click would land on the panel (which has no handler for
-    // a plain click) and never reach the button underneath.
-    await accountBtn.click();
-    await expect(panel).toBeHidden();
   });
 });
 
@@ -292,7 +215,7 @@ test.describe("DIYA-GL page — the sign-in redirect", () => {
     });
 
     await openAccountPanel(page);
-    await page.locator("#account-panel").getByRole("button", { name: "Sign in" }).click();
+    await page.locator("#book-account").getByRole("button", { name: "Sign in", exact: true }).click();
     await expect.poll(() => capturedUrl !== null, { timeout: 10_000 }).toBe(true);
 
     expect(capturedUrl.searchParams.get("code_challenge_method")).toBe("S256");
@@ -331,11 +254,11 @@ test.describe("DIYA-GL page — the sign-in return", () => {
       });
     });
     await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) }),
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
     );
 
     await openAccountPanel(page);
-    await page.locator("#account-panel").getByRole("button", { name: "Sign in" }).click();
+    await page.locator("#book-account").getByRole("button", { name: "Sign in", exact: true }).click();
 
     await page.waitForURL((url) => !url.search.includes("code="), { timeout: 10_000 });
     // The example and view survive; shell.js's own URL sync is free to add
@@ -345,14 +268,10 @@ test.describe("DIYA-GL page — the sign-in return", () => {
     expect(returnedParams.get("code")).toBeNull();
     expect(returnedParams.get("state")).toBeNull();
     expect(returnedParams.get("example")).toBe("bst-scenario-basic");
-    expect(returnedParams.get("view")).toBe("income-tax");
+    // Sign in was pressed on the Book tab, so the reader comes back to it.
+    expect(returnedParams.get("view")).toBe("book");
 
-    await expect(page.locator("#account-btn")).toHaveAttribute("title", "reader@example.com");
-    // Signed in, the visible label switches to "Account" and the accessible
-    // name must still start with it -- the email is appended, not swapped in
-    // as a replacement name (WCAG 2.5.3 Label in Name).
-    await expect(page.locator("#account-btn .btn-label")).toHaveText("Account");
-    await expect(page.locator("#account-btn")).toHaveAccessibleName("Account, signed in as reader@example.com");
+    await expect(page.locator("#book-account")).toContainText("Signed in as reader@example.com");
     const returned = await gaEvents(page, "cloud_sign_in");
     expect(returned).toEqual([{ step: "returned" }]);
     // A native email/password user carries no identities claim, so GA4's own login event
@@ -392,14 +311,14 @@ test.describe("DIYA-GL page — the sign-in return", () => {
       });
     });
     await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) }),
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
     );
 
     await openAccountPanel(page);
-    await page.locator("#account-panel").getByRole("button", { name: "Sign in" }).click();
+    await page.locator("#book-account").getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL((url) => !url.search.includes("code="), { timeout: 10_000 });
     // The login event follows the token exchange, which finishes after the URL is cleaned.
-    await expect(page.locator("#account-btn")).toHaveAttribute("title", "reader@example.com");
+    await expect.poll(() => gaEvents(page, "login")).toHaveLength(1);
 
     const loggedIn = await gaEvents(page, "login");
     expect(loggedIn).toEqual([{ method: "Google" }]);
@@ -424,8 +343,8 @@ test.describe("DIYA-GL page — the sign-in return", () => {
 
     await page.goto(`${bstUrl()}?code=some-code&state=a-different-state`, { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator("#account-panel")).toBeVisible();
-    await expect(page.locator("#account-panel")).toContainText("Sign-in could not be verified");
+    await expect(page.locator("#book-account")).toBeVisible();
+    await expect(page.locator("#book-account")).toContainText("Sign-in could not be verified");
     expect(tokenCalled).toBe(false);
     expect(await cloudStorageKeys(page)).toEqual([]);
 
@@ -435,6 +354,77 @@ test.describe("DIYA-GL page — the sign-in return", () => {
 });
 
 test.describe("DIYA-GL page — signed in", () => {
+  test("without Resident Pro the Book tab says saving needs it, links Submit's bundles page and lists the books with Open only", async ({
+    page,
+  }) => {
+    await withTestClientId(page);
+    await withSignedInSession(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await loadExample(page);
+    await page.route(`${PROD_API_BASE}/books`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ entitlement: { reason: "no-subscription", expiry: null, residentTier: true }, books: [unsubscribedBook()] }),
+      }),
+    );
+
+    await openAccountPanel(page);
+    const account = page.locator("#book-account");
+    await expect(account).toContainText("Saving a DIYA-GL book to your account needs Resident Pro, £39.99 a year.");
+    await expect(account.getByRole("link", { name: "Resident Pro on DIY Accounting Submit" })).toHaveAttribute(
+      "href",
+      "https://submit.diyaccounting.co.uk/bundles.html",
+    );
+    await expect(account.getByRole("button", { name: "Save to my account" })).toHaveCount(0);
+    await expect(account.locator(".account-row")).toHaveCount(1);
+    await expect(account.locator('.account-row [data-action="open"]')).toHaveCount(1);
+    await expect(account.locator('.account-row [data-action="delete"]')).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("35-day");
+    await expect(page.locator('[data-action="subscribe"]')).toHaveCount(0);
+  });
+
+  test("with Resident Pro the Book tab keeps the book in the account and offers Save to my account", async ({ page }) => {
+    await withTestClientId(page);
+    await withSignedInSession(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await loadExample(page);
+    await page.route(`${PROD_API_BASE}/books`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [subscribedBook()] }),
+      }),
+    );
+
+    await openAccountPanel(page);
+    const account = page.locator("#book-account");
+    await expect(account).toContainText("In your account: kept until you delete it, on any device.");
+    await expect(account.getByRole("button", { name: "Save to my account", exact: true })).toBeVisible();
+    await expect(account.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(account.locator(".account-row")).toContainText("kept until you delete it");
+    await expect(page.locator("#view-root .start-kept")).not.toContainText("On this device, no account:");
+  });
+
+  test("a save Submit refuses shows the refusal's own words in the Book tab", async ({ page }) => {
+    await withTestClientId(page);
+    await withSignedInSession(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await loadExample(page);
+    await page.route(`${PROD_API_BASE}/books`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
+    );
+    const refusal = { code: "records-need-resident-pro", message: "Keeping a DIYA-GL book in your account needs Resident Pro." };
+    await page.route(`${PROD_API_BASE}/books/*`, (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify(refusal) });
+    });
+
+    await saveToAccount(page);
+    await expect(page.locator("#book-account .account-error")).toHaveText(refusal.message, { timeout: 10_000 });
+    await expect(page.locator("#toast")).toContainText(refusal.message);
+  });
+
   test("the list renders newest first, with version, date and period", async ({ page }) => {
     await withTestClientId(page);
     await withSignedInSession(page);
@@ -445,6 +435,7 @@ test.describe("DIYA-GL page — signed in", () => {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
+          entitlement: RESIDENT_PRO,
           books: [
             {
               bookId: "book-older",
@@ -487,41 +478,6 @@ test.describe("DIYA-GL page — signed in", () => {
     await expect(rows.last()).toContainText("2025-01-01 to 2025-12-31");
   });
 
-  test("a sandbox book's row counts down to its expiry, over and under a day", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [
-            Object.assign({}, unsubscribedBook(), {
-              bookId: "book-long",
-              title: "Long Trading Ltd",
-              retention: "sandbox",
-              expiresAt: new Date(Date.now() + (3 * 24 + 5) * 60 * 60_000).toISOString(),
-            }),
-            Object.assign({}, unsubscribedBook(), {
-              bookId: "book-short",
-              title: "Short Trading Ltd",
-              retention: "sandbox",
-              expiresAt: new Date(Date.now() + 20 * 60 * 60_000).toISOString(),
-            }),
-          ],
-          entitlement: { reason: "tier-disabled", expiry: null, residentTier: false },
-        }),
-      }),
-    );
-
-    await openAccountPanel(page);
-    const rows = page.locator(".account-row");
-    await expect(rows.filter({ hasText: "Long Trading Ltd" })).toContainText(/expires in \d+ days/);
-    await expect(rows.filter({ hasText: "Short Trading Ltd" })).toContainText("expires today");
-  });
-
   test("a resident book's row is kept until it is deleted, not counted down", async ({ page }) => {
     await withTestClientId(page);
     await withSignedInSession(page);
@@ -532,6 +488,7 @@ test.describe("DIYA-GL page — signed in", () => {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
+          entitlement: RESIDENT_PRO,
           books: [Object.assign({}, unsubscribedBook(), { retention: "resident", expiresAt: null })],
           entitlement: { reason: "active-subscription", expiry: null, residentTier: true },
         }),
@@ -540,88 +497,6 @@ test.describe("DIYA-GL page — signed in", () => {
 
     await openAccountPanel(page);
     await expect(page.locator(".account-row").first()).toContainText("kept until you delete it");
-  });
-
-  test("the entitlement card shows the plain sandbox label when the resident tier is disabled", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ books: [], entitlement: { reason: "tier-disabled", expiry: null, residentTier: false } }),
-      }),
-    );
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-entitlement")).toContainText("35-day sandbox");
-    await expect(page.locator(".account-entitlement").getByRole("button")).toHaveCount(0);
-  });
-
-  test("the entitlement card offers the upgrade when the resident tier is on and there is no subscription", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ books: [], entitlement: { reason: "no-subscription", expiry: null, residentTier: true } }),
-      }),
-    );
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-entitlement")).toContainText("35-day sandbox. Keep your records for £39.99 a year.");
-    await expect(page.locator(".account-entitlement").getByRole("button", { name: "Subscribe" })).toBeVisible();
-    await expect(page.locator(".account-entitlement").getByRole("button", { name: "or £3.99 a month" })).toBeVisible();
-  });
-
-  test("the entitlement card shows both dates for a lapsed subscription", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [],
-          entitlement: { reason: "expired", expiry: "2026-02-01T09:00:00.000Z", residentTier: true },
-        }),
-      }),
-    );
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-entitlement")).toContainText(
-      "Your subscription ended February 1, 2026. These DIYA-GL books expire March 3, 2026.",
-    );
-    await expect(page.locator(".account-entitlement").getByRole("button", { name: "Subscribe" })).toBeVisible();
-  });
-
-  test("the entitlement card shows the subscribed card when the resident tier is on and active", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [subscribedBook()],
-          entitlement: { reason: "active-subscription", expiry: null, residentTier: true },
-        }),
-      }),
-    );
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-entitlement")).toContainText("Subscribed: kept until you delete it");
-    await expect(page.locator(".account-entitlement").getByRole("button", { name: "Manage subscription" })).toBeVisible();
-    await expect(page.locator(".account-entitlement").getByRole("button", { name: "Subscribe" })).toHaveCount(0);
   });
 
   test("open decodes the version and loads it the same way an uploaded file would", async ({ page }) => {
@@ -635,6 +510,7 @@ test.describe("DIYA-GL page — signed in", () => {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
+          entitlement: RESIDENT_PRO,
           books: [
             {
               bookId: "book-1",
@@ -689,7 +565,7 @@ test.describe("DIYA-GL page — signed in", () => {
     await withSignedInSession(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) }),
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
     );
 
     let revokeBody = null;
@@ -728,7 +604,7 @@ test.describe("DIYA-GL page — signed in", () => {
     await withSignedInSession(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) }),
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
     );
     await page.route(`${PROD_HOSTED_UI}/oauth2/revoke`, (route) => route.abort());
     await page.route(`${PROD_API_BASE}/session/sign-out`, (route) => route.fulfill({ status: 500 }));
@@ -755,66 +631,16 @@ test.describe("DIYA-GL page — signed in", () => {
     let apiRouteHit = false;
     await page.route(`${PROD_API_BASE}/books`, (route) => {
       apiRouteHit = true;
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }),
+      });
     });
 
     await openAccountPanel(page);
     await expect(page.locator(".account-empty")).toBeVisible();
     expect(apiRouteHit).toBe(true);
-  });
-
-  test("a list shorter than the last one seen sends sandbox_expired_seen once, with the missing count", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    let call = 0;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      call += 1;
-      const books =
-        call === 1
-          ? [
-              unsubscribedBook(),
-              Object.assign({}, unsubscribedBook(), { bookId: "book-2" }),
-              Object.assign({}, unsubscribedBook(), { bookId: "book-3" }),
-            ]
-          : [unsubscribedBook(), Object.assign({}, unsubscribedBook(), { bookId: "book-2" })];
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books }) });
-    });
-
-    await openAccountPanel(page); // fetch #1: three books
-    await expect(page.locator(".account-row")).toHaveCount(3);
-    await openAccountPanel(page); // closes, no fetch
-    await openAccountPanel(page); // fetch #2: two books
-    await expect(page.locator(".account-row")).toHaveCount(2);
-
-    expect(await gaEvents(page, "sandbox_expired_seen")).toEqual([{ missing: 1 }]);
-  });
-
-  test("a delete followed by a shorter list sends no sandbox_expired_seen", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    let call = 0;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      call += 1;
-      const books = call === 1 ? [unsubscribedBook(), Object.assign({}, unsubscribedBook(), { bookId: "book-2" })] : [unsubscribedBook()];
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books }) });
-    });
-    await page.route(`${PROD_API_BASE}/books/book-2`, (route) => {
-      if (route.request().method() !== "DELETE") return route.continue();
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
-    });
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-row")).toHaveCount(2);
-
-    await page.locator('.account-row[data-book-id="book-2"] [data-action="delete"]').click();
-    await page.locator('[data-action="confirm-delete"]').click();
-    await expect(page.locator(".account-row")).toHaveCount(1);
-
-    expect(await gaEvents(page, "sandbox_expired_seen")).toEqual([]);
   });
 });
 
@@ -830,7 +656,7 @@ test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     let listed = [unsubscribedBook(), Object.assign({}, unsubscribedBook(), { bookId: "book-2", title: "Kept Trading Ltd" })];
     await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: listed }) }),
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: listed }) }),
     );
     await page.route(`${PROD_API_BASE}/books/book-2**`, (route) => {
       if (route.request().method() !== "DELETE") return route.continue();
@@ -876,75 +702,7 @@ test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
   });
 });
 
-test.describe("DIYA-GL page — on this device", () => {
-  test("no device row renders while nothing is saved", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await openAccountPanel(page);
-    await expect(page.locator("#account-panel")).toBeVisible();
-    await expect(page.locator(".account-device-row")).toHaveCount(0);
-  });
-
-  test("the device row names the saved book and when it was saved, signed out", async ({ page }) => {
-    await withTestClientId(page);
-    const savedAt = "2026-01-01T09:00:00.000Z";
-    await withSavedWorkingBook(page, { book: {}, lines: [], source: { kind: "example", label: "Precision Code Trading Ltd" }, savedAt });
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    // Read back through the page's own formatSavedAt rather than a hardcoded
-    // string, so the assertion holds regardless of the runner's timezone.
-    const expectedWhen = await page.evaluate((iso) => window.DiyaGlPage.formatSavedAt(iso), savedAt);
-
-    await openAccountPanel(page);
-    const deviceRow = page.locator(".account-device-row");
-    await expect(deviceRow).toContainText("Precision Code Trading Ltd");
-    await expect(deviceRow).toContainText("saved " + expectedWhen);
-    await expect(deviceRow).toContainText("kept on this device until you clear your browser data; download the file to keep it for good");
-  });
-
-  test("the device row sits above the account's own book list, signed in", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await withSavedWorkingBook(page, {
-      book: {},
-      lines: [],
-      source: { kind: "example", label: "Precision Code Trading Ltd" },
-      savedAt: "2026-01-01T09:00:00.000Z",
-    });
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [unsubscribedBook()] }) }),
-    );
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-device-row")).toContainText("Precision Code Trading Ltd");
-    await expect(page.locator(".account-row")).toHaveCount(1);
-    const deviceRowBox = await page.locator(".account-device-row").boundingBox();
-    const firstBookRowBox = await page.locator(".account-row").first().boundingBox();
-    expect(deviceRowBox.y).toBeLessThan(firstBookRowBox.y);
-  });
-
-  test("Clear removes the device row and the page's own continue offer", async ({ page }) => {
-    await withTestClientId(page);
-    await withSavedWorkingBook(page, {
-      book: {},
-      lines: [],
-      source: { kind: "example", label: "Precision Code Trading Ltd" },
-      savedAt: "2026-01-01T09:00:00.000Z",
-    });
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await expect(page.locator(".continue-offer")).toBeVisible();
-    await openAccountPanel(page);
-    const deviceRow = page.locator(".account-device-row");
-    await expect(deviceRow).toBeVisible();
-
-    await deviceRow.getByRole("button", { name: "Clear" }).click();
-    await expect(page.locator(".account-device-row")).toHaveCount(0);
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
-  });
-
+test.describe("DIYA-GL page — the autosave on this device", () => {
   test("navigator.storage.persist is requested once, after the first autosave that resolves true", async ({ page }) => {
     await withTestClientId(page);
     await page.addInitScript(() => {
@@ -980,7 +738,11 @@ test.describe("DIYA-GL page — save to my account", () => {
     let version = 0;
     await page.route(`${PROD_API_BASE}/books`, (route) => {
       if (route.request().method() === "GET") {
-        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) });
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }),
+        });
       }
       return route.continue();
     });
@@ -995,16 +757,9 @@ test.describe("DIYA-GL page — save to my account", () => {
       });
     });
 
-    async function saveToCloud() {
-      await page.click("#save-btn");
-      const item = page.getByRole("menuitem", { name: "Save to my account", exact: true });
-      await item.waitFor({ state: "visible" });
-      await item.click();
-    }
-
-    await saveToCloud();
+    await saveToAccount(page);
     await expect(page.locator("#toast")).toContainText("Saved to your account as version 1.", { timeout: 10_000 });
-    await saveToCloud();
+    await saveToAccount(page);
     await expect(page.locator("#toast")).toContainText("Saved to your account as version 2.", { timeout: 10_000 });
 
     expect(putRequests).toHaveLength(2);
@@ -1037,6 +792,7 @@ test.describe("DIYA-GL page — save to my account", () => {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
+          entitlement: RESIDENT_PRO,
           books: [
             {
               bookId: "existing-book",
@@ -1065,11 +821,9 @@ test.describe("DIYA-GL page — save to my account", () => {
       });
     });
 
-    await page.click("#save-btn");
-    await page.getByRole("menuitem", { name: "Save to my account", exact: true }).click();
+    await saveToAccount(page);
 
     await expect(page.locator("#toast")).toContainText("Saved to your account as version 4.", { timeout: 10_000 });
-    await expect(page.locator("#account-panel")).toBeHidden();
 
     expect(putRequests).toEqual([{ bookId: "existing-book", ifMatch: '"existing-etag"' }]);
     expect(await gaEvents(page, "cloud_save")).toEqual([{ product: "bst", outcome: "updated" }]);
@@ -1095,7 +849,7 @@ test.describe("DIYA-GL page — save to my account", () => {
       route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ entitlement: { reason: "no-subscription", expiry: null, residentTier: true }, books: [book] }),
+        body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [book] }),
       }),
     );
     await page.route(`${PROD_API_BASE}/books/*`, (route) => {
@@ -1104,12 +858,7 @@ test.describe("DIYA-GL page — save to my account", () => {
     });
   }
 
-  async function chooseSaveToAccount(page) {
-    await page.click("#save-btn");
-    await page.getByRole("menuitem", { name: "Save to my account", exact: true }).click();
-  }
-
-  test("a save made with the account panel open shows the success toast and no error panel", async ({ page }) => {
+  test("a save made with the account list shown shows the success toast and no error panel", async ({ page }) => {
     await withTestClientId(page);
     await withSignedInSession(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
@@ -1117,8 +866,8 @@ test.describe("DIYA-GL page — save to my account", () => {
     await stubAccountWithOneBook(page, { metadata: { latestETag: "etag-3", latestVersion: 3 } });
 
     await openAccountPanel(page);
-    await expect(page.locator("#account-panel")).toContainText("Precision Code Trading");
-    await chooseSaveToAccount(page);
+    await expect(page.locator("#book-account")).toContainText("Precision Code Trading");
+    await saveToAccount(page);
 
     await expect(page.locator("#toast")).toContainText("Saved to your account as version 3.", { timeout: 10_000 });
     await expect(page.locator(".account-error")).toHaveCount(0);
@@ -1137,7 +886,7 @@ test.describe("DIYA-GL page — save to my account", () => {
       };
     });
 
-    await chooseSaveToAccount(page);
+    await saveToAccount(page);
 
     await expect(page.locator("#toast")).toContainText("Saved to your account as version 3.", { timeout: 10_000 });
     await expect(page.locator("#toast")).not.toContainText("could not be reached");
@@ -1151,7 +900,7 @@ test.describe("DIYA-GL page — save to my account", () => {
     await loadExample(page);
     await stubAccountWithOneBook(page, {});
 
-    await chooseSaveToAccount(page);
+    await saveToAccount(page);
 
     await expect(page.locator("#toast")).toContainText("Saved to your account.", { timeout: 10_000 });
     await expect(page.locator("#toast")).not.toContainText("could not be reached");
@@ -1173,7 +922,7 @@ test.describe("DIYA-GL page — save to my account", () => {
     await openAccountPanel(page);
 
     await expect(page.locator(".account-error")).toContainText("The book list could not be shown (TypeError).");
-    await expect(page.locator("#account-panel")).not.toContainText("could not be reached");
+    await expect(page.locator("#book-account")).not.toContainText("could not be reached");
   });
 
   test("a list request that fails on the network still shows the reach message", async ({ page }) => {
@@ -1197,7 +946,7 @@ test.describe("DIYA-GL page — save to my account", () => {
     await page.unroute(`${PROD_API_BASE}/books/*`);
     await page.route(`${PROD_API_BASE}/books/*`, (route) => route.abort("failed"));
 
-    await chooseSaveToAccount(page);
+    await saveToAccount(page);
 
     await expect(page.locator("#toast")).toContainText("Your account could not be reached", { timeout: 10_000 });
   });
@@ -1218,6 +967,7 @@ test.describe("DIYA-GL page — save to my account", () => {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
+          entitlement: RESIDENT_PRO,
           books: [
             {
               bookId: "book-1",
@@ -1254,8 +1004,7 @@ test.describe("DIYA-GL page — save to my account", () => {
       });
     });
 
-    await page.click("#save-btn");
-    await page.getByRole("menuitem", { name: "Save to my account", exact: true }).click();
+    await saveToAccount(page);
 
     const conflict = page.locator(".account-conflict");
     await expect(conflict).toBeVisible({ timeout: 10_000 });
@@ -1274,7 +1023,9 @@ test.describe("DIYA-GL page — save to my account", () => {
     const conflictEvents = await gaEvents(page, "cloud_conflict");
     expect(conflictEvents).toEqual([{ resolution: "shown" }, { resolution: "new-book" }]);
 
-    // The local book is exactly as it was: still loaded, still the same figures.
+    // The local book is exactly as it was: still loaded, its Year view the same figures.
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
+    await page.locator('.tab-btn[data-view="year"]').click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached();
   });
 
@@ -1303,7 +1054,7 @@ test.describe("DIYA-GL page — save to my account", () => {
     });
 
     await openAccountPanel(page);
-    await expect(page.locator("#account-panel")).toContainText("Your session ended", { timeout: 10_000 });
+    await expect(page.locator("#book-account")).toContainText("Your session ended", { timeout: 10_000 });
 
     expect(tokenCalls).toBe(1);
     expect(booksCalls).toBe(2);
@@ -1332,180 +1083,3 @@ function unsubscribedBook() {
 function subscribedBook() {
   return Object.assign({}, unsubscribedBook(), { retention: "resident", expiresAt: null });
 }
-
-test.describe("DIYA-GL page — billing", () => {
-  // The service worker now scopes the whole site, so a navigation to the stubbed checkout
-  // and portal URLs would be fetched by the worker, which page.route cannot see.
-  test.use({ serviceWorkers: "block" });
-
-  test("subscribe posts the exact body and follows the returned checkout URL", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      if (route.request().method() !== "GET") return route.continue();
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [unsubscribedBook()],
-          entitlement: { reason: "no-subscription", expiry: null, residentTier: true },
-        }),
-      });
-    });
-
-    let checkoutRequest = null;
-    await page.route(`${PROD_API_BASE}/billing/checkout`, async (route) => {
-      checkoutRequest = { body: route.request().postDataJSON(), headers: route.request().headers() };
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ checkoutUrl: `${baseUrl}/fake-stripe-checkout` }),
-      });
-    });
-    let checkoutPageUrl = null;
-    await page.route(`${baseUrl}/fake-stripe-checkout`, async (route) => {
-      checkoutPageUrl = route.request().url();
-      await route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
-    });
-
-    await openAccountPanel(page);
-    // Read the token before the click: the stubbed checkout URL navigates the page away.
-    const idToken = await page.evaluate(() => window.sessionStorage.getItem("diya-gl.cloud.idToken"));
-    await page.locator(".account-entitlement").getByRole("button", { name: "Subscribe" }).click();
-
-    await expect.poll(() => checkoutRequest !== null, { timeout: 10_000 }).toBe(true);
-    expect(checkoutRequest.body).toEqual({ bundleId: "resident-pro", interval: "annual", returnTo: bstUrl() });
-    expect(checkoutRequest.headers["authorization"]).toBe(`Bearer ${idToken}`);
-    expect(checkoutRequest.headers["content-type"]).toBe("application/json");
-
-    // location.assign's navigation tears the document down the moment it
-    // commits, wiping window.dataLayer with it before a poll could ever read
-    // cloud_billing back -- the PKCE authorize test hits the same Chromium
-    // behaviour. The event fires (buildCloudBillingEvent's own unit case
-    // covers its shape); only the request and the navigation are asserted
-    // here.
-    await expect.poll(() => checkoutPageUrl !== null, { timeout: 10_000 }).toBe(true);
-    expect(checkoutPageUrl).toBe(`${baseUrl}/fake-stripe-checkout`);
-  });
-
-  test("the monthly link starts checkout at the monthly interval", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      if (route.request().method() !== "GET") return route.continue();
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [unsubscribedBook()],
-          entitlement: { reason: "no-subscription", expiry: null, residentTier: true },
-        }),
-      });
-    });
-
-    let checkoutRequest = null;
-    await page.route(`${PROD_API_BASE}/billing/checkout`, async (route) => {
-      checkoutRequest = route.request().postDataJSON();
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ checkoutUrl: `${baseUrl}/fake-stripe-checkout` }),
-      });
-    });
-
-    await openAccountPanel(page);
-    await page.locator(".account-entitlement").getByRole("button", { name: "or £3.99 a month" }).click();
-
-    await expect.poll(() => checkoutRequest !== null, { timeout: 10_000 }).toBe(true);
-    expect(checkoutRequest).toEqual({ bundleId: "resident-pro", interval: "monthly", returnTo: bstUrl() });
-  });
-
-  test("returning with checkout=success cleans the URL, toasts, and re-lists the account", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-
-    let booksCalls = 0;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      booksCalls += 1;
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [subscribedBook()],
-          entitlement: { reason: "active-subscription", expiry: null, residentTier: true },
-        }),
-      });
-    });
-
-    await page.goto(`${bstUrl()}?checkout=success&session_id=test-session`, { waitUntil: "domcontentloaded" });
-
-    await expect.poll(() => new URL(page.url()).search).toBe("");
-    await expect(page.locator("#toast")).toContainText("Thanks, your subscription is active.", { timeout: 10_000 });
-    await expect.poll(() => booksCalls, { timeout: 10_000 }).toBeGreaterThan(0);
-    await expect(page.locator(".account-entitlement")).toContainText("Subscribed");
-  });
-
-  test("returning with checkout=canceled cleans the URL, toasts, and does not re-list", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-
-    let booksCalls = 0;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      booksCalls += 1;
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ books: [] }) });
-    });
-
-    await page.goto(`${bstUrl()}?checkout=canceled`, { waitUntil: "domcontentloaded" });
-
-    await expect.poll(() => new URL(page.url()).search).toBe("");
-    await expect(page.locator("#toast")).toContainText("Checkout cancelled. Your book is safe on this page.", { timeout: 10_000 });
-    expect(booksCalls).toBe(0);
-  });
-
-  test("manage subscription calls the portal route with returnTo and follows the returned URL", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      if (route.request().method() !== "GET") return route.continue();
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          books: [subscribedBook()],
-          entitlement: { reason: "active-subscription", expiry: null, residentTier: true },
-        }),
-      });
-    });
-
-    let portalRequestUrl = null;
-    await page.route(`${PROD_API_BASE}/billing/portal*`, async (route) => {
-      portalRequestUrl = new URL(route.request().url());
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ portalUrl: `${baseUrl}/fake-stripe-portal` }),
-      });
-    });
-    let portalPageUrl = null;
-    await page.route(`${baseUrl}/fake-stripe-portal`, async (route) => {
-      portalPageUrl = route.request().url();
-      await route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
-    });
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-entitlement")).toContainText("Subscribed");
-    await page.locator(".account-entitlement").getByRole("button", { name: "Manage subscription" }).click();
-
-    await expect.poll(() => portalRequestUrl !== null, { timeout: 10_000 }).toBe(true);
-    expect(portalRequestUrl.searchParams.get("returnTo")).toBe(bstUrl());
-
-    await expect.poll(() => portalPageUrl !== null, { timeout: 10_000 }).toBe(true);
-    expect(portalPageUrl).toBe(`${baseUrl}/fake-stripe-portal`);
-  });
-});

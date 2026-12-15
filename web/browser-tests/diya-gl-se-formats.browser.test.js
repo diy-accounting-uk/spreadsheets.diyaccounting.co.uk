@@ -5,7 +5,7 @@
 //
 // E3 to E5 for the Self Employed page (diya-gl/se.html): the round trips its
 // downloads make with the CLI, the files it refuses and what it says about
-// them, and that every download the save menu offers is well-formed.
+// them, and that every download the Book tab offers is well-formed.
 //
 // The page reads a Self Employed book back from the nine workbooks
 // themselves, from a diya-gl zip or from a diya-gl JSON file. So E3 ties a
@@ -23,6 +23,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { SCENARIOS_SE } from "./r-sources.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -131,10 +132,7 @@ async function readDownload(download) {
 }
 
 async function triggerSaveDownload(page, menuItemName) {
-  await page.click("#save-btn");
-  const item = page.getByRole("menuitem", { name: menuItemName, exact: true });
-  await item.waitFor({ state: "visible" });
-  const [download] = await Promise.all([page.waitForEvent("download"), item.click()]);
+  const download = await downloadFromBookTab(page, menuItemName);
   return { download, bytes: await readDownload(download) };
 }
 
@@ -179,7 +177,7 @@ test.describe("DIYA-GL page — Self Employed round trips (E3)", () => {
   test("a package zip uploaded to the page: its diya-gl download agrees with the CLI's own export of that same zip", async ({ page }) => {
     const packageBytes = await sePackageZipBytes();
     await uploadPackage(page, packageBytes, "se-latest-package.zip");
-    const diyaGl = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const diyaGl = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
 
     const cli = cliExport(packageBytes, "e3-se-package");
     const pageZip = await JSZip.loadAsync(diyaGl.bytes);
@@ -192,7 +190,7 @@ test.describe("DIYA-GL page — Self Employed round trips (E3)", () => {
     await dropFile(page, FIXTURES.diyaGlZip.bytes, FIXTURES.diyaGlZip.name);
     await waitForLoaded(page);
 
-    const roundTripped = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const roundTripped = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const zip = await JSZip.loadAsync(roundTripped.bytes);
     expect(await zip.file("book.toml").async("string")).toBe(advancedStampedBookToml);
     expect(await zip.file("lines.jsonl").async("string")).toBe(advancedLinesJsonl);
@@ -200,7 +198,7 @@ test.describe("DIYA-GL page — Self Employed round trips (E3)", () => {
     await page.goto(seUrl(), { waitUntil: "domcontentloaded" });
     await dropFile(page, FIXTURES.json.bytes, FIXTURES.json.name);
     await waitForLoaded(page);
-    const json = await triggerSaveDownload(page, "Download the book as JSON (.json)");
+    const json = await triggerSaveDownload(page, "JSON (.json)");
     expect(json.bytes.toString("utf-8")).toBe(advancedJsonText);
   });
 });
@@ -258,29 +256,29 @@ test.describe("DIYA-GL page — Self Employed refusals (E4)", () => {
   });
 });
 
-// ── E5: every download the save menu offers ──────────────────────────────
+// ── E5: every download the Book tab offers ───────────────────────────────
 
 test.describe("DIYA-GL page — Self Employed downloads (E5)", () => {
   test("both downloads are well-formed", async ({ page }) => {
     await openAdvancedExample(page);
 
-    await page.click("#save-btn");
-    const items = await page.getByRole("menuitem").allInnerTexts();
-    expect(items).toEqual([
-      "Download the book as diya-gl (.zip)",
-      "Download the book as JSON (.json)",
-      "Download as a spreadsheet package (.zip)",
-      "File with DIY Accounting Submit",
-      "Save to my account",
-      "Save to my Google Drive",
+    await page.locator('.tab-btn[data-view="book"]').click();
+    expect(await page.locator("#view-root .book-downloads").getByRole("button").allInnerTexts()).toEqual([
+      "DIYA-GL book (.zip)",
+      "JSON (.json)",
+      "Spreadsheet package (.zip)",
     ]);
-    await page.keyboard.press("Escape");
+    expect(await page.locator("#view-root .book-submit").getByRole("button").allInnerTexts()).toEqual([
+      "File with DIY Accounting Submit: VAT return",
+      "File with DIY Accounting Submit: Income Tax quarterly update",
+      "File with DIY Accounting Submit: Income Tax annual submission",
+    ]);
 
-    const diyaGlZip = await triggerSaveDownload(page, "Download the book as diya-gl (.zip)");
+    const diyaGlZip = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const diyaGl = await JSZip.loadAsync(diyaGlZip.bytes);
     expect(Object.keys(diyaGl.files).sort()).toEqual(["book.toml", "bookchecks.json", "lines.jsonl", "report.json"]);
 
-    const json = await triggerSaveDownload(page, "Download the book as JSON (.json)");
+    const json = await triggerSaveDownload(page, "JSON (.json)");
     const document = JSON.parse(json.bytes.toString("utf-8"));
     expect(document.format).toBe("diya-gl");
     expect(document.version).toBe(1);

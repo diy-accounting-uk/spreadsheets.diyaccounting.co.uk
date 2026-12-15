@@ -4,9 +4,8 @@
 // diya-gl/shell.js
 //
 // The DIYA-GL page shell: state, the empty state, the file picker and drop
-// zone, deep links, autosave, undo, the save menu, the toast, the mobile
-// action bar, the drift walker and the three shared views (Summary, Checks
-// and the month-in-a-year table). Which views a page carries, how its month rows
+// zone, deep links, autosave, undo, the toast, the drift walker and the four
+// shared views (Summary, Checks, Book and the month-in-a-year table). Which views a page carries, how its month rows
 // group and what its snapshot holds come from the product manifest
 // (books/products/<id>.js) the page names in body[data-product]; the shell
 // mounts that manifest and can mount another when a file sniffs as a
@@ -78,6 +77,11 @@
     focusField: null,
     // One bag per view id, created on first use and emptied on every load.
     views: {},
+    // The format of this session's first download: the donation line shows
+    // under that button on the Book tab from then on.
+    donationAfter: null,
+    // When the autosave last wrote the live book to this device.
+    autosavedAt: null,
   };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -94,14 +98,8 @@
     els.sheetTabs = document.getElementById("sheet-tabs");
     els.viewRoot = document.getElementById("view-root");
     els.appBody = document.querySelector(".app-body");
-    els.mobileActionBar = document.getElementById("mobile-action-bar");
     els.toast = document.getElementById("toast");
-    els.saveBtn = document.getElementById("save-btn");
-    els.saveBtnMobile = document.getElementById("save-btn-mobile");
-    els.newBtn = document.getElementById("new-btn");
-    els.newBtnMobile = document.getElementById("new-btn-mobile");
     els.undoBtn = document.getElementById("undo-btn");
-    els.undoBtnMobile = document.getElementById("undo-btn-mobile");
 
     bindGlobalControls();
     if (window.DiyaGlCloud) window.DiyaGlCloud.mount();
@@ -134,13 +132,15 @@
     });
   }
 
-  var SHARED_VIEWS = { summary: 1, checks: 1, year: 1 };
+  var SHARED_VIEWS = { summary: 1, checks: 1, year: 1, book: 1 };
 
   // The tabs about the book itself, ahead of the product's own views on
-  // every page.
+  // every page. Book holds everything about the book as a file: where it is
+  // kept, the downloads, Submit, opening another and the offline runners.
   var BOOK_VIEWS = [
     { id: "summary", label: "Summary", shared: "summary" },
     { id: "checks", label: "Checks", shared: "checks" },
+    { id: "book", label: "Book", shared: "book" },
   ];
 
   function allViews() {
@@ -754,15 +754,13 @@
 
   function render() {
     document.body.classList.toggle("is-loaded", state.loaded);
-    // Nothing to save until there is a book: the mobile bar stays away.
-    els.mobileActionBar.classList.toggle("hidden", !state.loaded);
     renderTopbarTitle();
     renderSheetTabs();
     renderUndoControls();
-    renderBookActionControls();
     if (!state.loaded) {
       els.viewRoot.innerHTML = renderEmptyState();
       bindEmptyState();
+      mountAccount();
       return;
     }
 
@@ -771,7 +769,6 @@
     applyDriftMarks(els.viewRoot);
     bindViewInteractions(view);
     if (view.shared === "summary") mountHeadlinesStrip();
-    maybeOfferFiguresDonation(view);
     restoreEditFocus();
     syncDeepLinkUrl();
   }
@@ -805,22 +802,11 @@
     if (input) input.focus();
   }
 
-  // The pair a loaded book gets. On the chooser there is nothing to save and
-  // New is already where it would take the reader, so both stand down.
-  function renderBookActionControls() {
-    [els.newBtn, els.newBtnMobile, els.saveBtn, els.saveBtnMobile].forEach(function (btn) {
-      if (btn) btn.classList.toggle("hidden", !state.loaded);
-    });
-  }
-
   function renderUndoControls() {
     var depth = window.DiyaGlEdits.undo.depth();
     var label = window.DiyaGlEdits.undo.topLabel();
-    [els.undoBtn, els.undoBtnMobile].forEach(function (btn) {
-      if (!btn) return;
-      btn.classList.toggle("hidden", !state.loaded || depth === 0);
-      if (depth > 0) btn.title = "Undo: " + label;
-    });
+    els.undoBtn.classList.toggle("hidden", !state.loaded || depth === 0);
+    if (depth > 0) els.undoBtn.title = "Undo: " + label;
   }
 
   // The year at a glance, on the Summary tab: mounted fresh into the view on
@@ -941,6 +927,7 @@
     if (view.shared === "summary") return renderSummary();
     if (view.shared === "checks") return renderChecksView();
     if (view.shared === "year") return renderYear();
+    if (view.shared === "book") return renderBookView();
     return view.render(SNAPSHOT, state, helpers);
   }
 
@@ -951,6 +938,10 @@
     }
     if (view.shared === "checks") {
       bindCheckHelpers();
+      return;
+    }
+    if (view.shared === "book") {
+      bindBookView();
       return;
     }
     if (view.shared === "summary") return;
@@ -1013,7 +1004,10 @@
     );
   }
 
-  function renderStartExamples() {
+  // level: the heading's level, 2 on the start page and 4 inside the Book
+  // tab's "Open another book".
+  function renderStartExamples(level) {
+    var tag = "h" + level;
     var shownId = state.startProduct || active.id;
     var shown = START_PRODUCTS.filter(function (product) {
       return product.id === shownId;
@@ -1021,7 +1015,11 @@
     var examples = (window.DiyaGlExamples && window.DiyaGlExamples[shown.id]) || [];
     return (
       '<section class="start-examples" aria-labelledby="start-examples-heading">' +
-      '<h2 id="start-examples-heading">Examples</h2>' +
+      "<" +
+      tag +
+      ' id="start-examples-heading">Examples</' +
+      tag +
+      ">" +
       '<div class="product-switch" role="group" aria-label="Product">' +
       startProducts()
         .map(function (product) {
@@ -1048,18 +1046,36 @@
     );
   }
 
-  function renderStartKept() {
+  // "Where this book is kept": the device line when no one is signed in,
+  // then cloud.js's account rows in #book-account (the Resident Pro line and
+  // Sign in, or the account's books). The Book tab adds the time of the last
+  // autosave.
+  function renderStartKept(withAutosave) {
     var cloud = window.DiyaGlCloud;
-    var offerSignIn = !!(cloud && cloud.isEnabled() && !cloud.signedInName());
+    var signedIn = !!(cloud && cloud.isEnabled() && cloud.signedInName());
+    var device = signedIn
+      ? ""
+      : "<p><strong>On this device, no account:</strong> kept on this device until you clear your browser data; download the file to keep it for good.</p>" +
+        (withAutosave ? '<p id="book-autosaved-at">' + esc(autosavedAtText()) + "</p>" : "");
     return (
       '<section class="start-kept" aria-labelledby="start-kept-heading">' +
-      '<h3 id="start-kept-heading">Where your book is kept</h3>' +
-      "<p><strong>On this device, no account:</strong> kept on this device until you clear your browser data; download the file to keep it for good.</p>" +
-      "<p>Resident Pro keeps it in your account, on any device." +
-      (offerSignIn ? ' <button type="button" class="btn" id="start-sign-in">Sign in</button>' : "") +
-      "</p>" +
+      '<h3 id="start-kept-heading">' +
+      (withAutosave ? "Where this book is kept" : "Where your book is kept") +
+      "</h3>" +
+      device +
+      (cloud && cloud.isEnabled() ? '<div id="book-account" class="book-account"></div>' : "") +
       "</section>"
     );
+  }
+
+  function autosavedAtText() {
+    var when = formatSavedAt(state.autosavedAt);
+    return when ? "Last saved on this device " + when + "." : "Not saved on this device yet.";
+  }
+
+  function mountAccount() {
+    var slot = document.getElementById("book-account");
+    if (slot && window.DiyaGlCloud) window.DiyaGlCloud.mountAccount(slot, { list: state.loaded });
   }
 
   var RUNNER_FILES = [
@@ -1101,37 +1117,15 @@
       "<p>" +
       esc(active.emptyState.intro) +
       "</p>" +
-      '<div class="empty-state-actions">' +
-      '<div class="picker-row">' +
-      '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
-      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="hidden" />' +
-      "</div>" +
-      '<p class="drop-hint" id="drop-hint">' +
-      DROP_HINT_RESTING +
-      "</p>" +
-      "</div>" +
-      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
       (state.savedBook ? renderContinueOffer() : "") +
-      '<div class="start-new">' +
-      '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
-      (state.newBookFormOpen ? "true" : "false") +
-      '">Start a new book</button>' +
-      (active.newBookFromCompany
-        ? '<button type="button" class="btn" id="company-book-btn" aria-expanded="' +
-          (state.companyBookOpen ? "true" : "false") +
-          '">New book from a company</button>'
-        : "") +
-      "</div>" +
-      (state.newBookFormOpen ? renderNewBookForm() : "") +
-      (active.newBookFromCompany && state.companyBookOpen ? '<div id="company-book" class="company-book"></div>' : "") +
-      renderStartKept() +
+      renderOpenControls() +
+      renderStartKept(false) +
       renderStartOffline() +
       "</section>" +
-      renderStartExamples() +
+      renderStartExamples(2) +
       "</div>"
     );
   }
-
   // "Start a new book": the manifest's own short form -- a business name and
   // a year end for a sole trader -- that builds an empty but valid book and
   // loads it into the same state path an upload or example uses.
@@ -1331,13 +1325,6 @@
       });
     });
 
-    var signIn = document.getElementById("start-sign-in");
-    if (signIn) {
-      signIn.addEventListener("click", function () {
-        document.getElementById("account-btn").click();
-      });
-    }
-
     var offline = document.getElementById("start-offline");
     offline.addEventListener("toggle", function () {
       state.startOfflineOpen = offline.open;
@@ -1465,9 +1452,12 @@
   }
 
   function setPickerBusy(busy) {
-    Array.prototype.forEach.call(document.querySelectorAll(".empty-state button, .empty-state input"), function (el) {
-      el.disabled = busy;
-    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll(".empty-state button, .empty-state input, .book-open button, .book-open input"),
+      function (el) {
+        el.disabled = busy;
+      },
+    );
   }
 
   // ============================== loading ==============================
@@ -1679,7 +1669,6 @@
   // continue offer on that screen restores it from memory whether or not
   // the autosave store took a copy -- nothing to confirm before leaving.
   function startNewBook() {
-    closeSaveMenu();
     clearDeepLinkUrl();
     closeCurrentBook();
     var heading = document.querySelector(".empty-state h2");
@@ -1724,8 +1713,13 @@
   // autosave were never called.
   function autosaveCurrentBook() {
     if (!state.book || !state.lines) return;
-    window.DiyaGlAutosave.saveWorkingBook(workingBookRecord()).then(function (saved) {
-      if (saved) requestStoragePersistence();
+    var record = workingBookRecord();
+    window.DiyaGlAutosave.saveWorkingBook(record).then(function (saved) {
+      if (!saved) return;
+      requestStoragePersistence();
+      state.autosavedAt = record.savedAt;
+      var shown = document.getElementById("book-autosaved-at");
+      if (shown) shown.textContent = autosavedAtText();
     });
   }
 
@@ -3832,12 +3826,7 @@
   // ============================== global controls ==============================
 
   function bindGlobalControls() {
-    els.saveBtn.addEventListener("click", handleSave);
-    els.saveBtnMobile.addEventListener("click", handleSave);
-    els.newBtn.addEventListener("click", startNewBook);
-    els.newBtnMobile.addEventListener("click", startNewBook);
     els.undoBtn.addEventListener("click", undoLastEdit);
-    els.undoBtnMobile.addEventListener("click", undoLastEdit);
 
     // Ctrl+Z / Cmd+Z undoes the book, except while a field holds typing the
     // reader has not committed yet -- there the browser's own undo is what
@@ -3869,88 +3858,123 @@
     return null;
   }
 
-  function handleSave(event) {
-    if (!state.loaded) return;
+  // ============================== the Book tab ==============================
+
+  var DOWNLOADS = [
+    { format: "diya-gl-zip", label: "DIYA-GL book (.zip)" },
+    { format: "json", label: "JSON (.json)" },
+    { format: "package", label: "Spreadsheet package (.zip)" },
+  ];
+
+  function renderBookView() {
     var current = currentBookAndLines();
-    if (!current) {
-      showToast("Save generates the workbook client-side once a workbook's book and lines are loaded into the page.");
-      return;
-    }
-    openSaveMenu(event && event.currentTarget, current);
+    var handoff = window.DiyaGlSubmitHandoff;
+    var kinds = current && handoff ? handoff.activitiesFor(active, current.book) : [];
+    return (
+      '<div class="book-view">' +
+      "<h2>Book</h2>" +
+      renderStartKept(true) +
+      '<section class="book-downloads" aria-labelledby="book-downloads-heading">' +
+      '<h3 id="book-downloads-heading">Download</h3>' +
+      '<ul class="book-download-list">' +
+      DOWNLOADS.map(function (download) {
+        return (
+          '<li><button type="button" class="btn" data-download="' +
+          download.format +
+          '">' +
+          esc(download.label) +
+          "</button>" +
+          (state.donationAfter === download.format ? renderDonationLine() : "") +
+          "</li>"
+        );
+      }).join("") +
+      "</ul>" +
+      "</section>" +
+      (kinds.length || canRecordFilings()
+        ? '<section class="book-submit" aria-labelledby="book-submit-heading">' +
+          '<h3 id="book-submit-heading">Send to Submit</h3>' +
+          kinds
+            .map(function (kind) {
+              return (
+                '<p><button type="button" class="btn" data-submit-kind="' +
+                esc(kind) +
+                '">File with DIY Accounting Submit: ' +
+                esc(handoff.ACTIVITIES[kind].label) +
+                "</button></p>"
+              );
+            })
+            .join("") +
+          (canRecordFilings()
+            ? '<p><button type="button" class="btn" id="book-record-filing">Record a filing made elsewhere</button></p>'
+            : "") +
+          "</section>"
+        : "") +
+      '<section class="book-open" aria-labelledby="book-open-heading">' +
+      '<h3 id="book-open-heading">Open another book</h3>' +
+      renderOpenControls() +
+      renderStartExamples(4) +
+      "</section>" +
+      renderStartOffline() +
+      "</div>"
+    );
   }
 
-  function saveMenuItems() {
-    var items = [
-      { label: "Download the book as diya-gl (.zip)", format: "diya-gl-zip" },
-      { label: "Download the book as JSON (.json)", format: "json" },
-      { label: "Download as a spreadsheet package (.zip)", format: "package" },
-    ];
+  function bindBookView() {
     var current = currentBookAndLines();
-    if (current && window.DiyaGlSubmitHandoff && window.DiyaGlSubmitHandoff.activitiesFor(active, current.book).length > 0) {
-      items.push({ label: "File with DIY Accounting Submit", format: "submit" });
-    }
-    if (current && canRecordFilings()) {
-      items.push({ label: "Record a filing made elsewhere", format: "record-filing" });
-    }
-    if (window.DiyaGlCloud && window.DiyaGlCloud.isEnabled()) {
-      items.push({ label: "Save to my account", format: "cloud" });
-    }
-    if (window.DiyaGlDrive && window.DiyaGlDrive.isOffered()) {
-      items.push({ label: "Save to my Google Drive", format: "cloud-drive" });
-    }
-    return items;
-  }
-
-  function openSaveMenu(anchorEl, current) {
-    closeSaveMenu();
-    var menu = document.createElement("div");
-    menu.id = "save-menu";
-    menu.setAttribute("role", "menu");
-    menu.style.cssText =
-      "position:fixed;z-index:1000;background:var(--paper-raised);border:1px solid var(--rule-faint);" +
-      "border-radius:var(--radius);box-shadow:var(--shadow);padding:0.25rem;display:flex;flex-direction:column;min-width:210px;";
-
-    var rect =
-      anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : { bottom: 56, left: window.innerWidth - 220 };
-    menu.style.top = Math.max(4, Math.min(rect.bottom + 4, window.innerHeight - 100)) + "px";
-    menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 220)) + "px";
-
-    saveMenuItems().forEach(function (opt) {
-      var item = document.createElement("button");
-      item.type = "button";
-      item.setAttribute("role", "menuitem");
-      item.style.cssText =
-        "text-align:left;border:none;background:none;padding:0.5rem 0.75rem;cursor:pointer;color:var(--ink);font:inherit;";
-      item.textContent = opt.label;
-      item.addEventListener("click", function () {
-        closeSaveMenu();
-        if (opt.format === "cloud") {
-          window.DiyaGlCloud.saveCurrentBook();
-        } else if (opt.format === "cloud-drive") {
-          window.DiyaGlCloud.saveToDrive();
-        } else if (opt.format === "submit") {
-          openSubmitDialog(current);
-        } else if (opt.format === "record-filing") {
-          openRecordFilingDialog(null);
-        } else {
-          runSave(current, opt.format);
-        }
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-download]"), function (button) {
+      button.addEventListener("click", function () {
+        runSave(current, button.getAttribute("data-download"));
       });
-      menu.appendChild(item);
     });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-submit-kind]"), function (button) {
+      button.addEventListener("click", function () {
+        openSubmitDialog(current, { kind: button.getAttribute("data-submit-kind"), medium: "book-tab" });
+      });
+    });
+    var recordFiling = document.getElementById("book-record-filing");
+    if (recordFiling) {
+      recordFiling.addEventListener("click", function () {
+        openRecordFilingDialog(null);
+      });
+    }
+    bindDonationLine();
+    bindEmptyState();
+    mountAccount();
+  }
 
-    document.body.appendChild(menu);
-    els.saveMenu = menu;
-    window.setTimeout(function () {
-      document.addEventListener("click", onOutsideSaveMenuClick, true);
-      document.addEventListener("keydown", onSaveMenuKeydown);
-    }, 0);
+  // The start page's way in: a file, a new book, a book from a company.
+  function renderOpenControls() {
+    return (
+      '<div class="empty-state-actions">' +
+      '<div class="picker-row">' +
+      '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
+      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="hidden" />' +
+      "</div>" +
+      '<p class="drop-hint" id="drop-hint">' +
+      DROP_HINT_RESTING +
+      "</p>" +
+      "</div>" +
+      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
+      '<div class="start-new">' +
+      '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
+      (state.newBookFormOpen ? "true" : "false") +
+      '">Start a new book</button>' +
+      (active.newBookFromCompany
+        ? '<button type="button" class="btn" id="company-book-btn" aria-expanded="' +
+          (state.companyBookOpen ? "true" : "false") +
+          '">New book from a company</button>'
+        : "") +
+      "</div>" +
+      (state.newBookFormOpen ? renderNewBookForm() : "") +
+      (active.newBookFromCompany && state.companyBookOpen ? '<div id="company-book" class="company-book"></div>' : "")
+    );
   }
 
   // "File with DIY Accounting Submit": asks which filing and which period, derives the figures
   // from the live book here in the browser, and opens Submit's filing page with them in the URL
   // fragment. The book itself is never sent.
-  // preset { kind, periodEnd } opens the dialog already pointed at one filing and period.
+  // preset { kind, periodEnd, medium } opens the dialog pointed at one filing, and at one period
+  // when periodEnd is given; medium names the placement in the link's utm_medium.
   function openSubmitDialog(current, preset) {
     var handoff = window.DiyaGlSubmitHandoff;
     var kinds = handoff.activitiesFor(active, current.book);
@@ -3997,7 +4021,7 @@
     });
     var periodLabel = add("label", "", { for: "submit-handoff-period" });
     var periodSelect = add("select", "", { id: "submit-handoff-period" });
-    var periodDate = add("input", "", { id: "submit-handoff-period-date", type: "date" });
+    var periodDate = add("input", "", { "id": "submit-handoff-period-date", "type": "date", "aria-label": "VAT period end date" });
     var message = add("p", "", { id: "submit-handoff-message", role: "status" });
     message.style.cssText = "margin:0;font-size:0.9rem;min-height:1.2em;";
     var row = document.createElement("div");
@@ -4036,8 +4060,11 @@
       return resourcesPromise;
     }
 
+    // Each refresh supersedes the one before; only the latest fills the period choices.
+    var refreshCount = 0;
     function refreshPeriod() {
       var kind = kindSelect.value;
+      var refresh = ++refreshCount;
       say("");
       forgetConfirmation();
       periodSelect.innerHTML = "";
@@ -4048,27 +4075,62 @@
       go.disabled = true;
       return loadEngine()
         .then(function (loaded) {
-          return handoff.periodChoices(loaded.engine, kind, current.book, current.lines, loaded.resources);
+          var quarters = kind === "vat" && active.vatQuarterEnds ? active.vatQuarterEnds(SNAPSHOT) : Promise.resolve(null);
+          return quarters.then(function (vatQuarters) {
+            return handoff.periodChoices(loaded.engine, kind, current.book, current.lines, loaded.resources, vatQuarters);
+          });
         })
         .then(function (choices) {
-          if (kindSelect.value !== kind) return;
+          if (refresh !== refreshCount) return;
           if (choices === null) {
             periodDate.style.display = "";
           } else {
             choices.forEach(function (choice) {
-              var option = document.createElement("option");
-              option.value = choice.value;
-              option.textContent = choice.label;
-              periodSelect.appendChild(option);
+              addPeriodOption(choice.value, choice.label);
             });
+            // A VAT return can be for a period end the book's quarters do not list.
+            if (kind === "vat") {
+              addPeriodOption(ANOTHER_PERIOD_END, "Another period end");
+              periodLabel.textContent = "VAT period";
+              periodLabel.setAttribute("for", "submit-handoff-period");
+            }
             periodSelect.style.display = "";
           }
+          if (pendingPeriodEnd && kind === "vat") choosePeriodEnd(pendingPeriodEnd);
+          pendingPeriodEnd = null;
           go.disabled = false;
         })
         .catch(function (error) {
           say(error && error.message ? error.message : String(error));
         });
     }
+
+    var ANOTHER_PERIOD_END = "another";
+    // A period end asked for before the choices arrive (the VAT view's link) is chosen once they do.
+    var pendingPeriodEnd = null;
+    function addPeriodOption(value, label) {
+      var option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      periodSelect.appendChild(option);
+    }
+    function showDateForAnother() {
+      periodDate.style.display = periodSelect.value === ANOTHER_PERIOD_END ? "" : "none";
+    }
+    // A listed quarter end is chosen in the list; any other date goes in the date field.
+    function choosePeriodEnd(periodEnd) {
+      var listed = Array.prototype.some.call(periodSelect.options, function (option) {
+        return option.value === periodEnd;
+      });
+      if (periodSelect.options.length === 0) {
+        periodDate.value = periodEnd;
+        return;
+      }
+      periodSelect.value = listed ? periodEnd : ANOTHER_PERIOD_END;
+      if (!listed) periodDate.value = periodEnd;
+      showDateForAnother();
+    }
+    periodSelect.addEventListener("change", showDateForAnother);
 
     kindSelect.addEventListener("change", refreshPeriod);
     [periodSelect, periodDate].forEach(function (input) {
@@ -4079,7 +4141,8 @@
     });
     go.addEventListener("click", function () {
       var kind = kindSelect.value;
-      var choice = kind === "vat" ? periodDate.value : periodSelect.value;
+      var listed = periodSelect.options.length > 0 && periodSelect.value !== ANOTHER_PERIOD_END;
+      var choice = listed ? periodSelect.value : periodDate.value;
       if (!choice) {
         say("Choose the period first.");
         return;
@@ -4110,7 +4173,7 @@
                 return;
               }
               var url = handoff.submitUrl(config.submitOrigin, kind, handoff.encodeFragment(built), {
-                medium: preset ? "book-vat" : "book-save-menu",
+                medium: preset.medium,
                 campaign: active.id,
               });
               window.open(url, "_blank", "noopener");
@@ -4126,10 +4189,10 @@
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
     refreshPeriod();
-    if (preset && kinds.indexOf(preset.kind) !== -1) {
+    if (kinds.indexOf(preset.kind) !== -1) {
       kindSelect.value = preset.kind;
       refreshPeriod();
-      if (preset.kind === "vat") periodDate.value = preset.periodEnd;
+      if (preset.kind === "vat" && preset.periodEnd) pendingPeriodEnd = preset.periodEnd;
     }
     kindSelect.focus();
   }
@@ -4385,24 +4448,7 @@
     if (!current || !window.DiyaGlSubmitHandoff || window.DiyaGlSubmitHandoff.activitiesFor(active, current.book).indexOf("vat") === -1)
       return;
     event.preventDefault();
-    openSubmitDialog(current, { kind: "vat", periodEnd: link.getAttribute("data-submit-vat-period-end") });
-  }
-
-  function onOutsideSaveMenuClick(event) {
-    if (els.saveMenu && !els.saveMenu.contains(event.target)) closeSaveMenu();
-  }
-
-  function onSaveMenuKeydown(event) {
-    if (event.key === "Escape") closeSaveMenu();
-  }
-
-  function closeSaveMenu() {
-    if (els.saveMenu) {
-      els.saveMenu.remove();
-      els.saveMenu = null;
-      document.removeEventListener("click", onOutsideSaveMenuClick, true);
-      document.removeEventListener("keydown", onSaveMenuKeydown);
-    }
+    openSubmitDialog(current, { kind: "vat", periodEnd: link.getAttribute("data-submit-vat-period-end"), medium: "book-vat" });
   }
 
   function saveFormatLabel(format) {
@@ -4464,7 +4510,7 @@
         built.saveModule.downloadArtifact(built.artifact);
         sendBookSavedEvent(active.id, format);
         showToast("Saved " + built.artifact.filename + ".");
-        showDonationPrompt("save", "Saved. If DIYA-GL saves you time, please consider a donation.");
+        offerDonationAfter(format);
       })
       .catch(function (error) {
         showToast("Could not generate the download: " + (error && error.message ? error.message : error));
@@ -4511,105 +4557,46 @@
     }
   }
 
-  // ============================== donation prompts ==============================
+  // ============================== the donation line ==============================
 
-  // Two nudges, never more than once a browser ever sees them: one the first
-  // time the year view shows real figures, one after a save completes. Same
-  // Stripe link donate.html's own £12 button carries, plus a link to that
-  // page for another amount or PayPal. Showing the prompt itself does not
-  // gate on consent -- it is not analytics -- though it also sends the same
-  // donation_prompt GA4 event every other page's trackEvent call sends.
-  // Neither steals focus: it is a corner card, appended and left alone.
-  //
-  // The link itself comes from donate-config.js, generated per environment
-  // by scripts/build-donate-page.mjs from the same donate-links.toml
-  // donate.html's own £12 button reads -- one source, so ci can never carry
-  // a live Payment Link here either. donate-config.js's script tag sits
-  // before this one on every DIYA-GL page, so window.DIYA_GL_DONATE_LINK is
-  // already set by the time this runs; there is no fallback link to fall
-  // back to.
+  // One line, after the first download of a session, under the button that
+  // was pressed. Nothing asks on arrival. The link comes from
+  // donate-config.js, generated per environment by
+  // scripts/build-donate-page.mjs from the donate-links.toml donate.html's
+  // own £12 button reads, so ci never carries a live Payment Link.
   if (!window.DIYA_GL_DONATE_LINK) {
     throw new Error("shell.js: window.DIYA_GL_DONATE_LINK is not set -- run node scripts/build-donate-page.mjs before serving this page.");
   }
   var DONATE_STRIPE_LINK = window.DIYA_GL_DONATE_LINK;
   var DONATE_PAGE_LINK = "https://spreadsheets.diyaccounting.co.uk/donate.html";
 
-  function donationPromptSeen(id) {
-    try {
-      return window.localStorage.getItem("diya-books-donation-seen-" + id) === "true";
-    } catch (e) {
-      return false;
+  function offerDonationAfter(format) {
+    if (state.donationAfter) return;
+    state.donationAfter = format;
+    sendDonationPromptEvent("save", "shown");
+    if (state.loaded && state.view === "book") render();
+  }
+
+  function renderDonationLine() {
+    return (
+      '<p class="donation-line" id="donation-line">If DIYA-GL saves you time, please consider a donation. ' +
+      '<a class="btn btn-primary" id="donation-line-donate" href="' +
+      esc(DONATE_STRIPE_LINK) +
+      '" target="_blank" rel="noopener">Donate £12</a> ' +
+      '<a class="donation-line-other" href="' +
+      esc(DONATE_PAGE_LINK) +
+      '" target="_blank" rel="noopener">Other ways to give</a></p>'
+    );
+  }
+
+  function bindDonationLine() {
+    var donate = document.getElementById("donation-line-donate");
+    if (donate) {
+      donate.addEventListener("click", function () {
+        sendDonationPromptEvent("save", "followed");
+      });
     }
   }
-
-  function markDonationPromptSeen(id) {
-    try {
-      window.localStorage.setItem("diya-books-donation-seen-" + id, "true");
-    } catch (e) {
-      /* private browsing or storage disabled: the prompt may show again */
-    }
-  }
-
-  function showDonationPrompt(id, message) {
-    if (donationPromptSeen(id)) return;
-    markDonationPromptSeen(id);
-    sendDonationPromptEvent(id, "shown");
-
-    var card = document.createElement("div");
-    card.className = "donation-prompt";
-    card.id = "donation-prompt-" + id;
-    card.setAttribute("role", "note");
-
-    var dismiss = document.createElement("button");
-    dismiss.type = "button";
-    dismiss.className = "donation-prompt-dismiss";
-    dismiss.setAttribute("aria-label", "Dismiss");
-    dismiss.textContent = "×";
-    dismiss.addEventListener("click", function () {
-      card.remove();
-    });
-    card.appendChild(dismiss);
-
-    var text = document.createElement("p");
-    text.textContent = message;
-    card.appendChild(text);
-
-    var actions = document.createElement("div");
-    actions.className = "donation-prompt-actions";
-
-    var donateLink = document.createElement("a");
-    donateLink.className = "btn btn-primary";
-    donateLink.href = DONATE_STRIPE_LINK;
-    donateLink.target = "_blank";
-    donateLink.rel = "noopener";
-    donateLink.textContent = "Donate £12";
-    donateLink.addEventListener("click", function () {
-      sendDonationPromptEvent(id, "followed");
-    });
-    actions.appendChild(donateLink);
-
-    var otherLink = document.createElement("a");
-    otherLink.className = "donation-prompt-link";
-    otherLink.href = DONATE_PAGE_LINK;
-    otherLink.target = "_blank";
-    otherLink.rel = "noopener";
-    otherLink.textContent = "Other ways to give";
-    actions.appendChild(otherLink);
-
-    card.appendChild(actions);
-    document.body.appendChild(card);
-  }
-
-  // Called on every render while a book is loaded; showDonationPrompt's own
-  // seen-check keeps this to one appearance no matter how often the year
-  // view re-renders. A brand new, still-empty book carries no lines yet --
-  // nothing to prompt over until it holds real figures.
-  function maybeOfferFiguresDonation(view) {
-    if (!view || view.shared !== "year") return;
-    if (!state.lines || state.lines.length === 0) return;
-    showDonationPrompt("figures", "DIYA-GL is free to use. If it helps, please consider a donation.");
-  }
-
   // ============================== the public surface ==============================
 
   // What a manifest's views render and bind through. One frozen object,

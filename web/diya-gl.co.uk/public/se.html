@@ -67,18 +67,6 @@
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z" />
           </svg>
         </button>
-        <button
-          type="button"
-          id="account-btn"
-          class="icon-btn account-btn hidden"
-          title="Sign in to save to your account"
-          aria-label="Sign in to save to your account"
-          aria-expanded="false"
-        >
-          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.42 0-8 2.24-8 5v2h16v-2c0-2.76-3.58-5-8-5z" /></svg
-          ><span class="btn-label">Sign in</span>
-        </button>
         <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
           <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path
@@ -86,32 +74,12 @@
             /></svg
           ><span class="btn-label">Undo</span>
         </button>
-        <button type="button" id="new-btn" class="icon-btn new-btn hidden" title="New book" aria-label="New book">
-          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zm-1 3h2v3h3v2h-3v3h-2v-3H9v-2h3v-3z"
-            /></svg
-          ><span class="btn-label">New</span>
-        </button>
-        <button type="button" id="save-btn" class="icon-btn save-btn hidden" title="Save workbook" aria-label="Save workbook">
-          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"
-            /></svg
-          ><span class="btn-label">Save</span>
-        </button>
       </header>
 
       <nav id="sheet-tabs" class="sheet-tabs hidden" aria-label="Book views"></nav>
 
       <div class="app-body" role="region" aria-label="Book view" tabindex="0">
         <main id="view-root" class="view-root"></main>
-      </div>
-
-      <div id="mobile-action-bar" class="mobile-action-bar">
-        <button type="button" id="undo-btn-mobile" class="btn hidden">Undo</button>
-        <button type="button" id="new-btn-mobile" class="btn btn-primary action-bar-main">New book</button>
-        <button type="button" id="save-btn-mobile" class="btn btn-primary action-bar-main hidden">Save workbook</button>
       </div>
     </div>
 
@@ -145,7 +113,6 @@
     <script src="donate-config.js"></script>
     <script src="cloud-config.js"></script>
     <script src="cloud.js"></script>
-    <script src="drive.js"></script>
     <script src="link-hosts.js"></script>
     <script src="submit-handoff.js"></script>
     <script src="shell.js"></script>

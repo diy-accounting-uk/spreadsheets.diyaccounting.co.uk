@@ -45,37 +45,8 @@ function buildCloudSaveEvent(product, outcome) {
   return { name: "cloud_save", params: { product: product, outcome: outcome } };
 }
 
-// Sent once when a signed-in reader's list comes back shorter than their
-// last one and they deleted nothing themselves -- their sandbox books
-// lapsed. missing is the drop in count.
-function buildSandboxExpiredSeenEvent(missing) {
-  return { name: "sandbox_expired_seen", params: { missing: missing } };
-}
-
 function buildCloudConflictEvent(resolution) {
   return { name: "cloud_conflict", params: { resolution: resolution } };
-}
-
-// Subscribe started and manage-subscription opened (books/cloud.js's
-// startSubscription and openBillingPortal), the same builder shape as the
-// three above.
-function buildCloudBillingEvent(action) {
-  return { name: "cloud_billing", params: { action: action } };
-}
-
-// The three Google Drive events (books/drive.js and books/cloud.js) -- kept
-// apart from the S3 cloud_sign_in/cloud_save series so that series stays
-// readable across this change.
-function buildCloudDriveConnectEvent(step) {
-  return { name: "cloud_drive_connect", params: { step: step } };
-}
-
-function buildCloudDriveSaveEvent(product, outcome) {
-  return { name: "cloud_drive_save", params: { product: product, outcome: outcome } };
-}
-
-function buildCloudDriveOpenEvent(source) {
-  return { name: "cloud_drive_open", params: { source: source } };
 }
 
 // GA4's own standard events, carrying the same meaning here as Submit's web client sends them
@@ -90,9 +61,7 @@ function buildLogoutEvent() {
   return { name: "logout", params: {} };
 }
 
-// A book opened from the reader's DIYA-GL account (the S3 store), the same latest/revision
-// source split buildCloudDriveOpenEvent uses for the Drive store, so the two open series read
-// the same way in the export.
+// A book opened from the reader's DIYA-GL account: the latest version, or an earlier one.
 function buildCloudOpenEvent(source) {
   return { name: "cloud_open", params: { source: source } };
 }
@@ -103,12 +72,7 @@ if (typeof window !== "undefined") {
   window.buildDonationPromptEvent = buildDonationPromptEvent;
   window.buildCloudSignInEvent = buildCloudSignInEvent;
   window.buildCloudSaveEvent = buildCloudSaveEvent;
-  window.buildSandboxExpiredSeenEvent = buildSandboxExpiredSeenEvent;
   window.buildCloudConflictEvent = buildCloudConflictEvent;
-  window.buildCloudBillingEvent = buildCloudBillingEvent;
-  window.buildCloudDriveConnectEvent = buildCloudDriveConnectEvent;
-  window.buildCloudDriveSaveEvent = buildCloudDriveSaveEvent;
-  window.buildCloudDriveOpenEvent = buildCloudDriveOpenEvent;
   window.buildLoginEvent = buildLoginEvent;
   window.buildLogoutEvent = buildLogoutEvent;
   window.buildCloudOpenEvent = buildCloudOpenEvent;
