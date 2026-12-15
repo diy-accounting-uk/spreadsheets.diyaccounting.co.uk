@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
-import { EXISTING_ASSET_ROWS, SINGLE_ASSET_POOL_MARKER } from "../layout.js";
+import { EXISTING_ASSET_ROWS, SINGLE_ASSET_POOL_MARKER, existingAssetBlock } from "../layout.js";
 import { MONTH_COLS } from "../reads.js";
 import { fixtureSmallPools, openingPoolAllowance } from "../report.js";
 
@@ -140,7 +140,7 @@ export function checkFixedAssets(ctx) {
       // motor asset the fixture declares, in the order the writer fills the
       // block.
       expected.opening_fixed_assets
-        .filter((asset) => asset.category === "motor")
+        .filter((asset) => existingAssetBlock(asset) === "motor")
         .forEach((asset, index) => {
           const row = EXISTING_ASSET_ROWS.motor[index];
           if (row === undefined || !(`AD${row}` in sched)) return;

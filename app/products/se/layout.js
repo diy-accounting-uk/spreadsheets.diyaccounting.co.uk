@@ -84,6 +84,19 @@ export const STRADDLING_PURCHASES_COLUMNS = { date: "A", name: "B", invoice: "C"
 // C17:J17 entry cell under the label in C16.
 export const BUSINESS_DESCRIPTION_CELL = "C17";
 
+// The SA103F front page's box 1 "Business name - unless it is in your own
+// name", the merged C12:J12 entry under the C11 label. 'SE Full'!C15 reads it.
+export const BUSINESS_NAME_CELL = "C12";
+
+// Box 3 "First line of your business address", the merged C25:J25 entry under
+// the C23:C24 label. 'SE Full'!C28 reads it.
+export const BUSINESS_ADDRESS_CELL = "C25";
+
+// Box 4 "Postcode of your business", the merged C30:D30 entry under the C29
+// label. 'SE Short'!C22 and 'SE Full'!C33 read it; F30 beside it stays empty,
+// as the Basic Sole Trader's F17 does.
+export const BUSINESS_POSTCODE_CELL = "C30";
+
 export const STOCK_OPENING_COUNT_CELL = "AB6";
 
 export const STOCK_CLOSING_COUNT_CELL = "AB30";
@@ -191,11 +204,21 @@ export const EXISTING_ASSET_ROWS = {
   fixtures: [22, 23, 24, 25, 26],
   computer: [30, 31, 32, 33, 34],
   motor: [38, 39, 40, 41, 42],
+  van: [50, 51, 52, 53, 54],
 };
+
+// The block an asset brought forward sits on. A van goes on the Vans &
+// Lorries rows (B49), whose capital allowance (R50) takes no private use
+// share, so a van the book says is used privately stays on the motor rows,
+// which apply the share in M.
+export function existingAssetBlock(asset) {
+  if (asset.category === "motor" && asset.van && !(asset.private_use > 0)) return "van";
+  return asset.category;
+}
 // The block the Schedule has no capital allowance columns on.
 export const NO_CAPITAL_ALLOWANCE_CATEGORY = "land";
 // The order an in-year disposal pairs with the existing asset rows in.
-export const DISPOSAL_CATEGORY_ORDER = ["motor", "computer", "plant", "fixtures", "land"];
+export const DISPOSAL_CATEGORY_ORDER = ["motor", "van", "computer", "plant", "fixtures", "land"];
 
 export const NEW_PLANT_ROWS = [67, 68, 69, 70, 71];
 

@@ -90,6 +90,14 @@ function takingsFor(day, index) {
 // The monthly stock order from the wholesaler.
 export const STOCK_ORDERS = [3600, 3700, 3900, 3800, 3750, 3650, 3900, 4200, 5100, 3300, 3400, 3700];
 
+// The shop's first year: takings at seven tenths of the later years', about
+// 1,200 a week and a year's turnover well under the VAT registration
+// threshold, and smaller stock orders, so the year still ends with a tax bill
+// large enough to bring payments on account.
+const scaledToTens = (scale) => (amount) => Math.round((amount * scale) / 10) * 10;
+const l1Takings = scaledToTens(0.7);
+export const L1_STOCK_ORDERS = STOCK_ORDERS.map(scaledToTens(0.55));
+
 /** The lines of L1: the shop's first year, kept on the Basic Sole Trader workbook. */
 export function l1Lines() {
   const lines = [];
@@ -99,7 +107,7 @@ export function l1Lines() {
       sourceJournalID: "sales",
       postingDate: day,
       accountMainID: "4000",
-      amount: takingsFor(day, index),
+      amount: l1Takings(takingsFor(day, index)),
       documentType: "receipt",
       documentReference: `TILL-${String(index + 1).padStart(2, "0")}`,
       detailComment: "Shop takings",
@@ -124,7 +132,7 @@ export function l1Lines() {
       sourceJournalID: "purchases",
       postingDate: day,
       accountMainID: "5000",
-      amount: STOCK_ORDERS[index],
+      amount: L1_STOCK_ORDERS[index],
       documentType: "invoice",
       documentReference: `BCW-${String(4101 + index)}`,
       detailComment: COUNTERPARTIES.wholesaler,
@@ -250,7 +258,7 @@ export function l1Book(rateData) {
   ];
   book.creditors = [
     { counterparty: COUNTERPARTIES.wholesaler, invoice: "BCW-4100", amount: 1800, timing: "opening" },
-    { counterparty: COUNTERPARTIES.wholesaler, invoice: "BCW-4112", amount: 3700, timing: "closing" },
+    { counterparty: COUNTERPARTIES.wholesaler, invoice: "BCW-4112", amount: L1_STOCK_ORDERS[11], timing: "closing" },
   ];
   book.fixedAssets = [
     { assetID: "CS-VAN-1", class: "motorVehicles", description: "Used delivery van", cost: 7500, acquiredDate: "2026-05-12", van: true },

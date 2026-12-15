@@ -96,6 +96,10 @@ Three journals at the year end, each reversed on 1 April 2027:
 - The Class 1A NI on the benefits: an accrual.
 - Six months of the van insurance paid on 1 October 2026 for a year, 540: a prepayment.
 
+## The April bank statement
+
+The current account's statement at 30 April 2026 shows 13,647.84, the book's own balance that day. The book records it under `diya-gl:statementBalances` and marks each line it covers as cleared. The written Currentaccount.xlsx carries it in `Apr!A3`, the Statement Bank Balance, and `Apr!A4`, the closing balance less the statement, reads 0.00.
+
 ## VAT returns
 
 | Quarter to | Due | Box 1 | Box 4 | Box 5 | Box 6 | Box 7 |

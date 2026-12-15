@@ -1390,6 +1390,51 @@ footer {
   }
 }
 
+/* The help page (guides/index.html) */
+.help-contents ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  padding-left: 0;
+}
+.help section {
+  border-top: 1px solid #ccd6d6;
+  margin-top: 1.5rem;
+}
+.help-business {
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+}
+.manual .help-ladder th,
+.manual .help-ladder td {
+  overflow-wrap: normal;
+}
+.help-ladder th[scope="row"] {
+  white-space: nowrap;
+}
+.manual .help-sections {
+  columns: 2 20rem;
+  column-gap: 2rem;
+  list-style: none;
+  padding-left: 0;
+}
+.help-sections li {
+  break-inside: avoid;
+}
+.help-sections .help-level-1 {
+  font-weight: 600;
+}
+.help-sections .help-level-3 {
+  padding-left: 1rem;
+}
+.help-sections .help-level-4 {
+  padding-left: 2rem;
+}
+.product-help {
+  margin-top: 0.5rem;
+}
+
 /* Article attribution for AI-generated content */
 .article-attribution {
   font-size: 0.85em;

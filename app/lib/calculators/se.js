@@ -24,6 +24,7 @@ import {
   SBA_CLAIM_ROWS,
   NEW_CAR_ROWS,
   EXISTING_ASSET_ROWS,
+  existingAssetBlock,
   NO_CAPITAL_ALLOWANCE_CATEGORY,
   DISPOSAL_CATEGORY_ORDER,
 } from "../../products/se.js";
@@ -138,6 +139,7 @@ const DEPRECIATION_RATE_KEY = {
   fixtures: "fixtures_and_fittings",
   computer: "computer_equipment",
   motor: "motor_vehicles",
+  van: "motor_vehicles",
 };
 const EXISTING_ASSET_BLOCKS = Object.fromEntries(
   Object.entries(EXISTING_ASSET_ROWS).map(([category, rows]) => [category, { rows, rateKey: DEPRECIATION_RATE_KEY[category] }]),
@@ -719,7 +721,8 @@ function buildSchedule(scenario, taxData, rate, entries) {
   // disposal on the row of the asset it sells (pairDisposalsWithAssets).
   const assetsByCategory = Object.fromEntries(Object.keys(EXISTING_ASSET_BLOCKS).map((category) => [category, []]));
   for (const asset of scenario.opening_fixed_assets || []) {
-    if (assetsByCategory[asset.category]) assetsByCategory[asset.category].push(asset);
+    const block = existingAssetBlock(asset);
+    if (assetsByCategory[block]) assetsByCategory[block].push(asset);
   }
   const seatedByCategory = Object.fromEntries(
     Object.entries(assetsByCategory).map(([category, assets]) => [category, assets.slice(0, EXISTING_ASSET_BLOCKS[category].rows.length)]),

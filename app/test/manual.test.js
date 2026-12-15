@@ -501,11 +501,11 @@ describe("the Basic Sole Trader walk-through", () => {
 
   it("checks its figures in the cells the worked example's workbook computes", () => {
     for (const figure of [
-      "`Profit & Loss Acc!C4` | Sales turnover | 89,680",
-      "`Profit & Loss Acc!C24` | Net profit | 32,107",
-      "`SE Short!D99` | 24,607",
-      "`Income Tax!E18` | Income Tax and Class 4 National Insurance | 3,129.62",
-      "`Income Tax!E26` | Payment on account due 31 January 2028 | 1,564.81",
+      "`Profit & Loss Acc!C4` | Sales turnover | 63,000",
+      "`Profit & Loss Acc!C24` | Net profit | 26,097",
+      "`SE Short!D99` | 18,597",
+      "`Income Tax!E18` | Income Tax and Class 4 National Insurance | 1,567.02",
+      "`Income Tax!E26` | Payment on account due 31 January 2028 | 783.51",
     ]) {
       expect(walkThrough.body).toContain(figure);
     }

@@ -52,7 +52,9 @@ const EXAMPLES = [
   { key: "bst-sp-sixty", name: "SP Sixty Driving" },
 ];
 
-const SE_EXAMPLE_KEYS = ["se-scenario-advanced", "se-brickwork-pro-nonvat", "se-brickwork-pro-vat"];
+const SE_EXAMPLE_KEYS = JSON.parse(fs.readFileSync(path.join(process.cwd(), "scripts", "example-books.json"), "utf8")).se.map(
+  (example) => example.key,
+);
 
 function encodedExample(dir) {
   return encodeBookFragment({
@@ -212,7 +214,7 @@ test.describe("DIYA-GL page — SE deep links", () => {
     await expect(page.locator("h2")).toContainText("Bank book");
   });
 
-  test("an unknown example id shows the empty state and names the three known SE ids", async ({ page }) => {
+  test("an unknown example id shows the empty state and names every known SE id", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(seUrl("?example=nope"), { waitUntil: "domcontentloaded" });
 

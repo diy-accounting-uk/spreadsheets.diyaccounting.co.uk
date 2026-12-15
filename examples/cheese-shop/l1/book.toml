@@ -112,7 +112,7 @@ timing = "opening"
 [[creditors]]
 counterparty = "Big Cheese Wholesale"
 invoice = "BCW-4112"
-amount = 3700.00
+amount = 2040.00
 timing = "closing"
 
 [[fixedAssets]]

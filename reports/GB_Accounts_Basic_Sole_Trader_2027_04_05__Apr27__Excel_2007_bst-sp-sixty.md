@@ -123,10 +123,9 @@ Trade: Private hire and taxi driving services
 | | Amount |
 |---|------:|
 | Business Name | SP Sixty Driving |
-| Description | Private hire and taxi driving services |
-| Address | 42 Oak Lane |
-| Town | Leeds |
+| Description of business | Private hire and taxi driving services |
 | Postcode | LS1 5PQ |
+| UTR | 9876543210 |
 
 ## Profit & Loss Account
 
@@ -271,6 +270,26 @@ Trade: Private hire and taxi driving services
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Plant & Machinery) | 200 |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Van Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 2 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 3 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 4 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 5 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Written Down Tax Value | — |
 | Total Original Cost | 200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total First Year Allowance / AIA | 200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 0 |
@@ -313,10 +332,9 @@ Trade: Private hire and taxi driving services
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C5 | Business Name | SP Sixty Driving | entityInformation.organizationIdentifier |
-| C7 | Description | Private hire and taxi driving services | entityInformation.organizationDescription |
-| C8 | Address | 42 Oak Lane | entityInformation.organizationAddressLine |
-| C10 | Town | Leeds | entityInformation.organizationTown |
-| C12 | Postcode | LS1 5PQ | entityInformation.organizationPostcode |
+| C8 | Description of business | Private hire and taxi driving services | entityInformation.organizationDescription |
+| C17 | Postcode | LS1 5PQ | entityInformation.organizationPostcode |
+| O5 | UTR | 9876543210 | entityInformation.taxRegistrationNumber |
 
 ### Profit & Loss Acc
 

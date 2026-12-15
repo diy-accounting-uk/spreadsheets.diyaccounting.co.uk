@@ -125,10 +125,9 @@ Trade: Bricklaying, plastering and general building
 | | Amount |
 |---|------:|
 | Business Name | BrickWork Pro Trading |
-| Description | Bricklaying, plastering and general building |
-| Address | Unit 5, Industrial Estate |
-| Town | Sheffield |
+| Description of business | Bricklaying, plastering and general building |
 | Postcode | S1 2AB |
+| UTR | 9876543210 |
 
 ## Profit & Loss Account
 
@@ -273,6 +272,26 @@ Trade: Bricklaying, plastering and general building
 | | Amount |
 |---|------:|
 | &nbsp;&nbsp;&nbsp;&nbsp;New Asset Cost (Plant & Machinery) | 12,000 |
+| &nbsp;&nbsp;&nbsp;&nbsp;New Van Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 2 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 3 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 4 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Van 5 Cost (Vans & Lorries) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 1 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 2 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 3 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 4 Written Down Tax Value | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Cost (Motor Vehicles - Cars) | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Writing Down Allowance | — |
+| &nbsp;&nbsp;&nbsp;&nbsp;Car 5 Written Down Tax Value | — |
 | Total Original Cost | 12,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total First Year Allowance / AIA | 12,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total Writing Down Allowance | 0 |
@@ -315,10 +334,9 @@ Trade: Bricklaying, plastering and general building
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
 | C5 | Business Name | BrickWork Pro Trading | entityInformation.organizationIdentifier |
-| C7 | Description | Bricklaying, plastering and general building | entityInformation.organizationDescription |
-| C8 | Address | Unit 5, Industrial Estate | entityInformation.organizationAddressLine |
-| C10 | Town | Sheffield | entityInformation.organizationTown |
-| C12 | Postcode | S1 2AB | entityInformation.organizationPostcode |
+| C8 | Description of business | Bricklaying, plastering and general building | entityInformation.organizationDescription |
+| C17 | Postcode | S1 2AB | entityInformation.organizationPostcode |
+| O5 | UTR | 9876543210 | entityInformation.taxRegistrationNumber |
 
 ### Profit & Loss Acc
 

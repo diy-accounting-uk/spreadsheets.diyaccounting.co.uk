@@ -128,9 +128,9 @@ Do, with the L5 figures:
 
 1. Type the cost of the fixed assets by class in `OpenAccounts!G13` to `OpenAccounts!L13` and their depreciation to date in `OpenAccounts!M13` to `OpenAccounts!R13`: plant 1,200 and 360, computers 900 and 684, motor vehicles 7,500 and 7,500. Type the net book value in `OpenAccounts!E13`: 1,056.
 2. Type the stock in `OpenAccounts!E15` (7,900) and the trade debtors in `OpenAccounts!E16` (780). Prepayments and accrued income go in `OpenAccounts!E17`.
-3. Type each bank balance in row 18, `OpenAccounts!G18` to `OpenAccounts!J18` (current account 61,013.56, cash 150), and their total in `OpenAccounts!E18` (61,163.56). Type an overdrawn account as a negative number.
+3. Type each bank balance in row 18, `OpenAccounts!G18` to `OpenAccounts!J18` (current account 62,673.56, cash 150), and their total in `OpenAccounts!E18` (62,823.56). Type an overdrawn account as a negative number.
 4. Type the trade creditors in `OpenAccounts!E20` (4,260), and any Corporation Tax owed in `OpenAccounts!E24`, pension contributions due in `OpenAccounts!E25`, PAYE, VAT and CIS owed in `OpenAccounts!G26` to `OpenAccounts!I26` with their total in `OpenAccounts!E26`, and accruals and deferred income in `OpenAccounts!E27`.
-5. Type the director's loan account in `OpenAccounts!E30`, as a positive number when the company owes the director (66,539.56) and a negative number when the director owes the company.
+5. Type the director's loan account in `OpenAccounts!E30`, as a positive number when the company owes the director (68,199.56) and a negative number when the director owes the company.
 6. Type the share capital in `OpenAccounts!E33` (100) and the retained profit in `OpenAccounts!E34`.
 7. Type last year's profit and loss account in rows 43 to 84. The published accounts print it as the comparative year. L5 is the company's first year, so it leaves them empty.
 
@@ -311,7 +311,7 @@ Each of the four account workbooks has a tab a month. Receipts go on the left, f
 | A3 | The balance on the bank statement at the month end |
 | A4 | The difference, worked out |
 
-Check: `Apr!A4` reads 0 and `Apr!B4` says the bank and the statement balance. For L5's current account the year opens at 61,013.56.
+Check: `Apr!A4` reads 0 and `Apr!B4` says the bank and the statement balance. For L5's current account the year opens at 62,673.56.
 
 ### Code letters {#ltd-bank-codes}
 
@@ -392,7 +392,7 @@ Money a director takes out of the company that is neither pay nor a dividend is 
 
 Do: enter each on the bank tab with code DL: a receipt when the director pays in, a payment when the director takes out. Type the opening balance in `OpenAccounts!E30`.
 
-In L5, the company owes Rosa Curdwell 66,539.56 at the start, the value of the shop she brought in. It repays her in twelve payments coded DL, so the account closes at nil. In L7 she draws 300 a month, coded DL, and the account closes with her owing the company 3,600.
+In L5, the company owes Rosa Curdwell 68,199.56 at the start, the value of the shop she brought in. It repays her in twelve payments coded DL, so the account closes at nil. In L7 she draws 300 a month, coded DL, and the account closes with her owing the company 3,600.
 
 The rule: when a director still owes the company money nine months after the year end, the company pays tax on the loan at the dividend upper rate for the tax year it was made, 35.75% from 6 April 2026, reported on the supplementary page CT600A[^REF796]. The company reclaims the tax once the loan is repaid. A loan over £10,000 at any time in the tax year is also a benefit in kind for the director[^REF212]. For L7, unless 3,600 is repaid by 1 January 2028, the tax is 1,287.
 

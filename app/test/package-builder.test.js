@@ -20,6 +20,7 @@ import {
   licenceNameFromText,
   SOURCE_URL,
   DOWNLOAD_URL,
+  HELP_URL,
   COPYRIGHT_LINE,
   SPDX_LICENSE_ID,
   PRODUCTS,
@@ -202,6 +203,11 @@ describe("buildReadmeText", () => {
     expect(text).toContain(COPYRIGHT_LINE);
     expect(text).toContain(SOURCE_URL);
     expect(text).toContain(DOWNLOAD_URL);
+  });
+
+  it("links the help page", () => {
+    expect(buildReadmeText("Taxi Driver", "2026-04-05", "PolyForm Internal Use License 1.0.0")).toContain(`Help: ${HELP_URL}`);
+    expect(HELP_URL).toBe("https://spreadsheets.diyaccounting.co.uk/guides/");
   });
 });
 

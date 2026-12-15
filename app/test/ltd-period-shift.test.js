@@ -73,6 +73,8 @@ function financialYearOf(date) {
   return date.getUTCFullYear() - (date.getUTCMonth() + 1 < 4 ? 1 : 0);
 }
 
+const OPENING_LEDGERS = ["OpeningDebtors", "OpeningCreditors"];
+
 // Every posting date the writer puts on a bank, sales or purchases tab, as
 // dates. The bank books take their date column from the layout; the sales and
 // purchases journals both write column A.
@@ -86,6 +88,9 @@ function postedDates(writes) {
         // A1 is never a date: a journal sums its own column there and a bank
         // tab takes the account's opening balance in it.
         if (cell === "A1") continue;
+        // The opening ledgers hold what was owed when the period opened,
+        // dated the day before it; checked on their own below.
+        if (OPENING_LEDGERS.includes(sheet)) continue;
         const isJournalDate = (file === "Sales.xlsx" || file === "Purchases.xlsx") && column === "A";
         const isBankDate = layout && (column === layout.receipt.date || column === layout.payment.date);
         if (isJournalDate || isBankDate) dates.push({ where: `${file}!${sheet}!${cell}`, date: dateFromExcelSerial(value) });
@@ -119,6 +124,20 @@ describe("a Company package generated for a year end the book does not cover", (
     expect(dates.length).toBeGreaterThan(400);
     const outside = dates.filter(({ date }) => date < periodStart || date > periodEnd);
     expect(outside.map((entry) => `${entry.where} ${entry.date.toISOString().slice(0, 10)}`)).toEqual([]);
+  });
+
+  it("dates every opening debtor and creditor the day before that period opens", async () => {
+    const { writes, admin } = await generatedHub(master().scenario, OCTOBER);
+    const dayBefore = new Date(dateFromExcelSerial(admin.B9).getTime() - 86400000).toISOString().slice(0, 10);
+    const openingDates = Object.entries(writes)
+      .flatMap(([file, sheets]) => OPENING_LEDGERS.filter((sheet) => sheets[sheet]).map((sheet) => [file, sheet, sheets[sheet]]))
+      .flatMap(([file, sheet, cells]) =>
+        Object.entries(cells)
+          .filter(([cell]) => /^A\d+$/.test(cell))
+          .map(([cell, value]) => `${file}!${sheet}!${cell} ${dateFromExcelSerial(value).toISOString().slice(0, 10)}`),
+      );
+    expect(openingDates.length).toBeGreaterThan(0);
+    expect(openingDates.filter((entry) => !entry.endsWith(dayBefore))).toEqual([]);
   });
 
   it("posts into the two financial years the CT600 names", async () => {

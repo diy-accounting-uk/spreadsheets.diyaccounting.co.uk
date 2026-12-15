@@ -88,12 +88,12 @@ Before the first entry, enter the business details and the position at the start
 The job: give the business details that the tax return pages print.
 
 - Where: **Business Details**.
-- Do: enter the business name in `Business Details!C5`, the description in `Business Details!C7`, the address in `Business Details!C8`, the town in `Business Details!C10` and the postcode in `Business Details!C12`.
-- Check: the same details show at the top of **SE Short**, in `SE Short!C8` onwards.
+- Do: enter your name in `Business Details!C5`, the description of the business in `Business Details!C8` (box 1, under its label in C7) and the postcode in `Business Details!C17` (box 2). Use `Business Details!C10` and `Business Details!C12` when the description needs more lines. The sheet has no box for the address.
+- Check: **SE Short** shows the name in `SE Short!C8`, the description in `SE Short!C13` and the postcode in `SE Short!C22`.
 
 The start and end dates of the year and the date the accounts are made up to come from the Admin sheet.
 
-![Business Details sheet: the business name, description and address](screenshots/business-details.png)
+![Business Details sheet: your name, the description of the business and the postcode](screenshots/business-details.png)
 
 ### Money Owed at the Start of the Year {#bst-opening-debtors-and-creditors}
 
@@ -460,7 +460,7 @@ Records kept in a spreadsheet can be sent with bridging software.[^REF613] The w
 
 | Sheet | Cells | What to enter | Shows it worked |
 |-------|-------|---------------|-----------------|
-| Business Details | `Business Details!C5`, `Business Details!C7`, `Business Details!C8`, `Business Details!C10`, `Business Details!C12` | Name, description, address, town, postcode | `SE Short!C8` |
+| Business Details | `Business Details!C5`, `Business Details!C8`, `Business Details!C10`, `Business Details!C12`, `Business Details!C17` | Name, the description (three lines), postcode | `SE Short!C8`, `SE Short!C13`, `SE Short!C22` |
 | PurchasesStock | `PurchasesStock!D5` | Stock at the start of the year | `Profit & Loss Acc!C6` |
 | PurchasesStock | `PurchasesStock!D30` | Stock at the end of the year | `Profit & Loss Acc!C6` |
 | Debtors & Creditors | `Debtors & Creditors!C3`, `Debtors & Creditors!F3` | Owed by customers and to suppliers at the start | `Debtors & Creditors!C29`, `Debtors & Creditors!F29` |

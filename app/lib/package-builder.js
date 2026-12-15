@@ -129,6 +129,7 @@ export const SPDX_LICENSE_ID = "LicenseRef-PolyForm-Internal-Use-1.0.0";
 export const COPYRIGHT_LINE = "Copyright (C) 2006-2026 DIY Accounting Limited";
 export const SOURCE_URL = "https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk";
 export const DOWNLOAD_URL = "https://spreadsheets.diyaccounting.co.uk/download.html";
+export const HELP_URL = "https://spreadsheets.diyaccounting.co.uk/guides/";
 
 /**
  * The display name for a licence, taken from the first non-blank line of its
@@ -142,7 +143,7 @@ export function licenceNameFromText(licenceText) {
 
 /**
  * README.txt content for a package zip: what the package is, its licence,
- * and where to find the source and the latest download.
+ * where to find the source and the latest download, and the help page.
  */
 export function buildReadmeText(productName, date, licenceName) {
   const label = dateToLabel(date);
@@ -158,6 +159,7 @@ export function buildReadmeText(productName, date, licenceName) {
     "",
     `Source: ${SOURCE_URL}`,
     `Download: ${DOWNLOAD_URL}`,
+    `Help: ${HELP_URL}`,
     "",
   ].join("\n");
 }

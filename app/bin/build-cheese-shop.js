@@ -24,7 +24,19 @@ import { deriveVatReturn } from "../lib/derivations/vat-return.js";
 import { buildFileReportDocument } from "./export.js";
 import { productModule } from "../lib/products.js";
 import { productOf, resolveInputs } from "../lib/product-workbook.js";
-import { l1Book, l1Lines, l2, l3, l4, SHOP, COUNTERPARTIES, ASSISTANT, assistantPayslip, LADDER_RATES } from "../lib/cheese-shop.js";
+import {
+  l1Book,
+  l1Lines,
+  l2,
+  l3,
+  l4,
+  SHOP,
+  COUNTERPARTIES,
+  ASSISTANT,
+  assistantPayslip,
+  LADDER_RATES,
+  L1_STOCK_ORDERS,
+} from "../lib/cheese-shop.js";
 import {
   l5,
   l6,
@@ -172,7 +184,7 @@ ${NAMES_LINE}
 - ${weeks} weeks of takings, banked on Saturdays, alternately by card and in cash.
 - The 300 owed by ${COUNTERPARTIES.cafe} and the 1,800 owed to ${COUNTERPARTIES.wholesaler} at the start are settled in April.
 - ${COUNTERPARTIES.cafe}'s March order of 640, on 30 days' credit: no payment is recorded, so it shows on Debtors & Creditors as March sales not yet received.
-- Twelve monthly orders from ${COUNTERPARTIES.wholesaler}. March's, 3,700, is still to be paid at the year end.
+- Twelve monthly orders from ${COUNTERPARTIES.wholesaler}. March's, ${L1_STOCK_ORDERS[11].toLocaleString("en-GB")}, is still to be paid at the year end.
 - Rent of 850 a month to ${COUNTERPARTIES.landlord}, van fuel, the phone and card terminal, insurance and a bookkeeping review.
 - 140 business miles in ${SHOP.owner}'s own car to a cheese fair, claimed at the year's mileage rate: 77.
 - A used van for 7,500, stated as a van, so it goes on the Vans and Lorries rows and claims the Annual Investment Allowance.
@@ -193,9 +205,9 @@ ${table([
   ...soleTraderTaxRows(figure, "income-tax-calculation/"),
 ])}
 
-Debtors & Creditors C29 and F29 add the amounts owed at the start to the months still unpaid, so they still count the 300 and the 1,800 settled in April. Step L2 opens on the invoices unpaid at the year end alone: 640 owed by ${COUNTERPARTIES.cafe} and 3,700 owed to ${COUNTERPARTIES.wholesaler}.
+Debtors & Creditors C29 and F29 add the amounts owed at the start to the months still unpaid, so they still count the 300 and the 1,800 settled in April. Step L2 opens on the invoices unpaid at the year end alone: 640 owed by ${COUNTERPARTIES.cafe} and ${L1_STOCK_ORDERS[11].toLocaleString("en-GB")} owed to ${COUNTERPARTIES.wholesaler}.
 
-Turnover is just under the 90,000 VAT registration threshold, so the shop does not register this year.
+Turnover is under the 90,000 VAT registration threshold, so the shop does not register this year.
 
 The year's Self Assessment return is due by 31 January 2028, with the balance of the tax.
 
@@ -495,6 +507,7 @@ function readmeL7(step, figure, dirName, book, returns, lines) {
   const benefits = book.employees.flatMap((employee) => (employee.benefitsInKind || []).map((benefit) => [employee.name, benefit]));
   const loan = directorsLoanStatement(book, lines, extractTaxDataFromBook(book, "ltd"));
   const s455 = loan.s455.outstanding.reduce((total, advance) => total + advance.tax, 0);
+  const [aprilStatement] = book["diya-gl:statementBalances"][1200];
   const asset = (id) => L7_ASSETS.find((entry) => entry.asset.assetID === id).asset;
   const class1A = book.employees
     .flatMap((employee) => employee.benefitsInKind || [])
@@ -567,6 +580,10 @@ Three journals at the year end, each reversed on 1 April 2027:
 - The accounts and Company Tax Return fee of 1,500, invoiced after the year end: an accrual.
 - The Class 1A NI on the benefits: an accrual.
 - Six months of the van insurance paid on 1 October 2026 for a year, 540: a prepayment.
+
+## The April bank statement
+
+The current account's statement at 30 April 2026 shows ${money(aprilStatement.balance)}, the book's own balance that day. The book records it under \`diya-gl:statementBalances\` and marks each line it covers as cleared. The written Currentaccount.xlsx carries it in \`Apr!A3\`, the Statement Bank Balance, and \`Apr!A4\`, the closing balance less the statement, reads 0.00.
 
 ## VAT returns
 

@@ -20,6 +20,7 @@ export default defineConfig({
       testMatch: [
         "**/spreadsheets-content.browser.test.js",
         "**/spreadsheets-courses.browser.test.js",
+        "**/spreadsheets-help.browser.test.js",
         "**/spreadsheets-download-lookup.browser.test.js",
         "**/spreadsheets-docs-download.browser.test.js",
         "**/spreadsheets-download-generate.browser.test.js",

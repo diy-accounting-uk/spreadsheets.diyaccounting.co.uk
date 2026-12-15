@@ -196,7 +196,7 @@ accountMainDescription = "Directors loan account"
 stock = 7900.00
 tradeDebtors = 780.00
 tradeCreditors = 4260.00
-directorsLoan = 66539.56
+directorsLoan = 68199.56
 shareCapital = 100.00
 
 [openingBalances.fixedAssetCost]
@@ -210,7 +210,7 @@ computerTechnology = 684.00
 motorVehicles = 7500.00
 
 [openingBalances.bankAccounts]
-"1200" = 61013.56
+"1200" = 62673.56
 "1220" = 150.00
 
 [stock]

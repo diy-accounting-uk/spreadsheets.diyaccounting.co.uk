@@ -23,6 +23,9 @@ const coursePages = fs
   .filter((f) => f.endsWith(".html"))
   .map((f) => `courses/${f}`);
 
+// The help page, guides/index.html, carries the same shell as the top-level pages.
+const helpPages = ["guides/index.html"];
+
 function readBooksHtml(filename) {
   return fs.readFileSync(path.join(booksDir, filename), "utf-8");
 }
@@ -134,7 +137,7 @@ test.describe("Spreadsheets index.html", () => {
 });
 
 test.describe("Spreadsheets top navigation carries the DIYA-GL link", () => {
-  const topLevelHtmlFiles = [...fs.readdirSync(publicDir).filter((f) => f.endsWith(".html")), ...coursePages];
+  const topLevelHtmlFiles = [...fs.readdirSync(publicDir).filter((f) => f.endsWith(".html")), ...coursePages, ...helpPages];
 
   for (const file of topLevelHtmlFiles) {
     test(`${file} top nav links to diya-gl.co.uk`, async ({ page }) => {
@@ -301,7 +304,7 @@ test.describe("DIYA-GL pages link back to Submit and Spreadsheets", () => {
 });
 
 test.describe("All HTML pages have required structure", () => {
-  const htmlFiles = [...fs.readdirSync(publicDir).filter((f) => f.endsWith(".html")), ...coursePages];
+  const htmlFiles = [...fs.readdirSync(publicDir).filter((f) => f.endsWith(".html")), ...coursePages, ...helpPages];
 
   for (const file of htmlFiles) {
     test(`${file} has <html lang> attribute`, async ({ page }) => {

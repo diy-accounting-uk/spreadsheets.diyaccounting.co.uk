@@ -101,7 +101,7 @@ const BST_PURCHASE_ANALYSIS = { J2: "Stock Purchases", K2: "Direct other costs",
 
 function bstSheets({ purchaseRows = {}, salesRows = {} } = {}) {
   return {
-    "Business Details": { C5: "BrickWork Pro", C7: "Bricklaying", C8: "12 Kiln Lane", C10: "Bakewell", C12: "DE45 1AA" },
+    "Business Details": { C5: "BrickWork Pro", C8: "Bricklaying", C17: "DE45 1AA" },
     // B23 is the tax year label the generator writes as literal text
     // (buildCellEdits in generator.js); the export reads it back to find
     // which app/data/se-YYYY-YYYY.toml the tax tables below come from.
@@ -319,15 +319,14 @@ describe("extractBook", () => {
     });
   });
 
-  it("carries the company's own details off the sheet it keeps them on", async () => {
+  it("carries the business's own details off the boxes of the form: the description from C8, the postcode from C17", async () => {
     const { book } = await exportedBook();
     expect(book.entityInformation).toMatchObject({
       organizationIdentifier: "BrickWork Pro",
       organizationDescription: "Bricklaying",
-      organizationAddressLine: "12 Kiln Lane",
-      organizationTown: "Bakewell",
       organizationPostcode: "DE45 1AA",
     });
+    expect(book.entityInformation.organizationAddressLine).toBeUndefined();
   });
 
   it("reads the year's tax data back off the Admin sheet", async () => {
@@ -1541,13 +1540,13 @@ describe("extractBook — the named ledgers", () => {
       "Financialaccounts.xlsx": { OpenAccounts: { E2: "Precision Code Ltd" } },
       "Sales.xlsx": {
         Apr: { G2: 20 },
-        OpeningDebtors: { B5: "Acme Corp", C5: "INV-0901", H5: 7200 },
-        ClosingDebtors: { B5: "WidgetWorks", C5: "INV-2104", H5: 1440 },
+        OpeningDebtors: { B5: "Acme Corp", C5: "INV-0901", F5: 7200 },
+        ClosingDebtors: { B5: "WidgetWorks", C5: "INV-2104", F5: 1440 },
       },
       "Purchases.xlsx": {
         Apr: {},
-        OpeningCreditors: { B5: "WorkSpace Ltd", C5: "WS-2403", H5: 1200 },
-        ClosingCreditors: { B5: "BT Business", C5: "BT-2603", H5: 60 },
+        OpeningCreditors: { B5: "WorkSpace Ltd", C5: "WS-2403", F5: 1200 },
+        ClosingCreditors: { B5: "BT Business", C5: "BT-2603", F5: 60 },
       },
     });
     const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", [DUMMY_POSTING], LTD_CELL_MAP);

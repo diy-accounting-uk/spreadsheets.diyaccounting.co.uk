@@ -459,6 +459,17 @@ describe("book-bank-statement-differs", () => {
     expect(resultFor(run(fixture).results, "book-bank-statement-differs").result).toBe("pass");
   });
 
+  it("passes a statement balance whose day the book holds as a TOML date", () => {
+    const fixture = fresh();
+    fixture.book = {
+      ...fixture.book,
+      "diya-gl:statementBalances": {
+        1200: [{ date: new Date("2025-09-30T00:00:00Z"), balance: booksBalance(fixture, "2025-09-30") }],
+      },
+    };
+    expect(resultFor(run(fixture).results, "book-bank-statement-differs").result).toBe("pass");
+  });
+
   it("warns, alone, when the statement differs from the books by a penny, naming the account, day and both balances", () => {
     const fixture = fresh();
     const books = booksBalance(fixture, "2025-09-30");

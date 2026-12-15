@@ -84,7 +84,8 @@ describe("saveWorkbook", () => {
     const { workbook } = await saveWorkbook(book, lines);
 
     expect(await readCell(workbook, "Business Details", "C5")).toBe(book.entityInformation.organizationIdentifier);
-    expect(await readCell(workbook, "Business Details", "C10")).toBe(book.entityInformation.organizationTown);
+    expect(await readCell(workbook, "Business Details", "C8")).toBe(book.entityInformation.organizationDescription);
+    expect(await readCell(workbook, "Business Details", "C17")).toBe(book.entityInformation.organizationPostcode);
   }, 120000);
 
   it("asks the spreadsheet app to recalculate on open", async () => {

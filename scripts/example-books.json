@@ -22,6 +22,13 @@
       "dir": "sp-sixty-driving",
       "product": "bst",
       "attention": ["book-missing-document-reference"]
+    },
+    {
+      "key": "cheese-shop-l1",
+      "name": "Curdwell Cheese Shop",
+      "note": "the cheese shop ladder, step L1: Basic Sole Trader",
+      "dir": "cheese-shop",
+      "product": "l1"
     }
   ],
   "se": [
@@ -52,6 +59,27 @@
       "note": "VAT registered, trade 1.5x",
       "dir": "brickwork-pro",
       "product": "se-vat"
+    },
+    {
+      "key": "cheese-shop-l2",
+      "name": "Curdwell Cheese Shop",
+      "note": "the cheese shop ladder, step L2: Self Employed",
+      "dir": "cheese-shop",
+      "product": "l2"
+    },
+    {
+      "key": "cheese-shop-l3",
+      "name": "Curdwell Cheese Shop",
+      "note": "the cheese shop ladder, step L3: Self Employed with VAT",
+      "dir": "cheese-shop",
+      "product": "l3"
+    },
+    {
+      "key": "cheese-shop-l4",
+      "name": "Curdwell Cheese Shop",
+      "note": "the cheese shop ladder, step L4: Self Employed with an employee",
+      "dir": "cheese-shop",
+      "product": "l4"
     }
   ],
   "taxi": [
@@ -76,6 +104,13 @@
       "note": "executive fares",
       "dir": "kestrel-executive-cars",
       "product": "taxi"
+    },
+    {
+      "key": "cheese-shop-l8",
+      "name": "Okafor Courier",
+      "note": "the cheese shop ladder, step L8: the delivery driver on the Taxi Driver workbook",
+      "dir": "cheese-shop",
+      "product": "l8"
     }
   ],
   "ltd": [
@@ -122,6 +157,28 @@
       "dir": "brickwork-pro-payroll",
       "product": "ltd",
       "attention": ["book-ltd-transfer-has-counter-leg"]
+    },
+    {
+      "key": "cheese-shop-l5",
+      "name": "Curdwell Cheese Ltd",
+      "note": "the cheese shop ladder, step L5: Company",
+      "dir": "cheese-shop",
+      "product": "l5"
+    },
+    {
+      "key": "cheese-shop-l6",
+      "name": "Curdwell Cheese Ltd",
+      "note": "the cheese shop ladder, step L6: Company with VAT",
+      "dir": "cheese-shop",
+      "product": "l6"
+    },
+    {
+      "key": "cheese-shop-l7",
+      "name": "Curdwell Cheese Ltd",
+      "note": "the cheese shop ladder, step L7: Company with VAT, employees, directors, plant, machinery and vehicles; 2 warnings: an overdrawn director's loan, and the s455 tax on it",
+      "dir": "cheese-shop",
+      "product": "l7",
+      "attention": ["book-ltd-directors-loan-always-long-term", "book-ltd-directors-loan-s455"]
     }
   ]
 }

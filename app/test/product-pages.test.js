@@ -3,6 +3,7 @@
 
 import { describe, it, expect } from "vitest";
 import { ORGANIZATION, PRODUCT_CONTENT, buildProductPageHtml, productSlug } from "../lib/product-pages.js";
+import { HELP_PRODUCTS } from "../lib/help-page.js";
 
 function jsonLdBlocks(html) {
   return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
@@ -42,6 +43,12 @@ describe("buildProductPageHtml", () => {
 
       it("links the download form with the product id", () => {
         expect(html).toContain(`href="../download.html?product=${id}"`);
+      });
+
+      it("links the help page at the product's own section", () => {
+        const help = HELP_PRODUCTS.find((one) => one.catalogueId === id);
+        expect(help, `${id} has a help page section`).toBeTruthy();
+        expect(html).toContain(`href="../guides/index.html#${help.product}"`);
       });
 
       it("links Submit with the tagged source and medium", () => {

@@ -17,9 +17,9 @@ The company and every name in it are made up: Curdwell Cheese Ltd, Rosa Curdwell
 | Stock | OpenAccounts | 7,900 |
 | Owed by customers | debtors register | 780 |
 | Owed to suppliers | creditors register | 4,260 |
-| Current account | Currentaccount.xlsx | 61,013.56 |
+| Current account | Currentaccount.xlsx | 62,673.56 |
 | Cash in the till | Cashaccount.xlsx | 150 |
-| Owed to the director, director's loan account | OpenAccounts | 66,539.56 |
+| Owed to the director, director's loan account | OpenAccounts | 68,199.56 |
 | Share capital | OpenAccounts | 100 |
 
 Fixed assets brought forward:

@@ -20,6 +20,18 @@ from = "/about-redirect-test.html"
 to = "/about.html"
 target = "self"
 
+# The help page is guides/index.html, linked from each package's README as
+# /guides/. CloudFront serves no directory index below the root.
+[[redirect]]
+from = "/guides"
+to = "/guides/"
+target = "spreadsheets"
+
+[[redirect]]
+from = "/guides/"
+to = "/guides/index.html"
+target = "self"
+
 # The DIYA-GL pages live on their own site now, diya-gl.co.uk. Both old
 # prefixes on this host — /books/ (the original path) and /diya-gl/ (its
 # later move within this site) — 301 to the pages' own root.
