@@ -74,7 +74,7 @@ describe("the help page, guides/index.html", () => {
 
   it("links every video that has a YouTube id", () => {
     const published = readVideos(GUIDES_DIR).filter((video) => video.youtubeId);
-    expect(published.length).toBe(9);
+    expect(published.length).toBe(11);
     for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
   });
 
@@ -96,7 +96,7 @@ describe("guides/help-videos.json", () => {
     for (const video of videos) expect(products.has(video.product), video.title).toBe(true);
   });
 
-  it.skip("gives every video its YouTube id", () => {
+  it("gives every video its YouTube id", () => {
     for (const video of videos) expect(video.youtubeId, video.title).toMatch(/^[\w-]{11}$/);
   });
 });
