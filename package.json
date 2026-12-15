@@ -118,7 +118,7 @@
     "otpauth": "^9.6.0",
     "pa11y": "^10.0.0",
     "pa11y-ci": "^5.0.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "retire": "^6.1.2",
     "smol-toml": "^1.9.1",
     "structured-data-testing-tool": "^4.5.0",
@@ -126,7 +126,7 @@
     "wait-on": "^9.5.1"
   },
   "dependencies": {
-    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1190.0",
     "@xmldom/xmldom": "^0.9.12",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
