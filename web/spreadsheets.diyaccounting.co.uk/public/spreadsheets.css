@@ -1336,6 +1336,10 @@ footer {
 .manual .footnotes a {
   overflow-wrap: anywhere;
 }
+/* Two notes cited together read "4,5", not "45". */
+.manual .footnote-ref + .footnote-ref sup::before {
+  content: ",";
+}
 .manual-downloads {
   margin: 1rem 0;
 }
