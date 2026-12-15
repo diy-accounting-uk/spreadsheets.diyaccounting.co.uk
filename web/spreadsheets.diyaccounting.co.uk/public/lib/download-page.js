@@ -154,6 +154,12 @@ function initForm() {
   const returnParams = new URLSearchParams(window.location.search);
   const isPayPalReturn = returnParams.get("st") === "Completed";
   const isStripeReturn = returnParams.get("stripe") === "success";
+  const pendingGenerate = readPendingGenerate(sessionStorage.getItem(GENERATE_PENDING_KEY));
+  if (pendingGenerate) {
+    sessionStorage.removeItem(GENERATE_PENDING_KEY);
+    resumeGeneratedPackage(pendingGenerate, isPayPalReturn || isStripeReturn, isStripeReturn ? "stripe" : "paypal");
+    return;
+  }
   if (isPayPalReturn || isStripeReturn) {
     const savedFilename = sessionStorage.getItem("donateFilename");
     const savedProduct = sessionStorage.getItem("donateProduct");
@@ -173,6 +179,26 @@ function initForm() {
       return;
     }
   }
+}
+
+// Back from a donation for a generated Company package: the Company product and the year end in
+// the lists, then the package built (paid) or the donation choice again (not paid).
+function resumeGeneratedPackage(entry, paid, provider) {
+  const productSelect = document.getElementById("product-select");
+  productSelect.value = "Company";
+  updateTitle();
+  updatePeriods();
+  const product = getSelectedProduct();
+  const packageIndex = product ? packageIndexForYearEnd(product.periods, entry.yearEnd) : -1;
+  if (packageIndex >= 0) {
+    document.getElementById("period-select").value = packageIndex;
+    updateLinks();
+  }
+  if (paid) {
+    const amount = entry.donation === "custom" ? null : parseFloat(entry.donation);
+    trackEvent("donate", buildPurchaseEvent(provider, generatedPackageWords(entry), amount, "GBP"));
+  }
+  generatePackage.resume(entry, paid);
 }
 
 function getSelectedProduct() {
@@ -260,6 +286,12 @@ function getSelectedPeriod() {
   return product.periods[idx];
 }
 
+// "2027-03-31" as "March 2027".
+function monthAndYear(isoDate) {
+  const parts = isoDate.split("-");
+  return COMPANY_MONTH_NAMES[Number(parts[1]) - 1] + " " + parts[0];
+}
+
 function updateLinks() {
   const product = getSelectedProduct();
   const period = getSelectedPeriod();
@@ -270,6 +302,8 @@ function updateLinks() {
   // Donate link passes parameters
   const donateBtn = document.getElementById("download-donate-btn");
   donateBtn.href = "donate.html?product=" + encodeURIComponent(product.id) + "&filename=" + encodeURIComponent(filename);
+  donateBtn.textContent = "Download for " + monthAndYear(period.date) + " with optional donation";
+  document.getElementById("download-site-package").textContent = filename;
 }
 
 document.getElementById("product-select").addEventListener("change", function () {

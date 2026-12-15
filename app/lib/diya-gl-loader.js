@@ -35,6 +35,7 @@ import {
   writtenOffBadDebtsNet,
   studentLoanOf,
   payslipFiguresOf,
+  isZeroRatedOrExempt,
 } from "./scenario-extractor.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
@@ -183,7 +184,7 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
   }
 }
 
-// A Self Employed sale on 4006 naming a fixedAssets entry with
+// A Self Employed or Company sale on 4006 naming a fixedAssets entry with
 // diya-gl:assetID is the disposal of that asset, so the Schedule puts its
 // date and proceeds on that asset's row.
 function markAssetDisposals(salesByMonth, lines, fixedAssets) {
@@ -457,7 +458,7 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
   if (product === "ltd") markExemptLoanFees(grouped.purchases, filteredLines);
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
-  if (product === "se") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
+  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
@@ -503,10 +504,15 @@ export function diyaGlToScenario(book, bookLines, product) {
   }
 
   // Compute expense totals by code.
+  // A zero-rated or exempt line carries no VAT, so it reaches the net totals
+  // at its gross; vatFreeByCode keeps those lines' share of each code apart.
   const byCode = {};
+  const vatFreeByCode = {};
   purchaseLines.forEach((l) => {
     const code = purchaseCodeMap[l.accountMainID];
-    if (code) byCode[code] = (byCode[code] || 0) + signedAmount(l);
+    if (!code) return;
+    byCode[code] = (byCode[code] || 0) + signedAmount(l);
+    if (isZeroRatedOrExempt(l)) vatFreeByCode[code] = (vatFreeByCode[code] || 0) + signedAmount(l);
   });
 
   // Build metadata from book.toml
@@ -604,7 +610,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     const cashMotor = purchaseLines
       .filter((l) => !(product === "se" && l.measurableUnitOfMeasure === "miles" && typeof l.measurableQuantity === "number"))
       .filter((l) => purchaseCodeMap[l.accountMainID] === "v")
-      .reduce((sum, l) => sum + signedAmount(l), 0);
+      .reduce((sum, l) => sum + signedAmount(l) / (isZeroRatedOrExempt(l) ? 1 : vatDivisor), 0);
+    const netOfCode = (code) => ((byCode[code] || 0) - (vatFreeByCode[code] || 0)) / vatDivisor + (vatFreeByCode[code] || 0);
     const mileageClaim = product === "se" ? calculateMileageAllowance(businessMiles, FIXTURE_CAR_MILEAGE_RATES) : 0;
     // A Company's in-year journals reach the same expense lines, with no VAT
     // in them: a journal on a purchases account adds its debit less credit, and
@@ -615,11 +622,11 @@ export function diyaGlToScenario(book, bookLines, product) {
         journalByCode[ledger][code] = (journalByCode[ledger][code] || 0) + amount;
       }
     }
-    expected.total_motor_net = Math.round(cashMotor / vatDivisor + mileageClaim + (journalByCode.purchases.v || 0));
-    expected.total_legal_net = Math.round((byCode.l || 0) / vatDivisor + (journalByCode.purchases.l || 0));
+    expected.total_motor_net = Math.round(cashMotor + mileageClaim + (journalByCode.purchases.v || 0));
+    expected.total_legal_net = Math.round(netOfCode("l") + (journalByCode.purchases.l || 0));
     expected.total_bad_debts_net = Math.round(writtenOffBadDebtsNet(salesLines, vatDivisor) - (journalByCode.sales.o || 0));
     if (product === "ltd") {
-      expected.total_premises_net = Math.round((byCode.r || 0) / vatDivisor + (journalByCode.purchases.r || 0));
+      expected.total_premises_net = Math.round(netOfCode("r") + (journalByCode.purchases.r || 0));
     }
   }
 

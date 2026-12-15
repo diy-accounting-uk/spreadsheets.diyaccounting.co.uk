@@ -8,14 +8,18 @@
 //   node app/bin/build-manuals.js                     # every output
 //   node app/bin/build-manuals.js --skip-documents    # the page, the sidecar and the manifest only (no weasyprint)
 //
-// A manual is a guide template with front matter (app/templates/<product>/<product>-guide.md).
+// A manual is a markdown template with front matter in app/templates/<product>/:
+// the product's guide (<product>-guide.md) and any other manual beside it, such
+// as the Basic Sole Trader walk-through (bst-getting-started.md). The front
+// matter's page names the web page; it defaults to the product.
 // Before it writes anything the build checks the manual: its heading ids
 // against <product>-guide.anchors.toml, the cells it names against the
-// product's examples/<product>-latest workbooks, and its reference footnotes
+// workbooks of its examples folders (examples/<product>-latest unless its front
+// matter lists others), and its reference footnotes
 // against the registry. Then it writes:
 //   web/spreadsheets.diyaccounting.co.uk/public/docs/<docs>.pdf and .docx
-//   web/spreadsheets.diyaccounting.co.uk/public/guides/<product>.html (and the screenshots it shows)
-//   web/spreadsheets.diyaccounting.co.uk/public/guides/<product>.index.json
+//   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.html (and the screenshots it shows)
+//   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.index.json
 //   web/spreadsheets.diyaccounting.co.uk/public/docs/manifest.json
 // The package PDF is written by app/bin/generate.js through the same app/lib/guide.js.
 
@@ -50,24 +54,32 @@ const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "pub
 const DOCS_DIR = resolve(PUBLIC_DIR, "docs");
 const GUIDES_DIR = resolve(PUBLIC_DIR, "guides");
 
-/** Every manual source: a <product>-guide.md template that starts with front matter. */
+/** Every manual source: a markdown template in a product folder that starts with front matter. */
 export function manualSources() {
   const found = [];
   for (const entry of readdirSync(TEMPLATES_DIR, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const path = join(TEMPLATES_DIR, entry.name, `${entry.name}-guide.md`);
-    if (existsSync(path) && isManual(readFileSync(path, "utf8"))) found.push(path);
+    const dir = join(TEMPLATES_DIR, entry.name);
+    for (const file of readdirSync(dir)) {
+      const path = join(dir, file);
+      if (file.endsWith(".md") && isManual(readFileSync(path, "utf8"))) found.push(path);
+    }
   }
   return found.sort();
 }
 
-/** The example workbooks the cell check reads for a product. */
-export function exampleWorkbooks(product) {
-  const dir = join(EXAMPLES_DIR, `${product}-latest`);
-  if (!existsSync(dir)) throw new Error(`No examples/${product}-latest folder holds the workbook the manual's cells are checked against`);
-  const files = readdirSync(dir).filter((file) => file.endsWith(".xlsx"));
-  if (files.length === 0) throw new Error(`examples/${product}-latest holds no workbook`);
-  return files.sort().map((file) => readFileSync(join(dir, file)));
+/** The name of a manual's web page and sidecar: the front matter's page, or the product. */
+export const pageOf = (meta) => meta.page || meta.product;
+
+/** The example workbooks the cell check reads: every workbook in each named examples folder. */
+export function exampleWorkbooks(folders) {
+  return folders.flatMap((folder) => {
+    const dir = join(EXAMPLES_DIR, folder);
+    if (!existsSync(dir)) throw new Error(`No examples/${folder} folder holds the workbook the manual's cells are checked against`);
+    const files = readdirSync(dir).filter((file) => file.endsWith(".xlsx"));
+    if (files.length === 0) throw new Error(`examples/${folder} holds no workbook`);
+    return files.sort().map((file) => readFileSync(join(dir, file)));
+  });
 }
 
 /**
@@ -81,7 +93,7 @@ export async function manualFaults(path) {
   const listed = existsSync(listPath) ? readAnchorList(listPath) : [];
   return [
     ...anchorFaults(headingsOf(body), listed, meta.product),
-    ...(await cellFaults(cellsOf(body), exampleWorkbooks(meta.product))),
+    ...(await cellFaults(cellsOf(body), exampleWorkbooks(meta.examples))),
     ...referenceFaults(referencesOf(body), loadReferences(PUBLIC_DIR)),
   ];
 }
@@ -96,7 +108,7 @@ function commitEpoch(path) {
   }
 }
 
-export const pageUrlOf = (product) => `${SITE_URL}/guides/${product}.html`;
+export const pageUrlOf = (page) => `${SITE_URL}/guides/${page}.html`;
 
 // The first paragraph after the title, as the page's description.
 function descriptionOf(body) {
@@ -142,12 +154,20 @@ export async function main(argv = process.argv.slice(2)) {
       await generateDocx(path, join(DOCS_DIR, downloads[1].filename), epoch);
     }
     builtTitles.add(meta.docs);
-    const pageUrl = pageUrlOf(meta.product);
-    const page = manualPage(pageFragment(path, meta.product, epoch), { meta, pageUrl, description: descriptionOf(body), downloads });
-    writeFileSync(join(GUIDES_DIR, `${meta.product}.html`), page);
-    writeFileSync(join(GUIDES_DIR, `${meta.product}.index.json`), `${JSON.stringify(sidecarOf(body, { meta, pageUrl }), null, 2)}\n`);
+    const pageName = pageOf(meta);
+    const pageUrl = pageUrlOf(pageName);
+    const source = path.slice(ROOT.length + 1);
+    const page = manualPage(pageFragment(path, meta.product, epoch), {
+      meta,
+      pageUrl,
+      source,
+      description: descriptionOf(body),
+      downloads,
+    });
+    writeFileSync(join(GUIDES_DIR, `${pageName}.html`), page);
+    writeFileSync(join(GUIDES_DIR, `${pageName}.index.json`), `${JSON.stringify(sidecarOf(body, { meta, pageUrl }), null, 2)}\n`);
     console.log(
-      `Manual ${meta.product}: ${headingsOf(body).length} sections${skipDocuments ? "" : `, ${downloads.map((file) => file.filename).join(", ")}`}`,
+      `Manual ${pageName}: ${headingsOf(body).length} sections${skipDocuments ? "" : `, ${downloads.map((file) => file.filename).join(", ")}`}`,
     );
   }
   const manifest = writeManifest(builtTitles);

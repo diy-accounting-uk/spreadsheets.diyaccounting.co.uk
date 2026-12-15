@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[[reference]]
+id = "REF730"
+claim = "A trader's own food, drink and accommodation are not in general allowable, except reasonable costs in an itinerant trade, on an occasional journey outside the normal pattern, or on a business trip with a night away from home"
+category = "subsistence-allowances"
+
+[[reference.source]]
+id = "SRC-HMRC-BIM47705"
+url = "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705"
+title = "BIM47705 - Specific deductions - travel and subsistence: expenditure on meals and accommodation"
+publisher = "HM Revenue & Customs"
+extract = "The cost of food and drink consumed, and accommodation used, by a trader is not in general an expense incurred wholly and exclusively for the purposes of the trade, since everyone must eat in order to live. Where a business trip by a trader necessitates one or more nights away from home, the hotel accommodation and reasonable costs of overnight subsistence are deductible."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF737"
+claim = "When part of the home is set aside solely for the trade, a part of the fixed costs of the home is allowable, normally apportioned by area and time"
+category = "allowable-expenses"
+
+[[reference.source]]
+id = "SRC-HMRC-BIM47820"
+url = "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820"
+title = "BIM47820 - Specific deductions: use of home: specific expenses"
+publisher = "HM Revenue & Customs"
+extract = "If part of the home is set aside solely for trade use for a specific period then a part of these costs is allowable. It will normally be appropriate to apportion these expenses by area and time."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF738"
+claim = "Payments on account are not required when last year's tax bill was less than £1,000, or when more than 80% of last year's tax was paid outside Self Assessment"
+category = "tax-payment"
+
+[[reference.source]]
+id = "SRC-GOVUK-PAYMENTS-ON-ACCOUNT"
+url = "https://www.gov.uk/understand-self-assessment-bill/payments-on-account"
+title = "Understand your Self Assessment tax bill: Payments on account"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You must make these 2 payments, unless either: the amount of tax you owed last year was less than £1,000 last year you paid more than 80% of the tax you owed outside of Self Assessment"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF739"
+claim = "With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027"
+category = "self-employed-national-insurance"
+
+[[reference.source]]
+id = "SRC-GOVUK-SE-NI-RATES"
+url = "https://www.gov.uk/self-employed-national-insurance-rates"
+title = "Self-employed National Insurance rates"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "If your profits are less than £7,105 a year You do not have to pay anything but you can choose to pay voluntary Class 2 contributions. The Class 2 rate for tax year 2026 to 2027 is £3.65 a week."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF740"
+claim = "The trading allowance lets an individual deduct up to £1,000 from trading income in place of expenses and other allowances"
+category = "self-employment"
+
+[[reference.source]]
+id = "SRC-GOVUK-TRADING-ALLOWANCE"
+url = "https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income"
+title = "Tax-free allowances on property and trading income"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "If your annual gross trading or property income, from one or more trades or businesses is more than £1,000 you can use the tax-free allowances, instead of deducting any expenses or other allowances."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF741"
+claim = "Income Tax bands are different for a taxpayer who lives in Scotland"
+category = "income-tax"
+
+[[reference.source]]
+id = "SRC-GOVUK-INCOME-TAX-RATES"
+url = "https://www.gov.uk/income-tax-rates"
+title = "Income Tax rates and Personal Allowances"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "The table shows the tax rates you pay in each band if you have a standard Personal Allowance of £12,570. Income tax bands are different if you live in Scotland."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF736"
+claim = "A self-employed person who uses the mileage flat rates can claim parking and other travel expenses on top of the vehicle expenses"
+category = "mileage-allowances"
+
+[[reference.source]]
+id = "SRC-GOVUK-SIMPLIFIED-VEHICLES"
+url = "https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles"
+title = "Simplified expenses if you're self-employed: Vehicles"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You can claim all other travel expenses (for example train journeys) and parking on top of your vehicle expenses."
+accessed = "2026-12-14"
+authority = "primary"

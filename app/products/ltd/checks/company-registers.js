@@ -75,9 +75,10 @@ export function checkCompanyRegisters(ctx) {
     // whatever this year opened with. It only does so once something else in
     // the block is entered -- otherwise a first-year book publishes a
     // negative cost of sales the size of its opening stock and the same
-    // figure again as last year's profit.
+    // figure again as last year's profit. A book that carries its prior year
+    // enters that block, so the three stand only for a book with none.
     const openAccounts = results.OpenAccounts;
-    if (openAccounts && expected.stock?.opening !== undefined) {
+    if (openAccounts && expected.stock?.opening !== undefined && !expected.prior_year_profit_and_loss) {
       check("Published P&L: prior year closing stock while no comparatives are entered", num(openAccounts.E48), 0, 0);
       check("Published P&L: prior year stock movement while no comparatives are entered", num(publishedPL.B14), 0, 0);
       check("Published P&L: prior year retained profit while no comparatives are entered", num(publishedPL.B54), 0, 0);

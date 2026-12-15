@@ -6,8 +6,11 @@
 // up to a day in that year and marks the book with diya-gl:sample, so a page
 // can show it as sample records and nothing is filed from it. The lines are
 // written out in full here, so a scenario and a day always give the same book.
+// The cheese shop's ladder books are whole DIYA-GL books with their own tax
+// tables, read from diya-gl-sample-ladder.js.
 
 import { buildNewBook } from "./diya-gl-new-book.js";
+import { LADDER_BOOKS } from "./diya-gl-sample-ladder.js";
 
 export const SAMPLE_FIELD = "diya-gl:sample";
 
@@ -323,10 +326,17 @@ function priyaLines(start, end) {
   return lines;
 }
 
+// A ladder step names its business as the book does, with the step.
+function ladderScenario(name, { step, book, lines }) {
+  const partnership = name.endsWith("-partnership") ? " as a partnership" : "";
+  return { business: `${book.entityInformation.organizationIdentifier}, ladder step ${step}${partnership}`, step, book, lines };
+}
+
 /**
- * The sample scenarios by name: the new book each starts from, the rate data
- * file of its year (app/data/<rates>.toml), its chart's own wording, and its
- * whole year of lines.
+ * The sample scenarios by name. A made-up business gives the new book it
+ * starts from, the rate data file of its year (app/data/<rates>.toml), its
+ * chart's own wording and its whole year of lines. A ladder step gives its
+ * whole book and its year of lines.
  */
 export const SAMPLE_SCENARIOS = {
   "marlow-joinery": {
@@ -345,6 +355,7 @@ export const SAMPLE_SCENARIOS = {
     accounts: { sales: { 4000: "Weddings", 4001: "Portraits", 4002: "Prints and albums" } },
     lines: priyaLines,
   },
+  ...Object.fromEntries(Object.entries(LADDER_BOOKS).map(([name, ladder]) => [name, ladderScenario(name, ladder)])),
 };
 
 /**
@@ -353,7 +364,8 @@ export const SAMPLE_SCENARIOS = {
  * marked with diya-gl:sample. Called with two arguments, as a browser page
  * that reads no file calls it, the book carries no tax tables, as a new book
  * started there does; a caller that loads app/data/<rates>.toml for the
- * scenario's `rates` and passes it gets the year's tax tables.
+ * scenario's `rates` and passes it gets the year's tax tables. A ladder
+ * step's book carries its own tax tables and keeps its lines' entry numbers.
  * @param {string} scenario - a name from SAMPLE_SCENARIOS
  * @param {string} asOf - YYYY-MM-DD, a day in the scenario's year
  * @param {Object} [rateData] - the parsed app/data/<rates>.toml of SAMPLE_SCENARIOS[scenario].rates, for the book's tax tables
@@ -363,7 +375,7 @@ export function sampleBook(scenario, asOf, rateData) {
   const definition = SAMPLE_SCENARIOS[scenario];
   if (!definition)
     throw new Error(`Unknown sample scenario "${scenario}"; a sample book is one of ${Object.keys(SAMPLE_SCENARIOS).join(", ")}`);
-  const book = buildNewBook(definition.newBook, rateData);
+  const book = definition.book ? structuredClone(definition.book) : buildNewBook(definition.newBook, rateData);
   const { periodCoveredStart: start, periodCoveredEnd: end } = book.documentInfo;
   if (typeof asOf !== "string" || !ISO_DATE.test(asOf) || Number.isNaN(Date.parse(`${asOf}T00:00:00Z`)) || addDays(asOf, 0) !== asOf) {
     throw new Error(`asOf "${asOf}" is not a YYYY-MM-DD date`);
@@ -372,11 +384,14 @@ export function sampleBook(scenario, asOf, rateData) {
     throw new Error(`asOf ${asOf} is outside ${definition.business}'s year, ${start} to ${end}`);
   }
   book.documentInfo.entriesComment = `Sample records for ${definition.business} as on ${asOf}`;
+  book[SAMPLE_FIELD] = { scenario, asOf };
+  if (definition.book) {
+    return { book, lines: definition.lines.filter((line) => line.postingDate <= asOf).map((line) => ({ ...line })) };
+  }
   book.entityInformation.organizationDescription = definition.description;
   for (const [table, names] of Object.entries(definition.accounts)) {
     for (const [id, name] of Object.entries(names)) book.accounts[table][id].accountMainDescription = name;
   }
-  book[SAMPLE_FIELD] = { scenario, asOf };
   const lines = definition
     .lines(start, end)
     .filter((line) => line.postingDate <= asOf)

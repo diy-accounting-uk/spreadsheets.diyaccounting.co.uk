@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2026-04-06
+periodCoveredEnd = 2027-04-05
+defaultCurrency = "GBP"
+entriesComment = "The cheese shop's delivery driver: weekly fees from the company, a dairy round, his own van under the annual investment allowance, which keeps him on the actual costs"
+"diya-gl:formatVersion" = "diya-gl/4"
+
+[entityInformation]
+organizationIdentifier = "Okafor Courier"
+organizationDescription = "Van deliveries and courier rounds"
+organizationAddressLine = "3 Station Yard"
+organizationTown = "Settle"
+organizationPostcode = "BD24 9ZY"
+organizationTelephone = "01729 555 0177"
+taxRegistrationNumber = "3456789012"
+taxAuthorityIdentifier = "HMRC"
+"diya-gl:product" = "TaxiDriver"
+"diya-gl:vatRegistered" = false
+"diya-gl:basisOfAccounting" = "cash"
+"diya-gl:nino" = "AB345678C"
+
+[accounts.sales."4000"]
+accountMainDescription = "Fares income"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."4001"]
+accountMainDescription = "Other business income"
+"diya-gl:accountClass" = "income"
+
+[accounts.purchases."5100"]
+accountMainDescription = "Fuel"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5200"]
+accountMainDescription = "Car hire"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5300"]
+accountMainDescription = "Repairs and maintenance"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5400"]
+accountMainDescription = "Road tax and insurance"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5500"]
+accountMainDescription = "Employee costs"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5600"]
+accountMainDescription = "Premises costs"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5700"]
+accountMainDescription = "General admin"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5800"]
+accountMainDescription = "Advertising"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5900"]
+accountMainDescription = "Legal and professional"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."6000"]
+accountMainDescription = "Interest"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."6100"]
+accountMainDescription = "Bank charges"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."6200"]
+accountMainDescription = "Other expenses"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."7000"]
+accountMainDescription = "Fixed assets"
+"diya-gl:accountClass" = "asset"
+
+[[fixedAssets]]
+assetID = "DO-VAN-1"
+class = "motorVehicles"
+van = true
+description = "Used small panel van"
+cost = 11400.00
+acquiredDate = 2026-04-20
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.65
+class2SmallProfitsThreshold = 7105.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+
+[tax.capitalAllowances]
+mainRateWDA = 0.1400
+specialRateWDA = 0.0600
+
+[tax.mileage]
+carFirst10000 = 0.55
+carOver10000 = 0.25

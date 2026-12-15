@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# Citation references for the Basic Sole Trader manual and its Getting Started walk-through
+# New references: REF671 to REF678
+
+[[reference]]
+id = "REF671"
+claim = "Payments on account are not due when last year's tax bill was under £1,000 or more than 80% of it was paid outside Self Assessment"
+category = "tax-payment"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-POA-EXEMPT"
+url = "https://www.gov.uk/understand-self-assessment-bill/payments-on-account"
+title = "Understand your Self Assessment tax bill: payments on account"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You must make these 2 payments, unless either: the amount of tax you owed last year was less than £1,000; last year you paid more than 80% of the tax you owed outside of Self Assessment"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF672"
+claim = "A self-employed person working from home can claim a proportion of heating, electricity, Council Tax, mortgage interest or rent and internet and telephone costs, divided by a reasonable method"
+category = "self-employment-expenses"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-SE-EXPENSES-HOME"
+url = "https://www.gov.uk/expenses-if-youre-self-employed/office-property"
+title = "Expenses if you're self-employed: office, property and equipment"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You may be able to claim a proportion of your costs for things like heating, electricity, Council Tax, mortgage interest or rent, internet and telephone use. You'll need to find a reasonable method of dividing your costs, for example by the number of rooms you use for business or the amount of time you spend working from home."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF673"
+claim = "Wages paid to a relative are allowable when the pay is for the business and the amount is not set by the relationship"
+category = "self-employment-expenses"
+articles = []
+
+[[reference.source]]
+id = "SRC-HMRC-BIM47105"
+url = "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47105"
+title = "BIM47105: payments to dependants and close relatives"
+publisher = "HM Revenue & Customs, Business Income Manual"
+extract = "If there is no non-trade purpose to the remuneration and the quantum is not determined by the relationship then the payment does not fail the wholly and exclusively test for deduction."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF674"
+claim = "Cash basis is the standard way for a sole trader to record income and expenses; traditional accounting is a choice the tax return states"
+category = "bookkeeping"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-CASH-BASIS"
+url = "https://www.gov.uk/simpler-income-tax-cash-basis"
+title = "Cash basis"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Cash basis accounting is the standard way to record your income and expenses if you're a sole trader or partnership without corporate partners. When you send your Self Assessment tax return you'll need to say that you've used traditional accounting."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF675"
+claim = "Items a self-employed business would normally use for less than 2 years are allowable expenses; equipment kept for the business is a capital allowance under traditional accounting"
+category = "self-employment-expenses"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-SE-EXPENSES-EQUIPMENT"
+url = "https://www.gov.uk/expenses-if-youre-self-employed/office-property"
+title = "Expenses if you're self-employed: office, property and equipment"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You can claim items you'd normally use for less than 2 years as allowable expenses. For equipment you keep to use in your business, claim allowable expenses if you use cash basis accounting, capital allowances if you use traditional accounting."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF676"
+claim = "A sole trader reduces the capital allowances on an asset by the share of its use outside the business"
+category = "capital-allowances"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-CA-PRIVATE-USE"
+url = "https://www.gov.uk/capital-allowances/annual-investment-allowance"
+title = "Capital allowances: annual investment allowance, items you also use outside your business"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You cannot claim the full value of items you also use outside your business if you're a sole trader or partnership. Reduce the capital allowances you claim by the amount you use the asset outside your business."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF677"
+claim = "The SA103S for 2025-26 numbers its boxes 1 to 38 and adds boxes 10.1, 24.1, 25.1 and 25.2"
+category = "self-assessment"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-SA103S-2026"
+url = "https://assets.publishing.service.gov.uk/media/69c12ae013101e9908704a53/SA103S-2026.pdf"
+title = "Self-employment (short) SA103S 2026, tax year 6 April 2025 to 5 April 2026"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "10.1 Trading income allowance; 24.1 Zero-emission car allowance; 25.1 The Structures and Buildings Allowance; 25.2 Freeport and Investment Zones Structures and Buildings Allowance"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF678"
+claim = "A self-employed accounting year that ends on or between 31 March and 4 April can be treated as ending on 5 April"
+category = "self-assessment"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-BASIS-PERIOD-31-MARCH"
+url = "https://www.gov.uk/guidance/changes-to-reporting-income-from-self-employment-and-partnerships"
+title = "Changes to reporting income from self employment and partnerships"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "If your business accounting year ends on or between 31 March to 4 April, you can treat your accounting year as if it ends on 5 April."
+accessed = "2026-12-14"
+authority = "primary"

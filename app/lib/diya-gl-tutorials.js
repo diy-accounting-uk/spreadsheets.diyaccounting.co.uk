@@ -7,11 +7,12 @@
 // a pure function of its arguments: no file, network or clock is read.
 
 import { TUTORIAL_DEFINITIONS } from "./diya-gl-tutorial-definitions.js";
+import { COURSE_LESSONS } from "./diya-gl-course-definitions.js";
 import { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-book.js";
 
-export const TUTORIALS = Object.fromEntries(TUTORIAL_DEFINITIONS.map((tutorial) => [tutorial.id, tutorial]));
+export const TUTORIALS = Object.fromEntries([...TUTORIAL_DEFINITIONS, ...COURSE_LESSONS].map((tutorial) => [tutorial.id, tutorial]));
 
-const JOURNALS = ["sales", "purchases", "bank"];
+const JOURNALS = ["sales", "purchases", "bank", "journal", "payroll"];
 
 // The fields a learner's line must hold for an entry to count. The other
 // fields (references, names, descriptions) are the learner's own words.
@@ -19,7 +20,13 @@ const MATCH_FIELDS = {
   sales: ["postingDate", "accountMainID", "amount", "taxCode", "taxRate"],
   purchases: ["postingDate", "accountMainID", "amount", "taxCode", "taxRate"],
   bank: ["postingDate", "accountMainID", "debitCreditCode", "diya-gl:bankCode", "amount"],
+  journal: ["postingDate", "accountMainID", "debitCreditCode", "amount"],
+  payroll: ["postingDate", "accountMainID", "diya-gl:employeeID", "diya-gl:grossPay", "amount"],
 };
+
+// A book whose lines carry no VAT (a Basic Sole Trader book) leaves the VAT
+// code and rate out of an entry; the learner's line then has none either.
+const OPTIONAL_FIELDS = new Set(["taxCode", "taxRate"]);
 
 const FIELD_NAMES = {
   "postingDate": "date",
@@ -29,19 +36,21 @@ const FIELD_NAMES = {
   "taxRate": "VAT rate",
   "debitCreditCode": "side",
   "diya-gl:bankCode": "bank code",
+  "diya-gl:employeeID": "employee",
+  "diya-gl:grossPay": "gross pay",
 };
 
 const pence = (value) => Math.round(Number(value) * 100);
 
 function sameValue(field, expected, actual) {
-  if (field === "amount") return pence(expected) === pence(actual);
-  if (field === "taxRate") return Math.round(Number(expected) * 10000) === Math.round(Number(actual || 0) * 10000);
-  return String(expected) === String(actual ?? "");
+  if (field === "amount" || field === "diya-gl:grossPay") return pence(expected) === pence(actual);
+  if (field === "taxRate") return Math.round(Number(expected || 0) * 10000) === Math.round(Number(actual || 0) * 10000);
+  return String(expected ?? "") === String(actual ?? "");
 }
 
 function shown(field, value) {
   if (value === undefined || value === null || value === "") return "nothing";
-  if (field === "amount") return Number(value).toFixed(2);
+  if (field === "amount" || field === "diya-gl:grossPay") return Number(value).toFixed(2);
   if (field === "taxRate") return `${Math.round(Number(value) * 10000) / 100}%`;
   return String(value);
 }
@@ -81,8 +90,9 @@ export function stepOf(tutorial, step) {
 /**
  * What is wrong with a tutorial definition, as sentences; empty when it is
  * sound: a known scenario, unique ids, each step's days in the scenario's
- * year with endsAsOf after startsAsOf, and each entry a sales, purchases or
- * bank line dated after startsAsOf and on or before endsAsOf.
+ * year with endsAsOf after startsAsOf, and each entry a sales, purchases,
+ * bank, journal or payroll line dated after startsAsOf and on or before
+ * endsAsOf.
  * @param {Object} tutorial
  * @returns {string[]}
  */
@@ -118,11 +128,12 @@ export function tutorialProblems(tutorial) {
       if (!entry.words) problems.push(`step "${step.id}": entry "${entry.id}" has no words`);
       const journal = entry.line?.sourceJournalID;
       if (!JOURNALS.includes(journal)) {
-        problems.push(`step "${step.id}": entry "${entry.id}" is not a sales, purchases or bank line`);
+        problems.push(`step "${step.id}": entry "${entry.id}" is not a sales, purchases, bank, journal or payroll line`);
         continue;
       }
       for (const field of MATCH_FIELDS[journal]) {
-        if (entry.line[field] === undefined) problems.push(`step "${step.id}": entry "${entry.id}" has no ${FIELD_NAMES[field]}`);
+        if (entry.line[field] === undefined && !OPTIONAL_FIELDS.has(field))
+          problems.push(`step "${step.id}": entry "${entry.id}" has no ${FIELD_NAMES[field]}`);
       }
       const day = entry.line.postingDate;
       if (!(day > step.startsAsOf && day <= step.endsAsOf)) {
@@ -168,8 +179,9 @@ export function stepEntries({ lines }, tutorial, step) {
 /**
  * Checks a learner's book against a step of a tutorial. Each entry the step
  * asks for passes when a line of the book holds its journal, date, account,
- * amount and VAT code and rate (side and bank code for a bank line), one line
- * per entry. An entry without such a line names the nearest line in its
+ * amount and VAT code and rate (side and bank code for a bank line, side for
+ * a journal line, employee and gross pay for a payroll line), one line per
+ * entry. An entry without such a line names the nearest line in its
  * journal and the fields to change. A line dated inside the step that no
  * entry asks for fails the step, as a duplicate does. A book that is not the
  * tutorial's sample book fails before any entry is checked.

@@ -2,21 +2,15 @@
   "documents": [
     {
       "title": "Basic Sole Trader - Getting Started",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
           "filename": "Basic Sole Trader - Getting Started.pdf"
-        }
-      ]
-    },
-    {
-      "title": "Basic Sole Trader - Getting Started (Excel 2010)",
-      "built": false,
-      "files": [
+        },
         {
-          "format": "PDF",
-          "filename": "Basic Sole Trader - Getting Started (Excel 2010).pdf"
+          "format": "DOCX",
+          "filename": "Basic Sole Trader - Getting Started.docx"
         }
       ]
     },
@@ -36,7 +30,7 @@
     },
     {
       "title": "Company Accounts User Guide",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
@@ -45,20 +39,6 @@
         {
           "format": "DOCX",
           "filename": "Company Accounts User Guide.docx"
-        }
-      ]
-    },
-    {
-      "title": "CT600 User Guide",
-      "built": false,
-      "files": [
-        {
-          "format": "PDF",
-          "filename": "CT600 User Guide.pdf"
-        },
-        {
-          "format": "DOCX",
-          "filename": "CT600 User Guide.docx"
         }
       ]
     },
@@ -73,18 +53,8 @@
       ]
     },
     {
-      "title": "Double Entry Accounts Guide",
-      "built": false,
-      "files": [
-        {
-          "format": "DOCX",
-          "filename": "Double Entry Accounts Guide.docx"
-        }
-      ]
-    },
-    {
       "title": "Payslip User Guide",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
@@ -98,7 +68,7 @@
     },
     {
       "title": "Self Employed User Guide",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",
@@ -112,7 +82,7 @@
     },
     {
       "title": "Taxi Driver User Guide",
-      "built": false,
+      "built": true,
       "files": [
         {
           "format": "PDF",

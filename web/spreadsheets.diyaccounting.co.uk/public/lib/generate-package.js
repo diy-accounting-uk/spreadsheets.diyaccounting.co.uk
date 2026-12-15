@@ -2,9 +2,11 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 // The Generate option beside the company lookup on the download page. For the company and the
-// year end the reader chose, the page asks DIY Accounting Submit's public register route for
-// what Companies House holds, builds the Company package in the browser and offers the zip.
-// The engine and the Company templates load only when the reader chooses Generate. This page
+// year end the reader chose, the page offers the donation choice first. An amount goes to Stripe
+// in the same tab and the page builds the package when the payer returns; "Download without
+// donating" builds it at once. To build, the page asks DIY Accounting Submit's public register
+// route for what Companies House holds, builds the Company package in the browser and offers the
+// zip. The engine and the Company templates load only when the package is built. This page
 // never calls Companies House, and it copies from the answer only the fields the package uses:
 // the company, the registered office, the officers' names, roles and appointment dates, and the
 // last filed accounts.
@@ -193,6 +195,34 @@ function packageDifferences(result) {
     });
 }
 
+// The sessionStorage entry that carries the chosen company and year end, and the donation amount,
+// across the trip to Stripe or PayPal. The site packages' own entries use other keys, so the
+// return tells a generated package from a site package by this entry.
+var GENERATE_PENDING_KEY = "generatePending";
+
+function pendingGenerateEntry(company, donation) {
+  return JSON.stringify({ number: company.number, name: company.name, yearEnd: company.yearEnd, donation: String(donation) });
+}
+
+// The entry as { number, name, yearEnd, donation }, or null when there is none or it does not read.
+function readPendingGenerate(text) {
+  if (!text) return null;
+  var entry;
+  try {
+    entry = JSON.parse(text);
+  } catch (error) {
+    return null;
+  }
+  if (!entry || typeof entry.number !== "string" || typeof entry.name !== "string") return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.yearEnd || "")) return null;
+  return { number: entry.number, name: entry.name, yearEnd: entry.yearEnd, donation: String(entry.donation || "0") };
+}
+
+// "DIY ACCOUNTING LIMITED 31 March 2027": the company and the year end, as the buttons name them.
+function generatedPackageWords(company) {
+  return company.name + " " + formatIsoDate(company.yearEnd);
+}
+
 function initGeneratePackage() {
   var box = document.getElementById("company-generate");
   var prompt = document.getElementById("company-generate-prompt");
@@ -208,6 +238,7 @@ function initGeneratePackage() {
 
   function clearResult() {
     resultBox.replaceChildren();
+    button.setAttribute("aria-expanded", "false");
     if (objectUrl) {
       URL.revokeObjectURL(objectUrl);
       objectUrl = null;
@@ -245,14 +276,16 @@ function initGeneratePackage() {
     fetch(downloadedMarkerUrl(result.yearEnd, donation), { cache: "no-store", keepalive: true }).catch(function () {});
   }
 
-  // The donation choice donate.html gives, in place: leaving the page would lose the package.
-  function donateChoice(result) {
+  // The donation choice donate.html gives. An amount saves the company and goes to Stripe in this
+  // tab; the package is built when the payer returns. "Download without donating" builds it now.
+  function donateChoice(company) {
+    var words = generatedPackageWords(company);
     var choice = document.createElement("div");
     choice.id = "company-generate-donate";
-    choice.className = "generate-donate hidden";
+    choice.className = "generate-donate";
     var intro = document.createElement("p");
     intro.className = "donate-suggested";
-    intro.textContent = "Choose a donation amount. Stripe opens in a new tab and the package downloads here.";
+    intro.textContent = "Choose a donation amount. After Stripe, this page builds the package for you to download.";
     var facts = document.createElement("p");
     facts.className = "donate-facts";
     facts.textContent = typeof DONATE_FACTS === "undefined" ? "" : DONATE_FACTS;
@@ -273,14 +306,12 @@ function initGeneratePackage() {
       var link = document.createElement("a");
       link.className = "btn-stripe-amount stripe-donate-link";
       link.href = option.url;
-      link.target = "_blank";
-      link.rel = "noopener";
       link.textContent = option.label;
       link.setAttribute("data-amount", option.amount);
       link.addEventListener("click", function () {
         var value = option.amount === "custom" ? 0 : parseFloat(option.amount);
-        sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, value, "stripe"));
-        startDownload(result, option.amount);
+        sessionStorage.setItem(GENERATE_PENDING_KEY, pendingGenerateEntry(company, option.amount));
+        sendGenerateEvent("begin_checkout", generatedDownloadEvent(words, value, "stripe"));
       });
       amounts.append(link);
     });
@@ -288,12 +319,12 @@ function initGeneratePackage() {
     skip.className = "donate-skip";
     var skipLink = document.createElement("a");
     skipLink.id = "company-generate-skip";
-    skipLink.href = objectUrl;
-    skipLink.download = result.filename;
+    skipLink.href = "#company-generate";
     skipLink.textContent = "Download without donating";
-    skipLink.addEventListener("click", function () {
-      sendGenerateEvent("add_to_cart", generatedDownloadEvent(result.filename, 0));
-      fetch(downloadedMarkerUrl(result.yearEnd, 0), { cache: "no-store", keepalive: true }).catch(function () {});
+    skipLink.addEventListener("click", function (event) {
+      event.preventDefault();
+      sendGenerateEvent("add_to_cart", generatedDownloadEvent(words, 0));
+      build(company, "0", false);
     });
     skip.append(skipLink);
     if (facts.textContent) choice.append(facts);
@@ -302,52 +333,57 @@ function initGeneratePackage() {
     return choice;
   }
 
-  function showPackage(result) {
+  function showDonateChoice(company) {
+    clearResult();
+    say("");
+    resultBox.append(donateChoice(company));
+    button.setAttribute("aria-expanded", "true");
+  }
+
+  // The built package with its own download button. With downloadNow the download starts at once
+  // and the button downloads it again.
+  function showPackage(result, company, donation, downloadNow) {
     objectUrl = URL.createObjectURL(new Blob([result.zip], { type: "application/zip" }));
     var name = document.createElement("p");
     name.id = "company-generate-filename";
     name.textContent = result.filename;
-    if (GENERATE_SKIP_DONATION === true) {
-      showPackageWithoutDonation(result, name);
-      return;
-    }
-    var button = document.createElement("button");
-    button.type = "button";
-    button.id = "company-generate-download";
-    button.className = "btn-download btn-primary";
-    button.textContent = "Download with optional donation";
-    button.setAttribute("aria-expanded", "false");
-    var choice = donateChoice(result);
-    button.setAttribute("aria-controls", choice.id);
-    button.addEventListener("click", function () {
-      if (!choice.classList.contains("hidden")) return;
-      choice.classList.remove("hidden");
-      button.setAttribute("aria-expanded", "true");
-      sendGenerateEvent("begin_checkout", generatedDownloadEvent(result.filename, 0));
+    var download = document.createElement("button");
+    download.type = "button";
+    download.id = "company-generate-download";
+    download.className = "btn-download btn-primary";
+    download.textContent = downloadNow ? "Download again" : "Download " + generatedPackageWords(company);
+    download.addEventListener("click", function () {
+      startDownload(result, donation);
     });
-    resultBox.append(name, linkedPackageNote(), button, choice);
-    listPackage(result);
-  }
-
-  // The package downloads at once; the button downloads it again.
-  function showPackageWithoutDonation(result, name) {
-    var again = document.createElement("button");
-    again.type = "button";
-    again.id = "company-generate-download";
-    again.className = "btn-download btn-primary";
-    again.textContent = "Download again";
-    again.addEventListener("click", function () {
-      startDownload(result, 0);
-    });
-    resultBox.append(name, linkedPackageNote(), again);
-    listPackage(result);
-    startDownload(result, 0);
-  }
-
-  function listPackage(result) {
+    resultBox.append(name, download);
     list("What is in the package", packageContents(result));
     var differences = packageDifferences(result);
     if (differences.length > 0) list("Check these before you rely on the package", differences);
+    if (downloadNow) startDownload(result, donation);
+  }
+
+  function build(company, donation, downloadNow) {
+    clearResult();
+    button.disabled = true;
+    prompt.textContent = "Generating " + generatedPackageWords(company) + " spreadsheets";
+    generatePackageFromRegister(company.number, company.yearEnd, say).then(
+      function (result) {
+        button.disabled = false;
+        if (chosen !== company) return;
+        if (result.kind === "no-package") {
+          say(result.message);
+          showBookLink(result);
+          return;
+        }
+        prompt.textContent = "Your " + generatedPackageWords(company) + " spreadsheets, filled in from what Companies House holds.";
+        say("The package is ready.");
+        showPackage(result, company, donation, downloadNow);
+      },
+      function (error) {
+        button.disabled = false;
+        if (chosen === company) say(error.message);
+      },
+    );
   }
 
   function choose(company, yearEnd) {
@@ -355,6 +391,7 @@ function initGeneratePackage() {
     say("");
     chosen = company ? { number: company.companyNumber, name: company.companyName, yearEnd: yearEnd } : null;
     box.classList.toggle("hidden", !chosen);
+    button.textContent = chosen ? "Generate " + generatedPackageWords(chosen) + " spreadsheets with optional donation" : "Generate";
     if (chosen) {
       prompt.textContent =
         "Generate a package for " +
@@ -363,33 +400,27 @@ function initGeneratePackage() {
         formatIsoDate(chosen.yearEnd) +
         ", filled in from what Companies House holds. The page loads the package builder (" +
         GENERATE_LOAD_SIZE +
-        ") when you choose Generate.";
+        ") when it builds the package.";
     }
   }
 
+  // Back from Stripe or PayPal with the entry an amount saved: paid builds the package; not paid
+  // (the browser's back button) shows the donation choice again.
+  function resume(entry, paid) {
+    choose({ companyNumber: entry.number, companyName: entry.name }, entry.yearEnd);
+    if (paid) build(chosen, entry.donation, false);
+    else showDonateChoice(chosen);
+  }
+
+  button.setAttribute("aria-controls", "company-generate-result");
   button.addEventListener("click", function () {
     if (!chosen) return;
-    var request = chosen;
-    clearResult();
-    button.disabled = true;
-    generatePackageFromRegister(request.number, request.yearEnd, say).then(
-      function (result) {
-        button.disabled = false;
-        if (chosen !== request) return;
-        if (result.kind === "no-package") {
-          say(result.message);
-          showBookLink(result);
-          return;
-        }
-        say("The package is ready.");
-        showPackage(result);
-      },
-      function (error) {
-        button.disabled = false;
-        if (chosen === request) say(error.message);
-      },
-    );
+    if (GENERATE_SKIP_DONATION === true) {
+      build(chosen, "0", true);
+      return;
+    }
+    showDonateChoice(chosen);
   });
 
-  return { choose: choose };
+  return { choose: choose, resume: resume };
 }

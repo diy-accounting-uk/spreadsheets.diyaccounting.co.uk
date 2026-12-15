@@ -445,8 +445,16 @@ function editLines(
  * lines}), one of four downloads out, as base64 alongside its filename: a
  * recalculating workbook, its package zip, or D (and the R and the book
  * checks just computed from it) as a diya-gl zip or a single JSON file.
+ * With a path, the file is written there and not returned: a workbook, or
+ * for a product of several workbooks its package zip. A path that exists is
+ * refused, so a file open in Excel is never overwritten.
  */
 async function buildDownload(session, params = {}) {
+  if (params.path !== undefined) return writeDownload(session, params);
+  return download(session, params);
+}
+
+async function download(session, params) {
   const book = params.book ?? session.book;
   const lines = params.lines ?? session.lines;
   if (!book || !lines) requireLoaded(session);
@@ -460,6 +468,24 @@ async function buildDownload(session, params = {}) {
     return downloadOf(format, asAt.book, asAt.lines, held, asAt.heldLines);
   }
   return downloadOf(format, book, lines, held, lines);
+}
+
+async function writeDownload(session, params) {
+  if (typeof params.path !== "string" || params.path.trim() === "") throw new Error("save_workbook: path names the file to write");
+  const target = resolvePath(params.path);
+  const book = params.book ?? session.book;
+  if (!book) requireLoaded(session);
+  const multiFile = Boolean(productModule(productOf(book)).MULTI_FILE);
+  const format = params.format === undefined || (params.format === "xlsx" && multiFile) ? (multiFile ? "zip" : "xlsx") : params.format;
+  const saved = await download(session, { ...params, format });
+  const bytes = Buffer.from(saved.base64, "base64");
+  try {
+    writeFileSync(target, bytes, { flag: "wx" });
+  } catch (error) {
+    if (error.code === "EEXIST") throw new Error(`save_workbook: ${target} exists; give a path for a new file, so no file is overwritten`);
+    throw new Error(`save_workbook: cannot write ${target}: ${error.message}`);
+  }
+  return { filename: saved.filename, format: saved.format, path: target, bytes: bytes.length };
 }
 
 async function downloadOf(format, book, lines, held, fileLines) {
@@ -921,7 +947,7 @@ export const TOOLS = {
   save_workbook: {
     name: "save_workbook",
     description:
-      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook.",
+      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -930,6 +956,11 @@ export const TOOLS = {
           type: "string",
           description:
             "Optional: a day, YYYY-MM-DD. The book as it stands that day: only the lines dated on or before it. The workbook and the package count the provisional lines among them (bank lines expected after the last statement); the diya-gl files keep them provisional.",
+        },
+        path: {
+          type: "string",
+          description:
+            "Optional: the full path of a new file on this computer to write to, such as /Users/you/Documents/accounts-edited.xlsx. It must not exist.",
         },
         book: { type: "object", description: "Optional: a diya-gl book, bypassing the session" },
         lines: { type: "array", description: "Optional: diya-gl lines, bypassing the session" },

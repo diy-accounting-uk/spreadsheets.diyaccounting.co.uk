@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[[reference]]
+id = "REF793"
+claim = "Corporation Tax is paid 9 months and 1 day after the end of the accounting period"
+category = "corporation-tax"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-PAY-CORPORATION-TAX"
+url = "https://www.gov.uk/pay-corporation-tax"
+title = "Pay your Corporation Tax bill"
+publisher = "GOV.UK / HMRC"
+extract = "The deadline for your payment will usually be 9 months and 1 day after the end of your accounting period."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF794"
+claim = "A late Company Tax Return costs £200 a day after the deadline and another £200 at 3 months; at 6 months HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at 12 months"
+category = "corporation-tax"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-CTR-PENALTIES"
+url = "https://www.gov.uk/company-tax-returns/deadline-and-penalties"
+title = "Company Tax Returns: Deadline and penalties"
+publisher = "GOV.UK / HMRC"
+extract = "1 day £200. 3 months Another £200. 6 months HM Revenue and Customs (HMRC) will estimate your Corporation Tax bill and add a penalty of 10% the unpaid tax. 12 months Another 10% of any unpaid tax."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF795"
+claim = "Marginal Relief applies to profits between £50,000 and £250,000; both limits are reduced for an accounting period shorter than 12 months and divided by one more than the number of associated companies"
+category = "corporation-tax"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MARGINAL-RELIEF"
+url = "https://www.gov.uk/guidance/corporation-tax-marginal-relief"
+title = "Marginal Relief for Corporation Tax"
+publisher = "GOV.UK / HMRC"
+extract = "If your accounting period is shorter than 12 months these limits are proportionately reduced. These limits are also proportionately reduced by the number of associated companies your company has. For example, if your company has 3 other associated companies, the limits are divided by 4."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF796"
+claim = "A close company's loan to a participator still owed 9 months after the period end is charged at the dividend upper rate for the tax year of the loan, 35.75% from 6 April 2026, and the tax is due the day after those 9 months"
+category = "directors-loans"
+articles = []
+
+[[reference.source]]
+id = "SRC-LEG-CTA2010-S455"
+url = "https://www.legislation.gov.uk/ukpga/2010/4/section/455"
+title = "Corporation Tax Act 2010, section 455"
+publisher = "legislation.gov.uk"
+extract = "an amount equal to such percentage of the amount of the loan or advance as corresponds to the dividend upper rate specified in section 8(2) of ITA 2007 for the tax year in which the loan or advance is made"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF797"
+claim = "Banks and building societies have paid interest without deducting tax since 6 April 2016"
+category = "corporation-tax"
+articles = []
+
+[[reference.source]]
+id = "SRC-HMRC-SAIM9020"
+url = "https://www.gov.uk/hmrc-internal-manuals/savings-and-investment-manual/saim9020"
+title = "Savings and Investment Manual SAIM9020: deduction of tax from interest, the position from 6 April 2016"
+publisher = "HMRC"
+extract = "6 April 2016 ITA07/S850 to S873 in Chapter 2 of Part 15 ITA07 set out the duty on deposit takers and building societies to deduct tax from interest"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF798"
+claim = "HMRC does not accept copying and pasting figures as a digital link between the records and the VAT return"
+category = "mtd-vat"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-VAT-NOTICE-700-22"
+url = "https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat"
+title = "VAT Notice 700/22: Making Tax Digital for VAT"
+publisher = "GOV.UK / HMRC"
+extract = "HMRC does not consider the use of cut and paste or copy and paste to select and move information, as a digital link."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF799"
+claim = "Food of a kind used for human consumption is zero-rated for VAT, but alcoholic drinks are standard-rated"
+category = "vat-rates"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-VAT-NOTICE-701-14"
+url = "https://www.gov.uk/guidance/food-products-and-vat-notice-70114"
+title = "Food products and VAT (VAT Notice 701/14)"
+publisher = "GOV.UK / HMRC"
+extract = "Schedule 8, group 1 to the VAT Act 1994, specifies when food of a kind used for human consumption is zero-rated. ... Alcoholic beverages - read paragraph 3.7 of this guidance"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF800"
+claim = "A company cannot claim the Employment Allowance when its one director is the only employee liable for secondary Class 1 National Insurance"
+category = "paye-national-insurance"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-CLAIM-EMPLOYMENT-ALLOWANCE"
+url = "https://www.gov.uk/claim-employment-allowance"
+title = "Claim Employment Allowance"
+publisher = "GOV.UK / HMRC"
+extract = "You also cannot claim if your company has just one director and that director is the only employee liable for secondary Class 1 National Insurance."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF679"
+claim = "Motorcycles bought after 6 April 2009, lorries, vans and trucks do not count as cars, so they can take the Annual Investment Allowance"
+category = "capital-allowances"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-BUSINESS-CARS-NOT-CARS"
+url = "https://www.gov.uk/capital-allowances/business-cars"
+title = "Claim capital allowances: Business cars"
+publisher = "GOV.UK / HMRC"
+extract = "Because they do not count as cars you can claim annual investment allowance and some first year allowances on: motorcycles - apart from those bought on or before 6 April 2009; lorries, vans and trucks."
+accessed = "2026-12-14"
+authority = "primary"

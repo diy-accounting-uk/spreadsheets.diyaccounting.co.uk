@@ -306,7 +306,7 @@ describe("Taxi calculator checks are breakable", () => {
       .filter((n) => !brokenBefore.includes(n));
 
     expect(newlyBroken.sort()).toEqual([
-      "P&L: Mileage Allowance = the claim when it beats running the vehicle and no purpose-built taxi is on the schedule",
+      "P&L: Mileage Allowance = the claim when it beats running the vehicle and no vehicle on the schedule keeps the actual costs",
       "Purchases: business miles carried = the journals' miles",
       "Purchases: mileage claimed = those miles at the tax year's approved rates",
     ]);

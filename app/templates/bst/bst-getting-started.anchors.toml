@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# The fixed heading ids of bst-getting-started.md. An id never changes once published:
+# a new section adds its id here, and the manual tests fail on an id that is
+# on no heading, a heading whose id is not here, or two headings with one id.
+
+ids = [
+  "bst-start",
+  "bst-start-download",
+  "bst-start-business-details",
+  "bst-start-opening-position",
+  "bst-start-first-sales",
+  "bst-start-first-purchases",
+  "bst-start-van",
+  "bst-start-mileage",
+  "bst-start-months",
+  "bst-start-credit",
+  "bst-start-closing-stock",
+  "bst-start-accounts",
+  "bst-start-se-short",
+  "bst-start-income-tax",
+  "bst-start-filing",
+  "bst-start-next-year",
+  "bst-start-every-entry",
+  "bst-start-lines-april",
+  "bst-start-lines-may",
+  "bst-start-lines-june",
+  "bst-start-lines-july",
+  "bst-start-lines-august",
+  "bst-start-lines-september",
+  "bst-start-lines-october",
+  "bst-start-lines-november",
+  "bst-start-lines-december",
+  "bst-start-lines-january",
+  "bst-start-lines-february",
+  "bst-start-lines-march",
+]

@@ -1,0 +1,2250 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
+<!-- Written by app/bin/build-manuals.js from app/templates/bst/bst-getting-started.md: edit the markdown, then build. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DIY Accounting Basic Sole Trader - Getting Started - DIY Accounting Spreadsheets</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="This walk-through keeps a full year of accounts for a new shop on the Basic Sole Trader workbook, from the first stock count to the tax return. Follow it on your own copy of the workbook, then do the " />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+    <meta property="og:title" content="DIY Accounting Basic Sole Trader - Getting Started - DIY Accounting Spreadsheets" />
+    <meta property="og:description" content="This walk-through keeps a full year of accounts for a new shop on the Basic Sole Trader workbook, from the first stock count to the tax return. Follow it on your own copy of the workbook, then do the " />
+    <link rel="canonical" href="https://spreadsheets.diyaccounting.co.uk/guides/bst-getting-started.html" />
+    <meta property="og:url" content="https://spreadsheets.diyaccounting.co.uk/guides/bst-getting-started.html" />
+    <meta property="og:site_name" content="DIY Accounting" />
+    <meta property="og:type" content="article" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../spreadsheets.css" />
+    <script src="../lib/analytics.js"></script>
+    <script src="../lib/consent-banner.js"></script>
+  </head>
+  <body>
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="../index.html">Products</a>
+      <a href="https://diya-gl.co.uk/">DIYA-GL</a>
+      <a href="../download.html">Download</a>
+      <a href="../knowledge-base.html">Knowledge Base</a>
+      <a href="../community.html">Community</a>
+      <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
+      <a href="../donate.html">Donate</a>
+    </nav>
+    <header>
+      <h1>DIY Accounting Spreadsheets</h1>
+      <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
+    </header>
+    <main id="mainContent">
+      <nav class="nav-back" aria-label="Breadcrumb">
+        <a href="../download.html">&larr; Download</a>
+      </nav>
+      <p class="manual-downloads">Download this manual: <a href="../docs/Basic%20Sole%20Trader%20-%20Getting%20Started.pdf">PDF</a> &middot; <a href="../docs/Basic%20Sole%20Trader%20-%20Getting%20Started.docx">DOCX</a></p>
+      <article class="manual">
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
+<h2 id="bst-start">Basic Sole Trader - Getting Started</h2>
+<p>This walk-through keeps a full year of accounts for a new shop on the Basic Sole Trader workbook, from the first stock count to the tax return. Follow it on your own copy of the workbook, then do the same with your own figures. The rules behind each step, with their sources, are in the Basic Sole Trader User Guide.</p>
+<p>The shop, its owner and every name in it are made up. Curdwell Cheese Shop is a cheese, wine and kitchenware shop in Settle, opened by Rosa Curdwell. Its accounts run from 1 April 2026 to 31 March 2027. An accounting year that ends on 31 March counts as ending on 5 April, so this is the 2026-27 tax year, kept on the 2026-27 workbook.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> The first takings, on 4 April, go on the April sheet.</p>
+<p>Each step gives the job, where to enter it, what to type, and the cell that proves it worked with the figure you should see.</p>
+<h3 id="bst-start-download">1. Download and Open the Workbook</h3>
+<ol type="1">
+<li>Go to https://spreadsheets.diyaccounting.co.uk/download.html. The packages are free to download.</li>
+<li>Choose Basic Sole Trader and the year ending 5 April 2027, and download the zip file.</li>
+<li>Right click the zip file and choose Extract All.</li>
+<li>Open <code>Financialaccountsto050427.xlsx</code> in Excel. If Excel shows Protected View, choose Enable Editing.</li>
+<li>The <strong>Home</strong> sheet opens. Each link on it goes to the first entry cell of a sheet. To come back, click the <strong>Home</strong> tab at the bottom of the window.</li>
+</ol>
+<h3 id="bst-start-business-details">2. The Business Details</h3>
+<p>Click <strong>Business Details</strong> on the Home sheet.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cell</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Business Details!C5</code></td>
+<td>Curdwell Cheese Shop</td>
+</tr>
+<tr class="even">
+<td><code>Business Details!C7</code></td>
+<td>Cheese, wine and kitchenware: a shop and deliveries to cafes</td>
+</tr>
+<tr class="odd">
+<td><code>Business Details!C8</code></td>
+<td>4 Tanners Yard, Market Place</td>
+</tr>
+<tr class="even">
+<td><code>Business Details!C10</code></td>
+<td>Settle</td>
+</tr>
+<tr class="odd">
+<td><code>Business Details!C12</code></td>
+<td>BD24 9ZZ</td>
+</tr>
+</tbody>
+</table>
+<p>Check: the same details show on <strong>SE Short</strong>, from <code>SE Short!C8</code>.</p>
+<h3 id="bst-start-opening-position">3. The Position on the First Day</h3>
+<p>The shop opens with stock bought before 6 April, a café that owes it money and a wholesaler it owes.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 19%" />
+<col style="width: 19%" />
+<col style="width: 38%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Sheet</th>
+<th>Cell</th>
+<th style="text-align: right;">Type</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PurchasesStock</td>
+<td><code>PurchasesStock!D5</code></td>
+<td style="text-align: right;">4000</td>
+<td>The cheese, wine and kitchenware in the shop on 6 April</td>
+</tr>
+<tr class="even">
+<td>Debtors &amp; Creditors</td>
+<td><code>Debtors &amp; Creditors!C3</code></td>
+<td style="text-align: right;">300</td>
+<td>Owed by Lantern Tea Room</td>
+</tr>
+<tr class="odd">
+<td>Debtors &amp; Creditors</td>
+<td><code>Debtors &amp; Creditors!F3</code></td>
+<td style="text-align: right;">1800</td>
+<td>Owed to Big Cheese Wholesale</td>
+</tr>
+</tbody>
+</table>
+<p>Click <strong>PurchasesStock</strong> on the Home sheet for the first, and <strong>Debtors &amp; Creditors</strong> for the other two.</p>
+<p>Check: <code>PurchasesStock!D7</code> to <code>PurchasesStock!D27</code> all show 4,000, the opening stock carried to each month end.</p>
+<p>Both amounts owed are settled in April. Enter nothing for them on the April sheets: they belong to the business’s position on the first day, and the two cells keep them for the whole year.</p>
+<h3 id="bst-start-first-sales">4. The First Month’s Sales</h3>
+<p>The shop banks its takings each Saturday, by card one week and in cash the next. Click <strong>SalesApr</strong> on the Home sheet and enter the four weeks from row 4:</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>04/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-01</td>
+<td>Bank</td>
+<td style="text-align: right;">1,480</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>11/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-02</td>
+<td>Cash</td>
+<td style="text-align: right;">1,520</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>18/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-03</td>
+<td>Bank</td>
+<td style="text-align: right;">1,610</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>25/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-04</td>
+<td>Cash</td>
+<td style="text-align: right;">1,550</td>
+</tr>
+</tbody>
+</table>
+<p>Column D is filled in because the money is in. Leave column E blank: no miles were driven for these sales.</p>
+<p>Check: <code>SalesApr!F1</code> shows 6,160, and so does <code>Profit &amp; Loss Acc!D4</code>.</p>
+<h3 id="bst-start-first-purchases">5. The First Month’s Purchases</h3>
+<p>Click <strong>PurchasesApr</strong> on the Home sheet. Row 4 holds the mileage claim, so the entries start on row 5. Type each expense code letter in column E, or pick it from the drop-down list.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 7%" />
+<col style="width: 12%" />
+<col style="width: 18%" />
+<col style="width: 19%" />
+<col style="width: 16%" />
+<col style="width: 12%" />
+<col style="width: 13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/04/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-01</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/04/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4101</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;">3,600</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>10/04/2026</td>
+<td>Market Traders Mutual</td>
+<td>MTM-26-0410</td>
+<td>Bank</td>
+<td>O</td>
+<td style="text-align: right;">420</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>14/04/2026</td>
+<td>Diesel</td>
+<td>FUEL-01</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>20/04/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-01</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<p>P is premises (the rent), S is stock bought for resale (the cheese), O is other expenses (the shop’s insurance), M is motor expenses (the van’s fuel) and G is general administration (the phone). Each value goes into its heading’s column, from J to W.</p>
+<p>Check: <code>PurchasesApr!G1</code> shows 5,003 and <code>PurchasesApr!E1</code> is blank. If a row has a value and no code, its cell in column E shows <strong>Enter Letter</strong> and <code>PurchasesApr!E1</code> shows the value missing a code.</p>
+<p>Check: <code>Profit &amp; Loss Acc!D24</code>, April’s net profit, shows 1,157. April’s cost of sales is the 3,600 of cheese, because the stock at the end of April is taken to be the same 4,000 as at the start.</p>
+<h3 id="bst-start-van">6. Buying the Van</h3>
+<p>On 12 May the shop buys a used van for deliveries for 7,500. A van is not a car, so it goes on the Vans &amp; Lorries rows of the Fixed Assets sheet, where it claims the Annual Investment Allowance: its whole cost, in the year it is bought.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
+<p>First, the purchase. Click <strong>PurchasesMay</strong> and enter row 7:</p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 9%" />
+<col style="width: 14%" />
+<col style="width: 16%" />
+<col style="width: 13%" />
+<col style="width: 9%" />
+<col style="width: 11%" />
+<col style="width: 18%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">G Value</th>
+<th>X Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>12/05/2026</td>
+<td>Settle Motor Sales</td>
+<td>VAN-2605</td>
+<td>Bank</td>
+<td>F</td>
+<td style="text-align: right;">7,500</td>
+<td>Used van for deliveries</td>
+</tr>
+</tbody>
+</table>
+<p>For a real vehicle, give its make, model, date first registered and registration mark in column X.</p>
+<p>Check: <code>PurchasesMay!W1</code> shows 7,500, and <code>PurchasesMay!X2</code> shows <strong>FIXED ASSETS requires updating with new additions</strong>: the van is not on the Fixed Assets sheet yet.</p>
+<p>Then the asset. Click <strong>Fixed Assets</strong> on the Home sheet and go to row 103, the first row of the Motor Vehicles - Vans &amp; Lorries block:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Cell</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Fixed Assets!B103</code></td>
+<td>12/05/2026</td>
+</tr>
+<tr class="even">
+<td><code>Fixed Assets!C103</code></td>
+<td>Used van for deliveries</td>
+</tr>
+<tr class="odd">
+<td><code>Fixed Assets!D103</code></td>
+<td>VAN-2605</td>
+</tr>
+<tr class="even">
+<td><code>Fixed Assets!E103</code></td>
+<td>7500</td>
+</tr>
+</tbody>
+</table>
+<p>Check: <code>Fixed Assets!K103</code> shows 7,500, the Annual Investment Allowance, <code>Fixed Assets!M103</code> shows 0, and <code>PurchasesMay!X2</code> shows its column heading again.</p>
+<p>The van’s fuel is claimed as a motor expense (code M) each month. Because the shop claims the van’s running costs, it cannot use the mileage rate for the van.<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a></p>
+<h3 id="bst-start-mileage">7. A Business Journey in Your Own Car</h3>
+<p>On 26 September Rosa Curdwell drives her own car 140 miles to a cheese fair. The shop claims nothing else for that car, so it claims the approved mileage rate on the journey. Click <strong>PurchasesSep</strong> and enter row 9 with miles and no value:</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>26/09/2026</td>
+<td>Mileage claim</td>
+<td>Cash</td>
+<td>M</td>
+<td style="text-align: right;">140</td>
+</tr>
+</tbody>
+</table>
+<p>Check: <code>PurchasesSep!C1</code> shows 140 miles to date and <code>PurchasesSep!G4</code> shows the claim, 77: 140 miles at 55p, the 2026-27 rate in <code>Admin!G21</code>.<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a></p>
+<h3 id="bst-start-months">8. The Months to March</h3>
+<p>Enter the other months from the lists at the end of this walk-through: the weekly takings, the rent, the monthly order from Big Cheese Wholesale, the van’s fuel and the phone. After each month, check the month’s totals:</p>
+<table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 15%" />
+<col style="width: 13%" />
+<col style="width: 15%" />
+<col style="width: 13%" />
+<col style="width: 15%" />
+<col style="width: 13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Month</th>
+<th style="text-align: right;">Sales, row 1</th>
+<th>Cell</th>
+<th style="text-align: right;">Purchases, row 1</th>
+<th>Cell</th>
+<th style="text-align: right;">Net profit</th>
+<th>Cell</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>April</td>
+<td style="text-align: right;">6,160</td>
+<td><code>SalesApr!F1</code></td>
+<td style="text-align: right;">5,003</td>
+<td><code>PurchasesApr!G1</code></td>
+<td style="text-align: right;">1,157</td>
+<td><code>Profit &amp; Loss Acc!D24</code></td>
+</tr>
+<tr class="even">
+<td>May</td>
+<td style="text-align: right;">8,380</td>
+<td><code>SalesMay!F1</code></td>
+<td style="text-align: right;">12,183</td>
+<td><code>PurchasesMay!G1</code></td>
+<td style="text-align: right;">3,697</td>
+<td><code>Profit &amp; Loss Acc!E24</code></td>
+</tr>
+<tr class="odd">
+<td>June</td>
+<td style="text-align: right;">6,820</td>
+<td><code>SalesJun!F1</code></td>
+<td style="text-align: right;">4,883</td>
+<td><code>PurchasesJun!G1</code></td>
+<td style="text-align: right;">1,937</td>
+<td><code>Profit &amp; Loss Acc!F24</code></td>
+</tr>
+<tr class="even">
+<td>July</td>
+<td style="text-align: right;">6,160</td>
+<td><code>SalesJul!F1</code></td>
+<td style="text-align: right;">4,783</td>
+<td><code>PurchasesJul!G1</code></td>
+<td style="text-align: right;">1,377</td>
+<td><code>Profit &amp; Loss Acc!G24</code></td>
+</tr>
+<tr class="odd">
+<td>August</td>
+<td style="text-align: right;">8,380</td>
+<td><code>SalesAug!F1</code></td>
+<td style="text-align: right;">4,733</td>
+<td><code>PurchasesAug!G1</code></td>
+<td style="text-align: right;">3,647</td>
+<td><code>Profit &amp; Loss Acc!H24</code></td>
+</tr>
+<tr class="even">
+<td>September</td>
+<td style="text-align: right;">6,820</td>
+<td><code>SalesSep!F1</code></td>
+<td style="text-align: right;">4,710</td>
+<td><code>PurchasesSep!G1</code></td>
+<td style="text-align: right;">2,110</td>
+<td><code>Profit &amp; Loss Acc!I24</code></td>
+</tr>
+<tr class="odd">
+<td>October</td>
+<td style="text-align: right;">7,850</td>
+<td><code>SalesOct!F1</code></td>
+<td style="text-align: right;">4,883</td>
+<td><code>PurchasesOct!G1</code></td>
+<td style="text-align: right;">2,967</td>
+<td><code>Profit &amp; Loss Acc!J24</code></td>
+</tr>
+<tr class="even">
+<td>November</td>
+<td style="text-align: right;">6,690</td>
+<td><code>SalesNov!F1</code></td>
+<td style="text-align: right;">5,183</td>
+<td><code>PurchasesNov!G1</code></td>
+<td style="text-align: right;">1,507</td>
+<td><code>Profit &amp; Loss Acc!K24</code></td>
+</tr>
+<tr class="odd">
+<td>December</td>
+<td style="text-align: right;">10,420</td>
+<td><code>SalesDec!F1</code></td>
+<td style="text-align: right;">6,083</td>
+<td><code>PurchasesDec!G1</code></td>
+<td style="text-align: right;">4,337</td>
+<td><code>Profit &amp; Loss Acc!L24</code></td>
+</tr>
+<tr class="even">
+<td>January</td>
+<td style="text-align: right;">7,850</td>
+<td><code>SalesJan!F1</code></td>
+<td style="text-align: right;">4,283</td>
+<td><code>PurchasesJan!G1</code></td>
+<td style="text-align: right;">3,567</td>
+<td><code>Profit &amp; Loss Acc!M24</code></td>
+</tr>
+<tr class="odd">
+<td>February</td>
+<td style="text-align: right;">6,690</td>
+<td><code>SalesFeb!F1</code></td>
+<td style="text-align: right;">4,863</td>
+<td><code>PurchasesFeb!G1</code></td>
+<td style="text-align: right;">1,827</td>
+<td><code>Profit &amp; Loss Acc!N24</code></td>
+</tr>
+<tr class="even">
+<td>March</td>
+<td style="text-align: right;">7,460</td>
+<td><code>SalesMar!F1</code></td>
+<td style="text-align: right;">4,683</td>
+<td><code>PurchasesMar!G1</code></td>
+<td style="text-align: right;">3,977</td>
+<td><code>Profit &amp; Loss Acc!O24</code></td>
+</tr>
+</tbody>
+</table>
+<p>May’s purchases include the van. March’s net profit includes the year end stock count of step 10.</p>
+<p>At each month end, look at <strong>Debtors &amp; Creditors</strong>. Every sale and purchase up to February has been paid, so the monthly rows up to February are blank.</p>
+<h3 id="bst-start-credit">9. A Credit Sale and a Credit Purchase</h3>
+<p>In March two invoices stay unpaid at the year end.</p>
+<p>On 19 March Lantern Tea Room places an order of 640 on 30 days’ credit. Enter it on <strong>SalesMar</strong> row 6 and leave column D blank:</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>19/03/2027</td>
+<td>Lantern Tea Room</td>
+<td>CCS-012</td>
+<td></td>
+<td style="text-align: right;">640</td>
+</tr>
+</tbody>
+</table>
+<p>Check: <code>SalesMar!H6</code> shows 640, a sale not yet paid for.</p>
+<p>On 8 March Big Cheese Wholesale’s monthly invoice of 3,700 arrives. It is still to be paid at the year end. Enter it on <strong>PurchasesMar</strong> row 6 and leave column D blank:</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 7%" />
+<col style="width: 12%" />
+<col style="width: 18%" />
+<col style="width: 19%" />
+<col style="width: 16%" />
+<col style="width: 12%" />
+<col style="width: 13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>08/03/2027</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4112</td>
+<td></td>
+<td>S</td>
+<td style="text-align: right;">3,700</td>
+</tr>
+</tbody>
+</table>
+<p>Check: <code>PurchasesMar!H6</code> shows 3,700, a purchase not yet paid.</p>
+<p>Check, on <strong>Debtors &amp; Creditors</strong>: <code>Debtors &amp; Creditors!C27</code> shows 640 and <code>Debtors &amp; Creditors!F27</code> shows 3,700. <code>Debtors &amp; Creditors!C29</code> shows 940 and <code>Debtors &amp; Creditors!F29</code> shows 5,500: the March invoices plus the 300 and 1,800 owed on the first day, which the two totals keep for the whole year.</p>
+<p>When the money for an unpaid invoice comes in or goes out, type the payment method in its column D. Its amount then leaves column H and Debtors &amp; Creditors.</p>
+<h3 id="bst-start-closing-stock">10. The Year End Stock Count</h3>
+<p>On 5 April 2027 the shop counts its stock: 5,200 at cost. Enter it in <code>PurchasesStock!D30</code>.</p>
+<p>Check: <code>Profit &amp; Loss Acc!C6</code>, the cost of sales, shows 44,800: the opening stock of 4,000 plus the year’s cheese of 46,000, less the closing stock of 5,200.</p>
+<h3 id="bst-start-accounts">11. The Year’s Accounts</h3>
+<p>No entries. Check the year’s figures in column C of <strong>Profit &amp; Loss Acc</strong>:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Cell</th>
+<th>Figure</th>
+<th style="text-align: right;">Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Profit &amp; Loss Acc!C4</code></td>
+<td>Sales turnover</td>
+<td style="text-align: right;">89,680</td>
+</tr>
+<tr class="even">
+<td><code>Profit &amp; Loss Acc!C6</code></td>
+<td>Cost of sales</td>
+<td style="text-align: right;">44,800</td>
+</tr>
+<tr class="odd">
+<td><code>Profit &amp; Loss Acc!C9</code></td>
+<td>Gross profit</td>
+<td style="text-align: right;">44,880</td>
+</tr>
+<tr class="even">
+<td><code>Profit &amp; Loss Acc!C22</code></td>
+<td>Total expenses</td>
+<td style="text-align: right;">12,773</td>
+</tr>
+<tr class="odd">
+<td><code>Profit &amp; Loss Acc!C24</code></td>
+<td>Net profit</td>
+<td style="text-align: right;">32,107</td>
+</tr>
+<tr class="even">
+<td><code>Profit &amp; Loss Acc!C26</code></td>
+<td>Capital allowances: the van</td>
+<td style="text-align: right;">7,500</td>
+</tr>
+<tr class="odd">
+<td><code>Profit &amp; Loss Acc!C28</code></td>
+<td>Net taxable profit</td>
+<td style="text-align: right;">24,607</td>
+</tr>
+</tbody>
+</table>
+<p>The expenses are the rent (10,200), the van’s fuel and the mileage claim (1,217), the phone and card machine (456), the bookkeeping review (480) and the insurance (420).</p>
+<p>Turnover is just under the VAT registration threshold of 90,000 in <code>Admin!F26</code>, so the shop does not register for VAT this year.</p>
+<h3 id="bst-start-se-short">12. The Tax Return Figures</h3>
+<p>No entries. <strong>SE Short</strong> lays out the boxes of the self-employment (short) pages of the tax return:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Box</th>
+<th>Cell</th>
+<th style="text-align: right;">Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>9 Turnover</td>
+<td><code>SE Short!D38</code></td>
+<td style="text-align: right;">89,680</td>
+</tr>
+<tr class="even">
+<td>20 Total allowable expenses</td>
+<td><code>SE Short!O64</code></td>
+<td style="text-align: right;">57,573</td>
+</tr>
+<tr class="odd">
+<td>21 Net profit</td>
+<td><code>SE Short!D71</code></td>
+<td style="text-align: right;">32,107</td>
+</tr>
+<tr class="even">
+<td>23 Annual Investment Allowance</td>
+<td><code>SE Short!D80</code></td>
+<td style="text-align: right;">7,500</td>
+</tr>
+<tr class="odd">
+<td>28 Net business profit for tax purposes</td>
+<td><code>SE Short!D99</code></td>
+<td style="text-align: right;">24,607</td>
+</tr>
+<tr class="even">
+<td>31 Total taxable profits</td>
+<td><code>SE Short!D106</code></td>
+<td style="text-align: right;">24,607</td>
+</tr>
+</tbody>
+</table>
+<p>Box 20 includes the cost of sales. Turnover is under the VAT registration threshold, so the form lets the shop give its expenses as the one total in box 20, and the sheet leaves boxes 11 to 19 blank.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a></p>
+<h3 id="bst-start-income-tax">13. The Tax Estimate</h3>
+<p>No entries. The <strong>Income Tax</strong> sheet estimates the tax on the taxable profit, with no other income:</p>
+<table>
+<colgroup>
+<col style="width: 27%" />
+<col style="width: 36%" />
+<col style="width: 36%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cell</th>
+<th>Figure</th>
+<th style="text-align: right;">Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Income Tax!E5</code></td>
+<td>Taxable profit</td>
+<td style="text-align: right;">24,607</td>
+</tr>
+<tr class="even">
+<td><code>Income Tax!E6</code></td>
+<td>Personal Allowance</td>
+<td style="text-align: right;">12,570</td>
+</tr>
+<tr class="odd">
+<td><code>Income Tax!E7</code></td>
+<td>Income on which tax is due</td>
+<td style="text-align: right;">12,037</td>
+</tr>
+<tr class="even">
+<td><code>Income Tax!E11</code></td>
+<td>Income Tax at 20%</td>
+<td style="text-align: right;">2,407.40</td>
+</tr>
+<tr class="odd">
+<td><code>Income Tax!E15</code></td>
+<td>Class 4 National Insurance at 6%</td>
+<td style="text-align: right;">722.22</td>
+</tr>
+<tr class="even">
+<td><code>Income Tax!E18</code></td>
+<td>Income Tax and Class 4 National Insurance</td>
+<td style="text-align: right;">3,129.62</td>
+</tr>
+<tr class="odd">
+<td><code>Income Tax!E26</code></td>
+<td>Payment on account due 31 January 2028</td>
+<td style="text-align: right;">1,564.81</td>
+</tr>
+<tr class="even">
+<td><code>Income Tax!E27</code></td>
+<td>Payment on account due 31 July 2028</td>
+<td style="text-align: right;">1,564.81</td>
+</tr>
+</tbody>
+</table>
+<p>The bill is over 1,000 and none of it was paid through a tax code, so payments on account start: each is half of this year’s bill, towards next year’s.<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a><a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a></p>
+<h3 id="bst-start-filing">14. Sending the Return and Paying</h3>
+<ol type="1">
+<li>By 31 January 2028, send the Self Assessment return online, with the SE Short figures on the self-employment (short) pages.<a href="#fn8" class="footnote-ref" id="fnref8" role="doc-noteref"><sup>8</sup></a> The workbook sends nothing to HMRC: you copy the figures.</li>
+<li>By 31 January 2028, pay this year’s bill of 3,129.62 and the first payment on account of 1,564.81: 4,694.43 in all.<a href="#fn9" class="footnote-ref" id="fnref9" role="doc-noteref"><sup>9</sup></a></li>
+<li>By 31 July 2028, pay the second payment on account of 1,564.81.</li>
+</ol>
+<p>The amounts HMRC asks for can differ from the estimate when you have other income or allowances.</p>
+<h3 id="bst-start-next-year">15. The Next Year</h3>
+<p>When the 2027-28 Basic Sole Trader workbook is on the download page, download it and carry the shop’s position across:</p>
+<table>
+<colgroup>
+<col style="width: 42%" />
+<col style="width: 14%" />
+<col style="width: 42%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Next year’s cell</th>
+<th style="text-align: right;">Type</th>
+<th>From this year’s</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>PurchasesStock!D5</code></td>
+<td style="text-align: right;">5200</td>
+<td>Closing stock, <code>PurchasesStock!D30</code></td>
+</tr>
+<tr class="even">
+<td><code>Debtors &amp; Creditors!C3</code></td>
+<td style="text-align: right;">640</td>
+<td>Lantern Tea Room’s unpaid March invoice</td>
+</tr>
+<tr class="odd">
+<td><code>Debtors &amp; Creditors!F3</code></td>
+<td style="text-align: right;">3700</td>
+<td>Big Cheese Wholesale’s unpaid March invoice</td>
+</tr>
+</tbody>
+</table>
+<p>The van’s whole cost was claimed this year, so its written down value is 0 (<code>Fixed Assets!M103</code>). Enter it in the existing section of next year’s Fixed Assets sheet, on the Vans &amp; Lorries rows (50 to 54), with a written down value of 0 in column I, so a later sale of the van works out its balancing charge.</p>
+<h3 id="bst-start-every-entry">Every Entry of the Year</h3>
+<p>The rows to type on each month’s sheets. Rows with no value in column D are unpaid at the year end.</p>
+<h5 id="bst-start-lines-april">April</h5>
+<p><strong>SalesApr</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>04/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-01</td>
+<td>Bank</td>
+<td style="text-align: right;">1,480</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>11/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-02</td>
+<td>Cash</td>
+<td style="text-align: right;">1,520</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>18/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-03</td>
+<td>Bank</td>
+<td style="text-align: right;">1,610</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>25/04/2026</td>
+<td>Shop takings</td>
+<td>TILL-04</td>
+<td>Cash</td>
+<td style="text-align: right;">1,550</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesApr</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/04/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-01</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/04/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4101</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,600</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>10/04/2026</td>
+<td>Market Traders Mutual</td>
+<td>MTM-26-0410</td>
+<td>Bank</td>
+<td>O</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">420</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>14/04/2026</td>
+<td>Diesel</td>
+<td>FUEL-01</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>20/04/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-01</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-may">May</h5>
+<p><strong>SalesMay</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>02/05/2026</td>
+<td>Shop takings</td>
+<td>TILL-05</td>
+<td>Bank</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>09/05/2026</td>
+<td>Shop takings</td>
+<td>TILL-06</td>
+<td>Cash</td>
+<td style="text-align: right;">1,720</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>16/05/2026</td>
+<td>Shop takings</td>
+<td>TILL-07</td>
+<td>Bank</td>
+<td style="text-align: right;">1,640</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>23/05/2026</td>
+<td>Shop takings</td>
+<td>TILL-08</td>
+<td>Cash</td>
+<td style="text-align: right;">1,580</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td>30/05/2026</td>
+<td>Shop takings</td>
+<td>TILL-09</td>
+<td>Bank</td>
+<td style="text-align: right;">1,750</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesMay</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/05/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-02</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/05/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4102</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,700</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>12/05/2026</td>
+<td>Settle Motor Sales</td>
+<td>VAN-2605</td>
+<td>Bank</td>
+<td>F</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">7,500</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>14/05/2026</td>
+<td>Diesel</td>
+<td>FUEL-02</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>20/05/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-02</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-june">June</h5>
+<p><strong>SalesJun</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>06/06/2026</td>
+<td>Shop takings</td>
+<td>TILL-10</td>
+<td>Cash</td>
+<td style="text-align: right;">1,810</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>13/06/2026</td>
+<td>Shop takings</td>
+<td>TILL-11</td>
+<td>Bank</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>20/06/2026</td>
+<td>Shop takings</td>
+<td>TILL-12</td>
+<td>Cash</td>
+<td style="text-align: right;">1,620</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>27/06/2026</td>
+<td>Shop takings</td>
+<td>TILL-13</td>
+<td>Bank</td>
+<td style="text-align: right;">1,700</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesJun</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/06/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-03</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/06/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4103</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,900</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/06/2026</td>
+<td>Diesel</td>
+<td>FUEL-03</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/06/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-03</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-july">July</h5>
+<p><strong>SalesJul</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>04/07/2026</td>
+<td>Shop takings</td>
+<td>TILL-14</td>
+<td>Cash</td>
+<td style="text-align: right;">1,480</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>11/07/2026</td>
+<td>Shop takings</td>
+<td>TILL-15</td>
+<td>Bank</td>
+<td style="text-align: right;">1,520</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>18/07/2026</td>
+<td>Shop takings</td>
+<td>TILL-16</td>
+<td>Cash</td>
+<td style="text-align: right;">1,610</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>25/07/2026</td>
+<td>Shop takings</td>
+<td>TILL-17</td>
+<td>Bank</td>
+<td style="text-align: right;">1,550</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesJul</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/07/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-04</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/07/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4104</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,800</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/07/2026</td>
+<td>Diesel</td>
+<td>FUEL-04</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/07/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-04</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-august">August</h5>
+<p><strong>SalesAug</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>01/08/2026</td>
+<td>Shop takings</td>
+<td>TILL-18</td>
+<td>Cash</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>08/08/2026</td>
+<td>Shop takings</td>
+<td>TILL-19</td>
+<td>Bank</td>
+<td style="text-align: right;">1,720</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>15/08/2026</td>
+<td>Shop takings</td>
+<td>TILL-20</td>
+<td>Cash</td>
+<td style="text-align: right;">1,640</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>22/08/2026</td>
+<td>Shop takings</td>
+<td>TILL-21</td>
+<td>Bank</td>
+<td style="text-align: right;">1,580</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td>29/08/2026</td>
+<td>Shop takings</td>
+<td>TILL-22</td>
+<td>Cash</td>
+<td style="text-align: right;">1,750</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesAug</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/08/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-05</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/08/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4105</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,750</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/08/2026</td>
+<td>Diesel</td>
+<td>FUEL-05</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/08/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-05</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-september">September</h5>
+<p><strong>SalesSep</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>05/09/2026</td>
+<td>Shop takings</td>
+<td>TILL-23</td>
+<td>Bank</td>
+<td style="text-align: right;">1,810</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>12/09/2026</td>
+<td>Shop takings</td>
+<td>TILL-24</td>
+<td>Cash</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>19/09/2026</td>
+<td>Shop takings</td>
+<td>TILL-25</td>
+<td>Bank</td>
+<td style="text-align: right;">1,620</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>26/09/2026</td>
+<td>Shop takings</td>
+<td>TILL-26</td>
+<td>Cash</td>
+<td style="text-align: right;">1,700</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesSep</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/09/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-06</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/09/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4106</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,650</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/09/2026</td>
+<td>Diesel</td>
+<td>FUEL-06</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/09/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-06</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>26/09/2026</td>
+<td>Mileage claim</td>
+<td></td>
+<td>Cash</td>
+<td>M</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-october">October</h5>
+<p><strong>SalesOct</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>03/10/2026</td>
+<td>Shop takings</td>
+<td>TILL-27</td>
+<td>Bank</td>
+<td style="text-align: right;">1,480</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>10/10/2026</td>
+<td>Shop takings</td>
+<td>TILL-28</td>
+<td>Cash</td>
+<td style="text-align: right;">1,520</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>17/10/2026</td>
+<td>Shop takings</td>
+<td>TILL-29</td>
+<td>Bank</td>
+<td style="text-align: right;">1,610</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>24/10/2026</td>
+<td>Shop takings</td>
+<td>TILL-30</td>
+<td>Cash</td>
+<td style="text-align: right;">1,550</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td>31/10/2026</td>
+<td>Shop takings</td>
+<td>TILL-31</td>
+<td>Bank</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesOct</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/10/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-07</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/10/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4107</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,900</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/10/2026</td>
+<td>Diesel</td>
+<td>FUEL-07</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/10/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-07</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-november">November</h5>
+<p><strong>SalesNov</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>07/11/2026</td>
+<td>Shop takings</td>
+<td>TILL-32</td>
+<td>Cash</td>
+<td style="text-align: right;">1,720</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>14/11/2026</td>
+<td>Shop takings</td>
+<td>TILL-33</td>
+<td>Bank</td>
+<td style="text-align: right;">1,640</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>21/11/2026</td>
+<td>Shop takings</td>
+<td>TILL-34</td>
+<td>Cash</td>
+<td style="text-align: right;">1,580</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>28/11/2026</td>
+<td>Shop takings</td>
+<td>TILL-35</td>
+<td>Bank</td>
+<td style="text-align: right;">1,750</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesNov</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/11/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-08</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/11/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4108</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">4,200</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/11/2026</td>
+<td>Diesel</td>
+<td>FUEL-08</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/11/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-08</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-december">December</h5>
+<p><strong>SalesDec</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>05/12/2026</td>
+<td>Shop takings</td>
+<td>TILL-36</td>
+<td>Cash</td>
+<td style="text-align: right;">2,710</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>12/12/2026</td>
+<td>Shop takings</td>
+<td>TILL-37</td>
+<td>Bank</td>
+<td style="text-align: right;">2,590</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>19/12/2026</td>
+<td>Shop takings</td>
+<td>TILL-38</td>
+<td>Cash</td>
+<td style="text-align: right;">2,520</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>26/12/2026</td>
+<td>Shop takings</td>
+<td>TILL-39</td>
+<td>Bank</td>
+<td style="text-align: right;">2,600</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesDec</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/12/2026</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-09</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/12/2026</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4109</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5,100</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/12/2026</td>
+<td>Diesel</td>
+<td>FUEL-09</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/12/2026</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-09</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-january">January</h5>
+<p><strong>SalesJan</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>02/01/2027</td>
+<td>Shop takings</td>
+<td>TILL-40</td>
+<td>Cash</td>
+<td style="text-align: right;">1,480</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>09/01/2027</td>
+<td>Shop takings</td>
+<td>TILL-41</td>
+<td>Bank</td>
+<td style="text-align: right;">1,520</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>16/01/2027</td>
+<td>Shop takings</td>
+<td>TILL-42</td>
+<td>Cash</td>
+<td style="text-align: right;">1,610</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>23/01/2027</td>
+<td>Shop takings</td>
+<td>TILL-43</td>
+<td>Bank</td>
+<td style="text-align: right;">1,550</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td>30/01/2027</td>
+<td>Shop takings</td>
+<td>TILL-44</td>
+<td>Cash</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesJan</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/01/2027</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-10</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/01/2027</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4110</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,300</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/01/2027</td>
+<td>Diesel</td>
+<td>FUEL-10</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/01/2027</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-10</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-february">February</h5>
+<p><strong>SalesFeb</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>06/02/2027</td>
+<td>Shop takings</td>
+<td>TILL-45</td>
+<td>Bank</td>
+<td style="text-align: right;">1,720</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>13/02/2027</td>
+<td>Shop takings</td>
+<td>TILL-46</td>
+<td>Cash</td>
+<td style="text-align: right;">1,640</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>20/02/2027</td>
+<td>Shop takings</td>
+<td>TILL-47</td>
+<td>Bank</td>
+<td style="text-align: right;">1,580</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>27/02/2027</td>
+<td>Shop takings</td>
+<td>TILL-48</td>
+<td>Cash</td>
+<td style="text-align: right;">1,750</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesFeb</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/02/2027</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-11</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/02/2027</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4111</td>
+<td>Bank</td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,400</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/02/2027</td>
+<td>Diesel</td>
+<td>FUEL-11</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>15/02/2027</td>
+<td>Penfold and Ash</td>
+<td>PA-2702</td>
+<td>Bank</td>
+<td>L</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">480</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td>20/02/2027</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-11</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<h5 id="bst-start-lines-march">March</h5>
+<p><strong>SalesMar</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Customer</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th style="text-align: right;">F Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td>06/03/2027</td>
+<td>Shop takings</td>
+<td>TILL-49</td>
+<td>Bank</td>
+<td style="text-align: right;">1,810</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td>13/03/2027</td>
+<td>Shop takings</td>
+<td>TILL-50</td>
+<td>Cash</td>
+<td style="text-align: right;">1,690</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td>19/03/2027</td>
+<td>Lantern Tea Room</td>
+<td>CCS-012</td>
+<td></td>
+<td style="text-align: right;">640</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td>20/03/2027</td>
+<td>Shop takings</td>
+<td>TILL-51</td>
+<td>Bank</td>
+<td style="text-align: right;">1,620</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td>27/03/2027</td>
+<td>Shop takings</td>
+<td>TILL-52</td>
+<td>Cash</td>
+<td style="text-align: right;">1,700</td>
+</tr>
+</tbody>
+</table>
+<p><strong>PurchasesMar</strong></p>
+<table>
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 10%" />
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 14%" />
+<col style="width: 10%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Row</th>
+<th>A Date</th>
+<th>B Supplier</th>
+<th>C Reference</th>
+<th>D Paid by</th>
+<th>E Code</th>
+<th style="text-align: right;">F Miles</th>
+<th style="text-align: right;">G Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td>06/03/2027</td>
+<td>Ostler Row Estates</td>
+<td>OR-RENT-12</td>
+<td>Bank</td>
+<td>P</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">850</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td>08/03/2027</td>
+<td>Big Cheese Wholesale</td>
+<td>BCW-4112</td>
+<td></td>
+<td>S</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">3,700</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td>14/03/2027</td>
+<td>Diesel</td>
+<td>FUEL-12</td>
+<td>Bank</td>
+<td>M</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td>20/03/2027</td>
+<td>Shop phone and card machine</td>
+<td>PHONE-12</td>
+<td>Bank</td>
+<td>G</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+<aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>A self-employed accounting year that ends on or between 31 March and 4 April can be treated as ending on 5 April. Changes to reporting income from self employment and partnerships, <a href="https://www.gov.uk/guidance/changes-to-reporting-income-from-self-employment-and-partnerships" class="uri">https://www.gov.uk/guidance/changes-to-reporting-income-from-self-employment-and-partnerships</a>, accessed 2026-12-14.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>Vans, lorries and trucks do not count as cars, so they qualify for the annual investment allowance of £1 million. Claim capital allowances: Business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-12-13.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p>Approved mileage allowance payment for cars and vans is 55 pence per mile for the first 10,000 miles from 6 April 2026 (45 pence before). Travel – mileage and fuel rates and allowances, <a href="https://www.gov.uk/government/publications/rates-and-allowances-travel-mileage-and-fuel-allowances/travel-mileage-and-fuel-rates-and-allowances" class="uri">https://www.gov.uk/government/publications/rates-and-allowances-travel-mileage-and-fuel-allowances/travel-mileage-and-fuel-rates-and-allowances</a>, accessed 2026-11-13.<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p>Self-employed with turnover below the VAT threshold may declare total expenses instead of listing by category. Self-employment (short) notes 2022, <a href="https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s/self-employment-short-notes-2022" class="uri">https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s/self-employment-short-notes-2022</a>, accessed 2026-02-06.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p>Payments on account are each half the previous year’s tax bill, due 31 January and 31 July. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-02-05.<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p>Payments on account are not due when last year’s tax bill was under £1,000 or more than 80% of it was paid outside Self Assessment. Understand your Self Assessment tax bill: payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-12-14.<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn8"><p>Online Self Assessment tax returns must be submitted by 31 January. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref8" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn9"><p>Self Assessment tax must be paid in full by 31 January following the end of the tax year. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref9" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</aside>
+      </article>
+    </main>
+    <footer>
+      <div class="footer-content">
+        <div class="footer-left">
+          <a href="https://diyaccounting.co.uk">diyaccounting.co.uk</a>
+          <a href="../knowledge-base.html">knowledge base</a>
+          <a href="https://submit.diyaccounting.co.uk/privacy.html">privacy</a>
+          <a href="https://submit.diyaccounting.co.uk/terms.html">terms</a>
+          <a href="https://submit.diyaccounting.co.uk/accessibility.html">accessibility</a>
+        </div>
+        <div class="footer-center">
+          <p>
+            DIY Accounting Spreadsheets&trade; is free to use, source available under the
+            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE">PolyForm Internal Use License</a>.
+            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a>.
+          </p>
+          <p>&copy; 2006-2026 DIY Accounting Limited</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -15,6 +15,7 @@ import { dirname, resolve, basename } from "path";
 import { existsSync, statSync, readFileSync, readdirSync, writeFileSync, rmSync } from "fs";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
+import JSZip from "jszip";
 
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "./generator.js";
 import { isManual, parseManual, expandManual, packageTaxYears, loadReferences } from "./manual.js";
@@ -103,6 +104,20 @@ export async function generatePdf(markdownPath, outputPath, sourceDateEpoch) {
   runPandoc(markdownPath, (input) => pandocArguments(input, resolve(outputPath)), sourceDateEpoch);
 }
 
+const xmlText = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// pandoc fills a Word document's title property only from a title that it
+// also prints above the body, so the manual's title goes into the document's
+// properties after pandoc has written it.
+async function setDocxTitle(docxPath, title) {
+  const zip = await JSZip.loadAsync(readFileSync(docxPath));
+  const core = await zip.file("docProps/core.xml").async("string");
+  const titled = core.replace(/<dc:title>[^<]*<\/dc:title>|<dc:title\/>/, `<dc:title>${xmlText(title)}</dc:title>`);
+  if (titled === core) throw new Error(`${docxPath}: docProps/core.xml has no title element`);
+  zip.file("docProps/core.xml", titled);
+  writeFileSync(docxPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+}
+
 /** The guide as a Word document, with the same metadata as its PDF. */
 export async function generateDocx(markdownPath, outputPath, sourceDateEpoch) {
   runPandoc(
@@ -110,6 +125,8 @@ export async function generateDocx(markdownPath, outputPath, sourceDateEpoch) {
     (input) => [input, "-o", resolve(outputPath), "--metadata", `author=${PACKAGE_AUTHOR}`, "--metadata", `description=${PACKAGE_RIGHTS}`],
     sourceDateEpoch,
   );
+  const text = readFileSync(markdownPath, "utf8");
+  if (isManual(text)) await setDocxTitle(resolve(outputPath), parseManual(text).meta.title);
 }
 
 /** The guide's body as an HTML fragment for its web page, headings keeping their fixed ids. */

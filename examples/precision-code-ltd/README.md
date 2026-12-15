@@ -82,7 +82,7 @@ sheets (`Vatreturns.xlsx` S02Y1/P02Y1 and so on) -- they move a VAT box and noth
 
 The Acme retainer is deliberately large. It carries turnover well past the VAT registration
 threshold and the profit past the small profits limit, which is what makes this scenario
-exercise the marginal relief the shipped corporation tax working sheet cannot compute. Net
+exercise the marginal relief the corporation tax working sheet computes between the limits. Net
 turnover published is 341,283.
 
 ## Total Purchases by Category

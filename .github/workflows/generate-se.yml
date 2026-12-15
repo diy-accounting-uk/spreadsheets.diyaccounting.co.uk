@@ -198,7 +198,7 @@ jobs:
       - run: rm -rf packages
       - name: Generate the se packages
         run: |
-          npm run generate -- --package se --source-date-epoch "$(git log -1 --format=%ct -- app/templates/se)"
+          npm run generate -- --package se --source-date-epoch "$(git log -1 --format=%ct -- app/templates/se app/templates/payslip)"
       - name: Create Payslip 05 packages
         run: |
           for se_dir in packages/GB\ Accounts\ Self\ Employed*/; do

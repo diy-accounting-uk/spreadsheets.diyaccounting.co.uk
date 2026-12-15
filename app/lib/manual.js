@@ -9,7 +9,8 @@
 // and app/lib/guide.js put these through pandoc; the tests run them as they are.
 
 import { readFileSync, readdirSync } from "fs";
-import { resolve, extname, basename } from "path";
+import { resolve, extname, basename, dirname } from "path";
+import { fileURLToPath } from "url";
 import { load as loadYaml } from "js-yaml";
 import { parse as parseTOML } from "smol-toml";
 import JSZip from "jszip";
@@ -23,7 +24,8 @@ const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/;
 const HEADING = /^(#{1,6}) (.*?)(?: \{#([a-z0-9-]+)\})?\s*$/;
 const CELL = /`([^`!]+)!(\$?[A-Z]{1,3}\$?[0-9]+)`/g;
 const FOOTNOTE = /\[\^(REF[0-9]+)\]/g;
-const RATES_MARKER = /^\{\{rates ([a-z-]+)\}\}$/;
+const TABLE_MARKER = /^\{\{(rates|table) ([a-z0-9-]+)\}\}$/;
+const DATA_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "data");
 
 /**
  * A manual's front matter and its markdown after it.
@@ -40,7 +42,13 @@ export function parseManual(text) {
   if (meta.videos !== undefined && (typeof meta.videos !== "object" || Array.isArray(meta.videos))) {
     throw new Error("The manual's front matter videos map a heading id to a video id");
   }
-  return { meta: { ...meta, videos: meta.videos || {} }, body: text.slice(match[0].length) };
+  if (meta.examples !== undefined && (!Array.isArray(meta.examples) || meta.examples.some((folder) => typeof folder !== "string"))) {
+    throw new Error("The manual's front matter examples list the examples folders that hold its workbooks");
+  }
+  return {
+    meta: { ...meta, videos: meta.videos || {}, examples: meta.examples || [`${meta.product}-latest`] },
+    body: text.slice(match[0].length),
+  };
 }
 
 /**
@@ -200,7 +208,9 @@ function footnoteText(record) {
 /**
  * The tax years a product's packages cover, read from the package folder
  * names (`... 2026-04-05 (Apr26) ...`) and matched to the tax data files of
- * its regime: a year ending on 5 April YYYY is the file se-(YYYY-1)-YYYY.
+ * its regime: a year ending on 5 April YYYY is the file se-(YYYY-1)-YYYY, and
+ * a company year ending in the financial year that starts on 1 April YYYY is
+ * the file ltd-YYYY.
  * @param {string[]} packageFolders
  * @param {string} productName - as in the folder names, e.g. "Basic Sole Trader"
  * @returns {string[]} the tax data stems, oldest first
@@ -211,6 +221,10 @@ export function packageTaxYears(packageFolders, productName, regime) {
     const match = folder.match(/ (\d{4})-(\d{2})-(\d{2}) \(/);
     if (!match || !folder.includes(` ${productName} `)) continue;
     const endYear = Number(match[1]);
+    if (regime === "ltd") {
+      years.add(`ltd-${Number(match[2]) < 4 ? endYear - 1 : endYear}`);
+      continue;
+    }
     const startsBefore = Number(match[2]) < 4 || (Number(match[2]) === 4 && Number(match[3]) <= 5);
     const first = startsBefore ? endYear - 1 : endYear;
     years.add(`${regime}-${first}-${first + 1}`);
@@ -220,6 +234,10 @@ export function packageTaxYears(packageFolders, productName, regime) {
 
 const pence = (rate) => `${Math.round(rate * 100)}p`;
 const percent = (rate) => `${Math.round(rate * 10000) / 100}%`;
+const ordinal = (day) => `${day}${[11, 12, 13].includes(day % 100) ? "th" : { 1: "st", 2: "nd", 3: "rd" }[day % 10] || "th"}`;
+const pounds = (amount) =>
+  `£${amount.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const financialYear = (data) => data.financial_year.label.replace(/^FY/, "");
 
 // Each table: its columns, and for each tax year the row its tax data gives.
 const RATE_TABLES = {
@@ -238,25 +256,160 @@ const RATE_TABLES = {
       percent(data.capital_allowances.writing_down_allowance_special),
     ],
   },
+  "income-tax": {
+    caption: "Income Tax and Class 4 National Insurance, by tax year (`Admin!N4`, `Admin!M11`, `Admin!L20`, `Admin!N20`, `Admin!N23`)",
+    columns: ["Tax year", "Personal Allowance", "Basic rate band", "Class 4 main rate", "Class 4 from", "Class 4 upper rate above"],
+    row: (data) => [
+      data.tax_year.label,
+      pounds(data.income_tax.personal_allowance),
+      pounds(data.income_tax.basic_band_end),
+      percent(data.national_insurance.class4_lower_rate),
+      pounds(data.national_insurance.class4_lower_limit),
+      `${percent(data.national_insurance.class4_upper_rate)} above ${pounds(data.national_insurance.class4_upper_limit)}`,
+    ],
+  },
+  "vat-registration": {
+    caption: "VAT registration threshold and standard rate, by tax year (`Admin!F26`, `Admin!F27`)",
+    columns: ["Tax year", "Registration threshold", "Standard rate"],
+    row: (data) => [data.tax_year.label, pounds(data.vat.registration_threshold), percent(data.vat.standard_rate)],
+  },
+  "statutory-pay": {
+    caption: "Statutory pay and its recovery, by tax year (`Apr!AE60`, `Apr!AE62`)",
+    columns: [
+      "Tax year",
+      "Statutory Sick Pay a week",
+      "Sick pay starts",
+      "Other statutory pay a week",
+      "Recovered",
+      "Recovered with Small Employers' Relief",
+    ],
+    row: (data) => [
+      data.tax_year.label,
+      pounds(data.ssp.weekly_rate),
+      data.ssp.paid_from_first_day ? "First day of sickness" : "Fourth qualifying day",
+      pounds(data.statutory_pay.weekly_flat_rate),
+      percent(data.statutory_pay.recovery_standard),
+      percent(data.statutory_pay.recovery_small_employers),
+    ],
+  },
+  "employment-allowance": {
+    caption: "Employment Allowance, by tax year (`Payment!P3`)",
+    columns: ["Tax year", "Employment Allowance", "PAYE due, paid electronically"],
+    row: (data) => [data.tax_year.label, pounds(data.employment_allowance.amount), `${ordinal(data.paye.due_day)} of the next tax month`],
+  },
+  "ltd-corporation-tax": {
+    caption:
+      "Corporation Tax rates, by financial year (`Admin!P6`, `Admin!R6`, `Admin!S6`, `Admin!T6`, `Admin!U6`, and row 7 for the second financial year of a period)",
+    columns: ["Financial year", "Small profits rate", "Main rate", "Lower limit", "Upper limit", "Marginal relief fraction"],
+    row: (data) => {
+      const tax = data.corporation_tax;
+      const oneRate = !tax.small_profits_limit;
+      return [
+        financialYear(data),
+        percent(tax.small_profits_rate),
+        percent(tax.main_rate),
+        oneRate ? "one rate" : pounds(tax.small_profits_limit),
+        oneRate ? "one rate" : pounds(tax.main_rate_limit),
+        oneRate ? "none" : String(tax.marginal_relief_fraction),
+      ];
+    },
+  },
+  "ltd-capital-allowances": {
+    caption:
+      "Capital allowance rates for a company, by financial year (`Admin!G5`, `Admin!G6`, and rows 7 and 8 for the second financial year of a period)",
+    columns: ["Financial year", "Annual Investment Allowance", "Main rate", "Special rate"],
+    row: (data) => [
+      financialYear(data),
+      percent(data.capital_allowances.annual_investment_allowance),
+      percent(data.capital_allowances.writing_down_allowance_main),
+      percent(data.capital_allowances.writing_down_allowance_special),
+    ],
+  },
+  "ltd-mileage": {
+    caption: "Approved mileage rates for cars and vans (`Admin!O16`, `Admin!O17`)",
+    columns: ["From", "First 10,000 business miles", "Each mile after that"],
+    row: (data) => [`6 April ${financialYear(data)}`, pence(data.mileage.higher_rate_pence), pence(data.mileage.lower_rate_pence)],
+  },
 };
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const LAST_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const lastDayOf = (month) => (month === 1 ? "28 February (29 in a leap year)" : `${LAST_DAYS[month]} ${MONTHS[month]}`);
+
+// Each table the build writes from no tax data: its columns, rows and caption.
+const GENERATED_TABLES = {
+  // A company's year ends on the last day of a month. The month tabs start
+  // with the month after it; the expenses form numbers the same months from
+  // Month 01. Companies House takes the accounts by the last day of the ninth
+  // month after the year end, HMRC the Corporation Tax on the first day of the
+  // tenth, and the Company Tax Return by the year end's own last day a year on.
+  "ltd-year-ends": () => ({
+    caption: "The month tabs and the dates that follow from the year end",
+    columns: [
+      "Year ends on",
+      "First month tab",
+      "April is",
+      "Accounts to Companies House by",
+      "Corporation Tax paid by",
+      "Company Tax Return by",
+    ],
+    rows: MONTHS.map((name, month) => {
+      const first = (month + 1) % 12;
+      return [
+        lastDayOf(month),
+        MONTHS[first].slice(0, 3),
+        `Month ${String(((3 - first + 12) % 12) + 1).padStart(2, "0")}`,
+        lastDayOf((month + 9) % 12),
+        `1 ${MONTHS[(month + 10) % 12]}`,
+        `${lastDayOf(month)}, a year later`,
+      ];
+    }),
+  }),
+  // The boxes of HMRC's Company Tax Return that the CT600 sheet fills, by the
+  // box numbers of today's form, read from the form's box list.
+  "ltd-ct600-boxes": () => {
+    const form = parseTOML(readFileSync(resolve(DATA_DIR, "filing", "ct600-v3.toml"), "utf8"));
+    return {
+      caption: `The boxes of the ${form.version} that the CT600 sheet fills`,
+      columns: ["Box", "What it holds", "Cell on the CT600 sheet"],
+      widths: [6, 40, 14],
+      rows: form.box
+        .filter((box) => box.sheetCell)
+        .map((box) => [String(box.number), box.label, `\`${box.sheetCell.split("!").slice(-2).join("!")}\``]),
+    };
+  },
+};
+
+// A long row makes pandoc size the columns by the dashes under each heading,
+// so a table whose text runs long gives each column its share.
+function markdownTable({ caption, columns, rows, widths }) {
+  return [
+    `| ${columns.join(" | ")} |`,
+    `| ${columns.map((_, index) => "-".repeat(widths ? widths[index] : 3)).join(" | ")} |`,
+    ...rows.map((row) => `| ${row.join(" | ")} |`),
+    "",
+    `: ${caption}`,
+  ].join("\n");
+}
+
+/** A markdown pipe table the build writes from no tax data: the year-end dates, or the CT600 boxes. */
+export function generatedTable(name) {
+  const table = GENERATED_TABLES[name];
+  if (!table) throw new Error(`No table is called "${name}"; give one of ${Object.keys(GENERATED_TABLES).join(", ")}`);
+  return markdownTable(table());
+}
 
 /** A markdown pipe table of one rate table for the given tax data, one row a year. */
 export function rateTable(name, taxData) {
   const table = RATE_TABLES[name];
   if (!table) throw new Error(`No rate table is called "${name}"; give one of ${Object.keys(RATE_TABLES).join(", ")}`);
-  const rows = taxData.map((data) => table.row(data));
-  return [
-    `| ${table.columns.join(" | ")} |`,
-    `| ${table.columns.map(() => "---").join(" | ")} |`,
-    ...rows.map((row) => `| ${row.join(" | ")} |`),
-    "",
-    `: ${table.caption}`,
-  ].join("\n");
+  return markdownTable({ caption: table.caption, columns: table.columns, rows: taxData.map((data) => table.row(data)) });
 }
 
 /**
- * The markdown pandoc is given: the body with each rate marker replaced by
- * its table and a footnote definition for each reference it cites.
+ * The markdown pandoc is given: the body with each rate marker
+ * (`{{rates <table>}}`) and table marker (`{{table <table>}}`) replaced by its
+ * table, and a footnote definition for each reference it cites.
  * @param {string} body
  * @param {{taxData: Object[], registry: Map}} context
  * @returns {string}
@@ -265,12 +418,14 @@ export function expandManual(body, { taxData, registry }) {
   const expanded = body
     .split("\n")
     .map((line) => {
-      const marker = line.trim().match(RATES_MARKER);
-      return marker ? rateTable(marker[1], taxData) : line;
+      const marker = line.trim().match(TABLE_MARKER);
+      if (!marker) return line;
+      return marker[1] === "rates" ? rateTable(marker[2], taxData) : generatedTable(marker[2]);
     })
     .join("\n");
-  const stray = expanded.split("\n").findIndex((line) => line.includes("{{rates"));
-  if (stray !== -1) throw new Error(`line ${stray + 1}: a rates marker stands on a line of its own, as {{rates <table>}}`);
+  const stray = expanded.split("\n").findIndex((line) => /\{\{(rates|table)/.test(line));
+  if (stray !== -1)
+    throw new Error(`line ${stray + 1}: a table marker stands on a line of its own, as {{rates <table>}} or {{table <table>}}`);
   const faults = referenceFaults(referencesOf(expanded), registry);
   if (faults.length) throw new Error(faults.join("\n"));
   const notes = referencesOf(expanded).map((id) => `[^${id}]: ${footnoteText(registry.get(id))}`);
@@ -279,7 +434,7 @@ export function expandManual(body, { taxData, registry }) {
 
 // Removes HTML comments until none is left, then drops an unterminated
 // "<!--" and what follows it, so the text can hold no comment marker.
-function withoutComments(markdown) {
+export function withoutComments(markdown) {
   let text = markdown;
   let previous;
   do {
@@ -295,8 +450,9 @@ function plainText(markdown) {
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\[\^REF[0-9]+\]/g, "")
-    .replace(/^\{\{rates [a-z-]+\}\}$/gm, "")
-    .replace(/[*_`]/g, "")
+    .replace(/^\{\{(?:rates|table) [a-z0-9-]+\}\}$/gm, "")
+    .replace(/[*`]/g, "")
+    .replace(/(?<!\w)_|_(?!\w)/g, "")
     .replace(/^\s*[-|:]+[-| :]*$/gm, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -369,10 +525,10 @@ const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "
  * A manual's web page: the site's head, navigation and footer around the
  * HTML pandoc made from the manual, with a link to each download.
  * @param {string} fragment - pandoc's HTML of the manual
- * @param {{meta: Object, pageUrl: string, description: string, downloads: Array<{format: string, filename: string}>}} context
+ * @param {{meta: Object, pageUrl: string, source: string, description: string, downloads: Array<{format: string, filename: string}>}} context
  * @returns {string}
  */
-export function manualPage(fragment, { meta, pageUrl, description, downloads }) {
+export function manualPage(fragment, { meta, pageUrl, source, description, downloads }) {
   const title = `${meta.title} - DIY Accounting Spreadsheets`;
   const links = downloads
     .map((file) => `<a href="../docs/${encodeURIComponent(file.filename)}">${escapeHtml(file.format)}</a>`)
@@ -380,7 +536,7 @@ export function manualPage(fragment, { meta, pageUrl, description, downloads }) 
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-<!-- Written by app/bin/build-manuals.js from app/templates/${meta.product}/${meta.product}-guide.md: edit the markdown, then build. -->
+<!-- Written by app/bin/build-manuals.js from ${source}: edit the markdown, then build. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />

@@ -952,8 +952,15 @@ tfoot.year-totals th {
   /* The two journals hold different numbers of lines; each table keeps its
      own row heights rather than stretching to match the taller one. */
   align-items: start;
+  /* A grid narrower than its table's least width scrolls sideways here,
+     and holds its visually hidden labels, so none reaches past the page. */
+  overflow-x: auto;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
-@media (min-width: 640px) {
+/* Two journals share the row only where each keeps its least width. */
+@media (min-width: 75rem) {
   .entries-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -969,6 +976,9 @@ tfoot.year-totals th {
    past the month panel it is pinned inside. */
 table.entries-table {
   width: 100%;
+  /* The fixed date, amount and remove columns take 16.5rem; the rest leaves
+     the account and the detail room for their headers and a few words. */
+  min-width: 34rem;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.82rem;
@@ -1599,11 +1609,40 @@ ul.checks-passing-list {
   font-size: 0.78rem;
 }
 
+/* The period a VAT return covers and the day its payment falls due: two
+   dates above box 1, in the form's register but not in a money box. */
+.form-period {
+  padding: 0.75rem 1rem 0;
+}
+
+.form-period-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.2rem 0;
+}
+
+.form-period-label {
+  flex: 1;
+  font-weight: 600;
+}
+
+.form-period-date {
+  flex: none;
+  min-width: 8rem;
+  border-bottom: 2px solid var(--ink);
+  padding: 0.2rem 0.5rem;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
 /* ============================== Panels ============================== */
 
 .panel-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  /* A card holds a contact, an invoice and an amount side by side; empty
+     tracks do not narrow the cards that are there. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
 }
 .panel-card {
@@ -1612,6 +1651,8 @@ ul.checks-passing-list {
   background: var(--paper-raised);
   box-shadow: var(--shadow);
   padding: 0.85rem 1rem;
+  min-width: 0;
+  overflow-x: auto;
 }
 /* A statement reads best when a label and its figure sit within one eye
    span, so the P&L panel takes the form width rather than the column's. */
@@ -1970,17 +2011,11 @@ table.kv-table tr.total td {
   display: none;
 }
 
-/* The view scrolls under the topbar and the tab strip. */
+/* The page is the one scroller: the view scrolls under the sticky topbar and
+   tab strip, and the footer follows the view. A view-high scroller of its own
+   left the footer below the first screen, and a page scroll then slid the
+   topbar over the view's first lines. */
 @media (max-width: 899px) and (orientation: portrait) {
-  .app-body {
-    height: calc(100vh - var(--topbar-h) - var(--tabstrip-h));
-    min-height: 0;
-    overflow-y: auto;
-  }
-  /* The view is its own scroller here, so the year totals pin to its top. */
-  .year-summary-sticky {
-    top: 0;
-  }
   .year-table-scroll {
     display: none !important;
   }
@@ -2021,8 +2056,8 @@ table.kv-table tr.total td {
   transition:
     opacity 0.18s ease,
     transform 0.18s ease;
-  /* Above the donation prompt, which shares the corner, so a toast's own
-     button stays clickable while it shows. */
+  /* Above the sticky bars and the consent banner, so a toast's own button stays
+     clickable while it shows. */
   z-index: 70;
 }
 #toast.is-visible {

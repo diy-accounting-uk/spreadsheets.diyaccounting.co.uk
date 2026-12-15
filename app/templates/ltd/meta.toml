@@ -24,7 +24,7 @@ files = [
   "Dividend Voucher.docx",
 ]
 guide = "ltd-guide.md"
-payslip_guide = "payslip-guide.md"
+payslip_guide = "../payslip/payslip-guide.md"
 
 [output]
 dir_pattern = "{prefix} {name} {year_end_date} ({short_label}) {format}"

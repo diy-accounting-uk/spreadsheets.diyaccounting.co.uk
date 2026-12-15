@@ -218,7 +218,7 @@ jobs:
       - run: rm -rf packages
       - name: Generate the ltd packages
         run: |
-          npm run generate -- --package ltd --source-date-epoch "$(git log -1 --format=%ct -- app/templates/ltd)"
+          npm run generate -- --package ltd --source-date-epoch "$(git log -1 --format=%ct -- app/templates/ltd app/templates/payslip)"
       - name: Compute reconciliation matrix
         id: matrix
         env:

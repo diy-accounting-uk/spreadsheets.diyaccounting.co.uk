@@ -398,13 +398,20 @@ function duplicateKey(line) {
 // different account: a balanced double-entry pair nets to nil, which no
 // accidental re-entry of the same one-sided posting ever does. Sales and
 // purchases lines carry no debitCreditCode at all, so this never exempts a
-// pair of those -- only bank and journal lines can ever match it.
+// pair of those -- only bank and journal lines can ever match it. The
+// opening journal is the one place a pair on the same account is right: a
+// fixed asset account carries its cost as a debit and its accumulated
+// depreciation as a credit, equal once the asset is written down to nil.
 function isBalancedPair(group) {
   if (group.length !== 2) return false;
   const [first, second] = group;
-  if (first.accountMainID === second.accountMainID) return false;
+  if (first.accountMainID === second.accountMainID && !(isOpeningJournalLine(first) && isOpeningJournalLine(second))) return false;
   const codes = [first.debitCreditCode, second.debitCreditCode].sort();
   return codes[0] === "C" && codes[1] === "D";
+}
+
+function isOpeningJournalLine(line) {
+  return line.sourceJournalID === "journal" && String(line.documentReference || "").startsWith("OB-");
 }
 
 function duplicateEntriesWarning(ctx) {

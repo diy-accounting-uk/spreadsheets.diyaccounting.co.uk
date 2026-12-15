@@ -146,6 +146,7 @@ export { SAMPLE_FIELD, SAMPLE_SCENARIOS, sampleBook } from "./diya-gl-sample-boo
 
 // Tutorials over the sample books: the definitions and the checks of a step.
 export { TUTORIALS, tutorialOf, stepOf, tutorialProblems, startTutorialStep, stepEntries, checkStep } from "./diya-gl-tutorials.js";
+export { COURSE, COURSE_UNITS, COURSE_LESSONS, manualAnchorUrl } from "./diya-gl-course-definitions.js";
 
 // The book of a company's next period from what Companies House holds.
 export { buildBookFromRegister, RegisterBookError } from "./diya-gl-register-book.js";

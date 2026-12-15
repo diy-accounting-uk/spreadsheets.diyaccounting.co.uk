@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# The fixed heading ids of payslip-guide.md. An id never changes once published:
+# a new section adds its id here, and the manual tests fail on an id that is
+# on no heading, a heading whose id is not here, or two headings with one id.
+
+ids = [
+  "payslip-user-guide",
+  "payslip-contents",
+  "payslip-what-it-does",
+  "payslip-worked-example",
+  "payslip-save",
+  "payslip-business-details",
+  "payslip-add-employee",
+  "payslip-starters",
+  "payslip-directors",
+  "payslip-pay-run-monthly",
+  "payslip-pay-run-weekly",
+  "payslip-print",
+  "payslip-statutory-pay",
+  "payslip-pay-hmrc",
+  "payslip-employment-allowance",
+  "payslip-deductions",
+  "payslip-leavers-and-new-year",
+  "payslip-link-to-accounts",
+  "payslip-protect-and-back-up",
+  "payslip-scope",
+  "payslip-contact-information",
+]

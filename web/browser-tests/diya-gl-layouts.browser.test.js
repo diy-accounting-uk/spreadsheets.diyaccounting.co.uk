@@ -238,3 +238,58 @@ test.describe("DIYA-GL page — layout screenshots (E6)", () => {
     });
   }
 });
+
+test.describe("DIYA-GL page — one scroller on a phone", () => {
+  for (const name of ["mobile-portrait", "phone-320"]) {
+    test(`at ${name}, the page scrolls as one, so the footer follows the Book tab and the header never covers its first lines`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(VIEWPORTS[name]);
+      await page.goto(`${bstUrl()}?example=bst-scenario-basic&view=book`, { waitUntil: "domcontentloaded" });
+      const heading = page.getByRole("heading", { name: "Where this book is kept" });
+      await expect(heading).toBeVisible({ timeout: 30_000 });
+
+      const appBody = await page.locator(".app-body").evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+      expect(appBody.scroll - appBody.client, "the view has no scroller of its own").toBeLessThanOrEqual(1);
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const ends = await page.evaluate(() => ({
+        viewBottom: document.querySelector(".view-root").getBoundingClientRect().bottom,
+        footerTop: document.querySelector(".app-footer").getBoundingClientRect().top,
+      }));
+      expect(ends.footerTop, "the footer starts below the view").toBeGreaterThanOrEqual(ends.viewBottom - 1);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const covered = await page.evaluate(() => {
+        const headerBottom = document.querySelector(".sheet-tabs").getBoundingClientRect().bottom;
+        const first = document.querySelector(".view-root h2").getBoundingClientRect().top;
+        return first < headerBottom;
+      });
+      expect(covered, "the view's heading sits below the tab strip").toBe(false);
+    });
+  }
+});
+
+test.describe("DIYA-GL page — the entries grid on a phone", () => {
+  for (const name of ["mobile-portrait", "phone-320"]) {
+    test(`at ${name}, every entries header keeps the width of its words and the page does not scroll sideways`, async ({ page }) => {
+      await page.setViewportSize(VIEWPORTS[name]);
+      await page.goto(`${bstUrl()}?example=bst-scenario-basic&view=year`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".month-cards").first()).toBeAttached({ timeout: 30_000 });
+      const toggle = page.locator("#entries-toggle");
+      if ((await toggle.count()) === 0) await page.locator('[data-month="2025-04"]').first().click();
+      if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
+      const table = page.locator("table.entries-table").first();
+      await expect(table).toBeVisible();
+
+      const squeezed = await table.locator("thead th").evaluateAll((cells) =>
+        cells
+          .filter((cell) => cell.textContent.trim() && !cell.querySelector(".sr-only"))
+          .filter((cell) => cell.clientWidth < cell.scrollWidth || cell.getBoundingClientRect().width < 24)
+          .map((cell) => `${cell.textContent.trim()} ${Math.round(cell.getBoundingClientRect().width)}px`),
+      );
+      expect(squeezed).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+});

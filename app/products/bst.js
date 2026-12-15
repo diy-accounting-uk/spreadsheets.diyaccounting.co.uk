@@ -629,10 +629,16 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     const fa = results["Fixed Assets"];
     const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
     check("Fixed Assets: schedule total cost = asset additions", fa.E1 || 0, expected.fixed_asset_cost ?? assetCost);
-    // A car goes on the Cars rows and claims no AIA, so the plant block's cost
-    // is the whole cost less the cars'.
+    // A car goes on the Cars rows and claims no AIA, so the cost the AIA is
+    // claimed on is the whole cost less the cars'. A van claims the AIA too,
+    // on the Vans & Lorries rows, so the plant block's first row holds the
+    // first addition that is neither.
     const plantAdditions = expectedAdditions.filter((asset) => !asset.car);
-    if (plantAdditions.length > 0) check("Fixed Assets: first addition recorded", fa.E67 || 0, plantAdditions[0].cost);
+    const plantRowAdditions = plantAdditions.filter((asset) => !asset.van);
+    const vanAdditions = plantAdditions.filter((asset) => asset.van);
+    if (plantRowAdditions.length > 0) check("Fixed Assets: first addition recorded", fa.E67 || 0, plantRowAdditions[0].cost);
+    if (vanAdditions.length > 0)
+      check(`Fixed Assets: first van recorded (E${FIXED_ASSET_VAN_ROWS[0]})`, fa[`E${FIXED_ASSET_VAN_ROWS[0]}`] || 0, vanAdditions[0].cost);
 
     if (results.Admin) {
       const aiaRate = results.Admin.G4;

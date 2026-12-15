@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 # Copyright (C) 2006-2026 DIY Accounting Limited
 # Citation references for start-your-company-books-from-the-accounts-on-file-at-companies-house.html
-# New references: REF671, REF672, REF673, REF674, REF675, REF676, REF677
+# New references: REF801, REF802, REF803, REF804, REF805, REF806, REF807
 
 [[reference]]
-id = "REF671"
+id = "REF801"
 claim = "Anyone can get some details about a company free from Companies House, including its registered address, its officers and document images"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
@@ -19,7 +19,7 @@ accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
-id = "REF672"
+id = "REF802"
 claim = "The balance sheet in the statutory accounts shows the value of everything the company owns, owes and is owed on the last day of the financial year"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
@@ -34,7 +34,7 @@ accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
-id = "REF673"
+id = "REF803"
 claim = "A small company can choose whether to send its profit and loss account to Companies House, and a micro-entity can send only its balance sheet"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
@@ -49,7 +49,7 @@ accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
-id = "REF674"
+id = "REF804"
 claim = "Every company must keep adequate accounting records, with day to day entries of all money received and spent and a record of its assets and liabilities"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
@@ -64,7 +64,7 @@ accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
-id = "REF675"
+id = "REF805"
 claim = "A company must keep records about itself, including its shareholders and the transactions when someone buys shares in the company"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
@@ -79,7 +79,7 @@ accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
-id = "REF676"
+id = "REF806"
 claim = "Company accounting records include all money received and spent, the assets the company owns, the debts it owes or is owed, and its stock at the end of the financial year"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
@@ -94,7 +94,7 @@ accessed = "2026-12-13"
 authority = "primary"
 
 [[reference]]
-id = "REF677"
+id = "REF807"
 claim = "Company records must be kept for 6 years from the end of the last company financial year they relate to"
 category = "company-accounts"
 articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]

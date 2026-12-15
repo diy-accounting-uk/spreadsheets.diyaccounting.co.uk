@@ -30,9 +30,12 @@ function deepFreeze(value) {
 }
 
 describe("tutorial definitions", () => {
-  it("names one tutorial for each sample scenario, and the engine and the package export the checks", () => {
-    expect(Object.keys(TUTORIALS)).toEqual(["marlow-joinery-april", "priya-shah-photography-may"]);
-    expect(Object.values(TUTORIALS).map(({ scenario }) => scenario)).toEqual(Object.keys(SAMPLE_SCENARIOS));
+  it("names a tutorial for each made-up sample business, then the course's lessons, and the engine and the package export the checks", () => {
+    const tutorials = Object.values(TUTORIALS);
+    expect(tutorials.slice(0, 2).map(({ id }) => id)).toEqual(["marlow-joinery-april", "priya-shah-photography-may"]);
+    expect(tutorials.slice(0, 2).map(({ scenario }) => scenario)).toEqual(["marlow-joinery", "priya-shah-photography"]);
+    expect(tutorials.slice(2).every(({ course }) => course)).toBe(true);
+    expect(tutorials.every(({ scenario }) => SAMPLE_SCENARIOS[scenario])).toBe(true);
     expect(engine.checkStep).toBe(checkStep);
     expect(engine.TUTORIALS).toBe(TUTORIALS);
     expect(ENTRY_POINTS).toContain("app/lib/diya-gl-tutorials.js");
@@ -95,7 +98,8 @@ describe("checkStep", () => {
         });
 
         it("passes once the step's own entries are added to the book it starts from, and those lines are valid", () => {
-          const start = startTutorialStep(tutorial.id, step.id, rateData(SAMPLE_SCENARIOS[tutorial.scenario].rates));
+          const { rates } = SAMPLE_SCENARIOS[tutorial.scenario];
+          const start = startTutorialStep(tutorial.id, step.id, rates ? rateData(rates) : undefined);
           const lines = [...start.lines, ...stepEntries(start, tutorial.id, step.id)];
           expect(validateLines(lines, start.book).errors).toEqual([]);
           expect(new Set(lines.map(({ entryNumber }) => entryNumber)).size).toBe(lines.length);

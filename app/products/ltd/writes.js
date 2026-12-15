@@ -25,6 +25,7 @@ import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
 import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
+import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
 import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "./reads.js";
@@ -660,6 +661,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // bought during the year, and disposals.
   const fixedAssetsWrites = {};
   const existingAssetRowsUsed = [];
+  // What sits on each row the Schedule fills, in the same order as the rows:
+  // the asset brought forward, the purchase or the lease.
+  const existingAssetsSeated = [];
 
   if (scenario.opening_fixed_assets) {
     fixedAssetsWrites.Schedule = {};
@@ -700,6 +704,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         );
       }
       existingAssetRowsUsed.push(row);
+      existingAssetsSeated.push(asset);
     }
   }
 
@@ -719,6 +724,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // asset states for itself goes in column AH, which the row's H takes in
   // place of the class rate.
   const newAssetRowsUsed = [];
+  const newAssetsSeated = [];
   const usedNewRowsByClass = {};
   if (assetPurchases.length > 0) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
@@ -746,9 +752,11 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       const d = shiftDate(parseDate(tx.date));
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
-      fa[`E${row}`] = netOfVat(tx.amount, rate);
+      // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
+      fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, rate);
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
       newAssetRowsUsed.push(row);
+      newAssetsSeated.push(tx);
     });
   }
 
@@ -778,6 +786,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`P${row}`] = 0;
       Object.assign(fa, leasedAssetMarkers(lease, row));
       newAssetRowsUsed.push(row);
+      newAssetsSeated.push(lease);
     }
   }
 
@@ -830,11 +839,13 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   }
 
   // Disposals are the "fs"-coded sales. Each pairs with an asset already on
-  // the Schedule, in declaration order, so the sheet's disposal formulas
-  // resolve the right asset's cost and accumulated depreciation. Assets
-  // brought forward come first; a scenario that lists none still has this
-  // year's purchases to dispose of. The sale of an intangible asset is the
-  // Intangibles sheet's, and pairs with no Schedule row.
+  // the Schedule, so the sheet's disposal formulas resolve the right asset's
+  // cost and accumulated depreciation: a sale that names its asset takes that
+  // asset's row, and one that names none the next row free, in declaration
+  // order (pairDisposalsWithAssets). Assets brought forward come first; a
+  // scenario that lists none still has this year's purchases to dispose of.
+  // The sale of an intangible asset is the Intangibles sheet's, and pairs with
+  // no Schedule row.
   const assetDisposals = [];
   if (scenario.sales) {
     for (const transactions of Object.values(scenario.sales)) {
@@ -845,14 +856,21 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
     const disposalRows = [...existingAssetRowsUsed, ...newAssetRowsUsed];
-    if (assetDisposals.length > disposalRows.length) {
-      throw new Error(`${assetDisposals.length} "fs" disposals but only ${disposalRows.length} Schedule asset rows to attach them to`);
+    const seated = [...existingAssetsSeated, ...newAssetsSeated];
+    const { assetOf, unpaired } = pairDisposalsWithAssets(assetDisposals, seated);
+    if (unpaired.length > 0) {
+      const { disposal, reason } = unpaired[0];
+      throw new Error(
+        reason === "unknownAsset"
+          ? `The "fs" sale on ${disposal.date} names asset ${disposal.asset_id}, which has no row on the Schedule`
+          : `${assetDisposals.length} "fs" disposals but only ${disposalRows.length} Schedule asset rows to attach them to`,
+      );
     }
-    assetDisposals.forEach((tx, i) => {
-      const row = disposalRows[i];
+    assetDisposals.forEach((tx) => {
+      const row = disposalRows[seated.indexOf(assetOf.get(tx))];
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      fa[`V${row}`] = netOfVat(tx.amount, rate);
+      fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, rate);
     });
   }
 

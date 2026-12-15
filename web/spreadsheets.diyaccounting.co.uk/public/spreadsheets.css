@@ -1336,8 +1336,58 @@ footer {
 .manual .footnotes a {
   overflow-wrap: anywhere;
 }
+/* Two notes cited together read "4,5", not "45". */
+.manual .footnote-ref + .footnote-ref sup::before {
+  content: ",";
+}
 .manual-downloads {
   margin: 1rem 0;
+}
+
+/* A bookkeeping course unit page (courses/<unit code>.html) */
+.course-unit-code,
+.course-source {
+  color: var(--color-text-secondary);
+}
+.course-mapping {
+  border-left: 4px solid var(--color-brand-primary);
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface);
+}
+.course-units ul {
+  margin-top: 0;
+}
+.course-units [aria-current="page"] {
+  font-weight: var(--font-weight-semibold);
+}
+.course-lesson {
+  border-top: 1px solid var(--color-border);
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+}
+.course-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0;
+}
+.course-facts dt {
+  font-weight: var(--font-weight-semibold);
+}
+.course-facts dd {
+  margin: 0;
+  min-width: 0;
+}
+.course-facts dd ul {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .course-facts {
+    grid-template-columns: 1fr;
+  }
+  .course-facts dd {
+    margin-bottom: 0.5rem;
+  }
 }
 
 /* Article attribution for AI-generated content */
@@ -1719,6 +1769,22 @@ footer {
   margin: var(--spacing-sm) 0 0;
   font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
+}
+
+#company-generate-btn,
+#download-donate-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.download-package-name {
+  margin: 0 0 calc(-1 * var(--spacing-sm));
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.download-package-name:empty {
+  display: none;
 }
 
 .generate-donate {

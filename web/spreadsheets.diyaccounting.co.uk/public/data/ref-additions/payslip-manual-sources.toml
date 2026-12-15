@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[[reference]]
+id = "REF780"
+claim = "For 2026 to 2027 Statutory Sick Pay is £123.25 a week or 80% of average weekly earnings, whichever is lower, paid from the first day of illness, and an employer cannot recover it"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYER-RATES-2026"
+url = "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027"
+title = "Rates and thresholds for employers 2026 to 2027"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You cannot recover Statutory Sick Pay ( SSP ). Statutory Sick Pay ( SSP ) The weekly rate of Statutory Sick Pay ( SSP ) for 2026 to 2027 is £123.25 or 80% of the employee’s average weekly earnings, whichever is lower. The amount of SSP you must pay an employee for each day they’re off work from the first day of illness (the daily rate) depends on the: employee’s average weekly earnings number of ‘qualifying days’ they work each week"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYERS-SICK-PAY"
+url = "https://www.gov.uk/employers-sick-pay/entitlement"
+title = "Statutory Sick Pay (SSP): employer guide: Entitlement"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "SSP is paid when the employee is sick for at least one full working day."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF781"
+claim = "Before 6 April 2026 Statutory Sick Pay was not payable for the first three qualifying days in a period of entitlement"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-LEG-SSCBA-1992-S155-2025"
+url = "https://www.legislation.gov.uk/ukpga/1992/4/section/155/2025-04-06"
+title = "Social Security Contributions and Benefits Act 1992, section 155, as at 6 April 2025"
+publisher = "legislation.gov.uk"
+extract = "155 Limitations on entitlement. (1) Statutory sick pay shall not be payable for the first three qualifying days in any period of entitlement. ... Version Superseded: 06/04/2026"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF782"
+claim = "Statutory Maternity Pay is paid for up to 39 weeks: 90% of average weekly earnings for the first 6 weeks, then the weekly flat rate or 90% of average weekly earnings, whichever is lower"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MATERNITY-PAY"
+url = "https://www.gov.uk/maternity-pay-leave/pay"
+title = "Maternity pay and leave: Pay"
+publisher = "GOV.UK"
+extract = "Statutory Maternity Pay ( SMP ) is paid for up to 39 weeks. You get: 90% of your average weekly earnings (before tax) for the first 6 weeks £194.32 or 90% of your average weekly earnings (whichever is lower) for the next 33 weeks"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF783"
+claim = "Statutory Adoption Pay is paid for up to 39 weeks: 90% of average weekly earnings for the first 6 weeks, then the weekly flat rate or 90% of average weekly earnings, whichever is lower"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-ADOPTION-PAY"
+url = "https://www.gov.uk/adoption-pay-leave/pay"
+title = "Adoption pay and leave: Pay"
+publisher = "GOV.UK"
+extract = "Statutory Adoption Pay is paid for up to 39 weeks. The weekly amount is: 90% of your average weekly earnings for the first 6 weeks £194.32 or 90% of your average weekly earnings (whichever is lower) for the next 33 weeks"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF784"
+claim = "Paternity leave is up to 2 weeks, and Statutory Paternity Pay is the weekly flat rate or 90% of average weekly earnings, whichever is lower"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-PATERNITY"
+url = "https://www.gov.uk/paternity-pay-leave"
+title = "Paternity pay and leave"
+publisher = "GOV.UK"
+extract = "You can take up to 2 weeks’ leave. ... The statutory weekly rate of Paternity Pay is £194.32, or 90% of your average weekly earnings (whichever is lower)."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF785"
+claim = "An employer recovers 92% of SMP, SPP, SAP, ShPP, SPBP and SNCP through the Employer Payment Summary, or more under Small Employers' Relief when its Class 1 NI for the previous tax year was £45,000 or less: 103% to 2024-25, 108.5% in 2025-26, 109% in 2026-27"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-RECOVER-STATUTORY"
+url = "https://www.gov.uk/recover-statutory-payments"
+title = "Get back statutory sick, maternity, paternity, adoption, parental bereavement and neonatal care pay"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "As an employer, you can usually reclaim 92% of employees’ Statutory Maternity Pay ( SMP ), Statutory Paternity Pay ( SPP ), Statutory Adoption Pay ( SAP ), Statutory Parental Bereavement Pay, Statutory Neonatal Care Pay and Statutory Shared Parental Pay. ... You can reclaim 109% if your business qualifies for Small Employers’ Relief. You get this if you paid £45,000 or less in Class 1 National Insurance (ignoring any reductions like Employment Allowance ) in the last complete tax year ... To reclaim the payments, include them in an Employer Payment Summary ( EPS ) to HM Revenue and Customs ( HMRC )."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYER-RATES-2025"
+url = "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026"
+title = "Rates and thresholds for employers 2025 to 2026"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "92% if your total Class 1 National Insurance (both employee and employer contributions) is above £45,000 for the previous tax year 108.5% if your total Class 1 National Insurance for the previous tax year is £45,000 or lower"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYER-RATES-2024"
+url = "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025"
+title = "Rates and thresholds for employers 2024 to 2025"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "92% if your total Class 1 National Insurance (both employee and employer contributions) is above £45,000 for the previous tax year 103% if your total Class 1 National Insurance for the previous tax year is £45,000 or lower"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF786"
+claim = "Employment Allowance reduces an employer's Class 1 National Insurance by up to £10,500 a tax year; it is claimed each tax year on an Employer Payment Summary, and a company whose only employee liable for secondary Class 1 National Insurance is its one director cannot claim it"
+category = "paye-national-insurance"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-CLAIM-EMPLOYMENT-ALLOWANCE"
+url = "https://www.gov.uk/claim-employment-allowance"
+title = "Employment Allowance"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Employment Allowance allows eligible employers to reduce their annual National Insurance liability by up to £10,500. ... If your company has only one director, they must not be the only employee liable for secondary Class 1 National Insurance. ... You need to claim Employment Allowance every tax year. ... put ‘Yes’ in the ‘Employment Allowance indicator’ field next time you send an Employment Payment Summary ( EPS ) to HM Revenue and Customs ( HMRC )."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF787"
+claim = "An employer reports a director's National Insurance method on the Full Payment Submission: AN for the standard annual earnings period method, AL for the alternative method, with the week of the director's appointment"
+category = "paye-directors"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYEE-DIRECTORS"
+url = "https://www.gov.uk/employee-directors"
+title = "Paying employee directors"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Standard annual earnings period method ... Each time you pay a director, work out their National Insurance for their total pay over the tax year so far, including bonuses. ... Alternative method ... Each time you pay a director, work out their National Insurance only on their pay for that period, including bonuses. At the end of the tax year, use payroll software to work out whether more employee National Insurance is due and deduct it from their last payment. ... Put one of the following into the ‘Director’s NIC calculation method’ field on your FPS : ‘AN’ if you’re using the ‘standard annual earnings period method’ ‘AL’ for the ‘alternative method’ Fill in the ‘Week of director’s appointment’ field."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF788"
+claim = "Tax month 1 runs from 6 April to 5 May; for an early or late PAYE payment the employer adds 4 numbers to the accounts office reference: the last 2 digits of the tax year's end and the tax month"
+category = "paye-payment"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-PAY-PAYE-REFERENCE"
+url = "https://www.gov.uk/pay-paye-tax/reference-numbers-early-late-payments"
+title = "Pay employers' PAYE: Reference numbers for early or late payments"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You need to add 4 extra numbers to your 13-character accounts office reference number if you’re making an early or late payment ... Tax year month Reference number 6 April to 5 May 01 6 May to 5 June 02 ... If you’re making a payment for the month of 6 May to 5 June 2024, the 4 numbers you need to add to the end of your accounts office reference number are 2502."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF789"
+claim = "A payslip shows earnings before and after deductions and each deduction that can change, and the employer explains any fixed deduction, on the payslip or in a separate statement"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-PAYSLIPS"
+url = "https://www.gov.uk/payslips"
+title = "Understanding your pay: Payslips"
+publisher = "GOV.UK"
+extract = "Your payslip must show: your earnings before and after any deductions the amount of any deductions that may change each time you’re paid, for example tax and National Insurance the number of hours you worked, if your pay varies depending on time worked Employers must also explain any deductions fixed in amount"
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF790"
+claim = "From April 2026 student loan deductions start above £26,900 a year (Plan 1), £29,385 (Plan 2), £33,795 (Plan 4) and £25,000 (Plan 5) at 9%, and postgraduate loan deductions above £21,000 at 6%"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-STUDENT-LOAN-RULES"
+url = "https://www.gov.uk/guidance/special-rules-for-student-loans"
+title = "Special rules for student loans"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "With effect from April 2026, the thresholds for making student loan deductions are: Plan 1 — £26,900 annually ... Plan 2 — £29,385 annually ... Plan 4 — £33,795 annually ... Plan 5 — £25,000 annually ... Employees repay 9% of the amount they earn over the threshold for Plan 1, 2, 4 and 5. Postgraduate loans — £21,000 annually ... Employees repay 6% of the amount they earn over the threshold for postgraduate loan."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF791"
+claim = "An employer enrols in a workplace pension every worker aged between 22 and State Pension age who earns at least £10,000 a year, and pays at least 3% of their qualifying earnings into it"
+category = "payroll"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-WORKPLACE-PENSIONS-EMPLOYERS"
+url = "https://www.gov.uk/workplace-pensions-employers"
+title = "Workplace pensions for employers"
+publisher = "GOV.UK"
+extract = "You must enrol and make an employer’s contribution for all staff who: are aged between 22 and the State Pension age earn at least £10,000 a year normally work in the UK ... You must pay at least 3% of your employee’s ‘qualifying earnings’ into your staff’s pension scheme."
+accessed = "2026-12-14"
+authority = "primary"
+
+[[reference]]
+id = "REF792"
+claim = "When an employee leaves, the employer puts the leaving date on the payroll record when it last pays them, reports it on the Full Payment Submission and gives the employee a P45"
+category = "paye-forms"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-EMPLOYEE-LEAVING"
+url = "https://www.gov.uk/employee-leaving"
+title = "When an employee leaves"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "If the employee is leaving in the current tax year (before the next 6 April) and you will not be paying them a pension, put their leaving date on their payroll record when you last pay them. Make deductions as normal when you send your next Full Payment Submission ( FPS ). ... You must give your employee a P45 when they leave."
+accessed = "2026-12-14"
+authority = "primary"

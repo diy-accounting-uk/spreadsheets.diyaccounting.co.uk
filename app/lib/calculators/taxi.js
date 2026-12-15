@@ -12,7 +12,7 @@ import {
   buildTaxMonthByDate,
   signedAmount,
 } from "../scenario-extractor.js";
-import { fixedAssetAdditions } from "../scenario-loader.js";
+import { fixedAssetAdditions, onCommercialBlock } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
@@ -51,8 +51,8 @@ function carriesBusinessMiles(line) {
 // IF(D47>0,D47*IF(R47="S",R$4,J$4)*(1-F47)," "), K47 = IF(D47>0,D47-J47," "),
 // where J4 = Admin!G5 and R4 = Admin!G6): the main rate, or the special rate
 // for a car the book puts in the special pool. That is right for a car. An
-// addition the book states is a purpose-built taxi is not a car, so it lands
-// in the "Fixed Assets incl Commercial vehicles bought after" block above
+// addition the book states is a purpose-built taxi or a van is not a car, so
+// it lands in the "Fixed Assets incl Commercial vehicles bought after" block above
 // (rows 36 to 43), which claims the Annual Investment Allowance (I36 =
 // IF((D36>0),D36*I$4*(1-F36)," "), K36 = IF(D36>0,D36-D36*I$4," ") where I4
 // = Admin!G4). On either block the private use share in column F reduces
@@ -67,7 +67,7 @@ function calculateFixedAssetSchedule(additions, taxData) {
   let plantCount = 0;
   for (const asset of additions) {
     const businessShare = 1 - (asset.private_use || 0);
-    if (asset.purpose_built_taxi) {
+    if (onCommercialBlock(asset)) {
       const aia = asset.cost * aiaRate;
       schedule.I1 += aia * businessShare;
       schedule.commercial += aia * businessShare;
@@ -242,12 +242,13 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   // commercial blocks',0); C1 = IF(AND(B1>J1, no T in Fixed Assets column R
   // of the commercial rows),"MILEAGE ALLOWANCE"," "), which every running-cost
   // line reads as IF(C1="mileage allowance",0,...) and the mileage line reads
-  // the other way). Simplified expenses exclude a hackney carriage, so a
-  // purpose-built taxi on the schedule keeps the actual costs.
+  // the other way). Simplified expenses exclude a hackney carriage, and a van
+  // that claims capital allowances, so either on the schedule keeps the
+  // actual costs.
   const vehicleRunningCosts = (byCode.d || 0) + (byCode.h || 0) + (byCode.r || 0) + (byCode.t || 0);
   const comparisonFigure = Math.round(vehicleRunningCosts + capitalAllowances - fa.commercial);
-  const holdsPurposeBuiltTaxi = assetAdditions.some((asset) => asset.purpose_built_taxi);
-  const takesMileageRoute = !holdsPurposeBuiltTaxi && Math.round(mileageClaim) > comparisonFigure;
+  const keepsActualCosts = assetAdditions.some(onCommercialBlock);
+  const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparisonFigure;
 
   // Vehicle running costs: fuel, car hire, repairs and servicing, road tax
   // and insurance (verified against the template: Profit & Loss Acc!B6:B9,
@@ -437,7 +438,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
 
   if (assetAdditions.length > 0) {
     results["Fixed Assets"].D47 = fa.D47;
-    if (assetAdditions.some((asset) => asset.purpose_built_taxi)) {
+    if (assetAdditions.some(onCommercialBlock)) {
       results["Fixed Assets"].D36 = fa.D36;
     }
     // Column R as cellWrites fills it, row for row: T on a purpose-built
@@ -445,8 +446,8 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
     let carRow = FIXED_ASSET_CAR_ROWS[0];
     let commercialRow = FIXED_ASSET_COMMERCIAL_ROWS[0];
     for (const asset of assetAdditions) {
-      const row = asset.purpose_built_taxi ? commercialRow++ : carRow++;
-      if (asset.purpose_built_taxi) results["Fixed Assets"][`R${row}`] = "T";
+      const row = onCommercialBlock(asset) ? commercialRow++ : carRow++;
+      if (onCommercialBlock(asset)) results["Fixed Assets"][`R${row}`] = "T";
       else if (asset.special_rate) results["Fixed Assets"][`R${row}`] = "S";
     }
     results["Fixed Assets"].I1 = Math.round(fa.I1 * 100) / 100;

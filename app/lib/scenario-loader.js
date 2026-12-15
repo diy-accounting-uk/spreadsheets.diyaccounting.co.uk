@@ -71,6 +71,16 @@ export function scenarioForTaxYear(scenario, taxYearEnd) {
 // capitalised in one book and absent from the other, earning no capital
 // allowance at all. A scenario that does list them is taken at its word --
 // that is where an asset's description, reference and its own cost live.
+// A Taxi Driver addition that goes on the Fixed Assets sheet's commercial
+// block, which claims the annual investment allowance and carries a T in
+// column R: a purpose-built taxi, which simplified expenses exclude, or a van,
+// which once it claims capital allowances cannot use them either
+// (https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-). The
+// T keeps the Profit & Loss account on the actual costs.
+export function onCommercialBlock(asset) {
+  return asset.purpose_built_taxi === true || asset.van === true;
+}
+
 export function fixedAssetAdditions(scenario, capitalCode) {
   if (scenario.fixed_asset_additions) return scenario.fixed_asset_additions;
   const additions = [];

@@ -54,6 +54,14 @@ if (existsSync(RECONCILIATION_DIR)) {
     .sort();
 }
 
+// The bookkeeping course's unit pages, written by app/bin/build-course-pages.js
+const COURSES_DIR = resolve(PUBLIC_DIR, "courses");
+const coursePages = existsSync(COURSES_DIR)
+  ? readdirSync(COURSES_DIR)
+      .filter((f) => f.endsWith(".html"))
+      .sort()
+  : [];
+
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 // Date of the last commit that touched the page; the build date for a generated page or a file git does not know.
 function lastCommitDate(path) {
@@ -66,7 +74,7 @@ function lastCommitDate(path) {
 }
 const lastmodFor = (pagePath) => lastCommitDate(resolve(PUBLIC_DIR, pagePath));
 
-const { xml, urlCount } = buildSitemapXml(products, articles, reconciliationPages, lastmodFor);
+const { xml, urlCount } = buildSitemapXml(products, articles, reconciliationPages, lastmodFor, coursePages);
 writeFileSync(SITEMAP_PATH, xml, "utf8");
 console.log(`Spreadsheets sitemap: ${SITEMAP_PATH} (${urlCount} URLs)`);
 

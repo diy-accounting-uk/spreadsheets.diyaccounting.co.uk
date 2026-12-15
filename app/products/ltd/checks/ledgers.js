@@ -136,9 +136,10 @@ export function checkLedgers(ctx) {
   // whatever the paid quarters' own periods straddle the year by. That
   // timing is why this figure is not any one return's box 5.
   if (finalBalances && expected.sales && expected.purchases && expected.bank) {
+    // A zero-rated or exempt sale carries no output VAT.
     let salesGross = 0;
     for (const transactions of Object.values(expected.sales)) {
-      for (const tx of transactions) salesGross += tx.amount;
+      for (const tx of transactions) if (!tx.vat_exempt) salesGross += tx.amount;
     }
     const vatOn = (gross) => gross - netOfVat(gross, rate);
     check(
@@ -204,21 +205,36 @@ export function checkLedgers(ctx) {
   // side to what a customer actually typed in, so a schedule and a ledger
   // that agree on the wrong figure still fails.
   if (faReconciliation && expected.purchases) {
+    // A zero-rated or exempt purchase carries no VAT, so its cost is its gross.
     let assetGross = 0;
+    let assetGrossWithoutVat = 0;
     for (const transactions of Object.values(expected.purchases)) {
-      for (const tx of transactions) if (tx.code === "fa") assetGross += tx.amount;
+      for (const tx of transactions) {
+        if (tx.code !== "fa") continue;
+        if (tx.vat_exempt) assetGrossWithoutVat += tx.amount;
+        else assetGross += tx.amount;
+      }
     }
-    check("Fixed assets: Schedule additions = fixed asset purchases net of VAT", num(faReconciliation.E11), netOfVat(assetGross, rate));
+    check(
+      "Fixed assets: Schedule additions = fixed asset purchases net of VAT",
+      num(faReconciliation.E11),
+      netOfVat(assetGross, rate) + assetGrossWithoutVat,
+    );
   }
   if (faReconciliation && expected.sales) {
     let disposalGross = 0;
+    let disposalGrossWithoutVat = 0;
     for (const transactions of Object.values(expected.sales)) {
-      for (const tx of transactions) if (tx.code === "fs") disposalGross += tx.amount;
+      for (const tx of transactions) {
+        if (tx.code !== "fs") continue;
+        if (tx.vat_exempt) disposalGrossWithoutVat += tx.amount;
+        else disposalGross += tx.amount;
+      }
     }
     check(
       "Fixed assets: Schedule disposal proceeds = fixed asset sales net of VAT",
       num(faReconciliation.K11),
-      netOfVat(disposalGross, rate),
+      netOfVat(disposalGross, rate) + disposalGrossWithoutVat,
     );
   }
 
@@ -437,19 +453,20 @@ export function checkLedgers(ctx) {
   const journalAt = (tab, ledger, codes) => codes.reduce((total, code) => total + (journalBuckets[tab][ledger][code] || 0), 0);
   if (expected.sales) {
     const buckets = shiftedMonthlyBuckets(expected.sales);
+    const exemptBuckets = shiftedMonthlyBuckets(expected.sales, true);
     fiscalTabs.forEach((tab, i) => {
       const col = MONTH_COLS[i];
       for (const [code, row] of Object.entries(SALES_MONTHLY_TIE_ROWS)) {
         check(
           `P&L ${tab} ${col}${row} = Sales.xlsx "${code}" net`,
           num(pl[`${col}${row}`]),
-          netOfVat(buckets[tab][code] || 0, rate) + journalAt(tab, "sales", [code]),
+          netOfVat(buckets[tab][code] || 0, rate) + (exemptBuckets[tab][code] || 0) + journalAt(tab, "sales", [code]),
         );
       }
       check(
         `P&L ${tab} ${col}${SALES_BAD_DEBT_ROW} = negated Sales.xlsx "o" net`,
         num(pl[`${col}${SALES_BAD_DEBT_ROW}`]),
-        -(netOfVat(buckets[tab].o || 0, rate) + journalAt(tab, "sales", ["o"])),
+        -(netOfVat(buckets[tab].o || 0, rate) + (exemptBuckets[tab].o || 0) + journalAt(tab, "sales", ["o"])),
       );
     });
   }

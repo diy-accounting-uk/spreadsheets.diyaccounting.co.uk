@@ -51,7 +51,7 @@ describe("what a guide says about the terms", () => {
   const guides = guideMarkdownFiles();
 
   it("finds every product's guide", () => {
-    expect(guides.length).toBeGreaterThanOrEqual(6);
+    expect(guides.length).toBeGreaterThanOrEqual(5);
   });
 
   for (const path of guides) {

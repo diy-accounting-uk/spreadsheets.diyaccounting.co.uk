@@ -1,0 +1,354 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2026-04-01
+periodCoveredEnd = 2027-03-31
+defaultCurrency = "GBP"
+entriesComment = "The company registered for VAT: zero-rated cheese, standard-rated wine and kitchenware, filed through Submit"
+"diya-gl:formatVersion" = "diya-gl/4"
+
+[entityInformation]
+organizationIdentifier = "Curdwell Cheese Ltd"
+organizationDescription = "Cheese, wine and kitchenware: a shop and deliveries to cafes"
+organizationAddressLine = "4 Tanners Yard, Market Place"
+organizationTown = "Settle"
+organizationPostcode = "BD24 9ZZ"
+organizationTelephone = "01729 555 014"
+taxRegistrationNumber = "2345678901"
+taxAuthorityIdentifier = "HMRC"
+"diya-gl:product" = "Company"
+"diya-gl:vatRegistered" = true
+"diya-gl:vatNumber" = "123456782"
+"diya-gl:companyNumber" = "29999999"
+
+[[directors]]
+name = "Rosa Curdwell"
+role = "Director"
+shares = 100
+appointed = 2026-04-01
+
+[[employees]]
+employeeID = "CS-DIR-1"
+name = "Rosa Curdwell"
+role = "Director"
+grossPay = 1048.00
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2026-04-01
+isDirector = true
+nationalInsuranceNumber = "AB123456C"
+directorNIMethod = "AL"
+directorAppointed = 2026-04-01
+
+[accounts.sales."4000"]
+accountMainDescription = "Cheese"
+
+[accounts.sales."4001"]
+accountMainDescription = "Wine"
+
+[accounts.sales."4002"]
+accountMainDescription = "Kitchenware"
+
+[accounts.sales."4003"]
+accountMainDescription = "Other Income"
+
+[accounts.sales."4004"]
+accountMainDescription = "Investment Grants received"
+
+[accounts.purchases."5000"]
+accountMainDescription = "Materials / Stock"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "CostSales"
+
+[accounts.purchases."5001"]
+accountMainDescription = "Delivery"
+
+[accounts.purchases."5100"]
+accountMainDescription = "Directors Wages"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5101"]
+accountMainDescription = "Wages and salaries"
+
+[accounts.purchases."5200"]
+accountMainDescription = "Premises"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5400"]
+accountMainDescription = "Repairs & Maintenance"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5500"]
+accountMainDescription = "Advertising"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5501"]
+accountMainDescription = "Telephone and card terminal"
+
+[accounts.purchases."5502"]
+accountMainDescription = "Business entertainment"
+"diya-gl:column" = "AJ"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5600"]
+accountMainDescription = "Travel & Hotel"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5601"]
+accountMainDescription = "Motor expenses"
+
+[accounts.purchases."5700"]
+accountMainDescription = "Insurance"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5800"]
+accountMainDescription = "Legal & Professional"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5900"]
+accountMainDescription = "Fixed asset purchases"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "AdditionsOtherThanThroughBusinessCombinationsPropertyPlantEquipment"
+
+[accounts.bank."1200"]
+accountMainDescription = "Current account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "CashBankOnHand"
+
+[accounts.bank."1210"]
+accountMainDescription = "Savings account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "CashBankOnHand"
+
+[accounts.bank."1220"]
+accountMainDescription = "Cash account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "CashBankOnHand"
+
+[accounts.bank."1230"]
+accountMainDescription = "Credit card account"
+accountType = "bank"
+"diya-gl:accountClass" = "asset"
+"diya-gl:summaryConcept" = "CashBankOnHand"
+
+[accounts.capital."3000"]
+accountMainDescription = "Share capital"
+
+[accounts.capital."3100"]
+accountMainDescription = "Retained earnings"
+
+[accounts.capital."3200"]
+accountMainDescription = "Dividends"
+
+[accounts.assets."0010"]
+accountMainDescription = "Plant and machinery"
+
+[accounts.assets."0020"]
+accountMainDescription = "Fixtures and fittings"
+
+[accounts.assets."0030"]
+accountMainDescription = "Computer equipment"
+
+[accounts.assets."0040"]
+accountMainDescription = "Motor vehicles"
+
+[accounts.assets."1100"]
+accountMainDescription = "Stock"
+
+[accounts.assets."1300"]
+accountMainDescription = "Trade debtors"
+
+[accounts.assets."1350"]
+accountMainDescription = "Prepayments"
+
+[accounts.liabilities."2100"]
+accountMainDescription = "Trade creditors"
+
+[accounts.liabilities."2200"]
+accountMainDescription = "VAT liability"
+
+[accounts.liabilities."2300"]
+accountMainDescription = "Corporation Tax liability"
+
+[accounts.liabilities."2350"]
+accountMainDescription = "Accruals"
+
+[accounts.liabilities."2400"]
+accountMainDescription = "PAYE/NI liability"
+
+[accounts.liabilities."2500"]
+accountMainDescription = "Directors loan account"
+
+[openingBalances]
+stock = 6200.00
+tradeDebtors = 780.00
+tradeCreditors = 3330.00
+payeDue = 94.65
+corporationTaxDue = 2696.52
+shareCapital = 100.00
+retainedEarnings = 7159.68
+
+[openingBalances.fixedAssetCost]
+plantMachinery = 1200.00
+computerTechnology = 900.00
+motorVehicles = 7500.00
+
+[openingBalances.fixedAssetDepreciation]
+plantMachinery = 480.00
+computerTechnology = 900.00
+motorVehicles = 7500.00
+
+[openingBalances.bankAccounts]
+"1200" = 5530.85
+"1220" = 150.00
+
+[stock]
+openingValue = 6200.00
+closingValue = 7800.00
+
+[[debtors]]
+counterparty = "Lantern Tea Room"
+invoice = "CCS-112"
+amount = 780.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "Lantern Tea Room"
+invoice = "CCS-112"
+amount = 780.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Big Cheese Wholesale"
+invoice = "BCW-4212"
+amount = 3330.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Big Cheese Wholesale"
+invoice = "BCW-4212"
+amount = 3700.00
+timing = "closing"
+
+[[fixedAssets]]
+assetID = "CS-PC-1"
+class = "computerTechnology"
+description = "Shop computer"
+cost = 900.00
+accumulatedDepreciation = 900.00
+taxWrittenDownValue = 0.00
+acquiredDate = 2022-06-02
+
+[[fixedAssets]]
+assetID = "CS-TILL-1"
+class = "plantMachinery"
+description = "Shop till and card reader"
+cost = 1200.00
+accumulatedDepreciation = 480.00
+taxWrittenDownValue = 0.00
+acquiredDate = 2022-06-02
+
+[[fixedAssets]]
+assetID = "CS-VAN-1"
+class = "motorVehicles"
+van = true
+description = "Used delivery van"
+cost = 7500.00
+accumulatedDepreciation = 7500.00
+taxWrittenDownValue = 0.00
+acquiredDate = 2021-05-12
+
+["diya-gl:priorYear"]
+periodStart = 2025-04-01
+periodEnd = 2026-03-31
+source = "rolled"
+averageEmployees = 1.00
+
+["diya-gl:priorYear".profitAndLoss]
+salesTurnover = 89950.00
+investmentGrants = 0.00
+openingStock = 7900.00
+purchases = 41410.00
+subcontractors = 6240.00
+wagesAndSalaries = 0.00
+directorsWages = 12576.00
+nationalInsurance = 1135.80
+premisesRentRates = 10200.00
+premisesLightHeating = 0.00
+distributionTransportCosts = 0.00
+equipmentToolsPlantHire = 0.00
+repairsMaintenance = 0.00
+consumableMaterials = 0.00
+advertisingPromotion = 0.00
+telephonePostageStationery = 456.00
+travelHotelExpenses = 0.00
+motorVehicleExpenses = 1140.00
+insuranceCosts = 420.00
+leasingCharges = 0.00
+legalProfessionalFees = 480.00
+badDebtsWrittenOff = 0.00
+bankInterestPaid = 0.00
+bankCharges = 0.00
+charitableDonations = 0.00
+goodwillWrittenOff = 0.00
+lossOnDisposalOfAssets = 0.00
+depreciation = 336.00
+otherIncome = 0.00
+corporationTax = 2696.52
+dividends = 4000.00
+
+[[dividends]]
+declaredDate = 2027-03-15
+boardMeetingDate = 2027-03-15
+amount = 8000.00
+
+[[members]]
+memberID = "MEM-1"
+name = "Rosa Curdwell"
+shares = 100
+nominalValue = 1.00
+acquiredDate = 2026-04-01
+
+[tax.nationalInsurance]
+class1EmployerRate = 0.1500
+class1EmployerSecondaryThreshold = 5000.00
+employmentAllowance = 10500.00
+
+[tax.vat]
+standardRate = 0.2000
+registrationThreshold = 90000.00
+
+[tax.corporationTax]
+smallProfitsRate = 0.1900
+smallProfitsLimit = 50000.00
+mainRate = 0.2500
+mainRateThreshold = 250000.00
+
+[tax.capitalAllowances]
+mainRateWDA = 0.1400
+specialRateWDA = 0.0600
+firstYearAllowanceRate = 1.0000
+
+[tax.mileage]
+carFirst10000 = 0.55
+carOver10000 = 0.25
+
+[tax.dividends]
+allowance = 500.00
+basicRate = 0.1075
+higherRate = 0.3575
+additionalRate = 0.3935

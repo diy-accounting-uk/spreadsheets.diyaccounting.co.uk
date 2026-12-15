@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# Payslip product metadata: the one source of the Payslip User Guide.
+# The Self Employed and Company packages carry the guide through their own
+# meta.toml (payslip_guide); the Payslip 05 packages are cut from the Self
+# Employed packages. The manual build reads the product name to find the tax
+# years of the Payslip 05 packages.
+
+[product]
+id = "Payslip05"
+name = "Payslip 05"
+description = "Payslip generator for up to 5 employees, from tax and National Insurance figures you take from payroll software."
+tax_regime = "payroll"  # app/data/payroll-YYYY-YYYY.toml
+
+[output]
+# The Payslip 05 package folder, cut from a Self Employed package by generate-se.yml
+dir_pattern = "{prefix} {name} {year_end_date} ({short_label}) {format}"

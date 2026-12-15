@@ -54,10 +54,10 @@ function bookAt(dir) {
 }
 
 describe("the templates of every product", () => {
-  it("are the products' template folders", () => {
+  it("are the products' template folders, the folders that hold a workbook", () => {
     expect(
       readdirSync(TEMPLATES, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
+        .filter((entry) => entry.isDirectory() && readdirSync(join(TEMPLATES, entry.name)).some((file) => file.endsWith(".xlsx")))
         .map((entry) => entry.name)
         .sort(),
     ).toEqual(PRODUCTS);
