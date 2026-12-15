@@ -44,8 +44,14 @@ export function buildDiyaGlSitemapXml(pages, lastmodFor = () => new Date().toISO
 
 // lastmodFor(path) returns the YYYY-MM-DD date for a page path relative to the
 // site root (for example "articles/tax-guide.html"). Without it every URL takes
-// the build date.
-export function buildSitemapXml(products, articles, reconciliationPages = [], lastmodFor = () => new Date().toISOString().slice(0, 10)) {
+// the build date. coursePages are the course's unit page file names under courses/.
+export function buildSitemapXml(
+  products,
+  articles,
+  reconciliationPages = [],
+  lastmodFor = () => new Date().toISOString().slice(0, 10),
+  coursePages = [],
+) {
   const urls = [];
   const site = "https://spreadsheets.diyaccounting.co.uk";
   const add = (path, loc, extra) => urls.push({ loc, lastmod: lastmodFor(path), ...extra });
@@ -65,6 +71,11 @@ export function buildSitemapXml(products, articles, reconciliationPages = [], la
   // Knowledge base articles, as the .html pages (the .md copies are not indexed)
   for (const art of articles) {
     add(`articles/${art.id}.html`, `${site}/articles/${escapeXml(art.id)}.html`, { priority: "0.7" });
+  }
+
+  // The bookkeeping course's unit pages
+  for (const page of coursePages) {
+    add(`courses/${page}`, `${site}/courses/${escapeXml(page)}`, { changefreq: "monthly", priority: "0.7" });
   }
 
   // Reconciliation pages, rebuilt by each product's generate workflow

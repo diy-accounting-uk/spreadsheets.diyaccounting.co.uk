@@ -23,6 +23,9 @@ web/diya-gl.co.uk/public/spec.html
 # Generated manual pages and their sidecar indexes (built by app/bin/build-manuals.js)
 web/spreadsheets.diyaccounting.co.uk/public/guides/
 
+# Generated course unit pages and their sidecar index (built by app/bin/build-course-pages.js)
+web/spreadsheets.diyaccounting.co.uk/public/courses/
+
 # Books engine bundle and the app/ files it reads (built by scripts/build-diya-gl-bundle.mjs)
 web/diya-gl.co.uk/public/engine/
 web/diya-gl.co.uk/public/assets/

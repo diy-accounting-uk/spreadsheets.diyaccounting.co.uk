@@ -19,6 +19,7 @@ export default defineConfig({
       testDir: "web/browser-tests",
       testMatch: [
         "**/spreadsheets-content.browser.test.js",
+        "**/spreadsheets-courses.browser.test.js",
         "**/spreadsheets-download-lookup.browser.test.js",
         "**/spreadsheets-docs-download.browser.test.js",
         "**/spreadsheets-download-generate.browser.test.js",
