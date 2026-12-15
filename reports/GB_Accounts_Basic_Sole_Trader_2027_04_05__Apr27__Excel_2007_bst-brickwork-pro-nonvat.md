@@ -127,6 +127,7 @@ Trade: Bricklaying, plastering and general building
 | Business Name | BrickWork Pro Trading |
 | Description of business | Bricklaying, plastering and general building |
 | Postcode | S1 2AB |
+| UTR | 9876543210 |
 
 ## Profit & Loss Account
 
@@ -335,6 +336,7 @@ Trade: Bricklaying, plastering and general building
 | C5 | Business Name | BrickWork Pro Trading | entityInformation.organizationIdentifier |
 | C8 | Description of business | Bricklaying, plastering and general building | entityInformation.organizationDescription |
 | C17 | Postcode | S1 2AB | entityInformation.organizationPostcode |
+| O5 | UTR | 9876543210 | entityInformation.taxRegistrationNumber |
 
 ### Profit & Loss Acc
 

@@ -926,6 +926,31 @@ const BANK_FILES = {
   ],
 };
 
+// A3 of a bank or cash month tab is the statement balance (or the physical
+// cash count) at the month's end; every template ships it empty, so a number
+// there is one the book recorded. Tabs run in period order, so the n-th tab
+// is the n-th month of the period and its statement is dated that month's
+// last day. Returns the book's diya-gl:statementBalances, keyed by account.
+async function statementBalancesFrom(set, product, period) {
+  const balances = {};
+  const [startYear, startMonth] = period.start.split("-").map(Number);
+  for (const { file, accountID } of BANK_FILES[product] || []) {
+    if (!set.has(file)) continue;
+    const zip = await set.zip(file);
+    const sheetMap = await buildSheetMap(zip);
+    const sharedStrings = await loadSharedStrings(zip);
+    const tabs = monthSheetsInPeriodOrder(sheetMap);
+    for (const [index, sheetName] of tabs.entries()) {
+      const xml = await zip.file(sheetMap.get(sheetName)).async("string");
+      const balance = readCellValue(xml, "A3", sharedStrings);
+      if (typeof balance !== "number" || hasCellFormula(xml, "A3")) continue;
+      const monthEnd = new Date(Date.UTC(startYear, startMonth - 1 + index + 1, 0)).toISOString().slice(0, 10);
+      (balances[accountID] ||= []).push({ date: monthEnd, balance });
+    }
+  }
+  return balances;
+}
+
 /**
  * Extract bank transactions from multi-file SE/Ltd product.
  * Receipts: rows 6+, A=date, B=source, E=code, F=amount
@@ -2117,6 +2142,7 @@ const ENTITY_CELLS = {
     organizationIdentifier: "C5",
     organizationDescription: "C8",
     organizationPostcode: "C17",
+    taxRegistrationNumber: "O5",
   },
   taxi: {
     file: null,
@@ -3346,6 +3372,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
 
   const loans = await loanRegisterFrom(set, product);
   if (loans.length > 0) book.loans = loans;
+
+  const statementBalances = await statementBalancesFrom(set, product, period);
+  if (Object.keys(statementBalances).length > 0) book["diya-gl:statementBalances"] = statementBalances;
 
   if (product === "ltd") {
     const openingBalances = await openingBalancesFrom(hubZip, await openingLeaseLiability(set, period.start));

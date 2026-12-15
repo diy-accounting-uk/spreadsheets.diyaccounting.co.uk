@@ -133,6 +133,11 @@
       "value": "IT consultancy and software development"
     },
     {
+      "key": "cell/Business Details!O5",
+      "unit": "identifier",
+      "value": "1234567890"
+    },
+    {
       "key": "cell/Debtors & Creditors!C27",
       "unit": "money",
       "value": "30640"
@@ -1584,6 +1589,13 @@
       "unit": "text",
       "value": "M1 1AA",
       "source": "cell/Business Details!C17"
+    },
+    {
+      "key": "section/business-details/utr",
+      "label": "UTR",
+      "unit": "identifier",
+      "value": "1234567890",
+      "source": "cell/Business Details!O5"
     },
     {
       "key": "section/debtors-creditors/amount-owed-by-customers",

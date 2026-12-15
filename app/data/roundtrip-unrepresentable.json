@@ -287,18 +287,18 @@
     },
     {
       "path": "entityInformation.organizationAddressLine",
-      "products": ["taxi"],
-      "reason": "The Taxi Business Details sheet writes only the trader's name (C5), the trade description (C8), the postcode (C17) and the UTR (O5); the address line has no cell of the form's own and stays in the book only."
+      "products": ["bst", "taxi"],
+      "reason": "The Basic Sole Trader and Taxi Business Details sheets print the SA103S front page: a name (C5), the trade description (C8), the postcode (C17) and, on Taxi, the UTR (O5). SA103S has no address box, so the address line has no cell and stays in the book only."
     },
     {
       "path": "entityInformation.organizationTelephone",
       "products": ["bst", "taxi"],
-      "reason": "The Business Details sheet takes a name, a description, an address, a town and a postcode, with no telephone box; and these two products ship no Salesinvoice workbook, whose letterhead is where the multi-file packages keep the number."
+      "reason": "The Business Details sheet takes a name, a description and a postcode, with no telephone box; and these two products ship no Salesinvoice workbook, whose letterhead is where the multi-file packages keep the number."
     },
     {
       "path": "entityInformation.organizationTown",
-      "products": ["taxi"],
-      "reason": "The Taxi Business Details sheet writes only the trader's name (C5), the trade description (C8), the postcode (C17) and the UTR (O5); the town has no cell of the form's own and stays in the book only."
+      "products": ["bst", "taxi"],
+      "reason": "The Basic Sole Trader and Taxi Business Details sheets print the SA103S front page: a name (C5), the trade description (C8), the postcode (C17) and, on Taxi, the UTR (O5). SA103S has no address box, so the town has no cell and stays in the book only."
     },
     {
       "path": "entityInformation.taxAuthorityIdentifier",
@@ -307,7 +307,7 @@
     },
     {
       "path": "entityInformation.taxRegistrationNumber",
-      "products": ["bst", "se"],
+      "products": ["se"],
       "reason": "The self-employment return prints the unique taxpayer reference from a pair of boxes on the Business Details sheet (\"SE Short\"!O8 and R8 read O5 and R5), each holding part of it. The sheet states nowhere how the reference divides between the two, so two halves do not join back into the one reference the book declares."
     },
     {

@@ -125,6 +125,7 @@ Trade: Private hire and taxi driving services
 | Business Name | SP Sixty Driving |
 | Description of business | Private hire and taxi driving services |
 | Postcode | LS1 5PQ |
+| UTR | 9876543210 |
 
 ## Profit & Loss Account
 
@@ -333,6 +334,7 @@ Trade: Private hire and taxi driving services
 | C5 | Business Name | SP Sixty Driving | entityInformation.organizationIdentifier |
 | C8 | Description of business | Private hire and taxi driving services | entityInformation.organizationDescription |
 | C17 | Postcode | LS1 5PQ | entityInformation.organizationPostcode |
+| O5 | UTR | 9876543210 | entityInformation.taxRegistrationNumber |
 
 ### Profit & Loss Acc
 

@@ -132,6 +132,7 @@ Trade: IT consultancy and software development
 | Business Name | Precision Code Trading |
 | Description of business | IT consultancy and software development |
 | Postcode | M1 1AA |
+| UTR | 1234567890 |
 
 ## Profit & Loss Account
 
@@ -340,6 +341,7 @@ Trade: IT consultancy and software development
 | C5 | Business Name | Precision Code Trading | entityInformation.organizationIdentifier |
 | C8 | Description of business | IT consultancy and software development | entityInformation.organizationDescription |
 | C17 | Postcode | M1 1AA | entityInformation.organizationPostcode |
+| O5 | UTR | 1234567890 | entityInformation.taxRegistrationNumber |
 
 ### Profit & Loss Acc
 

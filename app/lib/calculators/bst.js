@@ -337,6 +337,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   results["Business Details"].C5 = biz.name || entity.organizationIdentifier || "";
   results["Business Details"].C8 = biz.description || entity.organizationDescription || "";
   if (biz.postcode) results["Business Details"].C17 = biz.postcode;
+  if (biz.utr) results["Business Details"].O5 = biz.utr;
 
   // SE Short (SA103S) — every formula cell the template defines (verified
   // against the template XML). D46, D51, D55, D60 and D64 are the form's own
