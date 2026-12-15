@@ -262,9 +262,8 @@ test.describe("DIYA-GL page — in-place edits", () => {
     await openAprilEntries(page);
 
     const row = page.locator('.entries-table[data-journal="purchases"] tbody tr.entry-row').first();
-    const code = await row.locator(".entry-account-code").innerText();
-    await expect(row.locator(".entry-account-name")).not.toBeEmpty();
-    expect(code).toMatch(/^\d+$/);
+    const account = await row.locator(".entry-account-select option:checked").innerText();
+    expect(account).toMatch(/^\d+ — \S/);
 
     // The whole detail is on the element's title even when the cell shows
     // only as much as fits.
@@ -529,8 +528,8 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 
     expect(await yearTotal(page, "netProfit")).toBe(profitBefore);
-    const movedRow = page.locator(`tr.entry-row[data-entry="${entryNumber}"] .entry-account-code`);
-    await expect(movedRow).toHaveText(newAccountMainID);
+    const movedRow = page.locator(`tr.entry-row[data-entry="${entryNumber}"] .entry-account-select`);
+    await expect(movedRow).toHaveValue(newAccountMainID);
 
     const browserReport = await downloadDiyaGlReport(page);
     const nodeReport = applyNamedEdit(BST_SCENARIO_BASIC_DIR, (book, lines) =>

@@ -60,6 +60,57 @@
   // The year table's columns stop here; C30 to C35 print below the line.
   var LAST_CATEGORY_CELL = "C24";
   var DERIVED = { grossProfit: 1, totalExpenses: 1, netProfit: 1 };
+
+  // What the Profit & Loss Acc adds for the year alone: each row's year
+  // figure is ROUND(SUM(D:O),0) of its months, and motor expenses take the
+  // mileage allowance where the book claims one.
+  var BST_PL_SHEET = "Profit & Loss Acc";
+  function bstRounded(column, cell, words) {
+    return {
+      column: column,
+      sheet: BST_PL_SHEET,
+      cell: cell,
+      source: words + " rounded to whole pounds (" + BST_PL_SHEET + "!" + cell + ")",
+    };
+  }
+  var BST_YEAR_ADJUSTMENTS = [
+    bstRounded("sales", "C4", "Sales"),
+    bstRounded("costOfSales", "C6", "Cost of sales"),
+    bstRounded("directCosts", "C7", "Direct costs"),
+    bstRounded("costOfSalesComposite", "C6", "Cost of sales and direct costs"),
+    bstRounded("grossProfit", "C9", "Gross profit"),
+    bstRounded("employeeCosts", "C11", "Employee costs"),
+    bstRounded("premisesCosts", "C12", "Premises costs"),
+    bstRounded("repairs", "C13", "Repairs"),
+    bstRounded("generalAdmin", "C14", "General admin"),
+    {
+      column: "motorExpenses",
+      sheet: BST_PL_SHEET,
+      cell: "C15",
+      source:
+        "Motor expenses with the mileage allowance in place of the motor costs where the book claims it, rounded to whole pounds (" +
+        BST_PL_SHEET +
+        "!C15)",
+    },
+    bstRounded("travel", "C16", "Travel"),
+    bstRounded("advertising", "C17", "Advertising"),
+    bstRounded("legalProfessional", "C18", "Legal and professional costs"),
+    bstRounded("badDebts", "C19", "Bad debts"),
+    bstRounded("interestFinance", "C20", "Interest and finance"),
+    bstRounded("otherExpenses", "C21", "Other expenses"),
+    {
+      column: "totalExpenses",
+      sheet: BST_PL_SHEET,
+      cell: "C22",
+      source: "The sum of the expense rows' own adjustments (" + BST_PL_SHEET + "!C22)",
+    },
+    {
+      column: "netProfit",
+      sheet: BST_PL_SHEET,
+      cell: "C24",
+      source: "Gross profit less total expenses after their adjustments, rounded to whole pounds (" + BST_PL_SHEET + "!C24)",
+    },
+  ];
   var EXPENSE_KEYS = [
     "employeeCosts",
     "premisesCosts",
@@ -427,7 +478,7 @@
       }
       return { label: label, value: row.value || 0, rKeyAttr: helpers.rkFor(row.sheet, row.cell), total: !!meta.total };
     });
-    return "<h2>Profit &amp; Loss Account</h2>" + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
+    return "<h2>P&amp;L</h2>" + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
   }
 
   function renderStock(snap, state, helpers) {
@@ -466,7 +517,7 @@
       );
     }
     return (
-      "<h2>Debtors &amp; Creditors</h2>" +
+      "<h2>Debtors/Creditors</h2>" +
       '<div class="panel-grid">' +
       ledger("Debtors", snap.debtors) +
       ledger("Creditors", snap.creditors) +
@@ -513,7 +564,7 @@
       return { label: label, value: f[field], rKeyAttr: helpers.rkFor(FIXED_ASSETS_SHEET, FIXED_ASSET_CELLS[field]) };
     }
     return (
-      "<h2>Fixed Assets</h2>" +
+      "<h2>Fixed assets</h2>" +
       '<div class="panel-card"><h3>The register</h3>' +
       renderAssetRegister(f.register, f.totalCost, helpers) +
       "</div>" +
@@ -682,7 +733,7 @@
       })
       .join("");
     return (
-      "<h2>Business Details</h2>" +
+      "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityFields +
       helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date" }) +
@@ -794,13 +845,13 @@
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
       { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock },
       { id: "debtors-creditors", label: "Debtors/Creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
-      { id: "fixed-assets", label: "Fixed Assets", sheets: "Fixed Assets", render: renderFixedAssets },
+      { id: "fixed-assets", label: "Fixed assets", sheets: "Fixed Assets", render: renderFixedAssets },
       {
         id: "income-tax",
         label: "Income Tax",
         sheets: "Income Tax",
         render: function (snap, state, helpers) {
-          return renderIncomeTaxForm(snap, state, helpers) + renderProfitBridge(snap, state, helpers);
+          return "<h2>Income Tax</h2>" + renderIncomeTaxForm(snap, state, helpers) + renderProfitBridge(snap, state, helpers);
         },
       },
       {
@@ -808,12 +859,12 @@
         label: "SA103S",
         sheets: "SE Short",
         render: function (snap, state, helpers) {
-          return global.DiyaGlBstForms.renderSa103s(snap, state, helpers);
+          return "<h2>SA103S</h2>" + global.DiyaGlBstForms.renderSa103s(snap, state, helpers);
         },
       },
       {
         id: "business-details",
-        label: "Business Details",
+        label: "Business details",
         sheets: "Business Details",
         render: renderBusinessDetails,
         bind: bindBusinessDetails,
@@ -831,6 +882,7 @@
       closeYear: closeYear,
     },
     yearTable: {
+      adjustments: BST_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "totalExpenses", "netProfit"],
       alwaysHidden: ["costOfSales", "directCosts", "grossProfit"],
       composite: [{ key: "costOfSalesComposite", label: "Cost of Sales", from: ["costOfSales", "directCosts"] }],

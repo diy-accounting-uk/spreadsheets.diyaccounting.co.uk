@@ -259,10 +259,7 @@
 
   function renderProfitLoss(snapshot, state, helpers) {
     return (
-      "<h2>Profit &amp; Loss Account</h2>" +
-      renderComparison(snapshot, helpers) +
-      renderStatement(snapshot, helpers) +
-      renderHealthCheck(snapshot, helpers)
+      "<h2>P&amp;L</h2>" + renderComparison(snapshot, helpers) + renderStatement(snapshot, helpers) + renderHealthCheck(snapshot, helpers)
     );
   }
 
@@ -607,7 +604,7 @@
       })
       .join("");
     return (
-      "<h2>Quarterly summary</h2>" +
+      "<h2>Quarterly</h2>" +
       '<p class="view-lede">The shape a cumulative period summary takes.</p>' +
       '<div class="quarterly-scroll"><table class="quarterly-table"><thead><tr><th>Quarter</th>' +
       head +

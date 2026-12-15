@@ -39,7 +39,12 @@ const NODE = process.execPath;
 const PRODUCTS = [
   {
     name: "bst",
-    fixtures: ["examples/precision-code-ltd/bst", "examples/brickwork-pro/bst-nonvat", "examples/sp-sixty-driving/bst"],
+    fixtures: [
+      "examples/precision-code-ltd/bst",
+      "examples/brickwork-pro/bst-nonvat",
+      "examples/sp-sixty-driving/bst",
+      "app/test/fixtures/bst-car-two-vans",
+    ],
   },
   {
     name: "se",
@@ -68,6 +73,18 @@ const KNOWN_ABSENT_FOR_REASONS_OTHER_THAN_STALENESS = {
     // any scenario -- a permanent JS-engine gap, not a fixture gap.
     "cell/SE Short!O38",
     "section/self-assessment-sa103s/other-business-income-box-10",
+    // The Cars and Vans & Lorries blocks hold five rows each; the fixtures
+    // buy at most one car and two vans, so the later rows' keys come only
+    // from a book that buys more.
+    ...[98, 99, 100, 101].flatMap((row, index) => [
+      `cell/Fixed Assets!E${row}`,
+      `cell/Fixed Assets!L${row}`,
+      `cell/Fixed Assets!M${row}`,
+      `section/fixed-assets/car-${index + 2}-cost-motor-vehicles-cars`,
+      `section/fixed-assets/car-${index + 2}-writing-down-allowance`,
+      `section/fixed-assets/car-${index + 2}-written-down-tax-value`,
+    ]),
+    ...[105, 106, 107].flatMap((row, index) => [`cell/Fixed Assets!E${row}`, `section/fixed-assets/van-${index + 3}-cost-vans-lorries`]),
   ],
   se: [
     // The accounting-profit-to-tax-profit bridge's depreciation add-back and

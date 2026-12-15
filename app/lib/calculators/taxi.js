@@ -135,6 +135,19 @@ function aggregateByCodeAndMonth(lines, codeMap, entriesByMonth) {
  * @returns {Object} { "SheetName": { "CellRef": value } }
  */
 /**
+ * The writing down allowance the "Cars bought in the year" block claims at
+ * the special rate: the part of SE Short!O80 that belongs to the special rate
+ * pool, the rest being the main pool's.
+ * @param {Object} scenario - diyaGlToScenario's output
+ * @param {Object} taxData
+ * @returns {number}
+ */
+export function taxiSpecialRateAllowance(scenario, taxData) {
+  const specialRateCars = fixedAssetAdditions(scenario, "f").filter((asset) => asset.special_rate && !asset.purpose_built_taxi);
+  return calculateFixedAssetSchedule(specialRateCars, taxData).J1;
+}
+
+/**
  * Each fixed asset bought in the year beside the tax written-down value the
  * Fixed Assets sheet carries forward for it: the pool a book rolled forward
  * brings into its next year.

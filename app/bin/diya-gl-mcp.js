@@ -24,5 +24,13 @@
 
 import { createMethods } from "../lib/mcp/server.js";
 import { serveJsonRpc } from "../lib/mcp/jsonrpc-stdio.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
+exitWithUsageOnHelp(
+  process.argv,
+  [
+    "Usage: diya-gl mcp",
+    "Runs the diya-gl MCP server over stdin and stdout (newline-delimited JSON-RPC 2.0). Register it with an MCP client; it takes no arguments.",
+  ].join("\n"),
+);
 serveJsonRpc({ input: process.stdin, output: process.stdout, methods: createMethods() });

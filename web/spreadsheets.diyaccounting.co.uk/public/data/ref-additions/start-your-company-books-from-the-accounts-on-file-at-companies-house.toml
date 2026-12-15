@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# Citation references for start-your-company-books-from-the-accounts-on-file-at-companies-house.html
+# New references: REF801, REF802, REF803, REF804, REF805, REF806, REF807
+
+[[reference]]
+id = "REF801"
+claim = "Anyone can get some details about a company free from Companies House, including its registered address, its officers and document images"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-GOVUK-COMPANY-INFORMATION"
+url = "https://www.gov.uk/get-information-about-a-company"
+title = "Get information about a company"
+publisher = "GOV.UK / Companies House"
+extract = "You can get some details about a company for free, including: company information, for example registered address and date of incorporation; current and resigned officers; document images"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF802"
+claim = "The balance sheet in the statutory accounts shows the value of everything the company owns, owes and is owed on the last day of the financial year"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-GOVUK-ANNUAL-ACCOUNTS"
+url = "https://www.gov.uk/annual-accounts"
+title = "Prepare annual accounts for a private limited company"
+publisher = "GOV.UK / Companies House"
+extract = "a 'balance sheet', which shows the value of everything the company owns, owes and is owed on the last day of the financial year"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF803"
+claim = "A small company can choose whether to send its profit and loss account to Companies House, and a micro-entity can send only its balance sheet"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-GOVUK-DORMANT-ACCOUNTS"
+url = "https://www.gov.uk/annual-accounts/microentities-small-and-dormant-companies"
+title = "Prepare annual accounts for a private limited company: Micro-entities, small and dormant companies"
+publisher = "GOV.UK / Companies House"
+extract = "choose whether or not to send a copy of the director's report and profit and loss account to Companies House ... send only your balance sheet with less information to Companies House"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF804"
+claim = "Every company must keep adequate accounting records, with day to day entries of all money received and spent and a record of its assets and liabilities"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-LEG-CA2006-S386"
+url = "https://www.legislation.gov.uk/ukpga/2006/46/section/386"
+title = "Companies Act 2006, section 386: Duty to keep accounting records"
+publisher = "legislation.gov.uk"
+extract = "Every company must keep adequate accounting records. ... Accounting records must, in particular, contain— (a) entries from day to day of all sums of money received and expended by the company and the matters in respect of which the receipt and expenditure takes place, and (b) a record of the assets and liabilities of the company."
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF805"
+claim = "A company must keep records about itself, including its shareholders and the transactions when someone buys shares in the company"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-GOVUK-COMPANY-RECORDS"
+url = "https://www.gov.uk/running-a-limited-company/company-and-accounting-records"
+title = "Running a limited company: Company and accounting records"
+publisher = "GOV.UK"
+extract = "You must keep details of: shareholders and the results of any shareholder votes and resolutions ... transactions when someone buys shares in the company"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF806"
+claim = "Company accounting records include all money received and spent, the assets the company owns, the debts it owes or is owed, and its stock at the end of the financial year"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-GOVUK-COMPANY-RECORDS"
+url = "https://www.gov.uk/running-a-limited-company/company-and-accounting-records"
+title = "Running a limited company: Company and accounting records"
+publisher = "GOV.UK"
+extract = "You must keep accounting records that include: all money received and spent by the company ... details of assets owned by the company; debts the company owes or is owed; stock the company owns at the end of the financial year"
+accessed = "2026-12-13"
+authority = "primary"
+
+[[reference]]
+id = "REF807"
+claim = "Company records must be kept for 6 years from the end of the last company financial year they relate to"
+category = "company-accounts"
+articles = ["start-your-company-books-from-the-accounts-on-file-at-companies-house"]
+
+[[reference.source]]
+id = "SRC-GOVUK-COMPANY-RECORDS"
+url = "https://www.gov.uk/running-a-limited-company/company-and-accounting-records"
+title = "Running a limited company: Company and accounting records"
+publisher = "GOV.UK"
+extract = "You must keep records for 6 years from the end of the last company financial year they relate to"
+accessed = "2026-12-13"
+authority = "primary"

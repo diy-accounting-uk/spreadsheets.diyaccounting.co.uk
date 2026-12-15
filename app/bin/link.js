@@ -24,9 +24,10 @@ import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical
 import { productIdOf } from "../lib/xlsx-exporter.js";
 import { PRODUCTS } from "../lib/products.js";
 import { encodeBookFragment, FRAGMENT_KEY } from "../lib/diya-gl-link.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const DEFAULT_BASE = "https://diya-gl.co.uk";
-const USAGE = "Usage: node app/bin/link.js <book directory | diya-gl zip | diya-gl JSON file> [--base <url>]";
+const USAGE = "Usage: diya-gl link <book directory | diya-gl zip | diya-gl JSON file> [--base <url>]";
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -71,6 +72,7 @@ export async function bookLink(source, base = DEFAULT_BASE) {
 }
 
 async function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const { source, base } = parseArgs(process.argv);
   const { url, length, warning } = await bookLink(source, base);
   console.log(url);

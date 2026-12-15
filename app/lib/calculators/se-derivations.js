@@ -77,14 +77,14 @@ export function setPath(target, path, value) {
   }
 }
 
-function round2(value) {
+export function round2(value) {
   return Math.round(value * 100) / 100;
 }
 
 // Every quarter is rounded to the penny and the fourth carries whatever the
 // first three left behind, so the four always sum to the annual box exactly
 // -- the invariant the reconciliation tests below hold the derivation to.
-function quartersWithResidue(values, annual) {
+export function quartersWithResidue(values, annual) {
   const q1 = round2(values[0]);
   const q2 = round2(values[1]);
   const q3 = round2(values[2]);
@@ -96,13 +96,13 @@ function vatRateFor(scenario) {
   return scenario?.metadata?.vat_registered === false ? 0 : 0.2;
 }
 
-function isoDate(year, month, day) {
+export function isoDate(year, month, day) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 // HMRC's standard quarterly periods, published guidance (the phase 2 plan
 // names these). Confirmed.
-function standardQuarterBoundaries(startYear) {
+export function standardQuarterBoundaries(startYear) {
   return [
     { start: isoDate(startYear, 4, 6), end: isoDate(startYear, 7, 5) },
     { start: isoDate(startYear, 7, 6), end: isoDate(startYear, 10, 5) },
@@ -117,7 +117,7 @@ function standardQuarterBoundaries(startYear) {
 // reported back to the caller -- the calendar quarters are computed as three
 // whole P&L month columns regardless of the exact day either boundary falls
 // on, so a correction here changes no figure.
-function calendarQuarterBoundaries(startYear) {
+export function calendarQuarterBoundaries(startYear) {
   return [
     { start: isoDate(startYear, 4, 6), end: isoDate(startYear, 6, 30) },
     { start: isoDate(startYear, 7, 1), end: isoDate(startYear, 9, 30) },
@@ -132,7 +132,7 @@ function calendarQuarterBoundaries(startYear) {
 // edge are widened to unbounded so those postings always land inside the
 // year rather than being dropped as before-the-period or after-it; the two
 // boundaries in between stay exactly as given.
-function widenOuterEdges(boundaries) {
+export function widenOuterEdges(boundaries) {
   return boundaries.map((boundary, index) => ({
     start: index === 0 ? null : boundary.start,
     end: index === boundaries.length - 1 ? null : boundary.end,
@@ -145,7 +145,7 @@ function withinBoundary(dateIso, boundary) {
   return true;
 }
 
-function quarterIndexFor(dateIso, boundaries) {
+export function quarterIndexFor(dateIso, boundaries) {
   const index = boundaries.findIndex((boundary) => withinBoundary(dateIso, boundary));
   if (index === -1) throw new Error(`no quarter boundary covers ${dateIso}`);
   return index;
@@ -155,7 +155,7 @@ function flatten(journal) {
   return Object.values(journal || {}).flat();
 }
 
-function taxYearLabel(taxData, book) {
+export function taxYearLabel(taxData, book) {
   if (taxData?.tax_year?.label) return taxData.tax_year.label;
   const periodEnd = book?.documentInfo?.periodCoveredEnd;
   if (!periodEnd) throw new Error("no tax year: taxData.tax_year.label is absent and book.documentInfo.periodCoveredEnd is missing");

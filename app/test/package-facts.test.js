@@ -12,6 +12,9 @@ import { fileURLToPath } from "url";
 import { packageFactsLine, readPackageFacts, taxYearStart } from "../../scripts/package-facts.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// git log of packages/ walks the whole history on a full clone, which under
+// load takes longer than vitest's default limit.
+const GIT_LOG_TIMEOUT_MS = 60000;
 const DIRS = [
   "GB Accounts Basic Sole Trader 2026-04-05 (Apr26) Excel 2007",
   "GB Accounts Self Employed 2027-04-05 (Apr27) Excel 2007",
@@ -65,14 +68,18 @@ describe("the packages' line", () => {
     ).toThrow("packages/ holds no tax-year package");
   });
 
-  it("reads this repository's history, or refuses a shallow clone", () => {
-    const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: ROOT, encoding: "utf8" }).trim() === "true";
-    if (shallow) {
-      expect(() => readPackageFacts(ROOT, new Date())).toThrow("the clone is shallow");
-    } else {
-      expect(readPackageFacts(ROOT, new Date())).toMatch(
-        /^Updated on \d+ days? since 6 April \d{4}, the latest on \d{1,2} [A-Z][a-z]+, with the \d{4}-\d{2} rates\.$/,
-      );
-    }
-  });
+  it(
+    "reads this repository's history, or refuses a shallow clone",
+    () => {
+      const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: ROOT, encoding: "utf8" }).trim() === "true";
+      if (shallow) {
+        expect(() => readPackageFacts(ROOT, new Date())).toThrow("the clone is shallow");
+      } else {
+        expect(readPackageFacts(ROOT, new Date())).toMatch(
+          /^Updated on \d+ days? since 6 April \d{4}, the latest on \d{1,2} [A-Z][a-z]+, with the \d{4}-\d{2} rates\.$/,
+        );
+      }
+    },
+    GIT_LOG_TIMEOUT_MS,
+  );
 });

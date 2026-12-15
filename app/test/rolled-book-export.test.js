@@ -18,6 +18,7 @@ import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { PRODUCTS } from "../lib/products.js";
 import { periodCovered } from "../lib/xlsx-exporter.js";
+import { NoEntriesError } from "../lib/no-entries-error.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro-accruals", "ltd"));
@@ -50,6 +51,6 @@ describe("a book just rolled forward, through its package", async () => {
 
 describe("periodCovered", () => {
   it("still refuses a package with no postings and no stated period", () => {
-    expect(() => periodCovered(3, [])).toThrow("No postings to take an accounting period from");
+    expect(() => periodCovered(3, [])).toThrow(NoEntriesError);
   });
 });

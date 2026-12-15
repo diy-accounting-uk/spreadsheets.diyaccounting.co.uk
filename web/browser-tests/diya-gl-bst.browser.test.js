@@ -140,7 +140,7 @@ test.describe("DIYA-GL page — empty state", () => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator(".empty-state h2")).toHaveText("View your records in DIYA-GL");
+    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
     await expect(page.locator('label[for="file-picker"]')).toBeVisible();
     await expect(page.getByRole("button", { name: "Start a new book" })).toBeVisible();
     await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeEnabled();

@@ -23,6 +23,8 @@ import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 import { calculatedResultsFor } from "../bin/export.js";
 import { taxTablesForProduct, productIdOf } from "../lib/xlsx-exporter.js";
+import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { ladderScenarios, moduleText } from "../../scripts/build-sample-ladder.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const rateData = (name) => parseTOML(readFileSync(resolve(ROOT, "app", "data", `${name}.toml`), "utf8"));
@@ -52,8 +54,20 @@ async function checksOf(book, lines) {
 }
 
 describe("sampleBook", () => {
-  it("names the two sample businesses, and the engine exports it", () => {
-    expect(Object.keys(SAMPLE_SCENARIOS)).toEqual(["marlow-joinery", "priya-shah-photography"]);
+  it("names the two made-up businesses and the cheese shop's ladder steps, and the engine exports it", () => {
+    expect(Object.keys(SAMPLE_SCENARIOS)).toEqual([
+      "marlow-joinery",
+      "priya-shah-photography",
+      "cheese-shop-l1",
+      "cheese-shop-l2",
+      "cheese-shop-l3",
+      "cheese-shop-l4",
+      "cheese-shop-l5",
+      "cheese-shop-l6",
+      "cheese-shop-l7",
+      "cheese-shop-l8",
+      "cheese-shop-l2-partnership",
+    ]);
     expect(engine.sampleBook).toBe(sampleBook);
     expect(engine.SAMPLE_FIELD).toBe("diya-gl:sample");
   });
@@ -164,4 +178,50 @@ describe("sampleBook", () => {
       expect(rolled.book[SAMPLE_FIELD]).toEqual({ scenario, asOf: end });
     });
   }
+});
+
+describe("the cheese shop's ladder as sample books", () => {
+  const LADDER = ["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"];
+
+  it("is the module the build writes from the books in examples/cheese-shop", () => {
+    expect(readFileSync(resolve(ROOT, "app", "lib", "diya-gl-sample-ladder.js"), "utf8")).toBe(moduleText(ladderScenarios()));
+  });
+
+  for (const step of LADDER) {
+    it(`step ${step.toUpperCase()} on its last day is the ladder book, marked as sample records, with no failing check`, async () => {
+      const example = loadDiyaGlData(resolve(ROOT, "examples", "cheese-shop", step));
+      const end = JSON.parse(JSON.stringify(example.book.documentInfo)).periodCoveredEnd;
+      const { book, lines } = sampleBook(`cheese-shop-${step}`, end);
+      expect(lines).toEqual(JSON.parse(JSON.stringify(example.lines)));
+      expect(book[SAMPLE_FIELD]).toEqual({ scenario: `cheese-shop-${step}`, asOf: end });
+      expect(book.entityInformation.organizationIdentifier).toBe(example.book.entityInformation.organizationIdentifier);
+      expect(validateBook(stampV4(book)).errors ?? []).toEqual([]);
+      expect(validateLines(lines, book).errors).toEqual([]);
+      expect((await checksOf(book, lines)).summary.fail).toBe(0);
+    });
+  }
+
+  it("keeps the lines up to the day asked for and no later, and a new copy each time", () => {
+    const early = sampleBook("cheese-shop-l7", "2026-04-30");
+    expect(early.lines.length).toBeGreaterThan(0);
+    expect(early.lines.every((line) => line.postingDate <= "2026-04-30")).toBe(true);
+    early.lines[0].amount = -1;
+    expect(sampleBook("cheese-shop-l7", "2026-04-30").lines[0].amount).not.toBe(-1);
+    expect(() => sampleBook("cheese-shop-l8", "2026-04-01")).toThrow("outside Okafor Courier, ladder step L8's year");
+  });
+
+  it("copies L2 as a partnership of two whose drawings each name a partner, with no failing check", async () => {
+    const { book, lines } = sampleBook("cheese-shop-l2-partnership", "2027-03-31");
+    expect(book.entityInformation["diya-gl:businessStructure"]).toBe("partnership");
+    expect(book.partners.map(({ name, profitShare }) => [name, profitShare])).toEqual([
+      ["Rosa Curdwell", 50],
+      ["Tomas Ashdown", 50],
+    ]);
+    const drawings = lines.filter((line) => line["diya-gl:bankCode"] === "DL");
+    expect(drawings.length).toBeGreaterThan(0);
+    expect(drawings.every((line) => ["RC", "TA"].includes(line["diya-gl:partnerID"]))).toBe(true);
+    expect(validateBook(stampV4(book)).errors ?? []).toEqual([]);
+    expect((await checksOf(book, lines)).summary.fail).toBe(0);
+    expect(sampleBook("cheese-shop-l2", "2027-03-31").book.entityInformation["diya-gl:businessStructure"]).toBeUndefined();
+  });
 });

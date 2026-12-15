@@ -79,6 +79,11 @@ export const PRODUCT_CONTENT = {
       "Payslips (up to 5 employees)",
     ],
     submit: SUBMIT_COMPANY_BLOCK,
+    companiesHouse: {
+      text: "Company books can start from the accounts on file at Companies House.",
+      linkText: "Start from what Companies House holds",
+      path: "companies-house/companySearch.html",
+    },
   },
   TaxiDriver: {
     description:
@@ -179,6 +184,13 @@ export function buildProductPageHtml(product) {
   const title = `${content.title} - DIY Accounting Spreadsheets`;
   const downloadHref = `../download.html?product=${encodeURIComponent(product.id)}`;
   const submitHref = `${SUBMIT_URL}?utm_source=spreadsheets&utm_medium=product-page&utm_campaign=${encodeURIComponent(productSlug(product.name))}`;
+  const companiesHouseLine = content.companiesHouse
+    ? `
+        <p>
+          ${e(content.companiesHouse.text)}
+          <a href="${e(`${SUBMIT_URL}${content.companiesHouse.path}?utm_source=spreadsheets&utm_medium=product-page&utm_campaign=${encodeURIComponent(productSlug(product.name))}`)}">${e(content.companiesHouse.linkText)}</a>.
+        </p>`
+    : "";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -258,7 +270,7 @@ ${holds}
         <p>
           ${e(content.submit.text)}
           <a href="${e(submitHref)}">${e(content.submit.linkText)}</a>.
-        </p>
+        </p>${companiesHouseLine}
       </article>
     </main>
     <footer>

@@ -170,6 +170,51 @@
     return transfers.concat(receipt);
   }
 
+  // Each code's name, in the words of the bank workbooks' row 3 column
+  // headings: receipts (D) and payments (C) read alike in all four books.
+  var BANK_CODE_NAMES = {
+    D: {
+      BB: "Transfers from current",
+      BS: "Transfers from savings",
+      BD: "Transfers from credit card",
+      BC: "Transfers from cash",
+      DR: "Amount received debtors",
+      K: "Interest received",
+      LDR: "Long term debtor",
+      LCR: "Long term creditor",
+      RV: "HMRC VAT refunded",
+      RC: "HMRC CIS refunded",
+      DL: "Directors loan account",
+      X: "Bank contra items",
+    },
+    C: {
+      BB: "Transfers to current",
+      BS: "Transfers to savings",
+      BD: "Transfers to credit card",
+      BC: "Transfers to cash",
+      CR: "Amount paid creditors",
+      W: "Net wages paid",
+      B: "Bank charges paid",
+      J: "Interest paid",
+      LDR: "Long term debtor",
+      LCR: "Long term creditor",
+      RP: "HMRC PAYE payments",
+      RV: "HMRC VAT payments",
+      RC: "HMRC CIS payments",
+      RT: "HMRC corp tax payment",
+      DV: "Dividends paid",
+      DL: "Directors loan account",
+      X: "Bank contra items",
+      PN: "Pension contributions paid",
+    },
+  };
+
+  function namedBankCodes(file, direction) {
+    return bankCodesFor(file, direction).map(function (code) {
+      return { value: code, label: code + " — " + BANK_CODE_NAMES[direction][code] };
+    });
+  }
+
   // The Trial Balance's own echo of each bank account's closing balance,
   // which the last month tab's own A2 also carries. Verified against
   // app/products/ltd.js's TRIAL_BALANCE_BANK_ECHO_CELLS.
@@ -881,7 +926,7 @@
               var bankAccount = BANK_ACCOUNTS.filter(function (a) {
                 return a.id === account;
               })[0];
-              return bankAccount ? bankCodesFor(bankAccount.file, direction) : [];
+              return bankAccount ? namedBankCodes(bankAccount.file, direction) : [];
             },
           },
         },
@@ -905,6 +950,8 @@
       derive: derive,
     },
     yearTable: {
+      // MnthP&L's year column is the sum of its months, row by row.
+      adjustments: [],
       defaultColumns: ["sales", "costOfSales", "totalExpenses", "operatingProfit"],
       alwaysHidden: [POSTED_TOTAL_KEY],
       composite: [],
@@ -939,6 +986,8 @@
       label: function (values) {
         return values.businessName;
       },
+      // Submit's company page, which starts the book from the last filed accounts.
+      fromCompaniesHouse: "companies-house/companySearch.html",
     },
     upload: {
       validate: validateUpload,

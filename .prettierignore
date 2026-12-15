@@ -29,3 +29,6 @@ web/diya-gl.co.uk/public/assets/
 
 # Accounts documents kept byte for byte as filed or as the builders wrote them
 app/test/fixtures/ixbrl/
+
+# The cheese shop ladder as sample book data (built by scripts/build-sample-ladder.mjs)
+app/lib/diya-gl-sample-ladder.js

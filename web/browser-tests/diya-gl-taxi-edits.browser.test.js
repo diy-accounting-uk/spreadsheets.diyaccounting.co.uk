@@ -458,7 +458,7 @@ test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts t
 
     await openMonth(page, "2025-07");
     await openEntries(page);
-    const movedRow = page.locator('tr.entry-row[data-entry="E2-5002"] .entry-account-code');
-    await expect(movedRow).toHaveText("6200");
+    const movedRow = page.locator('tr.entry-row[data-entry="E2-5002"] .entry-account-select');
+    await expect(movedRow).toHaveValue("6200");
   });
 });

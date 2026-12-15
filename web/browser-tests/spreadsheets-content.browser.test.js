@@ -200,6 +200,16 @@ test.describe("Spreadsheets donate.html", () => {
     await expect(page.getByText("we rely on voluntary donations")).toHaveCount(0);
   });
 
+  test("offers Resident Pro in one line that links to Submit's bundles page", async ({ page }) => {
+    await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
+
+    const link = page.locator(".donate-section .donate-upsell a");
+    await expect(link).toHaveText(
+      "Resident Pro, £39.99 a year: file VAT returns and accounts, and download spreadsheets with no donation step, kept in a list",
+    );
+    await expect(link).toHaveAttribute("href", "https://submit.diyaccounting.co.uk/bundles.html");
+  });
+
   test("says how Stripe takes the donation, with the Apple Pay and Google Pay marks", async ({ page }) => {
     await page.setContent(readHtml("donate.html"), { waitUntil: "domcontentloaded" });
 
@@ -271,7 +281,6 @@ test.describe("Books pages have a footer", () => {
 
 test.describe("DIYA-GL pages link back to Submit and Spreadsheets", () => {
   const SUBMIT_FOOTER_HREF = "https://submit.diyaccounting.co.uk/?utm_source=diya-gl&utm_medium=footer";
-  const SUBMIT_NAV_HREF = "https://submit.diyaccounting.co.uk/?utm_source=diya-gl&utm_medium=nav";
   const productFiles = ["index.html", "bst.html", "se.html", "ltd.html", "taxi.html"];
 
   for (const file of productFiles) {
@@ -283,14 +292,6 @@ test.describe("DIYA-GL pages link back to Submit and Spreadsheets", () => {
       await expect(footer.locator('a[href="https://spreadsheets.diyaccounting.co.uk/"]')).toBeVisible();
     });
   }
-
-  test("index.html home strip links to submit.diyaccounting.co.uk and spreadsheets.diyaccounting.co.uk", async ({ page }) => {
-    await page.setContent(readBooksHtml("index.html"), { waitUntil: "domcontentloaded" });
-
-    const homeStrip = page.locator(".home-strip");
-    await expect(homeStrip.locator(`a[href="${SUBMIT_NAV_HREF}"]`)).toBeVisible();
-    await expect(homeStrip.locator('a[href="https://spreadsheets.diyaccounting.co.uk/"]')).toBeVisible();
-  });
 });
 
 test.describe("All HTML pages have required structure", () => {

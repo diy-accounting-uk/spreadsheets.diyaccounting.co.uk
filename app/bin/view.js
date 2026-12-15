@@ -21,9 +21,12 @@ import { readBookFragment } from "./link.js";
 import { FRAGMENT_KEY } from "../lib/diya-gl-link.js";
 import { DEFAULT_ORIGIN, startViewServer } from "../lib/diya-gl-view-server.js";
 import { packageVersion } from "../lib/package-version.js";
+import { exitWithUsageOnHelp } from "../lib/cli-help.js";
+import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
 
 const USAGE =
-  "Usage: diya-gl view <book directory | diya-gl zip | diya-gl JSON file | workbook> [--port <number>] [--origin <url>] [--no-open]";
+  "Usage: diya-gl view <book directory | diya-gl zip | diya-gl JSON file | workbook> [--port <number>] [--origin <url>] [--no-open]\n" +
+  "Exit 3: the workbook has no entries yet.";
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -70,6 +73,7 @@ function openInBrowser(url) {
 }
 
 async function main() {
+  exitWithUsageOnHelp(process.argv, USAGE);
   const { source, port, origin, open } = parseArgs(process.argv);
   const { product, fragment, length, warning } = await readBookFragment(source);
   const cacheDir = join(tmpdir(), "diya-gl-view", await packageVersion(), new URL(origin).host.replace(/[^A-Za-z0-9.-]/g, "_"));
@@ -90,5 +94,5 @@ async function main() {
 
 main().catch((error) => {
   console.error(error.message);
-  process.exit(1);
+  process.exit(error instanceof NoEntriesError ? NO_ENTRIES_EXIT_CODE : 1);
 });

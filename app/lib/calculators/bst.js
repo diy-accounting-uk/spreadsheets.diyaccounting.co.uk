@@ -423,9 +423,11 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
       results["Fixed Assets"][`L${row}`] = Math.round(fa[`L${row}`] * 100) / 100;
       results["Fixed Assets"][`M${row}`] = Math.round(fa[`M${row}`] * 100) / 100;
     }
-    // The first van's cost, as the first plant addition's: the report reads
-    // that one input cell, and the van rows' allowances reach K1 and M1.
-    if (fa[`E${VAN_ROWS[0]}`] !== undefined) results["Fixed Assets"][`E${VAN_ROWS[0]}`] = fa[`E${VAN_ROWS[0]}`];
+    // Each van's cost: the report reads every van row's input cell, and the
+    // van rows' allowances reach K1 and M1.
+    for (const row of VAN_ROWS) {
+      if (fa[`E${row}`] !== undefined) results["Fixed Assets"][`E${row}`] = fa[`E${row}`];
+    }
     results["Fixed Assets"].K1 = Math.round(fa.K1 * 100) / 100;
     results["Fixed Assets"].L1 = Math.round(fa.L1 * 100) / 100;
     results["Fixed Assets"].M1 = Math.round(fa.M1 * 100) / 100;

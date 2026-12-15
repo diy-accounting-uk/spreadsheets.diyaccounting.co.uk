@@ -333,6 +333,14 @@ export const CELL_MAP = [
   // ── Fixed Assets schedule ──
   ["Fixed Assets", "E67",  "New Asset Cost (Plant & Machinery)",     "fixedAssets[0].cost",             "Fixed Assets", 1, "money"],
   ["Fixed Assets", "E103", "New Van Cost (Vans & Lorries)",          "fixedAssets[van].cost",           "Fixed Assets", 1, "money"],
+  ...FIXED_ASSET_VAN_ROWS.slice(1).map((row, index) => [
+    "Fixed Assets", `E${row}`, `Van ${index + 2} Cost (Vans & Lorries)`, `fixedAssets[van ${index + 2}].cost`, "Fixed Assets", 1, "money",
+  ]),
+  ...FIXED_ASSET_CAR_ROWS.flatMap((row, index) => [
+    ["Fixed Assets", `E${row}`, `Car ${index + 1} Cost (Motor Vehicles - Cars)`, `fixedAssets[car ${index + 1}].cost`, "Fixed Assets", 1, "money"],
+    ["Fixed Assets", `L${row}`, `Car ${index + 1} Writing Down Allowance`, `tax.capitalAllowances.wda (car ${index + 1})`, "Fixed Assets", 1, "money"],
+    ["Fixed Assets", `M${row}`, `Car ${index + 1} Written Down Tax Value`, `tax.capitalAllowances.writtenDownValue (car ${index + 1})`, "Fixed Assets", 1, "money"],
+  ]),
   ["Fixed Assets", "E1",   "Total Original Cost",                   "fixedAssets (totalCost)",          "Fixed Assets", 0, "money"],
   ["Fixed Assets", "K1",   "Total First Year Allowance / AIA",      "tax.capitalAllowances.aia (schedule)",           "Fixed Assets", 1, "money"],
   ["Fixed Assets", "L1",   "Total Writing Down Allowance",          "tax.capitalAllowances.wda (schedule)",           "Fixed Assets", 1, "money"],

@@ -289,6 +289,17 @@ function initGeneratePackage() {
     var facts = document.createElement("p");
     facts.className = "donate-facts";
     facts.textContent = typeof DONATE_FACTS === "undefined" ? "" : DONATE_FACTS;
+    var upsell = null;
+    if (typeof DONATE_UPSELL !== "undefined") {
+      upsell = document.createElement("p");
+      upsell.className = "donate-upsell";
+      var upsellLink = document.createElement("a");
+      upsellLink.href = DONATE_UPSELL.url;
+      upsellLink.target = "_blank";
+      upsellLink.rel = "noopener";
+      upsellLink.textContent = DONATE_UPSELL.text;
+      upsell.append(upsellLink, ".");
+    }
     var amounts = document.createElement("div");
     amounts.className = "amount-options";
     (typeof DONATE_LINKS === "undefined" ? [] : DONATE_LINKS).forEach(function (option) {
@@ -317,6 +328,7 @@ function initGeneratePackage() {
     });
     skip.append(skipLink);
     if (facts.textContent) choice.append(facts);
+    if (upsell) choice.append(upsell);
     choice.append(intro, amounts, skip);
     return choice;
   }

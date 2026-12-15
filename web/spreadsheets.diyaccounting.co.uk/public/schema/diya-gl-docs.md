@@ -2600,3 +2600,37 @@ the answer stored, replacing an earlier answer to the same check. It refuses a c
 run and a check that passes. `withdrawCheckAnswer(book, checkId)` returns a new book without it. A
 book rolled forward (section 11) starts with no answers.
 
+
+## 41. Tutorials
+
+A tutorial teaches entries in a sample book (section 37). The tutorials are data, in
+`app/lib/diya-gl-tutorial-definitions.js`; `app/lib/diya-gl-tutorials.js` holds the functions over
+them, each a pure function of its arguments.
+
+| Tutorial | Sample book | Steps |
+| --- | --- | --- |
+| `marlow-joinery-april` | `marlow-joinery` | a sales invoice, supplier invoices, a second income account, a payment and a receipt |
+| `priya-shah-photography-may` | `priya-shah-photography` | costs paid by card, a wedding, the rest of the month |
+
+A tutorial has an `id`, a `title`, its `scenario` and its `words`. Each step has an `id`, a
+`title`, its `words`, `startsAsOf` and `endsAsOf`, and the `entries` it asks for. Each entry has an
+`id`, the `words` that ask for it, and the `line` that makes it. Every entry is dated after
+`startsAsOf` and on or before `endsAsOf`, and each step starts on the day the step before it ends.
+`tutorialProblems(tutorial)` lists what is wrong with a definition.
+
+`startTutorialStep(tutorial, step, rateData?)` gives the sample book on the step's `startsAsOf`.
+`checkStep({ book, lines }, tutorial, step)` checks a book against a step:
+
+- An entry passes when a line dated inside the step holds the entry's journal, date, account and
+  amount, with its VAT code and rate for a sale or purchase, or its side and bank code for a bank
+  line. The references and descriptions are the learner's own words. One line answers one entry.
+- An entry without such a line names the nearest line of its journal and each field to change, for
+  example `Entry TXN-0013: amount 425.00 should be 4250.00.`
+- A line dated inside the step that no entry asks for, such as a duplicate, fails the step and is
+  named in `unexpected`.
+- A book that is not the tutorial's sample book fails with the result `book`.
+
+The answer is `{ tutorial, step, passed, results, unexpected }`. A step fails on the book it starts
+from and passes on the sample book of its `endsAsOf`. `stepEntries({ lines }, tutorial, step)` gives
+the step's lines, numbered on from the book's last entry, for a learner who asks to have the step
+done for them.

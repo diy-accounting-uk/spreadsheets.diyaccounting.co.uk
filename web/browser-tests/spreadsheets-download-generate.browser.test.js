@@ -236,6 +236,12 @@ test.describe("Download page generate option", () => {
     await expect(choice).toBeVisible();
     await expect(page.locator("#company-generate-btn")).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#company-generate-skip")).toHaveText("Download without donating");
+    const upsell = choice.locator(".donate-upsell a");
+    await expect(upsell).toHaveText(
+      "Resident Pro, £39.99 a year: file VAT returns and accounts, and download spreadsheets with no donation step, kept in a list",
+    );
+    await expect(upsell).toHaveAttribute("href", "https://submit.diyaccounting.co.uk/bundles.html");
+    await expect(upsell).toHaveAttribute("target", "_blank");
     await choice.scrollIntoViewIfNeeded();
     await page.locator("#company-generate").screenshot({ path: "target/browser-test-results/download-generate-donate-choice.png" });
 

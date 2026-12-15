@@ -2,12 +2,14 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // itsa.js — the two ITSA answers HMRC's Self Employment Business API takes
-// from a self-employed (se) book. deriveItsaQuarterlyUpdate answers one
+// from a sole trader's book: a Self Employed (se), Basic Sole Trader (bst) or
+// Taxi Driver (taxi) book. deriveItsaQuarterlyUpdate answers one
 // period: the period's own figures in a tax year filed as dated period
 // summaries, a running total from 6 April in a year filed as cumulative
 // period summaries. deriveItsaAnnualSubmission answers the year's allowances
-// and adjustments. Both call calculators/se-derivations.js and add no
-// arithmetic beyond summing quarters.
+// and adjustments. Both call calculators/se-derivations.js for a Self
+// Employed book and calculators/single-file-derivations.js for the other
+// two, and add no arithmetic beyond summing quarters.
 //
 // The field set HMRC accepts changes by tax year (sa103-mtd-mapping.json's
 // api.years: allowances gone from 2025-26, an adjustment gone from 2026-27,
@@ -23,18 +25,26 @@ import {
   loadMapping,
   setPath,
 } from "../calculators/se-derivations.js";
+import {
+  SINGLE_FILE_PRODUCTS,
+  buildSingleFileAnnualSubmission,
+  buildSingleFileQuarterlyUpdates,
+} from "../calculators/single-file-derivations.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
 
 export const QUARTERLY_PERIOD_TYPES = ["standard", "calendar"];
 
 const TAX_YEAR_LABEL = /^(\d{4})-(\d{2})$/;
 
-function requireSelfEmployedBook(book, lines, caller) {
+const SOLE_TRADER_PRODUCTS = ["se", ...SINGLE_FILE_PRODUCTS];
+
+function requireSoleTraderBook(book, lines, caller) {
   if (!book || !lines) throw new Error(`${caller} requires a book and its lines`);
   const product = productOf(book);
-  if (product !== "se") {
-    throw new Error(`The book is a "${product}" book; the ITSA derivations read a self-employed (se) book`);
+  if (!SOLE_TRADER_PRODUCTS.includes(product)) {
+    throw new Error(`The book is a "${product}" book; the ITSA derivations read a sole trader's book (${SOLE_TRADER_PRODUCTS.join(", ")})`);
   }
+  return product;
 }
 
 // "2025-26" names the package's se-2025-2026.toml; a label the mapping's
@@ -144,7 +154,7 @@ function periodLabel(period) {
 }
 
 /**
- * One period of the Self Employment Business API from a self-employed book.
+ * One period of the Self Employment Business API from a sole trader's book.
  * In a tax year HMRC files as dated period summaries (2023-24, 2024-25) the
  * answer is that period's own figures; in a year filed as cumulative period
  * summaries (2025-26 on) it is the running total from the year's first
@@ -158,7 +168,7 @@ function periodLabel(period) {
  * @returns {Promise<Object>} { taxYear, shape, quarterlyPeriodType, fieldSlots, periods, warnings }
  */
 export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, quarterlyPeriodType, taxYear, resources } = {}) {
-  requireSelfEmployedBook(book, lines, "deriveItsaQuarterlyUpdate");
+  const product = requireSoleTraderBook(book, lines, "deriveItsaQuarterlyUpdate");
   const taxData = await taxDataFor(book, taxYear, resources);
   const label = taxData.tax_year.label;
   const shape = loadMapping().api.years[label].quarterly;
@@ -167,7 +177,10 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
     throw new Error(`quarterlyPeriodType must be one of ${QUARTERLY_PERIOD_TYPES.join(", ")}, not "${periodType}"`);
   }
 
-  const derived = buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, { quarterlyPeriodType: periodType });
+  const derived =
+    product === "se"
+      ? buildSelfEmploymentQuarterlyUpdates(book, lines, taxData, { quarterlyPeriodType: periodType })
+      : buildSingleFileQuarterlyUpdates(book, lines, taxData, product, { quarterlyPeriodType: periodType });
   const slots = quarterlyFieldSlots();
   const periods = derived.periods;
 
@@ -210,7 +223,7 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
 
 /**
  * The year's allowances and adjustments for the Self Employment Business
- * API's annual submission, from a self-employed book, restricted to the
+ * API's annual submission, from a sole trader's book, restricted to the
  * fields HMRC's schema accepts for that tax year.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
@@ -218,12 +231,15 @@ export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, qu
  * @returns {Promise<Object>} { taxYear, fieldSlots, allowances, adjustments, omitted, warnings }
  */
 export async function deriveItsaAnnualSubmission(book, lines, { taxYear, resources } = {}) {
-  requireSelfEmployedBook(book, lines, "deriveItsaAnnualSubmission");
+  const product = requireSoleTraderBook(book, lines, "deriveItsaAnnualSubmission");
   const taxData = await taxDataFor(book, taxYear, resources);
   const label = taxData.tax_year.label;
   const slots = annualFieldSlotsForTaxYear(label);
 
-  const derived = buildSelfEmploymentAnnualSubmission(book, lines, taxData);
+  const derived =
+    product === "se"
+      ? buildSelfEmploymentAnnualSubmission(book, lines, taxData)
+      : buildSingleFileAnnualSubmission(book, lines, taxData, product);
   const { kept, omitted } = restrictToSlots(derived, slots);
 
   return {

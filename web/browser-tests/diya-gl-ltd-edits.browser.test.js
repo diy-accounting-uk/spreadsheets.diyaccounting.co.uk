@@ -39,6 +39,7 @@ import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
 import { addSaleLine, addPurchaseLine, addBankLine } from "../../app/lib/diya-gl-edits.js";
 import { changePayrollLine } from "../../app/lib/diya-gl-edits-ltd.js";
 import { bankLayout, BANK_ACCOUNT_FILES } from "../../app/lib/ltd-layout.js";
+import { LTD_WARNINGS } from "../../app/lib/book-checks/ltd.js";
 import { checksTab, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -315,6 +316,8 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
       amount: 400,
       documentType: "invoice",
       detailComment: "Extra Product A licence",
+      taxCode: "S",
+      taxRate: 0.2,
     };
     await addEntry(page, "sales", { date: line.postingDate, account: line.accountMainID, detail: line.detailComment, amount: line.amount });
     await expect(page.locator("#toast")).toContainText("Added a sales entry of £400.00");
@@ -366,6 +369,8 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
       amount: 250,
       documentType: "invoice",
       detailComment: "Extra advertising",
+      taxCode: "S",
+      taxRate: 0.2,
     };
     await addEntry(page, "purchases", {
       date: line.postingDate,
@@ -724,11 +729,126 @@ test.describe("DIYA-GL Ltd page — the bank add row's direction and code contro
     await row.locator('[data-add-field="account"]').selectOption("1210");
     const layout = bankLayout(BANK_ACCOUNT_FILES["1210"]);
 
+    const codeValues = () => row.locator('[data-add-field="code"] option').evaluateAll((options) => options.map((o) => o.value));
+
     await row.locator('[data-add-field="direction"]').selectOption("D");
-    expect(await row.locator('[data-add-field="code"] option').allTextContents()).toEqual(layout.receiptCodes);
+    expect(await codeValues()).toEqual(layout.receiptCodes);
 
     await row.locator('[data-add-field="direction"]').selectOption("C");
-    expect(await row.locator('[data-add-field="code"] option').allTextContents()).toEqual(layout.paymentCodes);
+    expect(await codeValues()).toEqual(layout.paymentCodes);
+  });
+
+  test("every code option on every bank account names what the code is for", async ({ page }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "bank");
+
+    const row = page.locator('.entry-add-row[data-add-journal="bank"]');
+    for (const [accountId, file] of Object.entries(BANK_ACCOUNT_FILES)) {
+      await row.locator('[data-add-field="account"]').selectOption(accountId);
+      const layout = bankLayout(file);
+      for (const [direction, codes] of [
+        ["D", layout.receiptCodes],
+        ["C", layout.paymentCodes],
+      ]) {
+        await row.locator('[data-add-field="direction"]').selectOption(direction);
+        const texts = await row.locator('[data-add-field="code"] option').allTextContents();
+        expect(texts.length, `${file} ${direction}`).toBe(codes.length);
+        codes.forEach((code, index) => {
+          expect(texts[index], `${file} ${direction} ${code}`).toMatch(new RegExp(`^${code} — [A-Z][A-Za-z ,]+$`));
+        });
+      }
+    }
+    await row.locator('[data-add-field="direction"]').selectOption("C");
+    await row.locator('[data-add-field="account"]').selectOption("1200");
+    await expect(row.locator('[data-add-field="code"] option[value="B"]')).toHaveText("B — Bank charges paid");
+    await expect(row.locator('[data-add-field="code"] option[value="RP"]')).toHaveText("RP — HMRC PAYE payments");
+  });
+});
+
+// The standard-rated warning, run in Node over the lines the page holds.
+async function standardRatedOffenders(page) {
+  const { book, lines } = await page.evaluate(() => window.DiyaGlPage.currentBook());
+  const warning = LTD_WARNINGS.find((check) => check.name === "vatCodeNotAppliedWarning");
+  return warning({ book, lines }).offenders.map((offender) => offender.entryNumber);
+}
+
+async function addedLine(page, entryNumber) {
+  const { lines } = await page.evaluate(() => window.DiyaGlPage.currentBook());
+  return lines.find((line) => line.entryNumber === entryNumber);
+}
+
+test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-registered book", () => {
+  test("a sale added with the default VAT choice is standard rated at 20% and stays out of the standard-rated warning", async ({
+    page,
+  }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "sales");
+    const row = page.locator('.entry-add-row[data-add-journal="sales"]');
+    await expect(row.locator('[data-add-field="vatCode"]')).toHaveValue("S");
+    expect(await row.locator('[data-add-field="vatCode"] option').allTextContents()).toEqual([
+      "Standard 20%",
+      "Reduced 5%",
+      "Zero",
+      "Exempt",
+      "Outside the scope",
+    ]);
+    const offendersBefore = await standardRatedOffenders(page);
+
+    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", detail: "Extra Product A licence", amount: 1200 });
+    await expect(page.locator("#toast")).toContainText("Added a sales entry of £1,200.00");
+
+    const line = await addedLine(page, "NEW-0001");
+    expect(line.taxCode).toBe("S");
+    expect(line.taxRate).toBe(0.2);
+    expect(await standardRatedOffenders(page)).toEqual(offendersBefore);
+  });
+
+  test("a sale added as zero rated carries code Z and stays out of the standard-rated warning", async ({ page }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "sales");
+    const offendersBefore = await standardRatedOffenders(page);
+
+    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", vatCode: "Z", detail: "Export licence", amount: 1200 });
+
+    const line = await addedLine(page, "NEW-0001");
+    expect(line.taxCode).toBe("Z");
+    expect(line.taxRate).toBe(0);
+    expect(await standardRatedOffenders(page)).toEqual(offendersBefore);
+  });
+
+  test("a sale added at the reduced rate carries code R and joins the standard-rated warning", async ({ page }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "sales");
+    const offendersBefore = await standardRatedOffenders(page);
+
+    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", vatCode: "R", detail: "Domestic fuel", amount: 1200 });
+
+    const line = await addedLine(page, "NEW-0001");
+    expect(line.taxCode).toBe("R");
+    expect(line.taxRate).toBe(0.05);
+    expect(await standardRatedOffenders(page)).toEqual([...offendersBefore, "NEW-0001"].sort());
+  });
+
+  test("a purchase keeps the reference typed into its add row", async ({ page }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "purchases");
+
+    await addEntry(page, "purchases", {
+      date: "2025-04-15",
+      account: "5500",
+      documentReference: "PO-0417",
+      detail: "Extra advertising",
+      amount: 250,
+    });
+
+    const line = await addedLine(page, "NEW-0001");
+    expect(line.documentReference).toBe("PO-0417");
+    expect(line.taxCode).toBe("S");
   });
 });
 
@@ -771,8 +891,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before + 1);
 
     const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(row.locator(".entry-account-name")).toHaveText("Current account");
-    await expect(row.locator(".entry-account-code")).toHaveText("1200");
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText("1200 — Current account");
     await expect(row.locator(".entry-detail")).toContainText("Ad hoc receipt");
     await expect(row.locator(".entry-amount-input")).toHaveValue("245.60");
 
@@ -815,6 +934,67 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
     await expect(page.locator("#undo-btn")).toHaveClass(/hidden/);
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
     await expect(page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]')).toHaveCount(0);
+  });
+});
+
+// ============================== the entries grid ==============================
+// Removing a posted sale keeps it and adds the credit note that reverses it.
+// The two net to nothing only as they stand, so the grid shows them as a
+// marked, read-only pair.
+
+test.describe("DIYA-GL Ltd page — the entries grid", () => {
+  async function addSale(page) {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "sales");
+    await addEntry(page, "sales", { date: "2025-04-20", account: "4000", detail: "Extra Product A licence", amount: 1200 });
+    await expect(page.locator("#toast")).toContainText("Added a sales entry of £1,200.00");
+    return page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
+  }
+
+  test("a removed sale and its credit note show as a marked pair with no field and no remove button", async ({ page }) => {
+    const row = await addSale(page);
+    await row.locator('[data-delete-entry="NEW-0001"]').click();
+    await row.locator('[data-delete-reason="NEW-0001"]').fill("Entered twice");
+    await row.locator('[data-delete-confirm="NEW-0001"]').click();
+    await expect(page.locator("#toast")).toContainText("Removed NEW-0001.");
+
+    const original = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
+    const reversal = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001-R1"]');
+    await expect(original.locator("[data-reversal-mark]")).toHaveText("Reversed by NEW-0001-R1");
+    await expect(reversal.locator("[data-reversal-mark]")).toHaveText("Reverses NEW-0001");
+    await expect(original.locator(".entry-amount")).toHaveText("£1,200.00");
+    await expect(reversal.locator(".entry-amount")).toHaveText("-£1,200.00");
+    for (const pairRow of [original, reversal]) {
+      await expect(pairRow.locator("input, select")).toHaveCount(0);
+      await expect(pairRow.locator("[data-delete-entry]")).toHaveCount(0);
+    }
+    const text = await page.locator("body").innerText();
+    expect(text).not.toContain("changeLineAmount");
+    expect(text).not.toContain("refuses");
+  });
+
+  test("Cancel and Escape leave the line as it was and return focus to its remove button", async ({ page }) => {
+    const row = await addSale(page);
+    const before = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length);
+
+    await row.locator('[data-delete-entry="NEW-0001"]').click();
+    await row.locator('[data-delete-cancel="NEW-0001"]').click();
+    await expect(row.locator('[data-delete-entry="NEW-0001"]')).toBeFocused();
+
+    await row.locator('[data-delete-entry="NEW-0001"]').click();
+    await row.locator('[data-delete-reason="NEW-0001"]').fill("Entered twice");
+    await page.keyboard.press("Escape");
+    await expect(row.locator('[data-delete-entry="NEW-0001"]')).toBeFocused();
+
+    expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
+    await expect(row.locator(".entry-amount-input")).toHaveValue("1200.00");
+  });
+
+  test("the account cell is one select whose option names the code and the account", async ({ page }) => {
+    const row = await addSale(page);
+    await expect(row.locator(".entry-account-name, .entry-account-code")).toHaveCount(0);
+    await expect(row.locator(".entry-account-select option:checked")).toHaveText(/^4000 — /);
   });
 });
 

@@ -248,3 +248,36 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     expect(held.book.documentInfo.periodCoveredEnd.toString().slice(0, 10)).toBe("2026-03-31");
   });
 });
+
+test.describe("DIYA-GL Company page — the new book form points at Submit's company page", () => {
+  const LINK_PATH = "/companies-house/companySearch.html?utm_source=diya-gl&utm_medium=new-book-form&utm_campaign=ltd";
+
+  test("the form carries one line, Start from what Companies House holds, linking Submit's company page", async ({ page }) => {
+    await openCompanyPage(page);
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    const form = page.locator("#new-book-form");
+    const link = form.getByRole("link", { name: "Start from what Companies House holds" });
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", `https://submit.diyaccounting.co.uk${LINK_PATH}`);
+  });
+
+  test("the link follows the configured Submit origin", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.DIYA_GL_SUBMIT_TEST_ORIGIN = "https://ci-submit.example";
+    });
+    await openCompanyPage(page);
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await expect(page.getByRole("link", { name: "Start from what Companies House holds" })).toHaveAttribute(
+      "href",
+      `https://ci-submit.example${LINK_PATH}`,
+    );
+  });
+
+  test("a sole trader's new book form carries no such line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await expect(page.locator("#new-book-form")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Start from what Companies House holds" })).toHaveCount(0);
+  });
+});
