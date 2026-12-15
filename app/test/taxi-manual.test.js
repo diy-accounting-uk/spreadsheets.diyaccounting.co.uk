@@ -13,7 +13,17 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 
-import { parseManual, headingsOf, anchorFaults, readAnchorList, cellsOf, cellFaults, referencesOf, sidecarOf } from "../lib/manual.js";
+import {
+  parseManual,
+  headingsOf,
+  anchorFaults,
+  readAnchorList,
+  cellsOf,
+  cellFaults,
+  referencesOf,
+  sidecarOf,
+  withoutComments,
+} from "../lib/manual.js";
 import { manualSource } from "../lib/guide.js";
 import { manualSources, manualFaults, exampleWorkbooks, pageUrlOf } from "../bin/build-manuals.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../lib/spreadsheet-runner.js";
@@ -26,7 +36,7 @@ const ANCHORS = resolve(ROOT, "app", "templates", "taxi", "taxi-guide.anchors.to
 const { meta, body } = parseManual(readFileSync(GUIDE, "utf8"));
 const headings = headingsOf(body);
 const listed = readAnchorList(ANCHORS);
-const prose = body.replace(/<!--[\s\S]*?-->/g, "");
+const prose = withoutComments(body);
 
 const workbook = await JSZip.loadAsync(exampleWorkbooks(["taxi-latest"])[0]);
 const sheetMap = await buildSheetMap(workbook);

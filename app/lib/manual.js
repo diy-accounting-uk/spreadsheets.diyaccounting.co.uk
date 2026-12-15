@@ -434,7 +434,7 @@ export function expandManual(body, { taxData, registry }) {
 
 // Removes HTML comments until none is left, then drops an unterminated
 // "<!--" and what follows it, so the text can hold no comment marker.
-function withoutComments(markdown) {
+export function withoutComments(markdown) {
   let text = markdown;
   let previous;
   do {
