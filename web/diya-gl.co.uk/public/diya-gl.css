@@ -38,6 +38,7 @@
   --caution-tint: #fff7ed;
 
   --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --scroll-edge: rgba(0, 0, 0, 0.28);
   --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.1);
   --focus-ring: 0 0 0 3px rgba(21, 132, 132, 0.3);
 
@@ -73,6 +74,7 @@
     --caution-text: #f0a868;
     --caution-tint: #2a1e0e;
     --shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    --scroll-edge: rgba(0, 0, 0, 0.75);
     --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
     --focus-ring: 0 0 0 3px rgba(41, 192, 192, 0.35);
     color-scheme: dark;
@@ -99,6 +101,7 @@
   --caution-text: #f0a868;
   --caution-tint: #2a1e0e;
   --shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  --scroll-edge: rgba(0, 0, 0, 0.75);
   --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
   --focus-ring: 0 0 0 3px rgba(41, 192, 192, 0.35);
   color-scheme: dark;
@@ -1654,6 +1657,24 @@ ul.checks-passing-list {
   min-width: 0;
   overflow-x: auto;
 }
+/* A card or table box that scrolls sideways shades its right edge while
+   more columns follow. The shade is an inset shadow, painted under the text. */
+.more-right {
+  box-shadow: inset -22px 0 16px -16px var(--scroll-edge);
+}
+.panel-card.more-right {
+  box-shadow:
+    var(--shadow),
+    inset -22px 0 16px -16px var(--scroll-edge);
+}
+.scroll-hint {
+  position: sticky;
+  left: 0;
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
 /* A statement reads best when a label and its figure sit within one eye
    span, so the P&L panel takes the form width rather than the column's. */
 .panel-form-width {
@@ -1708,6 +1729,11 @@ table.kv-table td:first-child {
 table.kv-table td:last-child {
   font-family: var(--font-mono);
   text-align: right;
+  white-space: nowrap;
+}
+table.kv-table .cell-ref {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 table.kv-table tr.total td {
@@ -2039,7 +2065,7 @@ table.kv-table tr.total td {
 /* ============================== Toast ============================== */
 
 /* Top right, under the header and the tab strip, clear of the view's own
-   heading and fields. */
+   heading and fields; at the foot of a narrow phone's screen. */
 #toast {
   position: fixed;
   top: calc(var(--topbar-h) + var(--tabstrip-h) + 0.5rem);
@@ -2063,6 +2089,18 @@ table.kv-table tr.total td {
 #toast.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+/* On a narrow phone the top of the screen is the view's heading, so the toast
+   rises from the foot of the screen. */
+@media (max-width: 479px) {
+  #toast {
+    top: auto;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+    transform: translateY(8px);
+  }
 }
 
 /* ============================== The Book tab ============================== */

@@ -227,22 +227,26 @@
     return (
       '<input class="entry-amount-input" inputmode="decimal" data-amount-entry="' +
       helpers.esc(fare.entryNumber) +
+      '" data-stored="' +
+      fare.amount.toFixed(2) +
       '" aria-label="Amount for entry ' +
       helpers.esc(fare.entryNumber) +
       '" value="' +
-      fare.amount.toFixed(2) +
+      helpers.esc(helpers.fmtMoney(fare.amount)) +
       '" />'
     );
   }
 
   function dateInput(fare, date, helpers) {
     return (
-      '<input type="date" class="entry-date-input" data-date-entry="' +
+      '<input type="text" class="entry-date-input" data-date-entry="' +
       helpers.esc(fare.entryNumber) +
+      '" data-stored="' +
+      helpers.esc(date) +
       '" aria-label="Date for entry ' +
       helpers.esc(fare.entryNumber) +
       '" value="' +
-      helpers.esc(date) +
+      helpers.esc(helpers.fmtEntryDate(date)) +
       '" />'
     );
   }

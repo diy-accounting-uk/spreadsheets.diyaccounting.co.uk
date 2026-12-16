@@ -112,15 +112,13 @@ test.describe("DIYA-GL page — entry date editing", () => {
     const mayProfitBefore = await monthCell(page, "2025-05", "netProfit");
 
     // TXN-0020: a purchases line dated 2025-04-01, £45.00, account 5002.
-    // fill() on a date input sets the value and dispatches input and change
-    // together (Playwright's own contract for date/time inputs), so the
-    // edit is already committed by the time fill() returns -- an extra
-    // Enter would hunt for a row that has already moved out of April's
-    // entries table and hang.
+    // The box prints the date and takes the stored form while it is edited;
+    // Enter commits it.
     const dateField = page.locator('[data-date-entry="TXN-0020"]');
-    await expect(dateField).toHaveValue("2025-04-01");
+    await expect(dateField).toHaveValue("1 Apr 2025");
     await dateField.fill("2025-05-01");
-    await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 2025-05-01");
+    await dateField.press("Enter");
+    await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 1 May 2025");
 
     // A purchase's date moving out of April drops April's own expenses (and
     // so raises April's profit) by exactly the amount that left it, and does
@@ -134,19 +132,10 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await openBook(page);
     await openAprilEntries(page);
 
-    // fill() commits immediately (see above), so an in-progress edit here is
-    // set directly and given a real "input" event -- the same event a typed
-    // digit fires -- rather than through Chromium's own date-segment
-    // keyboard editing, whose native Escape handling runs after this page's
-    // own listener and overwrites whatever that listener just restored.
-    // Escape itself is a real keypress; only the edit that precedes it is
-    // synthesised.
     const dateField = page.locator('[data-date-entry="TXN-0022"]');
+    await dateField.focus();
     const committed = await dateField.inputValue();
-    await dateField.evaluate((el, value) => {
-      el.value = value;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-    }, "2025-06-15");
+    await dateField.fill("2025-06-15");
     await expect(dateField).toHaveAttribute("data-dirty", "true");
     await dateField.press("Escape");
     await expect(dateField).toHaveValue(committed);
@@ -161,6 +150,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await yearTab(page);
     const dateField = page.locator('[data-date-entry="TXN-0022"]');
     await dateField.fill("2026-04-15");
+    await dateField.press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed");
 
     const check = await bookCheck(page, "book-dates-in-period");
@@ -173,7 +163,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await undo(page);
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
     await yearTab(page);
-    await expect(page.locator('[data-date-entry="TXN-0022"]')).toHaveValue("2025-04-01");
+    await expect(page.locator('[data-date-entry="TXN-0022"]')).toHaveValue("1 Apr 2025");
   });
 
   test("the date input is reachable by keyboard and a committed date moves the entry", async ({ page }) => {
@@ -186,11 +176,12 @@ test.describe("DIYA-GL page — entry date editing", () => {
     const dateField = page.locator('[data-date-entry="TXN-0020"]');
     await dateField.focus();
     await expect(dateField).toBeFocused();
-    // A date input's segment order follows the browser's own locale, so the
-    // value is set as ISO rather than typed segment by segment; the change
-    // event commits and the row re-renders under May.
+    // The focused box holds the stored form; Enter commits the new date and
+    // the row re-renders under May.
+    await expect(dateField).toHaveValue("2025-04-01");
     await dateField.fill("2025-05-01");
-    await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 2025-05-01");
+    await dateField.press("Enter");
+    await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 1 May 2025");
 
     await expect.poll(() => monthCell(page, "2025-04", "netProfit")).toBe(aprilProfitBefore + 45);
     await expect.poll(() => monthCell(page, "2025-05", "netProfit")).toBe(mayProfitBefore - 45);

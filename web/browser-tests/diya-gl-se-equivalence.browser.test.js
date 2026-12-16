@@ -625,7 +625,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     if ((await entriesToggle.innerText()).includes("Show entries")) await entriesToggle.click();
     await page.locator('[data-journal-switch="purchases"]').click();
     const amountField = page.locator('.entries-table[data-journal="purchases"] [data-amount-entry]').first();
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.blur();
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.edited), { timeout: 30_000 }).toBe(true);

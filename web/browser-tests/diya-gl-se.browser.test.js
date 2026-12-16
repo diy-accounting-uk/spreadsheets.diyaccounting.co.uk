@@ -391,7 +391,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     const before = money(await total.innerText());
 
     const amount = page.locator('.entries-table[data-journal="sales"] [data-amount-entry]').first();
-    const entered = Number(await amount.inputValue());
+    const entered = Number((await amount.inputValue()).replace(/[£,]/g, ""));
     await amount.fill(String(entered + 1200));
     await amount.blur();
 

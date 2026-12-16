@@ -401,7 +401,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const entryNumber = "TXN-0044";
     const delta = 250;
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     expect(was).toBe(7200);
     const newAmount = was + delta;
 
@@ -433,7 +433,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const entryNumber = "TXN-0026";
     const delta = 100;
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     expect(was).toBe(1200);
     const newAmount = was + delta;
 
@@ -516,7 +516,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     await switchJournal(page, "bank");
     const entryNumber = "TXN-0044";
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
@@ -890,7 +890,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
     const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(row.locator(".entry-account-select option:checked")).toHaveText("1200 — Current account");
     await expect(row.locator(".entry-detail")).toContainText("Ad hoc receipt");
-    await expect(row.locator(".entry-amount-input")).toHaveValue("245.60");
+    await expect(row.locator(".entry-amount-input")).toHaveValue("£245.60");
 
     const browserReport = await downloadDiyaGlReport(page);
     const line = {
@@ -985,7 +985,7 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     await expect(row.locator('[data-delete-entry="NEW-0001"]')).toBeFocused();
 
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
-    await expect(row.locator(".entry-amount-input")).toHaveValue("1200.00");
+    await expect(row.locator(".entry-amount-input")).toHaveValue("£1,200.00");
   });
 
   test("the account cell is one select whose option names the code and the account", async ({ page }) => {

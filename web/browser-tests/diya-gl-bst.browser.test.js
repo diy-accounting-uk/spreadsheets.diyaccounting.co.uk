@@ -522,7 +522,7 @@ test.describe("DIYA-GL page — two layouts", () => {
     const salesFigure = april.locator(".month-card-figures .figure-value").first();
     const before = Number((await salesFigure.innerText()).replace(/[£,]/g, ""));
     const amount = april.locator('.entries-table[data-journal="sales"] .entry-amount-input').first();
-    const was = Number(await amount.inputValue());
+    const was = Number((await amount.inputValue()).replace(/[£,]/g, ""));
     await amount.fill(String(was + 250));
     await amount.press("Enter");
 

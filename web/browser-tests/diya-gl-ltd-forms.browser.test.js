@@ -137,7 +137,7 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
     expect(chips).toEqual(expected);
   });
 
-  test("every CT600 box with a figure carries a report key, and every box without one is present and empty", async ({ page }) => {
+  test("every CT600 box with a figure carries a report key, and every box the template leaves empty prints a dash", async ({ page }) => {
     await openPackage(page);
     await openView(page, "ct600");
     const boxes = await page.locator("#view-root .form-render .form-row").evaluateAll((rows) =>
@@ -154,15 +154,16 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
       const rendered = byChip.get(String(row.box));
       expect(rendered, `box ${row.box} is on the page`).toBeTruthy();
       if (row.empty) {
-        expect(rendered.text, `box ${row.box} prints nothing`).toBe("");
+        expect(rendered.text, `box ${row.box} prints a dash`).toBe("–No figure");
         expect(rendered.key, `box ${row.box} claims no report key`).toBe("");
       }
       if (rendered.text !== "" && rendered.key !== "") {
         for (const key of rendered.key.split(" || ")) expect(key).toMatch(/^(cell|section)\//);
       }
     }
-    // Boxes 695, 700, 760, 980 and the two the sheet leaves an input.
-    expect(boxes.filter((box) => box.text === "").length).toBeGreaterThanOrEqual(5);
+    // Boxes 695, 700, 760 and 980 print a dash; the sheet leaves two boxes an input.
+    expect(boxes.filter((box) => box.text === "–No figure").length).toBeGreaterThanOrEqual(4);
+    expect(boxes.filter((box) => box.text === "").length).toBeGreaterThanOrEqual(1);
   });
 
   test("the micro-entity profit and loss adds up, within the penny each figure is rounded to", async ({ page }) => {

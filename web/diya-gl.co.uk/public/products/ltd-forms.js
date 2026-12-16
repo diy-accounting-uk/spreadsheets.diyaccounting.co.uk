@@ -318,6 +318,10 @@
     return value;
   }
 
+  // A heading the template carries no figure for prints a dash in its box;
+  // a screen reader hears "No figure".
+  var NO_FIGURE = '<span aria-hidden="true">\u2013</span><span class="sr-only">No figure</span>';
+
   // What one row prints: the chip, the label, the formatted figure, the
   // data-r-key attribute where the figure is a cell R carries, and the row's
   // own note. A rule's figure names every cell behind it; a fixed rule and a
@@ -337,7 +341,10 @@
       xbrl: filingRow && filingRow.xbrl ? filingRow.xbrl : "",
       ct600Box: row.ct600Box === undefined ? "" : String(row.ct600Box),
     };
-    if (row.empty) return resolved;
+    if (row.empty) {
+      resolved.amount = NO_FIGURE;
+      return resolved;
+    }
     if (row.from === "book") {
       var bookValue = bookValueAt(snap.book, row.path);
       resolved.amount = formatValue(bookValue, format, helpers);

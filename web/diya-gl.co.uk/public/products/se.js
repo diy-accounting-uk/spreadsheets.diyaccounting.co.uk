@@ -745,11 +745,12 @@
 
   // A section of CELL_MAP rows as a kv-table, each figure in the unit the
   // product module gives its cell.
-  function sectionTable(snap, helpers, section, markTotals) {
+  function sectionTable(snap, helpers, section, markTotals, showRefs) {
     var productMod = snap.context.productMod;
     var rows = helpers.sectionRows(section).map(function (row) {
       return {
         label: row.label,
+        ref: showRefs ? row.sheet + "!" + row.cell : "",
         text: formatByUnit(row.value, unitOf(productMod, row.sheet, row.cell), helpers),
         rKeyAttr: cellRk(snap, helpers, row.sheet, row.cell),
         total: !!markTotals && row.indent === 0,
@@ -974,7 +975,7 @@
       "<h2>Admin</h2>" +
       '<p class="view-lede rate-provenance">The tax year\'s rates and thresholds as the package was generated with them, read-only.</p>' +
       '<div class="panel-card">' +
-      sectionTable(snap, helpers, ADMIN_SECTION) +
+      sectionTable(snap, helpers, ADMIN_SECTION, false, true) +
       "</div>"
     );
   }

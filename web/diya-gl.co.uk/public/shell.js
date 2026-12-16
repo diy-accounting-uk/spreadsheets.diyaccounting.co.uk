@@ -776,16 +776,66 @@
 
   // A card whose table is wider than itself scrolls sideways; a keyboard
   // reader scrolls it only once it takes focus, so it becomes a named region
-  // in the tab order. A card that fits stays out of it.
+  // in the tab order. A card that fits stays out of it. While more columns
+  // follow, the card's right edge carries a shade drawn under its text, and
+  // the first such card a reader meets says so in words until they scroll one.
+  var SCROLL_HINT_KEY = "diya-gl-scroll-hint-seen";
+
+  // The year table keeps its own sideways scroll and column controls.
+  var SCROLLING_BOXES = '.panel-card, [class*="-scroll"]:not(.year-table-scroll)';
+
   function focusScrollingCards(root) {
-    root.querySelectorAll(".panel-card").forEach(function (card) {
-      if (card.scrollWidth > card.clientWidth + 1) {
-        var heading = card.querySelector("h3");
+    var hintShown = !!root.querySelector(".scroll-hint") || scrollHintSeen();
+    root.querySelectorAll(SCROLLING_BOXES).forEach(function (card) {
+      if (card.scrollWidth <= card.clientWidth + 1) return;
+      if (!card.hasAttribute("role")) {
+        var heading = card.querySelector("h3") || (card.closest(".panel-card") || card).querySelector("h3");
         card.setAttribute("tabindex", "0");
         card.setAttribute("role", "region");
         card.setAttribute("aria-label", heading ? heading.textContent : "Table");
       }
+      if (!card.hasAttribute("data-scroll-edge")) {
+        card.setAttribute("data-scroll-edge", "");
+        card.addEventListener("scroll", onScrollingCardScroll);
+      }
+      updateCardEdge(card);
+      if (!hintShown) {
+        hintShown = true;
+        var hint = document.createElement("p");
+        hint.className = "scroll-hint";
+        hint.textContent = "Scroll for more \u2192";
+        card.insertBefore(hint, card.firstChild);
+      }
     });
+  }
+
+  function updateCardEdge(card) {
+    card.classList.toggle("more-right", card.scrollLeft + card.clientWidth < card.scrollWidth - 1);
+  }
+
+  function onScrollingCardScroll(event) {
+    updateCardEdge(event.currentTarget);
+    if (event.currentTarget.scrollLeft < 1) return;
+    rememberScrollHintSeen();
+    document.querySelectorAll(".scroll-hint").forEach(function (hint) {
+      hint.remove();
+    });
+  }
+
+  function scrollHintSeen() {
+    try {
+      return window.localStorage.getItem(SCROLL_HINT_KEY) === "true";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function rememberScrollHintSeen() {
+    try {
+      window.localStorage.setItem(SCROLL_HINT_KEY, "true");
+    } catch (e) {
+      /* storage disabled: the hint shows again on the next page load */
+    }
   }
 
   function viewById(id) {
@@ -2399,17 +2449,54 @@
   // input rather than a picker of period-legal choices, because a date
   // outside the accounting period is exactly what book-dates-in-period has
   // to be able to catch when a reader types one in.
+  // The box shows the date as "5 Apr 2026" and takes the stored form,
+  // 2026-04-05, only while it is being edited (bindEntriesGrid).
   function entryDateCell(r) {
-    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(r.date) + "</td>";
+    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(fmtEntryDate(r.date)) + "</td>";
     return (
-      '<td><input type="date" class="entry-date-input" data-date-entry="' +
+      '<td><input type="text" class="entry-date-input" data-date-entry="' +
       esc(r.entryNumber) +
+      '" data-stored="' +
+      esc(r.date) +
       '" aria-label="Date for entry ' +
       esc(r.entryNumber) +
       '" value="' +
-      esc(r.date) +
+      esc(fmtEntryDate(r.date)) +
       '" /></td>'
     );
+  }
+
+  var SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function fmtEntryDate(iso) {
+    var real = parseRealDate(iso);
+    if (!real) return String(iso || "");
+    return Number(real.slice(8, 10)) + " " + SHORT_MONTHS[Number(real.slice(5, 7)) - 1] + " " + real.slice(0, 4);
+  }
+
+  // A date typed into an entry's box: 2026-04-05, 5 Apr 2026 or 05/04/2026.
+  function parseEntryDate(text) {
+    var value = String(text || "").trim();
+    if (parseRealDate(value)) return value;
+    var named = /^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})$/.exec(value);
+    var numeric = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+    var day;
+    var month;
+    var year;
+    if (named) {
+      var monthName = named[2].charAt(0).toUpperCase() + named[2].slice(1, 3).toLowerCase();
+      day = named[1];
+      month = SHORT_MONTHS.indexOf(monthName) + 1;
+      year = named[3];
+    } else if (numeric) {
+      day = numeric[1];
+      month = Number(numeric[2]);
+      year = numeric[3];
+    } else {
+      return null;
+    }
+    if (month < 1) return null;
+    return parseRealDate(year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"));
   }
 
   function entryRow(r, journal) {
@@ -2467,10 +2554,12 @@
       '<td class="entry-amount">' +
       '<input class="entry-amount-input" inputmode="decimal" data-amount-entry="' +
       esc(r.entryNumber) +
+      '" data-stored="' +
+      r.amount.toFixed(2) +
       '" aria-label="Amount for entry ' +
       esc(r.entryNumber) +
       '" value="' +
-      r.amount.toFixed(2) +
+      esc(fmtMoney(r.amount)) +
       '" /></td><td class="entry-actions">' +
       '<button type="button" class="entry-delete" data-delete-entry="' +
       esc(r.entryNumber) +
@@ -2994,10 +3083,28 @@
     return isFinite(value) ? value : null;
   }
 
+  // An entry's box shows its figure the way the page prints it; while the
+  // reader edits it, it holds the stored form, selected so that typing
+  // replaces it, and on leaving it shows the printed form again unless the
+  // reader left a change in it.
+  function showStoredFormWhileEditing(input, printed) {
+    input.addEventListener("focus", function () {
+      if (input.getAttribute("data-dirty") === "true") return;
+      input.value = input.getAttribute("data-stored");
+      input.select();
+    });
+    input.addEventListener("blur", function () {
+      if (input.getAttribute("data-dirty") !== "true") input.value = printed(input.getAttribute("data-stored"));
+    });
+  }
+
   function bindEntriesGrid() {
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-amount-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-amount-entry");
-      var committed = input.value;
+      var committed = input.getAttribute("data-stored");
+      showStoredFormWhileEditing(input, function (stored) {
+        return fmtMoney(Number(stored));
+      });
       input.addEventListener("input", function () {
         input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
       });
@@ -3015,11 +3122,13 @@
         var amount = parseAmount(input.value);
         if (amount === null) {
           input.value = committed;
+          input.setAttribute("data-dirty", "false");
           showToast("That is not an amount. The line is unchanged.");
           return;
         }
         if (Math.abs(amount - Number(committed)) < 1e-9) {
           input.value = committed;
+          input.setAttribute("data-dirty", "false");
           return;
         }
         input.setAttribute("data-dirty", "false");
@@ -3037,7 +3146,8 @@
 
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-date-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-date-entry");
-      var committed = input.value;
+      var committed = input.getAttribute("data-stored");
+      showStoredFormWhileEditing(input, fmtEntryDate);
       input.addEventListener("input", function () {
         input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
       });
@@ -3052,13 +3162,17 @@
         }
       });
       input.addEventListener("change", function () {
-        var newDate = input.value;
+        var newDate = parseEntryDate(input.value);
         if (!newDate) {
           input.value = committed;
+          input.setAttribute("data-dirty", "false");
           showToast("That is not a date. The line is unchanged.");
           return;
         }
-        if (newDate === committed) return;
+        if (newDate === committed) {
+          input.setAttribute("data-dirty", "false");
+          return;
+        }
         input.setAttribute("data-dirty", "false");
         state.focusEntry = entryNumber;
         state.focusField = "date";
@@ -3066,8 +3180,8 @@
           function () {
             return window.DiyaGlEdits.changeDate(state.book, state.lines, entryNumber, newDate);
           },
-          "change " + entryNumber + "'s date to " + newDate,
-          "Changed " + entryNumber + "'s date to " + newDate + ".",
+          "change " + entryNumber + "'s date to " + fmtEntryDate(newDate),
+          "Changed " + entryNumber + "'s date to " + fmtEntryDate(newDate) + ".",
         );
       });
     });
@@ -3438,8 +3552,9 @@
     return '<div class="editable-field"><label>' + esc(label) + '</label><input value="' + esc(value) + '" readonly /></div>';
   }
 
-  // A kv-table from [{ label, value | text, rKeyAttr, total }]: value is a
-  // money figure, text an already-formatted string.
+  // A kv-table from [{ label, value | text, rKeyAttr, total, ref }]: value is
+  // a money figure, text an already-formatted string, ref the workbook cell
+  // ("Admin!P6") printed small beside the label.
   function kvRows(rows) {
     return (
       '<table class="kv-table">' +
@@ -3450,6 +3565,7 @@
             (row.total ? "total" : "") +
             '"><td>' +
             esc(row.label) +
+            (row.ref ? ' <span class="cell-ref">' + esc(row.ref) + "</span>" : "") +
             "</td><td" +
             (row.rKeyAttr || "") +
             ">" +
@@ -3862,6 +3978,18 @@
     window.addEventListener("resize", function () {
       render();
     });
+
+    // A form view draws its cards after its layout arrives, so a card can
+    // start to scroll after render() has returned.
+    var cardCheckPending = false;
+    new MutationObserver(function () {
+      if (cardCheckPending || !state.loaded) return;
+      cardCheckPending = true;
+      window.requestAnimationFrame(function () {
+        cardCheckPending = false;
+        focusScrollingCards(els.viewRoot);
+      });
+    }).observe(els.viewRoot, { childList: true, subtree: true });
 
     bindDropZone();
   }
@@ -4619,6 +4747,7 @@
     cellKey: cellKey,
     sectionKey: sectionKey,
     fmtMoney: fmtMoney,
+    fmtEntryDate: fmtEntryDate,
     fmtWhole: fmtWhole,
     fmtBoxMoney: fmtBoxMoney,
     fmtBoxWhole: fmtBoxWhole,

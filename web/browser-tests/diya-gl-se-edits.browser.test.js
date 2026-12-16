@@ -256,7 +256,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     await openMonthEntries(page, "2025-04");
     await switchJournal(page, "bank");
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
@@ -337,7 +337,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const amountField = page.locator(
       `.entries-table[data-journal="payroll"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`,
     );
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
@@ -366,7 +366,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     await openMonthEntries(page, "2025-04");
     await switchJournal(page, "bank");
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
@@ -431,7 +431,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
 
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const newRow = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(newRow.locator(".entry-amount-input")).toHaveValue("120.00");
+    await expect(newRow.locator(".entry-amount-input")).toHaveValue("£120.00");
     await expect(newRow.locator(".entry-account-select")).toHaveValue("1200");
     await expect(newRow.locator(".entry-detail")).toHaveText("Recruit-a-Coder plc");
 
@@ -466,7 +466,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator('.entries-table[data-journal="cash"] tr.entry-row')).toHaveCount(cashLinesBefore + 1);
     const newRow = page.locator('.entries-table[data-journal="cash"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(newRow.locator(".entry-amount-input")).toHaveValue("15.00");
+    await expect(newRow.locator(".entry-amount-input")).toHaveValue("£15.00");
     await expect(newRow.locator(".entry-account-select")).toHaveValue("1220");
 
     const line = await newestLine(page);
@@ -507,7 +507,9 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
 
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const newRow = page.locator('.entries-table[data-journal="payroll"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(newRow.locator(".entry-amount-input")).toHaveValue(gross.toFixed(2));
+    await expect(newRow.locator(".entry-amount-input")).toHaveValue(
+      `£${gross.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    );
     await expect(newRow.locator(".entry-account-select")).toHaveValue("5101");
     await expect(newRow.locator(".entry-detail")).toHaveText("Alice Johnson");
 
@@ -1084,7 +1086,7 @@ async function editAmountBy(page, monthKey, journal, entryNumber, delta) {
   await openMonthEntries(page, monthKey);
   await switchJournal(page, journal);
   const field = page.locator(`table.entries-table[data-journal="${journal}"] [data-amount-entry="${entryNumber}"]`);
-  const was = Number(await field.inputValue());
+  const was = Number((await field.inputValue()).replace(/[£,]/g, ""));
   await field.fill(String(was + delta));
   await field.press("Enter");
   await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
