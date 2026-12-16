@@ -323,10 +323,10 @@ test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () 
 
     const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
-    await expect(check).toContainText("2024-05-10");
+    await expect(check).toContainText("10 May 2024");
 
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("date 2024-05-10 →");
+    await expect(check.locator(".helper-changes li")).toContainText("date 10 May 2024 →");
     await check.locator("[data-helper-apply]").click();
     await expect(page.locator("#toast")).toContainText("applied");
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
@@ -376,7 +376,7 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
 
     const fareMiles = await bookCheck(page, "book-taxi-fare-miles");
     await expect(fareMiles).toHaveClass(/warn/);
-    await expect(fareMiles.locator(".check-offenders li").first()).toHaveText(/^TXN-0001 · \d{4}-\d{2}-\d{2} · \d+ · £[\d,.]+$/);
+    await expect(fareMiles.locator(".check-offenders li").first()).toHaveText(/^TXN-0001 · \d{1,2} [A-Z][a-z]{2} \d{4} · \d+ · £[\d,.]+$/);
 
     const lines = await (await checksTab(page)).locator(".check-offenders li").allInnerTexts();
     expect(lines.length).toBeGreaterThan(1);

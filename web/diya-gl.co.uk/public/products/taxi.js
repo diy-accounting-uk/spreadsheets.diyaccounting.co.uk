@@ -890,7 +890,7 @@
             : r.format === "number"
               ? r.value.toLocaleString("en-GB")
               : helpers.fmtMoney(r.value);
-      return { label: r.label, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
+      return { label: r.label, ref: r.sheet + "!" + r.cell, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
     });
     return (
       "<h2>Admin</h2>" +

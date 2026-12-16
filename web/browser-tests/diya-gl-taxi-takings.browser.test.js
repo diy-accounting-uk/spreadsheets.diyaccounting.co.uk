@@ -174,7 +174,7 @@ test.describe("DIYA-GL Taxi books page — mobile portrait takings cards", () =>
     await expect(fareCard).toBeVisible();
 
     const amountInput = fareCard.locator("[data-amount-entry]");
-    expect(await amountInput.inputValue()).toBe("220.00");
+    expect(await amountInput.inputValue()).toBe("£220.00");
 
     const takingsFigure = aprilCard.locator(".month-card-figures .figure-value").first();
     const before = Number((await takingsFigure.innerText()).replace(/[£,]/g, ""));
@@ -288,6 +288,6 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await expect(fareMiles).toHaveClass(/warn/);
     await expect(fareMiles.locator(".check-label")).toHaveText("Every fare day carrying miles elsewhere carries its own");
     await expect(fareMiles.locator(".check-offenders li")).toHaveCount(1);
-    await expect(fareMiles.locator(".check-offenders li").first()).toContainText("2025-04-09");
+    await expect(fareMiles.locator(".check-offenders li").first()).toContainText("9 Apr 2025");
   });
 });

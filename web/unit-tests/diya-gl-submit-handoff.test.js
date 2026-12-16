@@ -11,6 +11,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
+import { parse as parseTOML } from "smol-toml";
 
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import * as engine from "../../app/lib/diya-gl-engine.js";
@@ -192,5 +193,46 @@ describe("the figures a book hands over", () => {
     expect(sent.period).toEqual({ taxYear: choices[0].value });
     expectNumbers(sent.figures.allowances);
     expectNumbers(sent.figures.adjustments);
+  });
+});
+
+describe("a sample book's marker in the hand-off", () => {
+  const rateData = (name) => parseTOML(readFileSync(resolve(process.cwd(), "app", "data", `${name}.toml`), "utf8"));
+
+  async function sentFor(kind, book, lines) {
+    const choices =
+      kind === "vat"
+        ? [{ value: book.documentInfo.periodCoveredStart.slice(0, 4) + "-06-30" }]
+        : await handoff.periodChoices(engine, kind, book, lines);
+    return decodeFragment(handoff.encodeFragment(await handoff.buildHandoff(engine, kind, book, lines, choices[0].value, source)));
+  }
+
+  it("VAT: the Marlow Joinery sample sends its diya-gl:sample table under that key", async () => {
+    const { book, lines } = engine.sampleBook("marlow-joinery", "2026-09-30", rateData("ltd-2026"));
+    expect(book[handoff.SAMPLE_FIELD]).toEqual({ scenario: "marlow-joinery", asOf: "2026-09-30" });
+    const sent = await sentFor("vat", book, lines);
+    expect(sent.kind).toBe("vat");
+    expect(sent["diya-gl:sample"]).toEqual({ scenario: "marlow-joinery", asOf: "2026-09-30" });
+  });
+
+  it("Income Tax quarterly: a self employed sample sends the marker too", async () => {
+    const { book, lines } = engine.sampleBook("priya-shah-photography", "2026-12-31", rateData("se-2026-2027"));
+    const sent = await sentFor("itsa-quarterly", book, lines);
+    expect(sent["diya-gl:sample"]).toEqual({ scenario: "priya-shah-photography", asOf: "2026-12-31" });
+  });
+
+  it("Income Tax annual: the marker rides with every kind the file builds", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
+    const marked = { ...book, "diya-gl:sample": { scenario: "priya-shah-photography", asOf: "2026-12-31" } };
+    const sent = await sentFor("itsa-annual", marked, lines);
+    expect(sent["diya-gl:sample"]).toEqual({ scenario: "priya-shah-photography", asOf: "2026-12-31" });
+  });
+
+  it("an ordinary book sends no diya-gl:sample key", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
+    for (const kind of ["itsa-quarterly", "itsa-annual"]) {
+      const sent = await sentFor(kind, book, lines);
+      expect(Object.keys(sent)).not.toContain("diya-gl:sample");
+    }
   });
 });

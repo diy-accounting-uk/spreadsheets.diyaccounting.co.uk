@@ -256,7 +256,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     await openMonthEntries(page, "2025-04");
     await switchJournal(page, "bank");
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
@@ -337,7 +337,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const amountField = page.locator(
       `.entries-table[data-journal="payroll"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`,
     );
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
@@ -366,7 +366,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     await openMonthEntries(page, "2025-04");
     await switchJournal(page, "bank");
     const amountField = page.locator(`.entries-table[data-journal="bank"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
@@ -431,7 +431,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
 
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const newRow = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(newRow.locator(".entry-amount-input")).toHaveValue("120.00");
+    await expect(newRow.locator(".entry-amount-input")).toHaveValue("£120.00");
     await expect(newRow.locator(".entry-account-select")).toHaveValue("1200");
     await expect(newRow.locator(".entry-detail")).toHaveText("Recruit-a-Coder plc");
 
@@ -466,7 +466,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator('.entries-table[data-journal="cash"] tr.entry-row')).toHaveCount(cashLinesBefore + 1);
     const newRow = page.locator('.entries-table[data-journal="cash"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(newRow.locator(".entry-amount-input")).toHaveValue("15.00");
+    await expect(newRow.locator(".entry-amount-input")).toHaveValue("£15.00");
     await expect(newRow.locator(".entry-account-select")).toHaveValue("1220");
 
     const line = await newestLine(page);
@@ -507,7 +507,9 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
 
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     const newRow = page.locator('.entries-table[data-journal="payroll"] tr.entry-row[data-entry="NEW-0001"]');
-    await expect(newRow.locator(".entry-amount-input")).toHaveValue(gross.toFixed(2));
+    await expect(newRow.locator(".entry-amount-input")).toHaveValue(
+      `£${gross.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    );
     await expect(newRow.locator(".entry-account-select")).toHaveValue("5101");
     await expect(newRow.locator(".entry-detail")).toHaveText("Alice Johnson");
 
@@ -863,7 +865,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
 
     const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("date 2026-04-15 → 2026-03-31");
+    await expect(check.locator(".helper-changes li")).toContainText("date 15 Apr 2026 → 31 Mar 2026");
     await check.locator("[data-helper-apply]").click();
     await expect.poll(() => ruleState(page, id)).toBe("pass");
     await allChecksPass(page);
@@ -958,7 +960,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "sale-from-receipt:BREAK-SETTLE-SALE";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 2025-07-20");
+    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 20 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -978,7 +980,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "purchase-from-payment:BREAK-SETTLE-PURCHASE";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("purchase 5002 — Other Direct Cost of Sales — £320.00 on 2025-07-21");
+    await expect(page.locator(".helper-changes li")).toContainText("purchase 5002 — Other Direct Cost of Sales — £320.00 on 21 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -998,7 +1000,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "receipt-for-sale:BREAK-SETTLE-RECEIPT";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("receipt 1200 — Current account — £900.00 on 2025-07-22");
+    await expect(page.locator(".helper-changes li")).toContainText("receipt 1200 — Current account — £900.00 on 22 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -1018,7 +1020,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "payment-for-purchase:BREAK-SETTLE-PAYMENT";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("payment 1200 — Current account — £275.00 on 2025-07-23");
+    await expect(page.locator(".helper-changes li")).toContainText("payment 1200 — Current account — £275.00 on 23 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -1084,7 +1086,7 @@ async function editAmountBy(page, monthKey, journal, entryNumber, delta) {
   await openMonthEntries(page, monthKey);
   await switchJournal(page, journal);
   const field = page.locator(`table.entries-table[data-journal="${journal}"] [data-amount-entry="${entryNumber}"]`);
-  const was = Number(await field.inputValue());
+  const was = Number((await field.inputValue()).replace(/[£,]/g, ""));
   await field.fill(String(was + delta));
   await field.press("Enter");
   await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);

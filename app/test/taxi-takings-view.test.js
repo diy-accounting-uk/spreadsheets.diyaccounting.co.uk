@@ -34,6 +34,8 @@ function takingsOf(book, lines) {
   return manifest.internals.groupTakings(lines, manifest.internals.buildTabMonths(book));
 }
 
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 // The helpers the shell hands a view, reduced to what the takings view
 // calls: formatting, one view-state bag, the layout question, and the
 // commit route recorded rather than run.
@@ -45,6 +47,7 @@ function stubHelpers(opts = {}) {
     esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
     fmtMoney: (n) => moneyFmt.format(n),
     fmtWhole: (n) => moneyFmt.format(Math.round(n)).replace(/\.00$/, ""),
+    fmtDate: (iso) => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`,
     viewState: (id, init) => {
       if (!bags[id]) bags[id] = { ...init };
       return bags[id];
@@ -254,7 +257,7 @@ describe("the takings view", () => {
     const rental = rowWith(html, 'data-caption="rental"');
     expect(rental).toContain('<span class="caption-line" data-entry="TXN-0156">');
     expect(rental).toContain('data-date-entry="TXN-0156"');
-    expect(rental).toContain('value="2025-06-13"');
+    expect(rental).toContain('value="13 Jun 2025"');
     expect(rental).toContain('data-amount-entry="TXN-0156"');
     expect(rental).toContain('data-delete-entry="TXN-0156"');
     expect(rental).toContain("£150.00");
@@ -372,7 +375,7 @@ describe("the takings view", () => {
       expect(html).toContain("1 entry is dated outside this year's grid (6 April to 5 April), so the workbook cannot hold it.");
       expect(html).toContain('<tr class="offgrid-row" data-entry="TXN-0002">');
       expect(html).toContain('data-date-entry="TXN-0002"');
-      expect(html).toContain('value="2026-04-07"');
+      expect(html).toContain('value="7 Apr 2026"');
       expect(html).toContain('data-delete-entry="TXN-0002"');
       expect(html).toContain('data-offgrid-helper="book-dates-in-period"');
       expect(html).toContain("Move them into the period");

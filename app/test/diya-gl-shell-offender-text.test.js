@@ -26,12 +26,30 @@ function functionSource(name) {
 }
 
 const moneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
-const offenderText = new Function("fmtMoney", functionSource("offenderText") + "\nreturn offenderText;")((n) => moneyFmt.format(n));
+// The shell's own date printer, with the constants it reads.
+function varSource(name) {
+  const match = new RegExp(`var ${name} = [^;]*;`).exec(SHELL);
+  if (!match) throw new Error("shell.js has no var " + name);
+  return match[0];
+}
+const fmtDate = new Function(
+  [
+    varSource("SHORT_MONTHS"),
+    varSource("EXCEL_EPOCH_MS"),
+    varSource("MS_PER_DAY"),
+    functionSource("parseRealDate"),
+    functionSource("fmtDate"),
+  ].join("\n") + "\nreturn fmtDate;",
+)();
+const offenderText = new Function("fmtMoney", "fmtDate", functionSource("offenderText") + "\nreturn offenderText;")(
+  (n) => moneyFmt.format(n),
+  fmtDate,
+);
 
 describe("offenderText", () => {
   it("names a line by its entry number, date, account and amount", () => {
     expect(offenderText({ entryNumber: "TXN-0014", postingDate: "2025-04-04", accountMainID: "4000", amount: 8190 })).toBe(
-      "TXN-0014 · 2025-04-04 · 4000 · £8,190.00",
+      "TXN-0014 · 4 Apr 2025 · 4000 · £8,190.00",
     );
   });
 
@@ -47,10 +65,10 @@ describe("offenderText", () => {
 
   it("names a partnership's part of the period by its dates, partners and share total", () => {
     expect(offenderText({ start: "2025-04-06", end: "2025-10-05", partners: ["P1"], profitShares: 60 })).toBe(
-      "2025-04-06 to 2025-10-05 · P1 · shares total 60",
+      "6 Apr 2025 to 5 Oct 2025 · P1 · shares total 60",
     );
     expect(offenderText({ start: "2025-10-06", end: "2026-04-05", partners: [], profitShares: 0 })).toBe(
-      "2025-10-06 to 2026-04-05 · no partners · shares total 0",
+      "6 Oct 2025 to 5 Apr 2026 · no partners · shares total 0",
     );
   });
 

@@ -174,7 +174,7 @@
             " — " +
             helpers.fmtMoney(change.amount) +
             " on " +
-            helpers.esc(change.postingDate) +
+            helpers.esc(helpers.fmtDate(change.postingDate)) +
             "</li></ul>" +
             '<div class="settlement-actions">' +
             '<button type="button" class="btn btn-primary" data-settlement-apply="' +
@@ -326,7 +326,7 @@
           .map(function (row) {
             return (
               "<tr><td>" +
-              helpers.esc(row.postingDate) +
+              helpers.esc(helpers.fmtDate(row.postingDate)) +
               "</td><td>" +
               helpers.esc(row.source) +
               "</td><td>" +
@@ -804,7 +804,7 @@
           .map(function (asset) {
             return (
               "<tr><td>" +
-              helpers.esc(asset.postingDate) +
+              helpers.esc(helpers.fmtDate(asset.postingDate)) +
               "</td><td>" +
               helpers.esc(asset.description) +
               '</td><td class="num">' +
@@ -1045,12 +1045,25 @@
     return null;
   }
 
+  // The name the Admin sheet's own label cells give a cell
+  // (app/products/ltd/admin-cell-names.js); a corporation tax row adds the
+  // financial year its row charges.
+  function adminCellName(snap, cell) {
+    var named = snap.context.productMod.ADMIN_CELL_NAMES[cell];
+    if (!named) return null;
+    if (!named.yearCell) return named.name;
+    var year = cellValue(snap.results, S.ADMIN_SECTION, named.yearCell);
+    return typeof year === "number" ? named.name + ", financial year " + year : named.name;
+  }
+
   function renderAdmin(snap, state, helpers) {
     var productMod = snap.context.productMod;
     function row(cell, label) {
       var value = cellValue(snap.results, S.ADMIN_SECTION, cell);
+      var ref = S.ADMIN_SECTION + "!" + cell;
       return {
-        label: label || labelFor(productMod, S.ADMIN_SECTION, cell, S.ADMIN_SECTION + "!" + cell),
+        label: label || adminCellName(snap, cell) || labelFor(productMod, S.ADMIN_SECTION, cell, ref),
+        ref: ref,
         text: adminCellText(value, cell, helpers) || formatByUnit(value, unitOf(productMod, S.ADMIN_SECTION, cell), helpers),
         rKeyAttr: cellRk(snap, helpers, S.ADMIN_SECTION, cell),
       };
@@ -1083,7 +1096,7 @@
           "<tr><td" +
           cellRk(snap, helpers, S.ADMIN_SECTION, fyRow.year) +
           ">" +
-          formatByUnit(cellValue(snap.results, S.ADMIN_SECTION, fyRow.year), unitOf(productMod, S.ADMIN_SECTION, fyRow.year), helpers) +
+          helpers.esc(String(cellValue(snap.results, S.ADMIN_SECTION, fyRow.year))) +
           "</td><td" +
           cellRk(snap, helpers, S.ADMIN_SECTION, fyRow.start) +
           ">" +

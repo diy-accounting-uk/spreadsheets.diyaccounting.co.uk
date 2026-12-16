@@ -475,7 +475,7 @@ test.describe("DIYA-GL page — signed in", () => {
     await expect(rows.first()).toContainText("version 3");
     await expect(rows.first()).toContainText("period not set");
     await expect(rows.last()).toContainText("Older Trading Ltd");
-    await expect(rows.last()).toContainText("2025-01-01 to 2025-12-31");
+    await expect(rows.last()).toContainText("1 Jan 2025 to 31 Dec 2025");
   });
 
   test("a resident book's row is kept until it is deleted, not counted down", async ({ page }) => {

@@ -104,6 +104,27 @@ export function readVideos(guidesDir) {
   return JSON.parse(readFileSync(join(guidesDir, VIDEOS_FILE), "utf8"));
 }
 
+/**
+ * The manual video of a product: of the help-videos.json entries for that
+ * product, the one titled "<product name> manual". A product can have other
+ * videos (the Company's Companies House walk-through), so the title is what
+ * tells the manual's own video apart.
+ * @param {{product: string, title: string, youtubeId: string}[]} videos
+ * @param {string} product
+ * @returns {{product: string, title: string, youtubeId: string}}
+ */
+export function manualVideo(videos, product) {
+  const info = productInfo(product);
+  const own = videos.filter((video) => video.product === product && video.youtubeId);
+  const manual = own.filter((video) => video.title === `${info.name} manual`);
+  if (manual.length !== 1) {
+    throw new Error(
+      `${VIDEOS_FILE} needs exactly one "${info.name} manual" video for product "${product}"; it has ${manual.length} of its ${own.length} entries for that product`,
+    );
+  }
+  return manual[0];
+}
+
 /** Everything the help page lists, read from the repository. */
 export function readHelpInputs(root, guidesDir) {
   return { manuals: readManuals(guidesDir), ladder: readLadder(root), videos: readVideos(guidesDir) };

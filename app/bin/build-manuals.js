@@ -47,7 +47,7 @@ import {
   manualPage,
   docsManifest,
 } from "../lib/manual.js";
-import { HELP_PAGE, helpPage, readHelpInputs } from "../lib/help-page.js";
+import { HELP_PAGE, helpPage, manualVideo, readLadder, readManuals, readVideos, youtubeUrl } from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
@@ -142,6 +142,7 @@ export async function main(argv = process.argv.slice(2)) {
   const skipDocuments = argv.includes("--skip-documents");
   const builtTitles = new Set();
   mkdirSync(GUIDES_DIR, { recursive: true });
+  const videos = readVideos(GUIDES_DIR);
   for (const path of manualSources()) {
     const faults = await manualFaults(path);
     if (faults.length) throw new Error(`${path.slice(ROOT.length + 1)}:\n  ${faults.join("\n  ")}`);
@@ -159,12 +160,16 @@ export async function main(argv = process.argv.slice(2)) {
     const pageName = pageOf(meta);
     const pageUrl = pageUrlOf(pageName);
     const source = path.slice(ROOT.length + 1);
+    // A product's manual page carries its manual video; a walk-through beside
+    // it (bst-getting-started) is not the manual the video shows.
+    const ownVideo = pageName === meta.product ? manualVideo(videos, meta.product) : null;
     const page = manualPage(pageFragment(path, meta.product, epoch), {
       meta,
       pageUrl,
       source,
       description: descriptionOf(body),
       downloads,
+      video: ownVideo && { href: youtubeUrl(ownVideo.youtubeId), title: ownVideo.title },
     });
     writeFileSync(join(GUIDES_DIR, `${pageName}.html`), page);
     writeFileSync(join(GUIDES_DIR, `${pageName}.index.json`), `${JSON.stringify(sidecarOf(body, { meta, pageUrl }), null, 2)}\n`);
@@ -174,7 +179,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const manifest = writeManifest(builtTitles);
   console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtTitles.size} built`);
-  const help = readHelpInputs(ROOT, GUIDES_DIR);
+  const help = { manuals: readManuals(GUIDES_DIR), ladder: readLadder(ROOT), videos };
   writeFileSync(join(GUIDES_DIR, HELP_PAGE), helpPage(help));
   console.log(`Help page: ${help.manuals.length} manuals, ${help.ladder.length} ladder steps, ${help.videos.length} videos`);
 }

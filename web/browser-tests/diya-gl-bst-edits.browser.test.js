@@ -211,7 +211,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
     const aprilSalesBefore = await monthCell(page, "2025-04", "sales");
 
     const amountField = page.locator('.entries-table[data-journal="sales"] .entry-amount-input').first();
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 175));
     await amountField.press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed");
@@ -227,7 +227,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
 
     const salesBefore = await yearTotal(page, "sales");
     const firstRow = page.locator('.entries-table[data-journal="sales"] tbody tr.entry-row').first();
-    const removedAmount = Number(await firstRow.locator(".entry-amount-input").inputValue());
+    const removedAmount = Number((await firstRow.locator(".entry-amount-input").inputValue()).replace(/[£,]/g, ""));
     const removedEntry = await firstRow.getAttribute("data-entry");
 
     await removeRow(firstRow);
@@ -398,7 +398,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     const firstRow = page.locator('.entries-table[data-journal="sales"] tbody tr.entry-row').first();
     const entryNumber = await firstRow.getAttribute("data-entry");
     const amountField = firstRow.locator(".entry-amount-input");
-    const was = Number(await amountField.inputValue());
+    const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     const newAmount = was + 175;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
@@ -420,7 +420,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
 
     const firstRow = page.locator('.entries-table[data-journal="sales"] tbody tr.entry-row').first();
     const entryNumber = await firstRow.getAttribute("data-entry");
-    const removedAmount = Number(await firstRow.locator(".entry-amount-input").inputValue());
+    const removedAmount = Number((await firstRow.locator(".entry-amount-input").inputValue()).replace(/[£,]/g, ""));
 
     await removeRow(firstRow, "Invoice raised twice");
     await expect(page.locator("#toast")).toContainText("Removed " + entryNumber);
@@ -678,7 +678,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
 
     const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
-    await expect(check).toContainText("2024-05-10");
+    await expect(check).toContainText("10 May 2024");
     // Exactly this check moved: one defect, one flipped verdict.
     await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(1);
     await expect((await checksTab(page)).locator(".checks-list .check-item.fail")).toHaveCount(0);
@@ -695,7 +695,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await check.locator("[data-helper-preview]").click();
     const preview = check.locator(".helper-changes li");
     await expect(preview).toHaveCount(1);
-    await expect(preview).toContainText("date 2024-05-10 → 2025-04-01");
+    await expect(preview).toContainText("date 10 May 2024 → 1 Apr 2025");
 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-helper-preview.png"), fullPage: false });
 
@@ -709,7 +709,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await yearTab(page);
     const moved = page.locator(`.entries-table[data-journal="purchases"] tr.entry-row[data-entry="${entryNumber}"]`);
     await expect(moved).toHaveCount(1);
-    await expect(moved.locator(".entry-amount-input")).toHaveValue("500.00");
+    await expect(moved.locator(".entry-amount-input")).toHaveValue("£500.00");
     expect(await yearTotal(page, "netProfit")).toBe(profitBefore - 500);
 
     // Undo puts the broken book back, helper and all: the whole plan was one
@@ -790,7 +790,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     // figure rather than a third of one.
     await yearTab(page);
     const rounded = page.locator(`.entries-table[data-journal="purchases"] tr.entry-row[data-entry="${entryNumber}"] .entry-amount-input`);
-    await expect(rounded).toHaveValue("100.01");
+    await expect(rounded).toHaveValue("£100.01");
   });
 
   test("no bank-item card: Basic Sole Trader has no bank book to make an entry from", async ({ page }) => {

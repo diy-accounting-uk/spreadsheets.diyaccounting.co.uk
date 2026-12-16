@@ -68,6 +68,7 @@ export { cellWrites } from "./ltd/writes.js";
 export { standardReads, multiFileOptions } from "./ltd/reads.js";
 
 export { reportSections, unitFor, cellLabels, profitBridge, categoryNetting } from "./ltd/report.js";
+export { ADMIN_CELL_NAMES } from "./ltd/admin-cell-names.js";
 
 export { checkCompliance } from "./ltd/checks/index.js";
 export const PRODUCT = {

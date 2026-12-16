@@ -44,6 +44,7 @@ import { resolve as resolvePath, dirname as directoryOf } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
+import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 
 // The column the writer parks a row's own accountMainID in and the exporter
 // reads back. Several accounts share one code letter -- SE sends 5501, 5301,
@@ -3389,6 +3390,9 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     const companySecretaryZip = await openWorkbook(set, "Companysecretary.xlsx");
     if (companySecretaryZip) Object.assign(book, await registersFrom(companySecretaryZip));
   }
+
+  const sample = await sampleMarkerOf(hubZip);
+  if (sample) book[SAMPLE_PROPERTY] = sample;
 
   if (Object.keys(tax).length > 0) book.tax = tax;
   return book;

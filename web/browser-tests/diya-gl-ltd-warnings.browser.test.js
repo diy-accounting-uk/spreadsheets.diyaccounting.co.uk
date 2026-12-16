@@ -309,7 +309,7 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
 
     const check = await bookCheck(page, "book-ltd-straddling-line-has-vat-period");
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("date 2026-04-15 → 2026-03-31");
+    await expect(check.locator(".helper-changes li")).toContainText("date 15 Apr 2026 → 31 Mar 2026");
     await check.locator("[data-helper-apply]").click();
     await expect(await bookCheck(page, "book-ltd-straddling-line-has-vat-period")).toHaveClass(/pass/);
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);

@@ -291,7 +291,7 @@
     // after it rather than multiplying by a hundred.
     if (format === "percent") return typeof value === "number" ? String(Math.round(value * 100) / 100) + "%" : helpers.esc(String(value));
     if (format === "year") return typeof value === "number" ? String(Math.round(value)) : helpers.esc(String(value));
-    if (format === "date") return typeof value === "number" ? helpers.esc(excelDate(value)) : helpers.esc(String(value));
+    if (format === "date") return helpers.esc(helpers.fmtDate(value));
     if (format === "count") return typeof value === "number" ? value.toLocaleString("en-GB") : helpers.esc(String(value));
     if (format === "tick") return value ? "X" : "";
     return helpers.esc(String(value));
@@ -318,13 +318,25 @@
     return value;
   }
 
+  // A heading the template carries no figure for prints a dash in its box;
+  // a screen reader hears "No figure".
+  var NO_FIGURE = '<span aria-hidden="true">\u2013</span><span class="sr-only">No figure</span>';
+
+  // A filed form's date box names the form's entry format ("from DD MM
+  // YYYY"); the screen prints the date as 5 Apr 2026, so its label drops the
+  // format words. The filing data keeps them.
+  function screenLabel(label) {
+    var words = label.replace(/\s*DD MM YYYY$/, "");
+    return words === label ? label : words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
   // What one row prints: the chip, the label, the formatted figure, the
   // data-r-key attribute where the figure is a cell R carries, and the row's
   // own note. A rule's figure names every cell behind it; a fixed rule and a
   // book field name none, because neither is an R key.
   function resolveRow(snap, helpers, form, row) {
     var filingRow = filingRowFor(row, form);
-    var label = row.label || (filingRow && filingRow.label) || "";
+    var label = screenLabel(row.label || (filingRow && filingRow.label) || "");
     var format = row.format || (filingRow && layout.formats[filingRow.format]) || form.defaultFormat || "pence";
     var resolved = {
       chip: row.box !== undefined ? String(row.box) : row.heading !== undefined ? row.heading.split("/").pop() : "",
@@ -337,7 +349,10 @@
       xbrl: filingRow && filingRow.xbrl ? filingRow.xbrl : "",
       ct600Box: row.ct600Box === undefined ? "" : String(row.ct600Box),
     };
-    if (row.empty) return resolved;
+    if (row.empty) {
+      resolved.amount = NO_FIGURE;
+      return resolved;
+    }
     if (row.from === "book") {
       var bookValue = bookValueAt(snap.book, row.path);
       resolved.amount = formatValue(bookValue, format, helpers);
@@ -426,7 +441,7 @@
       var director = (book.directors && book.directors[0] && book.directors[0].name) || "the director";
       var text = section.statements
         .map(function (statement) {
-          var filled = statement.replace("{periodEnd}", snap.period.end).replace("{directorName}", director);
+          var filled = statement.replace("{periodEnd}", helpers.fmtDate(snap.period.end)).replace("{directorName}", director);
           return '<p class="form-statement">' + helpers.esc(filled) + "</p>";
         })
         .join("");
@@ -563,7 +578,7 @@
       '</span><span class="form-period-date"' +
       keyAttrFor(helpers, vatRef(vat, quarter, cell)) +
       ">" +
-      helpers.esc(excelDate(value)) +
+      helpers.esc(helpers.fmtDate(value)) +
       "</span></div>"
     );
   }
@@ -604,14 +619,20 @@
       });
       var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
       lines.push(
-        "<li>Quarter " + quarter + ": " + helpers.esc(quarterStart(periodEnd)) + " to " + helpers.esc(excelDate(periodEnd)) + ".</li>",
+        "<li>Quarter " +
+          quarter +
+          ": " +
+          helpers.esc(helpers.fmtDate(quarterStart(periodEnd))) +
+          " to " +
+          helpers.esc(helpers.fmtDate(periodEnd)) +
+          ".</li>",
       );
     });
     if (lines.length === 0) return "";
     var missed = [];
     for (var row = vat.coverage.firstAccountingRow; row < vat.coverage.firstAccountingRow + 12; row++) {
       if (typeof sheet[vat.coverage.endColumn + row] === "number" && !covered[row])
-        missed.push(excelDate(sheet[vat.coverage.endColumn + row]));
+        missed.push(helpers.fmtDate(sheet[vat.coverage.endColumn + row]));
     }
     var notes =
       "<p>The " +
@@ -905,7 +926,7 @@
       columns: [
         ["name", "Name", "text"],
         ["address", "Address", "text"],
-        ["registered", "Registered", "text"],
+        ["registered", "Registered", "date"],
       ],
       columnsFrom: "DIRECTORS_INTERESTS_COLUMNS",
       rowsFrom: "DIRECTORS_INTERESTS_ROWS",
@@ -1009,12 +1030,6 @@
     });
   }
 
-  function isoDate(value) {
-    if (!value) return "";
-    if (typeof value === "string") return value.slice(0, 10);
-    return new Date(value).toISOString().slice(0, 10);
-  }
-
   // The voucher is a book document, not a sheet one: every figure on it comes
   // from book.dividends[0] and book.members, so no per-member figure carries
   // an R key. The declared total does, twice over -- the board minute's own
@@ -1040,7 +1055,7 @@
           (office ? " &middot; " + helpers.esc(office) : "") +
           "</p>" +
           helpers.kvRows([
-            { label: "Payment date", text: helpers.esc(isoDate(dividend.boardMeetingDate)) },
+            { label: "Payment date", text: helpers.esc(helpers.fmtDate(dividend.boardMeetingDate)) },
             { label: "Member", text: helpers.esc(part.member.name || "") },
             { label: "Shares held", text: numberOf(part.member.shares).toLocaleString("en-GB") + " ordinary shares" },
             { label: "Dividend per share", text: helpers.fmtMoney(part.perShare) },
@@ -1061,7 +1076,7 @@
           text: helpers.fmtMoney(numberOf(dividend.amount)),
           rKeyAttr: keyAttrForAll(snap, helpers, [declaredRef, plRef]),
         },
-        { label: "Board meeting", text: helpers.esc(isoDate(dividend.boardMeetingDate)) },
+        { label: "Board meeting", text: helpers.esc(helpers.fmtDate(dividend.boardMeetingDate)) },
       ]) +
       '<p class="entries-note">Split by shareholding. No tax credit is shown: the dividend tax credit ended in April 2016.</p>' +
       vouchers +

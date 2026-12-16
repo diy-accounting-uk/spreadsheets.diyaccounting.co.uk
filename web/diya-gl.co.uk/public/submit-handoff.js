@@ -6,8 +6,10 @@
 // Sends figures the loaded book derives to DIY Accounting Submit. The figures ride in the URL
 // fragment of Submit's filing page as "#books=<base64url of UTF-8 JSON>", which no server or log
 // receives; Submit's widgets/books-import.js and lib/auth-url-builder.js read it and validate it.
-// The JSON is { kind, sourceFileName, packageVersion, period, figures }; the handoff object can
-// also carry a notice for the reader, which stays on the page and never enters the fragment:
+// The JSON is { kind, sourceFileName, packageVersion, period, figures }, and a sample book's
+// "diya-gl:sample" table under that key, which Submit reads to refuse the filing; the handoff
+// object can also carry a notice for the reader, which stays on the page and never enters the
+// fragment:
 //   kind "vat"             period { periodStart, periodEnd }
 //                          figures the seven VAT box ids
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
@@ -21,6 +23,7 @@
   "use strict";
 
   var FRAGMENT_PREFIX = "#books=";
+  var SAMPLE_FIELD = "diya-gl:sample";
   var MAX_ENCODED_LENGTH = 32768;
   var MAX_TEXT_LENGTH = 200;
 
@@ -92,6 +95,7 @@
   // the period end date; annual: the tax year).
   async function buildHandoff(engine, kind, book, lines, choice, source, resources) {
     var head = { kind: kind, sourceFileName: source.sourceFileName, packageVersion: source.packageVersion };
+    if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
     if (kind === "vat") {
       var vat = await engine.deriveVatReturn(book, lines, { periodEnd: choice, resources: resources });
       var boxes = {};
@@ -147,6 +151,7 @@
       period: handoff.period,
       figures: handoff.figures,
     };
+    if (handoff[SAMPLE_FIELD]) sent[SAMPLE_FIELD] = handoff[SAMPLE_FIELD];
     var encoded = encodeBase64Url(JSON.stringify(sent));
     if (encoded.length > MAX_ENCODED_LENGTH) throw new Error("The figures are too large to send in a link.");
     return FRAGMENT_PREFIX + encoded;
@@ -165,6 +170,7 @@
 
   global.DiyaGlSubmitHandoff = {
     ACTIVITIES: ACTIVITIES,
+    SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
     activitiesFor: activitiesFor,

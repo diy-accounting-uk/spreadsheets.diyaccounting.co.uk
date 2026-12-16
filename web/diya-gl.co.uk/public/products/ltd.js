@@ -664,20 +664,13 @@
 
   // ============================== formatting ==============================
 
-  var EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
-  var MS_PER_DAY = 86400000;
-
-  function excelDate(serial) {
-    return new Date(EXCEL_EPOCH_MS + serial * MS_PER_DAY).toISOString().slice(0, 10);
-  }
-
   function formatByUnit(value, unit, helpers) {
     if (value === undefined || value === null || value === "" || value === " ") return "—";
     if (unit === "text" || unit === "identifier") return helpers.esc(String(value));
     if (typeof value !== "number") return helpers.esc(String(value));
     if (unit === "rate") return helpers.fmtRate(value);
     if (unit === "count") return value.toLocaleString("en-GB");
-    if (unit === "date") return helpers.esc(excelDate(value));
+    if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);
   }
 

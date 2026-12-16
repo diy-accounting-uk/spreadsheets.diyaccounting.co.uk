@@ -76,8 +76,12 @@ function money(text) {
 
 // Excel keeps a date as the days since 1899-12-30; the page prints the day
 // the serial names, so a date cell meets its report figure on the day.
-function excelDate(serial) {
-  return new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// A workbook day serial as the page prints it, 5 Apr 2026.
+function printedDate(serial) {
+  const date = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+  return `${date.getUTCDate()} ${SHORT_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
 // S2 for the featured book, computed under the Self Employed package.
@@ -317,7 +321,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
         const key = `cell/Vat.xlsx!VATQtr${quarter}!${cell}`;
         const box = page.locator(`#view-root [data-r-key*="${key}"]`);
         await expect(box, key).toHaveCount(1);
-        expect((await box.innerText()).trim(), key).toBe(excelDate(reportFigure(key)));
+        expect((await box.innerText()).trim(), key).toBe(printedDate(reportFigure(key)));
       }
     }
   });
@@ -358,7 +362,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
       const periodKey = `cell/Vat.xlsx!Vatinterface!B${row}`;
       const period = disclosure.locator(`[data-r-key*="${periodKey}"]`);
       await expect(period, periodKey).toHaveCount(1);
-      expect((await period.innerText()).trim(), periodKey).toBe(excelDate(reportFigure(periodKey)));
+      expect((await period.innerText()).trim(), periodKey).toBe(printedDate(reportFigure(periodKey)));
 
       for (const column of ["D", "F", "H", "J"]) {
         const key = `cell/Vat.xlsx!Vatinterface!${column}${row}`;
@@ -391,7 +395,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     const before = money(await total.innerText());
 
     const amount = page.locator('.entries-table[data-journal="sales"] [data-amount-entry]').first();
-    const entered = Number(await amount.inputValue());
+    const entered = Number((await amount.inputValue()).replace(/[£,]/g, ""));
     await amount.fill(String(entered + 1200));
     await amount.blur();
 

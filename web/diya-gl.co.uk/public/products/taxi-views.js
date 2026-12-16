@@ -270,7 +270,7 @@
       '<tr data-asset="' +
       helpers.esc(asset.assetID) +
       '"><td>' +
-      helpers.esc(asset.acquiredDate) +
+      helpers.esc(helpers.fmtDate(asset.acquiredDate)) +
       "</td><td>" +
       helpers.esc(asset.description) +
       '</td><td class="num"' +
