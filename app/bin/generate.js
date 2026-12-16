@@ -18,117 +18,19 @@ import { parse as parseTOML } from "smol-toml";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { generateSpreadsheet, packageNaming, applyYearEndSequence, monthEnd, applyCoreProperties } from "../lib/generator.js";
+import { generateSpreadsheet, applyYearEndSequence, applyCoreProperties } from "../lib/generator.js";
 import { generatePdf } from "../lib/guide.js";
 import { runSpreadsheet, runMultiFileSpreadsheet } from "../lib/spreadsheet-runner.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { saveWorkbook } from "../lib/product-workbook.js";
 import { productModule } from "../lib/products.js";
-import { PRODUCT as BST } from "../products/bst.js";
-import { PRODUCT as TAXI } from "../products/taxi.js";
-import { PRODUCT as SE } from "../products/se.js";
-import { PRODUCT as LTD } from "../products/ltd.js";
+import { PRODUCTS, packageInWindow, plannedProductRuns, listPackageFolders } from "../lib/package-plan.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = resolve(__dirname, "..");
 const ROOT = resolve(APP_DIR, "..");
 const DATA_DIR = resolve(APP_DIR, "data");
 const OUTPUT_DIR = resolve(ROOT, "packages");
-
-const PRODUCTS = {
-  bst: BST,
-  taxi: TAXI,
-  se: SE,
-  ltd: LTD,
-};
-
-// Last year-end date a run on runDate builds. Up to the 15th of a month the
-// window ends on the last day of the month 13 months ahead; from the 16th it
-// ends one month further on. This makes the next tax year's packages available
-// from early March (covers the budget-in-March scenario where SE Apr 2027 is
-// needed by 6 Mar 2026). The website download default uses a tighter 13-month
-// window for the pre-selected year. Date.UTC with day 0 starts from a fixed
-// day, so a run on the 31st does not skip a month.
-export function yearEndCutoff(runDate) {
-  const monthsAhead = runDate.getUTCDate() >= 16 ? 15 : 14;
-  return new Date(Date.UTC(runDate.getUTCFullYear(), runDate.getUTCMonth() + monthsAhead, 0));
-}
-
-// The year end a tax data file describes, the folder it is written to, and
-// whether a run on runDate builds it (see yearEndCutoff). A run and --list both
-// decide through this.
-function packageInWindow(productMeta, sharedMeta, taxData, runDate) {
-  const ty = taxData.tax_year || taxData.financial_year;
-  const endDate = new Date(ty.end);
-  const cutoff = yearEndCutoff(runDate);
-  const { dirName, xlsxFilename } = packageNaming(productMeta, sharedMeta, endDate);
-  return { ty, endDate, cutoff, dirName, xlsxFilename, inWindow: endDate <= cutoff };
-}
-
-// Every generateProduct call a run of one product makes, in order: the tax
-// data file, plus an override and year-end month for each month-end of an Ltd
-// financial year. Reads tax data files but writes nothing.
-function* plannedProductRuns(productDir, productMeta, tomlFiles, yearEndFilter) {
-  for (const tomlFile of tomlFiles) {
-    const tomlName = tomlFile.split("/").pop();
-    if (!tomlName.startsWith(productMeta.product.tax_regime + "-")) continue;
-
-    if (productMeta.product.tax_regime === "ltd") {
-      const taxData = parseTOML(readFileSync(tomlFile, "utf8"));
-      const fyStart = new Date(taxData.financial_year.start);
-      const fyEnd = new Date(taxData.financial_year.end);
-
-      for (let m = 0; m < 12; m++) {
-        const meYear = fyStart.getUTCFullYear() + Math.floor((fyStart.getUTCMonth() + m) / 12);
-        const meMonth = (fyStart.getUTCMonth() + m) % 12;
-        const yearEndDate = monthEnd(meYear, meMonth + 1);
-
-        if (yearEndDate > fyEnd) break;
-
-        const yeStr = yearEndDate.toISOString().slice(0, 10);
-        if (yearEndFilter && !yearEndFilter.includes(yeStr)) continue;
-
-        const overrideTaxData = JSON.parse(JSON.stringify(taxData));
-        overrideTaxData.financial_year.end = yearEndDate.toISOString().slice(0, 10);
-
-        yield { tomlFile, opts: { overrideTaxData, yearEndMonth: yearEndDate.getUTCMonth() + 1 } };
-      }
-    } else {
-      if (yearEndFilter) {
-        const td = parseTOML(readFileSync(tomlFile, "utf8"));
-        const tyEnd = (td.tax_year || td.financial_year).end;
-        const tyEndStr = typeof tyEnd === "string" ? tyEnd : new Date(tyEnd).toISOString().slice(0, 10);
-        if (!yearEndFilter.includes(tyEndStr)) continue;
-      }
-      yield { tomlFile, opts: {} };
-    }
-  }
-}
-
-// The Self Employed package folder name carries the Payslip 05 folder name too:
-// generate-se.yml copies each Self Employed folder's payslip files into it.
-export function payslipFolderName(selfEmployedDirName) {
-  return selfEmployedDirName.replace("Self Employed", "Payslip 05");
-}
-
-// The package folder names a run of these products writes for runDate, with no
-// file written.
-export function listPackageFolders(productKeys, tomlFiles, yearEndFilter, runDate) {
-  const sharedMeta = parseTOML(readFileSync(resolve(APP_DIR, "templates", "meta.toml"), "utf8"));
-  const names = [];
-  for (const key of productKeys) {
-    const productDir = resolve(APP_DIR, "templates", PRODUCTS[key].dir);
-    const productMeta = parseTOML(readFileSync(resolve(productDir, "meta.toml"), "utf8"));
-    for (const { tomlFile, opts } of plannedProductRuns(productDir, productMeta, tomlFiles, yearEndFilter)) {
-      const taxData = opts.overrideTaxData || parseTOML(readFileSync(tomlFile, "utf8"));
-      const window = packageInWindow(productMeta, sharedMeta, taxData, runDate);
-      if (!window.inWindow) continue;
-      names.push(window.dirName);
-      if (key === "se") names.push(payslipFolderName(window.dirName));
-    }
-  }
-  return [...new Set(names)];
-}
 
 async function generateProduct(productDir, tomlPath, sourceDateEpoch, skipGuide, outputDir, opts = {}) {
   const productMeta = parseTOML(readFileSync(resolve(productDir, "meta.toml"), "utf8"));
@@ -193,16 +95,16 @@ async function generateProduct(productDir, tomlPath, sourceDateEpoch, skipGuide,
     for (const { md, pdf } of guides) {
       const guideMd = resolve(productDir, md);
       const guidePdf = resolve(outDir, pdf);
-      try {
-        await generatePdf(guideMd, guidePdf, sourceDateEpoch);
-        console.log(`  Guide:   ${pdf}`);
-      } catch (e) {
-        console.warn(`  Warning: PDF guide generation failed (${pdf}) — ${e.message}`);
-      }
+      await generatePdf(guideMd, guidePdf, sourceDateEpoch);
+      console.log(`  Guide:   ${pdf}`);
     }
   }
 
   return { dirName, taxYear: ty.label, taxData };
+}
+
+function productMetaOf(product) {
+  return parseTOML(readFileSync(resolve(APP_DIR, "templates", product.dir, "meta.toml"), "utf8"));
 }
 
 function parseArgs(argv) {
@@ -215,9 +117,10 @@ function parseArgs(argv) {
   }
 
   let tomlFiles;
+  let years = null;
   const yearsIdx = args.indexOf("--years");
   if (yearsIdx !== -1) {
-    const years = [];
+    years = [];
     for (let i = yearsIdx + 1; i < args.length; i++) {
       if (args[i].startsWith("--")) break;
       years.push(args[i]);
@@ -271,12 +174,13 @@ function parseArgs(argv) {
     offset = args[offIdx + 1];
   }
 
-  return { packageFilter, tomlFiles, sourceDateEpoch, skipGuide, yearEndFilter, dataDir, outputDir, offset, list };
+  return { packageFilter, years, tomlFiles, sourceDateEpoch, skipGuide, yearEndFilter, dataDir, outputDir, offset, list };
 }
 
 export async function main() {
   const {
     packageFilter,
+    years,
     tomlFiles,
     sourceDateEpoch,
     skipGuide,
@@ -293,6 +197,15 @@ export async function main() {
   for (const [key, product] of productsToGenerate) {
     if (!product) {
       console.error(`Unknown package: ${key}. Available: ${Object.keys(PRODUCTS).join(", ")}`);
+      process.exit(1);
+    }
+  }
+
+  if (years) {
+    const regimes = productsToGenerate.map(([, product]) => productMetaOf(product).product.tax_regime);
+    const unused = years.filter((year) => !regimes.some((regime) => year.startsWith(`${regime}-`)));
+    if (unused.length > 0) {
+      console.error(`--years names tax data that no selected package uses: ${unused.join(", ")}`);
       process.exit(1);
     }
   }
@@ -325,7 +238,7 @@ export async function main() {
   const results = [];
   for (const [, product] of productsToGenerate) {
     const productDir = resolve(APP_DIR, "templates", product.dir);
-    const productMeta = parseTOML(readFileSync(resolve(productDir, "meta.toml"), "utf8"));
+    const productMeta = productMetaOf(product);
 
     for (const { tomlFile, opts } of plannedProductRuns(productDir, productMeta, tomlFiles, yearEndFilter)) {
       const result = await generateProduct(productDir, tomlFile, sourceDateEpoch, skipGuide, outputDir, opts);

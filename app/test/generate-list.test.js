@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { listPackageFolders, payslipFolderName } from "../bin/generate.js";
+import { listPackageFolders, payslipFolderName } from "../lib/package-plan.js";
 import { packageNaming, monthEnd } from "../lib/generator.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
