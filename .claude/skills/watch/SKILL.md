@@ -146,6 +146,13 @@ done
 A cancelled deploy mid-change can leave infrastructure part-applied, which costs far more than
 the wait.
 
+**Push once per CI round on an open PR.** Each push of a PR branch starts the branch's workflows
+(`test.yml`, `codeql.yml`, `identity-guard.yml` and `deploy.yml`), and the next push cancels the
+tests or queues a second deploy. When a round ends, gather every failure of that round and every finding of the ci proofs
+(`deploy.yml`'s `check reconciliation reports`, `judge reconciliation reports` and `spreadsheets
+smoke test` against ci). Land all their fixes on the branch, run their blast radius locally, then
+push once. Then wait for the next round.
+
 **A workflow change has no CI gate here, so verify it by hand.** This repository has
 `./scripts/validate-workflows.sh` (`npm run lint:workflows`) and no workflow that calls it, so
 nothing catches a bad workflow before GitHub does. Run it before pushing, and strict-parse the

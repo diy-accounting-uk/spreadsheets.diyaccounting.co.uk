@@ -106,6 +106,7 @@ notice while anything in scope is in flight. A red is diagnosed from the run's o
 gathered before any fix, the layer named. The fix rides on the same batch branch as a second
 commit; never push while a deploy of that branch is in flight — this repo has two deploy
 workflows, `deploy.yml` and `deploy-holding.yml`, so check each.
+Push that fix by `/watch`'s rule "Push once per CI round on an open PR" (under Push discipline).
 
 ### 4. Merge
 

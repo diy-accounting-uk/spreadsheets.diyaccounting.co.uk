@@ -392,6 +392,7 @@ state, and drives the branch and `main` green. Do not go back to checking runs b
 **Gather the whole run's failures before fixing anything.** One run's worth, diagnosed together,
 fixed together, pushed once. A workflow costs minutes per cycle; three pushes for three failures
 from one run wastes two of them.
+Push the fixes by `/watch`'s rule "Push once per CI round on an open PR" (under Push discipline).
 
 Read the failing job's log, not the check summary. Count the distinct causes: a page of failing
 cases behind one failed earlier step is one failure, not a page of them.
