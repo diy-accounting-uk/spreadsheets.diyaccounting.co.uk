@@ -12,17 +12,17 @@
 
 import { execFileSync } from "child_process";
 import { dirname, resolve, basename } from "path";
-import { existsSync, statSync, readFileSync, readdirSync, writeFileSync, rmSync } from "fs";
+import { existsSync, statSync, readFileSync, writeFileSync, rmSync } from "fs";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import JSZip from "jszip";
 
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "./generator.js";
+import { plannedPackageFolders } from "./package-plan.js";
 import { isManual, parseManual, expandManual, packageTaxYears, loadReferences } from "./manual.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DATA_DIR = resolve(ROOT, "app", "data");
-const PACKAGES_DIR = resolve(ROOT, "packages");
 const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
 
 // pandoc renders the guide as HTML before weasyprint prints it, and the HTML
@@ -56,14 +56,14 @@ function productNameBeside(markdownPath) {
  * footnote for each reference. A template without front matter is returned
  * as it is.
  * @param {string} markdownPath
- * @param {{packageFolders?: string[]}} [options] - defaults to the folders under packages/
+ * @param {{packageFolders?: string[]}} [options] - defaults to every package folder a generate run today writes
  * @returns {{manual: Object|null, markdown: string}}
  */
 export function manualSource(markdownPath, { packageFolders } = {}) {
   const text = readFileSync(markdownPath, "utf8");
   if (!isManual(text)) return { manual: null, markdown: text };
   const { meta, body } = parseManual(text);
-  const folders = packageFolders ?? readdirSync(PACKAGES_DIR);
+  const folders = packageFolders ?? plannedPackageFolders(new Date());
   const years = packageTaxYears(folders, productNameBeside(markdownPath), meta.taxData);
   if (years.length === 0) throw new Error(`${markdownPath}: no package covers a tax year of ${meta.taxData}`);
   const taxData = years.map((stem) => parseTOML(readFileSync(resolve(DATA_DIR, `${stem}.toml`), "utf8")));

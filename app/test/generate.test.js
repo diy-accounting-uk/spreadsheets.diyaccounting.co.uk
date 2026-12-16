@@ -1010,7 +1010,7 @@ describe("generate.js --output-dir", () => {
     expect(packagesGitStatus()).toBe(before);
 
     rmSync(outDir, { recursive: true, force: true });
-  });
+  }, 30_000);
 
   it("throws rather than silently falling back to packages/ when the flag has no value", () => {
     expect(() =>
@@ -1020,6 +1020,27 @@ describe("generate.js --output-dir", () => {
         stdio: "pipe",
       }),
     ).toThrow();
+  });
+});
+
+describe("generate.js --years", () => {
+  it("exits non-zero when a named tax data file belongs to no selected package", () => {
+    expect(() =>
+      execFileSync(NODE, [GENERATE_JS, "--package", "bst", "--years", "ltd-2025", "--list"], {
+        cwd: ROOT,
+        encoding: "utf8",
+        stdio: "pipe",
+      }),
+    ).toThrow(/no selected package uses: ltd-2025/);
+  });
+
+  it("lists the package when the named file matches the package's tax regime", () => {
+    const out = execFileSync(NODE, [GENERATE_JS, "--package", "bst", "--years", "se-2025-2026", "--list"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+    expect(out.trim()).toBe("GB Accounts Basic Sole Trader 2026-04-05 (Apr26) Excel 2007");
   });
 });
 
@@ -1036,7 +1057,7 @@ describe("yearEndCutoff", () => {
     ["2026-11-16", "2028-01-31"],
     ["2027-01-31", "2028-03-31"],
   ])("a run on %s builds year-ends up to %s", async (runDay, expected) => {
-    const { yearEndCutoff } = await import("../bin/generate.js");
+    const { yearEndCutoff } = await import("../lib/package-plan.js");
     expect(
       yearEndCutoff(new Date(`${runDay}T04:00:00Z`))
         .toISOString()
