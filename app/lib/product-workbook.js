@@ -36,6 +36,7 @@ import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
+import { SAMPLE_PROPERTY, withSampleMarker } from "./workbook-sample-marker.js";
 import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
 import * as se from "../products/se.js";
@@ -295,13 +296,24 @@ async function composeFiles(inputs, book, lines) {
   }
 
   const linkOrder = LINK_ORDER[inputs.product];
-  if (!linkOrder) return files;
+  if (!linkOrder) return markedAsSample(files, book);
 
   const reader = resultsReader(calculateLinkCells(book, lines, inputs.product, inputs.taxData, inputs.scenario));
   for (const name of linkOrder) {
     const file = files.find((entry) => entry.name === name);
     if (!file) throw new Error(`${name} is in LINK_ORDER.${inputs.product} but not among the ${inputs.product} template files`);
     file.bytes = (await refreshWorkbookLinkCaches(file.bytes, reader)).bytes;
+  }
+  return markedAsSample(files, book);
+}
+
+// A sample book's workbooks carry its marker, so the book read back from them
+// is still a sample.
+async function markedAsSample(files, book) {
+  const marker = book[SAMPLE_PROPERTY];
+  if (!marker) return files;
+  for (const file of files) {
+    if (file.name.endsWith(".xlsx")) file.bytes = await withSampleMarker(file.bytes, marker);
   }
   return files;
 }
@@ -338,7 +350,10 @@ export async function saveWorkbook(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
   if (inputs.multiFile) throw new SingleFileOnlyError(inputs.productMeta.product.name);
 
-  const workbook = await composeFile(inputs, inputs.templateFiles[0]);
+  const [{ bytes: workbook }] = await markedAsSample(
+    [{ name: inputs.templateFiles[0], bytes: await composeFile(inputs, inputs.templateFiles[0]) }],
+    book,
+  );
   return { workbook, filename: inputs.xlsxFilename };
 }
 

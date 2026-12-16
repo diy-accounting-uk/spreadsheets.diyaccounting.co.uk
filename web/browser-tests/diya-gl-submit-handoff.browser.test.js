@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
@@ -264,5 +265,61 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await openBook(page, "bst", "bst-scenario-basic");
     await openBookTab(page);
     await expect(page.locator("[data-submit-kind]")).toHaveCount(0);
+  });
+});
+
+// A sample book's diya-gl:sample table goes to Submit, which refuses to file from it; an ordinary
+// book sends no such key. The sample is opened from a diya-gl JSON file the way a customer opens
+// one, edited, saved as a DIYA-GL book and opened again.
+async function marlowSampleJson() {
+  const engine = await import("../../app/lib/diya-gl-engine.js");
+  const { parse } = await import("smol-toml");
+  const { readFileSync } = await import("node:fs");
+  const rateData = parse(readFileSync(path.join(process.cwd(), "app/data/ltd-2026.toml"), "utf8"));
+  const { book, lines } = engine.sampleBook("marlow-joinery", "2026-09-30", rateData);
+  return Buffer.from(engine.writeBookJson(book, lines));
+}
+
+async function openFile(page, file) {
+  await page.addInitScript((origin) => {
+    window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
+    window.__opened = [];
+    window.open = (url) => {
+      window.__opened.push(url);
+      return null;
+    };
+  }, SUBMIT_ORIGIN);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#file-picker").setInputFiles(file);
+  await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+}
+
+test.describe("DIYA-GL books: a sample book's marker in the hand-off to Submit", () => {
+  const MARKER = { scenario: "marlow-joinery", asOf: "2026-09-30" };
+
+  test("the Marlow Joinery sample sends diya-gl:sample, after an edit, and after a save and a reopen", async ({ page, browser }) => {
+    await openFile(page, { name: "marlow-joinery-diya-gl.json", mimeType: "application/json", buffer: await marlowSampleJson() });
+    expect((await quarterOneFragment(page))["diya-gl:sample"]).toEqual(MARKER);
+
+    await page.evaluate(async () => {
+      const { lines } = window.DiyaGlPage.currentBook();
+      const sale = lines.find((line) => line.sourceJournalID === "sales");
+      const added = Object.assign({}, sale, { entryNumber: sale.entryNumber + "-X", detailComment: "Another sale" });
+      await window.DiyaGlPage.setLines(lines.concat([added]), "add a sale");
+    });
+    expect((await quarterOneFragment(page))["diya-gl:sample"]).toEqual(MARKER);
+
+    const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
+    const saved = Buffer.concat(await (await download.createReadStream()).toArray());
+    const reopened = await browser.newPage();
+    await openFile(reopened, { name: download.suggestedFilename(), mimeType: "application/zip", buffer: saved });
+    expect((await quarterOneFragment(reopened))["diya-gl:sample"]).toEqual(MARKER);
+    await reopened.close();
+  });
+
+  test("an ordinary company book sends no diya-gl:sample key", async ({ page }) => {
+    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    expect(Object.keys(await quarterOneFragment(page))).not.toContain("diya-gl:sample");
   });
 });
