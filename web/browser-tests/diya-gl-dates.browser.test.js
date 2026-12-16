@@ -156,3 +156,14 @@ test("a stock figure prints as money and shows the stored form while it is edite
   await opening.blur();
   await expect(opening).toHaveValue("£10,000.00");
 });
+
+test("the CT600 period boxes name their dates without the form's format words", async ({ page }) => {
+  await openView(page, "ltd", "ct600");
+  const from = page.locator('#view-root .form-row:has(.box-chip:text-is("30"))');
+  const to = page.locator('#view-root .form-row:has(.box-chip:text-is("35"))');
+  await expect(from.locator(".form-row-label")).toHaveText("From");
+  await expect(from.locator(".form-amount-box")).toHaveText("1 Apr 2025");
+  await expect(to.locator(".form-row-label")).toHaveText("To");
+  await expect(to.locator(".form-amount-box")).toHaveText("31 Mar 2026");
+  await expect(page.locator("#view-root .form-row-label", { hasText: "DD MM YYYY" })).toHaveCount(0);
+});

@@ -322,13 +322,21 @@
   // a screen reader hears "No figure".
   var NO_FIGURE = '<span aria-hidden="true">\u2013</span><span class="sr-only">No figure</span>';
 
+  // A filed form's date box names the form's entry format ("from DD MM
+  // YYYY"); the screen prints the date as 5 Apr 2026, so its label drops the
+  // format words. The filing data keeps them.
+  function screenLabel(label) {
+    var words = label.replace(/\s*DD MM YYYY$/, "");
+    return words === label ? label : words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
   // What one row prints: the chip, the label, the formatted figure, the
   // data-r-key attribute where the figure is a cell R carries, and the row's
   // own note. A rule's figure names every cell behind it; a fixed rule and a
   // book field name none, because neither is an R key.
   function resolveRow(snap, helpers, form, row) {
     var filingRow = filingRowFor(row, form);
-    var label = row.label || (filingRow && filingRow.label) || "";
+    var label = screenLabel(row.label || (filingRow && filingRow.label) || "");
     var format = row.format || (filingRow && layout.formats[filingRow.format]) || form.defaultFormat || "pence";
     var resolved = {
       chip: row.box !== undefined ? String(row.box) : row.heading !== undefined ? row.heading.split("/").pop() : "",
