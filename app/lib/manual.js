@@ -528,7 +528,7 @@ const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "
  * @param {{meta: Object, pageUrl: string, source: string, description: string, downloads: Array<{format: string, filename: string}>}} context
  * @returns {string}
  */
-export function manualPage(fragment, { meta, pageUrl, source, description, downloads }) {
+export function manualPage(fragment, { meta, pageUrl, source, description, downloads, video }) {
   const title = `${meta.title} - DIY Accounting Spreadsheets`;
   const links = downloads
     .map((file) => `<a href="../docs/${encodeURIComponent(file.filename)}">${escapeHtml(file.format)}</a>`)
@@ -576,7 +576,7 @@ export function manualPage(fragment, { meta, pageUrl, source, description, downl
         <a href="../download.html">&larr; Download</a>
       </nav>
       <p class="manual-downloads">Download this manual: ${links}</p>
-      <article class="manual">
+${video ? `      <p class="manual-video"><a href="${video.href}">Watch the manual</a>: the ${escapeHtml(video.title)} video on YouTube</p>\n` : ""}      <article class="manual">
 ${fragment.trimEnd()}
       </article>
     </main>

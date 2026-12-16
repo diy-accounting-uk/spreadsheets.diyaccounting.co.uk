@@ -1343,6 +1343,9 @@ footer {
 .manual-downloads {
   margin: 1rem 0;
 }
+.manual-video {
+  margin: 1rem 0;
+}
 
 /* A bookkeeping course unit page (courses/<unit code>.html) */
 .course-unit-code,
