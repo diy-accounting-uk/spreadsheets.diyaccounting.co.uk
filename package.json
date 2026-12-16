@@ -104,7 +104,7 @@
     "@axe-core/cli": "^4.14.1",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.66.0",
-    "aws-cdk": "^2.1150.0",
+    "aws-cdk": "^2.1151.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-security": "^4.2.1",
@@ -126,7 +126,7 @@
     "wait-on": "^9.5.1"
   },
   "dependencies": {
-    "@aws-sdk/client-bedrock-runtime": "^3.1190.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1191.0",
     "@xmldom/xmldom": "^0.9.12",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
