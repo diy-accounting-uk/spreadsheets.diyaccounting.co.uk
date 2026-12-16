@@ -865,7 +865,7 @@ test.describe("DIYA-GL Self Employed page — E2: each rule flips on its own cra
 
     const check = await bookCheck(page, id);
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("date 2026-04-15 → 2026-03-31");
+    await expect(check.locator(".helper-changes li")).toContainText("date 15 Apr 2026 → 31 Mar 2026");
     await check.locator("[data-helper-apply]").click();
     await expect.poll(() => ruleState(page, id)).toBe("pass");
     await allChecksPass(page);
@@ -960,7 +960,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "sale-from-receipt:BREAK-SETTLE-SALE";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 2025-07-20");
+    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 20 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -980,7 +980,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "purchase-from-payment:BREAK-SETTLE-PURCHASE";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("purchase 5002 — Other Direct Cost of Sales — £320.00 on 2025-07-21");
+    await expect(page.locator(".helper-changes li")).toContainText("purchase 5002 — Other Direct Cost of Sales — £320.00 on 21 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -1000,7 +1000,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "receipt-for-sale:BREAK-SETTLE-RECEIPT";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("receipt 1200 — Current account — £900.00 on 2025-07-22");
+    await expect(page.locator(".helper-changes li")).toContainText("receipt 1200 — Current account — £900.00 on 22 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
@@ -1020,7 +1020,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
     const id = "payment-for-purchase:BREAK-SETTLE-PAYMENT";
 
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("payment 1200 — Current account — £275.00 on 2025-07-23");
+    await expect(page.locator(".helper-changes li")).toContainText("payment 1200 — Current account — £275.00 on 23 Jul 2025");
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();

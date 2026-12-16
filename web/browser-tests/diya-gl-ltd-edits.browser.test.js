@@ -563,7 +563,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
 
     // Preview alone changes nothing on the book.
     await page.locator(`[data-settlement-preview="${id}"]`).click();
-    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 2025-07-20");
+    await expect(page.locator(".helper-changes li")).toContainText("sale 4000 — Sales Product A — £480.00 on 20 Jul 2025");
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
 
     // Apply is the one undoable step.

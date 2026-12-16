@@ -53,7 +53,7 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
     await openBook(page, filingFragment(derivedBoxes));
     await expect(page.locator("#record-filing")).toBeVisible();
     await expect(page.locator("#record-filing-summary")).toContainText("VAT return");
-    await expect(page.locator("#record-filing-summary")).toContainText("2025-04-01 to 2025-06-30");
+    await expect(page.locator("#record-filing-summary")).toContainText("1 Apr 2025 to 30 Jun 2025");
     await expect(page.locator("#record-filing-summary")).toContainText("123456789012");
     await expect(page.locator("#record-filing-differences")).toContainText("Each box matches the VAT return your records give", {
       timeout: 30_000,
@@ -62,7 +62,7 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
 
     await page.locator("#record-filing-accept").click();
     await expect(page.locator("#record-filing")).toHaveCount(0);
-    await expect(page.locator("#toast")).toContainText("Recorded the VAT return for 2025-04-01 to 2025-06-30 in your records.");
+    await expect(page.locator("#toast")).toContainText("Recorded the VAT return for 1 Apr 2025 to 30 Jun 2025 in your records.");
     expect(await recordedFilings(page)).toEqual([
       { kind: "vat", ...PERIOD, filedDate: "2025-08-01", reference: "123456789012", figures: derivedBoxes },
     ]);

@@ -47,7 +47,7 @@ function stubHelpers(opts = {}) {
     esc: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
     fmtMoney: (n) => moneyFmt.format(n),
     fmtWhole: (n) => moneyFmt.format(Math.round(n)).replace(/\.00$/, ""),
-    fmtEntryDate: (iso) => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`,
+    fmtDate: (iso) => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`,
     viewState: (id, init) => {
       if (!bags[id]) bags[id] = { ...init };
       return bags[id];

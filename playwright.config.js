@@ -79,6 +79,7 @@ export default defineConfig({
         "**/diya-gl-examples-clean.browser.test.js",
         "**/diya-gl-view-headings.browser.test.js",
         "**/diya-gl-display.browser.test.js",
+        "**/diya-gl-dates.browser.test.js",
         "**/diya-gl-year-adjustments.browser.test.js",
         "**/spreadsheets-donation-return.browser.test.js",
         "**/spreadsheets-linked-note.browser.test.js",

@@ -508,7 +508,8 @@
 
   function periodLabel(book) {
     if (!book.periodCoveredStart || !book.periodCoveredEnd) return "period not set";
-    return book.periodCoveredStart + " to " + book.periodCoveredEnd;
+    var fmtDate = window.DiyaGlPage.helpers.fmtDate;
+    return fmtDate(book.periodCoveredStart) + " to " + fmtDate(book.periodCoveredEnd);
   }
 
   function kb(bytes) {

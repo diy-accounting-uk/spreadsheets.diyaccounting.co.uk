@@ -158,7 +158,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
 
     await check.locator("[data-helper-preview]").click();
     await expect(check).toContainText("TXN-0022");
-    await expect(check).toContainText("2026-04-15");
+    await expect(check).toContainText("15 Apr 2026");
 
     await undo(page);
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);

@@ -174,7 +174,7 @@
             " — " +
             helpers.fmtMoney(change.amount) +
             " on " +
-            helpers.esc(change.postingDate) +
+            helpers.esc(helpers.fmtDate(change.postingDate)) +
             "</li></ul>" +
             '<div class="settlement-actions">' +
             '<button type="button" class="btn btn-primary" data-settlement-apply="' +
@@ -326,7 +326,7 @@
           .map(function (row) {
             return (
               "<tr><td>" +
-              helpers.esc(row.postingDate) +
+              helpers.esc(helpers.fmtDate(row.postingDate)) +
               "</td><td>" +
               helpers.esc(row.source) +
               "</td><td>" +
@@ -804,7 +804,7 @@
           .map(function (asset) {
             return (
               "<tr><td>" +
-              helpers.esc(asset.postingDate) +
+              helpers.esc(helpers.fmtDate(asset.postingDate)) +
               "</td><td>" +
               helpers.esc(asset.description) +
               '</td><td class="num">' +

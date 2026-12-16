@@ -288,6 +288,6 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await expect(fareMiles).toHaveClass(/warn/);
     await expect(fareMiles.locator(".check-label")).toHaveText("Every fare day carrying miles elsewhere carries its own");
     await expect(fareMiles.locator(".check-offenders li")).toHaveCount(1);
-    await expect(fareMiles.locator(".check-offenders li").first()).toContainText("2025-04-09");
+    await expect(fareMiles.locator(".check-offenders li").first()).toContainText("9 Apr 2025");
   });
 });

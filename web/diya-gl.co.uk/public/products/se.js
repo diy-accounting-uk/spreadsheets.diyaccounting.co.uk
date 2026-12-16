@@ -723,15 +723,6 @@
 
   // ============================== formatting ==============================
 
-  // Excel keeps a date as the number of days since 1899-12-30; the schedule
-  // and the payroll calendar hand their dates over that way.
-  var EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
-  var MS_PER_DAY = 86400000;
-
-  function excelDate(serial) {
-    return new Date(EXCEL_EPOCH_MS + serial * MS_PER_DAY).toISOString().slice(0, 10);
-  }
-
   function formatByUnit(value, unit, helpers) {
     if (value === undefined || value === null || String(value).trim() === "") return "—";
     if (unit === "text") return helpers.esc(String(value));
@@ -739,7 +730,7 @@
     if (unit === "rate") return helpers.fmtRate(value);
     if (unit === "pence") return helpers.fmtPence(value);
     if (unit === "count") return value.toLocaleString("en-GB");
-    if (unit === "date") return helpers.esc(excelDate(value));
+    if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);
   }
 
@@ -988,15 +979,19 @@
       '<div class="panel-card panel-form-width">' +
       '<div class="editable-field"><label for="se-stock-opening">' +
       helpers.esc(labelFor(snap.context.productMod, STOCK_SHEET, stock.openingCell, "Opening stock")) +
-      '</label><input id="se-stock-opening" type="text" inputmode="decimal" data-stock-field="openingValue" value="' +
+      '</label><input id="se-stock-opening" type="text" inputmode="decimal" data-stock-field="openingValue" data-stored="' +
       stock.opening.toFixed(2) +
+      '" value="' +
+      helpers.esc(helpers.fmtMoney(stock.opening)) +
       '"' +
       cellRk(snap, helpers, STOCK_SHEET, stock.openingCell) +
       " /></div>" +
       '<div class="editable-field"><label for="se-stock-closing">' +
       helpers.esc(labelFor(snap.context.productMod, STOCK_SHEET, stock.closingCell, "Closing stock")) +
-      '</label><input id="se-stock-closing" type="text" inputmode="decimal" data-stock-field="closingValue" value="' +
+      '</label><input id="se-stock-closing" type="text" inputmode="decimal" data-stock-field="closingValue" data-stored="' +
       stock.closing.toFixed(2) +
+      '" value="' +
+      helpers.esc(helpers.fmtMoney(stock.closing)) +
       '"' +
       cellRk(snap, helpers, STOCK_SHEET, stock.closingCell) +
       " /></div>" +
@@ -1010,14 +1005,22 @@
   function bindStock(root, state, helpers) {
     Array.prototype.forEach.call(root.querySelectorAll("[data-stock-field]"), function (input) {
       var field = input.getAttribute("data-stock-field");
-      var committed = input.value;
+      var committed = input.getAttribute("data-stored");
+      helpers.showStoredFormWhileEditing(input, function (stored) {
+        return helpers.fmtMoney(Number(stored));
+      });
+      input.addEventListener("input", function () {
+        input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+      });
       input.addEventListener("change", function () {
         var value = Number(String(input.value).replace(/[£,\s]/g, ""));
+        input.setAttribute("data-dirty", "false");
         if (!isFinite(value)) {
           input.value = committed;
           helpers.showToast("That is not an amount. The book is unchanged.");
           return;
         }
+        if (Math.abs(value - Number(committed)) < 1e-9) return;
         var next = JSON.parse(JSON.stringify(liveSnapshot().book));
         if (!next.stock) next.stock = { openingValue: 0, closingValue: 0 };
         next.stock[field] = value;
@@ -1107,7 +1110,7 @@
           .map(function (asset) {
             return (
               "<tr><td>" +
-              helpers.esc(asset.postingDate) +
+              helpers.esc(helpers.fmtDate(asset.postingDate)) +
               "</td><td>" +
               helpers.esc(asset.description) +
               '</td><td class="num">' +
@@ -1367,7 +1370,7 @@
             " — " +
             helpers.fmtMoney(change.amount) +
             " on " +
-            helpers.esc(change.postingDate) +
+            helpers.esc(helpers.fmtDate(change.postingDate)) +
             "</li></ul>" +
             '<div class="settlement-actions">' +
             '<button type="button" class="btn btn-primary" data-settlement-apply="' +

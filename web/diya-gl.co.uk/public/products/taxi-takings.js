@@ -246,7 +246,7 @@
       '" aria-label="Date for entry ' +
       helpers.esc(fare.entryNumber) +
       '" value="' +
-      helpers.esc(helpers.fmtEntryDate(date)) +
+      helpers.esc(helpers.fmtDate(date)) +
       '" />'
     );
   }
@@ -519,7 +519,7 @@
         deleteButton(fare, helpers) +
         "</td>"
       : "<td>" +
-        helpers.esc(date) +
+        helpers.esc(helpers.fmtDate(date)) +
         "</td><td>" +
         helpers.esc(fare.detail) +
         '</td><td class="num">' +

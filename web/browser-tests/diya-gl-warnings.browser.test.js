@@ -155,7 +155,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
 
     const check = await bookCheck(page, "book-dates-in-period");
     await check.locator("[data-helper-preview]").click();
-    await expect(check.locator(".helper-changes li")).toContainText("date 2024-05-10 → 2025-04-01");
+    await expect(check.locator(".helper-changes li")).toContainText("date 10 May 2024 → 1 Apr 2025");
     await check.locator("[data-helper-apply]").click();
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
 

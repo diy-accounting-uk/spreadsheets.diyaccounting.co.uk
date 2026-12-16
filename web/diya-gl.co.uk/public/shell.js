@@ -1986,18 +1986,21 @@
   // change: a date field held to a real date, any other field to a value.
   function bindBookFields(root) {
     Array.prototype.forEach.call(root.querySelectorAll("[data-book-field]"), function (input) {
-      var committed = input.value;
+      var isDate = input.hasAttribute("data-date-field");
+      var committed = isDate ? input.getAttribute("data-stored") : input.value;
+      if (isDate) showStoredFormWhileEditing(input, fmtDate);
       input.addEventListener("change", function () {
         var value = input.value.trim();
-        if (value === committed) return;
-        if (input.type === "date") {
-          value = parseRealDate(value);
+        if (isDate) {
+          value = parseEntryDate(value);
           if (!value) {
             input.value = committed;
             showToast("That is not a real date. The book is unchanged.");
             return;
           }
-        } else if (!value) {
+        }
+        if (value === committed) return;
+        if (!value) {
           input.value = committed;
           showToast("This detail cannot be empty. The book is unchanged.");
           return;
@@ -2452,7 +2455,7 @@
   // The box shows the date as "5 Apr 2026" and takes the stored form,
   // 2026-04-05, only while it is being edited (bindEntriesGrid).
   function entryDateCell(r) {
-    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(fmtEntryDate(r.date)) + "</td>";
+    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(fmtDate(r.date)) + "</td>";
     return (
       '<td><input type="text" class="entry-date-input" data-date-entry="' +
       esc(r.entryNumber) +
@@ -2461,16 +2464,27 @@
       '" aria-label="Date for entry ' +
       esc(r.entryNumber) +
       '" value="' +
-      esc(fmtEntryDate(r.date)) +
+      esc(fmtDate(r.date)) +
       '" /></td>'
     );
   }
 
   var SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  function fmtEntryDate(iso) {
-    var real = parseRealDate(iso);
-    if (!real) return String(iso || "");
+  var EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
+  var MS_PER_DAY = 86400000;
+
+  // Every date the page prints, as "5 Apr 2026": from a stored ISO date, an
+  // ISO timestamp, a Date or a workbook's day serial. Anything else prints as
+  // it came.
+  function fmtDate(value) {
+    if (value === undefined || value === null || value === "") return "";
+    var iso;
+    if (typeof value === "number" && isFinite(value)) iso = new Date(EXCEL_EPOCH_MS + Math.round(value) * MS_PER_DAY).toISOString();
+    else if (value instanceof Date && !isNaN(value.getTime())) iso = value.toISOString();
+    else iso = String(value);
+    var real = parseRealDate(iso.slice(0, 10));
+    if (!real) return String(value);
     return Number(real.slice(8, 10)) + " " + SHORT_MONTHS[Number(real.slice(5, 7)) - 1] + " " + real.slice(0, 4);
   }
 
@@ -2892,8 +2906,10 @@
       '<tr class="entry-add-row" data-add-journal="' +
       esc(journal) +
       '"><td colspan="5"><div class="entry-add-form">' +
-      '<input type="date" class="entry-add-date" data-add-field="date" value="' +
+      '<input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
       esc(draft.date || monthKey + "-01") +
+      '" value="' +
+      esc(fmtDate(draft.date || monthKey + "-01")) +
       '" aria-label="' +
       esc(fieldLabel("Date")) +
       '" />' +
@@ -3147,7 +3163,7 @@
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-date-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-date-entry");
       var committed = input.getAttribute("data-stored");
-      showStoredFormWhileEditing(input, fmtEntryDate);
+      showStoredFormWhileEditing(input, fmtDate);
       input.addEventListener("input", function () {
         input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
       });
@@ -3180,8 +3196,8 @@
           function () {
             return window.DiyaGlEdits.changeDate(state.book, state.lines, entryNumber, newDate);
           },
-          "change " + entryNumber + "'s date to " + fmtEntryDate(newDate),
-          "Changed " + entryNumber + "'s date to " + fmtEntryDate(newDate) + ".",
+          "change " + entryNumber + "'s date to " + fmtDate(newDate),
+          "Changed " + entryNumber + "'s date to " + fmtDate(newDate) + ".",
         );
       });
     });
@@ -3327,9 +3343,16 @@
         return field.type !== "number" && !field.options;
       });
 
+      // The date box holds its date in data-stored; a typed date that does
+      // not parse leaves the box dirty and reads as no date.
+      function addFieldValue(field) {
+        if (!field.hasAttribute("data-stored")) return field.value;
+        return field.getAttribute("data-dirty") === "true" ? "" : field.getAttribute("data-stored");
+      }
+
       function fieldValue(name) {
         var field = row.querySelector('[data-add-field="' + name + '"]');
-        return field ? field.value : "";
+        return field ? addFieldValue(field) : "";
       }
 
       // Every control the descriptor rendered, read back by the name it
@@ -3337,7 +3360,7 @@
       function readDraft() {
         var values = {};
         Array.prototype.forEach.call(row.querySelectorAll("[data-add-field]"), function (field) {
-          values[field.getAttribute("data-add-field")] = field.value;
+          values[field.getAttribute("data-add-field")] = addFieldValue(field);
         });
         return values;
       }
@@ -3364,6 +3387,16 @@
             })
             .join("");
         });
+      }
+
+      var addDate = row.querySelector('[data-add-field="date"]');
+      if (addDate) {
+        addDate.addEventListener("input", function () {
+          var typed = parseEntryDate(addDate.value);
+          if (typed) addDate.setAttribute("data-stored", typed);
+          addDate.setAttribute("data-dirty", typed ? "false" : "true");
+        });
+        showStoredFormWhileEditing(addDate, fmtDate);
       }
 
       Array.prototype.forEach.call(row.querySelectorAll("[data-add-field]"), function (field) {
@@ -3522,9 +3555,12 @@
   // A book field the shell commits: [data-book-field] names the field,
   // opts.path a dotted path when it lives somewhere other than the
   // manifest's bookFields say.
+  // A date field prints its date as 5 Apr 2026 and takes the stored form
+  // while it is edited (bindBookFields).
   function field(label, bookField, value, opts) {
     opts = opts || {};
     var id = "book-field-" + bookField;
+    var isDate = opts.type === "date";
     return (
       '<div class="editable-field"><label for="' +
       id +
@@ -3535,15 +3571,16 @@
       '<input id="' +
       id +
       '" type="' +
-      (opts.type || "text") +
+      (isDate ? "text" : opts.type || "text") +
       '" data-book-field="' +
       bookField +
       '"' +
+      (isDate ? ' data-date-field data-stored="' + esc(value) + '"' : "") +
       (opts.path ? ' data-book-path="' + esc(opts.path) + '"' : "") +
       (opts.hint ? ' aria-describedby="' + id + '-hint"' : "") +
       (opts.rKeyAttr || "") +
       ' value="' +
-      esc(value) +
+      esc(isDate ? fmtDate(value) : value) +
       '" /></div>'
     );
   }
@@ -3678,7 +3715,7 @@
       '</span><span class="check-body">' +
       (c.result === "warn" ? '<span class="check-tier">Warning</span>' : "") +
       '<span class="check-label">' +
-      esc(c.label) +
+      esc(withPrintedDates(c.label)) +
       '</span><br/><span class="check-figures">' +
       (c.result === "pass" ? "matches" : "expected " + fmtMoney(c.expected) + " · actual " + fmtMoney(c.actual)) +
       "</span></span></li>"
@@ -3710,7 +3747,7 @@
       '</span><span class="check-body">' +
       (c.result === "warn" ? '<span class="check-tier">Warning</span>' : "") +
       '<span class="check-label">' +
-      esc(c.label) +
+      esc(withPrintedDates(c.label)) +
       "</span>" +
       (figures ? '<br/><span class="check-figures">' + figures + "</span>" : "") +
       (c.result === "pass" ? "" : renderBookCheckDetail(c)) +
@@ -3766,7 +3803,7 @@
           '" data-focus-entry="' +
           esc(o.entryNumber) +
           '">Go to ' +
-          esc(o.postingDate) +
+          esc(fmtDate(o.postingDate)) +
           "</button>"
         );
       })
@@ -3791,7 +3828,7 @@
       return "Tax month " + o.taxMonth + " · " + fmtMoney(o.paidByDueDay) + " of " + fmtMoney(o.due) + " paid by " + o.dueDay;
     }
     if (o.entryNumber !== undefined) {
-      return [o.entryNumber, o.postingDate, o.accountMainID, fmtMoney(o.amount)]
+      return [o.entryNumber, fmtDate(o.postingDate), o.accountMainID, fmtMoney(o.amount)]
         .filter(function (part) {
           return part !== "";
         })
@@ -3801,7 +3838,9 @@
     if (o.listing !== undefined) return "Listed " + fmtMoney(o.listing) + " · ledger " + fmtMoney(o.ledger);
     if (o.seq !== undefined) return "Event " + o.seq + " · " + o.op + " · " + o.problem;
     if (o.partners !== undefined) {
-      return o.start + " to " + o.end + " · " + (o.partners.join(", ") || "no partners") + " · shares total " + o.profitShares;
+      return (
+        fmtDate(o.start) + " to " + fmtDate(o.end) + " · " + (o.partners.join(", ") || "no partners") + " · shares total " + o.profitShares
+      );
     }
     if (o.designatedMembers !== undefined) {
       return "Designated members " + (o.designatedMembers.join(", ") || "none") + " · " + o.needed + " needed";
@@ -3819,11 +3858,24 @@
   // A change with no previous value (an addition) shows what it becomes; a
   // change with nothing after it (a removal) shows what it was.
   function changeText(change) {
-    var was = change.was === undefined || change.was === null ? "" : String(change.was);
-    var becomes = change.becomes === undefined || change.becomes === null ? "" : String(change.becomes);
+    var was = change.was === undefined || change.was === null ? "" : printedChangeValue(String(change.was));
+    var becomes = change.becomes === undefined || change.becomes === null ? "" : printedChangeValue(String(change.becomes));
     if (was === "") return esc(becomes);
     if (becomes === "") return esc(was);
     return esc(was) + " → " + esc(becomes);
+  }
+
+  // A helper's preview prints a date the way the page prints dates; any other
+  // value prints as the book holds it, so a sub-penny amount stays visible.
+  // A check's words name dates in the stored form; the page prints them.
+  function withPrintedDates(text) {
+    return String(text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, function (iso) {
+      return parseRealDate(iso) ? fmtDate(iso) : iso;
+    });
+  }
+
+  function printedChangeValue(value) {
+    return parseRealDate(value) ? fmtDate(value) : value;
   }
 
   function renderBookCheckDetail(check) {
@@ -3839,7 +3891,7 @@
         (check.offenders.length > 5 ? "<li>and " + (check.offenders.length - 5) + " more</li>" : "") +
         "</ul>";
     if (!check.helper) {
-      return '<p class="check-consequence">' + esc(check.consequence) + "</p>" + offenders;
+      return '<p class="check-consequence">' + esc(withPrintedDates(check.consequence)) + "</p>" + offenders;
     }
     var open = state.openHelper === check.id;
     var preview = open ? previewFor(check) : null;
@@ -3869,12 +3921,12 @@
     }
     return (
       '<p class="check-consequence">' +
-      esc(check.consequence) +
+      esc(withPrintedDates(check.consequence)) +
       "</p>" +
       offenders +
       '<div class="check-helper">' +
       "<p><strong>" +
-      esc(check.helper.title) +
+      esc(withPrintedDates(check.helper.title)) +
       "</strong></p>" +
       controls +
       "</div>"
@@ -4444,8 +4496,8 @@
       summary.style.cssText = "margin:0;display:grid;grid-template-columns:auto 1fr;gap:0.2rem 0.75rem;font-size:0.9rem;";
       var shown = [
         ["Filing", link.KINDS[fromLink.kind]],
-        ["Period", fromLink.periodStart + " to " + fromLink.periodEnd],
-        ["Filed", fromLink.filedDate],
+        ["Period", fmtDate(fromLink.periodStart) + " to " + fmtDate(fromLink.periodEnd)],
+        ["Filed", fmtDate(fromLink.filedDate)],
       ];
       if (fromLink.reference) shown.push(["Reference", fromLink.reference]);
       Object.keys(fromLink.figures || {}).forEach(function (name) {
@@ -4562,8 +4614,14 @@
           close();
           return commitBook(
             recorded,
-            "record the " + link.KINDS[filing.kind] + " for " + filing.periodStart + " to " + filing.periodEnd,
-            "Recorded the " + link.KINDS[filing.kind] + " for " + filing.periodStart + " to " + filing.periodEnd + " in your records.",
+            "record the " + link.KINDS[filing.kind] + " for " + fmtDate(filing.periodStart) + " to " + fmtDate(filing.periodEnd),
+            "Recorded the " +
+              link.KINDS[filing.kind] +
+              " for " +
+              fmtDate(filing.periodStart) +
+              " to " +
+              fmtDate(filing.periodEnd) +
+              " in your records.",
           );
         })
         .catch(function (error) {
@@ -4747,7 +4805,8 @@
     cellKey: cellKey,
     sectionKey: sectionKey,
     fmtMoney: fmtMoney,
-    fmtEntryDate: fmtEntryDate,
+    fmtDate: fmtDate,
+    showStoredFormWhileEditing: showStoredFormWhileEditing,
     fmtWhole: fmtWhole,
     fmtBoxMoney: fmtBoxMoney,
     fmtBoxWhole: fmtBoxWhole,

@@ -678,7 +678,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
 
     const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
-    await expect(check).toContainText("2024-05-10");
+    await expect(check).toContainText("10 May 2024");
     // Exactly this check moved: one defect, one flipped verdict.
     await expect((await checksTab(page)).locator(".book-checks-list .check-item.fail")).toHaveCount(1);
     await expect((await checksTab(page)).locator(".checks-list .check-item.fail")).toHaveCount(0);
@@ -695,7 +695,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await check.locator("[data-helper-preview]").click();
     const preview = check.locator(".helper-changes li");
     await expect(preview).toHaveCount(1);
-    await expect(preview).toContainText("date 2024-05-10 → 2025-04-01");
+    await expect(preview).toContainText("date 10 May 2024 → 1 Apr 2025");
 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-helper-preview.png"), fullPage: false });
 

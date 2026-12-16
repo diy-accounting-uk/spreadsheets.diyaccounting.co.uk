@@ -273,7 +273,7 @@
       '</span><span class="form-period-date"' +
       keyAttrFor(helpers, vatRef(v, quarter, cell)) +
       ">" +
-      helpers.esc(excelDate(value)) +
+      helpers.esc(helpers.fmtDate(value)) +
       "</span></div>"
     );
   }

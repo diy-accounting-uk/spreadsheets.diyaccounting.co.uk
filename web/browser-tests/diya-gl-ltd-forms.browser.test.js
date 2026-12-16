@@ -290,10 +290,12 @@ test.describe("DIYA-GL Ltd VAT returns view — VAT registration", () => {
     expect(ends).toHaveLength(5);
     const items = (await page.locator("#view-root .vat-coverage li").allTextContents()).map((text) => text.trim());
     expect(items).toHaveLength(5);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     items.forEach((item, index) => {
-      const end = new Date(`${ends[index]}T00:00:00Z`);
-      const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
-      expect(item).toBe(`Quarter ${index + 1}: ${start} to ${ends[index]}.`);
+      const [, endMonth, endYear] = /^\d{1,2} ([A-Z][a-z]{2}) (\d{4})$/.exec(ends[index]);
+      const start = new Date(Date.UTC(Number(endYear), months.indexOf(endMonth) - 2, 1));
+      const printedStart = `1 ${months[start.getUTCMonth()]} ${start.getUTCFullYear()}`;
+      expect(item).toBe(`Quarter ${index + 1}: ${printedStart} to ${ends[index]}.`);
     });
     await expect(page.locator("#view-root .panel-card", { hasText: "What the five returns cover" })).toContainText(
       "overlap the accounting year because the VAT quarters follow the company's VAT stagger",

@@ -22,6 +22,8 @@ import { s2, SCENARIOS_TAXI, parseFigure, canonical } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { productModule } from "../../app/lib/products.js";
 
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
 const PL = "Profit & Loss Acc";
@@ -206,7 +208,8 @@ for (const { label, example, description } of [
       const s2Map = s2(example.bookDir, example.scenario, "taxi");
       const { book } = loadDiyaGlData(path.resolve(ROOT, example.bookDir));
       const asset = book.fixedAssets[0];
-      const acquiredIso = new Date(asset.acquiredDate).toISOString().slice(0, 10);
+      const acquiredOn = new Date(asset.acquiredDate);
+      const acquired = `${acquiredOn.getUTCDate()} ${SHORT_MONTHS[acquiredOn.getUTCMonth()]} ${acquiredOn.getUTCFullYear()}`;
 
       await openBook(page, example);
       await openView(page, "fixed-assets");
@@ -215,7 +218,7 @@ for (const { label, example, description } of [
       await expect(rows).toHaveCount(1);
 
       const row = rows.first();
-      await expect(row.locator("td").nth(0)).toHaveText(acquiredIso);
+      await expect(row.locator("td").nth(0)).toHaveText(acquired);
       await expect(row.locator("td").nth(1)).toHaveText(description);
 
       const costCell = row.locator("td.num").nth(0);
