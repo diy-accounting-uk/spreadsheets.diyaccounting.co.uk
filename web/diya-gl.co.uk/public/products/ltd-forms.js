@@ -509,7 +509,16 @@
     return formatValue(value, format, helpers) || "—";
   }
 
+  var NUMBER_FORMATS = ["whole", "money", "pence", "rate", "percent", "count"];
+
+  // A table heading sits over its values: a number column's at the right (the
+  // register table's default), a text column's at the left.
+  function headCell(helpers, label, format) {
+    return (NUMBER_FORMATS.indexOf(format) === -1 ? '<th class="text">' : '<th class="number">') + helpers.esc(label) + "</th>";
+  }
+
   function cellCell(snap, helpers, sheet, cell, format, className) {
+    if (className === undefined && NUMBER_FORMATS.indexOf(format) !== -1) className = "num";
     var value = (snap.results[sheet] || {})[cell];
     var ref = (sheet.indexOf("!") === -1 ? HUB_FILE + "!" + sheet : sheet) + "!" + cell;
     var attr = isBlank(value) ? "" : keyAttrFor(helpers, ref);
@@ -741,7 +750,7 @@
 
   function payeScheduleHtml(snap, helpers) {
     var head = PAYMENT_COLUMNS.map(function (column) {
-      return "<th>" + helpers.esc(column[1]) + "</th>";
+      return headCell(helpers, column[1], column[2]);
     }).join("");
     var body = PAYMENT_ROWS.map(function (row) {
       return (
@@ -857,7 +866,7 @@
           helpers.esc(employee.name || "") +
           "</td><td>" +
           helpers.esc(employee.role || "") +
-          "</td><td>" +
+          '</td><td class="num">' +
           helpers.fmtMoney(numberOf(employee.grossPay)) +
           "</td><td>" +
           helpers.esc(employee.payFrequency || "") +
@@ -873,8 +882,8 @@
       .join("");
     return (
       '<div class="panel-card"><h3>People on the payroll</h3>' +
-      '<div class="ltd-payroll-scroll"><table class="register-table"><thead><tr><th>Name</th><th>Role</th><th>Gross pay</th>' +
-      "<th>Frequency</th><th>Tax code</th><th>NI category</th><th></th></tr></thead><tbody>" +
+      '<div class="ltd-payroll-scroll"><table class="register-table"><thead><tr><th>Name</th><th class="text">Role</th><th>Gross pay</th>' +
+      '<th class="text">Frequency</th><th class="text">Tax code</th><th class="text">NI category</th><th class="text"></th></tr></thead><tbody>' +
       body +
       "</tbody></table></div></div>"
     );
@@ -964,7 +973,7 @@
       .join("");
     var head = register.columns
       .map(function (column) {
-        return "<th>" + helpers.esc(column[1]) + "</th>";
+        return headCell(helpers, column[1], column[2]);
       })
       .join("");
     return (

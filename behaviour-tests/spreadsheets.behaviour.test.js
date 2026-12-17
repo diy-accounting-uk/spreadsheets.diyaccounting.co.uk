@@ -42,6 +42,20 @@ const screenshotPath = "target/behaviour-test-results/screenshots/spreadsheets-b
  * 10. Navigation between pages works
  */
 
+// The Personal Agent Protocol files answer 200 with JSON. The local static server gives a file
+// with no extension a binary content type, so the content type is checked on deployed hosts only.
+async function expectAgentFilesServedAsJson(page, baseUrl) {
+  const isLocal = new URL(baseUrl).hostname.startsWith("localhost");
+  for (const wellKnownPath of ["/.well-known/poppy.json", "/.well-known/oauth-protected-resource"]) {
+    const response = await page.request.get(`${baseUrl}${wellKnownPath}`);
+    expect(response.status(), `${baseUrl}${wellKnownPath}`).toBe(200);
+    if (!isLocal || wellKnownPath.endsWith(".json")) {
+      expect(response.headers()["content-type"]).toContain("application/json");
+    }
+    await expect(response.json()).resolves.toBeTruthy();
+  }
+}
+
 test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
   test.beforeAll(async () => {
     console.log("\n Setting up test environment for spreadsheets tests...\n");
@@ -456,7 +470,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const pageContent = await page.textContent("body");
     expect(pageContent).toContain("Support DIY Accounting");
     await expect(page.locator(".donate-facts")).toHaveText(
-      /^(Updated on \d+ days? since 6 April \d{4}, the latest on \d{1,2} [A-Z][a-z]+|Not updated since 6 April \d{4} yet, the latest on \d{1,2} [A-Z][a-z]+ \d{4}), with the \d{4}-\d{2} rates\.$/,
+      /^(We have updated the packages on \d+ days? since 6 April \d{4}, most recently on \d{1,2} [A-Z][a-z]+|We have not updated the packages since 6 April \d{4}\. The latest update was on \d{1,2} [A-Z][a-z]+ \d{4})\. They use the \d{4}-\d{2} rates\.$/,
     );
     console.log(` Package facts line: "${(await page.locator(".donate-facts").textContent()).trim()}"`);
 
@@ -692,6 +706,10 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     expect(content).toContain("Allow:");
     expect(content).toContain("Sitemap:");
     console.log(" robots.txt is well-formed");
+  });
+
+  test("Personal Agent Protocol files are accessible as JSON", async ({ page }) => {
+    await expectAgentFilesServedAsJson(page, spreadsheetsBaseUrl);
   });
 
   test("sitemap.xml is accessible", async ({ page }) => {
@@ -1418,6 +1436,9 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const robotsResponse = await page.request.get(`${diyaGlBaseUrl}/robots.txt`);
     expect(robotsResponse.status()).toBe(200);
     console.log(` ${diyaGlBaseUrl}/robots.txt → 200`);
+
+    await expectAgentFilesServedAsJson(page, diyaGlBaseUrl);
+    console.log(` ${diyaGlBaseUrl}/.well-known/ files → 200`);
 
     // Test /spec.html
     const specResponse = await page.request.get(`${diyaGlBaseUrl}/spec.html`);

@@ -722,6 +722,7 @@
   // tax year afresh, so the rates the checks use follow the book.
   function renderBusinessDetails(snap, state, helpers) {
     var bd = snap.businessDetails;
+    var entity = snap.book.entityInformation || {};
     var entityFields = helpers
       .sectionRows(BUSINESS_DETAILS_SECTION)
       .filter(function (row) {
@@ -729,7 +730,7 @@
       })
       .map(function (row) {
         var bookField = row.path.slice(ENTITY_PATH_PREFIX.length);
-        return helpers.field(row.label, bookField, bd[bookField], { rKeyAttr: helpers.rkFor(row.sheet, row.cell) });
+        return helpers.field(row.label, bookField, entity[bookField] || "", { rKeyAttr: helpers.rkFor(row.sheet, row.cell) });
       })
       .join("");
     return (

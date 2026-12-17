@@ -89,6 +89,7 @@ public class DiyaGlSiteStack extends Stack {
             List.of("probe.html", "probe.js", "save-probe.html", "save-probe.js", "headlines-probe.html");
     // The prefix the deploy workflow syncs the offline runners into after the stack.
     public static final String RUNNERS_PREFIX = "runners/*";
+    public static final String PROTECTED_RESOURCE_METADATA_KEY = ".well-known/oauth-protected-resource";
 
     public final Bucket originBucket;
     public final Distribution distribution;
@@ -387,8 +388,25 @@ public class DiyaGlSiteStack extends Stack {
                 .distributionPaths(List.of("/*"))
                 .retainOnDelete(true)
                 .prune(true)
-                .exclude(List.of(RUNNERS_PREFIX))
+                .exclude(List.of(RUNNERS_PREFIX, PROTECTED_RESOURCE_METADATA_KEY))
                 .build();
+
+        // The protected resource metadata file has no extension, so the sync in the main
+        // deployment would give it a binary content type, and its prune would remove it. It is
+        // read from the committed file and published here as JSON.
+        String protectedResourceMetadata =
+                readProtectedResourceMetadata(publicDir.resolve(PROTECTED_RESOURCE_METADATA_KEY));
+        BucketDeployment protectedResourceMetadataDeployment = BucketDeployment.Builder.create(
+                        this, resourcePrefix + "-DeployProtectedResourceMetadata")
+                .sources(List.of(Source.data(PROTECTED_RESOURCE_METADATA_KEY, protectedResourceMetadata)))
+                .contentType("application/json")
+                .destinationBucket(this.originBucket)
+                .distribution(distribution)
+                .distributionPaths(List.of("/" + PROTECTED_RESOURCE_METADATA_KEY))
+                .retainOnDelete(true)
+                .prune(false)
+                .build();
+        protectedResourceMetadataDeployment.getNode().addDependency(this.webDeployment);
 
         // Outputs
         cfnOutput(this, "DistributionDomainName", this.distribution.getDomainName());
@@ -396,5 +414,13 @@ public class DiyaGlSiteStack extends Stack {
         cfnOutput(this, "OriginBucketName", this.originBucket.getBucketName());
 
         infof("DiyaGlSiteStack %s created for %s", this.getNode().getId(), String.join(", ", props.domainNames()));
+    }
+
+    private static String readProtectedResourceMetadata(java.nio.file.Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Cannot read " + file, e);
+        }
     }
 }

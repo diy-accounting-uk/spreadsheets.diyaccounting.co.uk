@@ -28,6 +28,10 @@ class SpreadsheetsStackTest {
         Path publicDir = tempDir.resolve("public");
         Files.createDirectories(publicDir);
         Files.writeString(publicDir.resolve("index.html"), "<html></html>");
+        Files.createDirectories(publicDir.resolve(".well-known"));
+        Files.writeString(
+                publicDir.resolve(SpreadsheetsStack.PROTECTED_RESOURCE_METADATA_KEY),
+                "{\"resource\":\"https://example.test\"}");
         return publicDir;
     }
 
@@ -174,10 +178,40 @@ class SpreadsheetsStackTest {
         Template template = synth("ci", publicDir, CI_DOMAIN_NAMES);
 
         template.hasResourceProperties(
-                "Custom::CDKBucketDeployment", Match.objectLike(Map.of("Exclude", List.of("lib/rum-config.js"))));
+                "Custom::CDKBucketDeployment",
+                Match.objectLike(
+                        Map.of("Exclude", List.of("lib/rum-config.js", ".well-known/oauth-protected-resource"))));
         template.hasResourceProperties(
                 "Custom::CDKBucketDeployment",
                 Match.objectLike(Map.of("DistributionPaths", List.of("/lib/rum-config.js"))));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void protectedResourceMetadataIsPublishedAsJsonFromTheCommittedFile(@TempDir Path tempDir) throws IOException {
+        Path publicDir = writeDocRoot(tempDir);
+        Template template = synth("ci", publicDir, CI_DOMAIN_NAMES);
+
+        template.resourceCountIs("Custom::CDKBucketDeployment", 3);
+        template.hasResourceProperties(
+                "Custom::CDKBucketDeployment",
+                Match.objectLike(Map.of(
+                        "Prune",
+                        false,
+                        "DistributionPaths",
+                        List.of("/.well-known/oauth-protected-resource"),
+                        "SystemMetadata",
+                        Match.objectLike(Map.of("content-type", "application/json")))));
+        template.hasResourceProperties(
+                "Custom::CDKBucketDeployment",
+                Match.objectLike(Map.of("DistributionPaths", Match.arrayWith(List.of("/.well-known/poppy.json")))));
+        assertEquals(
+                1,
+                template.findResources("Custom::CDKBucketDeployment").values().stream()
+                        .map(resource -> ((Map<String, Object>) resource.get("Properties")).get("ServiceToken"))
+                        .distinct()
+                        .count(),
+                "the three deployments share one handler function");
     }
 
     @Test

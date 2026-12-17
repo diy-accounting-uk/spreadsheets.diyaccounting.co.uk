@@ -73,6 +73,20 @@ function generateResourceLoader() {
   };
 }
 
+// The company's name with the characters that a file name cannot hold removed.
+function fileNameWords(name) {
+  return String(name)
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// The package's file name with the company's name first, so that it differs from the blank package's name.
+function companyPackageFilename(companyName, engineFilename) {
+  var words = fileNameWords(companyName);
+  return words ? words + " " + engineFilename : engineFilename;
+}
+
 // The reader's company and year end to a built package, or to the reason there is none.
 // Resolves to { kind: "package", zip, filename, book, lastAccounts, differences }
 // or { kind: "no-package", message } and rejects with a GenerateError.
@@ -110,7 +124,7 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
           return {
             kind: "package",
             zip: saved.zip,
-            filename: saved.filename,
+            filename: companyPackageFilename(answer.profile.companyName, saved.filename),
             yearEnd: yearEnd,
             book: built.result.book,
             lastAccounts: built.lastAccounts,
@@ -137,12 +151,13 @@ function downloadedMarkerUrl(yearEnd, donation) {
   return GENERATE_DOWNLOADED_URL + "?ye=" + encodeURIComponent(yearEnd) + "&d=" + encodeURIComponent(donation);
 }
 
-// The GA4 ecommerce payload donate-page.js sends, with the generated file name as the item.
-function generatedDownloadEvent(filename, value, paymentMethod) {
+// The GA4 ecommerce payload donate-page.js sends. The item is the product and never the company,
+// because the analytics data names no visitor and no visitor's company.
+function generatedDownloadEvent(value, paymentMethod) {
   var params = {
     currency: "GBP",
     value: value,
-    items: [{ item_id: filename, item_name: filename, price: value, currency: "GBP" }],
+    items: [{ item_id: "Company", item_name: "Company filled in from Companies House", price: value, currency: "GBP" }],
   };
   if (paymentMethod) params.payment_method = paymentMethod;
   return params;
@@ -279,7 +294,6 @@ function initGeneratePackage() {
   // The donation choice donate.html gives. An amount saves the company and goes to Stripe in this
   // tab; the package is built when the payer returns. "Download without donating" builds it now.
   function donateChoice(company) {
-    var words = generatedPackageWords(company);
     var choice = document.createElement("div");
     choice.id = "company-generate-donate";
     choice.className = "generate-donate";
@@ -311,7 +325,7 @@ function initGeneratePackage() {
       link.addEventListener("click", function () {
         var value = option.amount === "custom" ? 0 : parseFloat(option.amount);
         sessionStorage.setItem(GENERATE_PENDING_KEY, pendingGenerateEntry(company, option.amount));
-        sendGenerateEvent("begin_checkout", generatedDownloadEvent(words, value, "stripe"));
+        sendGenerateEvent("begin_checkout", generatedDownloadEvent(value, "stripe"));
       });
       amounts.append(link);
     });
@@ -323,7 +337,7 @@ function initGeneratePackage() {
     skipLink.textContent = "Download without donating";
     skipLink.addEventListener("click", function (event) {
       event.preventDefault();
-      sendGenerateEvent("add_to_cart", generatedDownloadEvent(words, 0));
+      sendGenerateEvent("add_to_cart", generatedDownloadEvent(0));
       build(company, "0", false);
     });
     skip.append(skipLink);
@@ -365,12 +379,14 @@ function initGeneratePackage() {
   function build(company, donation, downloadNow) {
     clearResult();
     button.disabled = true;
+    button.classList.add("hidden");
     prompt.textContent = "Generating " + generatedPackageWords(company) + " spreadsheets";
     generatePackageFromRegister(company.number, company.yearEnd, say).then(
       function (result) {
         button.disabled = false;
         if (chosen !== company) return;
         if (result.kind === "no-package") {
+          button.classList.remove("hidden");
           say(result.message);
           showBookLink(result);
           return;
@@ -381,6 +397,7 @@ function initGeneratePackage() {
       },
       function (error) {
         button.disabled = false;
+        button.classList.remove("hidden");
         if (chosen === company) say(error.message);
       },
     );
@@ -391,6 +408,7 @@ function initGeneratePackage() {
     say("");
     chosen = company ? { number: company.companyNumber, name: company.companyName, yearEnd: yearEnd } : null;
     box.classList.toggle("hidden", !chosen);
+    button.classList.remove("hidden");
     button.textContent = chosen ? "Generate " + generatedPackageWords(chosen) + " spreadsheets with optional donation" : "Generate";
     if (chosen) {
       prompt.textContent =

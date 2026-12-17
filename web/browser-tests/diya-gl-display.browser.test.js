@@ -6,8 +6,9 @@
 // What a reader sees on the DIYA-GL views at 1440, 390 and 320 wide: the
 // Admin rates by name with their cell beside them, wide tables that say
 // they scroll, the entries grid's dates and amounts in one printed form,
-// a dash in each Accounts box the template carries no figure for, and the
-// Loaded message clear of the CT600 heading. Each case that opens a view
+// a dash in each Accounts box the template carries no figure for, the
+// Loaded message clear of the CT600 heading, a table heading over its own
+// column, and a box for a value the book lacks left empty. Each case that opens a view
 // also runs axe over it.
 
 import { test, expect } from "@playwright/test";
@@ -260,5 +261,78 @@ for (const width of WIDTHS) {
     else expect(toastBox.y).toBeLessThan(200);
     expect(toastBox.x).toBeGreaterThanOrEqual(0);
     expect(toastBox.x + toastBox.width).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [390, 320]) {
+  test(`at ${width}, the Taxi Vehicles table scrolls inside its own box, shaded and reachable by keyboard`, async ({ page }) => {
+    await openView(page, "taxi", "fixed-assets", width);
+    await waitForRenderSettled(page);
+    const box = page.locator("#view-root .vehicles-scroll");
+    await expect(box).toHaveCount(1);
+    await expect(box.locator("table.vehicle-register")).toBeVisible();
+    await expect(box).toHaveAttribute("role", "region");
+    await expect(box).toHaveAttribute("aria-label", "Vehicle register");
+    await expect.poll(() => box.evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(true);
+    await expect(box).toHaveClass(/more-right/);
+    expect(await box.evaluate((element) => getComputedStyle(element).boxShadow)).toContain("inset");
+    await box.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    await expectNoSidewaysScroll(page);
+    await expectAxeClean(page, `taxi vehicles at ${width}`);
+  });
+}
+
+for (const product of Object.keys(EXAMPLES)) {
+  test(`the ${product} Business details view prints no undefined or null in a box`, async ({ page }) => {
+    await openView(page, product, "business-details", 1440);
+    await expect(page.locator("#view-root h2").first()).toHaveText(/^(Business|Book) details$/);
+    await waitForRenderSettled(page);
+    const boxes = await page.locator("#view-root input").evaluateAll((inputs) => inputs.map((input) => [input.id, input.value]));
+    expect(boxes.length).toBeGreaterThan(3);
+    expect(boxes.filter(([, value]) => /^(undefined|null|NaN)$/.test(value))).toEqual([]);
+  });
+}
+
+test("the Basic Sole Trader Business details view shows the UTR the book holds", async ({ page }) => {
+  await openView(page, "bst", "business-details", 390);
+  await expect(page.locator("#view-root h2").first()).toHaveText("Business details");
+  await expect(page.locator("#book-field-taxRegistrationNumber")).toHaveValue("1234567890");
+});
+
+const HEADING_ALIGNMENT_VIEWS = [
+  ["ltd", "fixed-assets"],
+  ["ltd", "ledgers"],
+  ["ltd", "admin"],
+  ["ltd", "payroll"],
+  ["ltd", "company"],
+  ["se", "payroll"],
+  ["se", "ledgers"],
+  ["se", "fixed-assets"],
+  ["se", "vat"],
+  ["taxi", "fixed-assets"],
+  ["bst", "fixed-assets"],
+];
+
+for (const [product, view] of HEADING_ALIGNMENT_VIEWS) {
+  test(`on the ${product} ${view} view each table heading sits over its column's values`, async ({ page }) => {
+    await openView(page, product, view, 1440);
+    await waitForRenderSettled(page);
+    const mismatches = await page.evaluate(() => {
+      const side = (value) => (value === "start" ? "left" : value === "end" ? "right" : value);
+      const found = [];
+      document.querySelectorAll("#view-root table.register-table").forEach((table) => {
+        const heads = table.querySelectorAll("thead tr:last-child th");
+        const rows = [...table.querySelectorAll("tbody tr")].filter((row) => row.children.length === heads.length);
+        heads.forEach((head, index) => {
+          const cell = rows.map((row) => row.children[index]).find((candidate) => /[^\s—]/.test(candidate.textContent));
+          if (!cell) return;
+          if (side(getComputedStyle(head).textAlign) !== side(getComputedStyle(cell).textAlign)) found.push(head.textContent.trim());
+        });
+      });
+      return found;
+    });
+    expect(mismatches).toEqual([]);
   });
 }

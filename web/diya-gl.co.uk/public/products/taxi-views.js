@@ -310,7 +310,8 @@
     var assets = snapshot.register.assets;
     if (!assets.length) return "";
     return (
-      '<table class="register-table vehicle-register"><thead><tr><th>Bought</th><th>Vehicle</th><th>Cost</th><th>Personal use</th>' +
+      '<div class="vehicles-scroll" role="region" aria-label="Vehicle register" tabindex="0">' +
+      '<table class="register-table vehicle-register"><thead><tr><th>Bought</th><th class="text">Vehicle</th><th>Cost</th><th>Personal use</th>' +
       "<th>WDA</th><th>Written down</th></tr></thead><tbody>" +
       assets
         .map(function (asset, index) {
@@ -319,7 +320,7 @@
         .join("") +
       "</tbody>" +
       registerFoot(snapshot, helpers) +
-      "</table>"
+      "</table></div>"
     );
   }
 

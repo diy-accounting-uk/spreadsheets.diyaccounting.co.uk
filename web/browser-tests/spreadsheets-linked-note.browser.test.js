@@ -161,3 +161,48 @@ test("the article explains the banner, Refresh all and not Break all, with the p
     .poll(() => article.locator('img[src="../images/workbook-links-panel.png"]').evaluate((image) => image.naturalWidth))
     .toBe(568);
 });
+
+const BRAND_DARK = "rgb(16, 104, 104)";
+
+test("the note, licence and GitHub links on the download page use the dark brand colour", async ({ page }) => {
+  await stubSite(page);
+  await page.goto(`${baseUrl}/download.html`, { waitUntil: "domcontentloaded" });
+  await page.selectOption("#product-select", "Company");
+  const colours = await page.evaluate(() =>
+    [...document.querySelectorAll("#download-linked-note a, .license-notice a, .footer-center a")].map(
+      (link) => getComputedStyle(link).color,
+    ),
+  );
+  expect(colours.length).toBe(5);
+  for (const colour of colours) expect(colour).toBe(BRAND_DARK);
+});
+
+for (const width of [390, 1440]) {
+  test(`at ${width} pixels the note's picture sits ${width === 390 ? "above" : "beside"} its text`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await stubSite(page);
+    await page.goto(`${baseUrl}/download.html`, { waitUntil: "domcontentloaded" });
+    await page.selectOption("#product-select", "Company");
+    const image = await page.locator("[data-linked-note] img").boundingBox();
+    const text = await page.locator("[data-linked-note] p").first().boundingBox();
+    if (width === 390) {
+      expect(text.y).toBeGreaterThanOrEqual(image.y + image.height);
+      expect(text.width).toBeGreaterThan(250);
+    } else {
+      const note = await page.locator("[data-linked-note]").boundingBox();
+      expect(image.x).toBeGreaterThan(note.x + note.width / 2);
+      expect(image.y + image.height).toBeLessThanOrEqual(note.y + note.height);
+    }
+  });
+}
+
+test("the donate page keeps the Apple Pay and Google Pay marks together and colours the Resident Pro link", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`${baseUrl}/donate.html`, { waitUntil: "domcontentloaded" });
+  const apple = await page.locator(".wallet-mark-apple").boundingBox();
+  const google = await page.locator(".wallet-mark-google").boundingBox();
+  expect(Math.abs(apple.y + apple.height / 2 - (google.y + google.height / 2))).toBeLessThan(30);
+  expect(google.x).toBeGreaterThan(apple.x);
+  const colour = await page.locator(".donate-upsell a").evaluate((link) => getComputedStyle(link).color);
+  expect(colour).toBe(BRAND_DARK);
+});

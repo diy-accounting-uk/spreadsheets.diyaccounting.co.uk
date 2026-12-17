@@ -203,6 +203,7 @@ test.describe("Download page generate option", () => {
     await expect(contents).toContainText("Directors and secretary: 2, in Companysecretary.xlsx.");
     await expect(contents).toContainText("Register of members: left for you. The public Companies House data lists no shareholders.");
     await page.screenshot({ path: "target/browser-test-results/download-generate-ready.png", fullPage: true });
+    await expect(page.getByRole("button", { name: GENERATE_NAME, exact: true })).toBeHidden();
 
     await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
     await expect(page.locator("#company-generate-result [data-linked-note]")).toHaveCount(0);
@@ -210,9 +211,11 @@ test.describe("Download page generate option", () => {
     await expect(note).toContainText("Unzip the whole package into one folder and open every workbook.");
     await expect(note.locator("a")).toHaveAttribute("href", "articles/linked-workbooks-show-blank-or-wrong-figures.html");
     await expect(note.locator("img")).toHaveAttribute("src", "images/workbook-links-panel.png");
-    await expect(page.locator("#company-generate-filename")).toHaveText("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    await expect(page.locator("#company-generate-filename")).toHaveText(
+      "DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip",
+    );
     const { name, entries, zip } = await downloadedZip(page);
-    expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    expect(name).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
     expect(entries.filter((entry) => entry.endsWith("Financialaccounts.xlsx"))).toHaveLength(1);
     const read = (workbookName, sheetName) => cellReader(zip, entries, workbookName, sheetName);
     const directors = await read("Companysecretary.xlsx", "Directors&Secretary");
@@ -286,12 +289,31 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
     await expect(page.locator("#company-generate-donate")).toHaveCount(0);
     const { name } = await downloadedZip(page, "24");
-    expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    expect(name).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
 
     await page.reload();
     await expect(page.locator("#download-form")).toBeVisible();
     await expect(page.locator("#company-generate-download")).toHaveCount(0);
     expect(registerRequests).toHaveLength(1);
+  });
+
+  test("the analytics events of a generated package name the product and never the company", async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem("consent.analytics", "granted"));
+    await page.route("https://buy.stripe.com/**", (route) => route.abort());
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+    await page.evaluate(() =>
+      document.querySelector("#company-generate-donate").addEventListener("click", (event) => event.preventDefault()),
+    );
+    await page.locator('#company-generate-donate .stripe-donate-link[data-amount="24"]').click();
+    await page.locator("#company-generate-skip").click();
+
+    const events = await page.evaluate(() => window.dataLayer.filter((entry) => entry[0] === "event").map((entry) => [entry[1], entry[2]]));
+    const generated = events.filter(([, params]) => params?.items?.[0]?.item_name === "Company filled in from Companies House");
+    expect(generated.map(([name]) => name)).toEqual(["begin_checkout", "add_to_cart"]);
+    expect(generated.map(([, params]) => params.items[0].item_id)).toEqual(["Company", "Company"]);
+    expect(JSON.stringify(events)).not.toContain("DIY ACCOUNTING LIMITED");
+    expect(JSON.stringify(events)).not.toContain("06846849");
   });
 
   test("back from Stripe without paying shows the donation choice again", async ({ page }) => {
@@ -367,6 +389,7 @@ test.describe("Download page generate option", () => {
       await generate(page);
       await expect(page.locator("#company-generate-status")).toContainText(message);
       await expect(page.locator("#company-generate-download")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: GENERATE_NAME, exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: GENERATE_NAME, exact: true })).toBeEnabled();
       await page.locator("#period-select").selectOption("1");
       await expect(page.locator("#download-donate-btn")).toHaveAttribute("href", /2025-03-31/);
@@ -396,7 +419,7 @@ test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => 
     await expect(page.locator("#company-generate-donate")).toHaveCount(0);
     expect(downloads).toBe(0);
     const { name } = await downloadedZip(page);
-    expect(name).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    expect(name).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
   });
 
   test("set true before Generate, the package downloads at once with no donation choice", async ({ page }) => {
@@ -409,7 +432,7 @@ test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => 
     await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const saved = await download;
     await marker;
-    expect(saved.suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    expect(saved.suggestedFilename()).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
     const zip = await JSZip.loadAsync(fs.readFileSync(await saved.path()));
     expect(Object.keys(zip.files).filter((entry) => entry.endsWith("Financialaccounts.xlsx"))).toHaveLength(1);
     await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.");
@@ -421,7 +444,47 @@ test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => 
 
     const again = page.waitForEvent("download");
     await page.locator("#company-generate-download").click();
-    expect((await again).suggestedFilename()).toBe("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+    expect((await again).suggestedFilename()).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+  });
+});
+
+test.describe("Download page generate option — the Generate button and the file name", () => {
+  test("the Generate button is hidden during the build and after it, and shows again for another company", async ({ page }) => {
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    await chooseFirstPeriod(page, async (route) => {
+      await held;
+      return route.fulfill(json(ixbrlAnswer));
+    });
+    const generateButton = page.getByRole("button", { name: GENERATE_NAME, exact: true });
+    await generateButton.click();
+    await page.locator("#company-generate-skip").click();
+    await expect(generateButton).toBeHidden();
+    release();
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    await expect(generateButton).toBeHidden();
+    await page.locator("#period-select").selectOption("1");
+    await page.getByRole("list", { name: "Periods with accounts not yet filed" }).getByRole("button").first().click();
+    await expect(generateButton).toBeVisible();
+  });
+
+  test("the company's name leads the file name, with the characters a file name cannot hold removed", async ({ page }) => {
+    const odd = { ...profile, companyName: 'A/B: "C" <D>* LTD?' };
+    await chooseFirstPeriod(page, (route) => route.fulfill(json({ ...ixbrlAnswer, profile: odd })));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    await expect(page.locator("#company-generate-filename")).toHaveText(
+      "A B C D LTD GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip",
+    );
+  });
+
+  test("at 390 pixels the Find company button sits under the search box", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    const input = await page.locator("#company-query").boundingBox();
+    const find = await page.locator("#company-search-btn").boundingBox();
+    expect(find.y).toBeGreaterThanOrEqual(input.y + input.height);
+    expect(input.width).toBeGreaterThan(300);
   });
 });
 
@@ -444,7 +507,9 @@ test.describe("Download page with a company found — the button names and the W
       );
       const generated = page.locator("#company-generate-result");
       await expect(generated.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
-      await expect(generated.locator("#company-generate-filename")).toHaveText("GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
+      await expect(generated.locator("#company-generate-filename")).toHaveText(
+        "DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip",
+      );
       const site = page.locator(".download-actions");
       await expect(site.locator("#download-donate-btn")).toHaveText("Download for March 2026 with optional donation");
       await expect(generated.locator("#company-generate-download")).not.toContainText("donation");

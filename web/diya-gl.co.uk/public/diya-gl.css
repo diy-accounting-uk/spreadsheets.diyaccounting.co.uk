@@ -1700,6 +1700,12 @@ ul.checks-passing-list {
 .register-table thead th:not(:first-child) {
   text-align: right;
 }
+.register-table thead th.text {
+  text-align: left;
+}
+.register-table thead th.number {
+  text-align: right;
+}
 .register-table td {
   padding: 0.35rem 0.5rem;
   border-bottom: 1px solid var(--rule-faint);
@@ -1920,6 +1926,7 @@ table.kv-table tr.total td {
   .form-amount-box,
   .form-amount-wrap {
     margin-left: auto;
+    max-width: 100%;
   }
 }
 
