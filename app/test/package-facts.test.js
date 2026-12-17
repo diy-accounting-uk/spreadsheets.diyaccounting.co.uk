@@ -34,12 +34,14 @@ describe("the packages' line", () => {
       packageDirs: DIRS,
       today: new Date("2026-12-13T12:00:00Z"),
     });
-    expect(line).toBe("Updated on 3 days since 6 April 2026, the latest on 10 December, with the 2026-27 rates.");
+    expect(line).toBe(
+      "We have updated the packages on 3 days since 6 April 2026, most recently on 10 December. They use the 2026-27 rates.",
+    );
   });
 
   it("says one day in the singular", () => {
     const line = packageFactsLine({ changeDays: ["2026-04-06"], packageDirs: DIRS, today: new Date("2026-05-01T00:00:00Z") });
-    expect(line).toBe("Updated on 1 day since 6 April 2026, the latest on 6 April, with the 2026-27 rates.");
+    expect(line).toBe("We have updated the packages on 1 day since 6 April 2026, most recently on 6 April. They use the 2026-27 rates.");
   });
 
   it("says no change has come yet between 6 April and the first change of the tax year, naming the last one", () => {
@@ -49,7 +51,9 @@ describe("the packages' line", () => {
       packageDirs: DIRS,
       today: new Date("2026-04-06T08:00:00Z"),
     });
-    expect(line).toBe("Not updated since 6 April 2026 yet, the latest on 30 March 2026, with the 2026-27 rates.");
+    expect(line).toBe(
+      "We have not updated the packages since 6 April 2026. The latest update was on 30 March 2026. They use the 2026-27 rates.",
+    );
   });
 
   it("refuses when git log gives no change to packages/ at all", () => {
@@ -76,7 +80,7 @@ describe("the packages' line", () => {
         expect(() => readPackageFacts(ROOT, new Date())).toThrow("the clone is shallow");
       } else {
         expect(readPackageFacts(ROOT, new Date())).toMatch(
-          /^Updated on \d+ days? since 6 April \d{4}, the latest on \d{1,2} [A-Z][a-z]+, with the \d{4}-\d{2} rates\.$/,
+          /^We have updated the packages on \d+ days? since 6 April \d{4}, most recently on \d{1,2} [A-Z][a-z]+\. They use the \d{4}-\d{2} rates\.$/,
         );
       }
     },

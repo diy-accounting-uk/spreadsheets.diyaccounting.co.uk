@@ -47,10 +47,10 @@ export function packageFactsLine({ changeDays, lastChangeDay, packageDirs, today
   const ratesYearEnd = Math.max(...yearEnds);
   const rates = `${ratesYearEnd - 1}-${String(ratesYearEnd).slice(2)}`;
   if (days.length === 0) {
-    return `Not updated since 6 April ${start.slice(0, 4)} yet, the latest on ${dayText(lastChangeDay, true)}, with the ${rates} rates.`;
+    return `We have not updated the packages since 6 April ${start.slice(0, 4)}. The latest update was on ${dayText(lastChangeDay, true)}. They use the ${rates} rates.`;
   }
   const dayWord = days.length === 1 ? "day" : "days";
-  return `Updated on ${days.length} ${dayWord} since 6 April ${start.slice(0, 4)}, the latest on ${dayText(days[days.length - 1])}, with the ${rates} rates.`;
+  return `We have updated the packages on ${days.length} ${dayWord} since 6 April ${start.slice(0, 4)}, most recently on ${dayText(days[days.length - 1])}. They use the ${rates} rates.`;
 }
 
 function dayText(day, withYear = false) {

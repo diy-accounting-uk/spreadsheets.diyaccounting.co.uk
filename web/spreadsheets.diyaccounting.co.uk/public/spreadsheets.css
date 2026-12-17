@@ -619,9 +619,25 @@ main {
 }
 
 .linked-note img {
-  float: right;
-  margin: 0 0 var(--spacing-sm) var(--spacing-md);
+  display: block;
+  margin: 0 auto var(--spacing-sm);
   border-radius: var(--radius-md);
+}
+
+@media (min-width: 601px) {
+  .linked-note img {
+    float: right;
+    width: 100px;
+    height: auto;
+    margin: 0 0 var(--spacing-sm) var(--spacing-md);
+  }
+}
+
+.linked-note a,
+.license-notice a,
+.page-download .footer-center a,
+.donate-upsell a {
+  color: var(--color-brand-primary-dark);
 }
 
 .linked-note p {
@@ -813,6 +829,13 @@ main {
 /* Both marks draw 26px tall. Apple's keeps a quarter of its height clear on
    every side. Google's artwork carries its own clear space inside the file:
    the mark fills 400 of the 742 units of its height, so the file is 48px. */
+.wallet-marks {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .wallet-mark {
   width: auto;
 }
@@ -1717,6 +1740,10 @@ footer {
   align-items: stretch;
 }
 
+.btn-download.hidden {
+  display: none;
+}
+
 .company-search-row input {
   flex: 1;
   min-width: 0;
@@ -1727,6 +1754,16 @@ footer {
   font-size: 1em;
   color: var(--color-text-primary);
   background: var(--color-surface);
+}
+
+@media (max-width: 600px) {
+  .company-search-row {
+    flex-wrap: wrap;
+  }
+
+  .company-search-row input {
+    flex: 1 1 100%;
+  }
 }
 
 .company-hint,
