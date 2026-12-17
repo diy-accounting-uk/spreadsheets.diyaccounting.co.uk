@@ -576,7 +576,7 @@
       return (
         '<div class="panel-card"><h3>' +
         title +
-        '</h3><table class="register-table"><thead><tr><th>Contact</th><th>Invoice</th><th>Amount</th></tr></thead><tbody>' +
+        '</h3><table class="register-table"><thead><tr><th>Contact</th><th class="text">Invoice</th><th>Amount</th></tr></thead><tbody>' +
         body +
         "</tbody><tfoot>" +
         totalRow +
@@ -914,11 +914,11 @@
     return (
       "<h2>Fixed assets</h2>" +
       '<div class="panel-card"><h3>Brought into the year</h3>' +
-      '<table class="register-table"><thead><tr><th>Asset</th><th>Class</th><th>Cost</th><th>Depreciation</th><th>Written down</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Asset</th><th class="text">Class</th><th>Cost</th><th>Depreciation</th><th>Written down</th></tr></thead><tbody>' +
       broughtForward +
       "</tbody></table></div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
-      '<table class="register-table"><thead><tr><th>Date</th><th>Asset</th><th>Cost</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
       additions +
       "</tbody></table></div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
@@ -933,7 +933,7 @@
       newClassRows +
       "</tbody></table></div></div>" +
       '<div class="panel-card"><h3>Hire purchase</h3><div class="ltd-months-scroll">' +
-      '<table class="register-table"><thead><tr><th>Agreement</th><th>Finance company</th><th>Financed</th><th>Months</th><th>Monthly</th><th>Capital</th><th>Interest</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Agreement</th><th class="text">Finance company</th><th>Financed</th><th>Months</th><th>Monthly</th><th>Capital</th><th>Interest</th></tr></thead><tbody>' +
       agreements +
       '</tbody><tfoot><tr class="total"><th colspan="2">Long-term creditor</th><td class="num"' +
       cellRk(snap, helpers, S.HP_SHEET, S.HP_TOTAL_CELL) +
@@ -1123,7 +1123,7 @@
       helpers.kvRows(mileageRows.concat([vatRow])) +
       "</div>" +
       '<div class="panel-card"><h3>Financial years in the period</h3>' +
-      '<table class="register-table"><thead><tr><th>Year</th><th>Start</th><th>End</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Year</th><th class="text">Start</th><th class="text">End</th></tr></thead><tbody>' +
       financialYearRows +
       "</tbody></table></div>"
     );

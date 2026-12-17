@@ -3559,6 +3559,7 @@
   // while it is edited (bindBookFields).
   function field(label, bookField, value, opts) {
     opts = opts || {};
+    if (value === undefined || value === null) value = "";
     var id = "book-field-" + bookField;
     var isDate = opts.type === "date";
     return (
@@ -3586,6 +3587,7 @@
   }
 
   function readOnlyField(label, value) {
+    if (value === undefined || value === null) value = "";
     return '<div class="editable-field"><label>' + esc(label) + '</label><input value="' + esc(value) + '" readonly /></div>';
   }
 

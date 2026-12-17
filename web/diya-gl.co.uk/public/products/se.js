@@ -1052,7 +1052,7 @@
       return (
         '<div class="panel-card"><h3>' +
         title +
-        '</h3><table class="register-table"><thead><tr><th>Contact</th><th>Invoice</th><th>Amount</th></tr></thead><tbody>' +
+        '</h3><table class="register-table"><thead><tr><th>Contact</th><th class="text">Invoice</th><th>Amount</th></tr></thead><tbody>' +
         body +
         '</tbody><tfoot><tr class="total"><th colspan="2">Total</th><td class="num"' +
         cellRk(snap, helpers, ledger.sheet, LEDGER_TOTAL_CELL) +
@@ -1186,7 +1186,7 @@
       ) +
       "</div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
-      '<table class="register-table"><thead><tr><th>Date</th><th>Asset</th><th>Cost</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
       additions +
       "</tbody></table></div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
@@ -1199,7 +1199,7 @@
       scrollBox(
         helpers,
         "Hire purchase agreements",
-        '<table class="register-table"><thead><tr><th>Agreement</th><th>Finance company</th><th>Financed</th><th>Months</th><th>Monthly</th><th>Capital</th><th>Interest</th></tr></thead><tbody>' +
+        '<table class="register-table"><thead><tr><th>Agreement</th><th class="text">Finance company</th><th>Financed</th><th>Months</th><th>Monthly</th><th>Capital</th><th>Interest</th></tr></thead><tbody>' +
           agreements +
           '</tbody><tfoot><tr class="total"><th colspan="2">Long-term creditor</th><td class="num"' +
           cellRk(snap, helpers, HP_SHEET, HP_TOTAL_CELL) +
@@ -1486,7 +1486,7 @@
       scrollBox(
         helpers,
         "Every payslip",
-        '<table class="register-table"><thead><tr><th>Month</th><th>Employee</th><th>Gross</th><th>PAYE</th><th>Employee NI</th><th>Employer NI</th><th>Net</th></tr></thead><tbody>' +
+        '<table class="register-table"><thead><tr><th>Month</th><th class="text">Employee</th><th>Gross</th><th>PAYE</th><th>Employee NI</th><th>Employer NI</th><th>Net</th></tr></thead><tbody>' +
           body +
           "</tbody></table>",
       ) +
@@ -1503,7 +1503,7 @@
     if (!employees.length) return "";
     return (
       '<div class="panel-card"><h3>Employees</h3>' +
-      '<table class="register-table"><thead><tr><th>Employee</th><th>Reference</th><th>Role</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Employee</th><th class="text">Reference</th><th class="text">Role</th></tr></thead><tbody>' +
       employees
         .map(function (employee) {
           return (
@@ -1659,7 +1659,7 @@
   var VATINTERFACE_FIRST_ROW = 4;
   var VATINTERFACE_LAST_ROW = 20;
   var VATINTERFACE_COLUMNS = [
-    ["B", "Period ending"],
+    ["B", "Period ending", "text"],
     ["C", "Final date for VAT payment"],
     ["D", "Month sales"],
     ["E", "Quarter sales net of VAT"],
@@ -1677,7 +1677,7 @@
     var sheetResults = snap.results[VATINTERFACE_SHEET];
     if (!sheetResults) return "";
     var head = VATINTERFACE_COLUMNS.map(function (column) {
-      return "<th>" + helpers.esc(column[1]) + "</th>";
+      return (column[2] === "text" ? '<th class="text">' : "<th>") + helpers.esc(column[1]) + "</th>";
     }).join("");
     var body = "";
     for (var row = VATINTERFACE_FIRST_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
@@ -1700,7 +1700,7 @@
     return VATINTERFACE_COLUMNS.map(function (column) {
       var cell = column[0] + row;
       return (
-        '<td class="num"' +
+        (column[2] === "text" ? "<td" : '<td class="num"') +
         cellRk(snap, helpers, VATINTERFACE_SHEET, cell) +
         ">" +
         formatByUnit(sheetResults[cell], unitOf(productMod, VATINTERFACE_SHEET, cell), helpers) +

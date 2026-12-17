@@ -108,7 +108,8 @@ table.quarterly-table td.num {
   font-variant-numeric: tabular-nums;
 }
 
-.quarterly-scroll {
+.quarterly-scroll,
+.vehicles-scroll {
   overflow-x: auto;
 }
 
@@ -206,6 +207,6 @@ table.quarterly-table td {
   }
 
   .class2-sentence {
-    max-width: none;
+    max-width: 100%;
   }
 }
