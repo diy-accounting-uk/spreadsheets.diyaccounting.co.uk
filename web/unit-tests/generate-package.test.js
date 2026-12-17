@@ -101,21 +101,17 @@ describe("downloadedMarkerUrl", () => {
 });
 
 describe("generatedDownloadEvent", () => {
-  const filename = "GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip";
+  const item = { item_id: "Company", item_name: "Company filled in from Companies House", currency: "GBP" };
 
-  it("carries the generated file name as the item", () => {
-    expect(run(`generatedDownloadEvent(${JSON.stringify(filename)}, 0)`)).toEqual({
-      currency: "GBP",
-      value: 0,
-      items: [{ item_id: filename, item_name: filename, price: 0, currency: "GBP" }],
-    });
+  it("carries the product as the item", () => {
+    expect(run("generatedDownloadEvent(0)")).toEqual({ currency: "GBP", value: 0, items: [{ ...item, price: 0 }] });
   });
 
   it("carries the amount and the payment method of a Stripe donation", () => {
-    const event = run(`generatedDownloadEvent(${JSON.stringify(filename)}, 20, "stripe")`);
+    const event = run('generatedDownloadEvent(20, "stripe")');
     expect(event.value).toBe(20);
     expect(event.payment_method).toBe("stripe");
-    expect(event.items[0]).toEqual({ item_id: filename, item_name: filename, price: 20, currency: "GBP" });
+    expect(event.items[0]).toEqual({ ...item, price: 20 });
   });
 });
 
