@@ -470,7 +470,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const pageContent = await page.textContent("body");
     expect(pageContent).toContain("Support DIY Accounting");
     await expect(page.locator(".donate-facts")).toHaveText(
-      /^(Updated on \d+ days? since 6 April \d{4}, the latest on \d{1,2} [A-Z][a-z]+|Not updated since 6 April \d{4} yet, the latest on \d{1,2} [A-Z][a-z]+ \d{4}), with the \d{4}-\d{2} rates\.$/,
+      /^(We have updated the packages on \d+ days? since 6 April \d{4}, most recently on \d{1,2} [A-Z][a-z]+|We have not updated the packages since 6 April \d{4}\. The latest update was on \d{1,2} [A-Z][a-z]+ \d{4})\. They use the \d{4}-\d{2} rates\.$/,
     );
     console.log(` Package facts line: "${(await page.locator(".donate-facts").textContent()).trim()}"`);
 
