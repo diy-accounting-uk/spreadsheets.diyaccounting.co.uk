@@ -42,6 +42,20 @@ const screenshotPath = "target/behaviour-test-results/screenshots/spreadsheets-b
  * 10. Navigation between pages works
  */
 
+// The Personal Agent Protocol files answer 200 with JSON. The local static server gives a file
+// with no extension a binary content type, so the content type is checked on deployed hosts only.
+async function expectAgentFilesServedAsJson(page, baseUrl) {
+  const isLocal = new URL(baseUrl).hostname.startsWith("localhost");
+  for (const wellKnownPath of ["/.well-known/poppy.json", "/.well-known/oauth-protected-resource"]) {
+    const response = await page.request.get(`${baseUrl}${wellKnownPath}`);
+    expect(response.status(), `${baseUrl}${wellKnownPath}`).toBe(200);
+    if (!isLocal || wellKnownPath.endsWith(".json")) {
+      expect(response.headers()["content-type"]).toContain("application/json");
+    }
+    await expect(response.json()).resolves.toBeTruthy();
+  }
+}
+
 test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
   test.beforeAll(async () => {
     console.log("\n Setting up test environment for spreadsheets tests...\n");
@@ -692,6 +706,10 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     expect(content).toContain("Allow:");
     expect(content).toContain("Sitemap:");
     console.log(" robots.txt is well-formed");
+  });
+
+  test("Personal Agent Protocol files are accessible as JSON", async ({ page }) => {
+    await expectAgentFilesServedAsJson(page, spreadsheetsBaseUrl);
   });
 
   test("sitemap.xml is accessible", async ({ page }) => {
@@ -1418,6 +1436,9 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const robotsResponse = await page.request.get(`${diyaGlBaseUrl}/robots.txt`);
     expect(robotsResponse.status()).toBe(200);
     console.log(` ${diyaGlBaseUrl}/robots.txt → 200`);
+
+    await expectAgentFilesServedAsJson(page, diyaGlBaseUrl);
+    console.log(` ${diyaGlBaseUrl}/.well-known/ files → 200`);
 
     // Test /spec.html
     const specResponse = await page.request.get(`${diyaGlBaseUrl}/spec.html`);

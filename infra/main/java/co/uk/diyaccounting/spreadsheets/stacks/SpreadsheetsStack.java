@@ -94,6 +94,7 @@ import software.constructs.Construct;
  */
 public class SpreadsheetsStack extends Stack {
 
+    public static final String PROTECTED_RESOURCE_METADATA_KEY = ".well-known/oauth-protected-resource";
     private static final String CONSOLE_CAPTURE_ROLE_NAME = "spreadsheets-console-capture-read";
     private static final String CONSOLE_CAPTURE_CALLER_ACCOUNT_ROOT_ARN = "arn:aws:iam::972912397388:root";
     private static final String CONSOLE_CAPTURE_CALLER_ROLE_ARN =
@@ -421,7 +422,7 @@ public class SpreadsheetsStack extends Stack {
         // by the RUM deployment below and must not be overwritten by a later doc-root sync.
         this.webDeployment = BucketDeployment.Builder.create(this, resourcePrefix + "-DeployWebContent")
                 .sources(List.of(webDocRootSource))
-                .exclude(List.of("lib/rum-config.js"))
+                .exclude(List.of("lib/rum-config.js", PROTECTED_RESOURCE_METADATA_KEY))
                 .destinationBucket(this.originBucket)
                 .distribution(distribution)
                 .distributionPaths(List.of(
@@ -440,6 +441,7 @@ public class SpreadsheetsStack extends Stack {
                         "/catalogue.toml",
                         "/spreadsheets.css",
                         "/lib/*",
+                        "/.well-known/poppy.json",
                         "/articles/*",
                         "/products/*",
                         "/robots.txt",
@@ -513,6 +515,25 @@ public class SpreadsheetsStack extends Stack {
                 .ephemeralStorageSize(Size.gibibytes(2))
                 .build();
         rumConfigDeployment.getNode().addDependency(this.webDeployment);
+
+        // The protected resource metadata file has no extension, so the sync in the main
+        // deployment would give it a binary content type. It is read from the committed file
+        // and published here as JSON.
+        String protectedResourceMetadata =
+                readProtectedResourceMetadata(publicDir.resolve(PROTECTED_RESOURCE_METADATA_KEY));
+        BucketDeployment protectedResourceMetadataDeployment = BucketDeployment.Builder.create(
+                        this, resourcePrefix + "-DeployProtectedResourceMetadata")
+                .sources(List.of(Source.data(PROTECTED_RESOURCE_METADATA_KEY, protectedResourceMetadata)))
+                .contentType("application/json")
+                .destinationBucket(this.originBucket)
+                .distribution(distribution)
+                .distributionPaths(List.of("/" + PROTECTED_RESOURCE_METADATA_KEY))
+                .retainOnDelete(true)
+                .prune(false)
+                .memoryLimit(1024)
+                .ephemeralStorageSize(Size.gibibytes(2))
+                .build();
+        protectedResourceMetadataDeployment.getNode().addDependency(this.webDeployment);
 
         // Read role for the Submit console-capture Lambda: it renders this account's RUM metric
         // widgets. The role name is fixed and the account holds both the ci and prod stacks, so
@@ -592,5 +613,13 @@ public class SpreadsheetsStack extends Stack {
         String account = roleArn.split(":")[4];
         return new ArnPrincipal("arn:aws:iam::%s:root".formatted(account))
                 .withConditions(Map.of("ArnEquals", Map.of("aws:PrincipalArn", roleArn)));
+    }
+
+    private static String readProtectedResourceMetadata(java.nio.file.Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Cannot read " + file, e);
+        }
     }
 }
