@@ -26,6 +26,7 @@ import {
   sa800TaxYear,
   sa800TaxYears,
 } from "../calculators/partnership.js";
+import { isLtdBookOpeningBankLine } from "../ltd-layout.js";
 
 // The workbook each bank account is kept in. A Self Employed package
 // carries two of them where a Company package carries four, so an account
@@ -185,12 +186,23 @@ function payrollLines(lines) {
  * month before would otherwise carry forward; every other entry moves the
  * balance by its own side. This is what Bank.xlsx and Cash.xlsx hold in
  * each month tab's A1 and A2.
+ *
+ * Which entry is an opening balance is the product's rule. In a Self
+ * Employed book every "BC" line is one. In a Company book a "BC" line is the
+ * opening balance only on the period's first day; any other day it is a
+ * transfer to or from the Cash account, a receipt or a payment like any
+ * other line.
  * @param {Array} lines - the book's lines.jsonl entries
  * @param {string} accountID - the bank account to follow, "1200" or "1220"
  * @param {{start: string, end: string}} period - the book's accounting period
+ * @param {{product?: string}} [options] - product "ltd" for a Company book
  * @returns {Array<{month: string, opening: number, receipts: number, payments: number, closing: number}>}
  */
-export function bankBalancesByMonth(lines, accountID, period) {
+export function bankBalancesByMonth(lines, accountID, period, { product = "se" } = {}) {
+  const isOpeningLine =
+    product === "ltd"
+      ? (line) => isLtdBookOpeningBankLine({ documentInfo: { periodCoveredEnd: period.end } }, line)
+      : (line) => line["diya-gl:bankCode"] === OPENING_BALANCE_CODE;
   const months = periodMonths(period);
   const movements = new Map();
   for (const month of months) movements.set(month, { receipts: 0, payments: 0, openingWritten: null });
@@ -200,7 +212,7 @@ export function bankBalancesByMonth(lines, accountID, period) {
     if (String(line["diya-gl:bankAccountID"]) !== String(accountID)) continue;
     const movement = movements.get(monthKeyOf(line.postingDate));
     if (!movement) continue;
-    if (line["diya-gl:bankCode"] === OPENING_BALANCE_CODE) {
+    if (isOpeningLine(line)) {
       movement.openingWritten = (movement.openingWritten || 0) + line.amount;
       continue;
     }
