@@ -528,6 +528,88 @@ const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "
  * @param {{meta: Object, pageUrl: string, source: string, description: string, downloads: Array<{format: string, filename: string}>}} context
  * @returns {string}
  */
+/**
+ * A comma between two footnote references that touch, so notes cited
+ * together read "4,5" and a note after other text gets none.
+ * @param {string} html - pandoc's HTML fragment
+ * @returns {string}
+ */
+export function separateTouchingFootnotes(html) {
+  return html.replace(
+    /(<a href="#fn\d+" class="footnote-ref"[^>]*><sup>\d+<\/sup><\/a>)(?=<a href="#fn\d+" class="footnote-ref")/g,
+    '$1<sup class="footnote-sep">,</sup>',
+  );
+}
+
+const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
+const textOf = (html) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * In a table cell, each run of text that holds a digit, a hyphen, a slash or
+ * other punctuation (a tax year, a reference, a figure, a path) is kept on one
+ * line, so a narrow column never breaks it; the table's box scrolls instead.
+ * @param {string} html
+ * @returns {string}
+ */
+export function unbrokenCellWords(html) {
+  return html.replace(/(<t[dh](?:\s[^>]*)?>)([\s\S]*?)(<\/t[dh]>)/g, (cell, open, inner, close) => {
+    const kept = inner
+      .split(/(<[^>]+>)/)
+      .map((part) =>
+        part.startsWith("<") ? part : part.replace(/[^\s]*[^\sA-Za-z][^\s]*/g, (word) => `<span class="nobr">${word}</span>`),
+      )
+      .join("");
+    return open + kept + close;
+  });
+}
+
+/**
+ * Each table in a scroll box of its own, so a table wider than a narrow screen
+ * scrolls inside the box and the page does not. The box is a named region a
+ * keyboard can focus and scroll: the table's caption, or "Table".
+ * @param {string} html
+ * @returns {string}
+ */
+export function scrollableTables(html) {
+  return html.replace(/<table(?=[\s>])[\s\S]*?<\/table>/g, (table) => {
+    const caption = table.match(/<caption>([\s\S]*?)<\/caption>/);
+    const label = caption ? textOf(caption[1]) : "Table";
+    return `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeHtml(label)}">${table}</div>`;
+  });
+}
+
+/**
+ * A PNG's width and height in pixels, from its IHDR chunk.
+ * @param {Buffer} bytes
+ * @returns {{width: number, height: number}}
+ */
+export function pngSize(bytes) {
+  const signature = "89504e470d0a1a0a";
+  if (bytes.subarray(0, 8).toString("hex") !== signature || bytes.subarray(12, 16).toString("latin1") !== "IHDR") {
+    throw new Error("not a PNG file");
+  }
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+/**
+ * Each picture with its width and height, so the page keeps its space before
+ * it loads, and loaded lazily.
+ * @param {string} html
+ * @param {(src: string) => {width: number, height: number}} sizeOf
+ * @returns {string}
+ */
+export function sizedImages(html, sizeOf) {
+  return html.replace(/<img src="([^"]+)"([^>]*?) ?\/?>/g, (tag, src, rest) => {
+    const { width, height } = sizeOf(src);
+    return `<img src="${src}"${rest} width="${width}" height="${height}" loading="lazy" />`;
+  });
+}
+
 export function manualPage(fragment, { meta, pageUrl, source, description, downloads, video }) {
   const title = `${meta.title} - DIY Accounting Spreadsheets`;
   const links = downloads

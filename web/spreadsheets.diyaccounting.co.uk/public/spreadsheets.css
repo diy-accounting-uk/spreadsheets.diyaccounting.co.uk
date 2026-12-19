@@ -179,6 +179,13 @@ body {
   margin: 0 auto;
 }
 
+/* Every link in the brand colour, visited or not; a rule of its own (the
+   menu, a button, the footer) still sets its own. */
+a,
+a:visited {
+  color: var(--color-brand-primary-dark);
+}
+
 h1 {
   font-size: 2.2em;
   color: var(--color-brand-primary);
@@ -298,7 +305,6 @@ main {
   min-height: 24px;
   line-height: 24px;
   font-size: 0.85rem;
-  color: var(--color-brand-primary);
 }
 
 .reviews-quotes {
@@ -351,7 +357,6 @@ main {
 }
 
 .product-card h2 a {
-  color: var(--color-brand-primary);
   text-decoration: none;
 }
 
@@ -987,7 +992,6 @@ body.lightbox-open {
 }
 
 .nav-back a {
-  color: var(--color-brand-primary);
   font-size: 0.9em;
 }
 
@@ -1193,10 +1197,6 @@ footer {
   margin-bottom: 0.3em;
 }
 
-.kb-answer a {
-  color: var(--color-brand-primary);
-}
-
 .no-results {
   text-align: center;
   padding: var(--spacing-xl);
@@ -1325,6 +1325,33 @@ footer {
 .manual {
   overflow-wrap: break-word;
 }
+/* A line of text runs to 75 characters at most; a table and a picture take
+   the page's width. */
+.manual p,
+.manual ul,
+.manual ol,
+.manual blockquote,
+.manual dl {
+  max-width: 75ch;
+}
+.manual h2,
+.manual h3,
+.manual h4,
+.manual h5 {
+  margin-top: 1.75em;
+  margin-bottom: 0.5em;
+}
+.manual h3 {
+  font-size: 1.15em;
+}
+.manual h4,
+.manual h5 {
+  font-size: 1.05em;
+}
+.manual code {
+  font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
+}
 .manual ul,
 .manual ol {
   margin: 0.5rem 0 1rem;
@@ -1337,10 +1364,14 @@ footer {
   max-width: 100%;
   height: auto;
 }
+.manual .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
 .manual table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1rem 0;
 }
 .manual th,
 .manual td {
@@ -1348,7 +1379,17 @@ footer {
   padding: 0.3rem 0.5rem;
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+/* A figure column is right aligned by the markdown, and a number stays on
+   one line. */
+.manual th[style*="text-align: right"],
+.manual td[style*="text-align: right"] {
+  text-align: right;
+  white-space: nowrap;
+}
+.manual .nobr {
+  white-space: nowrap;
 }
 .manual caption {
   caption-side: bottom;
@@ -1358,10 +1399,6 @@ footer {
 }
 .manual .footnotes a {
   overflow-wrap: anywhere;
-}
-/* Two notes cited together read "4,5", not "45". */
-.manual .footnote-ref + .footnote-ref sup::before {
-  content: ",";
 }
 .manual-downloads {
   margin: 1rem 0;
@@ -1592,9 +1629,6 @@ footer {
 }
 .community-browse-all {
   text-align: center;
-}
-.community-browse-all a {
-  color: var(--color-brand-primary);
 }
 
 /* Recently updated page */

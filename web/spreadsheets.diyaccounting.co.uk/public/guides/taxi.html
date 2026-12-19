@@ -91,17 +91,11 @@
 <li>Click a link to go to that sheet. Use the sheet tabs to reach <strong>VitalTax</strong>, <strong>Wages Forecast</strong> and <strong>Admin</strong>, which have no link on Home.</li>
 </ol>
 <figure>
-<img src="taxi/screenshots/home.png" alt="Home sheet: links to the sheets you use" />
+<img src="taxi/screenshots/home.png" alt="Home sheet: links to the sheets you use" width="1700" height="2200" loading="lazy" />
 <figcaption aria-hidden="true">Home sheet: links to the sheets you use</figcaption>
 </figure>
 <p>The Home sheet puts its links in four groups:</p>
-<table style="width:100%;">
-<colgroup>
-<col style="width: 28%" />
-<col style="width: 30%" />
-<col style="width: 21%" />
-<col style="width: 19%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Preparation</th>
@@ -121,7 +115,7 @@
 <td>Fixed Assets</td>
 <td></td>
 <td></td>
-<td>Profit &amp; Loss Acc</td>
+<td>Profit <span class="nobr">&amp;</span> Loss Acc</td>
 </tr>
 <tr class="odd">
 <td></td>
@@ -130,7 +124,7 @@
 <td>Draft Tax Calculation</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h4 id="taxi-first-entries">First Entries</h4>
 <ol type="1">
 <li>Fill in the <strong>Business Details</strong> sheet (<a href="#taxi-business-details">Business Details</a>).</li>
@@ -145,15 +139,10 @@
 <h4 id="taxi-business-details">Business Details</h4>
 <p>The <strong>Business Details</strong> sheet holds the details that the SE Short sheet copies to the return.</p>
 <figure>
-<img src="taxi/screenshots/business-details.png" alt="Business Details sheet: enter your business information here" />
+<img src="taxi/screenshots/business-details.png" alt="Business Details sheet: enter your business information here" width="1654" height="2339" loading="lazy" />
 <figcaption aria-hidden="true">Business Details sheet: enter your business information here</figcaption>
 </figure>
-<table>
-<colgroup>
-<col style="width: 24%" />
-<col style="width: 28%" />
-<col style="width: 48%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Cell</th>
@@ -163,37 +152,37 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>Business Details!C5</code></td>
+<td><code>Business <span class="nobr">Details!C5</span></code></td>
 <td>Your name</td>
 <td></td>
 </tr>
 <tr class="even">
-<td><code>Business Details!O5</code></td>
-<td>Your Unique Taxpayer Reference (UTR)</td>
+<td><code>Business <span class="nobr">Details!O5</span></code></td>
+<td>Your Unique Taxpayer Reference <span class="nobr">(UTR)</span></td>
 <td></td>
 </tr>
 <tr class="odd">
-<td><code>Business Details!C8</code></td>
+<td><code>Business <span class="nobr">Details!C8</span></code></td>
 <td>A description of your business</td>
-<td>1</td>
+<td><span class="nobr">1</span></td>
 </tr>
 <tr class="even">
-<td><code>Business Details!C17</code></td>
+<td><code>Business <span class="nobr">Details!C17</span></code></td>
 <td>The postcode of your business</td>
-<td>2</td>
+<td><span class="nobr">2</span></td>
 </tr>
 <tr class="odd">
-<td><code>Business Details!D29</code></td>
+<td><code>Business <span class="nobr">Details!D29</span></code></td>
 <td>Losses brought forward from earlier years</td>
-<td>29</td>
+<td><span class="nobr">29</span></td>
 </tr>
 <tr class="even">
-<td><code>Business Details!O29</code></td>
+<td><code>Business <span class="nobr">Details!O29</span></code></td>
 <td>Goods and services you took for your own use</td>
-<td>27</td>
+<td><span class="nobr">27</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><code>Business Details!N25</code>, the date your accounts are made up to, is a formula. It shows the last day of the workbook’s tax year. Do not type over it.</p>
 <h4 id="taxi-existing-vehicles">Vehicles You Already Own</h4>
 <p>Enter each vehicle you owned at the start of the tax year in the “bought before” rows of the <strong>Fixed Assets</strong> sheet. <a href="#taxi-which-block">Which Block a Vehicle Goes In</a> says which rows.</p>
@@ -217,12 +206,12 @@
 <h3 id="taxi-sales-sheets">Takings: the Sales Sheets</h3>
 <p>There are 12 Sales sheets, <strong>SalesApr</strong> to <strong>SalesMar</strong>. Each day of the tax year has its row, with its date already in column A. The days are in weeks, Monday to Sunday. The tax year runs from 6 April to 5 April.</p>
 <figure>
-<img src="taxi/screenshots/sales-apr.png" alt="SalesApr sheet: daily dates with weekly subtotals" />
+<img src="taxi/screenshots/sales-apr.png" alt="SalesApr sheet: daily dates with weekly subtotals" width="1654" height="2339" loading="lazy" />
 <figcaption aria-hidden="true">SalesApr sheet: daily dates with weekly subtotals</figcaption>
 </figure>
 <h4 id="taxi-sales-entry">Data Entry</h4>
 <p>Where: the row of the day, columns C to F (<code>SalesApr!E6</code> is the first Tuesday in April).</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -232,7 +221,7 @@
 <tbody>
 <tr class="odd">
 <td>C</td>
-<td>The customer or the source, when you want a note of it</td>
+<td>The customer or the <span class="nobr">source,</span> when you want a note of it</td>
 </tr>
 <tr class="even">
 <td>D</td>
@@ -240,14 +229,14 @@
 </tr>
 <tr class="odd">
 <td>E</td>
-<td>The day’s takings, with tips</td>
+<td>The <span class="nobr">day’s</span> <span class="nobr">takings,</span> with tips</td>
 </tr>
 <tr class="even">
 <td>F</td>
-<td>Income that is not takings, for example a start-up grant</td>
+<td>Income that is not <span class="nobr">takings,</span> for example a <span class="nobr">start-up</span> grant</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <ol type="1">
 <li>Find the row whose column A shows the day.</li>
 <li>Type the takings in column E.</li>
@@ -267,16 +256,12 @@
 <h3 id="taxi-purchases-sheets">Expenses: the Purchases Sheets</h3>
 <p>There are 12 Purchases sheets, <strong>PurchasesApr</strong> to <strong>PurchasesMar</strong>.</p>
 <figure>
-<img src="taxi/screenshots/purchases-apr.png" alt="PurchasesApr sheet: enter expenses with date, supplier, expense code and amount" />
+<img src="taxi/screenshots/purchases-apr.png" alt="PurchasesApr sheet: enter expenses with date, supplier, expense code and amount" width="2339" height="1654" loading="lazy" />
 <figcaption aria-hidden="true">PurchasesApr sheet: enter expenses with date, supplier, expense code and amount</figcaption>
 </figure>
 <h4 id="taxi-purchases-entry">Data Entry</h4>
 <p>Where: the next empty row from row 5, columns A to F and T.</p>
-<table>
-<colgroup>
-<col style="width: 53%" />
-<col style="width: 46%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -298,7 +283,7 @@
 </tr>
 <tr class="even">
 <td>D</td>
-<td>The expense code letter from the <a href="#taxi-glossary">glossary</a>. Every amount needs a code.</td>
+<td>The expense code letter from the <a href="#taxi-glossary">glossary</a><span class="nobr">.</span> Every amount needs a <span class="nobr">code.</span></td>
 </tr>
 <tr class="odd">
 <td>E</td>
@@ -310,10 +295,10 @@
 </tr>
 <tr class="odd">
 <td>T</td>
-<td>For a vehicle you buy (code F): its make, model, date of registration and registration mark</td>
+<td>For a vehicle you buy <span class="nobr">(code</span> <span class="nobr">F):</span> its <span class="nobr">make,</span> <span class="nobr">model,</span> date of registration and registration mark</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <ol type="1">
 <li>Type the date, the supplier and the reference.</li>
 <li>Type the amount in column F. Column D shows “Enter Letter”.</li>
@@ -333,68 +318,61 @@
 <li><code>Profit &amp; Loss Acc!B11</code> takes the claim when the mileage route wins (<a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a>).</li>
 </ul>
 <p>The rates sit in <code>Admin!G21</code> (the first 10,000 miles) and <code>Admin!G22</code> (each mile after that). They are the flat rates for cars and goods vehicles.<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a></p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Approved mileage rates for cars and vans, by tax year (Admin!G21, Admin!G22)"><table>
 <caption>Approved mileage rates for cars and vans, by tax year (<code>Admin!G21</code>, <code>Admin!G22</code>)</caption>
 <thead>
 <tr class="header">
 <th>Tax year</th>
-<th>First 10,000 business miles</th>
+<th>First <span class="nobr">10,000</span> business miles</th>
 <th>Each mile after that</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>2020-21</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">2020-21</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>2021-22</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">2021-22</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="odd">
-<td>2022-23</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">2022-23</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>2023-24</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">2023-24</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="odd">
-<td>2024-25</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">2024-25</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>2025-26</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">2025-26</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="odd">
-<td>2026-27</td>
-<td>55p</td>
-<td>25p</td>
+<td><span class="nobr">2026-27</span></td>
+<td><span class="nobr">55p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h3 id="taxi-fixed-assets">Vehicles and Capital Allowances</h3>
 <p>The accounts do not charge depreciation on a vehicle. Depreciation is not allowable for tax.<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> The workbook claims capital allowances on the Fixed Assets sheet in its place.</p>
 <figure>
-<img src="taxi/screenshots/fixed-assets.png" alt="Fixed Assets sheet: vehicles with their capital allowances" />
+<img src="taxi/screenshots/fixed-assets.png" alt="Fixed Assets sheet: vehicles with their capital allowances" width="2339" height="1654" loading="lazy" />
 <figcaption aria-hidden="true">Fixed Assets sheet: vehicles with their capital allowances</figcaption>
 </figure>
 <h4 id="taxi-which-block">Which Block a Vehicle Goes In</h4>
-<table>
-<colgroup>
-<col style="width: 30%" />
-<col style="width: 26%" />
-<col style="width: 17%" />
-<col style="width: 17%" />
-<col style="width: 8%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Vehicle</th>
@@ -406,35 +384,35 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>Purpose-built taxi (hackney carriage)</td>
+<td><span class="nobr">Purpose-built</span> taxi <span class="nobr">(hackney</span> <span class="nobr">carriage)</span></td>
 <td>Fixed Assets including Commercial vehicles</td>
-<td>7 to 14</td>
-<td>36 to 43</td>
+<td><span class="nobr">7</span> to <span class="nobr">14</span></td>
+<td><span class="nobr">36</span> to <span class="nobr">43</span></td>
 <td>T</td>
 </tr>
 <tr class="even">
-<td>Van, lorry or other goods vehicle</td>
+<td><span class="nobr">Van,</span> lorry or other goods vehicle</td>
 <td>Fixed Assets including Commercial vehicles</td>
-<td>7 to 14</td>
-<td>36 to 43</td>
+<td><span class="nobr">7</span> to <span class="nobr">14</span></td>
+<td><span class="nobr">36</span> to <span class="nobr">43</span></td>
 <td>T</td>
 </tr>
 <tr class="odd">
-<td>Any other taxi or car, CO2 emissions over 50g/km</td>
-<td>Cars bought before, or Cars bought in the year</td>
-<td>18 to 22, 26 to 30</td>
-<td>47 to 51, 55 to 59</td>
+<td>Any other taxi or <span class="nobr">car,</span> <span class="nobr">CO2</span> emissions over <span class="nobr">50g/km</span></td>
+<td>Cars bought <span class="nobr">before,</span> or Cars bought in the year</td>
+<td><span class="nobr">18</span> to <span class="nobr">22,</span> <span class="nobr">26</span> to <span class="nobr">30</span></td>
+<td><span class="nobr">47</span> to <span class="nobr">51,</span> <span class="nobr">55</span> to <span class="nobr">59</span></td>
 <td>S</td>
 </tr>
 <tr class="even">
 <td>Any other taxi or car</td>
-<td>Cars bought before, or Cars bought in the year</td>
-<td>18 to 22, 26 to 30</td>
-<td>47 to 51, 55 to 59</td>
-<td>(blank)</td>
+<td>Cars bought <span class="nobr">before,</span> or Cars bought in the year</td>
+<td><span class="nobr">18</span> to <span class="nobr">22,</span> <span class="nobr">26</span> to <span class="nobr">30</span></td>
+<td><span class="nobr">47</span> to <span class="nobr">51,</span> <span class="nobr">55</span> to <span class="nobr">59</span></td>
+<td><span class="nobr">(blank)</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <ul>
 <li>A hackney carriage, a London black cab type of vehicle, is not a car for capital allowances.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a> Any other vehicle used as a taxi or minicab is a car.<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a></li>
 <li>A van, lorry or truck does not count as a car. It takes the Annual Investment Allowance.<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a></li>
@@ -444,41 +422,36 @@
 <p>The two Cars blocks of each section use the same formulas. The second gives more rows.</p>
 <h4 id="taxi-car-rates">Car Rates</h4>
 <p>A car takes the writing down allowance each year: a share of its value. Cars do not take the Annual Investment Allowance.<a href="#fn9" class="footnote-ref" id="fnref9" role="doc-noteref"><sup>9</sup></a> The rate depends on the car’s CO2 emissions:</p>
-<table>
-<colgroup>
-<col style="width: 51%" />
-<col style="width: 20%" />
-<col style="width: 27%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
-<th>Car bought from April 2021</th>
+<th>Car bought from April <span class="nobr">2021</span></th>
 <th>Allowance</th>
 <th>What to enter</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>CO2 emissions 50g/km or less, or a second hand electric car</td>
-<td>Main rate, <code>Admin!G5</code></td>
+<td><span class="nobr">CO2</span> emissions <span class="nobr">50g/km</span> or <span class="nobr">less,</span> or a second hand electric car</td>
+<td>Main <span class="nobr">rate,</span> <code><span class="nobr">Admin!G5</span></code></td>
 <td>Nothing in column R</td>
 </tr>
 <tr class="even">
-<td>CO2 emissions over 50g/km</td>
-<td>Special rate, <code>Admin!G6</code></td>
+<td><span class="nobr">CO2</span> emissions over <span class="nobr">50g/km</span></td>
+<td>Special <span class="nobr">rate,</span> <code><span class="nobr">Admin!G6</span></code></td>
 <td>S in column R</td>
 </tr>
 <tr class="odd">
-<td>New and unused, zero emissions or electric, bought before April 2027</td>
-<td>100% first-year allowance</td>
-<td>Nothing in column R; see below</td>
+<td>New and <span class="nobr">unused,</span> zero emissions or <span class="nobr">electric,</span> bought before April <span class="nobr">2027</span></td>
+<td><span class="nobr">100%</span> <span class="nobr">first-year</span> allowance</td>
+<td>Nothing in column <span class="nobr">R;</span> see below</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The thresholds are those for a car bought from April 2021.<a href="#fn10" class="footnote-ref" id="fnref10" role="doc-noteref"><sup>10</sup></a> A car bought before April 2021 had other thresholds: check its emissions on GOV.UK’s business cars page. The special rate is 6%.<a href="#fn11" class="footnote-ref" id="fnref11" role="doc-noteref"><sup>11</sup></a> A new zero-emission car takes a 100% first-year allowance.<a href="#fn12" class="footnote-ref" id="fnref12" role="doc-noteref"><sup>12</sup></a></p>
 <p>The Fixed Assets sheet has no first-year allowance column. For a new zero-emission car, the sheet claims the main rate. Add the rest of its cost to the capital allowances on your Self Assessment return, and take the extra tax relief off the Draft Tax calculation’s figure. Next year, enter 0 as the car’s written down value in column H.</p>
 <p>The Annual Investment Allowance share sits in <code>Admin!G4</code>.</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Capital allowance rates, by tax year (Admin!G4, Admin!G5)"><table>
 <caption>Capital allowance rates, by tax year (<code>Admin!G4</code>, <code>Admin!G5</code>)</caption>
 <thead>
 <tr class="header">
@@ -490,53 +463,53 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>2020-21</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2020-21</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2021-22</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2021-22</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="odd">
-<td>2022-23</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2022-23</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2023-24</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2023-24</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="odd">
-<td>2024-25</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2024-25</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2025-26</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2025-26</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="odd">
-<td>2026-27</td>
-<td>100%</td>
-<td>14%</td>
-<td>6%</td>
+<td><span class="nobr">2026-27</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">14%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Every Taxi Driver package ends on 5 April, so the main rate of a workbook is the rate of its own tax year.</p>
 <h4 id="taxi-fixed-assets-entry">Data Entry</h4>
 <p>For a vehicle you buy in the year, enter one row in the “bought in the year” rows of its block:</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -550,7 +523,7 @@
 </tr>
 <tr class="even">
 <td>B</td>
-<td>The make, model and registration mark</td>
+<td>The <span class="nobr">make,</span> model and registration mark</td>
 </tr>
 <tr class="odd">
 <td>C</td>
@@ -566,13 +539,13 @@
 </tr>
 <tr class="even">
 <td>R</td>
-<td>S or T, from <a href="#taxi-which-block">Which Block a Vehicle Goes In</a></td>
+<td>S or <span class="nobr">T,</span> from <a href="#taxi-which-block">Which Block a Vehicle Goes In</a></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Also enter the payment on the Purchases sheet with code F, so that the cash you paid is in your records. <code>PurchasesApr!T2</code> reminds you to enter the vehicle on the Fixed Assets sheet until <code>Fixed Assets!D62</code> shows it.</p>
 <p>For a vehicle you sell in the year, enter on its row:</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -589,14 +562,9 @@
 <td>The amount you received</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The other columns hold formulas:</p>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 28%" />
-<col style="width: 46%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -631,7 +599,7 @@
 <td>The allowances given back when you sell for more than the written down value</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><code>Profit &amp; Loss Acc!B10</code> adds columns I, J and P and takes off column Q.</p>
 <h3 id="taxi-mileage-or-actual-costs">Mileage or Actual Costs</h3>
 <p>There are two ways to claim the cost of a vehicle:</p>
@@ -647,11 +615,7 @@
 </ul>
 <p>Make the choice for a vehicle in its first year and keep to it.</p>
 <p>The heading of the Profit &amp; Loss sheet compares the two each time the workbook calculates:</p>
-<table>
-<colgroup>
-<col style="width: 46%" />
-<col style="width: 53%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Cell</th>
@@ -660,38 +624,34 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>Profit &amp; Loss Acc!B1</code></td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!B1</span></code></td>
 <td>The mileage claim for the year</td>
 </tr>
 <tr class="even">
-<td><code>Profit &amp; Loss Acc!J1</code></td>
-<td>The running costs and the capital allowances, without the commercial block</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!J1</span></code></td>
+<td>The running costs and the capital <span class="nobr">allowances,</span> without the commercial block</td>
 </tr>
 <tr class="odd">
-<td><code>Profit &amp; Loss Acc!C1</code></td>
-<td>“MILEAGE ALLOWANCE” when the mileage claim is larger and no commercial row has a T in column R</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!C1</span></code></td>
+<td><span class="nobr">“MILEAGE</span> <span class="nobr">ALLOWANCE”</span> when the mileage claim is larger and no commercial row has a T in column R</td>
 </tr>
 <tr class="even">
-<td><code>Profit &amp; Loss Acc!I1</code></td>
-<td>“VEHICLE EXPENSES” when the actual costs are used</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!I1</span></code></td>
+<td><span class="nobr">“VEHICLE</span> <span class="nobr">EXPENSES”</span> when the actual costs are used</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The arrows of <code>Profit &amp; Loss Acc!D1</code> point at the route the accounts use. A T in column R of a commercial row keeps the accounts on the actual costs. Use it for a hackney carriage and for a van that claims capital allowances.</p>
 <p>The workbook makes the comparison again each year, but the rule binds the vehicle. When you changed vehicle in the year, or you claimed capital allowances on the vehicle before, check that the route the workbook shows is the one the rule allows. A vehicle with a written down value in column H has claimed capital allowances: keep it on the actual costs.</p>
 <p>Keep entering both the running costs and the miles for the whole year. The comparison needs both.</p>
 <h3 id="taxi-financial-accounts">Financial Accounts</h3>
 <h4 id="taxi-profit-and-loss">Profit and Loss Account</h4>
 <figure>
-<img src="taxi/screenshots/profit-loss.png" alt="Profit &amp; Loss Acc sheet: the monthly profit and loss with the vehicle cost comparison" />
+<img src="taxi/screenshots/profit-loss.png" alt="Profit &amp; Loss Acc sheet: the monthly profit and loss with the vehicle cost comparison" width="2339" height="1654" loading="lazy" />
 <figcaption aria-hidden="true">Profit &amp; Loss Acc sheet: the monthly profit and loss with the vehicle cost comparison</figcaption>
 </figure>
 <p>The Profit &amp; Loss sheet takes its figures from the Sales and Purchases sheets and the Fixed Assets sheet. It shows each month and the year:</p>
-<table>
-<colgroup>
-<col style="width: 41%" />
-<col style="width: 58%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Row</th>
@@ -700,53 +660,48 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>5</td>
+<td><span class="nobr">5</span></td>
 <td>Sales Turnover</td>
 </tr>
 <tr class="even">
-<td>6 to 11</td>
-<td>Vehicle costs: fuel, car hire, repairs, road tax and insurance, capital allowances, mileage allowance</td>
+<td><span class="nobr">6</span> to <span class="nobr">11</span></td>
+<td>Vehicle <span class="nobr">costs:</span> <span class="nobr">fuel,</span> car <span class="nobr">hire,</span> <span class="nobr">repairs,</span> road tax and <span class="nobr">insurance,</span> capital <span class="nobr">allowances,</span> mileage allowance</td>
 </tr>
 <tr class="odd">
-<td>12</td>
+<td><span class="nobr">12</span></td>
 <td>Cost of Sales</td>
 </tr>
 <tr class="even">
-<td>13</td>
+<td><span class="nobr">13</span></td>
 <td>Gross Profit</td>
 </tr>
 <tr class="odd">
-<td>14 to 21</td>
+<td><span class="nobr">14</span> to <span class="nobr">21</span></td>
 <td>General expenses</td>
 </tr>
 <tr class="even">
-<td>22</td>
+<td><span class="nobr">22</span></td>
 <td>Total Expenses</td>
 </tr>
 <tr class="odd">
-<td>23</td>
-<td>Net Profit/Loss</td>
+<td><span class="nobr">23</span></td>
+<td>Net <span class="nobr">Profit/Loss</span></td>
 </tr>
 <tr class="even">
-<td>24</td>
+<td><span class="nobr">24</span></td>
 <td>Any Other Business Income</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Example (<code>taxi-latest</code>): <code>Profit &amp; Loss Acc!B5</code> 36,045, <code>Profit &amp; Loss Acc!B10</code> 1,120, <code>Profit &amp; Loss Acc!B23</code> 28,565.</p>
 <p>Rows 27 to 33 are the Financial Health Check. Row 27 is the forecast profit. Enter the money you take out of the business each week in rows 28 to 31 of the month’s column (“Drawings Week 1” to “Drawings Week 4”, <code>Profit &amp; Loss Acc!C28</code> to <code>Profit &amp; Loss Acc!N31</code>). Row 33 (<code>Profit &amp; Loss Acc!C33</code> for April) shows the forecast profit less the drawings and the tax: what is left in the business.</p>
 <h4 id="taxi-vitaltax">VitalTax</h4>
 <p>No entries. The VitalTax sheet puts the year’s figures in quarters: Q1 is April to June. It is a summary for you to read. It does not send anything to HMRC (<a href="#taxi-making-tax-digital">Making Tax Digital</a>).</p>
 <figure>
-<img src="taxi/screenshots/vital-tax.png" alt="VitalTax sheet: the year in quarters" />
+<img src="taxi/screenshots/vital-tax.png" alt="VitalTax sheet: the year in quarters" width="2339" height="1654" loading="lazy" />
 <figcaption aria-hidden="true">VitalTax sheet: the year in quarters</figcaption>
 </figure>
-<table>
-<colgroup>
-<col style="width: 26%" />
-<col style="width: 36%" />
-<col style="width: 36%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Row</th>
@@ -756,134 +711,124 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>VitalTax!B5</code></td>
+<td><code><span class="nobr">VitalTax!B5</span></code></td>
 <td>Turnover</td>
-<td>Profit &amp; Loss row 5</td>
+<td>Profit <span class="nobr">&amp;</span> Loss row <span class="nobr">5</span></td>
 </tr>
 <tr class="even">
-<td><code>VitalTax!B6</code></td>
+<td><code><span class="nobr">VitalTax!B6</span></code></td>
 <td>Other income</td>
-<td>Profit &amp; Loss row 24</td>
+<td>Profit <span class="nobr">&amp;</span> Loss row <span class="nobr">24</span></td>
 </tr>
 <tr class="odd">
-<td><code>VitalTax!B7</code></td>
+<td><code><span class="nobr">VitalTax!B7</span></code></td>
 <td>Mileage allowance</td>
-<td>Profit &amp; Loss row 11</td>
+<td>Profit <span class="nobr">&amp;</span> Loss row <span class="nobr">11</span></td>
 </tr>
 <tr class="even">
-<td><code>VitalTax!B14</code></td>
-<td>Repairs, servicing, road tax and insurance</td>
-<td>Profit &amp; Loss rows 8 and 9</td>
+<td><code><span class="nobr">VitalTax!B14</span></code></td>
+<td><span class="nobr">Repairs,</span> <span class="nobr">servicing,</span> road tax and insurance</td>
+<td>Profit <span class="nobr">&amp;</span> Loss rows <span class="nobr">8</span> and <span class="nobr">9</span></td>
 </tr>
 <tr class="odd">
-<td><code>VitalTax!B17</code></td>
-<td>Fuel, car hire and vehicle leasing</td>
-<td>Profit &amp; Loss rows 6 and 7</td>
+<td><code><span class="nobr">VitalTax!B17</span></code></td>
+<td><span class="nobr">Fuel,</span> car hire and vehicle leasing</td>
+<td>Profit <span class="nobr">&amp;</span> Loss rows <span class="nobr">6</span> and <span class="nobr">7</span></td>
 </tr>
 <tr class="even">
-<td><code>VitalTax!B26</code></td>
+<td><code><span class="nobr">VitalTax!B26</span></code></td>
 <td>Capital allowances</td>
-<td>Profit &amp; Loss row 10</td>
+<td>Profit <span class="nobr">&amp;</span> Loss row <span class="nobr">10</span></td>
 </tr>
 <tr class="odd">
-<td><code>VitalTax!B29</code></td>
+<td><code><span class="nobr">VitalTax!B29</span></code></td>
 <td>Total allowable expenses</td>
 <td>All the expense rows</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The other expense rows take the Profit &amp; Loss rows of their names. Bad debt, CIS payments and business entertainment are not in the workbook.</p>
 <h4 id="taxi-draft-tax">Draft Tax Calculation</h4>
 <p>No entries. The sheet works out the Income Tax and Class 4 National Insurance on the profit, at the rates on the Admin sheet for England, Wales and Northern Ireland.</p>
 <figure>
-<img src="taxi/screenshots/draft-tax.png" alt="Draft Tax calculation sheet: the Income Tax and National Insurance" />
+<img src="taxi/screenshots/draft-tax.png" alt="Draft Tax calculation sheet: the Income Tax and National Insurance" width="1654" height="2339" loading="lazy" />
 <figcaption aria-hidden="true">Draft Tax calculation sheet: the Income Tax and National Insurance</figcaption>
 </figure>
-<table>
-<colgroup>
-<col style="width: 15%" />
-<col style="width: 18%" />
-<col style="width: 65%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Cell</th>
 <th>Holds</th>
-<th>Example (<code>taxi-latest</code>)</th>
+<th>Example <span class="nobr">(</span><code><span class="nobr">taxi-latest</span></code><span class="nobr">)</span></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>Draft Tax calculation!E5</code></td>
-<td>Profit from self-employment (SE Short box 31)</td>
-<td>29,065</td>
+<td><code>Draft Tax <span class="nobr">calculation!E5</span></code></td>
+<td>Profit from <span class="nobr">self-employment</span> <span class="nobr">(SE</span> Short box <span class="nobr">31)</span></td>
+<td><span class="nobr">29,065</span></td>
 </tr>
 <tr class="even">
-<td><code>Draft Tax calculation!E6</code></td>
-<td>Personal Allowance, reduced above £100,000</td>
-<td>12,570</td>
+<td><code>Draft Tax <span class="nobr">calculation!E6</span></code></td>
+<td>Personal <span class="nobr">Allowance,</span> reduced above <span class="nobr">£100,000</span></td>
+<td><span class="nobr">12,570</span></td>
 </tr>
 <tr class="odd">
-<td><code>Draft Tax calculation!E8</code></td>
+<td><code>Draft Tax <span class="nobr">calculation!E8</span></code></td>
 <td>Tax at the basic rate</td>
-<td>3,299</td>
+<td><span class="nobr">3,299</span></td>
 </tr>
 <tr class="even">
-<td><code>Draft Tax calculation!E9</code></td>
+<td><code>Draft Tax <span class="nobr">calculation!E9</span></code></td>
 <td>Tax at the higher rate</td>
-<td>0</td>
+<td><span class="nobr">0</span></td>
 </tr>
 <tr class="odd">
-<td><code>Draft Tax calculation!E10</code></td>
+<td><code>Draft Tax <span class="nobr">calculation!E10</span></code></td>
 <td>Tax at the additional rate</td>
-<td>0</td>
+<td><span class="nobr">0</span></td>
 </tr>
 <tr class="even">
-<td><code>Draft Tax calculation!E14</code></td>
-<td>Class 4 at the main rate</td>
-<td>989.70</td>
+<td><code>Draft Tax <span class="nobr">calculation!E14</span></code></td>
+<td>Class <span class="nobr">4</span> at the main rate</td>
+<td><span class="nobr">989.70</span></td>
 </tr>
 <tr class="odd">
-<td><code>Draft Tax calculation!E15</code></td>
-<td>Class 4 at the upper rate</td>
-<td>0</td>
+<td><code>Draft Tax <span class="nobr">calculation!E15</span></code></td>
+<td>Class <span class="nobr">4</span> at the upper rate</td>
+<td><span class="nobr">0</span></td>
 </tr>
 <tr class="even">
-<td><code>Draft Tax calculation!E17</code></td>
+<td><code>Draft Tax <span class="nobr">calculation!E17</span></code></td>
 <td>Total Income Tax and National Insurance</td>
-<td>4,288.70</td>
+<td><span class="nobr">4,288.70</span></td>
 </tr>
 <tr class="odd">
-<td><code>Draft Tax calculation!E25</code></td>
-<td>First payment on account, 31 January</td>
-<td>2,144.35</td>
+<td><code>Draft Tax <span class="nobr">calculation!E25</span></code></td>
+<td>First payment on <span class="nobr">account,</span> <span class="nobr">31</span> January</td>
+<td><span class="nobr">2,144.35</span></td>
 </tr>
 <tr class="even">
-<td><code>Draft Tax calculation!E26</code></td>
-<td>Second payment on account, 31 July</td>
-<td>2,144.35</td>
+<td><code>Draft Tax <span class="nobr">calculation!E26</span></code></td>
+<td>Second payment on <span class="nobr">account,</span> <span class="nobr">31</span> July</td>
+<td><span class="nobr">2,144.35</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Class 4 is 6% on profits between £12,570 and £50,270 and 2% above, for 2026 to 2027.<a href="#fn16" class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a> The payments on account (<code>Draft Tax calculation!B20</code>) are each half of this year’s bill, towards next year’s. You do not make them when this year’s bill is under £1,000.<a href="#fn17" class="footnote-ref" id="fnref17" role="doc-noteref"><sup>17</sup></a> <a href="#taxi-year-end">The Year End</a> gives the dates.</p>
 <h4 id="taxi-wages-forecast">Wages Forecast</h4>
 <p>No entries. The Wages Forecast sheet takes the actual profit of each month that has entries, spreads the average over the months to come, and works out the tax and National Insurance on the forecast profit. The Profit &amp; Loss sheet’s Financial Health Check uses the forecast.</p>
 <figure>
-<img src="taxi/screenshots/wages-forecast.png" alt="Wages Forecast sheet: the forecast year with its tax" />
+<img src="taxi/screenshots/wages-forecast.png" alt="Wages Forecast sheet: the forecast year with its tax" width="1654" height="2339" loading="lazy" />
 <figcaption aria-hidden="true">Wages Forecast sheet: the forecast year with its tax</figcaption>
 </figure>
 <h4 id="taxi-se-short">SE Short: the Self-Employment Return</h4>
 <p>No entries. The SE Short sheet lays out the boxes of the SA103S, the short self-employment pages of the Self Assessment return, with the box numbers of the form. Copy each figure to the same box when you file. <code>SE Short!G1</code> gives the online filing deadline.</p>
 <figure>
-<img src="taxi/screenshots/se-short.png" alt="SE Short sheet: the self-employment pages filled from the workbook" />
+<img src="taxi/screenshots/se-short.png" alt="SE Short sheet: the self-employment pages filled from the workbook" width="1654" height="2339" loading="lazy" />
 <figcaption aria-hidden="true">SE Short sheet: the self-employment pages filled from the workbook</figcaption>
 </figure>
-<table>
-<colgroup>
-<col style="width: 27%" />
-<col style="width: 33%" />
-<col style="width: 38%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Box</th>
@@ -893,86 +838,80 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>9</td>
-<td><code>SE Short!D38</code></td>
+<td><span class="nobr">9</span></td>
+<td><code>SE <span class="nobr">Short!D38</span></code></td>
 <td>Turnover</td>
 </tr>
 <tr class="even">
-<td>10</td>
-<td><code>SE Short!O38</code></td>
-<td>Any other business income. The workbook leaves it blank and puts other income in box 30.</td>
+<td><span class="nobr">10</span></td>
+<td><code>SE <span class="nobr">Short!O38</span></code></td>
+<td>Any other business <span class="nobr">income.</span> The workbook leaves it blank and puts other income in box <span class="nobr">30.</span></td>
 </tr>
 <tr class="odd">
-<td>11 to 19</td>
+<td><span class="nobr">11</span> to <span class="nobr">19</span></td>
 <td></td>
-<td>The expenses by type, filled only when turnover is £90,000 or more (<code>Admin!F26</code>)</td>
+<td>The expenses by <span class="nobr">type,</span> filled only when turnover is <span class="nobr">£90,000</span> or more <span class="nobr">(</span><code><span class="nobr">Admin!F26</span></code><span class="nobr">)</span></td>
 </tr>
 <tr class="even">
-<td>20</td>
-<td><code>SE Short!O64</code></td>
+<td><span class="nobr">20</span></td>
+<td><code>SE <span class="nobr">Short!O64</span></code></td>
 <td>Total allowable expenses</td>
 </tr>
 <tr class="odd">
-<td>21</td>
-<td><code>SE Short!D71</code></td>
+<td><span class="nobr">21</span></td>
+<td><code>SE <span class="nobr">Short!D71</span></code></td>
 <td>Net profit</td>
 </tr>
 <tr class="even">
-<td>22</td>
-<td><code>SE Short!O71</code></td>
+<td><span class="nobr">22</span></td>
+<td><code>SE <span class="nobr">Short!O71</span></code></td>
 <td>Net loss</td>
 </tr>
 <tr class="odd">
-<td>23</td>
-<td><code>SE Short!D80</code></td>
+<td><span class="nobr">23</span></td>
+<td><code>SE <span class="nobr">Short!D80</span></code></td>
 <td>Annual Investment Allowance</td>
 </tr>
 <tr class="even">
-<td>25</td>
-<td><code>SE Short!O80</code></td>
+<td><span class="nobr">25</span></td>
+<td><code>SE <span class="nobr">Short!O80</span></code></td>
 <td>Other capital allowances</td>
 </tr>
 <tr class="odd">
-<td>26</td>
-<td><code>SE Short!O85</code></td>
+<td><span class="nobr">26</span></td>
+<td><code>SE <span class="nobr">Short!O85</span></code></td>
 <td>Balancing charges</td>
 </tr>
 <tr class="even">
-<td>27</td>
-<td><code>SE Short!D94</code></td>
-<td>Goods and services for your own use, from <code>Business Details!O29</code></td>
+<td><span class="nobr">27</span></td>
+<td><code>SE <span class="nobr">Short!D94</span></code></td>
+<td>Goods and services for your own <span class="nobr">use,</span> from <code>Business <span class="nobr">Details!O29</span></code></td>
 </tr>
 <tr class="odd">
-<td>28</td>
-<td><code>SE Short!D99</code></td>
+<td><span class="nobr">28</span></td>
+<td><code>SE <span class="nobr">Short!D99</span></code></td>
 <td>Net business profit for tax purposes</td>
 </tr>
 <tr class="even">
-<td>29</td>
-<td><code>SE Short!O94</code></td>
-<td>Losses brought forward, from <code>Business Details!D29</code></td>
+<td><span class="nobr">29</span></td>
+<td><code>SE <span class="nobr">Short!O94</span></code></td>
+<td>Losses brought <span class="nobr">forward,</span> from <code>Business <span class="nobr">Details!D29</span></code></td>
 </tr>
 <tr class="odd">
-<td>30</td>
-<td><code>SE Short!O99</code></td>
-<td>Any other business income, from the Sales sheets’ column F</td>
+<td><span class="nobr">30</span></td>
+<td><code>SE <span class="nobr">Short!O99</span></code></td>
+<td>Any other business <span class="nobr">income,</span> from the Sales <span class="nobr">sheets’</span> column F</td>
 </tr>
 <tr class="even">
-<td>31</td>
-<td><code>SE Short!D106</code></td>
+<td><span class="nobr">31</span></td>
+<td><code>SE <span class="nobr">Short!D106</span></code></td>
 <td>Total taxable profits from this business</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Example (<code>taxi-latest</code>): box 9 36,045, box 20 6,360, box 21 29,685, box 28 28,565, box 30 500, box 31 29,065.</p>
 <h3 id="taxi-messages">What the Messages Mean</h3>
-<table>
-<colgroup>
-<col style="width: 21%" />
-<col style="width: 17%" />
-<col style="width: 35%" />
-<col style="width: 25%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Message</th>
@@ -990,43 +929,39 @@
 </tr>
 <tr class="even">
 <td>An amount</td>
-<td><code>PurchasesApr!D1</code> (each month)</td>
-<td>The month’s amounts that have no code, or a wrong code</td>
+<td><code><span class="nobr">PurchasesApr!D1</span></code> <span class="nobr">(each</span> <span class="nobr">month)</span></td>
+<td>The <span class="nobr">month’s</span> amounts that have no <span class="nobr">code,</span> or a wrong code</td>
 <td>Find the row and correct its code</td>
 </tr>
 <tr class="odd">
 <td>Purchase analysis errors</td>
-<td><code>Profit &amp; Loss Acc!A4</code></td>
-<td>A month has amounts with no code. <code>Profit &amp; Loss Acc!B4</code> gives their total, and row 4 of the month’s column gives the month’s part.</td>
-<td>Correct the codes on that month’s Purchases sheet</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!A4</span></code></td>
+<td>A month has amounts with no <span class="nobr">code.</span> <code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!B4</span></code> gives their <span class="nobr">total,</span> and row <span class="nobr">4</span> of the <span class="nobr">month’s</span> column gives the <span class="nobr">month’s</span> <span class="nobr">part.</span></td>
+<td>Correct the codes on that <span class="nobr">month’s</span> Purchases sheet</td>
 </tr>
 <tr class="even">
 <td>MILEAGE ALLOWANCE</td>
-<td><code>Profit &amp; Loss Acc!C1</code></td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!C1</span></code></td>
 <td>The accounts claim the mileage rates</td>
-<td>Check the vehicle may use them (<a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a>)</td>
+<td>Check the vehicle may use them <span class="nobr">(</span><a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a><span class="nobr">)</span></td>
 </tr>
 <tr class="odd">
 <td>VEHICLE EXPENSES</td>
-<td><code>Profit &amp; Loss Acc!I1</code></td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!I1</span></code></td>
 <td>The accounts claim the actual costs</td>
 <td>Nothing</td>
 </tr>
 <tr class="even">
 <td>ENTER VEHICLE CHANGES on Fixed Asset schedule</td>
-<td><code>PurchasesApr!T2</code> (each month)</td>
-<td>The year’s code F purchases are more than the vehicles on the Fixed Assets sheet (<code>Fixed Assets!D62</code>)</td>
+<td><code><span class="nobr">PurchasesApr!T2</span></code> <span class="nobr">(each</span> <span class="nobr">month)</span></td>
+<td>The <span class="nobr">year’s</span> code F purchases are more than the vehicles on the Fixed Assets sheet <span class="nobr">(</span><code>Fixed <span class="nobr">Assets!D62</span></code><span class="nobr">)</span></td>
 <td>Enter the vehicle on the Fixed Assets sheet</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h3 id="taxi-year-end">The Year End</h3>
 <h4 id="taxi-dates">Dates</h4>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Date</th>
@@ -1035,23 +970,23 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>5 April</td>
-<td>The tax year ends.<a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup>18</sup></a></td>
+<td><span class="nobr">5</span> April</td>
+<td>The tax year <span class="nobr">ends.</span><a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup><span class="nobr">18</span></sup></a></td>
 </tr>
 <tr class="even">
-<td>31 October after the year</td>
-<td>The paper return is due.<a href="#fn19" class="footnote-ref" id="fnref19" role="doc-noteref"><sup>19</sup></a></td>
+<td><span class="nobr">31</span> October after the year</td>
+<td>The paper return is <span class="nobr">due.</span><a href="#fn19" class="footnote-ref" id="fnref19" role="doc-noteref"><sup><span class="nobr">19</span></sup></a></td>
 </tr>
 <tr class="odd">
-<td>31 January after the year</td>
-<td>The online return is due, and the tax of the year must be paid.<a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup>20</sup></a> <a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup>21</sup></a></td>
+<td><span class="nobr">31</span> January after the year</td>
+<td>The online return is <span class="nobr">due,</span> and the tax of the year must be <span class="nobr">paid.</span><a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup><span class="nobr">20</span></sup></a> <a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup><span class="nobr">21</span></sup></a></td>
 </tr>
 <tr class="even">
-<td>31 January and 31 July</td>
-<td>The two payments on account towards next year.<a href="#fn22" class="footnote-ref" id="fnref22" role="doc-noteref"><sup>22</sup></a></td>
+<td><span class="nobr">31</span> January and <span class="nobr">31</span> July</td>
+<td>The two payments on account towards next <span class="nobr">year.</span><a href="#fn22" class="footnote-ref" id="fnref22" role="doc-noteref"><sup><span class="nobr">22</span></sup></a></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>You do not make payments on account when last year’s bill was under £1,000.<a href="#fn23" class="footnote-ref" id="fnref23" role="doc-noteref"><sup>23</sup></a></p>
 <h4 id="taxi-allowances-not-applied">Allowances and Rates the Workbook Does Not Apply</h4>
 <ul>
@@ -1095,11 +1030,7 @@
 <p>Enter the claim with code P.</p>
 <h3 id="taxi-delivery-drivers">Delivery and Courier Drivers</h3>
 <p>The workbook serves a self-employed delivery or courier driver who uses one vehicle. Its labels name a taxi. This table says what each one means for a delivery driver:</p>
-<table>
-<colgroup>
-<col style="width: 31%" />
-<col style="width: 68%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Workbook label</th>
@@ -1108,31 +1039,31 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>Taxi Receipts, Gross takings including tips (Sales column E)</td>
-<td>Your delivery fees: one line for each invoice, on the day of the invoice</td>
+<td>Taxi <span class="nobr">Receipts,</span> Gross takings including tips <span class="nobr">(Sales</span> column <span class="nobr">E)</span></td>
+<td>Your delivery <span class="nobr">fees:</span> one line for each <span class="nobr">invoice,</span> on the day of the invoice</td>
 </tr>
 <tr class="even">
-<td>Customer Name (Sales column C)</td>
+<td>Customer Name <span class="nobr">(Sales</span> column <span class="nobr">C)</span></td>
 <td>The customer you invoice</td>
 </tr>
 <tr class="odd">
 <td>Rental due</td>
-<td>Rent another driver pays you for your vehicle. Leave it blank if nobody rents it.</td>
+<td>Rent another driver pays you for your <span class="nobr">vehicle.</span> Leave it blank if nobody rents <span class="nobr">it.</span></td>
 </tr>
 <tr class="even">
-<td>Purpose-built taxi T (Fixed Assets column R)</td>
+<td><span class="nobr">Purpose-built</span> taxi T <span class="nobr">(Fixed</span> Assets column <span class="nobr">R)</span></td>
 <td>T on the row of your van when you claim capital allowances on it</td>
 </tr>
 <tr class="odd">
-<td>Council Taxi Licence Costs (code L)</td>
-<td>An operator’s licence fee, if you hold one, and your accountant</td>
+<td>Council Taxi Licence Costs <span class="nobr">(code</span> <span class="nobr">L)</span></td>
+<td>An <span class="nobr">operator’s</span> licence <span class="nobr">fee,</span> if you hold <span class="nobr">one,</span> and your accountant</td>
 </tr>
 <tr class="even">
-<td>Road tax and insurance (code T)</td>
+<td>Road tax and insurance <span class="nobr">(code</span> <span class="nobr">T)</span></td>
 <td>Hire and reward insurance and goods in transit insurance too</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h4 id="taxi-delivery-van">Your Van</h4>
 <ul>
 <li>A van is a goods vehicle. It goes on the commercial block, rows 36 to 43 for a van bought in the year, and takes the Annual Investment Allowance.<a href="#fn40" class="footnote-ref" id="fnref40" role="doc-noteref"><sup>40</sup></a> <a href="#fn41" class="footnote-ref" id="fnref41" role="doc-noteref"><sup>41</sup></a></li>
@@ -1161,12 +1092,7 @@
 </ul>
 <h4 id="taxi-okafor-courier">Worked Example: Okafor Courier</h4>
 <p>Dan Okafor trades as Okafor Courier. He delivers the orders of Curdwell Cheese Ltd in his own van and drives a weekly collection round for Dalesway Dairy. The DIYA-GL book is <code>examples/cheese-shop/l8</code> in the source. Its README holds each line.</p>
-<table>
-<colgroup>
-<col style="width: 30%" />
-<col style="width: 25%" />
-<col style="width: 45%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Step</th>
@@ -1176,39 +1102,39 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>The first week’s invoice to the cheese shop, Friday 10 April 2026</td>
-<td><strong>SalesApr</strong>, the row of 10 April</td>
-<td>C: Curdwell Cheese Ltd; D: 70; E: 120.00</td>
+<td>The first <span class="nobr">week’s</span> invoice to the cheese <span class="nobr">shop,</span> Friday <span class="nobr">10</span> April <span class="nobr">2026</span></td>
+<td><strong>SalesApr</strong><span class="nobr">,</span> the row of <span class="nobr">10</span> April</td>
+<td><span class="nobr">C:</span> Curdwell Cheese <span class="nobr">Ltd;</span> <span class="nobr">D:</span> <span class="nobr">70;</span> <span class="nobr">E:</span> <span class="nobr">120.00</span></td>
 </tr>
 <tr class="even">
-<td>The dairy round, Tuesday 7 April 2026</td>
-<td><strong>SalesApr</strong>, the row of 7 April</td>
-<td>C: Dalesway Dairy; D: 120; E: 340.00</td>
+<td>The dairy <span class="nobr">round,</span> Tuesday <span class="nobr">7</span> April <span class="nobr">2026</span></td>
+<td><strong>SalesApr</strong><span class="nobr">,</span> the row of <span class="nobr">7</span> April</td>
+<td><span class="nobr">C:</span> Dalesway <span class="nobr">Dairy;</span> <span class="nobr">D:</span> <span class="nobr">120;</span> <span class="nobr">E:</span> <span class="nobr">340.00</span></td>
 </tr>
 <tr class="odd">
-<td>Parking while loading, 10 April</td>
-<td><strong>PurchasesApr</strong>, next row</td>
-<td>B: Market Place car park; D: O; F: 6.00</td>
+<td>Parking while <span class="nobr">loading,</span> <span class="nobr">10</span> April</td>
+<td><strong>PurchasesApr</strong><span class="nobr">,</span> next row</td>
+<td><span class="nobr">B:</span> Market Place car <span class="nobr">park;</span> <span class="nobr">D:</span> <span class="nobr">O;</span> <span class="nobr">F:</span> <span class="nobr">6.00</span></td>
 </tr>
 <tr class="even">
-<td>The van, 20 April</td>
-<td><strong>Fixed Assets</strong>, row 36</td>
-<td>A: 20/04/2026; B: Used small panel van; D: 11,400; R: T</td>
+<td>The <span class="nobr">van,</span> <span class="nobr">20</span> April</td>
+<td><strong>Fixed Assets</strong><span class="nobr">,</span> row <span class="nobr">36</span></td>
+<td><span class="nobr">A:</span> <span class="nobr">20/04/2026;</span> <span class="nobr">B:</span> Used small panel <span class="nobr">van;</span> <span class="nobr">D:</span> <span class="nobr">11,400;</span> <span class="nobr">R:</span> T</td>
 </tr>
 <tr class="odd">
-<td>The van, 20 April</td>
-<td><strong>PurchasesApr</strong>, next row</td>
-<td>B: Wenning Vale Motors; C: RVM-7712; D: F; F: 11,400.00; T: Used small panel van</td>
+<td>The <span class="nobr">van,</span> <span class="nobr">20</span> April</td>
+<td><strong>PurchasesApr</strong><span class="nobr">,</span> next row</td>
+<td><span class="nobr">B:</span> Wenning Vale <span class="nobr">Motors;</span> <span class="nobr">C:</span> <span class="nobr">RVM-7712;</span> <span class="nobr">D:</span> <span class="nobr">F;</span> <span class="nobr">F:</span> <span class="nobr">11,400.00;</span> <span class="nobr">T:</span> Used small panel van</td>
 </tr>
 <tr class="even">
-<td>Insurance, 20 April</td>
-<td><strong>PurchasesApr</strong>, next row</td>
-<td>B: Kingsdale Van Insurance; D: T; F: 1,150.00</td>
+<td><span class="nobr">Insurance,</span> <span class="nobr">20</span> April</td>
+<td><strong>PurchasesApr</strong><span class="nobr">,</span> next row</td>
+<td><span class="nobr">B:</span> Kingsdale Van <span class="nobr">Insurance;</span> <span class="nobr">D:</span> <span class="nobr">T;</span> <span class="nobr">F:</span> <span class="nobr">1,150.00</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>At the end of the year the workbook shows:</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Figure</th>
@@ -1219,41 +1145,41 @@
 <tbody>
 <tr class="odd">
 <td>Turnover</td>
-<td><code>Profit &amp; Loss Acc!B5</code></td>
-<td style="text-align: right;">23,800</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!B5</span></code></td>
+<td style="text-align: right;"><span class="nobr">23,800</span></td>
 </tr>
 <tr class="even">
 <td>Vehicle running costs for the year</td>
-<td><code>PurchasesMar!I2</code></td>
-<td style="text-align: right;">4,735</td>
+<td><code><span class="nobr">PurchasesMar!I2</span></code></td>
+<td style="text-align: right;"><span class="nobr">4,735</span></td>
 </tr>
 <tr class="odd">
-<td>Mileage claim, not used</td>
-<td><code>PurchasesMar!A2</code></td>
-<td style="text-align: right;">5,395.50</td>
+<td>Mileage <span class="nobr">claim,</span> not used</td>
+<td><code><span class="nobr">PurchasesMar!A2</span></code></td>
+<td style="text-align: right;"><span class="nobr">5,395.50</span></td>
 </tr>
 <tr class="even">
 <td>Capital allowances</td>
-<td><code>Profit &amp; Loss Acc!B10</code></td>
-<td style="text-align: right;">11,400</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!B10</span></code></td>
+<td style="text-align: right;"><span class="nobr">11,400</span></td>
 </tr>
 <tr class="odd">
 <td>Mileage allowance charged</td>
-<td><code>Profit &amp; Loss Acc!B11</code></td>
-<td style="text-align: right;">0</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!B11</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 <tr class="even">
 <td>Net profit</td>
-<td><code>Profit &amp; Loss Acc!B23</code></td>
-<td style="text-align: right;">6,663</td>
+<td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!B23</span></code></td>
+<td style="text-align: right;"><span class="nobr">6,663</span></td>
 </tr>
 <tr class="odd">
-<td>Income Tax and Class 4</td>
-<td><code>Draft Tax calculation!E17</code></td>
-<td style="text-align: right;">0</td>
+<td>Income Tax and Class <span class="nobr">4</span></td>
+<td><code>Draft Tax <span class="nobr">calculation!E17</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The mileage claim (5,395.50) is more than the running costs alone (4,735). The van claims the Annual Investment Allowance, so the T in column R keeps the accounts on the actual costs, and the rule keeps the van there in later years. The profit is under the Personal Allowance and under the Class 2 small profits threshold, so Class 2 is voluntary for him.<a href="#fn49" class="footnote-ref" id="fnref49" role="doc-noteref"><sup>49</sup></a></p>
 <h3 id="taxi-scope">What the Workbook Does Not Do</h3>
 <ul>
@@ -1270,13 +1196,7 @@
 <p>Please raise a question in our discussion forum here: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/discussions</p>
 <p>Or donate to help keep the packages updated here: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW</p>
 <h3 id="taxi-glossary">Glossary: Expense Codes</h3>
-<table>
-<colgroup>
-<col style="width: 6%" />
-<col style="width: 9%" />
-<col style="width: 18%" />
-<col style="width: 65%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Code</th>
@@ -1289,83 +1209,83 @@
 <tr class="odd">
 <td>D</td>
 <td>G</td>
-<td>Fuel &amp; Oil Expenses</td>
-<td>Petrol, diesel and oil</td>
+<td>Fuel <span class="nobr">&amp;</span> Oil Expenses</td>
+<td><span class="nobr">Petrol,</span> diesel and oil</td>
 </tr>
 <tr class="even">
 <td>H</td>
 <td>H</td>
-<td>Car Hire &amp; Vehicle Leasing costs</td>
-<td>Vehicle hire and leasing payments, and the interest of a hire purchase agreement on the vehicle. The capital part of a hire purchase payment is not an expense: enter the vehicle on the Fixed Assets sheet.</td>
+<td>Car Hire <span class="nobr">&amp;</span> Vehicle Leasing costs</td>
+<td>Vehicle hire and leasing <span class="nobr">payments,</span> and the interest of a hire purchase agreement on the <span class="nobr">vehicle.</span> The capital part of a hire purchase payment is not an <span class="nobr">expense:</span> enter the vehicle on the Fixed Assets <span class="nobr">sheet.</span></td>
 </tr>
 <tr class="odd">
 <td>R</td>
 <td>I</td>
-<td>Repairs, servicing and parts</td>
-<td>Repairs, servicing, parts and tyres</td>
+<td><span class="nobr">Repairs,</span> servicing and parts</td>
+<td><span class="nobr">Repairs,</span> <span class="nobr">servicing,</span> parts and tyres</td>
 </tr>
 <tr class="even">
 <td>T</td>
 <td>J</td>
 <td>Road tax and insurance</td>
-<td>Road tax, vehicle insurance, hire and reward and goods in transit insurance, breakdown cover</td>
+<td>Road <span class="nobr">tax,</span> vehicle <span class="nobr">insurance,</span> hire and reward and goods in transit <span class="nobr">insurance,</span> breakdown cover</td>
 </tr>
 <tr class="odd">
 <td>E</td>
 <td>K</td>
 <td>Employee Costs</td>
-<td>Wages of staff. Not your own drawings.</td>
+<td>Wages of <span class="nobr">staff.</span> Not your own <span class="nobr">drawings.</span></td>
 </tr>
 <tr class="even">
 <td>P</td>
 <td>L</td>
 <td>Premises Costs</td>
-<td>Rent, rates, light, heat and power of business premises, and the use of your home</td>
+<td><span class="nobr">Rent,</span> <span class="nobr">rates,</span> <span class="nobr">light,</span> heat and power of business <span class="nobr">premises,</span> and the use of your home</td>
 </tr>
 <tr class="odd">
 <td>G</td>
 <td>M</td>
 <td>General Admin</td>
-<td>Phone, postage, stationery, printing and radio hire</td>
+<td><span class="nobr">Phone,</span> <span class="nobr">postage,</span> <span class="nobr">stationery,</span> printing and radio hire</td>
 </tr>
 <tr class="even">
 <td>A</td>
 <td>N</td>
-<td>Advertising &amp; Promotion</td>
+<td>Advertising <span class="nobr">&amp;</span> Promotion</td>
 <td>Advertising and promotion</td>
 </tr>
 <tr class="odd">
 <td>L</td>
 <td>O</td>
-<td>Legal &amp; Professional</td>
-<td>Taxi, private hire or operator licence fees, accountants and solicitors. Not fines.</td>
+<td>Legal <span class="nobr">&amp;</span> Professional</td>
+<td><span class="nobr">Taxi,</span> private hire or operator licence <span class="nobr">fees,</span> accountants and <span class="nobr">solicitors.</span> Not <span class="nobr">fines.</span></td>
 </tr>
 <tr class="even">
 <td>I</td>
 <td>P</td>
 <td>Bank Business Account Interest</td>
-<td>Interest on bank loans and overdrafts. Not the capital you repay.</td>
+<td>Interest on bank loans and <span class="nobr">overdrafts.</span> Not the capital you <span class="nobr">repay.</span></td>
 </tr>
 <tr class="odd">
 <td>B</td>
 <td>Q</td>
-<td>Bank Charges &amp; Other Leasing</td>
-<td>Bank and card charges, and the leasing of equipment other than the vehicle</td>
+<td>Bank Charges <span class="nobr">&amp;</span> Other Leasing</td>
+<td>Bank and card <span class="nobr">charges,</span> and the leasing of equipment other than the vehicle</td>
 </tr>
 <tr class="even">
 <td>O</td>
 <td>R</td>
 <td>Other Expenses</td>
-<td>Other business costs: valeting, parking, allowable meals</td>
+<td>Other business <span class="nobr">costs:</span> <span class="nobr">valeting,</span> <span class="nobr">parking,</span> allowable meals</td>
 </tr>
 <tr class="odd">
 <td>F</td>
 <td>S</td>
 <td>Fixed Assets Motor Vehicles</td>
-<td>The price of a vehicle you buy. Enter it on the Fixed Assets sheet too.</td>
+<td>The price of a vehicle you <span class="nobr">buy.</span> Enter it on the Fixed Assets sheet <span class="nobr">too.</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Codes D, H, R and T are the vehicle running costs (<code>PurchasesMar!I2</code>). On the mileage route the accounts leave them out and claim the mileage rates in their place, so a hire purchase interest entered with code H is also left out.</p>
 <aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr />

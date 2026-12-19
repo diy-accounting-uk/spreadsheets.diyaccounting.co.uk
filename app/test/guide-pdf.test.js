@@ -41,6 +41,10 @@ describe("what pandoc stamps on a guide", () => {
     expect(PACKAGE_RIGHTS).toContain("PolyForm Internal Use License 1.0.0");
   });
 
+  it("leaves a table's column widths to weasyprint, as the web page does", () => {
+    expect(args).toContain("--columns=1000");
+  });
+
   it("still asks weasyprint for the named markdown and output", () => {
     expect(args[0]).toBe("/guides/se-guide.md");
     expect(args.slice(1, 4)).toEqual(["-o", "/out/Self Employed User Guide.pdf", "--pdf-engine=weasyprint"]);
