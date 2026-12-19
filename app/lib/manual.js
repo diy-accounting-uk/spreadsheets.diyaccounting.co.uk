@@ -612,6 +612,15 @@ export function sizedImages(html, sizeOf) {
 
 export function manualPage(fragment, { meta, pageUrl, source, description, downloads, video }) {
   const title = `${meta.title} - DIY Accounting Spreadsheets`;
+  const breadcrumbs = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "Help", "item": `${SITE_URL}/guides/` },
+      { "@type": "ListItem", "position": 3, "name": meta.title, "item": pageUrl },
+    ],
+  });
   const links = downloads
     .map((file) => `<a href="../docs/${encodeURIComponent(file.filename)}">${escapeHtml(file.format)}</a>`)
     .join(" &middot; ");
@@ -635,6 +644,7 @@ export function manualPage(fragment, { meta, pageUrl, source, description, downl
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
     <link rel="stylesheet" href="../spreadsheets.css" />
+    <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>
   </head>
@@ -648,6 +658,7 @@ export function manualPage(fragment, { meta, pageUrl, source, description, downl
       <a href="../community.html">Community</a>
       <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
       <a href="../donate.html">Donate</a>
+      <a href="index.html" class="nav-current" aria-current="page">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>

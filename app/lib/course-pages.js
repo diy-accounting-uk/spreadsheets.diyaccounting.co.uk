@@ -11,8 +11,6 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { SITE_URL } from "./manual.js";
 
-const SOURCE_TREE = "https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/tree/main";
-
 export const COURSE_DIR = "courses";
 export const SIDECAR_FILE = `${COURSE.id}.index.json`;
 
@@ -23,6 +21,17 @@ export const unitPageName = (unit) => `${unit.code.toLowerCase().replaceAll("/",
 
 export const unitPageUrl = (unit) => `${SITE_URL}/${COURSE_DIR}/${unitPageName(unit)}`;
 
+export const COURSE_INDEX = "index.html";
+export const COURSE_INDEX_URL = `${SITE_URL}/${COURSE_DIR}/${COURSE_INDEX}`;
+const HELP_URL = `${SITE_URL}/guides/`;
+
+/** A unit's AAT level, read from its qualification: "AAT Level 2". */
+export function unitLevel(unit) {
+  const level = unit.qualification.match(/^AAT Level \d+/);
+  if (!level) throw new Error(`${unit.code}: the qualification "${unit.qualification}" names no AAT level`);
+  return level[0];
+}
+
 export const lessonsOf = (unit) => COURSE_LESSONS.filter((lesson) => lesson.course.unit === unit.id);
 
 // The lesson's own words, after the unit and outcome the tutorial puts first.
@@ -32,8 +41,6 @@ function outcomeWords(lesson) {
   return lesson.words.slice(lead.length);
 }
 
-// The ladder folder a sample book is written from; the partnership book is a copy of its step's book.
-const ladderFolder = (scenario) => `examples/cheese-shop/${LADDER_BOOKS[scenario].step.toLowerCase()}`;
 const isPartnershipCopy = (scenario) => scenario.endsWith("-partnership");
 
 function sampleBookWords(lesson) {
@@ -69,15 +76,21 @@ function anchorLink(anchor, url, anchorTitle) {
 
 const codeList = (names) => names.map((name) => `<code>${escapeHtml(name)}</code>`).join(", ");
 
-function lessonSection(lesson, anchorTitle) {
+// The address that opens a ladder step's book on diya-gl.co.uk.
+function stepBookUrl(stepBookUrls, step) {
+  const url = stepBookUrls[step];
+  if (!url) throw new Error(`No DIYA-GL address opens the ladder step ${step} book`);
+  return url;
+}
+
+function lessonSection(lesson, anchorTitle, stepBookUrls) {
   const { course } = lesson;
   const { business, step, copy } = sampleBookWords(lesson);
   const [entries] = lesson.steps;
-  const folder = ladderFolder(lesson.scenario);
   const rows = [
     [
       "Sample book",
-      `Ladder step ${escapeHtml(step)}: <code>${escapeHtml(lesson.scenario)}</code>, ${escapeHtml(business)}${escapeHtml(copy)}. Source: <a href="${SOURCE_TREE}/${folder}">${escapeHtml(folder)}</a>.`,
+      `Ladder step ${escapeHtml(step)}: <code>${escapeHtml(lesson.scenario)}</code>, ${escapeHtml(business)}${escapeHtml(copy)}. <a href="${escapeHtml(stepBookUrl(stepBookUrls, step))}">Open the step ${escapeHtml(step)} book on diya-gl.co.uk</a>.`,
     ],
     [
       "Manual sections",
@@ -117,26 +130,8 @@ function unitNav(current) {
         </nav>`;
 }
 
-/**
- * One unit's web page: the course shell, the unit's lessons in order.
- * @param {object} unit - a COURSE_UNITS entry
- * @param {(anchor: string) => string} anchorTitle - a manual anchor's section title
- * @returns {string}
- */
-export function unitPage(unit, anchorTitle) {
-  const lessons = lessonsOf(unit);
-  const pageUrl = unitPageUrl(unit);
-  const title = `${unit.title} (${unit.code}) - Bookkeeping course - DIY Accounting Spreadsheets`;
-  const breadcrumbs = JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
-      { "@type": "ListItem", "position": 2, "name": "Knowledge Base", "item": `${SITE_URL}/knowledge-base.html` },
-      { "@type": "ListItem", "position": 3, "name": unit.title, "item": pageUrl },
-    ],
-  });
-  const description = `${lessons.length} lessons for ${unit.title}, ${unit.code}, ${unit.qualification}, mapped to AAT learning outcomes and worked in the cheese shop's DIYA-GL book.`;
+// The site's page around a course page's breadcrumb and article.
+function coursePage({ title, description, pageUrl, breadcrumbs, main }) {
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -171,25 +166,14 @@ export function unitPage(unit, anchorTitle) {
       <a href="../community.html">Community</a>
       <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
       <a href="../donate.html">Donate</a>
+      <a href="../guides/index.html" class="nav-current" aria-current="page">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>
       <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
     </header>
     <main id="mainContent">
-      <nav class="nav-back" aria-label="Breadcrumb">
-        <a href="../knowledge-base.html">&larr; Knowledge Base</a>
-      </nav>
-      <article class="manual course">
-        <h1>${escapeHtml(unit.title)}</h1>
-        <p class="course-unit-code">Unit ${escapeHtml(unit.code)}, ${escapeHtml(unit.qualification)}.</p>
-        <p class="course-mapping">Mapped to AAT learning outcomes. AAT has not written or approved this course; AAT's assessments are taken through AAT.</p>
-        <p>${lessons.length} lessons, one for each learning outcome of this unit. Each lesson starts the cheese shop's DIYA-GL book on the lesson's first day and asks for the entries up to its last day. The DIYA-GL tutorials check the entries; an assistant connected to the DIYA-GL MCP can open the book and run the lesson. The course has ${COURSE_LESSONS.length} lessons in ${COURSE_UNITS.length} units:</p>
-${unitNav(unit)}
-${lessons.map((lesson) => lessonSection(lesson, anchorTitle)).join("\n")}
-        <p class="course-source">${escapeHtml(COURSE.source)}</p>
-      </article>
-    </main>
+${main}    </main>
     <footer>
       <div class="footer-content">
         <div class="footer-left">
@@ -212,6 +196,100 @@ ${lessons.map((lesson) => lessonSection(lesson, anchorTitle)).join("\n")}
   </body>
 </html>
 `;
+}
+
+/**
+ * One unit's web page: the course shell, the unit's lessons in order.
+ * @param {object} unit - a COURSE_UNITS entry
+ * @param {(anchor: string) => string} anchorTitle - a manual anchor's section title
+ * @param {Object<string, string>} stepBookUrls - each ladder step's book on diya-gl.co.uk, by step ("L1")
+ * @returns {string}
+ */
+export function unitPage(unit, anchorTitle, stepBookUrls) {
+  const lessons = lessonsOf(unit);
+  const pageUrl = unitPageUrl(unit);
+  const title = `${unit.title} (${unit.code}) - Bookkeeping course - DIY Accounting Spreadsheets`;
+  const breadcrumbs = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "Help", "item": HELP_URL },
+      { "@type": "ListItem", "position": 3, "name": "Courses", "item": COURSE_INDEX_URL },
+      { "@type": "ListItem", "position": 4, "name": unit.title, "item": pageUrl },
+    ],
+  });
+  const description = `${lessons.length} lessons for ${unit.title}, ${unit.code}, ${unit.qualification}, mapped to AAT learning outcomes and worked in the cheese shop's DIYA-GL book.`;
+  return coursePage({
+    title,
+    description,
+    pageUrl,
+    breadcrumbs,
+    main: `      <nav class="nav-back" aria-label="Breadcrumb">
+        <a href="../guides/index.html">&larr; Help</a> &middot;
+        <a href="${COURSE_INDEX}">All courses</a>
+      </nav>
+      <article class="manual course">
+        <h1>${escapeHtml(unit.title)}</h1>
+        <p class="course-unit-code">Unit ${escapeHtml(unit.code)}, ${escapeHtml(unit.qualification)}.</p>
+        <p class="course-mapping">Mapped to AAT learning outcomes. AAT has not written or approved this course; AAT's assessments are taken through AAT.</p>
+        <p>${lessons.length} lessons, one for each learning outcome of this unit. Each lesson starts the cheese shop's DIYA-GL book on the lesson's first day and asks for the entries up to its last day. The DIYA-GL tutorials check the entries; an assistant connected to the DIYA-GL MCP can open the book and run the lesson. The course has ${COURSE_LESSONS.length} lessons in ${COURSE_UNITS.length} units:</p>
+${unitNav(unit)}
+${lessons.map((lesson) => lessonSection(lesson, anchorTitle, stepBookUrls)).join("\n")}
+        <p class="course-source">${escapeHtml(COURSE.source)}</p>
+      </article>
+`,
+  });
+}
+
+/**
+ * The course index, courses/index.html: each unit with its code and AAT level,
+ * and its lessons, each linked to its section of the unit page.
+ * @returns {string}
+ */
+export function courseIndexPage() {
+  const title = "Bookkeeping courses - DIY Accounting Spreadsheets";
+  const description = `${COURSE_LESSONS.length} bookkeeping lessons in ${COURSE_UNITS.length} units, mapped to AAT learning outcomes and worked in the cheese shop's DIYA-GL book.`;
+  const breadcrumbs = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
+      { "@type": "ListItem", "position": 2, "name": "Help", "item": HELP_URL },
+      { "@type": "ListItem", "position": 3, "name": "Courses", "item": COURSE_INDEX_URL },
+    ],
+  });
+  const units = COURSE_UNITS.map(
+    (unit) => `        <section class="course-index-unit" aria-labelledby="${escapeHtml(unit.id)}-title">
+          <h2 id="${escapeHtml(unit.id)}-title"><a href="${unitPageName(unit)}">${escapeHtml(unit.title)}</a></h2>
+          <p class="course-unit-code">Unit ${escapeHtml(unit.code)}, ${escapeHtml(unit.qualification)}.</p>
+          <ol>
+${lessonsOf(unit)
+  .map(
+    (lesson) =>
+      `            <li><a href="${unitPageName(unit)}#${escapeHtml(lesson.id)}">Learning outcome ${lesson.course.outcome}: ${escapeHtml(lesson.title)}</a></li>`,
+  )
+  .join("\n")}
+          </ol>
+        </section>`,
+  );
+  return coursePage({
+    title,
+    description,
+    pageUrl: COURSE_INDEX_URL,
+    breadcrumbs,
+    main: `      <nav class="nav-back" aria-label="Breadcrumb">
+        <a href="../guides/index.html">&larr; Help</a>
+      </nav>
+      <article class="manual course">
+        <h1>Bookkeeping courses</h1>
+        <p class="course-mapping">Mapped to AAT learning outcomes. AAT has not written or approved this course; AAT's assessments are taken through AAT.</p>
+        <p>${escapeHtml(COURSE.words)}</p>
+${units.join("\n")}
+        <p class="course-source">${escapeHtml(COURSE.source)}</p>
+      </article>
+`,
+  });
 }
 
 /**
@@ -276,11 +354,13 @@ export function manualAnchorTitles(publicDir) {
 /**
  * Every file the course build writes, under the site's public folder.
  * @param {(anchor: string) => string} anchorTitle - a manual anchor's section title
+ * @param {Object<string, string>} stepBookUrls - each ladder step's book on diya-gl.co.uk, by step ("L1")
  * @returns {Array<{path: string, content: string}>}
  */
-export function courseFiles(anchorTitle) {
+export function courseFiles(anchorTitle, stepBookUrls) {
   return [
-    ...COURSE_UNITS.map((unit) => ({ path: `${COURSE_DIR}/${unitPageName(unit)}`, content: unitPage(unit, anchorTitle) })),
+    ...COURSE_UNITS.map((unit) => ({ path: `${COURSE_DIR}/${unitPageName(unit)}`, content: unitPage(unit, anchorTitle, stepBookUrls) })),
+    { path: `${COURSE_DIR}/${COURSE_INDEX}`, content: courseIndexPage() },
     { path: `${COURSE_DIR}/${SIDECAR_FILE}`, content: `${JSON.stringify(courseSidecar(), null, 2)}\n` },
   ];
 }

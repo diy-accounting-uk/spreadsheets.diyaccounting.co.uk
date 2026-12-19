@@ -5,6 +5,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
+import { COURSE_UNITS } from "../lib/diya-gl-course-definitions.js";
+import { unitLevel, unitPageName } from "../lib/course-pages.js";
 import {
   HELP_PAGE,
   HELP_PRODUCTS,
@@ -85,6 +87,20 @@ describe("the help page, guides/index.html", () => {
   it("says your records, never your books", () => {
     expect(committed).toContain("your records");
     expect(committed).not.toMatch(/your books/i);
+  });
+});
+
+describe("the help page's courses", () => {
+  it("links the course index and each unit page, with its code and AAT level", () => {
+    const section = committed.slice(
+      committed.indexOf('<section id="courses"'),
+      committed.indexOf("</section>", committed.indexOf('<section id="courses"')),
+    );
+    expect(section).toContain('<a href="../courses/index.html">');
+    for (const unit of COURSE_UNITS) {
+      expect(section).toContain(`<a href="../courses/${unitPageName(unit)}">${unit.title}</a>, ${unit.code}, ${unitLevel(unit)}:`);
+    }
+    expect(committed).toContain('<li><a href="#courses">Courses</a></li>');
   });
 });
 

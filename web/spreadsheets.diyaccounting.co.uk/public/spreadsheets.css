@@ -425,6 +425,27 @@ main {
   margin: var(--spacing-xl) auto;
 }
 
+/* The bookkeeping courses on the home page */
+.courses-section {
+  max-width: 740px;
+  margin: var(--spacing-xl) auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg);
+}
+.course-list li {
+  margin-bottom: 0.3rem;
+}
+
+/* A product card's guide, beside its Download button */
+.product-action .product-guide {
+  display: inline-block;
+  margin-left: var(--spacing-md);
+  min-height: 24px;
+  line-height: 24px;
+}
+
 .partner-card {
   border-left: 4px solid var(--color-brand-primary-light);
 }

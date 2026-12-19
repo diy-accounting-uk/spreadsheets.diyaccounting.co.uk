@@ -11,6 +11,8 @@
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import { SITE_URL } from "./manual.js";
+import { COURSE_LESSONS, COURSE_UNITS } from "./diya-gl-course-definitions.js";
+import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName } from "./course-pages.js";
 import { HELP_URL } from "./package-builder.js";
 
 export const HELP_PAGE = "index.html";
@@ -136,6 +138,22 @@ ${videos.map((video) => `          <li><a href="${youtubeUrl(video.youtubeId)}">
         </ul>`;
 }
 
+// The bookkeeping course's units, each with its code, AAT level and lessons,
+// and the course index.
+function coursesSection() {
+  const units = COURSE_UNITS.map(
+    (unit) =>
+      `            <li><a href="../${COURSE_DIR}/${unitPageName(unit)}">${escapeHtml(unit.title)}</a>, ${escapeHtml(unit.code)}, ${escapeHtml(unitLevel(unit))}: ${lessonsOf(unit).length} lessons</li>`,
+  );
+  return `<section id="courses" aria-labelledby="courses-title">
+          <h2 id="courses-title">Courses</h2>
+          <p>Bookkeeping lessons in ${COURSE_UNITS.length} units, ${COURSE_LESSONS.length} in all, mapped to AAT learning outcomes and worked in the cheese shop's DIYA-GL book. AAT has not written or approved them. <a href="../${COURSE_DIR}/${COURSE_INDEX}">All the courses and their lessons</a>.</p>
+          <ul class="help-courses">
+${units.join("\n")}
+          </ul>
+        </section>`;
+}
+
 function ladderTable(ladder) {
   const rows = ladder.map(
     (step) => `            <tr id="ladder-${step.step.toLowerCase()}">
@@ -242,6 +260,7 @@ export function helpPage({ manuals, ladder, videos }) {
       <a href="../community.html">Community</a>
       <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
       <a href="../donate.html">Donate</a>
+      <a href="index.html" class="nav-current" aria-current="page">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>
@@ -256,6 +275,7 @@ export function helpPage({ manuals, ladder, videos }) {
             <li><a href="#search">Search the knowledge base</a></li>
             <li><a href="#ladder">The cheese shop ladder</a></li>
             <li><a href="#videos">Videos</a></li>
+            <li><a href="#courses">Courses</a></li>
 ${manuals.map(({ info }) => `            <li><a href="#${info.product}">${escapeHtml(info.name)}</a></li>`).join("\n")}
           </ul>
         </nav>
@@ -274,6 +294,7 @@ ${manuals.map(({ info }) => `            <li><a href="#${info.product}">${escape
           ${videoList(general)}
           <p>Each product's own videos are with its manual below.</p>
         </section>
+        ${coursesSection()}
 ${manuals.map((entry) => productSection(entry, published)).join("\n")}
       </article>
     </main>

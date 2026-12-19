@@ -26,6 +26,15 @@ describe("buildSitemapXml", () => {
     expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/courses/k-618-3584.html</loc>");
   });
 
+  it("lists the help page and the manuals under guides/, and the course index under courses/", () => {
+    const { xml, urlCount } = buildSitemapXml([], [], [], () => "2026-12-01", ["index.html"], ["index.html", "se.html"]);
+    expect(urlCount).toBe(7);
+    expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/guides/</loc>");
+    expect(xml).not.toContain("guides/index.html");
+    expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/guides/se.html</loc>");
+    expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/courses/index.html</loc>");
+  });
+
   it("includes main pages with no products or articles", () => {
     const { xml, urlCount } = buildSitemapXml([], []);
     expect(urlCount).toBe(4);

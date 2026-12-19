@@ -4,7 +4,16 @@
 import { describe, it, expect } from "vitest";
 import { DOMParser } from "@xmldom/xmldom";
 import { renderAtomFeed } from "../lib/atom-feed.js";
-import { DIYA_GL_SITE, SPREADSHEETS_SITE, buildLlmsFiles, feedEntries, parseHtml, pageMarkdown, sitemapUrls } from "../lib/llms-txt.js";
+import {
+  DIYA_GL_SITE,
+  SPREADSHEETS_SITE,
+  buildLlmsFiles,
+  feedEntries,
+  parseHtml,
+  pageMarkdown,
+  renderLlmsTxt,
+  sitemapUrls,
+} from "../lib/llms-txt.js";
 
 const SITE = SPREADSHEETS_SITE.origin;
 
@@ -86,6 +95,17 @@ describe("llms.txt", () => {
     });
     expect(gl).toContain("# DIYA-GL\n\n> Books in your browser.");
     expect(gl).toContain("](https://diya-gl.co.uk/): Books in your browser.");
+  });
+
+  it("puts the guides and the courses under headings of their own, after the products", () => {
+    const pages = ["index.html", "courses/index.html", "guides/index.html", "products/se.html"].map((file) => ({
+      file,
+      url: `${SITE}/${file}`,
+      title: file,
+      description: "d",
+    }));
+    const text = renderLlmsTxt({ siteName: "S", summary: "s", pages });
+    expect(text.split("\n").filter((line) => line.startsWith("## "))).toEqual(["## Pages", "## Products", "## Guides", "## Courses"]);
   });
 
   it("stops when a sitemap page is not built", () => {

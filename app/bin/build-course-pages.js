@@ -10,6 +10,7 @@
 //
 // Writes:
 //   web/spreadsheets.diyaccounting.co.uk/public/courses/<unit code>.html, one per unit
+//   web/spreadsheets.diyaccounting.co.uk/public/courses/index.html, the units and their lessons
 //   web/spreadsheets.diyaccounting.co.uk/public/courses/bookkeeping.index.json
 // The manual section titles come from the manuals' sidecars in public/guides/,
 // so run app/bin/build-manuals.js first when a manual changed.
@@ -19,13 +20,19 @@ import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
 
 import { COURSE_DIR, courseFiles, manualAnchorTitles } from "../lib/course-pages.js";
+import { readLadder, diyaGlBookUrl } from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
 
+/** Each ladder step's book on diya-gl.co.uk, by step ("L1"), as the help page's ladder links it. */
+export function stepBookUrls() {
+  return Object.fromEntries(readLadder(ROOT).map((step) => [step.step, diyaGlBookUrl(step.page, step.key)]));
+}
+
 export function main() {
   mkdirSync(join(PUBLIC_DIR, COURSE_DIR), { recursive: true });
-  for (const file of courseFiles(manualAnchorTitles(PUBLIC_DIR))) {
+  for (const file of courseFiles(manualAnchorTitles(PUBLIC_DIR), stepBookUrls())) {
     writeFileSync(join(PUBLIC_DIR, file.path), file.content);
     console.log(`Course: ${file.path}`);
   }
