@@ -29,12 +29,18 @@ const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "pub
 // template carries author, description and keywords through to the PDF's own
 // properties. The rights land in the description, which is where a PDF reader
 // shows a copyright notice.
+// pandoc gives a table a colgroup of fixed widths when a row of its markdown is
+// wider than the line it wraps to; a line this long leaves the widths to the
+// browser and to weasyprint, so a column is as wide as its words need.
+const COLUMNS = "--columns=1000";
+
 export function pandocArguments(markdownPath, outputPath) {
   return [
     markdownPath,
     "-o",
     outputPath,
     "--pdf-engine=weasyprint",
+    COLUMNS,
     "--metadata",
     `author=${PACKAGE_AUTHOR}`,
     "--metadata",
@@ -131,5 +137,5 @@ export async function generateDocx(markdownPath, outputPath, sourceDateEpoch) {
 
 /** The guide's body as an HTML fragment for its web page, headings keeping their fixed ids. */
 export function generateHtmlFragment(markdownPath, sourceDateEpoch) {
-  return runPandoc(markdownPath, (input) => [input, "-t", "html5", "--wrap=none", "--shift-heading-level-by=1"], sourceDateEpoch);
+  return runPandoc(markdownPath, (input) => [input, "-t", "html5", "--wrap=none", COLUMNS, "--shift-heading-level-by=1"], sourceDateEpoch);
 }

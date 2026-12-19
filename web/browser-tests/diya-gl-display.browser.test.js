@@ -336,3 +336,19 @@ for (const [product, view] of HEADING_ALIGNMENT_VIEWS) {
     expect(mismatches).toEqual([]);
   });
 }
+
+for (const example of ["ltd-scenario-full", "ltd-brickwork-pro-vat", "ltd-brickwork-pro-payroll", "cheese-shop-l7"]) {
+  test(`the Company Trial balance of ${example} names every account it shows`, async ({ page }) => {
+    await page.setViewportSize(viewport(1440));
+    await page.goto(`${baseUrl}/ltd.html?example=${example}&view=trial-balance`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#trial-balance-table")).toBeVisible({ timeout: 60_000 });
+    const rows = page.locator("#trial-balance-table tbody tr.trial-balance-account");
+    await expect.poll(() => rows.count(), { timeout: 15_000 }).toBeGreaterThan(0);
+    const unnamed = await rows.evaluateAll((all) =>
+      all
+        .filter((row) => !row.querySelector(".trial-balance-name")?.textContent.trim())
+        .map((row) => row.querySelector(".trial-balance-code")?.textContent.trim()),
+    );
+    expect(unnamed).toEqual([]);
+  });
+}

@@ -161,7 +161,7 @@ export function pageMarkdown(document, pageUrl) {
 export function pageFile(url, origin) {
   if (!url.startsWith(`${origin}/`)) throw new Error(`llms-txt.js: ${url} is not under ${origin}`);
   const path = url.slice(origin.length + 1);
-  return path === "" ? "index.html" : path;
+  return path === "" || path.endsWith("/") ? `${path}index.html` : path;
 }
 
 // readPage(path) returns the text of a file under the public directory, or null when it is absent.
@@ -189,7 +189,14 @@ function section(page) {
   return page.file.includes("/") ? first : "";
 }
 
-const SECTION_HEADINGS = { "": "Pages", "products": "Products", "articles": "Articles", "reconciliation": "Reconciliation" };
+const SECTION_HEADINGS = {
+  "": "Pages",
+  "products": "Products",
+  "guides": "Guides",
+  "courses": "Courses",
+  "articles": "Articles",
+  "reconciliation": "Reconciliation",
+};
 
 // markdownCopy(page) returns the URL of the .md copy of a page, or null.
 export function renderLlmsTxt({ siteName, summary, pages, markdownCopy = () => null }) {

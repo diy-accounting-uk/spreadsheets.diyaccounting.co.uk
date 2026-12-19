@@ -18,6 +18,7 @@
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
     <link rel="stylesheet" href="../spreadsheets.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"DIY Accounting Company Accounts User Guide","item":"https://spreadsheets.diyaccounting.co.uk/guides/ltd.html"}]}</script>
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>
   </head>
@@ -31,6 +32,7 @@
       <a href="../community.html">Community</a>
       <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
       <a href="../donate.html">Donate</a>
+      <a href="index.html" class="nav-current" aria-current="page">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>
@@ -72,14 +74,7 @@
 </ul>
 <h3 id="ltd-worked-example">The worked example</h3>
 <p>The examples in this guide follow Curdwell Cheese Ltd, a cheese shop in Settle that sells to the public over the counter and delivers to cafes. The company and every name in it are made up. Its year runs from 1 April 2026 to 31 March 2027, on the Company package for a 31 March 2027 year end, so its month tabs run <code>Apr</code> to <code>Mar</code>. The example grows in three steps:</p>
-<table>
-<colgroup>
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 22%" />
-<col style="width: 22%" />
-<col style="width: 22%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Step</th>
@@ -91,36 +86,32 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>L5</td>
-<td>Incorporates. One director, paid through payroll. Not registered for VAT. A final dividend.</td>
-<td style="text-align: right;">89,950</td>
-<td style="text-align: right;">13,856.20</td>
-<td style="text-align: right;">2,696.52</td>
+<td><span class="nobr">L5</span></td>
+<td><span class="nobr">Incorporates.</span> One <span class="nobr">director,</span> paid through <span class="nobr">payroll.</span> Not registered for <span class="nobr">VAT.</span> A final <span class="nobr">dividend.</span></td>
+<td style="text-align: right;"><span class="nobr">89,950</span></td>
+<td style="text-align: right;"><span class="nobr">13,856.20</span></td>
+<td style="text-align: right;"><span class="nobr">2,696.52</span></td>
 </tr>
 <tr class="even">
-<td>L6</td>
-<td>Registers for VAT. Sells zero-rated cheese and standard-rated wine and kitchenware.</td>
-<td style="text-align: right;">117,140</td>
-<td style="text-align: right;">24,372.20</td>
-<td style="text-align: right;">4,653.52</td>
+<td><span class="nobr">L6</span></td>
+<td>Registers for <span class="nobr">VAT.</span> Sells <span class="nobr">zero-rated</span> cheese and <span class="nobr">standard-rated</span> wine and <span class="nobr">kitchenware.</span></td>
+<td style="text-align: right;"><span class="nobr">117,140</span></td>
+<td style="text-align: right;"><span class="nobr">24,372.20</span></td>
+<td style="text-align: right;"><span class="nobr">4,653.52</span></td>
 </tr>
 <tr class="odd">
-<td>L7</td>
-<td>Takes on a second director and a shop assistant, fits out the shop, buys a van and a car, sells the old van, and closes with year-end journals.</td>
-<td style="text-align: right;">179,500</td>
-<td style="text-align: right;">16,518</td>
-<td style="text-align: right;">1,401.82</td>
+<td><span class="nobr">L7</span></td>
+<td>Takes on a second director and a shop <span class="nobr">assistant,</span> fits out the <span class="nobr">shop,</span> buys a van and a <span class="nobr">car,</span> sells the old <span class="nobr">van,</span> and closes with <span class="nobr">year-end</span> <span class="nobr">journals.</span></td>
+<td style="text-align: right;"><span class="nobr">179,500</span></td>
+<td style="text-align: right;"><span class="nobr">16,518</span></td>
+<td style="text-align: right;"><span class="nobr">1,401.82</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Each step is a DIYA-GL book in the source repository, <code>examples/cheese-shop/l5</code>, <code>l6</code> and <code>l7</code>, with a README that lists every expected figure. Each step opens on the closing figures of the step before. Write a step’s workbooks from its DIYA-GL book with the command its README gives, then open them beside this guide.</p>
 <h3 id="ltd-before-you-start">Before you start</h3>
 <h4 id="ltd-package-contents">Package contents</h4>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>File</th>
@@ -129,75 +120,67 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>Financialaccounts.xlsx</code></td>
-<td>The opening balance sheet, trial balance, monthly and published accounts, Corporation Tax, CT600, wages, stock, journals and the Admin settings</td>
+<td><code><span class="nobr">Financialaccounts.xlsx</span></code></td>
+<td>The opening balance <span class="nobr">sheet,</span> trial <span class="nobr">balance,</span> monthly and published <span class="nobr">accounts,</span> Corporation <span class="nobr">Tax,</span> <span class="nobr">CT600,</span> <span class="nobr">wages,</span> <span class="nobr">stock,</span> journals and the Admin settings</td>
 </tr>
 <tr class="even">
-<td><code>Sales.xlsx</code></td>
-<td>A tab for each month’s sales, with the opening and closing debtors</td>
+<td><code><span class="nobr">Sales.xlsx</span></code></td>
+<td>A tab for each <span class="nobr">month’s</span> <span class="nobr">sales,</span> with the opening and closing debtors</td>
 </tr>
 <tr class="odd">
-<td><code>Purchases.xlsx</code></td>
-<td>A tab for each month’s purchases, with the opening and closing creditors</td>
+<td><code><span class="nobr">Purchases.xlsx</span></code></td>
+<td>A tab for each <span class="nobr">month’s</span> <span class="nobr">purchases,</span> with the opening and closing creditors</td>
 </tr>
 <tr class="even">
-<td><code>Currentaccount.xlsx</code>, <code>Savingaccount.xlsx</code>, <code>Creditcardaccount.xlsx</code>, <code>Cashaccount.xlsx</code></td>
-<td>A tab for each month’s receipts and payments in each account</td>
+<td><code><span class="nobr">Currentaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Savingaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Creditcardaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Cashaccount.xlsx</span></code></td>
+<td>A tab for each <span class="nobr">month’s</span> receipts and payments in each account</td>
 </tr>
 <tr class="odd">
-<td><code>Vatreturns.xlsx</code></td>
+<td><code><span class="nobr">Vatreturns.xlsx</span></code></td>
 <td>Five quarterly VAT returns</td>
 </tr>
 <tr class="even">
-<td><code>Payslips.xlsx</code></td>
+<td><code><span class="nobr">Payslips.xlsx</span></code></td>
 <td>Payslips for the employees and directors</td>
 </tr>
 <tr class="odd">
-<td><code>Fixedassets.xlsx</code></td>
-<td>The fixed asset schedule, depreciation and capital allowances, hire purchase, intangible assets, leases and loans</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code></td>
+<td>The fixed asset <span class="nobr">schedule,</span> depreciation and capital <span class="nobr">allowances,</span> hire <span class="nobr">purchase,</span> intangible <span class="nobr">assets,</span> leases and loans</td>
 </tr>
 <tr class="even">
-<td><code>Companysecretary.xlsx</code></td>
+<td><code><span class="nobr">Companysecretary.xlsx</span></code></td>
 <td>Board minutes and the statutory registers</td>
 </tr>
 <tr class="odd">
-<td><code>Salesinvoice.xlsx</code></td>
+<td><code><span class="nobr">Salesinvoice.xlsx</span></code></td>
 <td>A sales invoice template</td>
 </tr>
 <tr class="even">
-<td><code>expensesform.xlsx</code></td>
+<td><code><span class="nobr">expensesform.xlsx</span></code></td>
 <td>Twelve monthly expense claim forms</td>
 </tr>
 <tr class="odd">
-<td><code>Dividend Voucher.docx</code></td>
+<td><code>Dividend <span class="nobr">Voucher.docx</span></code></td>
 <td>A dividend voucher to complete for each shareholder</td>
 </tr>
 <tr class="even">
-<td><code>Company Accounts User Guide.pdf</code></td>
+<td><code>Company Accounts User <span class="nobr">Guide.pdf</span></code></td>
 <td>This guide</td>
 </tr>
 <tr class="odd">
-<td><code>Payslip User Guide.pdf</code></td>
+<td><code>Payslip User <span class="nobr">Guide.pdf</span></code></td>
 <td>The guide to the Payslips workbook</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h4 id="ltd-linked-files">Keep the files together</h4>
 <p>The workbooks read each other’s figures through 22 links. Keep all of them in one folder, with the names they came with. Rename none of them. To move the folder, close Excel first and move the folder as a whole. A workbook opened from another folder shows the last figures it read and stops following your changes.</p>
 <h4 id="ltd-dates">Choose the package and its dates</h4>
 <p>Download the package whose name carries your company’s year end, for example <code>GB Accounts Company 2027-03-31 (Mar27)</code>. Every package works the same way. Only the month names and the dates change.</p>
 <p>The first month tab of <code>Sales.xlsx</code>, <code>Purchases.xlsx</code>, the four bank workbooks and <code>Payslips.xlsx</code> is the month after the year end. A 31 March year end runs <code>Apr</code> to <code>Mar</code>. A 30 June year end runs <code>Jul</code> to <code>Jun</code>. The expenses claim form numbers the same twelve months from <code>Month 01</code> to <code>Month 12</code>, so <code>Month 01</code> is always the first month of the year.</p>
-<p>The year end also sets when the accounts, the Corporation Tax and the Company Tax Return are due<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a><a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>:</p>
-<table style="width:100%;">
+<p>The year end also sets when the accounts, the Corporation Tax and the Company Tax Return are due<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a><sup class="footnote-sep">,</sup><a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a><sup class="footnote-sep">,</sup><a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="The month tabs and the dates that follow from the year end"><table>
 <caption>The month tabs and the dates that follow from the year end</caption>
-<colgroup>
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th>Year ends on</th>
@@ -210,103 +193,103 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>31 January</td>
+<td><span class="nobr">31</span> January</td>
 <td>Feb</td>
-<td>Month 03</td>
-<td>31 October</td>
-<td>1 November</td>
-<td>31 January, a year later</td>
+<td>Month <span class="nobr">03</span></td>
+<td><span class="nobr">31</span> October</td>
+<td><span class="nobr">1</span> November</td>
+<td><span class="nobr">31</span> <span class="nobr">January,</span> a year later</td>
 </tr>
 <tr class="even">
-<td>28 February (29 in a leap year)</td>
+<td><span class="nobr">28</span> February <span class="nobr">(29</span> in a leap <span class="nobr">year)</span></td>
 <td>Mar</td>
-<td>Month 02</td>
-<td>30 November</td>
-<td>1 December</td>
-<td>28 February (29 in a leap year), a year later</td>
+<td>Month <span class="nobr">02</span></td>
+<td><span class="nobr">30</span> November</td>
+<td><span class="nobr">1</span> December</td>
+<td><span class="nobr">28</span> February <span class="nobr">(29</span> in a leap <span class="nobr">year),</span> a year later</td>
 </tr>
 <tr class="odd">
-<td>31 March</td>
+<td><span class="nobr">31</span> March</td>
 <td>Apr</td>
-<td>Month 01</td>
-<td>31 December</td>
-<td>1 January</td>
-<td>31 March, a year later</td>
+<td>Month <span class="nobr">01</span></td>
+<td><span class="nobr">31</span> December</td>
+<td><span class="nobr">1</span> January</td>
+<td><span class="nobr">31</span> <span class="nobr">March,</span> a year later</td>
 </tr>
 <tr class="even">
-<td>30 April</td>
+<td><span class="nobr">30</span> April</td>
 <td>May</td>
-<td>Month 12</td>
-<td>31 January</td>
-<td>1 February</td>
-<td>30 April, a year later</td>
+<td>Month <span class="nobr">12</span></td>
+<td><span class="nobr">31</span> January</td>
+<td><span class="nobr">1</span> February</td>
+<td><span class="nobr">30</span> <span class="nobr">April,</span> a year later</td>
 </tr>
 <tr class="odd">
-<td>31 May</td>
+<td><span class="nobr">31</span> May</td>
 <td>Jun</td>
-<td>Month 11</td>
-<td>28 February (29 in a leap year)</td>
-<td>1 March</td>
-<td>31 May, a year later</td>
+<td>Month <span class="nobr">11</span></td>
+<td><span class="nobr">28</span> February <span class="nobr">(29</span> in a leap <span class="nobr">year)</span></td>
+<td><span class="nobr">1</span> March</td>
+<td><span class="nobr">31</span> <span class="nobr">May,</span> a year later</td>
 </tr>
 <tr class="even">
-<td>30 June</td>
+<td><span class="nobr">30</span> June</td>
 <td>Jul</td>
-<td>Month 10</td>
-<td>31 March</td>
-<td>1 April</td>
-<td>30 June, a year later</td>
+<td>Month <span class="nobr">10</span></td>
+<td><span class="nobr">31</span> March</td>
+<td><span class="nobr">1</span> April</td>
+<td><span class="nobr">30</span> <span class="nobr">June,</span> a year later</td>
 </tr>
 <tr class="odd">
-<td>31 July</td>
+<td><span class="nobr">31</span> July</td>
 <td>Aug</td>
-<td>Month 09</td>
-<td>30 April</td>
-<td>1 May</td>
-<td>31 July, a year later</td>
+<td>Month <span class="nobr">09</span></td>
+<td><span class="nobr">30</span> April</td>
+<td><span class="nobr">1</span> May</td>
+<td><span class="nobr">31</span> <span class="nobr">July,</span> a year later</td>
 </tr>
 <tr class="even">
-<td>31 August</td>
+<td><span class="nobr">31</span> August</td>
 <td>Sep</td>
-<td>Month 08</td>
-<td>31 May</td>
-<td>1 June</td>
-<td>31 August, a year later</td>
+<td>Month <span class="nobr">08</span></td>
+<td><span class="nobr">31</span> May</td>
+<td><span class="nobr">1</span> June</td>
+<td><span class="nobr">31</span> <span class="nobr">August,</span> a year later</td>
 </tr>
 <tr class="odd">
-<td>30 September</td>
+<td><span class="nobr">30</span> September</td>
 <td>Oct</td>
-<td>Month 07</td>
-<td>30 June</td>
-<td>1 July</td>
-<td>30 September, a year later</td>
+<td>Month <span class="nobr">07</span></td>
+<td><span class="nobr">30</span> June</td>
+<td><span class="nobr">1</span> July</td>
+<td><span class="nobr">30</span> <span class="nobr">September,</span> a year later</td>
 </tr>
 <tr class="even">
-<td>31 October</td>
+<td><span class="nobr">31</span> October</td>
 <td>Nov</td>
-<td>Month 06</td>
-<td>31 July</td>
-<td>1 August</td>
-<td>31 October, a year later</td>
+<td>Month <span class="nobr">06</span></td>
+<td><span class="nobr">31</span> July</td>
+<td><span class="nobr">1</span> August</td>
+<td><span class="nobr">31</span> <span class="nobr">October,</span> a year later</td>
 </tr>
 <tr class="odd">
-<td>30 November</td>
+<td><span class="nobr">30</span> November</td>
 <td>Dec</td>
-<td>Month 05</td>
-<td>31 August</td>
-<td>1 September</td>
-<td>30 November, a year later</td>
+<td>Month <span class="nobr">05</span></td>
+<td><span class="nobr">31</span> August</td>
+<td><span class="nobr">1</span> September</td>
+<td><span class="nobr">30</span> <span class="nobr">November,</span> a year later</td>
 </tr>
 <tr class="even">
-<td>31 December</td>
+<td><span class="nobr">31</span> December</td>
 <td>Jan</td>
-<td>Month 04</td>
-<td>30 September</td>
-<td>1 October</td>
-<td>31 December, a year later</td>
+<td>Month <span class="nobr">04</span></td>
+<td><span class="nobr">30</span> September</td>
+<td><span class="nobr">1</span> October</td>
+<td><span class="nobr">31</span> <span class="nobr">December,</span> a year later</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>A company’s first accounts are due 21 months after it was registered, if that falls later than the date above<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a>. A VAT return is due one calendar month and seven days after its quarter ends; <code>VATQtr1!G7</code> shows the date for the quarter you select<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a>.</p>
 <p>For Curdwell Cheese Ltd, with a year end of 31 March 2027, the accounts are due at Companies House by 31 December 2027, the Corporation Tax by 1 January 2028 and the Company Tax Return by 31 March 2028.</p>
 <h4 id="ltd-protection-and-parameters">Which cells take input</h4>
@@ -332,7 +315,7 @@
 <li>Type the company’s principal activity in <code>OpenAccounts!E8</code>.</li>
 </ol>
 <figure>
-<img src="ltd/screenshots/open-accounts.png" alt="Open Accounts – enter corporate details and opening balance sheet" />
+<img src="ltd/screenshots/open-accounts.png" alt="Open Accounts – enter corporate details and opening balance sheet" width="1754" height="1241" loading="lazy" />
 <figcaption aria-hidden="true">Open Accounts – enter corporate details and opening balance sheet</figcaption>
 </figure>
 <p>Check: the company name shows at the top of <code>CorporationTax</code> and <code>CT600</code>.</p>
@@ -354,7 +337,7 @@
 <h4 id="ltd-opening-fixed-assets">Opening fixed assets</h4>
 <p>Where: <code>Fixedassets.xlsx</code>, tab <code>Schedule</code>, the section headed EXISTING FIXED ASSETS.</p>
 <p>Do: for each asset, type its date, description, cost, depreciation to date and tax written down value on a row of its class. L5 puts the till on the Plant &amp; Machinery rows (14 to 21), the computer on the Computers rows (33 to 40) and the van on the Vans &amp; Lorries rows (50 to 54).</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Class</th>
@@ -363,31 +346,31 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>Land &amp; Property</td>
-<td>8 to 10</td>
+<td>Land <span class="nobr">&amp;</span> Property</td>
+<td><span class="nobr">8</span> to <span class="nobr">10</span></td>
 </tr>
 <tr class="even">
-<td>Plant &amp; Machinery</td>
-<td>14 to 21</td>
+<td>Plant <span class="nobr">&amp;</span> Machinery</td>
+<td><span class="nobr">14</span> to <span class="nobr">21</span></td>
 </tr>
 <tr class="odd">
-<td>Fixtures &amp; Fittings</td>
-<td>25 to 29</td>
+<td>Fixtures <span class="nobr">&amp;</span> Fittings</td>
+<td><span class="nobr">25</span> to <span class="nobr">29</span></td>
 </tr>
 <tr class="even">
 <td>Computers</td>
-<td>33 to 40</td>
+<td><span class="nobr">33</span> to <span class="nobr">40</span></td>
 </tr>
 <tr class="odd">
-<td>Motor Vehicles - Cars</td>
-<td>44 to 48</td>
+<td>Motor Vehicles <span class="nobr">-</span> Cars</td>
+<td><span class="nobr">44</span> to <span class="nobr">48</span></td>
 </tr>
 <tr class="even">
-<td>Motor Vehicles - Vans &amp; Lorries</td>
-<td>50 to 54</td>
+<td>Motor Vehicles <span class="nobr">-</span> Vans <span class="nobr">&amp;</span> Lorries</td>
+<td><span class="nobr">50</span> to <span class="nobr">54</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Check: the total row of each class names the class, at <code>Schedule!B11</code>, <code>Schedule!B22</code>, <code>Schedule!B30</code>, <code>Schedule!B41</code> and <code>Schedule!B55</code>. It reads “Check Opening Balance Sheet figures agree” when the class’s cost less depreciation differs from its figures in <code>OpenAccounts!G13</code> to <code>OpenAccounts!R13</code>.</p>
 <h4 id="ltd-opening-debtors-creditors">Opening debtors and creditors</h4>
 <p>Where: <code>Sales.xlsx</code>, tab <code>OpeningDebtors</code>; <code>Purchases.xlsx</code>, tab <code>OpeningCreditors</code>.</p>
@@ -424,15 +407,11 @@
 <h3 id="ltd-sales">Sales</h3>
 <p>Record every sale and other income on the month tab of <code>Sales.xlsx</code>, except bank interest, which goes on the bank tab.</p>
 <figure>
-<img src="ltd/screenshots/sales-apr.png" alt="Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value" />
+<img src="ltd/screenshots/sales-apr.png" alt="Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value" width="1754" height="1241" loading="lazy" />
 <figcaption aria-hidden="true">Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value</figcaption>
 </figure>
 <p>Where: <code>Sales.xlsx</code>, the month’s tab, one line a sale from row 5.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -458,7 +437,7 @@
 </tr>
 <tr class="odd">
 <td>E</td>
-<td>Code letter, from the drop-down</td>
+<td>Code <span class="nobr">letter,</span> from the <span class="nobr">drop-down</span></td>
 </tr>
 <tr class="even">
 <td>F</td>
@@ -466,27 +445,27 @@
 </tr>
 <tr class="odd">
 <td>G</td>
-<td>VAT: worked out. Type 0 over it for a zero-rated or exempt line</td>
+<td><span class="nobr">VAT:</span> worked <span class="nobr">out.</span> Type <span class="nobr">0</span> over it for a <span class="nobr">zero-rated</span> or exempt line</td>
 </tr>
 <tr class="even">
 <td>H</td>
-<td>Value before VAT: worked out</td>
+<td>Value before <span class="nobr">VAT:</span> worked out</td>
 </tr>
 <tr class="odd">
 <td>J</td>
-<td>How it was paid, for your own information</td>
+<td>How it was <span class="nobr">paid,</span> for your own information</td>
 </tr>
 <tr class="even">
 <td>K</td>
-<td>Amount received, when the sale was paid on the day</td>
+<td>Amount <span class="nobr">received,</span> when the sale was paid on the day</td>
 </tr>
 <tr class="odd">
-<td>V, W</td>
-<td>CIS tax deducted by the customer, and its certificate reference, for a subcontractor</td>
+<td><span class="nobr">V,</span> W</td>
+<td>CIS tax deducted by the <span class="nobr">customer,</span> and its certificate <span class="nobr">reference,</span> for a subcontractor</td>
 </tr>
 </tbody>
-</table>
-<table>
+</table></div>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Code</th>
@@ -523,18 +502,18 @@
 <td>A fixed asset sold</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Do, with L5’s first line: on <code>Apr</code>, type 04/04/26, Shop takings, TILL-01, Week’s cheese sales over the counter, code A, 1,330 in column F and 1,330 in column K.</p>
 <p>Check: <code>Apr!A1</code> reads 0. A figure there means a line has no code letter, or a code the sheet does not know: the cell’s message says to check the code letters.</p>
 <p>A sale paid later stays in column L, Sales Value not yet received, until its payment is entered on the bank tab with code DR. At the year end, list the sales still unpaid on the <code>ClosingDebtors</code> tab.</p>
 <h3 id="ltd-purchases">Purchases</h3>
 <p>Record every purchase and expense on the month tab of <code>Purchases.xlsx</code>, except bank interest and charges, which go on the bank tab.</p>
 <figure>
-<img src="ltd/screenshots/purchases-apr.png" alt="Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value" />
+<img src="ltd/screenshots/purchases-apr.png" alt="Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value" width="1754" height="1241" loading="lazy" />
 <figcaption aria-hidden="true">Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value</figcaption>
 </figure>
 <p>Where: <code>Purchases.xlsx</code>, the month’s tab, one line a purchase from row 5. Columns A to K are as on the sales tabs.</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Code</th>
@@ -556,11 +535,11 @@
 </tr>
 <tr class="even">
 <td>D</td>
-<td>Directors’ pay not through PAYE</td>
+<td><span class="nobr">Directors’</span> pay not through PAYE</td>
 </tr>
 <tr class="odd">
 <td>W</td>
-<td>Employees’ pay not through PAYE</td>
+<td><span class="nobr">Employees’</span> pay not through PAYE</td>
 </tr>
 <tr class="even">
 <td>R</td>
@@ -576,7 +555,7 @@
 </tr>
 <tr class="odd">
 <td>Q</td>
-<td>Equipment, tools and plant hire</td>
+<td><span class="nobr">Equipment,</span> tools and plant hire</td>
 </tr>
 <tr class="even">
 <td>M</td>
@@ -592,7 +571,7 @@
 </tr>
 <tr class="odd">
 <td>G</td>
-<td>Telephone, postage and stationery</td>
+<td><span class="nobr">Telephone,</span> postage and stationery</td>
 </tr>
 <tr class="even">
 <td>H</td>
@@ -631,79 +610,75 @@
 <td>Business entertainment</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Every code is in the drop-down of column E, entertainment included. The Corporation Tax computation adds entertainment back to the profit, because it is not allowed for tax (<code>CorporationTax!K10</code>).</p>
 <p>Column AK, Contractors, takes the CIS tax a contractor deducted from your company’s invoice, with the certificate number in column AL.</p>
 <p>Do, with L6’s first lines on <code>Apr</code>: 03/04/26, Dan Okafor, DO-001, Week’s deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 06/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.</p>
 <p>Check: <code>Apr!A1</code> of <code>Purchases.xlsx</code> reads 0.</p>
 <h3 id="ltd-expenses-claim-form">Expenses claim form</h3>
-<p><code>expensesform.xlsx</code> holds one claim form a month, <code>Month 01</code> to <code>Month 12</code>, for the expenses a director or an employee paid personally. Enter each expense with its type and VAT, and the business miles driven in their own car or van. The form pays the miles at the approved mileage rate in <code>Month 01!C30</code>, and each later month takes the rate of the month before<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a><a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a>:</p>
-<table>
+<p><code>expensesform.xlsx</code> holds one claim form a month, <code>Month 01</code> to <code>Month 12</code>, for the expenses a director or an employee paid personally. Enter each expense with its type and VAT, and the business miles driven in their own car or van. The form pays the miles at the approved mileage rate in <code>Month 01!C30</code>, and each later month takes the rate of the month before<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a><sup class="footnote-sep">,</sup><a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a>:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Approved mileage rates for cars and vans (Admin!O16, Admin!O17)"><table>
 <caption>Approved mileage rates for cars and vans (<code>Admin!O16</code>, <code>Admin!O17</code>)</caption>
 <thead>
 <tr class="header">
 <th>From</th>
-<th>First 10,000 business miles</th>
+<th>First <span class="nobr">10,000</span> business miles</th>
 <th>Each mile after that</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>6 April 2020</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2020</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>6 April 2021</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2021</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="odd">
-<td>6 April 2022</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2022</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>6 April 2023</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2023</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="odd">
-<td>6 April 2024</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2024</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>6 April 2025</td>
-<td>45p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2025</span></td>
+<td><span class="nobr">45p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="odd">
-<td>6 April 2026</td>
-<td>55p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2026</span></td>
+<td><span class="nobr">55p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 <tr class="even">
-<td>6 April 2027</td>
-<td>55p</td>
-<td>25p</td>
+<td><span class="nobr">6</span> April <span class="nobr">2027</span></td>
+<td><span class="nobr">55p</span></td>
+<td><span class="nobr">25p</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The rate rose from 45p to 55p on 6 April 2026. The workbook uses one rate for the whole period, set by the financial year in which the period ends. To claim the months that end before 6 April 2026 at 45p, type 0.45 in cell C30 on sheet Month 01, then type 0.55 in cell C30 on the sheet of the first month from April 2026. The table in <a href="#ltd-dates">Choose the package and its dates</a> gives that month as <code>Month nn</code> for each year end. The note under the mileage line on each sheet names both sheets. Business miles driven on 1 to 5 April 2026 belong to the April 2026 sheet, which claims 55p, but the rate on those five days was 45p: reduce that month’s claim by 10p for each of those miles. This applies to every period that holds April 2026, including a year that starts on 1 April 2026.</p>
 <p>Pay the claim from the bank, and enter the payment on the purchases tab under the expense codes the form shows.</p>
 <h3 id="ltd-cash-and-bank">Cash and bank</h3>
 <figure>
-<img src="ltd/screenshots/bank-current.png" alt="Current Account – bank reconciliation with receipts and payments" />
+<img src="ltd/screenshots/bank-current.png" alt="Current Account – bank reconciliation with receipts and payments" width="1754" height="1241" loading="lazy" />
 <figcaption aria-hidden="true">Current Account – bank reconciliation with receipts and payments</figcaption>
 </figure>
 <p>Each of the four account workbooks has a tab a month. Receipts go on the left, from column A; payments on the right, from column S of the bank workbooks and column P of the cash workbook. One line a statement entry, from row 6.</p>
 <h4 id="ltd-bank-reconciliation">Bank reconciliation</h4>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Cell</th>
@@ -712,32 +687,27 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>A1</td>
-<td>The opening balance. Type it on the first month only; later months carry it forward</td>
+<td><span class="nobr">A1</span></td>
+<td>The opening <span class="nobr">balance.</span> Type it on the first month <span class="nobr">only;</span> later months carry it forward</td>
 </tr>
 <tr class="even">
-<td>A2</td>
-<td>The closing balance, worked out</td>
+<td><span class="nobr">A2</span></td>
+<td>The closing <span class="nobr">balance,</span> worked out</td>
 </tr>
 <tr class="odd">
-<td>A3</td>
+<td><span class="nobr">A3</span></td>
 <td>The balance on the bank statement at the month end</td>
 </tr>
 <tr class="even">
-<td>A4</td>
-<td>The difference, worked out</td>
+<td><span class="nobr">A4</span></td>
+<td>The <span class="nobr">difference,</span> worked out</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Check: <code>Apr!A4</code> reads 0 and <code>Apr!B4</code> says the bank and the statement balance. For L5’s current account the year opens at 62,673.56.</p>
 <h4 id="ltd-bank-codes">Code letters</h4>
 <p>A transfer between the company’s own accounts takes the code of the other account: BB for the current account, BS for savings, BD for the credit card and BC for cash. Enter it on both accounts.</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Workbook</th>
@@ -767,13 +737,8 @@
 <td>BB BS BD CR W B J LDR LCR RP RV RC RT DV DL PN</td>
 </tr>
 </tbody>
-</table>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
+</table></div>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Code</th>
@@ -814,13 +779,13 @@
 </tr>
 <tr class="odd">
 <td>LDR</td>
-<td>A long-term debtor repaying</td>
-<td>A long-term loan made</td>
+<td>A <span class="nobr">long-term</span> debtor repaying</td>
+<td>A <span class="nobr">long-term</span> loan made</td>
 </tr>
 <tr class="even">
 <td>LCR</td>
-<td>A long-term loan received</td>
-<td>A long-term loan repaid</td>
+<td>A <span class="nobr">long-term</span> loan received</td>
+<td>A <span class="nobr">long-term</span> loan repaid</td>
 </tr>
 <tr class="odd">
 <td>RV</td>
@@ -854,7 +819,7 @@
 </tr>
 <tr class="odd">
 <td>X</td>
-<td>A contra: a receipt and a payment that cancel in the month</td>
+<td>A <span class="nobr">contra:</span> a receipt and a payment that cancel in the month</td>
 <td></td>
 </tr>
 <tr class="even">
@@ -863,16 +828,12 @@
 <td>Pension contributions paid to the pension scheme</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Check: <code>Apr!E1</code> and <code>Apr!W1</code> of a bank workbook read 0. A figure there means a receipt or a payment has no code letter, or one the account does not take. The cash workbook’s payment check is <code>Apr!T1</code>.</p>
 <h3 id="ltd-payroll">Payroll</h3>
 <p><code>Payslips.xlsx</code> works out each payslip and passes the totals to <code>Financialaccounts.xlsx</code> through the WagesInterface sheet. Its tabs are <code>Employee</code> for each person’s details, a tab a month, <code>Payslips</code> to print, <code>Payment</code> and <code>Admin</code>. The <code>Payslip User Guide.pdf</code> in the package explains them. Keep <code>Payslips.xlsx</code> in the same folder as the other workbooks.</p>
 <p>A company that runs payroll elsewhere types each month’s totals on the WagesInterface sheet instead:</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -890,19 +851,19 @@
 </tr>
 <tr class="odd">
 <td>E</td>
-<td>Employees’ NI deducted</td>
+<td><span class="nobr">Employees’</span> NI deducted</td>
 </tr>
 <tr class="even">
 <td>F</td>
-<td>Other deductions: the employee’s pension and anything paid to a third party</td>
+<td>Other <span class="nobr">deductions:</span> the <span class="nobr">employee’s</span> pension and anything paid to a third party</td>
 </tr>
 <tr class="odd">
 <td>G</td>
-<td>Net pay, worked out</td>
+<td>Net <span class="nobr">pay,</span> worked out</td>
 </tr>
 <tr class="even">
 <td>H</td>
-<td>Employer’s NI</td>
+<td><span class="nobr">Employer’s</span> NI</td>
 </tr>
 <tr class="odd">
 <td>I</td>
@@ -914,11 +875,11 @@
 </tr>
 <tr class="odd">
 <td>N</td>
-<td>Employer’s pension contributions</td>
+<td><span class="nobr">Employer’s</span> pension contributions</td>
 </tr>
 <tr class="even">
 <td>O</td>
-<td>Employer’s Class 1A NI</td>
+<td><span class="nobr">Employer’s</span> Class <span class="nobr">1A</span> NI</td>
 </tr>
 <tr class="odd">
 <td>P</td>
@@ -926,10 +887,10 @@
 </tr>
 <tr class="even">
 <td>Q</td>
-<td>CIS deductions suffered, set off against PAYE</td>
+<td>CIS deductions <span class="nobr">suffered,</span> set off against PAYE</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Rows 4 to 15 are the employees and rows 17 to 28 the directors. Pay the net wages from the bank with code W, and PAYE, NI, student loans and Class 1A to HMRC with code RP. Both pensions stay owed to the pension scheme until a payment coded PN clears them.</p>
 <p>In L5, Rosa Curdwell is the only employee: 1,048 a month, with employer’s NI of 94.65. A company whose one director is its only employee cannot claim the Employment Allowance<a href="#fn15" class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a>. In L7 the company employs a shop assistant too, so it claims the allowance and pays no employer’s NI to HMRC that year. Owen Garsdale, the second director, has his NI worked out on his earnings for the year to date, whatever his pay period<a href="#fn16" class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a>.</p>
 <h3 id="ltd-directors">Directors</h3>
@@ -951,11 +912,7 @@
 <p>The CT600 sheet does not work out this tax: its box for it, <code>CT600!AJ149</code>, is empty. Add the tax to the Company Tax Return yourself, or file through Submit, which takes it from the DIYA-GL book. The published balance sheet prints an overdrawn account as a negative figure on its Directors Loan Account line among the creditors due after more than one year. The money is owed to the company: in the accounts you file it belongs among the debtors.</p>
 <h4 id="ltd-statutory-registers">Statutory registers</h4>
 <p><code>Companysecretary.xlsx</code> keeps the company’s registers. Keep each one up to date as things change.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Sheet</th>
@@ -965,34 +922,34 @@
 <tbody>
 <tr class="odd">
 <td><code>Boardmeeting</code></td>
-<td>The minute of the year’s dividend and of any shares issued. When you type shares issued in <code>Boardmeeting!F8</code>, <code>Boardmeeting!B8</code> reminds you to update the register of members.</td>
+<td>The minute of the <span class="nobr">year’s</span> dividend and of any shares <span class="nobr">issued.</span> When you type shares issued in <code><span class="nobr">Boardmeeting!F8</span></code><span class="nobr">,</span> <code><span class="nobr">Boardmeeting!B8</span></code> reminds you to update the register of <span class="nobr">members.</span></td>
 </tr>
 <tr class="even">
-<td><code>Directors&amp;Secretary</code></td>
-<td>Each director and secretary: address, date appointed, capacity and date resigned</td>
+<td><code><span class="nobr">Directors&amp;Secretary</span></code></td>
+<td>Each director and <span class="nobr">secretary:</span> <span class="nobr">address,</span> date <span class="nobr">appointed,</span> capacity and date resigned</td>
 </tr>
 <tr class="odd">
 <td><code>RegisterofMembers</code></td>
-<td>Each shareholder: shares bought, certificate number, class, nominal value and any sale</td>
+<td>Each <span class="nobr">shareholder:</span> shares <span class="nobr">bought,</span> certificate <span class="nobr">number,</span> <span class="nobr">class,</span> nominal value and any sale</td>
 </tr>
 <tr class="even">
 <td><code>DirectorsInterests</code></td>
-<td>Each director’s other directorships and significant interests</td>
+<td>Each <span class="nobr">director’s</span> other directorships and significant interests</td>
 </tr>
 <tr class="odd">
-<td><code>Charges&amp;Debentures</code></td>
-<td>Each mortgage or charge over the company’s assets</td>
+<td><code><span class="nobr">Charges&amp;Debentures</span></code></td>
+<td>Each mortgage or charge over the <span class="nobr">company’s</span> assets</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h3 id="ltd-fixed-assets">Fixed assets</h3>
 <figure>
-<img src="ltd/screenshots/fixed-assets.png" alt="Fixed Assets Schedule – asset categories with depreciation and capital allowances" />
+<img src="ltd/screenshots/fixed-assets.png" alt="Fixed Assets Schedule – asset categories with depreciation and capital allowances" width="1754" height="1241" loading="lazy" />
 <figcaption aria-hidden="true">Fixed Assets Schedule – asset categories with depreciation and capital allowances</figcaption>
 </figure>
 <h4 id="ltd-depreciation">Depreciation</h4>
 <p>Depreciation spreads an asset’s cost over its life in the accounts. The rates are the company’s accounting policy, not a tax rule, and the Corporation Tax computation adds depreciation back (<code>CorporationTax!K10</code>). The package uses these rates, on the reducing balance:</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Class</th>
@@ -1001,36 +958,31 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>Land &amp; Property</td>
-<td>0%</td>
+<td>Land <span class="nobr">&amp;</span> Property</td>
+<td><span class="nobr">0%</span></td>
 </tr>
 <tr class="even">
-<td>Plant &amp; Machinery</td>
-<td>10%</td>
+<td>Plant <span class="nobr">&amp;</span> Machinery</td>
+<td><span class="nobr">10%</span></td>
 </tr>
 <tr class="odd">
-<td>Fixtures &amp; Fittings</td>
-<td>20%</td>
+<td>Fixtures <span class="nobr">&amp;</span> Fittings</td>
+<td><span class="nobr">20%</span></td>
 </tr>
 <tr class="even">
 <td>Computers</td>
-<td>33%</td>
+<td><span class="nobr">33%</span></td>
 </tr>
 <tr class="odd">
 <td>Motor vehicles</td>
-<td>25%</td>
+<td><span class="nobr">25%</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h4 id="ltd-fixed-asset-additions">Assets bought in the year</h4>
 <p>Where: the purchases tab of the month, with code FA; then <code>Fixedassets.xlsx</code>, tab <code>Schedule</code>, from the heading NEW FIXED ASSETS at <code>Schedule!B59</code>.</p>
 <p>Do: enter the purchase on the purchases tab with code FA. Then enter the date, description and cost before VAT on a row of its block on the Schedule:</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Asset bought in the year</th>
@@ -1041,44 +993,38 @@
 <tbody>
 <tr class="odd">
 <td>Land and property</td>
-<td>Land &amp; Property</td>
-<td>61 to 63</td>
+<td>Land <span class="nobr">&amp;</span> Property</td>
+<td><span class="nobr">61</span> to <span class="nobr">63</span></td>
 </tr>
 <tr class="even">
 <td>Plant and machinery</td>
-<td>Plant &amp; Machinery</td>
-<td>67 to 74</td>
+<td>Plant <span class="nobr">&amp;</span> Machinery</td>
+<td><span class="nobr">67</span> to <span class="nobr">74</span></td>
 </tr>
 <tr class="odd">
 <td>Fixtures and fittings</td>
-<td>Fixtures &amp; Fittings</td>
-<td>78 to 82</td>
+<td>Fixtures <span class="nobr">&amp;</span> Fittings</td>
+<td><span class="nobr">78</span> to <span class="nobr">82</span></td>
 </tr>
 <tr class="even">
 <td>Computers</td>
 <td>Computers</td>
-<td>86 to 93</td>
+<td><span class="nobr">86</span> to <span class="nobr">93</span></td>
 </tr>
 <tr class="odd">
 <td>Car</td>
-<td>Motor Vehicles - Cars</td>
-<td>97 to 101</td>
+<td>Motor Vehicles <span class="nobr">-</span> Cars</td>
+<td><span class="nobr">97</span> to <span class="nobr">101</span></td>
 </tr>
 <tr class="even">
-<td>Van, lorry or motorcycle</td>
-<td>Motor Vehicles - Vans &amp; Lorries</td>
-<td>103 to 107</td>
+<td><span class="nobr">Van,</span> lorry or motorcycle</td>
+<td>Motor Vehicles <span class="nobr">-</span> Vans <span class="nobr">&amp;</span> Lorries</td>
+<td><span class="nobr">103</span> to <span class="nobr">107</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>In L7:</p>
-<table>
-<colgroup>
-<col style="width: 23%" />
-<col style="width: 23%" />
-<col style="width: 30%" />
-<col style="width: 23%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Asset</th>
@@ -1090,43 +1036,37 @@
 <tbody>
 <tr class="odd">
 <td>Refrigerated cheese counter and cold room</td>
-<td>12/05/26</td>
-<td style="text-align: right;">4,200</td>
-<td>Plant &amp; Machinery, <code>Schedule!E67</code></td>
+<td><span class="nobr">12/05/26</span></td>
+<td style="text-align: right;"><span class="nobr">4,200</span></td>
+<td>Plant <span class="nobr">&amp;</span> <span class="nobr">Machinery,</span> <code><span class="nobr">Schedule!E67</span></code></td>
 </tr>
 <tr class="even">
 <td>Shop shelving and serving counter</td>
-<td>15/06/26</td>
-<td style="text-align: right;">3,000</td>
-<td>Fixtures &amp; Fittings, <code>Schedule!E78</code></td>
+<td><span class="nobr">15/06/26</span></td>
+<td style="text-align: right;"><span class="nobr">3,000</span></td>
+<td>Fixtures <span class="nobr">&amp;</span> <span class="nobr">Fittings,</span> <code><span class="nobr">Schedule!E78</span></code></td>
 </tr>
 <tr class="odd">
 <td>Used diesel van</td>
-<td>01/10/26</td>
-<td style="text-align: right;">7,500</td>
-<td>Vans &amp; Lorries, <code>Schedule!E103</code></td>
+<td><span class="nobr">01/10/26</span></td>
+<td style="text-align: right;"><span class="nobr">7,500</span></td>
+<td>Vans <span class="nobr">&amp;</span> <span class="nobr">Lorries,</span> <code><span class="nobr">Schedule!E103</span></code></td>
 </tr>
 <tr class="even">
 <td>Used electric car for the director</td>
-<td>01/02/27</td>
-<td style="text-align: right;">9,500</td>
-<td>Cars, <code>Schedule!E97</code></td>
+<td><span class="nobr">01/02/27</span></td>
+<td style="text-align: right;"><span class="nobr">9,500</span></td>
+<td><span class="nobr">Cars,</span> <code><span class="nobr">Schedule!E97</span></code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The car was bought under the second-hand margin scheme, so its invoice carries no VAT: the purchase line has 0 in column G and its cost is its full price.</p>
 <p>Column M takes the private use share of a vehicle used by a sole trader or a partner. For a car or van the company provides to a director or an employee, leave column M at 0: the company claims on the full cost<a href="#fn22" class="footnote-ref" id="fnref22" role="doc-noteref"><sup>22</sup></a>, and the private use is a benefit in kind on the director’s P11D instead.</p>
 <p>Check: <code>FAreconciliation!E15</code> reads 0, so the assets on the Schedule equal the purchases coded FA. <code>FAreconciliation!K15</code> reads 0, so the assets sold equal the sales coded FS.</p>
 <h4 id="ltd-capital-allowances">Capital allowances</h4>
 <p>Capital allowances give tax relief on the cost of assets in place of depreciation. The Schedule works them out from the rates on the Admin sheet:</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Capital allowance rates for a company, by financial year (Admin!G5, Admin!G6, and rows 7 and 8 for the second financial year of a period)"><table>
 <caption>Capital allowance rates for a company, by financial year (<code>Admin!G5</code>, <code>Admin!G6</code>, and rows 7 and 8 for the second financial year of a period)</caption>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th>Financial year</th>
@@ -1137,55 +1077,55 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>2020</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2020</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2021</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2021</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="odd">
-<td>2022</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2022</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2023</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2023</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="odd">
-<td>2024</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2024</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2025</td>
-<td>100%</td>
-<td>18%</td>
-<td>6%</td>
+<td><span class="nobr">2025</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">18%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="odd">
-<td>2026</td>
-<td>100%</td>
-<td>14%</td>
-<td>6%</td>
+<td><span class="nobr">2026</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">14%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 <tr class="even">
-<td>2027</td>
-<td>100%</td>
-<td>12%</td>
-<td>6%</td>
+<td><span class="nobr">2027</span></td>
+<td><span class="nobr">100%</span></td>
+<td><span class="nobr">12%</span></td>
+<td><span class="nobr">6%</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <ul>
 <li>Plant and machinery, fixtures, computers, vans and lorries, and motorcycles bought after 6 April 2009 take the Annual Investment Allowance: the whole cost in the year it is bought<a href="#fn23" class="footnote-ref" id="fnref23" role="doc-noteref"><sup>23</sup></a>. In L7 that is 4,200 + 3,000 + 7,500 = 14,700.</li>
 <li>The allowance is capped at £1 million a year<a href="#fn24" class="footnote-ref" id="fnref24" role="doc-noteref"><sup>24</sup></a>. The Schedule does not apply the cap: above it, move the excess to the writing down allowance in the Company Tax Return yourself.</li>
@@ -1200,11 +1140,7 @@
 <p>Do: enter the sale on the sales tab with code FS. Then, on the asset’s row of the Schedule, type the date sold in column U and the sale price before VAT in column V.</p>
 <p>In L7, the old van is sold on 01/10/26 for 1,500 plus VAT: 1,800 on <code>Oct</code> of <code>Sales.xlsx</code> with code FS, then 01/10/26 in <code>Schedule!U50</code> and 1,500 in <code>Schedule!V50</code>. The van was fully depreciated and had no tax value left, so the sale is a profit of 1,500 in the accounts and a balancing charge of 1,500 for Corporation Tax.</p>
 <h4 id="ltd-other-fixed-asset-sheets">Other fixed asset sheets</h4>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Sheet</th>
@@ -1214,26 +1150,26 @@
 <tbody>
 <tr class="odd">
 <td><code>FAreconciliation</code></td>
-<td>Nothing. It checks the Schedule against the purchases and sales tabs</td>
+<td><span class="nobr">Nothing.</span> It checks the Schedule against the purchases and sales tabs</td>
 </tr>
 <tr class="even">
 <td><code>HPfinance</code></td>
-<td>Each hire purchase agreement: the date, the finance company, its reference, the amount financed, the admin charges, the interest and the number of months. It works out the monthly payment, its capital and interest, and the capital due within a year</td>
+<td>Each hire purchase <span class="nobr">agreement:</span> the <span class="nobr">date,</span> the finance <span class="nobr">company,</span> its <span class="nobr">reference,</span> the amount <span class="nobr">financed,</span> the admin <span class="nobr">charges,</span> the interest and the number of <span class="nobr">months.</span> It works out the monthly <span class="nobr">payment,</span> its capital and <span class="nobr">interest,</span> and the capital due within a year</td>
 </tr>
 <tr class="odd">
 <td><code>Intangibles</code></td>
-<td>Goodwill and other intangible assets: the kind, date acquired, useful life in years, cost and amortisation brought forward, and any disposal. A life left blank is ten years</td>
+<td>Goodwill and other intangible <span class="nobr">assets:</span> the <span class="nobr">kind,</span> date <span class="nobr">acquired,</span> useful life in <span class="nobr">years,</span> cost and amortisation brought <span class="nobr">forward,</span> and any <span class="nobr">disposal.</span> A life left blank is ten years</td>
 </tr>
 <tr class="even">
 <td><code>Leases</code></td>
-<td>Each lease: the description, asset class, start date, term, payment, payments a year, whether paid in advance, the discount rate and whether it goes on the balance sheet. It works out the liability at the start and end of the year</td>
+<td>Each <span class="nobr">lease:</span> the <span class="nobr">description,</span> asset <span class="nobr">class,</span> start <span class="nobr">date,</span> <span class="nobr">term,</span> <span class="nobr">payment,</span> payments a <span class="nobr">year,</span> whether paid in <span class="nobr">advance,</span> the discount rate and whether it goes on the balance <span class="nobr">sheet.</span> It works out the liability at the start and end of the year</td>
 </tr>
 <tr class="odd">
 <td><code>Loans</code></td>
-<td>Each loan to the company: lender, principal, arrangement fees, start date, term, rate, repayment type and payments a year. The year-end journals on the Journals sheet are worked out from it</td>
+<td>Each loan to the <span class="nobr">company:</span> <span class="nobr">lender,</span> <span class="nobr">principal,</span> arrangement <span class="nobr">fees,</span> start <span class="nobr">date,</span> <span class="nobr">term,</span> <span class="nobr">rate,</span> repayment type and payments a <span class="nobr">year.</span> The <span class="nobr">year-end</span> journals on the Journals sheet are worked out from it</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h3 id="ltd-year-end">Year end</h3>
 <h4 id="ltd-stock">Stock</h4>
 <p>Where: <code>Financialaccounts.xlsx</code>, tab <code>Stock</code>.</p>
@@ -1243,14 +1179,7 @@
 <p>Enter year-end adjustments on the Journals sheet, one row per account: the date, a reference, the account number, the debit or the credit, the reason, and the date it reverses on if it does. Each entry’s debits must equal its credits. The sheet works out the trial balance row and the month, and the trial balance takes each row in that month.</p>
 <p>Use account 1350 for a prepayment (an expense paid ahead, such as insurance for next year) and 2350 for an accrual (a cost incurred but not yet invoiced, such as the accountant’s fee). The published balance sheet shows prepayments and accrued income on its own line under current assets, and accruals and deferred income on their own line after the creditors due after more than one year.</p>
 <p>L7 closes its year with three journals, each dated 31/03/27 and reversed on 01/04/27, from <code>Journals!A5</code>:</p>
-<table>
-<colgroup>
-<col style="width: 17%" />
-<col style="width: 17%" />
-<col style="width: 23%" />
-<col style="width: 23%" />
-<col style="width: 17%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Reference</th>
@@ -1262,49 +1191,49 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>JNL-ACC-001</td>
-<td>5800</td>
-<td style="text-align: right;">1,500</td>
+<td><span class="nobr">JNL-ACC-001</span></td>
+<td><span class="nobr">5800</span></td>
+<td style="text-align: right;"><span class="nobr">1,500</span></td>
 <td style="text-align: right;"></td>
-<td>Accounts and Company Tax Return, invoiced after the year end</td>
+<td>Accounts and Company Tax <span class="nobr">Return,</span> invoiced after the year end</td>
 </tr>
 <tr class="even">
-<td>JNL-ACC-001</td>
-<td>2350</td>
+<td><span class="nobr">JNL-ACC-001</span></td>
+<td><span class="nobr">2350</span></td>
 <td style="text-align: right;"></td>
-<td style="text-align: right;">1,500</td>
+<td style="text-align: right;"><span class="nobr">1,500</span></td>
 <td></td>
 </tr>
 <tr class="odd">
-<td>JNL-ACC-002</td>
-<td>5100</td>
-<td style="text-align: right;">354</td>
+<td><span class="nobr">JNL-ACC-002</span></td>
+<td><span class="nobr">5100</span></td>
+<td style="text-align: right;"><span class="nobr">354</span></td>
 <td style="text-align: right;"></td>
-<td>Class 1A NI on the directors’ car and van benefits</td>
+<td>Class <span class="nobr">1A</span> NI on the <span class="nobr">directors’</span> car and van benefits</td>
 </tr>
 <tr class="even">
-<td>JNL-ACC-002</td>
-<td>2350</td>
+<td><span class="nobr">JNL-ACC-002</span></td>
+<td><span class="nobr">2350</span></td>
 <td style="text-align: right;"></td>
-<td style="text-align: right;">354</td>
+<td style="text-align: right;"><span class="nobr">354</span></td>
 <td></td>
 </tr>
 <tr class="odd">
-<td>JNL-PRE-001</td>
-<td>1350</td>
-<td style="text-align: right;">540</td>
+<td><span class="nobr">JNL-PRE-001</span></td>
+<td><span class="nobr">1350</span></td>
+<td style="text-align: right;"><span class="nobr">540</span></td>
 <td style="text-align: right;"></td>
 <td>Six months of the van insurance belong to next year</td>
 </tr>
 <tr class="even">
-<td>JNL-PRE-001</td>
-<td>5700</td>
+<td><span class="nobr">JNL-PRE-001</span></td>
+<td><span class="nobr">5700</span></td>
 <td style="text-align: right;"></td>
-<td style="text-align: right;">540</td>
+<td style="text-align: right;"><span class="nobr">540</span></td>
 <td></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The Year column reads “Outside the year” for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to. The table at the right lists every account the sheet accepts.</p>
 <h4 id="ltd-closing-debtors-creditors">Closing debtors and creditors</h4>
 <p>On the <code>ClosingDebtors</code> tab of <code>Sales.xlsx</code> and the <code>ClosingCreditors</code> tab of <code>Purchases.xlsx</code>, list each invoice still unpaid at the year end. Next year’s package takes them as its opening debtors and creditors.</p>
@@ -1313,11 +1242,7 @@
 <p>Check: <code>TrialBalance!EJ91</code> reads 0. Every entry the workbooks post has two sides, so the trial balance adds to nothing. When it does not, look for a sales, purchases or bank tab whose check cell is not 0, and for a journal whose debits and credits differ.</p>
 <h3 id="ltd-financial-accounts">The accounts</h3>
 <p>No sheet below takes input, except the director’s signature.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Sheet</th>
@@ -1326,27 +1251,27 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>MnthP&amp;L</code></td>
-<td>The profit and loss account month by month, for managing the business</td>
+<td><code><span class="nobr">MnthP&amp;L</span></code></td>
+<td>The profit and loss account month by <span class="nobr">month,</span> for managing the business</td>
 </tr>
 <tr class="even">
-<td><code>PubP&amp;L</code></td>
-<td>The published profit and loss account, with last year beside it</td>
+<td><code><span class="nobr">PubP&amp;L</span></code></td>
+<td>The published profit and loss <span class="nobr">account,</span> with last year beside it</td>
 </tr>
 <tr class="odd">
 <td><code>PubBalSht</code></td>
-<td>The published balance sheet. A director signs it at <code>PubBalSht!A55</code> before it is filed</td>
+<td>The published balance <span class="nobr">sheet.</span> A director signs it at <code><span class="nobr">PubBalSht!A55</span></code> before it is filed</td>
 </tr>
 <tr class="even">
 <td><code>PubNotes</code></td>
-<td>The notes: fixed assets, directors’ pay, dividends and Corporation Tax</td>
+<td>The <span class="nobr">notes:</span> fixed <span class="nobr">assets,</span> <span class="nobr">directors’</span> <span class="nobr">pay,</span> dividends and Corporation Tax</td>
 </tr>
 <tr class="odd">
 <td><code>Report</code></td>
 <td>The title page and the client certificate</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>Check, for L7: turnover 179,500, cost of sales 98,450, gross profit 81,050, administrative expenses 64,532, profit before tax 16,518, Corporation Tax 1,401.82, profit after tax 15,116.18, dividends 3,000, fixed assets 19,410 and net assets 31,094.54.</p>
 <h3 id="ltd-corporation-tax">Corporation Tax</h3>
 <p>Where: <code>Financialaccounts.xlsx</code>, tab <code>CorporationTax</code>. No entries, except the settings in <a href="#ltd-associated-companies">Associated companies, franked income and losses</a>.</p>
@@ -1358,19 +1283,11 @@
 <li><code>CorporationTax!K24</code> adds interest received, and <code>CorporationTax!K26</code> deducts losses brought forward. <code>CorporationTax!K28</code> is the profit chargeable to Corporation Tax.</li>
 <li><code>CorporationTax!K30</code> adds franked investment income to give the augmented profits, which set the rate.</li>
 <li>Rows 33 and 34 split the period at 31 March. A period that crosses 1 April charges each part at the rates of its own financial year: <code>CorporationTax!A33</code> and <code>CorporationTax!A34</code> hold the days in each.</li>
-<li>Each row charges 19% when the augmented profits are at or below the lower limit, 25% when they are at or above the upper limit, and 25% less marginal relief between the two (<code>CorporationTax!G33</code>, <code>CorporationTax!L33</code>). Both limits are reduced for a period shorter than a year and divided by one more than the number of associated companies<a href="#fn28" class="footnote-ref" id="fnref28" role="doc-noteref"><sup>28</sup></a><a href="#fn29" class="footnote-ref" id="fnref29" role="doc-noteref"><sup>29</sup></a>.</li>
+<li>Each row charges 19% when the augmented profits are at or below the lower limit, 25% when they are at or above the upper limit, and 25% less marginal relief between the two (<code>CorporationTax!G33</code>, <code>CorporationTax!L33</code>). Both limits are reduced for a period shorter than a year and divided by one more than the number of associated companies<a href="#fn28" class="footnote-ref" id="fnref28" role="doc-noteref"><sup>28</sup></a><sup class="footnote-sep">,</sup><a href="#fn29" class="footnote-ref" id="fnref29" role="doc-noteref"><sup>29</sup></a>.</li>
 <li><code>CorporationTax!K35</code> is the Corporation Tax for the period, and <code>CorporationTax!K39</code> the tax still to pay.</li>
 </ol>
-<table style="width:100%;">
+<div class="table-scroll" role="region" tabindex="0" aria-label="Corporation Tax rates, by financial year (Admin!P6, Admin!R6, Admin!S6, Admin!T6, Admin!U6, and row 7 for the second financial year of a period)"><table>
 <caption>Corporation Tax rates, by financial year (<code>Admin!P6</code>, <code>Admin!R6</code>, <code>Admin!S6</code>, <code>Admin!T6</code>, <code>Admin!U6</code>, and row 7 for the second financial year of a period)</caption>
-<colgroup>
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-<col style="width: 16%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th>Financial year</th>
@@ -1383,248 +1300,243 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>2020</td>
-<td>19%</td>
-<td>19%</td>
+<td><span class="nobr">2020</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">19%</span></td>
 <td>one rate</td>
 <td>one rate</td>
 <td>none</td>
 </tr>
 <tr class="even">
-<td>2021</td>
-<td>19%</td>
-<td>19%</td>
+<td><span class="nobr">2021</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">19%</span></td>
 <td>one rate</td>
 <td>one rate</td>
 <td>none</td>
 </tr>
 <tr class="odd">
-<td>2022</td>
-<td>19%</td>
-<td>19%</td>
+<td><span class="nobr">2022</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">19%</span></td>
 <td>one rate</td>
 <td>one rate</td>
 <td>none</td>
 </tr>
 <tr class="even">
-<td>2023</td>
-<td>19%</td>
-<td>25%</td>
-<td>£50,000</td>
-<td>£250,000</td>
-<td>0.015</td>
+<td><span class="nobr">2023</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">25%</span></td>
+<td><span class="nobr">£50,000</span></td>
+<td><span class="nobr">£250,000</span></td>
+<td><span class="nobr">0.015</span></td>
 </tr>
 <tr class="odd">
-<td>2024</td>
-<td>19%</td>
-<td>25%</td>
-<td>£50,000</td>
-<td>£250,000</td>
-<td>0.015</td>
+<td><span class="nobr">2024</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">25%</span></td>
+<td><span class="nobr">£50,000</span></td>
+<td><span class="nobr">£250,000</span></td>
+<td><span class="nobr">0.015</span></td>
 </tr>
 <tr class="even">
-<td>2025</td>
-<td>19%</td>
-<td>25%</td>
-<td>£50,000</td>
-<td>£250,000</td>
-<td>0.015</td>
+<td><span class="nobr">2025</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">25%</span></td>
+<td><span class="nobr">£50,000</span></td>
+<td><span class="nobr">£250,000</span></td>
+<td><span class="nobr">0.015</span></td>
 </tr>
 <tr class="odd">
-<td>2026</td>
-<td>19%</td>
-<td>25%</td>
-<td>£50,000</td>
-<td>£250,000</td>
-<td>0.015</td>
+<td><span class="nobr">2026</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">25%</span></td>
+<td><span class="nobr">£50,000</span></td>
+<td><span class="nobr">£250,000</span></td>
+<td><span class="nobr">0.015</span></td>
 </tr>
 <tr class="even">
-<td>2027</td>
-<td>19%</td>
-<td>25%</td>
-<td>£50,000</td>
-<td>£250,000</td>
-<td>0.015</td>
+<td><span class="nobr">2027</span></td>
+<td><span class="nobr">19%</span></td>
+<td><span class="nobr">25%</span></td>
+<td><span class="nobr">£50,000</span></td>
+<td><span class="nobr">£250,000</span></td>
+<td><span class="nobr">0.015</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>For L7, the profit before tax of 16,518 becomes 7,378 chargeable: depreciation of 5,390 is added back, 14,530 of capital allowances is deducted (the Annual Investment Allowance of 14,700, the car’s writing down allowance of 1,330, less the van’s balancing charge of 1,500). The profit is below £50,000, so the rate is 19% and the Corporation Tax 1,401.82. In L5 it is 2,696.52 on 14,192.20; in L6 4,653.52 on 24,492.20.</p>
 <p>Pay the tax with code RT on the bank tab by the date in <a href="#ltd-dates">Choose the package and its dates</a><a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a>. L6 pays L5’s 2,696.52 on 1 January 2027.</p>
 <h3 id="ltd-ct600">The Company Tax Return (CT600)</h3>
 <p>Every company files a Company Tax Return for each accounting period, with its accounts and its tax computation, by 12 months after the period ends<a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a>. HMRC’s own online service closed on 31 March 2026: a company now files through commercial software<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a>.</p>
 <p>The CT600 sheet of <code>Financialaccounts.xlsx</code> sets out the return’s figures from the Corporation Tax sheet. It takes no entries. Its layout is that of the 2008 paper form, so the box numbers printed on it are not today’s. This table gives the box of today’s form for each cell the sheet fills:</p>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="The boxes of the CT600 (2026) Version 3 that the CT600 sheet fills"><table>
 <caption>The boxes of the CT600 (2026) Version 3 that the CT600 sheet fills</caption>
-<colgroup>
-<col style="width: 10%" />
-<col style="width: 66%" />
-<col style="width: 23%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th>Box</th>
 <th>What it holds</th>
-<th>Cell on the CT600 sheet</th>
+<th>Cell on the <span class="nobr">CT600</span> sheet</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>30</td>
+<td><span class="nobr">30</span></td>
 <td>from DD MM YYYY</td>
-<td><code>CT600!B33</code></td>
+<td><code><span class="nobr">CT600!B33</span></code></td>
 </tr>
 <tr class="even">
-<td>35</td>
+<td><span class="nobr">35</span></td>
 <td>to DD MM YYYY</td>
-<td><code>CT600!M33</code></td>
+<td><code><span class="nobr">CT600!M33</span></code></td>
 </tr>
 <tr class="odd">
-<td>145</td>
+<td><span class="nobr">145</span></td>
 <td>Total turnover from trade</td>
-<td><code>CT600!AK66</code></td>
+<td><code><span class="nobr">CT600!AK66</span></code></td>
 </tr>
 <tr class="even">
-<td>155</td>
+<td><span class="nobr">155</span></td>
 <td>Trading profits</td>
-<td><code>CT600!Z70</code></td>
+<td><code><span class="nobr">CT600!Z70</span></code></td>
 </tr>
 <tr class="odd">
-<td>160</td>
+<td><span class="nobr">160</span></td>
 <td>Trading losses brought forward set against trading profits</td>
-<td><code>CT600!Z72</code></td>
+<td><code><span class="nobr">CT600!Z72</span></code></td>
 </tr>
 <tr class="even">
-<td>165</td>
-<td>Net trading profits - box 155 minus box 160</td>
-<td><code>CT600!AJ74</code></td>
+<td><span class="nobr">165</span></td>
+<td>Net trading profits <span class="nobr">-</span> box <span class="nobr">155</span> minus box <span class="nobr">160</span></td>
+<td><code><span class="nobr">CT600!AJ74</span></code></td>
 </tr>
 <tr class="odd">
-<td>170</td>
-<td>Bank, building society or other interest, and profits from non-trading loan relationships</td>
-<td><code>CT600!AJ76</code></td>
+<td><span class="nobr">170</span></td>
+<td><span class="nobr">Bank,</span> building society or other <span class="nobr">interest,</span> and profits from <span class="nobr">non-trading</span> loan relationships</td>
+<td><code><span class="nobr">CT600!AJ76</span></code></td>
 </tr>
 <tr class="even">
-<td>235</td>
-<td>Profits before other deductions and reliefs - net sum of boxes 165 to 205 and 220 minus sum of boxes 225 and 230</td>
-<td><code>CT600!AJ92</code></td>
+<td><span class="nobr">235</span></td>
+<td>Profits before other deductions and reliefs <span class="nobr">-</span> net sum of boxes <span class="nobr">165</span> to <span class="nobr">205</span> and <span class="nobr">220</span> minus sum of boxes <span class="nobr">225</span> and <span class="nobr">230</span></td>
+<td><code><span class="nobr">CT600!AJ92</span></code></td>
 </tr>
 <tr class="odd">
-<td>315</td>
-<td>Profits chargeable to Corporation Tax - box 300 minus boxes 305, 310 and 312</td>
-<td><code>CT600!AJ110</code></td>
+<td><span class="nobr">315</span></td>
+<td>Profits chargeable to Corporation Tax <span class="nobr">-</span> box <span class="nobr">300</span> minus boxes <span class="nobr">305,</span> <span class="nobr">310</span> and <span class="nobr">312</span></td>
+<td><code><span class="nobr">CT600!AJ110</span></code></td>
 </tr>
 <tr class="even">
-<td>327</td>
+<td><span class="nobr">327</span></td>
 <td>Number of associated companies in the first financial year</td>
-<td><code>CT600!Y118</code></td>
+<td><code><span class="nobr">CT600!Y118</span></code></td>
 </tr>
 <tr class="odd">
-<td>328</td>
+<td><span class="nobr">328</span></td>
 <td>Number of associated companies in the second financial year</td>
-<td><code>CT600!Y120</code></td>
+<td><code><span class="nobr">CT600!Y120</span></code></td>
 </tr>
 <tr class="even">
-<td>330</td>
-<td>Financial year (yyyy) - first financial year</td>
-<td><code>CT600!C126</code></td>
+<td><span class="nobr">330</span></td>
+<td>Financial year <span class="nobr">(yyyy)</span> <span class="nobr">-</span> first financial year</td>
+<td><code><span class="nobr">CT600!C126</span></code></td>
 </tr>
 <tr class="odd">
-<td>335</td>
-<td>Amount of profit (first FY, first rate line)</td>
-<td><code>CT600!N126</code></td>
+<td><span class="nobr">335</span></td>
+<td>Amount of profit <span class="nobr">(first</span> <span class="nobr">FY,</span> first rate <span class="nobr">line)</span></td>
+<td><code><span class="nobr">CT600!N126</span></code></td>
 </tr>
 <tr class="even">
-<td>340</td>
-<td>Rate of tax % (first FY, first rate line)</td>
-<td><code>CT600!AA126</code></td>
+<td><span class="nobr">340</span></td>
+<td>Rate of tax <span class="nobr">%</span> <span class="nobr">(first</span> <span class="nobr">FY,</span> first rate <span class="nobr">line)</span></td>
+<td><code><span class="nobr">CT600!AA126</span></code></td>
 </tr>
 <tr class="odd">
-<td>345</td>
-<td>Tax (first FY, first rate line)</td>
-<td><code>CT600!AJ126</code></td>
+<td><span class="nobr">345</span></td>
+<td>Tax <span class="nobr">(first</span> <span class="nobr">FY,</span> first rate <span class="nobr">line)</span></td>
+<td><code><span class="nobr">CT600!AJ126</span></code></td>
 </tr>
 <tr class="even">
-<td>380</td>
-<td>Financial year (yyyy) - second financial year</td>
-<td><code>CT600!C128</code></td>
+<td><span class="nobr">380</span></td>
+<td>Financial year <span class="nobr">(yyyy)</span> <span class="nobr">-</span> second financial year</td>
+<td><code><span class="nobr">CT600!C128</span></code></td>
 </tr>
 <tr class="odd">
-<td>385</td>
-<td>Amount of profit - second FY, first rate line</td>
-<td><code>CT600!N128</code></td>
+<td><span class="nobr">385</span></td>
+<td>Amount of profit <span class="nobr">-</span> second <span class="nobr">FY,</span> first rate line</td>
+<td><code><span class="nobr">CT600!N128</span></code></td>
 </tr>
 <tr class="even">
-<td>390</td>
-<td>Rate of tax % - second FY, first rate line</td>
-<td><code>CT600!AA128</code></td>
+<td><span class="nobr">390</span></td>
+<td>Rate of tax <span class="nobr">%</span> <span class="nobr">-</span> second <span class="nobr">FY,</span> first rate line</td>
+<td><code><span class="nobr">CT600!AA128</span></code></td>
 </tr>
 <tr class="odd">
-<td>395</td>
-<td>Tax - second FY, first rate line</td>
-<td><code>CT600!AJ128</code></td>
+<td><span class="nobr">395</span></td>
+<td>Tax <span class="nobr">-</span> second <span class="nobr">FY,</span> first rate line</td>
+<td><code><span class="nobr">CT600!AJ128</span></code></td>
 </tr>
 <tr class="even">
-<td>430</td>
-<td>Corporation Tax - total of boxes 345, 360, 375, 395, 410 and 425</td>
-<td><code>CT600!AJ131</code></td>
+<td><span class="nobr">430</span></td>
+<td>Corporation Tax <span class="nobr">-</span> total of boxes <span class="nobr">345,</span> <span class="nobr">360,</span> <span class="nobr">375,</span> <span class="nobr">395,</span> <span class="nobr">410</span> and <span class="nobr">425</span></td>
+<td><code><span class="nobr">CT600!AJ131</span></code></td>
 </tr>
 <tr class="odd">
-<td>435</td>
+<td><span class="nobr">435</span></td>
 <td>Marginal relief</td>
-<td><code>CT600!Y133</code></td>
+<td><code><span class="nobr">CT600!Y133</span></code></td>
 </tr>
 <tr class="even">
-<td>440</td>
-<td>Corporation Tax chargeable - box 430 minus box 435</td>
-<td><code>CT600!Y135</code></td>
+<td><span class="nobr">440</span></td>
+<td>Corporation Tax chargeable <span class="nobr">-</span> box <span class="nobr">430</span> minus box <span class="nobr">435</span></td>
+<td><code><span class="nobr">CT600!Y135</span></code></td>
 </tr>
 <tr class="odd">
-<td>475</td>
-<td>Net Corporation Tax liability - box 440 minus box 470</td>
-<td><code>CT600!AJ145</code></td>
+<td><span class="nobr">475</span></td>
+<td>Net Corporation Tax liability <span class="nobr">-</span> box <span class="nobr">440</span> minus box <span class="nobr">470</span></td>
+<td><code><span class="nobr">CT600!AJ145</span></code></td>
 </tr>
 <tr class="even">
-<td>510</td>
-<td>Tax chargeable - total of boxes 475, 480, 500, 501, 502 and 505</td>
-<td><code>CT600!AJ145</code></td>
+<td><span class="nobr">510</span></td>
+<td>Tax chargeable <span class="nobr">-</span> total of boxes <span class="nobr">475,</span> <span class="nobr">480,</span> <span class="nobr">500,</span> <span class="nobr">501,</span> <span class="nobr">502</span> and <span class="nobr">505</span></td>
+<td><code><span class="nobr">CT600!AJ145</span></code></td>
 </tr>
 <tr class="odd">
-<td>515</td>
+<td><span class="nobr">515</span></td>
 <td>Income Tax deducted from gross income included in profits</td>
-<td><code>CT600!AJ154</code></td>
+<td><code><span class="nobr">CT600!AJ154</span></code></td>
 </tr>
 <tr class="even">
-<td>525</td>
-<td>Self-assessment of tax payable before restitution tax and coronavirus support scheme overpayments - box 510 minus box 515</td>
-<td><code>CT600!AJ159</code></td>
+<td><span class="nobr">525</span></td>
+<td><span class="nobr">Self-assessment</span> of tax payable before restitution tax and coronavirus support scheme overpayments <span class="nobr">-</span> box <span class="nobr">510</span> minus box <span class="nobr">515</span></td>
+<td><code><span class="nobr">CT600!AJ159</span></code></td>
 </tr>
 <tr class="odd">
-<td>528</td>
-<td>Self-assessment of tax payable - total of boxes 525, 526 and 527</td>
-<td><code>CT600!AJ159</code></td>
+<td><span class="nobr">528</span></td>
+<td><span class="nobr">Self-assessment</span> of tax payable <span class="nobr">-</span> total of boxes <span class="nobr">525,</span> <span class="nobr">526</span> and <span class="nobr">527</span></td>
+<td><code><span class="nobr">CT600!AJ159</span></code></td>
 </tr>
 <tr class="even">
-<td>595</td>
-<td>Tax already paid (and not already repaid)</td>
-<td><code>CT600!AJ163</code></td>
+<td><span class="nobr">595</span></td>
+<td>Tax already paid <span class="nobr">(and</span> not already <span class="nobr">repaid)</span></td>
+<td><code><span class="nobr">CT600!AJ163</span></code></td>
 </tr>
 <tr class="odd">
-<td>600</td>
-<td>Tax outstanding - box 525 minus boxes 545, 560, 565 and 595</td>
-<td><code>CT600!AJ166</code></td>
+<td><span class="nobr">600</span></td>
+<td>Tax outstanding <span class="nobr">-</span> box <span class="nobr">525</span> minus boxes <span class="nobr">545,</span> <span class="nobr">560,</span> <span class="nobr">565</span> and <span class="nobr">595</span></td>
+<td><code><span class="nobr">CT600!AJ166</span></code></td>
 </tr>
 <tr class="even">
-<td>620</td>
-<td>Franked investment income/Exempt ABGH distributions</td>
-<td><code>CT600!Z114</code></td>
+<td><span class="nobr">620</span></td>
+<td>Franked investment <span class="nobr">income/Exempt</span> ABGH distributions</td>
+<td><code><span class="nobr">CT600!Z114</span></code></td>
 </tr>
 <tr class="odd">
-<td>780</td>
-<td>Losses of trades carried on wholly or partly in the UK: amount arising</td>
-<td><code>CT600!Q206</code></td>
+<td><span class="nobr">780</span></td>
+<td>Losses of trades carried on wholly or partly in the <span class="nobr">UK:</span> amount arising</td>
+<td><code><span class="nobr">CT600!Q206</span></code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>For L7: box 145 turnover 179,500; box 155 trading profits 7,378; box 315 profits chargeable 7,378; boxes 330 to 345 financial year 2026, 7,378 at 19%, 1,401.82; box 440 Corporation Tax chargeable 1,401.82.</p>
 <p>What the sheet does not fill:</p>
 <ul>
@@ -1636,7 +1548,7 @@
 <p>The workbooks prepare the figures. They send nothing to HMRC or Companies House. DIY Accounting Submit files the VAT return, the accounts and the Company Tax Return from them<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a>.</p>
 <h4 id="ltd-filing-vat">VAT returns by spreadsheet drop</h4>
 <figure>
-<img src="ltd/screenshots/vat-return.png" alt="VAT Return – automated quarterly return from Sales and Purchases" />
+<img src="ltd/screenshots/vat-return.png" alt="VAT Return – automated quarterly return from Sales and Purchases" width="1241" height="1754" loading="lazy" />
 <figcaption aria-hidden="true">VAT Return – automated quarterly return from Sales and Purchases</figcaption>
 </figure>
 <p>Where: <code>Vatreturns.xlsx</code>, tabs <code>VATQtr1</code> to <code>VATQtr5</code>.</p>
@@ -1645,101 +1557,96 @@
 <li>Click <code>VATQtr1!G5</code> and choose the quarter’s end date from the drop-down. L6’s first quarter ends on 30/06/26.</li>
 <li>Check the nine boxes:</li>
 </ol>
-<table>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Box</th>
 <th>Cell</th>
-<th style="text-align: right;">L6, quarter to 30 June 2026</th>
+<th style="text-align: right;"><span class="nobr">L6,</span> quarter to <span class="nobr">30</span> June <span class="nobr">2026</span></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>1 VAT due on sales</td>
-<td><code>VATQtr1!G9</code></td>
-<td style="text-align: right;">910</td>
+<td><span class="nobr">1</span> VAT due on sales</td>
+<td><code><span class="nobr">VATQtr1!G9</span></code></td>
+<td style="text-align: right;"><span class="nobr">910</span></td>
 </tr>
 <tr class="even">
-<td>2 VAT due on acquisitions from the EU</td>
-<td><code>VATQtr1!G11</code></td>
-<td style="text-align: right;">0</td>
+<td><span class="nobr">2</span> VAT due on acquisitions from the EU</td>
+<td><code><span class="nobr">VATQtr1!G11</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 <tr class="odd">
-<td>3 Total VAT due</td>
-<td><code>VATQtr1!G13</code></td>
-<td style="text-align: right;">910</td>
+<td><span class="nobr">3</span> Total VAT due</td>
+<td><code><span class="nobr">VATQtr1!G13</span></code></td>
+<td style="text-align: right;"><span class="nobr">910</span></td>
 </tr>
 <tr class="even">
-<td>4 VAT reclaimed on purchases</td>
-<td><code>VATQtr1!G15</code></td>
-<td style="text-align: right;">859.80</td>
+<td><span class="nobr">4</span> VAT reclaimed on purchases</td>
+<td><code><span class="nobr">VATQtr1!G15</span></code></td>
+<td style="text-align: right;"><span class="nobr">859.80</span></td>
 </tr>
 <tr class="odd">
-<td>5 Net VAT to pay or reclaim</td>
-<td><code>VATQtr1!G17</code></td>
-<td style="text-align: right;">50.20</td>
+<td><span class="nobr">5</span> Net VAT to pay or reclaim</td>
+<td><code><span class="nobr">VATQtr1!G17</span></code></td>
+<td style="text-align: right;"><span class="nobr">50.20</span></td>
 </tr>
 <tr class="even">
-<td>6 Sales before VAT</td>
-<td><code>VATQtr1!G21</code></td>
-<td style="text-align: right;">28,200</td>
+<td><span class="nobr">6</span> Sales before VAT</td>
+<td><code><span class="nobr">VATQtr1!G21</span></code></td>
+<td style="text-align: right;"><span class="nobr">28,200</span></td>
 </tr>
 <tr class="odd">
-<td>7 Purchases before VAT</td>
-<td><code>VATQtr1!G23</code></td>
-<td style="text-align: right;">20,029</td>
+<td><span class="nobr">7</span> Purchases before VAT</td>
+<td><code><span class="nobr">VATQtr1!G23</span></code></td>
+<td style="text-align: right;"><span class="nobr">20,029</span></td>
 </tr>
 <tr class="even">
-<td>8 Goods supplied to the EU</td>
-<td><code>VATQtr1!G34</code></td>
-<td style="text-align: right;">0</td>
+<td><span class="nobr">8</span> Goods supplied to the EU</td>
+<td><code><span class="nobr">VATQtr1!G34</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 <tr class="odd">
-<td>9 Goods acquired from the EU</td>
-<td><code>VATQtr1!G36</code></td>
-<td style="text-align: right;">0</td>
+<td><span class="nobr">9</span> Goods acquired from the EU</td>
+<td><code><span class="nobr">VATQtr1!G36</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <ol start="3" type="1">
 <li>Open the VAT return page of Submit, <a href="https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html" class="uri">https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html</a>, and drop the package’s folder or zip on it. Submit reads the nine boxes from <code>Vatreturns.xlsx</code>. Check them against the sheet, tick the declaration and file.</li>
-<li>Pay HMRC, or receive the repayment, by the due date in <code>VATQtr1!G7</code>, and enter it on the bank tab with code RV.</li>
+<li>Pay HMRC by the due date in <code>VATQtr1!G7</code>. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a><sup class="footnote-sep">,</sup><a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a> GOV.UK lists the other ways to pay and the details for a payment from abroad: <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>. Enter the payment, or HMRC’s repayment, on the bank tab with code RV.</li>
 </ol>
-<p>Dropping the workbook keeps the digital link Making Tax Digital asks for. Copying the figures by hand into another form does not: HMRC does not accept copy and paste as a digital link<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a>.</p>
+<p>Dropping the workbook keeps the digital link Making Tax Digital asks for. Copying the figures by hand into another form does not: HMRC does not accept copy and paste as a digital link<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a>.</p>
 <p>From an AI assistant, <code>derive_vat_return</code> works out a quarter’s boxes from your DIYA-GL book and <code>prepare_vat_return</code> opens the same form with them filled in. Nothing is filed until you file it yourself.</p>
 <h4 id="ltd-filing-accounts">Accounts to Companies House</h4>
-<p>Every company files accounts with Companies House each year, by nine months after the year end<a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a>. Late accounts cost £150 up to a month late, £375 up to three months, £750 up to six months and £1,500 after that<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a>.</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
+<p>Every company files accounts with Companies House each year, by nine months after the year end<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a>. Late accounts cost £150 up to a month late, £375 up to three months, £750 up to six months and £1,500 after that<a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a>.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
-<th><code>Admin!F23</code></th>
+<th><code><span class="nobr">Admin!F23</span></code></th>
 <th>Accounts</th>
 <th>Submit page</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>FRS 105</td>
-<td>Micro-entity accounts</td>
-<td><a href="https://submit.diyaccounting.co.uk/micro-entity-accounts.html" class="uri">https://submit.diyaccounting.co.uk/micro-entity-accounts.html</a></td>
+<td>FRS <span class="nobr">105</span></td>
+<td><span class="nobr">Micro-entity</span> accounts</td>
+<td><a href="https://submit.diyaccounting.co.uk/micro-entity-accounts.html" class="uri"><span class="nobr">https://submit.diyaccounting.co.uk/micro-entity-accounts.html</span></a></td>
 </tr>
 <tr class="even">
-<td>FRS 102 Section 1A</td>
+<td>FRS <span class="nobr">102</span> Section <span class="nobr">1A</span></td>
 <td>Small company accounts</td>
-<td><a href="https://submit.diyaccounting.co.uk/small-company-accounts.html" class="uri">https://submit.diyaccounting.co.uk/small-company-accounts.html</a></td>
+<td><a href="https://submit.diyaccounting.co.uk/small-company-accounts.html" class="uri"><span class="nobr">https://submit.diyaccounting.co.uk/small-company-accounts.html</span></a></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>A company that has not traded files dormant company accounts: <a href="https://submit.diyaccounting.co.uk/dormant-company-accounts.html" class="uri">https://submit.diyaccounting.co.uk/dormant-company-accounts.html</a>.</p>
 <p>Submit takes the figures of <code>PubBalSht</code>, <code>PubP&amp;L</code> and <code>PubNotes</code>. From an AI assistant, <code>prepare_micro_entity_accounts</code> or <code>prepare_small_company_accounts</code> opens the form with the figures filled in from your DIYA-GL book.</p>
 <h4 id="ltd-filing-company-tax-return">Company Tax Return to HMRC</h4>
 <p>The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <a href="https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html" class="uri">https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html</a>. From an AI assistant, <code>prepare_company_tax_return</code> opens the return with the figures filled in from your DIYA-GL book. Check every box against the CT600 sheet before you file.</p>
-<p>A late return costs £200, and another £200 at three months late. At six months late HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at twelve months<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a>.</p>
+<p>A late return costs £200, and another £200 at three months late. At six months late HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at twelve months<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a>.</p>
 <h4 id="ltd-filing-confirmation-statement">Confirmation statement</h4>
 <p>Once a year a company confirms its details at Companies House: its registered office, directors, shareholders and people with significant control. Submit files it: <a href="https://submit.diyaccounting.co.uk/confirmation-statement.html" class="uri">https://submit.diyaccounting.co.uk/confirmation-statement.html</a>. The company number it asks for is in <code>OpenAccounts!E3</code>.</p>
 <h3 id="ltd-sales-invoice">Sales invoices</h3>
@@ -1793,10 +1700,12 @@
 <li id="fn31"><p>The Company Tax Return deadline is 12 months after the end of the accounting period. Company Tax Returns: deadline and penalties, <a href="https://www.gov.uk/company-tax-returns/deadline-and-penalties" class="uri">https://www.gov.uk/company-tax-returns/deadline-and-penalties</a>, accessed 2026-11-13.<a href="#fnref31" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn32"><p>HMRC’s online service for company accounts and the Company Tax Return closed on 31 March 2026 and companies use commercial software from 1 April 2026. Closure of the service to file your company accounts and tax return, <a href="https://www.gov.uk/guidance/closure-of-the-service-to-file-your-company-accounts-and-tax-return" class="uri">https://www.gov.uk/guidance/closure-of-the-service-to-file-your-company-accounts-and-tax-return</a>, accessed 2026-11-13.<a href="#fnref32" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn33"><p>DIY Accounting Submit files the Company Tax Return (CT600) of a UK limited company with HMRC. HMRC’s Company Tax Return service has closed, <a href="https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html" class="uri">https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html</a>, accessed 2026-12-13.<a href="#fnref33" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn34"><p>HMRC does not accept copying and pasting figures as a digital link between the records and the VAT return. VAT Notice 700/22: Making Tax Digital for VAT, <a href="https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat" class="uri">https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat</a>, accessed 2026-12-14.<a href="#fnref34" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn35"><p>A private company must file subsequent annual accounts within 9 months of the accounting reference date. File your accounts and Company Tax Return, <a href="https://www.gov.uk/prepare-file-annual-accounts-for-limited-company" class="uri">https://www.gov.uk/prepare-file-annual-accounts-for-limited-company</a>, accessed 2026-02-06.<a href="#fnref35" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn36"><p>Late filing penalties for private companies: up to 1 month £150, 1-3 months £375, 3-6 months £750, over 6 months £1,500. Prepare annual accounts for a private limited company, <a href="https://www.gov.uk/annual-accounts" class="uri">https://www.gov.uk/annual-accounts</a>, accessed 2026-02-06.<a href="#fnref36" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn37"><p>A late Company Tax Return costs £200 a day after the deadline and another £200 at 3 months; at 6 months HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at 12 months. Company Tax Returns: Deadline and penalties, <a href="https://www.gov.uk/company-tax-returns/deadline-and-penalties" class="uri">https://www.gov.uk/company-tax-returns/deadline-and-penalties</a>, accessed 2026-12-14.<a href="#fnref37" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn34"><p>A VAT payment by bank transfer goes to sort code 08 32 00, account number 11963155, account name HMRC VAT. Pay your VAT bill: Pay using another payment method, <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>, accessed 2026-12-19.<a href="#fnref34" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn35"><p>The payment reference for a VAT payment is the 9-digit VAT registration number, without spaces. Pay your VAT bill: Pay using another payment method, <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>, accessed 2026-12-19.<a href="#fnref35" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn36"><p>HMRC does not accept copying and pasting figures as a digital link between the records and the VAT return. VAT Notice 700/22: Making Tax Digital for VAT, <a href="https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat" class="uri">https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat</a>, accessed 2026-12-14.<a href="#fnref36" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn37"><p>A private company must file subsequent annual accounts within 9 months of the accounting reference date. File your accounts and Company Tax Return, <a href="https://www.gov.uk/prepare-file-annual-accounts-for-limited-company" class="uri">https://www.gov.uk/prepare-file-annual-accounts-for-limited-company</a>, accessed 2026-02-06.<a href="#fnref37" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn38"><p>Late filing penalties for private companies: up to 1 month £150, 1-3 months £375, 3-6 months £750, over 6 months £1,500. Prepare annual accounts for a private limited company, <a href="https://www.gov.uk/annual-accounts" class="uri">https://www.gov.uk/annual-accounts</a>, accessed 2026-02-06.<a href="#fnref38" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn39"><p>A late Company Tax Return costs £200 a day after the deadline and another £200 at 3 months; at 6 months HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at 12 months. Company Tax Returns: Deadline and penalties, <a href="https://www.gov.uk/company-tax-returns/deadline-and-penalties" class="uri">https://www.gov.uk/company-tax-returns/deadline-and-penalties</a>, accessed 2026-12-14.<a href="#fnref39" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </aside>
       </article>

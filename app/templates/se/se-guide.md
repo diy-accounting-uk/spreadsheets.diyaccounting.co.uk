@@ -653,6 +653,7 @@ DIY Accounting Submit (https://submit.diyaccounting.co.uk) files the return. Wit
 2. Ask the assistant for the quarter's VAT return. It calls `derive_vat_return` with the quarter's end date. `derive_vat_return` works out the nine boxes from your records, line by line from each line's VAT code. It also names any box that differs from the workbook's return.
 3. Ask the assistant to prepare the return. It calls `prepare_vat_return`, which opens Submit's VAT return form with the nine boxes filled in.
 4. Check the boxes against `VATQtr1`, tick the declaration and file.
+5. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. A package downloaded before December 2026 prints out-of-date bank details on its `VATQtr` tabs: see [HMRC's bank details for a VAT payment](https://spreadsheets.diyaccounting.co.uk/articles/pay-hmrc-vat-bank-details.html).
 
 Example (L3): for the quarter to 30 June 2026, `derive_vat_return` answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as `VATQtr1`. The four quarters of L3:
 

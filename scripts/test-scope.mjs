@@ -1276,6 +1276,7 @@ async function main() {
   if (!gatesFailed && willRun("browser", chosenSpecs.length > 0)) {
     const steps = [
       ["packages", "node", ["app/bin/build-packages.js", "--years", "2"]],
+      ["product pages", "node", ["app/bin/build-product-pages.js"]],
       ["sitemaps", "node", ["app/bin/build-sitemaps.js"]],
       ["donate page", "node", ["scripts/build-donate-page.mjs"]],
       ["provenance data", "node", ["scripts/build-provenance-data.mjs"]],

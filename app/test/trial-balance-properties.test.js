@@ -8,7 +8,7 @@
 // each month and for each VAT quarter of every stagger.
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { postingsOf, yearEndPostings } from "../lib/posting-rules.js";
 import { trialBalance } from "../lib/book-queries.js";

@@ -44,13 +44,16 @@ export function buildDiyaGlSitemapXml(pages, lastmodFor = () => new Date().toISO
 
 // lastmodFor(path) returns the YYYY-MM-DD date for a page path relative to the
 // site root (for example "articles/tax-guide.html"). Without it every URL takes
-// the build date. coursePages are the course's unit page file names under courses/.
+// the build date. coursePages are the file names under courses/ (the unit pages
+// and the course index); guidePages are those under guides/ (the help page and
+// the manuals).
 export function buildSitemapXml(
   products,
   articles,
   reconciliationPages = [],
   lastmodFor = () => new Date().toISOString().slice(0, 10),
   coursePages = [],
+  guidePages = [],
 ) {
   const urls = [];
   const site = "https://spreadsheets.diyaccounting.co.uk";
@@ -73,7 +76,13 @@ export function buildSitemapXml(
     add(`articles/${art.id}.html`, `${site}/articles/${escapeXml(art.id)}.html`, { priority: "0.7" });
   }
 
-  // The bookkeeping course's unit pages
+  // The help page, at its canonical guides/, and the manuals
+  for (const page of guidePages) {
+    if (page === "index.html") add("guides/index.html", `${site}/guides/`, { changefreq: "monthly", priority: "0.8" });
+    else add(`guides/${page}`, `${site}/guides/${escapeXml(page)}`, { changefreq: "monthly", priority: "0.7" });
+  }
+
+  // The bookkeeping course's unit pages and its index
   for (const page of coursePages) {
     add(`courses/${page}`, `${site}/courses/${escapeXml(page)}`, { changefreq: "monthly", priority: "0.7" });
   }

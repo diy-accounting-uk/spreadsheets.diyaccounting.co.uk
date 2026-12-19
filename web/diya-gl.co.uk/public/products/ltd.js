@@ -583,10 +583,12 @@
         id: account.id,
         file: account.file,
         label: account.label,
-        months: ctx.engine.bankBalancesByMonth(ctx.lines, account.id, {
-          start: ctx.book.documentInfo.periodCoveredStart,
-          end: ctx.book.documentInfo.periodCoveredEnd,
-        }),
+        months: ctx.engine.bankBalancesByMonth(
+          ctx.lines,
+          account.id,
+          { start: ctx.book.documentInfo.periodCoveredStart, end: ctx.book.documentInfo.periodCoveredEnd },
+          { product: "ltd" },
+        ),
       };
     });
     return { accounts: accounts, settlements: ctx.engine.settlementSuggestions({ book: ctx.book, lines: ctx.lines }) };

@@ -714,13 +714,19 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/se.html#se-vat-filing",
       "title": "File the Return",
       "level": 3,
-      "text": "The job: send the nine boxes to HMRC. The rule: a VAT-registered business files its return through software that is compatible with Making Tax Digital, and keeps its VAT records digitally. Spreadsheets need bridging software to reach HMRC. The workbook does not send anything to HMRC. DIY Accounting Submit (https://submit.diyaccounting.co.uk) files the return. With an AI assistant connected to Submit: 1. Keep your records in a DIYA-GL book, as the example does. 2. Ask the assistant for the quarter's VAT return. It calls derive_vat_return with the quarter's end date. derive_vat_return works out the nine boxes from your records, line by line from each line's VAT code. It also names any box that differs from the workbook's return. 3. Ask the assistant to prepare the return. It calls prepare_vat_return, which opens Submit's VAT return form with the nine boxes filled in. 4. Check the boxes against VATQtr1, tick the declaration and file. Example (L3): for the quarter to 30 June 2026, derive_vat_return answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as VATQtr1. The four quarters of L3: | Quarter to | Due | Box 1 | Box 4 | Box 5 | Box 6 | Box 7 | | 30/06/2026 | 07/08/2026 | 910.00 | 859.80 | 50.20 | 28,200 | 20,029 | | 30/09/2026 | 07/11/2026 | 915.00 | 859.80 | 55.20 | 28,445 | 19,609 | | 31/12/2026 | 07/02/2027 | 920.00 | 859.80 | 60.20 | 32,290 | 21,609 | | 31/03/2027 | 07/05/2027 | 925.00 | 955.80 | -30.80 | 28,205 | 19,289 | A negative box 5 is a repayment from HMRC. Enter the payment to HMRC on the Bank workbook with code RP, and a repayment with code RV.",
-      "sheets": [],
-      "cells": [],
+      "text": "The job: send the nine boxes to HMRC. The rule: a VAT-registered business files its return through software that is compatible with Making Tax Digital, and keeps its VAT records digitally. Spreadsheets need bridging software to reach HMRC. The workbook does not send anything to HMRC. DIY Accounting Submit (https://submit.diyaccounting.co.uk) files the return. With an AI assistant connected to Submit: 1. Keep your records in a DIYA-GL book, as the example does. 2. Ask the assistant for the quarter's VAT return. It calls derive_vat_return with the quarter's end date. derive_vat_return works out the nine boxes from your records, line by line from each line's VAT code. It also names any box that differs from the workbook's return. 3. Ask the assistant to prepare the return. It calls prepare_vat_return, which opens Submit's VAT return form with the nine boxes filled in. 4. Check the boxes against VATQtr1, tick the declaration and file. 5. Pay HMRC by the due date in VATQtr1!G7. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference. GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. A package downloaded before December 2026 prints out-of-date bank details on its VATQtr tabs: see HMRC's bank details for a VAT payment. Example (L3): for the quarter to 30 June 2026, derive_vat_return answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as VATQtr1. The four quarters of L3: | Quarter to | Due | Box 1 | Box 4 | Box 5 | Box 6 | Box 7 | | 30/06/2026 | 07/08/2026 | 910.00 | 859.80 | 50.20 | 28,200 | 20,029 | | 30/09/2026 | 07/11/2026 | 915.00 | 859.80 | 55.20 | 28,445 | 19,609 | | 31/12/2026 | 07/02/2027 | 920.00 | 859.80 | 60.20 | 32,290 | 21,609 | | 31/03/2027 | 07/05/2027 | 925.00 | 955.80 | -30.80 | 28,205 | 19,289 | A negative box 5 is a repayment from HMRC. Enter the payment to HMRC on the Bank workbook with code RP, and a repayment with code RV.",
+      "sheets": [
+        "VATQtr1"
+      ],
+      "cells": [
+        "VATQtr1!G7"
+      ],
       "references": [
         "REF074",
         "REF075",
-        "REF077"
+        "REF077",
+        "REF808",
+        "REF809"
       ],
       "videos": []
     },

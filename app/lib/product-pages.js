@@ -247,6 +247,7 @@ export function buildProductPageHtml(product) {
       <a href="../community.html">Community</a>
       <a href="${submitPlacementHref({ site: "spreadsheets", medium: "nav" })}">Submit VAT MTD</a>
       <a href="../donate.html">Donate</a>
+      <a href="../guides/index.html">Help</a>
     </nav>
     <header>
       <h1>DIY Accounting Spreadsheets</h1>

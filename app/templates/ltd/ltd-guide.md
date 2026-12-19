@@ -608,7 +608,7 @@ Do:
 | 9 Goods acquired from the EU | `VATQtr1!G36` | 0 |
 
 3. Open the VAT return page of Submit, <https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html>, and drop the package's folder or zip on it. Submit reads the nine boxes from `Vatreturns.xlsx`. Check them against the sheet, tick the declaration and file.
-4. Pay HMRC, or receive the repayment, by the due date in `VATQtr1!G7`, and enter it on the bank tab with code RV.
+4. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. Enter the payment, or HMRC's repayment, on the bank tab with code RV.
 
 Dropping the workbook keeps the digital link Making Tax Digital asks for. Copying the figures by hand into another form does not: HMRC does not accept copy and paste as a digital link[^REF798].
 

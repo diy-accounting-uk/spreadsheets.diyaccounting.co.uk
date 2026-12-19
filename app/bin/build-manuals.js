@@ -45,6 +45,11 @@ import {
   loadReferences,
   sidecarOf,
   manualPage,
+  separateTouchingFootnotes,
+  scrollableTables,
+  unbrokenCellWords,
+  pngSize,
+  sizedImages,
   docsManifest,
 } from "../lib/manual.js";
 import { HELP_PAGE, helpPage, manualVideo, readLadder, readManuals, readVideos, youtubeUrl } from "../lib/help-page.js";
@@ -122,13 +127,17 @@ function descriptionOf(body) {
 }
 
 // The screenshots the page shows move under guides/<product>/, beside the page.
+// Each picture carries its own size and loads lazily, each table scrolls in
+// its own box with its figures and codes kept whole, and two notes cited
+// together are separated by a comma.
 function pageFragment(path, product, epoch) {
   const fragment = generateHtmlFragment(path, epoch).replace(/ src="screenshots\//g, ` src="${product}/screenshots/`);
   const shown = [...fragment.matchAll(new RegExp(` src="${product}/screenshots/([^"]+)"`, "g"))].map((match) => match[1]);
   const target = join(GUIDES_DIR, product, "screenshots");
   mkdirSync(target, { recursive: true });
   for (const file of new Set(shown)) copyFileSync(join(dirname(path), "screenshots", file), join(target, file));
-  return fragment;
+  const sizeOf = (src) => pngSize(readFileSync(join(GUIDES_DIR, src)));
+  return sizedImages(scrollableTables(unbrokenCellWords(separateTouchingFootnotes(fragment))), sizeOf);
 }
 
 /** The manifest of public/docs/, with the titles the manual build writes marked built. */

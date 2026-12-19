@@ -6,7 +6,7 @@
 // journal lines of each document reference balance to the penny.
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { ENGINE_WRITERS, buildBooksFromPlan, companyBookPlans } from "./support/book-generators.js";
 
@@ -62,10 +62,18 @@ describe("the balance property", () => {
   };
 
   it("fails with a shrunk counter-example when a writer leaves a journal entry unbalanced", async () => {
-    const outcome = await fc.check(
-      fc.asyncProperty(companyBookPlans, async (plan) => booksBalance(await buildBooksFromPlan(plan, unbalancedWriters))),
-      { numRuns: 200, seed: 20260101 },
-    );
+    let outcome;
+    const keepRunDetails = () => ({
+      onAllRunsComplete: (runDetails) => {
+        outcome = runDetails;
+      },
+    });
+    await expect(
+      fc.assert(
+        fc.asyncProperty(companyBookPlans, async (plan) => booksBalance(await buildBooksFromPlan(plan, unbalancedWriters))),
+        { numRuns: 200, seed: 20260101, plugins: [keepRunDetails] },
+      ),
+    ).rejects.toThrow();
     expect(outcome.failed).toBe(true);
     const [plan] = outcome.counterexample;
     expect(plan.kind).toBe("statements");

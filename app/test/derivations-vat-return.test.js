@@ -11,7 +11,7 @@
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { readFileSync } from "fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { parse as parseTOML } from "smol-toml";
 import { beforeAll, describe, expect, it } from "vitest";
 

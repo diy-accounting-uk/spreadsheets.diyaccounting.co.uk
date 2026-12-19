@@ -139,7 +139,7 @@ const ORGANIZATION_CORE = {
 // The file that serves a sitemap URL. donate.html is built from its template, which carries the same head.
 function fileForSitemapUrl(site, url) {
   const urlPath = new URL(url).pathname;
-  if (urlPath === "/") return path.join(site.dir, "index.html");
+  if (urlPath.endsWith("/")) return path.join(site.dir, urlPath, "index.html");
   if (site.name === "spreadsheets" && urlPath === "/donate.html") {
     return path.join(site.dir, "..", "donate.template.html");
   }
