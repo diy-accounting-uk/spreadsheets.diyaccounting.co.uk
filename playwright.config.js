@@ -84,6 +84,7 @@ export default defineConfig({
         "**/diya-gl-year-adjustments.browser.test.js",
         "**/spreadsheets-donation-return.browser.test.js",
         "**/spreadsheets-linked-note.browser.test.js",
+        "**/spreadsheets-vat-payment-note.browser.test.js",
       ],
       workers: 1,
       outputDir: "./target/browser-test-results/",

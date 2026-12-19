@@ -215,6 +215,7 @@ function updateTitle() {
   const product = getSelectedProduct();
   renderSubmitStep(document.getElementById("submit-step-download"), product ? submitStepForProduct(product.id, "download") : null);
   showLinkedPackageNote(document.getElementById("download-linked-note"), product ? product.id : null);
+  document.getElementById("download-vat-payment-note").classList.toggle("hidden", !product || product.id !== "SelfEmployed");
   if (product) {
     document.getElementById("product-title").textContent = "Download " + product.name;
     document.getElementById("product-description").textContent = product.description;
