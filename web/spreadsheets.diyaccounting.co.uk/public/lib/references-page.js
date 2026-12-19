@@ -55,6 +55,7 @@
     "vat-input-tax": "VAT Input Tax",
     "vat-interest": "VAT Interest",
     "vat-invoices": "VAT Invoices",
+    "vat-payments": "VAT Payments",
     "vat-rates": "VAT Rates",
     "vat-returns": "VAT Returns",
   };

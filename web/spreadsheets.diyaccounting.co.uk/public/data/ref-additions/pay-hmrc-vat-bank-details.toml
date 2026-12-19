@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# New references for pay-hmrc-vat-bank-details.html
+
+[[reference]]
+id = "REF808"
+claim = "A VAT payment by bank transfer goes to sort code 08 32 00, account number 11963155, account name HMRC VAT"
+category = "vat-payments"
+articles = ["pay-hmrc-vat-bank-details"]
+
+[[reference.source]]
+id = "SRC-GOVUK-PAY-VAT-OTHER"
+url = "https://www.gov.uk/pay-vat/pay-using-another-payment-method"
+title = "Pay your VAT bill: Pay using another payment method"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Sort code - 08 32 00. Account number - 11963155. Account name - HMRC VAT"
+accessed = "2026-12-19"
+authority = "primary"
+
+[[reference]]
+id = "REF809"
+claim = "The payment reference for a VAT payment is the 9-digit VAT registration number, without spaces"
+category = "vat-payments"
+articles = ["pay-hmrc-vat-bank-details"]
+
+[[reference.source]]
+id = "SRC-GOVUK-PAY-VAT-OTHER"
+url = "https://www.gov.uk/pay-vat/pay-using-another-payment-method"
+title = "Pay your VAT bill: Pay using another payment method"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You'll need to use your 9-digit VAT registration number, without spaces, as the payment reference."
+accessed = "2026-12-19"
+authority = "primary"
+
+[[reference]]
+id = "REF810"
+claim = "A VAT payment from an overseas account goes to IBAN GB36 BARC 2005 1773 1523 91, BIC BARCGB22, account name HMRC VAT, at Barclays Bank PLC, 1 Churchill Place, London E14 5HP, in sterling"
+category = "vat-payments"
+articles = ["pay-hmrc-vat-bank-details"]
+
+[[reference.source]]
+id = "SRC-GOVUK-PAY-VAT-OTHER"
+url = "https://www.gov.uk/pay-vat/pay-using-another-payment-method"
+title = "Pay your VAT bill: Pay using another payment method"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Account number (IBAN) - GB36 BARC 2005 1773 1523 91. Bank identifier code (BIC) - BARCGB22. Account name - HMRC VAT. Barclays Bank PLC, 1 Churchill Place, London, United Kingdom, E14 5HP. You should make all overseas payments in sterling."
+accessed = "2026-12-19"
+authority = "primary"
+
+[[reference]]
+id = "REF811"
+claim = "The VAT return deadline is also the deadline for paying HMRC"
+category = "vat-deadlines"
+articles = ["pay-hmrc-vat-bank-details"]
+
+[[reference.source]]
+id = "SRC-GOVUK-VAT-DEADLINES"
+url = "https://www.gov.uk/vat-returns/deadlines"
+title = "Sending a VAT Return: Deadlines"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "This is also the deadline for paying HMRC."
+accessed = "2026-12-19"
+authority = "primary"
