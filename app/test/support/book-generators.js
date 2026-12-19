@@ -7,7 +7,7 @@
 // buildIxbrlSummaryBooks) and returns every book the writers produced along the
 // way, so no test ever builds a book object by hand. Amounts are whole pence.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";

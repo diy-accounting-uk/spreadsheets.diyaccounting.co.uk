@@ -7,7 +7,7 @@
 // report figure back to its value before the reversed entry.
 
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { addJournalEntry, reverseEntry, enteredEdit, changeLineAmount, addSaleLine } from "../lib/diya-gl-edits.js";
