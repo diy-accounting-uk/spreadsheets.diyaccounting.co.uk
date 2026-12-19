@@ -542,12 +542,17 @@ export function separateTouchingFootnotes(html) {
 }
 
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
-const textOf = (html) =>
-  html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
-    .replace(/\s+/g, " ")
-    .trim();
+// The entities are decoded first, so a tag spelled with them is removed too, and the tags are
+// removed until none is left, because one removal can join the halves of another tag.
+const textOf = (html) => {
+  let text = html.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]);
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+  return text.replace(/\s+/g, " ").trim();
+};
 
 /**
  * In a table cell, each run of text that holds a digit, a hyphen, a slash or

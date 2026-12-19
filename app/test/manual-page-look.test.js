@@ -48,6 +48,18 @@ describe("scrollableTables", () => {
     expect(out.match(/class="table-scroll"/g)).toHaveLength(2);
     expect(out).toContain('aria-label="Table"><table class="x">');
   });
+
+  it("names the region by the caption's plain text when the caption holds markup", () => {
+    const out = scrollableTables("<table><caption><strong>Tax</strong>  years <em>2025-26</em></caption><tr><td>1</td></tr></table>");
+    expect(out).toContain('aria-label="Tax years 2025-26"');
+  });
+
+  it("gives a caption that spells a script tag in entities a label with no angle bracket", () => {
+    const out = scrollableTables("<table><caption>&lt;script&gt;alert(1)&lt;/script&gt;</caption><tr><td>1</td></tr></table>");
+    const label = out.match(/aria-label="([^"]*)"/)[1];
+    expect(label).toBe("alert(1)");
+    expect(label).not.toContain("<");
+  });
 });
 
 describe("pictures", () => {
