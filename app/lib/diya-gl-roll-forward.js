@@ -27,6 +27,7 @@ import { periodFromYearEnd } from "./diya-gl-new-book.js";
 import { accountClasses } from "./account-classes.js";
 import { migrateToV4 } from "./diya-gl-v4.js";
 import { trialBalance } from "./book-queries.js";
+import { COMPANY_ACCOUNT_NAMES } from "./posting-rules.js";
 import { reverseEntry } from "./diya-gl-edits.js";
 import { isInYearJournalLine } from "./journal-accounts.js";
 import { KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
@@ -293,44 +294,6 @@ const FIXED_ASSET_ACCOUNT_OF_CLASS = {
   motorVehicles: "0040",
 };
 
-const ACCOUNT_DESCRIPTIONS = {
-  "0000": "Land and buildings",
-  "0010": "Plant and machinery",
-  "0020": "Fixtures and fittings",
-  "0030": "Computer equipment",
-  "0040": "Motor vehicles",
-  "0050": "Intangible assets",
-  "1100": "Stock",
-  "1200": "Current account",
-  "1210": "Savings account",
-  "1220": "Cash account",
-  "1230": "Credit card account",
-  "1300": "Trade debtors",
-  "1350": "Prepayments and accrued income",
-  "1310": "Doubtful debts provision",
-  "1400": "Long term debtors",
-  "1500": "Called up share capital not paid",
-  "2100": "Trade creditors",
-  "2150": "Net wages due",
-  "2160": "Deductions from wages due",
-  "2170": "Pension contributions due",
-  "2200": "VAT liability",
-  "2300": "Corporation Tax liability",
-  "2350": "Accruals and deferred income",
-  "2400": "PAYE/NI liability",
-  "2410": "CIS liability",
-  "2500": "Directors loan account",
-  "2600": "Long term creditors",
-  "2610": "Loans and finance leases due within one year",
-  "2620": "Finance lease liabilities",
-  "2700": "Provisions for liabilities",
-  "2710": "Deferred tax",
-  "3000": "Share capital",
-  "3100": "Retained earnings",
-  "3200": "Dividends",
-  "3300": "Capital reserves",
-};
-
 // One line of the opening journal: the account's balance on its natural
 // side, or on the other side where the balance has turned (an overdrawn
 // bank, a director who owes the company).
@@ -370,7 +333,7 @@ function bankEntries(bankBalances) {
     .filter(([, balance]) => Math.abs(balance) >= PENNY)
     .map(([account, balance]) => ({
       journal: "bank",
-      ...journalLine(account, balance, "D", `${ACCOUNT_DESCRIPTIONS[account] || account} brought forward`),
+      ...journalLine(account, balance, "D", `${COMPANY_ACCOUNT_NAMES[account] || account} brought forward`),
     }));
 }
 
@@ -445,11 +408,11 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     depreciationByClass[account] = (depreciationByClass[account] || 0) + (asset.accumulatedDepreciation || 0);
   }
   for (const account of Object.keys(costByClass).sort()) {
-    entries.push({ journal: "journal", ...journalLine(account, costByClass[account], "D", `${ACCOUNT_DESCRIPTIONS[account]} cost`) });
+    entries.push({ journal: "journal", ...journalLine(account, costByClass[account], "D", `${COMPANY_ACCOUNT_NAMES[account]} cost`) });
     if (Math.abs(depreciationByClass[account]) >= PENNY) {
       entries.push({
         journal: "journal",
-        ...journalLine(account, depreciationByClass[account], "C", `${ACCOUNT_DESCRIPTIONS[account]} accumulated depreciation`),
+        ...journalLine(account, depreciationByClass[account], "C", `${COMPANY_ACCOUNT_NAMES[account]} accumulated depreciation`),
       });
     }
   }
@@ -469,7 +432,7 @@ function ltdOpeningEntries({ book, results, lines, fixedAssets, periodStart, pri
     const account = ACCOUNT_OF_OPENING_KEY[key];
     entries.push({
       journal: "journal",
-      ...journalLine(account, balance, COMPANY_ACCOUNTS.get(account).normalSide, ACCOUNT_DESCRIPTIONS[account]),
+      ...journalLine(account, balance, COMPANY_ACCOUNTS.get(account).normalSide, COMPANY_ACCOUNT_NAMES[account]),
     });
   }
   const debits = entries.reduce((sum, entry) => sum + (entry.side === "D" ? entry.amount : -entry.amount), 0);
@@ -621,7 +584,7 @@ function ensureAccounts(accounts, codes, product) {
     const table = classes.get(code)?.chartTable;
     if (!table) throw new Error(`The opening entries post to account ${code}, which no chart table of the ${product} chart takes`);
     chart[table] ??= {};
-    chart[table][code] = { accountMainDescription: ACCOUNT_DESCRIPTIONS[code] || code };
+    chart[table][code] = { accountMainDescription: COMPANY_ACCOUNT_NAMES[code] || code };
     if (table === "bank") chart[table][code].accountType = "bank";
   }
   return chart;

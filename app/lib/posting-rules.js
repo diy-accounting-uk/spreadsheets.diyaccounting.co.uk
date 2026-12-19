@@ -72,6 +72,52 @@ import { LOAN_JOURNAL_REFERENCE_PREFIX, loanYearEndLines } from "./loans.js";
 
 const COMPANY_PRODUCT = "Company";
 
+// The words for the Company chart's accounts, for a book whose own chart
+// leaves an account out: a new book declares only the accounts it starts
+// with, and the opening entries and the posting rules post to the others.
+export const COMPANY_ACCOUNT_NAMES = {
+  "0000": "Land and buildings",
+  "0010": "Plant and machinery",
+  "0020": "Fixtures and fittings",
+  "0030": "Computer equipment",
+  "0040": "Motor vehicles",
+  "0050": "Intangible assets",
+  "1100": "Stock",
+  "1200": "Current account",
+  "1210": "Savings account",
+  "1220": "Cash account",
+  "1230": "Credit card account",
+  "1300": "Trade debtors",
+  "1350": "Prepayments and accrued income",
+  "1310": "Doubtful debts provision",
+  "1400": "Long term debtors",
+  "1500": "Called up share capital not paid",
+  "2100": "Trade creditors",
+  "2150": "Net wages due",
+  "2160": "Deductions from wages due",
+  "2170": "Pension contributions due",
+  "2200": "VAT liability",
+  "2300": "Corporation Tax liability",
+  "2350": "Accruals and deferred income",
+  "2400": "PAYE/NI liability",
+  "2410": "CIS liability",
+  "2500": "Directors loan account",
+  "2600": "Long term creditors",
+  "2610": "Loans and finance leases due within one year",
+  "2620": "Finance lease liabilities",
+  "2700": "Provisions for liabilities",
+  "2710": "Deferred tax",
+  "3000": "Share capital",
+  "3100": "Retained earnings",
+  "3200": "Dividends",
+  "3300": "Capital reserves",
+  "4006": "Fixed asset sale proceeds",
+  "4900": "Exchange differences",
+  "5701": "Leasing charges",
+  "5802": "Goodwill amortisation",
+  "5900": "Fixed asset purchases",
+};
+
 // The accounts a posting can reach that the Company chart does not declare.
 // Each stands for one trial balance row the workbook keeps with no account of
 // its own in the book.
@@ -682,9 +728,12 @@ export function payrollSetOffsByMonth(book, lines) {
   return byMonth;
 }
 
-/** The account names a trial balance prints: the book's chart, then the accounts the posting rules add. */
+/**
+ * The account names a trial balance prints: the book's chart, then the
+ * accounts the posting rules add, then the Company chart's own words.
+ */
 export function postingAccountNames(book) {
-  const names = { ...POSTING_ACCOUNTS };
+  const names = { ...COMPANY_ACCOUNT_NAMES, ...POSTING_ACCOUNTS };
   for (const accounts of Object.values(book?.accounts || {})) {
     for (const [id, account] of Object.entries(accounts || {})) names[id] = account?.accountMainDescription ?? names[id];
   }
