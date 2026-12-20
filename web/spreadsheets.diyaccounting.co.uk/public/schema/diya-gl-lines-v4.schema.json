@@ -475,6 +475,16 @@
       "format": "date",
       "description": "diya-gl: extension — The VAT return period this line is declared on, when that period falls outside the accounting year the book covers. This is what makes a straddling entry representable: the line's postingDate sits in one accounting year, but its VAT is due on the return ending vatPeriodEnd."
     },
+    "diya-gl:summary": {
+      "type": "boolean",
+      "const": true,
+      "description": "diya-gl: extension — The line is a total of many sales or purchases, such as a VAT quarter's UK sales entered as one figure, not one invoice or receipt. HMRC asks for a record of each supply, so the book's checks name each summary line until invoice lines replace it. taxAmount carries the total's VAT."
+    },
+    "diya-gl:vatTreatment": {
+      "type": "string",
+      "enum": ["postponed-import", "eu-acquisition", "eu-dispatch"],
+      "description": "diya-gl: extension — How the line moves goods across the UK border, where that sends its figures to VAT return boxes its tax code does not. postponed-import: a Great Britain import of goods under postponed VAT accounting, a purchases line coded RC; its VAT goes in boxes 1 and 4 and its value in box 7 (VAT Notice 700/12 sections 3.2, 3.5, 3.8). eu-acquisition: a Northern Ireland acquisition of goods from an EU member state, a purchases line coded RC; its VAT goes in boxes 2 and 4 and its value in boxes 7 and 9 (sections 3.3, 3.5, 3.8, 3.10). eu-dispatch: a Northern Ireland dispatch of goods to an EU member state, a sales line coded Z; its value goes in boxes 6 and 8 (sections 3.7, 3.9)."
+    },
     "diya-gl:assetID": {
       "type": "string",
       "description": "diya-gl: extension — The book.toml fixedAssets[] id this line moves: a capital purchase that registers the asset, or a disposal (an 'fs'-coded sale) that removes it."

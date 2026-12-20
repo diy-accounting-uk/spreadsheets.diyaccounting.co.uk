@@ -155,9 +155,16 @@ async function changeFirstSale(page) {
   if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
   const amount = page.locator('.entries-table[data-journal="sales"] .entry-amount-input').first();
   const was = Number((await amount.inputValue()).replace(/[£,]/g, ""));
+  const changedAt = await page.evaluate(() => new Date().toISOString());
   await amount.fill(String(was + 1));
   await amount.press("Enter");
   await expect(page.locator("#toast")).toContainText("Changed");
+  // The autosave writes after the edit lands; a page left before the write keeps nothing.
+  await expect
+    .poll(() =>
+      page.evaluate((since) => window.DiyaGlAutosave.listBooks().then((books) => books.some((book) => book.savedAt >= since)), changedAt),
+    )
+    .toBe(true);
 }
 
 async function openExample(page, name) {

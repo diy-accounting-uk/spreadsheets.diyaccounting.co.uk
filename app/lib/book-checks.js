@@ -474,6 +474,28 @@ function missingDocumentReferenceWarning(ctx) {
   };
 }
 
+// A line marked diya-gl:summary holds a total of many sales or purchases, as
+// the VAT quick entry writes them.
+function summaryLinesWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    return line["diya-gl:summary"] === true;
+  });
+  return warningResult(
+    "book-summary-lines",
+    "Every sale and purchase is its own line",
+    offenders,
+    "These lines are totals, not single sales and purchases: " +
+      offenders
+        .slice()
+        .sort(byEntryNumber)
+        .map(function (line) {
+          return line.entryNumber + " (" + (line.detailComment || line.accountMainID) + ")";
+        })
+        .join(", ") +
+      ". HMRC asks for a record of each one. Add the invoices as lines when you can.",
+  );
+}
+
 function negativeAmountWarning(ctx) {
   const offenders = ctx.lines
     .filter(function (line) {
@@ -1027,6 +1049,7 @@ function runWarnings(ctx, taxData, results) {
     duplicateEntriesWarning(ctx),
     emptyDetailWarning(ctx),
     missingDocumentReferenceWarning(ctx),
+    summaryLinesWarning(ctx),
     negativeAmountWarning(ctx),
     emptyMonthWarning(ctx),
     postingStatusCountedWarning(ctx),

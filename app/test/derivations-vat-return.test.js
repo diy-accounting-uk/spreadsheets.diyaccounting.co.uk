@@ -291,6 +291,82 @@ describe("deriveVatReturn", () => {
       expect(accounts("box7")).toEqual(["5000:S", "5200:R", "5400:Z", "5800:RC", "5000:RC"]);
     });
 
+    // Quarter totals: UK sales 19,892.00 net and 3,978.40 VAT, EU sales 1,200.00, UK costs 5,495.40 net and
+    // 1,023.08 VAT, EU costs 1,200.00 net and 240.00 VAT.
+    const quarterTotals = (euSale, euCost) => [
+      trade("sales", "2025-09-30", "4000", 23870.4, "S", { taxAmount: 3978.4 }),
+      trade("sales", "2025-09-30", "4001", 1200, "Z", euSale),
+      trade("purchases", "2025-09-30", "5000", 6518.48, "S", { taxAmount: 1023.08 }),
+      trade("purchases", "2025-09-30", "5000", 1200, "RC", { taxAmount: 240, ...euCost }),
+    ];
+
+    it("a line that states its VAT puts that VAT in box 1 or box 4, whatever its rate implies", async () => {
+      const { book, lines } = bookWith(quarterTotals({}, {}));
+      const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+      // Box 1: 3978.40 + 240 (the reverse charge). Box 4: 1023.08 + 240. Box 6: 19892 + 1200 + 1200 (the service). Box 7: 5495.40 + 1200.
+      expect(answer.boxes).toEqual({
+        box1: 4218.4,
+        box2: 0,
+        box3: 4218.4,
+        box4: 1263.08,
+        box5: 2955.32,
+        box6: 22292,
+        box7: 6695,
+        box8: 0,
+        box9: 0,
+      });
+      expect(answer.followsTaxCodes).toBe(true);
+      expect(answer.notes.some((note) => note.includes("states its VAT"))).toBe(true);
+    });
+
+    it("an import of goods under postponed VAT accounting puts its VAT in boxes 1 and 4 and its value in box 7 alone", async () => {
+      const { book, lines } = bookWith(quarterTotals({}, { "diya-gl:vatTreatment": "postponed-import" }));
+      const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+      expect(answer.boxes).toEqual({
+        box1: 4218.4,
+        box2: 0,
+        box3: 4218.4,
+        box4: 1263.08,
+        box5: 2955.32,
+        box6: 21092,
+        box7: 6695,
+        box8: 0,
+        box9: 0,
+      });
+      expect(answer.notes.some((note) => note.includes("postponed VAT accounting"))).toBe(true);
+    });
+
+    it("Northern Ireland goods to and from the EU fill boxes 2, 8 and 9, and box 3 adds box 2 to box 1", async () => {
+      const { book, lines } = bookWith(
+        quarterTotals({ "diya-gl:vatTreatment": "eu-dispatch" }, { "diya-gl:vatTreatment": "eu-acquisition" }),
+      );
+      const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+      expect(answer.boxes).toEqual({
+        box1: 3978.4,
+        box2: 240,
+        box3: 4218.4,
+        box4: 1263.08,
+        box5: 2955.32,
+        box6: 21092,
+        box7: 6695,
+        box8: 1200,
+        box9: 1200,
+      });
+      expect(answer.hmrc.vatDueAcquisitions).toBe(240);
+      expect(answer.hmrc.totalValueGoodsSuppliedExVAT).toBe(1200);
+      expect(answer.hmrc.totalAcquisitionsExVAT).toBe(1200);
+      expect(answer.lines.box2.map((l) => l.contributes)).toEqual([240]);
+      expect(answer.lines.box8.map((l) => l.contributes)).toEqual([1200]);
+      expect(answer.notes.some((note) => note.startsWith("Boxes 2, 8 and 9 are nil"))).toBe(false);
+    });
+
+    it("refuses a treatment on a line whose journal or tax code it does not fit", async () => {
+      const { book, lines } = bookWith([trade("sales", "2025-07-10", "4000", 1200, "S", { "diya-gl:vatTreatment": "eu-acquisition" })]);
+      await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(
+        /T-\d+ carries diya-gl:vatTreatment eu-acquisition, which is for purchases lines coded RC/,
+      );
+    });
+
     it("refuses a line whose tax code no VAT return knows", async () => {
       const { book, lines } = bookWith([trade("sales", "2025-07-10", "4000", 1200, "S"), trade("sales", "2025-07-11", "4000", 60, "X")]);
       await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(/T-\d+ carries tax code X/);

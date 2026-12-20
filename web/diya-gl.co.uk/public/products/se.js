@@ -1798,6 +1798,7 @@
     stylesheet: "se.css",
     multiFile: true,
     submitActivities: ["vat", "itsa-quarterly", "itsa-annual"],
+    vatQuickEntry: true,
     hub: HUB_FILE,
     emptyState: {
       intro:

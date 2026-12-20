@@ -17,6 +17,7 @@
     submitOrigin: "https://submit.diyaccounting.co.uk",
     hostedUi: "https://prod-auth.diyaccounting.co.uk",
     clientId: "1c8hjrjp5g5ipm8o47t6qkks4r",
+    residentProPrice: "£39.99 a year",
   };
 
   // A browser test's addInitScript sets these before any page script runs

@@ -85,6 +85,10 @@
     donationAfter: null,
     // When the autosave last wrote the live book to this device.
     autosavedAt: null,
+    // The VAT quick entry (summary-entry.js) the address opened, until the reader opens the book.
+    summaryEntry: null,
+    // The address's ?summary= link when it could not be read: the start page says why.
+    summaryEntryError: null,
   };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -121,7 +125,9 @@
       // page.
       var deepLink = parseDeepLinkParams();
       checkForSavedBook().then(function () {
-        if (deepLink.book !== null) {
+        if (deepLink.summary) {
+          bootSummaryEntry(deepLink.summary);
+        } else if (deepLink.book !== null) {
           bootFromBookFragment(deepLink);
         } else if (deepLink.bookUrl) {
           bootFromBookUrl(deepLink);
@@ -261,6 +267,8 @@
       month: params.get("month") || null,
       download: params.get("download"),
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
+      summary:
+        active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
     };
   }
 
@@ -538,6 +546,131 @@
     }
   }
 
+  // ============================== the VAT quick entry ==============================
+  // ?summary=vat&from=&to= opens summary-entry.js's three screens in place of the start page.
+  // The shell lends it the ways in and out that every other route uses: the loader, the
+  // autosave, the downloads and the handoff to Submit.
+
+  function bootSummaryEntry(summary) {
+    if (summary.error) {
+      state.summaryEntryError = summary.error;
+      render();
+      showEmptyStateMessage(summary.error, true);
+      return;
+    }
+    state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
+    render();
+  }
+
+  function renderSummaryEntry() {
+    document.body.classList.remove("is-loaded");
+    els.topbarTitle.textContent = "VAT quick entry";
+    els.sheetTabs.innerHTML = "";
+    els.sheetTabs.classList.add("hidden");
+    renderUndoControls();
+    state.summaryEntry.render(els.viewRoot);
+  }
+
+  var summaryEnginePromise = null;
+  function summaryEngine() {
+    if (!summaryEnginePromise) {
+      summaryEnginePromise = Promise.all([import("./engine/diya-gl-engine.js"), import("./bundle-resources.js")]).then(function (modules) {
+        return { engine: modules[0], resources: modules[1].browserResourceLoader() };
+      });
+    }
+    return summaryEnginePromise;
+  }
+
+  function summaryEntryHost() {
+    var config = window.DIYA_GL_CLOUD_CONFIG || {};
+    return {
+      manifest: active,
+      residentProPrice: config.residentProPrice,
+      bundlesUrl: (config.submitOrigin || "https://submit.diyaccounting.co.uk") + "/bundles.html",
+      savedBooks: function () {
+        return state.savedBooks;
+      },
+      loadEngine: summaryEngine,
+      loadSavedBook: function (bookId) {
+        return window.DiyaGlAutosave.loadBook(bookId);
+      },
+      // Loads the book as the live book, which keeps it in this browser under bookId, or a new
+      // id for a new book.
+      keepBook: function (book, lines, label, bookId) {
+        return window.DiyaGlLoader.loadFromBookAndLines(book, lines, label, "summary", active)
+          .then(function (snapshot) {
+            var checked = snapshot.linesValidation;
+            if (checked && !checked.valid) throw new Error("The lines are not a valid DIYA-GL book: " + checked.errors.join("; "));
+            return snapshot;
+          })
+          .then(function (snapshot) {
+            loadedSourceName = null;
+            applyLoadedSnapshot(snapshot, { bookId: bookId });
+            sendBookLoadedEvent(active.id, "summary");
+            return { book: state.book, lines: state.lines, bookId: state.bookId };
+          });
+      },
+      autosavedAtText: autosavedAtText,
+      download: function (format) {
+        runSave(currentBookAndLines(), format);
+      },
+      fileWithSubmit: function (period) {
+        var handoff = window.DiyaGlSubmitHandoff;
+        var current = currentBookAndLines();
+        return summaryEngine()
+          .then(function (loaded) {
+            return handoff.buildHandoff(
+              loaded.engine,
+              "vat",
+              current.book,
+              current.lines,
+              period.to,
+              {
+                sourceFileName: current.book.entityInformation.organizationIdentifier + " DIYA-GL book",
+                packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
+                route: handoff.ROUTES.summaryEntry,
+              },
+              loaded.resources,
+            );
+          })
+          .then(function (built) {
+            var url = handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(built), {
+              medium: "summary-entry",
+              campaign: active.id,
+            });
+            window.open(url, "_blank", "noopener");
+          });
+      },
+      openBook: function () {
+        state.summaryEntry = null;
+        clearSummaryFromQuery();
+        render();
+        scrollViewToTop();
+      },
+    };
+  }
+
+  // A book the quick entry wrote holds quarter totals, not a year's records.
+  function renderSummaryBookBand() {
+    var holdsTotals = (state.lines || []).some(function (line) {
+      return line["diya-gl:summary"] === true;
+    });
+    if (!holdsTotals) return "";
+    return (
+      '<p class="summary-book-band">This DIYA-GL book holds only the figures for your returns. ' +
+      "Add your bank lines and opening balances before you use it for your year's accounts.</p>"
+    );
+  }
+
+  function clearSummaryFromQuery() {
+    var params = new URLSearchParams(window.location.search);
+    ["summary", "from", "to"].forEach(function (key) {
+      params.delete(key);
+    });
+    var rest = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+  }
+
   // ============================== formatting ==============================
 
   var moneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
@@ -757,6 +890,10 @@
   // ============================== rendering ==============================
 
   function render() {
+    if (state.summaryEntry) {
+      renderSummaryEntry();
+      return;
+    }
     document.body.classList.toggle("is-loaded", state.loaded);
     renderTopbarTitle();
     renderSheetTabs();
@@ -769,7 +906,7 @@
     }
 
     var view = viewById(state.view) || viewById("year");
-    els.viewRoot.innerHTML = renderView(view) + renderViewSheets(view);
+    els.viewRoot.innerHTML = renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
     applyDriftMarks(els.viewRoot);
     focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);

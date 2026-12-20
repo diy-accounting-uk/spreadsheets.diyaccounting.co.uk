@@ -33,6 +33,7 @@ const WARNING_IDS = [
   "book-duplicate-entries",
   "book-empty-detail",
   "book-missing-document-reference",
+  "book-summary-lines",
   "book-negative-amount",
   "book-empty-month",
   "book-posting-status-counted",
@@ -83,7 +84,7 @@ describe("the three example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 24, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 25, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -102,7 +103,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 24, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 25, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -117,7 +118,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 25, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 26, warn: 0, fail: 0 });
   });
 });
 
@@ -243,11 +244,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all twenty-five rules", () => {
+  it("passes all twenty-six rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 25, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 26, warn: 0, fail: 0 });
   });
 });
 
@@ -303,6 +304,26 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       detailComment: "Sub-penny item",
     });
     assertOnlyThisRuleFlips(fixture, "book-amounts-whole-pence", "fail");
+  });
+
+  it("book-summary-lines: a purchase marked as a quarter's total, named in the warning", () => {
+    const fixture = baseline();
+    fixture.lines.push({
+      "entryNumber": "BREAK-SUMMARY",
+      "sourceJournalID": "purchases",
+      "postingDate": "2025-06-30",
+      "accountMainID": "5000",
+      "amount": 120.0,
+      "taxAmount": 20.0,
+      "detailComment": "All UK costs",
+      "diya-gl:summary": true,
+    });
+    assertOnlyThisRuleFlips(fixture, "book-summary-lines", "warn");
+    const warning = resultFor(runBookChecks(fixture).results, "book-summary-lines");
+    expect(warning.offenders.map((o) => o.entryNumber)).toEqual(["BREAK-SUMMARY"]);
+    expect(warning.consequence).toBe(
+      "These lines are totals, not single sales and purchases: BREAK-SUMMARY (All UK costs). HMRC asks for a record of each one. Add the invoices as lines when you can.",
+    );
   });
 
   it("book-vat-threshold: a registration threshold below the fixture's own turnover", () => {

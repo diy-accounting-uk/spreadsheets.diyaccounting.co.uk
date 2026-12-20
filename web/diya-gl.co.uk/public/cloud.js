@@ -620,7 +620,9 @@
     var head = canSave
       ? '<p class="account-panel-head"><strong>In your account:</strong> kept until you delete it, on any device.</p>' +
         (current ? '<p><button type="button" class="btn btn-primary" data-action="save">Save to my account</button></p>' : "")
-      : '<p class="account-panel-head">Saving a DIYA-GL book to your account needs Resident Pro, £39.99 a year.</p>' +
+      : '<p class="account-panel-head">Saving a DIYA-GL book to your account needs Resident Pro, ' +
+        esc((window.DIYA_GL_CLOUD_CONFIG || {}).residentProPrice) +
+        ".</p>" +
         '<p><a class="btn" href="' +
         esc(bundlesUrl()) +
         '">Resident Pro on DIY Accounting Submit</a></p>';

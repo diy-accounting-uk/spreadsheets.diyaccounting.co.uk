@@ -6,7 +6,7 @@
 // Sends figures the loaded book derives to DIY Accounting Submit. The figures ride in the URL
 // fragment of Submit's filing page as "#books=<base64url of UTF-8 JSON>", which no server or log
 // receives; Submit's widgets/books-import.js and lib/auth-url-builder.js read it and validate it.
-// The JSON is { kind, sourceFileName, packageVersion, period, figures }, and a sample book's
+// The JSON is { kind, sourceFileName, packageVersion, period, figures, route? }, and a sample book's
 // "diya-gl:sample" table under that key, which Submit reads to refuse the filing; the handoff
 // object can also carry a notice for the reader, which stays on the page and never enters the
 // fragment:
@@ -15,6 +15,8 @@
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
 //                          figures { periodIncome, periodExpenses, periodDisallowableExpenses }
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
+// A handoff can name the route the figures came by, which Submit records: "summary-entry" for
+// the VAT quick entry's quarter totals (summary-entry.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
 // A manifest names the kinds its product offers in submitActivities.
@@ -36,6 +38,8 @@
     "totalValueGoodsSuppliedExVAT",
     "totalAcquisitionsExVAT",
   ];
+
+  var ROUTES = { summaryEntry: "summary-entry" };
 
   var ACTIVITIES = {
     "vat": { label: "VAT return", path: "/hmrc/vat/submitVat.html" },
@@ -95,6 +99,7 @@
   // the period end date; annual: the tax year).
   async function buildHandoff(engine, kind, book, lines, choice, source, resources) {
     var head = { kind: kind, sourceFileName: source.sourceFileName, packageVersion: source.packageVersion };
+    if (source.route) head.route = source.route;
     if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
     if (kind === "vat") {
       var vat = await engine.deriveVatReturn(book, lines, { periodEnd: choice, resources: resources });
@@ -152,6 +157,10 @@
       figures: handoff.figures,
     };
     if (handoff[SAMPLE_FIELD]) sent[SAMPLE_FIELD] = handoff[SAMPLE_FIELD];
+    if (handoff.route) {
+      if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);
+      sent.route = handoff.route;
+    }
     var encoded = encodeBase64Url(JSON.stringify(sent));
     if (encoded.length > MAX_ENCODED_LENGTH) throw new Error("The figures are too large to send in a link.");
     return FRAGMENT_PREFIX + encoded;
@@ -170,6 +179,7 @@
 
   global.DiyaGlSubmitHandoff = {
     ACTIVITIES: ACTIVITIES,
+    ROUTES: ROUTES,
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
