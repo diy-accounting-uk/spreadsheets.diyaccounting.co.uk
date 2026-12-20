@@ -4,17 +4,20 @@
 //
 // build-workbook-screenshots.js — Render one sheet of each product's example workbook to the image
 // the product cards on the spreadsheets home page show, and the nine VAT boxes of each VAT quarter
-// tab to the images Submit's VAT form shows beside its load button.
+// tab and the profit and loss tab of each sole trader product to the images Submit's VAT and Income
+// Tax forms show beside their load buttons.
 //
 // Usage:
 //   node app/bin/build-workbook-screenshots.js
 //   node app/bin/build-workbook-screenshots.js --product taxi
 //   node app/bin/build-workbook-screenshots.js --product vat-se --out docs-out/nmk7-webp
+//   node app/bin/build-workbook-screenshots.js --product itsa-se --out docs-out/nmk7-webp
 //
 // Each sheet is rendered by LibreOffice to PDF and rasterised by pdftoppm, then ImageMagick trims
 // the page margin, crops where a sheet runs past one page and scales the image down to MAX_WIDTH.
 // A VAT shot prints the box rows alone, is framed, and is written as WebP at each of VAT_WIDTHS,
-// with a JSON file that names each box's cell and each shot's VAT period.
+// with a JSON file that names each box's cell and each shot's VAT period. An Income Tax shot is
+// framed and written the same way, with a JSON file that names the cells its figures come from.
 // The figures are those of the example workbooks in examples/, never a customer's.
 
 import { execFileSync } from "child_process";
@@ -25,6 +28,9 @@ import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { format, resolveConfig } from "prettier";
 import { renderSheetScreenshot } from "./build-reconciliation-pages.js";
+import { QUARTER_MONTH_COLUMNS, QUARTERLY_PROFIT_AND_LOSS_ROWS } from "../lib/calculators/se-derivations.js";
+import sa103Mapping from "../data/hmrc/sa103-mtd-mapping.json" with { type: "json" };
+import singleFileMapping from "../data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -73,6 +79,16 @@ export const WORKBOOK_SHOTS = {
     hiddenRows: [24, 25, 26, 27, 28, 29, 30, 31, 32],
     boxes: { 1: "G9", 2: "G11", 3: "G13", 4: "G15", 5: "G17", 6: "G21", 7: "G23", 8: "G34", 9: "G36" },
   },
+  "itsa-se": { examples: "se-latest", file: "Financialaccounts.xlsx", income: "se", sheets: ["Profit & Loss Account"] },
+  // The print area leaves out the VitalTax summary to the right of the profit and loss block.
+  "itsa-bst": {
+    examples: "bst-latest",
+    file: "GB_Accounts_Basic_Sole_Trader.xlsx",
+    income: "bst",
+    sheets: ["Profit & Loss Acc"],
+    printArea: "$A$1:$O$37",
+  },
+  "itsa-taxi": { examples: "taxi-latest", file: "GB_Accounts_Taxi_Driver.xlsx", income: "taxi", sheets: ["Profit & Loss Acc"] },
 };
 
 export function outputName(product) {
@@ -113,7 +129,11 @@ async function buildOne(product, outDir) {
 }
 
 export function vatShotName(product, sheet, width) {
-  return `diyaccounting-spreadsheets-${product}-${sheet.toLowerCase()}-${width}.webp`;
+  const sheetSlug = sheet
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-");
+  return `diyaccounting-spreadsheets-${product}-${sheetSlug}-${width}.webp`;
 }
 
 function sheetPathOf(workbookXml, relsXml, sheet) {
@@ -220,6 +240,90 @@ async function buildVatShots(product, outDir) {
   writeFileSync(manifestPath, await format(JSON.stringify(manifest), { ...style, parser: "json" }));
 }
 
+// A copy of the workbook whose tab prints shot.printArea, added when the tab has none.
+async function printAreaCopy(sourcePath, sheet, printArea, targetPath) {
+  const zip = await JSZip.loadAsync(readFileSync(sourcePath));
+  let workbookXml = await zip.file("xl/workbook.xml").async("string");
+  const index = [...workbookXml.matchAll(/<sheet\b[^>]*\/>/g)].findIndex((m) => m[0].includes(`name="${sheet.replace(/&/g, "&amp;")}"`));
+  if (index < 0) throw new Error(`No sheet ${sheet}`);
+  const quoted = `&apos;${sheet.replace(/&/g, "&amp;")}&apos;!${printArea}`;
+  const existing = new RegExp(
+    `(<definedName\\b[^>]*name="_xlnm\\.Print_Area"[^>]*localSheetId="${index}"[^>]*>|<definedName\\b[^>]*localSheetId="${index}"[^>]*name="_xlnm\\.Print_Area"[^>]*>)[^<]*`,
+  );
+  if (existing.test(workbookXml)) workbookXml = workbookXml.replace(existing, `$1${quoted}`);
+  else if (workbookXml.includes("<definedNames>")) {
+    workbookXml = workbookXml.replace(
+      "<definedNames>",
+      `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="${index}">${quoted}</definedName>`,
+    );
+  } else {
+    workbookXml = workbookXml.replace(
+      "</sheets>",
+      `</sheets><definedNames><definedName name="_xlnm.Print_Area" localSheetId="${index}">${quoted}</definedName></definedNames>`,
+    );
+  }
+  zip.file("xl/workbook.xml", workbookXml);
+  writeFileSync(targetPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+}
+
+// The cells the Income Tax figures come from: the quarterly update's and the annual submission's.
+export function incomeTaxCells(income) {
+  if (income === "se") {
+    return {
+      quarterly: {
+        sheet: "Profit & Loss Account",
+        quarterColumns: QUARTER_MONTH_COLUMNS,
+        rows: QUARTERLY_PROFIT_AND_LOSS_ROWS,
+      },
+      annual: sa103Mapping.boxes
+        .filter((entry) => entry.form === "SA103F" && entry.route === "annual" && entry.field && entry.cell)
+        .map(({ box, field, cell }) => ({ box, field, cell })),
+    };
+  }
+  const mapping = singleFileMapping.products[income];
+  if (!mapping) throw new Error(`No Income Tax mapping for ${income}`);
+  return {
+    quarterly: {
+      sheet: "Profit & Loss Acc",
+      fields: mapping.quarterly.map(({ field, cells }) => ({ field, cells })),
+    },
+    // A car bought in the year at the special rate splits SE Short!O80: its own allowance comes off
+    // the Fixed Assets sheet's cars block, and the main pool is the rest.
+    annual: mapping.annual.map(({ box, field, cell, specialRatePool, lessSpecialRatePool }) => {
+      if (specialRatePool) return { box, field, cell: null, part: "the special rate part of SE Short!O80" };
+      if (lessSpecialRatePool) return { box, field, cell: `SE Short!${cell}`, part: "less its special rate part" };
+      return { box, field, cell: `SE Short!${cell}` };
+    }),
+  };
+}
+
+async function buildIncomeTaxShot(product, outDir) {
+  const shot = WORKBOOK_SHOTS[product];
+  const [sheet] = shot.sheets;
+  mkdirSync(outDir, { recursive: true });
+  const workDir = mkdtempSync(join(tmpdir(), "itsa-shot-"));
+  let files;
+  try {
+    const sourcePath = join(EXAMPLES_DIR, shot.examples, shot.file);
+    const copyPath = join(workDir, shot.file);
+    if (shot.printArea) await printAreaCopy(sourcePath, sheet, shot.printArea, copyPath);
+    const rawPath = join(workDir, "page.png");
+    await renderSheetScreenshot(shot.printArea ? copyPath : sourcePath, sheet, rawPath, { crop: true, widths: [VAT_RENDER_WIDTH] });
+    files = VAT_WIDTHS.map((width) => {
+      const name = vatShotName(product, sheet, width);
+      frameAndWrite(rawPath, join(outDir, name), width);
+      return name;
+    });
+    console.log(`  ${product}: ${shot.file} ${sheet} -> ${files.join(", ")}`);
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+  const manifest = { product, workbook: shot.file, sheet, files, ...incomeTaxCells(shot.income) };
+  const manifestPath = join(outDir, `${product}.json`);
+  const style = await resolveConfig(manifestPath);
+  writeFileSync(manifestPath, await format(JSON.stringify(manifest), { ...style, parser: "json" }));
+}
+
 async function main() {
   const flag = process.argv.indexOf("--product");
   const outFlag = process.argv.indexOf("--out");
@@ -227,7 +331,8 @@ async function main() {
   const products = flag > 0 ? [process.argv[flag + 1]] : Object.keys(WORKBOOK_SHOTS);
   for (const product of products) {
     if (!WORKBOOK_SHOTS[product]) throw new Error(`Unknown product ${product}`);
-    if (WORKBOOK_SHOTS[product].sheets) await buildVatShots(product, outDir);
+    if (WORKBOOK_SHOTS[product].income) await buildIncomeTaxShot(product, outDir);
+    else if (WORKBOOK_SHOTS[product].sheets) await buildVatShots(product, outDir);
     else await buildOne(product, outDir);
   }
 }
