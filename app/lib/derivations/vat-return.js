@@ -306,8 +306,10 @@ function isFlatRateCapitalGoods(line, vatProduct) {
  * rate of their amount in box 1 and their amount in box 6 (paragraphs 6.2,
  * 7.4, 7.7); sales outside the scope (OS, NA) are left out (paragraph 6.3); a
  * reverse charge sale keeps box 6 alone. Purchases reclaim no VAT, so box 4
- * holds only capital expenditure goods (paragraph 15.2); box 7 takes their
- * value as the tax codes do. A reverse charge purchase of services puts its
+ * holds only capital expenditure goods (paragraph 15.2), and box 7 only their
+ * value excluding VAT, the reverse charge purchases and box 9's amounts (VAT
+ * Notice 700/12 section 4.1: "Usually there'll be no figure in this box"); an
+ * ordinary purchase fills no box. A reverse charge purchase of services puts its
  * VAT in boxes 1 and 4 (paragraph 6.4), an import under postponed VAT
  * accounting its VAT in box 1 alone (paragraph 6.5), and a Northern Ireland
  * acquisition keeps boxes 2, 4, 7 and 9.
@@ -334,9 +336,10 @@ function flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) {
     if (treatment === "postponed-import") return { box1: standard.box1, box7: standard.box7 };
     return { box1: standard.box1, box4: standard.box4, box7: standard.box7 };
   }
+  if (!isFlatRateCapitalGoods(line, vatProduct)) return {};
   const boxes = {};
+  if (standard.box4 !== undefined) boxes.box4 = standard.box4;
   if (standard.box7 !== undefined) boxes.box7 = standard.box7;
-  if (standard.box4 !== undefined && isFlatRateCapitalGoods(line, vatProduct)) boxes.box4 = standard.box4;
   return boxes;
 }
 
@@ -407,14 +410,25 @@ function linesForQuarter(lines, quarterRows, vatProduct) {
 // the standard rate out of every line, except a zero-rated or exempt line, a
 // reverse charge line that states its VAT and a Company's loan fee, whose VAT
 // cell the writer sets to nil, and a line that states its VAT, whose VAT cell
-// the writer sets to that VAT.
-function sumContributions(lines, part, vatProduct) {
+// the writer sets to that VAT. A book on the Flat Rate Scheme has the scheme's
+// marks instead: a sale the marker prices takes the flat percentage of its
+// gross, and a purchase the marker leaves at the nil rate takes none.
+function sumContributions(lines, part, vatProduct, flatScheme) {
   return lines.reduce((total, line) => {
     const gross = signedAmount(line);
-    const marks = lineVatMarks(line);
+    const marks = lineVatMarks(
+      line,
+      flatScheme
+        ? { percent: flatScheme.percent, purchaseCodeMap: vatProduct.purchaseCodeMap, straddling: isStraddlingLine(line) }
+        : undefined,
+    );
     let split;
     if (marks.vat_exempt || (vatProduct === VAT_PRODUCTS.ltd && isLoanFeeLine(line))) split = { vat: 0, net: gross };
     else if (marks.stated_vat !== undefined) split = { vat: marks.stated_vat, net: gross - marks.stated_vat };
+    else if (marks.flat_rate_percent !== undefined) {
+      const vat = (gross * marks.flat_rate_percent) / 100;
+      split = { vat, net: gross - vat };
+    } else if (marks.flat_rate_purchase) split = { vat: 0, net: gross };
     else split = splitGross(gross);
     return total + split[part];
   }, 0);
@@ -510,10 +524,11 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const quarterRows = rows.slice(index - (MONTHS_IN_QUARTER - 1), index + 1);
   const { sales, purchases } = linesForQuarter(lines, quarterRows, vatProduct);
-  reconcile("box 1", sumContributions(sales, "vat", vatProduct), row.quarter.salesVat);
-  reconcile("box 4", sumContributions(purchases, "vat", vatProduct), row.quarter.purchasesVat);
-  reconcile("box 6", sumContributions(sales, "net", vatProduct), row.quarter.salesNet);
-  reconcile("box 7", sumContributions(purchases, "net", vatProduct), row.quarter.purchasesNet);
+  const flatScheme = flatRateSchemeOf(book);
+  reconcile("box 1", sumContributions(sales, "vat", vatProduct, flatScheme), row.quarter.salesVat);
+  reconcile("box 4", sumContributions(purchases, "vat", vatProduct, flatScheme), row.quarter.purchasesVat);
+  reconcile("box 6", sumContributions(sales, "net", vatProduct, flatScheme), row.quarter.salesNet);
+  reconcile("box 7", sumContributions(purchases, "net", vatProduct, flatScheme), row.quarter.purchasesNet);
 
   const flatRate = row.flatRate > 0;
   const workbookBox1 = pence(row.quarter.salesVat);
@@ -532,7 +547,6 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const rates = ratesOf(taxData);
   const quarterLines = [...sales, ...purchases];
-  const flatScheme = flatRateSchemeOf(book);
   const treated = quarterLines.map((line) => ({
     line,
     boxes: flatScheme ? flatRateBoxesOfLine(line, rates, flatScheme.percent, vatProduct) : boxesOfLine(line, rates),
@@ -563,8 +577,8 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     const parts = boxDifferences(boxes, workbookBoxes);
     if (parts.length > 0) {
       workbookDifference =
-        `The book uses the VAT Flat Rate Scheme at ${flatScheme.percent}%, so the boxes differ from the workbook's VAT return, which takes the VAT on each line: ` +
-        `${parts.join(", ")}.`;
+        `The book uses the VAT Flat Rate Scheme at ${flatScheme.percent}%, and the workbook's VAT return differs from it: ${parts.join(", ")}. ` +
+        "The workbook's box 7 takes every purchase, net of any VAT the line states.";
     }
   } else if (followsTaxCodes) {
     workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE);
@@ -577,6 +591,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     ? [
         `The business uses the VAT Flat Rate Scheme at ${flatScheme.percent}%: box 1 is ${flatScheme.percent}% of the VAT-inclusive turnover, every sale coded S, R, Z or E, and box 6 is that turnover (VAT Notice 733 paragraphs 6.2, 6.3, 7.4 and 7.7).`,
         `Box 4 reclaims only the VAT on a single purchase of capital expenditure goods of £${FLAT_RATE_CAPITAL_GOODS_THRESHOLD.toLocaleString("en-GB")} or more including VAT, posted to fixed asset purchases (VAT Notice 733 paragraph 15.2).`,
+        "Box 7 holds only those capital goods, excluding VAT, and the reverse charge purchases; other purchases fill no box (VAT Notice 700/12 section 4.1).",
         ...(reverseCharged.length > 0
           ? [
               "A reverse charge purchase of services is dealt with outside the scheme: its VAT goes in boxes 1 and 4 (VAT Notice 733 paragraph 6.4).",

@@ -262,8 +262,9 @@ test.describe("the VAT quick entry", () => {
     await expect(page.locator(".summary-flat-note")).toContainText("Flat Rate Scheme at 12%");
     await enterFigures(page, MARLOW);
     // Turnover 23,870.40 + 1,200.00 = 25,070.40 at 12% = 3,008.45, and the postponed import VAT of 240.00 outside the
-    // scheme; no purchase is capital goods, so box 4 is nil.
-    const flatBoxes = { box1: 3248.45, box2: 0, box3: 3248.45, box4: 0, box5: 3248.45, box6: 25070, box7: 6695, box8: 0, box9: 0 };
+    // scheme; no purchase is capital goods, so box 4 is nil and box 7 holds only the postponed import's 1,200.00
+    // (VAT Notice 700/12 section 4.1).
+    const flatBoxes = { box1: 3248.45, box2: 0, box3: 3248.45, box4: 0, box5: 3248.45, box6: 25070, box7: 1200, box8: 0, box9: 0 };
     await expectPanel(page, flatBoxes);
     await saveBook(page);
     const { bytes, name } = await downloadBook(page);

@@ -15,7 +15,7 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -138,6 +138,16 @@ export function composeWrites(scenario, targetStartYear) {
         row++;
       }
     }
+  }
+
+  // H4 on the first Sales tab is the VAT Flat Rate Scheme marker: every later
+  // tab quotes it, a sale's VAT becomes its gross times the marker / 100, the
+  // Purchases rate cells read nil and the VAT returns put the gross turnover in
+  // box 6. Nil leaves the sheet standard rated.
+  const flatRate = vatFlatRateFor(scenario);
+  if (flatRate !== undefined) {
+    const firstTab = MONTH_SHEETS[MONTH_KEYS[0]];
+    salesWrites[firstTab] = { H4: flatRate, ...salesWrites[firstTab] };
   }
 
   if (scenario.purchases) {

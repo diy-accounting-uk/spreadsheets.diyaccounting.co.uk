@@ -393,11 +393,12 @@ describe("deriveVatReturn", () => {
         return built;
       };
 
-      it("pays the flat rate of the VAT-inclusive turnover in box 1, and reclaims only capital goods of £2,000 or more in box 4", async () => {
+      it("pays the flat rate of the VAT-inclusive turnover in box 1, reclaims only capital goods of £2,000 or more in box 4, and puts only those and the reverse charge in box 7", async () => {
         const { book, lines } = flatBook(12);
         const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
         // Turnover 23,870.40 + 1,200 = 25,070.40; 12% = 3,008.45, and the postponed import VAT 240 outside the scheme.
-        // Box 4: the 2,400 fixed asset's VAT, 400; the 1,200 one is under £2,000. Box 7: 5,495.40 + 1,200 + 2,000 + 1,000.
+        // Box 4: the 2,400 fixed asset's VAT, 400; the 1,200 one is under £2,000. Box 7: the postponed import's 1,200 and
+        // the 2,400 asset's 2,000 net; the other purchases fill no box (VAT Notice 700/12 section 4.1).
         expect(answer.boxes).toEqual({
           box1: 3248.45,
           box2: 0,
@@ -405,7 +406,7 @@ describe("deriveVatReturn", () => {
           box4: 400,
           box5: 2848.45,
           box6: 25070,
-          box7: 9695,
+          box7: 3200,
           box8: 0,
           box9: 0,
         });

@@ -22,7 +22,7 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, transactionVatRate, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, transactionVatRate, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
@@ -271,6 +271,14 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // ([3]<Month>!$F$1-[3]<Month>!$V$1) and row 32 gives it back against the
   // CIS creditor ([3]<Month>!$V$1), so the deduction moves from the
   // customer's ledger to HMRC's without either side of the books moving.
+  // G4 on the first Sales tab, the month after the year end, is the VAT Flat
+  // Rate Scheme marker: every later tab quotes it, a sale's VAT becomes its
+  // gross times the marker / 100, the Purchases rate cells read nil and the VAT
+  // returns put the gross turnover in box 6. Nil leaves the sheet standard
+  // rated.
+  const flatRate = vatFlatRateFor(scenario);
+  if (flatRate !== undefined) salesWrites[SHORT_MONTHS[targetStartMonth]] = { G4: flatRate };
+
   if (scenario.sales) {
     processJournal(scenario.sales, salesWrites, "customer", "a", (sheet, row, tx) => {
       // A zero-rated or exempt sale carries no output VAT, so its VAT cell is

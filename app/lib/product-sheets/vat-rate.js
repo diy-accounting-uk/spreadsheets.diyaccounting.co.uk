@@ -26,13 +26,24 @@ export function sheetNetOfVat(gross, rate) {
   return gross - (gross * rate) / (1 + rate);
 }
 
+// The VAT Flat Rate Scheme percentage a scenario declares, or undefined for a
+// business not on the scheme.
+export function vatFlatRateFor(scenario) {
+  return scenario?.metadata?.vat_flat_rate_percent;
+}
+
 // A journal transaction's rate on the sheet: nil for a line that carries no
 // VAT (zero rated, exempt, or a loan's arrangement fee), whose VAT cell the
 // writer sets to nil; the rate its stated VAT makes of its amount, for a line
-// whose VAT cell the writer sets to that VAT; the book's rate otherwise.
+// whose VAT cell the writer sets to that VAT; under the Flat Rate Scheme, the
+// rate that takes the flat percentage of a sale's gross (the sheet's
+// G * marker / 100) and nil on a purchase (the Purchases rate cell reads nil
+// once the marker is set); the book's rate otherwise.
 export function transactionVatRate(tx, rate) {
   if (tx.vat_exempt) return 0;
   if (tx.stated_vat !== undefined) return tx.stated_vat / (tx.amount - tx.stated_vat);
+  if (tx.flat_rate_percent !== undefined) return tx.flat_rate_percent / (100 - tx.flat_rate_percent);
+  if (tx.flat_rate_purchase) return 0;
   return rate;
 }
 
