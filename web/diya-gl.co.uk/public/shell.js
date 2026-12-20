@@ -2230,6 +2230,7 @@
   // Every [data-book-field] input under root commits through commitBook on
   // change: a date field held to a real date, any other field to a value.
   function bindBookFields(root) {
+    bindFlatRateFields(root);
     Array.prototype.forEach.call(root.querySelectorAll("[data-book-field]"), function (input) {
       var isDate = input.hasAttribute("data-date-field");
       var committed = isDate ? input.getAttribute("data-stored") : input.value;
@@ -3831,6 +3832,75 @@
     );
   }
 
+  // The VAT Flat Rate Scheme a VAT registered book declares: whether the
+  // business uses it, and its flat rate percentage (VAT Notice 733).
+  var FLAT_RATE_MAX_PERCENT = 16.5;
+
+  function flatRateFields(entity) {
+    if (!entity || entity["diya-gl:vatRegistered"] !== true) return "";
+    var on = entity["diya-gl:vatFlatRateScheme"] === true;
+    var rate = entity["diya-gl:vatFlatRatePercent"];
+    return (
+      '<fieldset class="flat-rate-fields"><legend>VAT Flat Rate Scheme</legend>' +
+      '<div class="editable-field editable-field-checkbox"><label for="book-flat-rate-on">' +
+      '<input type="checkbox" id="book-flat-rate-on" data-flat-rate-on' +
+      (on ? " checked" : "") +
+      " /> The business uses the Flat Rate Scheme</label></div>" +
+      '<div class="editable-field"><label for="book-flat-rate-percent">Flat rate percentage</label>' +
+      '<span class="field-hint" id="book-flat-rate-percent-hint">The percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</span>' +
+      '<input id="book-flat-rate-percent" type="text" inputmode="decimal" autocomplete="off" data-flat-rate-percent aria-describedby="book-flat-rate-percent-hint" value="' +
+      esc(typeof rate === "number" ? String(rate) : "") +
+      '" /></div></fieldset>'
+    );
+  }
+
+  function bookWithFlatRate(book, on, rate) {
+    var next = JSON.parse(JSON.stringify(book));
+    next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
+    if (typeof rate === "number") next.entityInformation["diya-gl:vatFlatRatePercent"] = rate;
+    else delete next.entityInformation["diya-gl:vatFlatRatePercent"];
+    return next;
+  }
+
+  // A flat rate percentage as typed, as a number, or null when it is not one HMRC sets.
+  function parseFlatRatePercent(text) {
+    var trimmed = String(text).replace(/%/g, "").trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+    var rate = Number(trimmed);
+    return rate > 0 && rate <= FLAT_RATE_MAX_PERCENT ? rate : null;
+  }
+
+  function bindFlatRateFields(root) {
+    var on = root.querySelector("[data-flat-rate-on]");
+    var percent = root.querySelector("[data-flat-rate-percent]");
+    if (!on || !percent) return;
+    var entity = state.book.entityInformation;
+    var stored = entity["diya-gl:vatFlatRatePercent"];
+    on.addEventListener("change", function () {
+      var rate = typeof stored === "number" ? stored : parseFlatRatePercent(percent.value);
+      commitBook(
+        bookWithFlatRate(state.book, on.checked, rate),
+        on.checked ? "join the Flat Rate Scheme" : "leave the Flat Rate Scheme",
+        on.checked ? "The business uses the Flat Rate Scheme." : "The business no longer uses the Flat Rate Scheme.",
+      );
+    });
+    percent.addEventListener("change", function () {
+      var text = percent.value.trim();
+      var rate = text === "" ? undefined : parseFlatRatePercent(text);
+      if (rate === null) {
+        percent.value = typeof stored === "number" ? String(stored) : "";
+        showToast("A flat rate is a percentage up to " + FLAT_RATE_MAX_PERCENT + ", such as 12.5. The book is unchanged.");
+        return;
+      }
+      if (rate === stored) return;
+      commitBook(
+        bookWithFlatRate(state.book, entity["diya-gl:vatFlatRateScheme"] === true, rate),
+        "change the flat rate percentage",
+        rate === undefined ? "Cleared the flat rate percentage." : "Changed the flat rate percentage to " + rate + "%.",
+      );
+    });
+  }
+
   function readOnlyField(label, value) {
     if (value === undefined || value === null) value = "";
     return '<div class="editable-field"><label>' + esc(label) + '</label><input value="' + esc(value) + '" readonly /></div>';
@@ -5070,6 +5140,7 @@
     form: form,
     field: field,
     readOnlyField: readOnlyField,
+    flatRateFields: flatRateFields,
     kvRows: kvRows,
     sectionRows: sectionRows,
     bindBookFields: bindBookFields,

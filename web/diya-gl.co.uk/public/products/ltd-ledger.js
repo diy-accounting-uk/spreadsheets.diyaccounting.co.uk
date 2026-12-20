@@ -1004,6 +1004,7 @@
       "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityRows +
+      helpers.flatRateFields(entity) +
       "</div>" +
       "<h3>Opening balance sheet</h3>" +
       '<p class="view-lede">The balance the book opened the year with, read-only: the CELL_MAP composite lines (net book value, cash and bank, tax and social security) are totals of several accounts, and every line here comes from the book\'s own opening journal rather than a field a form could edit directly.</p>' +

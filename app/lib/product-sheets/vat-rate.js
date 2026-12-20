@@ -28,7 +28,17 @@ export function sheetNetOfVat(gross, rate) {
 
 // A journal transaction's rate on the sheet: nil for a line that carries no
 // VAT (zero rated, exempt, or a loan's arrangement fee), whose VAT cell the
-// writer sets to nil; the book's rate otherwise.
+// writer sets to nil; the rate its stated VAT makes of its amount, for a line
+// whose VAT cell the writer sets to that VAT; the book's rate otherwise.
 export function transactionVatRate(tx, rate) {
-  return tx.vat_exempt ? 0 : rate;
+  if (tx.vat_exempt) return 0;
+  if (tx.stated_vat !== undefined) return tx.stated_vat / (tx.amount - tx.stated_vat);
+  return rate;
+}
+
+// The VAT cell a writer sets on a transaction's row, or undefined where the
+// sheet's own formula takes the book's rate off the gross.
+export function writtenVatCell(tx) {
+  if (tx.vat_exempt) return 0;
+  return tx.stated_vat;
 }

@@ -34,6 +34,7 @@ const WARNING_IDS = [
   "book-empty-detail",
   "book-missing-document-reference",
   "book-summary-lines",
+  "book-vat-flat-rate-percent",
   "book-negative-amount",
   "book-empty-month",
   "book-posting-status-counted",
@@ -84,7 +85,7 @@ describe("the three example books", () => {
     ]) {
       expect(resultFor(results, id).result, id).toBe("pass");
     }
-    expect(summary).toEqual({ pass: 25, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
   });
 
   it("SP Sixty Driving: every entry sits inside the declared period, and only the 180 sales without a document reference warn", () => {
@@ -103,7 +104,7 @@ describe("the three example books", () => {
     }
     expect(resultFor(results, "book-missing-document-reference").actual).toBe(180);
 
-    expect(summary).toEqual({ pass: 25, warn: 1, fail: 0 });
+    expect(summary).toEqual({ pass: 26, warn: 1, fail: 0 });
   });
 
   it("Kestrel Executive Cars: every entry sits inside the declared period", () => {
@@ -118,7 +119,7 @@ describe("the three example books", () => {
     const { results, summary } = runBookChecks({ book, lines, taxData: TAX_DATA });
 
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 26, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 });
 
@@ -244,11 +245,11 @@ function baseline() {
 }
 
 describe("the controlled fixture starts clean", () => {
-  it("passes all twenty-six rules", () => {
+  it("passes all twenty-seven rules", () => {
     const { book, lines, taxData } = baseline();
     const { results, summary } = runBookChecks({ book, lines, taxData });
     for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 26, warn: 0, fail: 0 });
+    expect(summary).toEqual({ pass: 27, warn: 0, fail: 0 });
   });
 });
 
@@ -304,6 +305,14 @@ describe("each rule is breakable by one crafted change, and only that rule flips
       detailComment: "Sub-penny item",
     });
     assertOnlyThisRuleFlips(fixture, "book-amounts-whole-pence", "fail");
+  });
+
+  it("book-vat-flat-rate-percent: a book on the Flat Rate Scheme with no percentage", () => {
+    const fixture = baseline();
+    fixture.book.entityInformation = { ...fixture.book.entityInformation, "diya-gl:vatFlatRateScheme": true };
+    assertOnlyThisRuleFlips(fixture, "book-vat-flat-rate-percent", "warn");
+    fixture.book.entityInformation["diya-gl:vatFlatRatePercent"] = 12.5;
+    expect(resultFor(runBookChecks(fixture).results, "book-vat-flat-rate-percent").result).toBe("pass");
   });
 
   it("book-summary-lines: a purchase marked as a quarter's total, named in the warning", () => {

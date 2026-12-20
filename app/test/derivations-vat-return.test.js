@@ -360,6 +360,66 @@ describe("deriveVatReturn", () => {
       expect(answer.notes.some((note) => note.startsWith("Boxes 2, 8 and 9 are nil"))).toBe(false);
     });
 
+    it("a line that states its VAT keeps its stated net in the workbook, and a reverse charge line its whole amount", async () => {
+      const { book, lines } = bookWith(quarterTotals({}, { "diya-gl:vatTreatment": "postponed-import" }));
+      const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+      // The workbook takes 3,978.40 and 1,023.08 as stated, not 20% of the gross, and no VAT off the reverse charge line.
+      expect(answer.workbookBoxes).toEqual({
+        box1: 3978.4,
+        box2: 0,
+        box3: 3978.4,
+        box4: 1023.08,
+        box5: 2955.32,
+        box6: 21092,
+        box7: 6695,
+        box8: 0,
+        box9: 0,
+      });
+      const results = calculatedResultsFor(book, lines, await loadTaxDataForBook(book));
+      expect(results["Purchases.xlsx!Sep"].H1).toBeCloseTo(5495.4 + 1200, 6);
+      expect(results["Purchases.xlsx!Sep"].G1).toBeCloseTo(1023.08, 6);
+      expect(results["Sales.xlsx!Sep"].H1).toBeCloseTo(19892 + 1200, 6);
+    });
+
+    describe("a book on the VAT Flat Rate Scheme", () => {
+      const flatBook = (percent) => {
+        const built = bookWith([
+          ...quarterTotals({}, { "diya-gl:vatTreatment": "postponed-import" }),
+          trade("purchases", "2025-09-30", "5900", 2400, "S"),
+          trade("purchases", "2025-09-30", "5900", 1200, "S"),
+        ]);
+        built.book.entityInformation["diya-gl:vatFlatRateScheme"] = true;
+        if (percent !== undefined) built.book.entityInformation["diya-gl:vatFlatRatePercent"] = percent;
+        return built;
+      };
+
+      it("pays the flat rate of the VAT-inclusive turnover in box 1, and reclaims only capital goods of £2,000 or more in box 4", async () => {
+        const { book, lines } = flatBook(12);
+        const answer = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+        // Turnover 23,870.40 + 1,200 = 25,070.40; 12% = 3,008.45, and the postponed import VAT 240 outside the scheme.
+        // Box 4: the 2,400 fixed asset's VAT, 400; the 1,200 one is under £2,000. Box 7: 5,495.40 + 1,200 + 2,000 + 1,000.
+        expect(answer.boxes).toEqual({
+          box1: 3248.45,
+          box2: 0,
+          box3: 3248.45,
+          box4: 400,
+          box5: 2848.45,
+          box6: 25070,
+          box7: 9695,
+          box8: 0,
+          box9: 0,
+        });
+        expect(answer.scheme).toBe("flat-rate");
+        expect(answer.notes[0]).toContain("VAT Flat Rate Scheme at 12%");
+        expect(answer.workbookDifference).toMatch(/^The book uses the VAT Flat Rate Scheme at 12%/);
+      });
+
+      it("refuses a book that declares the scheme and states no percentage", async () => {
+        const { book, lines } = flatBook();
+        await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(/states no flat rate percentage/);
+      });
+    });
+
     it("refuses a treatment on a line whose journal or tax code it does not fit", async () => {
       const { book, lines } = bookWith([trade("sales", "2025-07-10", "4000", 1200, "S", { "diya-gl:vatTreatment": "eu-acquisition" })]);
       await expect(deriveVatReturn(book, lines, { periodEnd: "2025-09-30" })).rejects.toThrow(

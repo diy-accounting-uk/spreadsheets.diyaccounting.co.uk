@@ -556,7 +556,7 @@ export function deriveStraddlingEntries(straddlingLines, journalType, nameField,
           [nameField]: line.detailComment,
           invoice: line.documentReference,
           amount: line.amount,
-          ...(isZeroRatedOrExempt(line) && { vat_exempt: true }),
+          ...lineVatMarks(line),
         },
         line.entryNumber,
       ),
@@ -986,6 +986,28 @@ export function isZeroRatedOrExempt(line) {
   return line.taxCode === "Z" || line.taxCode === "E";
 }
 
+/**
+ * What a line tells the workbook about its own VAT: a zero-rated or exempt
+ * line carries none (vat_exempt); a line that states its VAT in taxAmount
+ * carries that VAT (stated_vat, signed as the amount is), and a reverse
+ * charge line none, since the supplier charged none. Any other line takes
+ * the book's rate.
+ * @param {Object} line
+ * @returns {{vat_exempt?: true, stated_vat?: number}}
+ */
+export function lineVatMarks(line) {
+  if (isZeroRatedOrExempt(line)) return { vat_exempt: true };
+  if (typeof line.taxAmount !== "number") return {};
+  if (line.taxCode === "RC") return { vat_exempt: true };
+  if (line.taxAmount === 0) return { vat_exempt: true };
+  if (Math.abs(line.taxAmount) >= Math.abs(line.amount)) {
+    throw new Error(
+      `Line ${line.entryNumber} states VAT of ${line.taxAmount} on an amount of ${line.amount}; the VAT is part of the amount`,
+    );
+  }
+  return { stated_vat: line.documentType === "credit-note" ? -line.taxAmount : line.taxAmount };
+}
+
 export function buildGrouped(
   filteredLines,
   purchaseCodeMap,
@@ -994,7 +1016,7 @@ export function buildGrouped(
     carriesSourceFields = false,
     carriesPaymentLabels = false,
     carriesMileage = "none",
-    marksZeroRatedAndExempt = false,
+    marksLineVat = false,
   } = {},
 ) {
   const sales = {};
@@ -1021,7 +1043,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
-      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) sale.vat_exempt = true;
+      if (marksLineVat) Object.assign(sale, lineVatMarks(line));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1043,7 +1065,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
-      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) purchase.vat_exempt = true;
+      if (marksLineVat) Object.assign(purchase, lineVatMarks(line));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;
@@ -1264,6 +1286,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
       if (txn.vat_exempt) parts.push("vat_exempt = true");
+      if (txn.stated_vat !== undefined) parts.push(`stated_vat = ${txn.stated_vat}`);
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1285,6 +1308,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
       if (txn.vat_exempt) parts.push("vat_exempt = true");
+      if (txn.stated_vat !== undefined) parts.push(`stated_vat = ${txn.stated_vat}`);
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1568,6 +1592,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`invoice = "${entry.invoice}"`);
       parts.push(`amount = ${entry.amount}`);
       if (entry.vat_exempt) parts.push("vat_exempt = true");
+      if (entry.stated_vat !== undefined) parts.push(`stated_vat = ${entry.stated_vat}`);
       parts.push("");
     }
   }

@@ -249,6 +249,69 @@ test.describe("the VAT quick entry", () => {
     );
   });
 
+  test("a Flat Rate Scheme business pays the flat rate of its turnover in box 1, the boxes deriveVatReturn gives for the book kept", async ({
+    page,
+  }) => {
+    await openQuickEntry(page);
+    await page.locator("#summary-name").fill("Marlow Joinery");
+    await page.getByLabel("I use the Flat Rate Scheme").check();
+    await page.getByRole("button", { name: "Continue to the figures" }).click();
+    await expect(page.locator("#summary-business-error")).toHaveText("Enter the flat rate percentage, such as 12.5, up to 16.5.");
+    await page.locator("#summary-flat-rate-percent").fill("12");
+    await startBook(page, "Marlow Joinery");
+    await expect(page.locator(".summary-flat-note")).toContainText("Flat Rate Scheme at 12%");
+    await enterFigures(page, MARLOW);
+    // Turnover 23,870.40 + 1,200.00 = 25,070.40 at 12% = 3,008.45, and the postponed import VAT of 240.00 outside the
+    // scheme; no purchase is capital goods, so box 4 is nil.
+    const flatBoxes = { box1: 3248.45, box2: 0, box3: 3248.45, box4: 0, box5: 3248.45, box6: 25070, box7: 6695, box8: 0, box9: 0 };
+    await expectPanel(page, flatBoxes);
+    await saveBook(page);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    expect(kept.book.entityInformation["diya-gl:vatFlatRateScheme"]).toBe(true);
+    expect(kept.book.entityInformation["diya-gl:vatFlatRatePercent"]).toBe(12);
+    const derived = await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" });
+    expect(derived.boxes).toEqual(flatBoxes);
+    expect(derived.scheme).toBe("flat-rate");
+  });
+
+  test("the book's details set the Flat Rate Scheme and its percentage, and the checks ask for a missing percentage", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, { "uk-sales": MARLOW["uk-sales"] });
+    await saveBook(page);
+    await page.getByRole("button", { name: "Open the book" }).click();
+    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await page.getByLabel("The business uses the Flat Rate Scheme").check();
+    await expect(page.locator("#toast")).toContainText("The business uses the Flat Rate Scheme.");
+    await page.locator('.tab-btn[data-view="checks"]').click();
+    await expect(page.locator("#view-root")).toContainText("gives no flat rate percentage");
+    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await page.locator("#book-flat-rate-percent").fill("9.5");
+    await page.locator("#book-flat-rate-percent").press("Enter");
+    await expect(page.locator("#toast")).toContainText("Changed the flat rate percentage to 9.5%.");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      (async () => {
+        await page.locator('.tab-btn[data-view="book"]').click();
+        await page.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click();
+      })(),
+    ]);
+    const kept = await readBookSource(new Uint8Array(fs.readFileSync(await download.path())), download.suggestedFilename());
+    expect(kept.book.entityInformation["diya-gl:vatFlatRatePercent"]).toBe(9.5);
+    // 23,870.40 at 9.5% = 2,267.69.
+    expect((await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" })).boxes.box1).toBe(2267.69);
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator('.tab-btn[data-view="business-details"]').click();
+      const results = await new AxeBuilder({ page })
+        .include(".flat-rate-fields")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(results.violations.map((v) => `${width}: ${v.id}`)).toEqual([]);
+    }
+  });
+
   test("a company book: ltd.html takes the same rows, and its year end defaults to 31 March", async ({ page }) => {
     await openQuickEntry(page, "ltd");
     await expect(page.locator("#summary-year-end")).toHaveValue("2027-03-31");

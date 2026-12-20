@@ -6,7 +6,7 @@ import { parseDate } from "../scenario-loader.js";
 import { vatCycleRows, vatReturnCoverage } from "../report-generator.js";
 import { fmt } from "./format.js";
 import { formatSerialDate, periodEnding } from "./serial-dates.js";
-import { transactionVatRate } from "./vat-rate.js";
+import { transactionVatRate, writtenVatCell } from "./vat-rate.js";
 
 // ── Vatinterface layout ────────────────────────────────────────────────────
 // One row per VAT period, in date order. Rows 6-17 are the twelve accounting
@@ -55,8 +55,9 @@ export function writeStraddlingPeriod(vatReturnWrites, entries, sheetPrefix, nam
     if (entry.invoice) sheet[`${columns.invoice}${entryRow}`] = entry.invoice;
     if (entry.description && columns.description) sheet[`${columns.description}${entryRow}`] = entry.description;
     sheet[`${columns.amount}${entryRow}`] = entry.amount;
-    // A zero-rated or exempt entry carries no VAT, so its net is its gross.
-    if (entry.vat_exempt) sheet[`${columns.vat}${entryRow}`] = 0;
+    // A zero-rated or exempt entry carries no VAT, so its net is its gross; an
+    // entry that states its VAT carries that.
+    if (writtenVatCell(entry) !== undefined) sheet[`${columns.vat}${entryRow}`] = writtenVatCell(entry);
   }
 }
 

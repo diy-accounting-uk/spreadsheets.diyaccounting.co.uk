@@ -1750,6 +1750,7 @@
       }) +
       helpers.readOnlyField("Basis of accounting", details.basisOfAccounting) +
       helpers.readOnlyField("VAT registered", details.vatRegistered ? "Yes" : "No") +
+      helpers.flatRateFields(entity) +
       "</div>" +
       '<div class="panel-card"><h3>Tax return adjustments</h3>' +
       ownUseRow +

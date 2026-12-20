@@ -451,7 +451,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     carriesSourceFields: true,
     carriesMileage,
     carriesPaymentLabels,
-    marksZeroRatedAndExempt: product === "ltd" || product === "se",
+    marksLineVat: product === "ltd" || product === "se",
   });
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);

@@ -25,6 +25,7 @@
 
 import { toExcelSerial } from "../spreadsheet-runner.js";
 import { vatDueDateSerial } from "../generator.js";
+import { transactionVatRate } from "../product-sheets/vat-rate.js";
 import {
   BANK_ACCOUNT_FILES,
   BANK_LAYOUTS,
@@ -515,7 +516,7 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
   for (const column of Object.values(analysisColumns)) totals[`${column}1`] = 0;
   if (entries) for (const cell of Object.keys(totals)) entries[cell] = new Set();
   for (const transaction of transactions) {
-    const vat = transaction.vat_exempt ? 0 : sheetVat(transaction.amount, rate);
+    const vat = sheetVat(transaction.amount, transactionVatRate(transaction, rate));
     const net = transaction.amount - vat;
     totals.F1 += transaction.amount;
     totals.G1 += vat;
@@ -706,7 +707,7 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
         entryNumber: entryOf(transaction),
         purchasedOn: serialOf(parseDate(transaction.date)),
         description: transaction.supplier,
-        cost: transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, rate),
+        cost: transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, transactionVatRate(transaction, rate)),
         depreciationBroughtForward: 0,
         taxWrittenDownValue: 0,
       };
@@ -756,7 +757,9 @@ function buildSchedule(scenario, rate, depreciationRates, investmentAllowancePer
     const asset = assetOf.get(transaction);
     if (!asset) continue;
     const target = disposalOrder[seated.indexOf(asset)];
-    target.disposalProceeds = transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, rate);
+    target.disposalProceeds = transaction.vat_exempt
+      ? transaction.amount
+      : writerNet(transaction.amount, transactionVatRate(transaction, rate));
     addEntry(entriesFor(target), "disposal", transaction);
   }
 
@@ -2976,13 +2979,13 @@ function straddlingTotals(scenario, row, rate) {
   if (!period) return totals;
   for (const entry of scenario.vat_straddling_sales || []) {
     if (entry.period !== period) continue;
-    const entryRate = entry.vat_exempt ? 0 : rate;
+    const entryRate = transactionVatRate(entry, rate);
     totals.salesVat += sheetVat(entry.amount, entryRate);
     totals.salesNet += sheetNet(entry.amount, entryRate);
   }
   for (const entry of scenario.vat_straddling_purchases || []) {
     if (entry.period !== period) continue;
-    const entryRate = entry.vat_exempt ? 0 : rate;
+    const entryRate = transactionVatRate(entry, rate);
     totals.purchasesVat += sheetVat(entry.amount, entryRate);
     totals.purchasesNet += sheetNet(entry.amount, entryRate);
   }

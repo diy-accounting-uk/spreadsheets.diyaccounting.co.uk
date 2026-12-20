@@ -16,7 +16,7 @@ import { diyaGlToScenario } from "../diya-gl-loader.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
 import {
   isStraddlingLine,
-  isZeroRatedOrExempt,
+  lineVatMarks,
   lineMileage,
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
@@ -277,6 +277,69 @@ function boxesOfLine(line, rates) {
   }
 }
 
+// The Flat Rate Scheme a book declares, as { percent }, or null for one that
+// does not declare it.
+function flatRateSchemeOf(book) {
+  const entity = book.entityInformation ?? {};
+  if (entity["diya-gl:vatFlatRateScheme"] !== true) return null;
+  const rate = entity["diya-gl:vatFlatRatePercent"];
+  if (typeof rate !== "number" || !(rate > 0)) {
+    throw new Error(
+      `The book declares ${entity.organizationIdentifier ?? "the business"} on the VAT Flat Rate Scheme but states no flat rate percentage (entityInformation diya-gl:vatFlatRatePercent), so its VAT return cannot be worked out`,
+    );
+  }
+  return { percent: rate };
+}
+
+// Capital expenditure goods whose VAT a flat-rate business reclaims outside the
+// scheme: a single purchase of £2,000 or more including VAT (VAT Notice 733
+// paragraph 15.2), posted to the fixed asset purchases account.
+const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
+
+function isFlatRateCapitalGoods(line, vatProduct) {
+  return vatProduct.purchaseCodeMap[line.accountMainID] === "fa" && Math.abs(line.amount) >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD;
+}
+
+/**
+ * What one line puts in each box under the Flat Rate Scheme (VAT Notice 733).
+ * Sales coded S, R, Z or E are flat rate turnover, VAT inclusive: the flat
+ * rate of their amount in box 1 and their amount in box 6 (paragraphs 6.2,
+ * 7.4, 7.7); sales outside the scope (OS, NA) are left out (paragraph 6.3); a
+ * reverse charge sale keeps box 6 alone. Purchases reclaim no VAT, so box 4
+ * holds only capital expenditure goods (paragraph 15.2); box 7 takes their
+ * value as the tax codes do. A reverse charge purchase of services puts its
+ * VAT in boxes 1 and 4 (paragraph 6.4), an import under postponed VAT
+ * accounting its VAT in box 1 alone (paragraph 6.5), and a Northern Ireland
+ * acquisition keeps boxes 2, 4, 7 and 9.
+ * @param {Object} line
+ * @param {{standard: number, reduced: number|undefined}} rates
+ * @param {number} flatPercent
+ * @param {Object} vatProduct
+ * @returns {Object} box -> contribution
+ */
+function flatRateBoxesOfLine(line, rates, flatPercent, vatProduct) {
+  const gross = signedAmount(line);
+  const code = taxCodeOf(line);
+  const standard = boxesOfLine(line, rates);
+  if (line.sourceJournalID === "sales") {
+    if (code === "OS" || code === "NA") return {};
+    if (code === "RC") return { box6: gross };
+    const boxes = { box1: (gross * flatPercent) / 100, box6: gross };
+    if (standard.box8 !== undefined) boxes.box8 = standard.box8;
+    return boxes;
+  }
+  if (code === "RC") {
+    const treatment = treatmentOf(line);
+    if (treatment === "eu-acquisition") return standard;
+    if (treatment === "postponed-import") return { box1: standard.box1, box7: standard.box7 };
+    return { box1: standard.box1, box4: standard.box4, box7: standard.box7 };
+  }
+  const boxes = {};
+  if (standard.box7 !== undefined) boxes.box7 = standard.box7;
+  if (standard.box4 !== undefined && isFlatRateCapitalGoods(line, vatProduct)) boxes.box4 = standard.box4;
+  return boxes;
+}
+
 function percent(rate) {
   return `${Math.round(rate * 1000) / 10}%`;
 }
@@ -298,13 +361,18 @@ function codeCounts(lines) {
     .join(", ");
 }
 
+// Each box that parts from the workbook's VAT return, as "box 1 £x (workbook £y)".
+function boxDifferences(boxes, workbookBoxes) {
+  const differing = BOXES_THAT_CAN_DIFFER.filter((box) => Math.abs(boxes[box] - workbookBoxes[box]) >= 0.005);
+  const figure = (box, value) => (["box6", "box7", "box8", "box9"].includes(box) ? wholePounds(value) : money(value));
+  return differing.map((box) => `box ${box.slice(3)} £${figure(box, boxes[box])} (workbook £${figure(box, workbookBoxes[box])})`);
+}
+
 // The sentence that tells a reader how the boxes part from the workbook's
 // VAT return, or null when no box does.
 function workbookDifferenceOf(boxes, workbookBoxes, departing, standardRate) {
-  const differing = BOXES_THAT_CAN_DIFFER.filter((box) => Math.abs(boxes[box] - workbookBoxes[box]) >= 0.005);
-  if (differing.length === 0) return null;
-  const figure = (box, value) => (["box6", "box7", "box8", "box9"].includes(box) ? wholePounds(value) : money(value));
-  const parts = differing.map((box) => `box ${box.slice(3)} £${figure(box, boxes[box])} (workbook £${figure(box, workbookBoxes[box])})`);
+  const parts = boxDifferences(boxes, workbookBoxes);
+  if (parts.length === 0) return null;
   return (
     `${departing.length} sales and purchases ${departing.length === 1 ? "line is" : "lines are"} not standard rated (${codeCounts(departing)}), ` +
     `so the boxes follow each line's tax code and differ from the workbook's VAT return, which takes ${percent(standardRate)} VAT off every line not coded Z or E: ` +
@@ -336,13 +404,18 @@ function linesForQuarter(lines, quarterRows, vatProduct) {
 }
 
 // What the workbook's Purchases and Sales sheets take from each line: VAT at
-// the standard rate out of every line, except a zero-rated or exempt line and
-// a Company's loan fee, whose VAT cell the writer sets to nil.
+// the standard rate out of every line, except a zero-rated or exempt line, a
+// reverse charge line that states its VAT and a Company's loan fee, whose VAT
+// cell the writer sets to nil, and a line that states its VAT, whose VAT cell
+// the writer sets to that VAT.
 function sumContributions(lines, part, vatProduct) {
   return lines.reduce((total, line) => {
     const gross = signedAmount(line);
-    const nil = isZeroRatedOrExempt(line) || (vatProduct === VAT_PRODUCTS.ltd && isLoanFeeLine(line));
-    const split = nil ? { vat: 0, net: gross } : splitGross(gross);
+    const marks = lineVatMarks(line);
+    let split;
+    if (marks.vat_exempt || (vatProduct === VAT_PRODUCTS.ltd && isLoanFeeLine(line))) split = { vat: 0, net: gross };
+    else if (marks.stated_vat !== undefined) split = { vat: marks.stated_vat, net: gross - marks.stated_vat };
+    else split = splitGross(gross);
     return total + split[part];
   }, 0);
 }
@@ -459,9 +532,13 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
 
   const rates = ratesOf(taxData);
   const quarterLines = [...sales, ...purchases];
-  const treated = quarterLines.map((line) => ({ line, boxes: boxesOfLine(line, rates) }));
+  const flatScheme = flatRateSchemeOf(book);
+  const treated = quarterLines.map((line) => ({
+    line,
+    boxes: flatScheme ? flatRateBoxesOfLine(line, rates, flatScheme.percent, vatProduct) : boxesOfLine(line, rates),
+  }));
   const departing = quarterLines.filter((line) => !isStandardRated(line, rates));
-  const followsTaxCodes = departing.length > 0;
+  const followsTaxCodes = departing.length > 0 || flatScheme !== null;
 
   let boxes = workbookBoxes;
   if (followsTaxCodes) {
@@ -481,42 +558,71 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
       box9: pounds(sumBox(treated, "box9")),
     };
   }
-  const workbookDifference = followsTaxCodes ? workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE) : null;
+  let workbookDifference = null;
+  if (flatScheme) {
+    const parts = boxDifferences(boxes, workbookBoxes);
+    if (parts.length > 0) {
+      workbookDifference =
+        `The book uses the VAT Flat Rate Scheme at ${flatScheme.percent}%, so the boxes differ from the workbook's VAT return, which takes the VAT on each line: ` +
+        `${parts.join(", ")}.`;
+    }
+  } else if (followsTaxCodes) {
+    workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE);
+  }
   const reverseCharged = purchases.filter((line) => taxCodeOf(line) === "RC" && treatmentOf(line) === null);
   const treatments = new Set(quarterLines.map(treatmentOf).filter(Boolean));
   const statingVat = quarterLines.some(statesVat);
 
-  const notes = followsTaxCodes
+  const flatNotes = flatScheme
     ? [
-        `Each line's VAT follows its tax code: S at ${percent(rates.standard)} and R at ${typeof rates.reduced === "number" ? percent(rates.reduced) : "the reduced rate"}, unless the line states its own taxRate; Z, E, OS and NA carry no VAT.`,
-        ...(workbookDifference ? [workbookDifference] : []),
-        "Box 6 counts zero-rated, exempt, outside the scope and reverse charge sales, and leaves out sales coded NA (VAT Notice 700/12 section 3.7).",
-        "Box 7 leaves out purchases coded OS or NA: expenditure outside the scope of VAT because it is not consideration for a supply, such as wages, PAYE and rates (VAT Notice 700/12 section 3.8).",
+        `The business uses the VAT Flat Rate Scheme at ${flatScheme.percent}%: box 1 is ${flatScheme.percent}% of the VAT-inclusive turnover, every sale coded S, R, Z or E, and box 6 is that turnover (VAT Notice 733 paragraphs 6.2, 6.3, 7.4 and 7.7).`,
+        `Box 4 reclaims only the VAT on a single purchase of capital expenditure goods of £${FLAT_RATE_CAPITAL_GOODS_THRESHOLD.toLocaleString("en-GB")} or more including VAT, posted to fixed asset purchases (VAT Notice 733 paragraph 15.2).`,
         ...(reverseCharged.length > 0
           ? [
-              "A reverse charge purchase puts the VAT on its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS fields and so is a construction service under the domestic reverse charge (VAT Notice 700/12 section 4.6).",
+              "A reverse charge purchase of services is dealt with outside the scheme: its VAT goes in boxes 1 and 4 (VAT Notice 733 paragraph 6.4).",
             ]
-          : []),
-        ...(statingVat
-          ? ["A line that states its VAT (taxAmount) puts that VAT in box 1 or box 4, and the rest of its amount in box 6 or box 7."]
           : []),
         ...(treatments.has("postponed-import")
           ? [
-              "An import of goods under postponed VAT accounting puts its import VAT in boxes 1 and 4 and its value in box 7 (VAT Notice 700/12 sections 3.2, 3.5 and 3.8).",
+              "An import under postponed VAT accounting is dealt with outside the scheme: its VAT goes in box 1 (VAT Notice 733 paragraph 6.5).",
             ]
           : []),
-        ...(treatments.has("eu-acquisition")
-          ? [
-              "A Northern Ireland acquisition of goods from the EU puts its VAT in boxes 2 and 4 and its value in boxes 7 and 9; box 3 is boxes 1 and 2 added together (VAT Notice 700/12 sections 3.3, 3.4, 3.5, 3.8 and 3.10).",
-            ]
-          : []),
-        ...(treatments.has("eu-dispatch")
-          ? ["A Northern Ireland dispatch of goods to the EU puts its value in boxes 6 and 8 (VAT Notice 700/12 sections 3.7 and 3.9)."]
-          : []),
+        ...(workbookDifference ? [workbookDifference] : []),
       ]
-    : [
-        `Every sales and purchases line in the quarter is standard rated at ${percent(VAT_RATE)}, so the boxes are the workbook's VAT return.`,
-      ];
+    : null;
+  const notes = flatNotes
+    ? flatNotes
+    : followsTaxCodes
+      ? [
+          `Each line's VAT follows its tax code: S at ${percent(rates.standard)} and R at ${typeof rates.reduced === "number" ? percent(rates.reduced) : "the reduced rate"}, unless the line states its own taxRate; Z, E, OS and NA carry no VAT.`,
+          ...(workbookDifference ? [workbookDifference] : []),
+          "Box 6 counts zero-rated, exempt, outside the scope and reverse charge sales, and leaves out sales coded NA (VAT Notice 700/12 section 3.7).",
+          "Box 7 leaves out purchases coded OS or NA: expenditure outside the scope of VAT because it is not consideration for a supply, such as wages, PAYE and rates (VAT Notice 700/12 section 3.8).",
+          ...(reverseCharged.length > 0
+            ? [
+                "A reverse charge purchase puts the VAT on its amount in boxes 1 and 4 and its amount in box 7, and in box 6 too unless it carries CIS fields and so is a construction service under the domestic reverse charge (VAT Notice 700/12 section 4.6).",
+              ]
+            : []),
+          ...(statingVat
+            ? ["A line that states its VAT (taxAmount) puts that VAT in box 1 or box 4, and the rest of its amount in box 6 or box 7."]
+            : []),
+          ...(treatments.has("postponed-import")
+            ? [
+                "An import of goods under postponed VAT accounting puts its import VAT in boxes 1 and 4 and its value in box 7 (VAT Notice 700/12 sections 3.2, 3.5 and 3.8).",
+              ]
+            : []),
+          ...(treatments.has("eu-acquisition")
+            ? [
+                "A Northern Ireland acquisition of goods from the EU puts its VAT in boxes 2 and 4 and its value in boxes 7 and 9; box 3 is boxes 1 and 2 added together (VAT Notice 700/12 sections 3.3, 3.4, 3.5, 3.8 and 3.10).",
+              ]
+            : []),
+          ...(treatments.has("eu-dispatch")
+            ? ["A Northern Ireland dispatch of goods to the EU puts its value in boxes 6 and 8 (VAT Notice 700/12 sections 3.7 and 3.9)."]
+            : []),
+        ]
+      : [
+          `Every sales and purchases line in the quarter is standard rated at ${percent(VAT_RATE)}, so the boxes are the workbook's VAT return.`,
+        ];
   if (!treatments.has("eu-acquisition") && !treatments.has("eu-dispatch")) {
     notes.push(
       "Boxes 2, 8 and 9 are nil: they carry goods moved between Northern Ireland and the EU (VAT Notice 700/12 sections 3.3, 3.9 and 3.10), and no line in the quarter carries a diya-gl:vatTreatment of eu-acquisition or eu-dispatch.",
@@ -531,7 +637,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     periodStart: expectedStart,
     periodEnd: wantedEnd,
     dueDate: row.dueDate,
-    scheme: flatRate ? "flat-rate" : "standard",
+    scheme: flatScheme || flatRate ? "flat-rate" : "standard",
     months: quarterRows.map((r) => ({
       periodEnd: r.periodEnd,
       salesNet: pence(r.month.salesNet),

@@ -7,6 +7,15 @@ import { loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/pa
 import { payrollStartYearOfDay, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
 import { shiftMonths } from "../../../lib/period-shift.js";
 import { netOfVat } from "../../../lib/product-sheets/vat-rate.js";
+
+// The net a transaction's row holds whatever the book's rate: its gross when it
+// carries no VAT, its gross less the VAT it states; undefined for a row the
+// sheet nets at the book's rate.
+function fixedNetOf(tx) {
+  if (tx.vat_exempt) return tx.amount;
+  if (tx.stated_vat !== undefined) return tx.amount - tx.stated_vat;
+  return undefined;
+}
 import { parseDate } from "../../../lib/scenario-loader.js";
 import { TAX_SHEET } from "../cell-map.js";
 import { SHORT_MONTHS, TRIAL_BALANCE_BANK_ECHO_CELLS } from "../layout.js";
@@ -58,11 +67,13 @@ export function checkLedgers(ctx) {
   // less the tax withheld from it.
   let invoiced = 0;
   let invoicedExempt = 0;
+  let statedInputVat = 0;
   let cisWithheld = 0;
   for (const transactions of Object.values(expected.purchases || {})) {
     for (const tx of transactions) {
       invoiced += tx.amount;
-      if (tx.vat_exempt) invoicedExempt += tx.amount;
+      if (fixedNetOf(tx) !== undefined) invoicedExempt += tx.amount;
+      statedInputVat += tx.stated_vat || 0;
       cisWithheld += tx.cis_deduction || 0;
     }
   }
@@ -138,16 +149,22 @@ export function checkLedgers(ctx) {
   if (finalBalances && expected.sales && expected.purchases && expected.bank) {
     // A zero-rated or exempt sale carries no output VAT.
     let salesGross = 0;
+    let statedOutputVat = 0;
     for (const transactions of Object.values(expected.sales)) {
-      for (const tx of transactions) if (!tx.vat_exempt) salesGross += tx.amount;
+      for (const tx of transactions) {
+        if (fixedNetOf(tx) === undefined) salesGross += tx.amount;
+        statedOutputVat += tx.stated_vat || 0;
+      }
     }
     const vatOn = (gross) => gross - netOfVat(gross, rate);
     check(
       "Trial Balance: VAT creditor = opening plus output VAT, less input VAT and the payments coded RV",
       -num(finalBalances.EJ33),
       (expected.opening_balance?.vat_due || 0) +
-        vatOn(salesGross) -
+        vatOn(salesGross) +
+        statedOutputVat -
         vatOn(invoiced - invoicedExempt) -
+        statedInputVat -
         netBankPayments("RV") -
         journalDebit("2200"),
     );
@@ -211,7 +228,7 @@ export function checkLedgers(ctx) {
     for (const transactions of Object.values(expected.purchases)) {
       for (const tx of transactions) {
         if (tx.code !== "fa") continue;
-        if (tx.vat_exempt) assetGrossWithoutVat += tx.amount;
+        if (fixedNetOf(tx) !== undefined) assetGrossWithoutVat += fixedNetOf(tx);
         else assetGross += tx.amount;
       }
     }
@@ -227,7 +244,7 @@ export function checkLedgers(ctx) {
     for (const transactions of Object.values(expected.sales)) {
       for (const tx of transactions) {
         if (tx.code !== "fs") continue;
-        if (tx.vat_exempt) disposalGrossWithoutVat += tx.amount;
+        if (fixedNetOf(tx) !== undefined) disposalGrossWithoutVat += fixedNetOf(tx);
         else disposalGross += tx.amount;
       }
     }
@@ -429,15 +446,17 @@ export function checkLedgers(ctx) {
   const targetStartMonth = SHORT_MONTHS.indexOf(fiscalTabs[0]);
   const monthOffset = (targetStartMonth - ((expected.period_start_month || 4) - 1) + 12) % 12;
   const tabOf = (date) => SHORT_MONTHS[shiftMonths(parseDate(date), monthOffset).getUTCMonth()];
-  // Each month's gross by code, VAT-bearing lines apart from exempt ones: an
-  // exempt line reaches the analysis columns gross.
-  const shiftedMonthlyBuckets = (journal, exempt = false) => {
+  // Each month's gross by code for the lines the sheet nets at the book's
+  // rate; with netKnown, the net of the lines whose net is fixed: an exempt
+  // line reaches the analysis columns gross, a line that states its VAT
+  // its gross less that VAT.
+  const shiftedMonthlyBuckets = (journal, netKnown = false) => {
     const buckets = Object.fromEntries(fiscalTabs.map((tab) => [tab, {}]));
     for (const txs of Object.values(journal)) {
       for (const tx of txs) {
-        if (Boolean(tx.vat_exempt) !== exempt) continue;
+        if ((fixedNetOf(tx) !== undefined) !== netKnown) continue;
         const bucket = buckets[tabOf(tx.date)];
-        bucket[tx.code] = (bucket[tx.code] || 0) + tx.amount;
+        bucket[tx.code] = (bucket[tx.code] || 0) + (netKnown ? fixedNetOf(tx) : tx.amount);
       }
     }
     return buckets;

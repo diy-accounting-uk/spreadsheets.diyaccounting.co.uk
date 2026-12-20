@@ -116,6 +116,17 @@
     return Math.round(Number(trimmed) * 100);
   }
 
+  // A flat rate percentage as typed, or null when it is not one HMRC sets (VAT Notice 733
+  // paragraph 4.4: 16.5% is the highest, for a limited cost trader).
+  function flatRatePercent(text) {
+    var trimmed = String(text || "")
+      .replace(/%/g, "")
+      .trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+    var rate = Number(trimmed);
+    return rate > 0 && rate <= 16.5 ? rate : null;
+  }
+
   function pounds(p) {
     return Math.round(p) / 100;
   }
@@ -281,13 +292,21 @@
     }
 
     function heading() {
+      var entity = model.base ? model.base.book.entityInformation : {};
+      var flat =
+        entity["diya-gl:vatFlatRateScheme"] === true
+          ? '<p class="summary-flat-note">Flat Rate Scheme at ' +
+            esc(String(entity["diya-gl:vatFlatRatePercent"])) +
+            "%: box 1 is that percentage of your sales including VAT, and box 4 holds only equipment bought for £2,000 or more including VAT.</p>"
+          : "";
       return (
         '<p class="summary-period">VAT period ' +
         esc(longDate(period.from)) +
         " to " +
         esc(longDate(period.to)) +
         "</p>" +
-        "<p class=\"summary-intro\">Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. The book is saved in this browser.</p>"
+        "<p class=\"summary-intro\">Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. The book is saved in this browser.</p>" +
+        flat
       );
     }
 
@@ -348,6 +367,11 @@
         '" /></div>' +
         '<div class="editable-field editable-field-checkbox"><label for="summary-vat-registered">' +
         '<input type="checkbox" id="summary-vat-registered" name="vatRegistered" checked /> VAT registered</label></div>' +
+        '<div class="editable-field editable-field-checkbox"><label for="summary-flat-rate">' +
+        '<input type="checkbox" id="summary-flat-rate" name="vatFlatRateScheme" /> I use the Flat Rate Scheme</label></div>' +
+        '<div class="editable-field"><label for="summary-flat-rate-percent">Flat rate percentage</label>' +
+        '<p class="field-hint" id="summary-flat-rate-percent-hint">Only for the Flat Rate Scheme: the percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</p>' +
+        '<input type="text" inputmode="decimal" autocomplete="off" id="summary-flat-rate-percent" name="vatFlatRatePercent" aria-describedby="summary-flat-rate-percent-hint" /></div>' +
         '<p id="summary-business-error" class="upload-error" role="alert"></p>' +
         '<div class="summary-actions"><button type="submit" class="btn btn-primary">Continue to the figures</button></div>' +
         "</form>" +
@@ -359,10 +383,13 @@
       var name = form.querySelector("#summary-name").value.trim();
       var yearEnd = form.querySelector("#summary-year-end").value;
       var registered = form.querySelector("#summary-vat-registered").checked;
+      var flatRate = form.querySelector("#summary-flat-rate").checked;
+      var flatPercent = flatRatePercent(form.querySelector("#summary-flat-rate-percent").value);
       var problems = [];
       if (!name) problems.push("Enter the business name.");
       if (!isRealDate(yearEnd)) problems.push("Enter a real year-end date.");
       if (!registered) problems.push("A VAT return is for a VAT registered business: tick VAT registered.");
+      if (flatRate && flatPercent === null) problems.push("Enter the flat rate percentage, such as 12.5, up to 16.5.");
       var error = form.querySelector("#summary-business-error");
       if (problems.length) {
         error.textContent = problems.join(" ");
@@ -373,6 +400,10 @@
         .loadEngine()
         .then(function (loaded) {
           var book = loaded.engine.buildNewBook({ product: product, businessName: name, yearEnd: yearEnd, vatRegistered: true });
+          if (flatRate) {
+            book.entityInformation["diya-gl:vatFlatRateScheme"] = true;
+            book.entityInformation["diya-gl:vatFlatRatePercent"] = flatPercent;
+          }
           var start = book.documentInfo.periodCoveredStart;
           if (period.to < start || period.to > yearEnd) {
             throw new Error(

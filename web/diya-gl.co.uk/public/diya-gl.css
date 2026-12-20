@@ -3025,3 +3025,21 @@ table.kv-table tr.total td {
   background: var(--tint);
   font-size: 0.9rem;
 }
+.summary-flat-note {
+  max-width: 46rem;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.flat-rate-fields {
+  min-width: 0;
+  margin: 0.4rem 0 0.6rem;
+  padding: 0.6rem 0.9rem 0.2rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+}
+.flat-rate-fields legend {
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0 0.25rem;
+}

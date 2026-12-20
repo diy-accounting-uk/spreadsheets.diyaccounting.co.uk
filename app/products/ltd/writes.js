@@ -22,7 +22,7 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, transactionVatRate, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
@@ -274,8 +274,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (scenario.sales) {
     processJournal(scenario.sales, salesWrites, "customer", "a", (sheet, row, tx) => {
       // A zero-rated or exempt sale carries no output VAT, so its VAT cell is
-      // nil and the row's net is its gross.
-      if (tx.vat_exempt) sheet[`G${row}`] = 0;
+      // nil and the row's net is its gross; a sale that states its VAT carries that.
+      if (writtenVatCell(tx) !== undefined) sheet[`G${row}`] = writtenVatCell(tx);
       if (tx.cis_deduction) sheet[`V${row}`] = tx.cis_deduction;
     });
   }
@@ -292,8 +292,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (scenario.purchases) {
     processJournal(scenario.purchases, purchasesWrites, "supplier", "g", (sheet, row, tx) => {
       // A zero-rated or exempt line, or a loan's arrangement fee, carries no
-      // input VAT, so its VAT cell is nil and the row's net is its gross.
-      if (tx.vat_exempt) sheet[`G${row}`] = 0;
+      // input VAT, so its VAT cell is nil and the row's net is its gross; a
+      // purchase that states its VAT carries that.
+      if (writtenVatCell(tx) !== undefined) sheet[`G${row}`] = writtenVatCell(tx);
       if (tx.cis_deduction) sheet[`AK${row}`] = tx.cis_deduction;
     });
   }
@@ -744,7 +745,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
       // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
-      fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, rate);
+      fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
       newAssetRowsUsed.push(row);
       newAssetsSeated.push(tx);
@@ -861,7 +862,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       const row = disposalRows[seated.indexOf(assetOf.get(tx))];
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, rate);
+      fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
     });
   }
 

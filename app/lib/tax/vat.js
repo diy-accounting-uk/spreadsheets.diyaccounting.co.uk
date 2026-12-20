@@ -17,6 +17,7 @@
 
 import { VAT_RETURN_END_MONTHS, vatDueDateSerial } from "../generator.js";
 import { SHEET_BLANK } from "../calculators/shared.js";
+import { transactionVatRate } from "../product-sheets/vat-rate.js";
 
 export { VAT_RETURN_END_MONTHS };
 
@@ -59,7 +60,7 @@ export function straddlingPeriodTotals(entries, rate) {
   const totals = {};
   for (const entry of entries || []) {
     // A zero-rated or exempt entry carries no VAT.
-    const { vat, net } = splitVat(entry.amount, entry.vat_exempt ? 0 : rate);
+    const { vat, net } = splitVat(entry.amount, transactionVatRate(entry, rate));
     const period = (totals[entry.period] ||= { vat: 0, net: 0 });
     period.vat += vat;
     period.net += net;
