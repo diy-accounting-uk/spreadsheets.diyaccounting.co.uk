@@ -1461,6 +1461,15 @@
     "offenders": []
   },
   {
+    "id": "book-summary-lines",
+    "tier": "warning",
+    "label": "Every sale and purchase is its own line",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
+  },
+  {
     "id": "book-taxi-fare-miles",
     "tier": "warning",
     "label": "Fare days need no miles: this book's P&L claims actual costs",
@@ -1499,6 +1508,15 @@
       "label": "Register these vehicles",
       "kind": "book"
     }
+  },
+  {
+    "id": "book-vat-flat-rate-percent",
+    "tier": "warning",
+    "label": "A book on the VAT Flat Rate Scheme states its flat rate percentage",
+    "result": "pass",
+    "actual": 0,
+    "consequence": null,
+    "offenders": []
   },
   {
     "id": "book-vat-threshold",

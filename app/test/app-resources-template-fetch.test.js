@@ -2,13 +2,15 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // app-resources-template-fetch.test.js — a packaged install has no
-// app/templates, so the resource loader takes a template from the site once,
-// states the terms it comes under, and reads its own cache from then on --
-// one cache per package version and source host, since a template an older
-// version cached writes a package the current reader's anchors refuse.
+// app/templates, so the resource loader takes a template from the site,
+// states the terms it comes under once, and keeps it in its own cache, which
+// the site then confirms by ETag -- one cache per package version and source
+// host, since a template an older version cached writes a package the current
+// reader's anchors refuse.
 
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createServer } from "http";
+import { createHash } from "crypto";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import { resolve, dirname } from "path";
@@ -30,7 +32,13 @@ describe("a template the installed engine has no local copy of", () => {
     served = TEMPLATE_BODY;
     server = createServer((request, response) => {
       requested.push(request.url);
-      response.writeHead(200, { "content-type": "text/plain" });
+      const etag = `"${createHash("md5").update(served).digest("hex")}"`;
+      if (request.headers["if-none-match"] === etag) {
+        response.writeHead(304, { etag });
+        response.end();
+        return;
+      }
+      response.writeHead(200, { "content-type": "text/plain", etag });
       response.end(served);
     });
     await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
@@ -51,7 +59,7 @@ describe("a template the installed engine has no local copy of", () => {
     await new Promise((closed) => server.close(closed));
   });
 
-  it("fetches it, states the terms once, then reads the cache", async () => {
+  it("fetches it, states the terms once, then has the site confirm the cached copy", async () => {
     const { nodeResourceLoader } = await import("../lib/app-resources.js");
     const resources = nodeResourceLoader(appDir);
     const terms = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -65,7 +73,7 @@ describe("a template the installed engine has no local copy of", () => {
 
       terms.mockClear();
       expect(await resources.readText("templates/meta.toml")).toBe(TEMPLATE_BODY);
-      expect(requested).toHaveLength(1);
+      expect(requested).toEqual(["/diya-gl/assets/templates/meta.toml", "/diya-gl/assets/templates/meta.toml"]);
       expect(terms.mock.calls).toHaveLength(0);
     } finally {
       terms.mockRestore();

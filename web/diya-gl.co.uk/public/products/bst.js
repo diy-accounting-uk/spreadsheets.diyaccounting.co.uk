@@ -742,7 +742,7 @@
         type: "date",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
-      helpers.readOnlyField("Basis of accounting", bd.basisOfAccounting) +
+      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting)) +
       helpers.readOnlyField("VAT registered", bd.vatRegistered ? "Yes" : "No") +
       "</div>"
     );

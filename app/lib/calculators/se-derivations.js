@@ -172,6 +172,31 @@ function quarterSumOverRows(pl, rows, quarterIndex) {
   return total;
 }
 
+// The Profit & Loss Account rows each quarterly field sums, a quarter being
+// three of MONTH_COLS.
+export const QUARTERLY_PROFIT_AND_LOSS_ROWS = {
+  turnover: [5, 6, 7, 8],
+  other: [38],
+  costOfGoods: [14, 16],
+  paymentsToSubcontractors: [15],
+  wagesAndStaffCosts: [21],
+  carVanTravelExpenses: [25, 26],
+  premisesRunningCosts: [22],
+  maintenanceCosts: [23],
+  adminCosts: [24],
+  advertisingCosts: [27],
+  interestOnBankOtherLoans: [30],
+  financeCharges: [31],
+  irrecoverableDebts: [29],
+  professionalFees: [28],
+  depreciation: [33, 34],
+  otherExpenses: [32],
+  depreciationDisallowable: [34],
+};
+
+// The month columns of each quarter of the Profit & Loss Account.
+export const QUARTER_MONTH_COLUMNS = [0, 1, 2, 3].map((quarter) => MONTH_COLS.slice(quarter * 3, quarter * 3 + 3));
+
 // The calendar election is three whole P&L month columns a quarter, so the
 // quarterly figures come straight off the monthly grid the engine already
 // computes -- the same grid app/test/se-anchors.test.js and the committed
@@ -180,26 +205,12 @@ function quarterSumOverRows(pl, rows, quarterIndex) {
 // row 25, the stock movement in row 14's March cell) automatically, because
 // the engine already folded each into the month it belongs to.
 function quarterlyFromMonthlyGrid(pl) {
-  const perQuarter = (rows) => [0, 1, 2, 3].map((quarter) => quarterSumOverRows(pl, rows, quarter));
-  return {
-    turnover: perQuarter([5, 6, 7, 8]),
-    other: perQuarter([38]),
-    costOfGoods: perQuarter([14, 16]),
-    paymentsToSubcontractors: perQuarter([15]),
-    wagesAndStaffCosts: perQuarter([21]),
-    carVanTravelExpenses: perQuarter([25, 26]),
-    premisesRunningCosts: perQuarter([22]),
-    maintenanceCosts: perQuarter([23]),
-    adminCosts: perQuarter([24]),
-    advertisingCosts: perQuarter([27]),
-    interestOnBankOtherLoans: perQuarter([30]),
-    financeCharges: perQuarter([31]),
-    irrecoverableDebts: perQuarter([29]),
-    professionalFees: perQuarter([28]),
-    depreciation: perQuarter([33, 34]),
-    otherExpenses: perQuarter([32]),
-    depreciationDisallowable: perQuarter([34]),
-  };
+  return Object.fromEntries(
+    Object.entries(QUARTERLY_PROFIT_AND_LOSS_ROWS).map(([field, rows]) => [
+      field,
+      [0, 1, 2, 3].map((quarter) => quarterSumOverRows(pl, rows, quarter)),
+    ]),
+  );
 }
 
 // Sales and purchases code letters that feed a P&L row with no other

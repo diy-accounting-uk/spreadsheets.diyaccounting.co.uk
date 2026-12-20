@@ -1,0 +1,442 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+
+// web/browser-tests/diya-gl-summary-entry.browser.test.js
+//
+// The VAT quick entry (se.html?summary=vat&from=&to=, and ltd.html): a VAT summary book built
+// from empty, its nine boxes the boxes deriveVatReturn gives for the book the page kept, for a
+// Great Britain business and for a Northern Ireland goods business; the download opens again as
+// the same book; the handoff to Submit carries route summary-entry; each screen passes axe at
+// 1440, 390 and 320 wide.
+
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import fs from "node:fs";
+import path from "node:path";
+import { startStaticServer } from "./serve.js";
+import { readBookSource } from "../../app/lib/diya-gl-interchange.js";
+import { deriveVatReturn } from "../../app/lib/derivations/vat-return.js";
+
+const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
+const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
+fs.mkdirSync(screenshotsDir, { recursive: true });
+const SUBMIT_ORIGIN = "https://submit.test.invalid";
+const PERIOD = "from=2026-04-01&to=2026-06-30";
+
+// Marlow Joinery's quarter: UK sales 19,892.00 net and 3,978.40 VAT; EU sales 1,200.00 and nil
+// VAT; UK costs 5,495.40 net and 1,023.08 VAT; EU costs 1,200.00 net and 240.00 VAT.
+const MARLOW = {
+  "uk-sales": ["19892.00", "3978.40"],
+  "eu-sales": ["1200.00", "0.00"],
+  "uk-costs": ["5495.40", "1023.08"],
+  "eu-costs": ["1200.00", "240.00"],
+};
+
+// Worked by hand from the box rules: Great Britain takes the EU goods under postponed VAT
+// accounting (VAT in boxes 1 and 4, value in box 7); Northern Ireland moves goods to and from
+// the EU (dispatches in boxes 6 and 8, acquisitions in boxes 2, 4, 7 and 9).
+const GB_BOXES = { box1: 4218.4, box2: 0, box3: 4218.4, box4: 1263.08, box5: 2955.32, box6: 21092, box7: 6695, box8: 0, box9: 0 };
+const NI_BOXES = { box1: 3978.4, box2: 240, box3: 4218.4, box4: 1263.08, box5: 2955.32, box6: 21092, box7: 6695, box8: 1200, box9: 1200 };
+
+let closeServer;
+let baseUrl;
+
+test.beforeAll(async () => {
+  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
+  baseUrl = server.baseUrl;
+  closeServer = server.close;
+});
+
+test.afterAll(async () => {
+  await closeServer();
+});
+
+async function openQuickEntry(page, product = "se", width = 1440) {
+  await page.addInitScript((origin) => {
+    window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
+    window.__opened = [];
+    window.open = (url) => {
+      window.__opened.push(url);
+      return null;
+    };
+  }, SUBMIT_ORIGIN);
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(`${baseUrl}/${product}.html?summary=vat&${PERIOD}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#summary-business")).toBeVisible({ timeout: 30_000 });
+}
+
+async function startBook(page, name) {
+  await page.locator("#summary-name").fill(name);
+  await page.getByRole("button", { name: "Continue to the figures" }).click();
+  await expect(page.locator("#summary-figures")).toBeVisible({ timeout: 30_000 });
+}
+
+async function enterFigures(page, figures) {
+  for (const [row, [net, vat]] of Object.entries(figures)) {
+    await page.locator(`#summary-${row}-net`).fill(net);
+    await page.locator(`#summary-${row}-vat`).fill(vat);
+  }
+}
+
+// The panel's boxes as numbers, once the engine has worked them out for the figures entered.
+async function panelBoxes(page) {
+  await expect(page.locator("#view-root")).toHaveAttribute("data-summary-boxes", "ready", { timeout: 30_000 });
+  const rows = await page
+    .locator(".summary-box")
+    .evaluateAll((els) => els.map((el) => [el.getAttribute("data-box"), el.querySelector(".summary-box-amount").textContent]));
+  return Object.fromEntries(rows.map(([box, text]) => [`box${box}`, Number(text.replace(/[£,]/g, ""))]));
+}
+
+async function expectPanel(page, expected) {
+  await expect(async () => {
+    expect(await panelBoxes(page)).toEqual(expected);
+  }).toPass({ timeout: 30_000 });
+}
+
+async function saveBook(page) {
+  await page.getByRole("button", { name: "Save the book" }).click();
+  await expect(page.locator("#summary-heading")).toHaveText("Saved in this browser", { timeout: 30_000 });
+  await expect(page.locator("#book-autosaved-at")).toHaveText(/^Saved in this browser on /, { timeout: 30_000 });
+}
+
+// The zip writes each journal's lines together, so the lines are compared in entry order.
+function byEntry(lines) {
+  return lines.slice().sort((a, b) => a.entryNumber.localeCompare(b.entryNumber));
+}
+
+async function downloadBook(page) {
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download your DIYA-GL book (.zip)" }).click(),
+  ]);
+  const file = await download.path();
+  return { name: download.suggestedFilename(), bytes: new Uint8Array(fs.readFileSync(file)), file };
+}
+
+function decodeFragment(url) {
+  const encoded = new URL(url).hash.replace(/^#books=/, "");
+  const padded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+}
+
+test.describe("the VAT quick entry", () => {
+  test("a Great Britain business: the nine boxes are deriveVatReturn's for the book kept, and the download opens again as the same book", async ({
+    page,
+  }) => {
+    await openQuickEntry(page);
+    await expect(page.locator("#summary-year-end")).toHaveValue("2027-04-05");
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, MARLOW);
+    await expectPanel(page, GB_BOXES);
+    await expect(page.locator(".summary-box-note")).toHaveCount(0);
+
+    await saveBook(page);
+    await expectPanel(page, GB_BOXES);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    expect(kept.book.entityInformation.organizationIdentifier).toBe("Marlow Joinery");
+    const derived = await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" });
+    expect(derived.boxes).toEqual(GB_BOXES);
+    expect(
+      byEntry(kept.lines).map((line) => [line.accountMainID, line.taxCode, line.amount, line.taxAmount, line["diya-gl:vatTreatment"]]),
+    ).toEqual([
+      ["4000", "S", 23870.4, 3978.4, undefined],
+      ["4001", "Z", 1200, undefined, undefined],
+      ["5000", "S", 6518.48, 1023.08, undefined],
+      ["5000", "RC", 1200, 240, "postponed-import"],
+    ]);
+    expect(kept.lines.every((line) => line["diya-gl:summary"] === true && line.postingDate === "2026-06-30")).toBe(true);
+
+    // The download, opened on a fresh page, is the same book.
+    const other = await page.context().newPage();
+    await other.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
+    await other.locator("#file-picker").setInputFiles({ name, mimeType: "application/zip", buffer: Buffer.from(bytes) });
+    await expect(other.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
+    await other.locator('.tab-btn[data-view="book"]').click();
+    const [again] = await Promise.all([
+      other.waitForEvent("download"),
+      other.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click(),
+    ]);
+    const reopened = await readBookSource(new Uint8Array(fs.readFileSync(await again.path())), again.suggestedFilename());
+    expect(reopened.lines).toEqual(kept.lines);
+    expect(reopened.book.entityInformation).toEqual(kept.book.entityInformation);
+    await other.close();
+  });
+
+  test("a Northern Ireland goods business fills boxes 2, 8 and 9, the boxes deriveVatReturn gives for the book kept", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery NI");
+    await page.getByLabel("Northern Ireland, with goods to and from the EU").check();
+    await expect(page.locator("#summary-eu-costs-kind")).toHaveCount(0);
+    await enterFigures(page, MARLOW);
+    await expectPanel(page, NI_BOXES);
+    await saveBook(page);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    expect((await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" })).boxes).toEqual(NI_BOXES);
+    expect(byEntry(kept.lines).map((line) => line["diya-gl:vatTreatment"])).toEqual([
+      undefined,
+      "eu-dispatch",
+      undefined,
+      "eu-acquisition",
+    ]);
+  });
+
+  test("EU services under the reverse charge put their value in box 6 as well as box 7", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await page.locator("#summary-eu-costs-kind").selectOption("services");
+    await enterFigures(page, MARLOW);
+    await expectPanel(page, { ...GB_BOXES, box6: 22292 });
+  });
+
+  test("File with DIY Accounting Submit sends the boxes with route summary-entry", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, MARLOW);
+    await saveBook(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit" }).click();
+    await expect(page.locator("#summary-file-message")).toHaveText("Submit opened in a new tab with these figures.", { timeout: 30_000 });
+    const opened = await page.evaluate(() => window.__opened);
+    expect(opened).toHaveLength(1);
+    const url = new URL(opened[0]);
+    expect(url.origin + url.pathname).toBe(`${SUBMIT_ORIGIN}/hmrc/vat/submitVat.html`);
+    expect(url.searchParams.get("utm_medium")).toBe("summary-entry");
+    const sent = decodeFragment(opened[0]);
+    expect(sent.route).toBe("summary-entry");
+    expect(sent.kind).toBe("vat");
+    expect(sent.period).toEqual({ periodStart: "2026-04-01", periodEnd: "2026-06-30" });
+    expect(sent.figures).toEqual({
+      vatDueSales: 4218.4,
+      vatDueAcquisitions: 0,
+      vatReclaimedCurrPeriod: 1263.08,
+      totalValueSalesExVAT: 21092,
+      totalValuePurchasesExVAT: 6695,
+      totalValueGoodsSuppliedExVAT: 0,
+      totalAcquisitionsExVAT: 0,
+    });
+  });
+
+  test("the book is kept in this browser under its business's name, offered on the next visit, and its checks name the summary lines", async ({
+    page,
+  }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, { "uk-sales": MARLOW["uk-sales"] });
+    await saveBook(page);
+
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-07-01&to=2026-09-30`, { waitUntil: "domcontentloaded" });
+    const addTo = page.getByRole("button", { name: "Add to \u2018Marlow Joinery\u2019" });
+    await expect(addTo).toBeVisible({ timeout: 30_000 });
+    await addTo.click();
+    await enterFigures(page, { "uk-sales": ["1000.00", "200.00"] });
+    await expectPanel(page, { box1: 200, box2: 0, box3: 200, box4: 0, box5: 200, box6: 1000, box7: 0, box8: 0, box9: 0 });
+    await saveBook(page);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    expect(byEntry(kept.lines).map((line) => line.postingDate)).toEqual(["2026-06-30", "2026-09-30"]);
+
+    // One record in this browser: the second quarter went into the first quarter's book.
+    await page.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".saved-book")).toHaveCount(1, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Open Marlow Joinery" }).click();
+    await expect(page.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
+    await expect(page.locator(".summary-book-band")).toHaveText(
+      "This DIYA-GL book holds only the figures for your returns. Add your bank lines and opening balances before you use it for your year's accounts.",
+    );
+    await page.locator('.tab-btn[data-view="checks"]').click();
+    await expect(page.locator("#view-root")).toContainText(
+      "These lines are totals, not single sales and purchases: VQ-0001 (All UK sales, 1 April to 30 June 2026)",
+    );
+  });
+
+  test("a Flat Rate Scheme business pays the flat rate of its turnover in box 1, the boxes deriveVatReturn gives for the book kept", async ({
+    page,
+  }) => {
+    await openQuickEntry(page);
+    await page.locator("#summary-name").fill("Marlow Joinery");
+    await expect(page.locator("#summary-flat-rate-percent")).toBeHidden();
+    await page.getByLabel("I use the Flat Rate Scheme").check();
+    await expect(page.locator("#summary-flat-rate-percent")).toBeVisible();
+    await page.getByRole("button", { name: "Continue to the figures" }).click();
+    await expect(page.locator("#summary-business-error")).toHaveText("Enter the flat rate percentage, such as 12.5, up to 16.5.");
+    await page.locator("#summary-flat-rate-percent").fill("12");
+    await startBook(page, "Marlow Joinery");
+    await expect(page.locator(".summary-flat-note")).toContainText("Flat Rate Scheme at 12%");
+    await enterFigures(page, MARLOW);
+    // Turnover 23,870.40 + 1,200.00 = 25,070.40 at 12% = 3,008.45, and the postponed import VAT of 240.00 outside the
+    // scheme; no purchase is capital goods, so box 4 is nil and box 7 holds only the postponed import's 1,200.00
+    // (VAT Notice 700/12 section 4.1).
+    const flatBoxes = { box1: 3248.45, box2: 0, box3: 3248.45, box4: 0, box5: 3248.45, box6: 25070, box7: 1200, box8: 0, box9: 0 };
+    await expectPanel(page, flatBoxes);
+    await expect(page.locator('.summary-box[data-box="7"] .summary-box-note')).toHaveText(
+      "On the Flat Rate Scheme, box 7 counts only EU purchases and capital goods: enter equipment bought for £2,000 or more including VAT as a line of the book.",
+    );
+    await expect(page.locator(".summary-box-note")).toHaveCount(1);
+    await saveBook(page);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    expect(kept.book.entityInformation["diya-gl:vatFlatRateScheme"]).toBe(true);
+    expect(kept.book.entityInformation["diya-gl:vatFlatRatePercent"]).toBe(12);
+    const derived = await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" });
+    expect(derived.boxes).toEqual(flatBoxes);
+    expect(derived.scheme).toBe("flat-rate");
+  });
+
+  test("the book's details set the Flat Rate Scheme and its percentage, and the checks ask for a missing percentage", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, { "uk-sales": MARLOW["uk-sales"] });
+    await saveBook(page);
+    await page.getByRole("button", { name: "Open the book" }).click();
+    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await expect(page.locator('.editable-field:has(label:text-is("Basis of accounting")) input')).toHaveValue("Cash basis");
+    await page.getByLabel("The business uses the Flat Rate Scheme").check();
+    await expect(page.locator("#toast")).toContainText("The business uses the Flat Rate Scheme.");
+    await page.locator('.tab-btn[data-view="checks"]').click();
+    await expect(page.locator("#view-root")).toContainText("gives no flat rate percentage");
+    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await page.locator("#book-flat-rate-percent").fill("9.5");
+    await page.locator("#book-flat-rate-percent").press("Enter");
+    await expect(page.locator("#toast")).toContainText("Changed the flat rate percentage to 9.5%.");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      (async () => {
+        await page.locator('.tab-btn[data-view="book"]').click();
+        await page.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click();
+      })(),
+    ]);
+    const kept = await readBookSource(new Uint8Array(fs.readFileSync(await download.path())), download.suggestedFilename());
+    expect(kept.book.entityInformation["diya-gl:vatFlatRatePercent"]).toBe(9.5);
+    // 23,870.40 at 9.5% = 2,267.69.
+    expect((await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" })).boxes.box1).toBe(2267.69);
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator('.tab-btn[data-view="business-details"]').click();
+      const results = await new AxeBuilder({ page })
+        .include(".flat-rate-fields")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(results.violations.map((v) => `${width}: ${v.id}`)).toEqual([]);
+    }
+  });
+
+  test("a company book: ltd.html takes the same rows, and its year end defaults to 31 March", async ({ page }) => {
+    await openQuickEntry(page, "ltd");
+    await expect(page.locator("#summary-year-end")).toHaveValue("2027-03-31");
+    await startBook(page, "Marlow Joinery Ltd");
+    await enterFigures(page, MARLOW);
+    await expectPanel(page, GB_BOXES);
+  });
+
+  test("an address with no VAT period says what it needs", async ({ page }) => {
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-04-01`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#empty-state-message")).toHaveText(/needs from= and to= dates/, { timeout: 30_000 });
+  });
+
+  test("a figure that is not money says so and saves nothing", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await page.locator("#summary-uk-sales-net").fill("19,892.0x");
+    await page.getByRole("button", { name: "Save the book" }).click();
+    await expect(page.locator("#summary-errors")).toContainText("All UK sales: enter amounts in pounds and pence");
+    await expect(page.locator("#summary-heading")).not.toHaveText("Saved in this browser");
+  });
+
+  test("Add lines splits a row into invoice lines, which the boxes and the book follow", async ({ page }) => {
+    await openQuickEntry(page);
+    await startBook(page, "Marlow Joinery");
+    await page.locator("#summary-uk-sales-net").fill("1000.00");
+    await page.locator("#summary-uk-sales-vat").fill("200.00");
+    await page.locator('[data-summary-split="uk-sales"]').click();
+    await page.locator("#summary-uk-sales-0-reference").fill("101");
+    await page.getByRole("button", { name: "Add another line" }).click();
+    await page.locator("#summary-uk-sales-1-date").fill("2026-05-14");
+    await page.locator("#summary-uk-sales-1-reference").fill("102");
+    await page.locator("#summary-uk-sales-1-net").fill("500.00");
+    await page.locator("#summary-uk-sales-1-vat").fill("100.00");
+    await expect(page.locator("#summary-uk-sales-total")).toHaveText("Lines total: £1,500.00 net, £300.00 VAT");
+    await expectPanel(page, { box1: 300, box2: 0, box3: 300, box4: 0, box5: 300, box6: 1500, box7: 0, box8: 0, box9: 0 });
+    await saveBook(page);
+    const { bytes, name } = await downloadBook(page);
+    const kept = await readBookSource(bytes, name);
+    expect(byEntry(kept.lines).map((line) => [line.postingDate, line.documentReference, line.amount, line["diya-gl:summary"]])).toEqual([
+      ["2026-06-30", "101", 1200, undefined],
+      ["2026-05-14", "102", 600, undefined],
+    ]);
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`a text box's edge stands out from its card at 3:1 in the ${colorScheme} scheme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openQuickEntry(page);
+      const ratio = await page.locator("#summary-name").evaluate((input) => {
+        const luminance = (colour) => {
+          const [r, g, b] = colour.match(/[\d.]+/g).map(Number);
+          const channel = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+        };
+        let card = input.parentElement;
+        while (getComputedStyle(card).backgroundColor === "rgba(0, 0, 0, 0)") card = card.parentElement;
+        const edge = luminance(getComputedStyle(input).borderTopColor);
+        const behind = luminance(getComputedStyle(card).backgroundColor);
+        return (Math.max(edge, behind) + 0.05) / (Math.min(edge, behind) + 0.05);
+      });
+      expect(ratio).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  test("what is typed on the first screen stays when the window narrows to a phone's width", async ({ page }) => {
+    await openQuickEntry(page);
+    await page.locator("#summary-name").fill("Marlow Joinery");
+    await page.getByLabel("I use the Flat Rate Scheme").check();
+    await page.locator("#summary-flat-rate-percent").fill("12");
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator("#summary-name")).toHaveValue("Marlow Joinery");
+    await expect(page.getByLabel("I use the Flat Rate Scheme")).toBeChecked();
+    await expect(page.locator("#summary-flat-rate-percent")).toHaveValue("12");
+  });
+
+  test("each screen meets WCAG 2.2 AA at 1440, 390 and 320 wide, with no sideways scroll", async ({ page }) => {
+    test.setTimeout(180_000);
+    await openQuickEntry(page);
+    const screens = [
+      ["business", async () => {}],
+      [
+        "figures",
+        async () => {
+          await startBook(page, "Marlow Joinery");
+          await enterFigures(page, MARLOW);
+          await page.locator('[data-summary-split="uk-costs"]').click();
+          await page.locator("#summary-uk-costs-0-reference").fill("PUR-118");
+          await expectPanel(page, GB_BOXES);
+        },
+      ],
+      ["saved", async () => saveBook(page)],
+    ];
+    for (const [screen, reach] of screens) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await reach();
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({ path: path.join(screenshotsDir, `diya-gl-summary-entry-${screen}-${width}.png`), fullPage: true });
+        const results = await new AxeBuilder({ page })
+          .include("#view-root")
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        expect(results.violations.map((v) => `${screen} ${width}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${screen} ${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+        for (const target of await page
+          .locator("#view-root button, #view-root select, #view-root input:not([type=checkbox]):not([type=radio])")
+          .all()) {
+          if (!(await target.isVisible())) continue;
+          const box = await target.boundingBox();
+          expect(box.height, `${screen} ${width} wide: a target is at least 24 pixels high`).toBeGreaterThanOrEqual(24);
+        }
+      }
+    }
+  });
+});

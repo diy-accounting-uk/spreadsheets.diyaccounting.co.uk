@@ -159,6 +159,17 @@
           "default": false,
           "description": "diya-gl: extension \u2014 Whether the business is VAT registered"
         },
+        "diya-gl:vatFlatRateScheme": {
+          "type": "boolean",
+          "default": false,
+          "description": "diya-gl: extension \u2014 Whether the business uses the VAT Flat Rate Scheme (VAT Notice 733): its VAT return pays diya-gl:vatFlatRatePercent of the VAT-inclusive turnover in box 1, and box 4 reclaims only capital expenditure goods of \u00a32,000 or more including VAT"
+        },
+        "diya-gl:vatFlatRatePercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16.5,
+          "description": "diya-gl: extension \u2014 The flat rate percentage the business applies to its VAT-inclusive turnover, such as 12.5 for 12.5%, after any first-year 1% discount (VAT Notice 733 paragraphs 4.4 and 4.7); 16.5 for a limited cost trader"
+        },
         "diya-gl:basisOfAccounting": {
           "type": "string",
           "enum": ["cash", "accrual"],

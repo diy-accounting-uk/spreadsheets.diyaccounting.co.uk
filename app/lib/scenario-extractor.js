@@ -7,6 +7,7 @@
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 import { tagEntry, entryOf, tagFieldEntries } from "./entry-attribution.js";
+import { VAT_RATE } from "./product-sheets/vat-rate.js";
 
 // ============================================================================
 // Account-to-code mappings
@@ -542,9 +543,11 @@ export function straddlingPeriodLabel(vatPeriodEnd, periodCoveredStart, periodCo
  * @param {string} nameField - "customer" or "supplier"
  * @param {Date} periodCoveredStart - the book's documentInfo.periodCoveredStart
  * @param {Date} periodCoveredEnd - the book's documentInfo.periodCoveredEnd
+ * @param {number} [flatRatePercent] - the Flat Rate Scheme percentage of a book on the scheme
  * @returns {Array} {period, date, [nameField], invoice, amount}
  */
-export function deriveStraddlingEntries(straddlingLines, journalType, nameField, periodCoveredStart, periodCoveredEnd) {
+export function deriveStraddlingEntries(straddlingLines, journalType, nameField, periodCoveredStart, periodCoveredEnd, flatRatePercent) {
+  const flatRate = flatRatePercent === undefined ? undefined : { percent: flatRatePercent, straddling: true };
   return straddlingLines
     .filter((l) => l.sourceJournalID === journalType)
     .sort((a, b) => (a.postingDate < b.postingDate ? -1 : a.postingDate > b.postingDate ? 1 : 0))
@@ -556,7 +559,7 @@ export function deriveStraddlingEntries(straddlingLines, journalType, nameField,
           [nameField]: line.detailComment,
           invoice: line.documentReference,
           amount: line.amount,
-          ...(isZeroRatedOrExempt(line) && { vat_exempt: true }),
+          ...lineVatMarks(line, flatRate),
         },
         line.entryNumber,
       ),
@@ -986,6 +989,65 @@ export function isZeroRatedOrExempt(line) {
   return line.taxCode === "Z" || line.taxCode === "E";
 }
 
+// A single purchase of capital expenditure goods of £2,000 or more including
+// VAT, which a Flat Rate Scheme business reclaims outside the scheme (VAT
+// Notice 733 paragraph 15.2).
+const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
+
+/**
+ * What a line tells the workbook about its VAT when the business is on the
+ * Flat Rate Scheme, whose marker the writer sets on the first Sales tab. A sale
+ * coded OS, NA or RC is not flat rate turnover and carries none; a sale on a
+ * straddling sheet, whose own marker the writer does not set, carries the flat
+ * percentage of its amount as stated VAT; any other sale takes the marker
+ * (flat_rate_percent). A capital goods purchase keeps its own VAT, stated so
+ * the writer sets it over the nil rate; a reverse charge purchase carries
+ * none; any other purchase takes the nil rate the marker gives the Purchases
+ * sheets (flat_rate_purchase).
+ * @param {Object} line
+ * @param {{percent: number, purchaseCodeMap?: Object, straddling?: boolean}} flatRate
+ * @returns {{vat_exempt?: true, stated_vat?: number, flat_rate_percent?: number, flat_rate_purchase?: true}}
+ */
+function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = false }) {
+  const sign = line.documentType === "credit-note" ? -1 : 1;
+  if (line.sourceJournalID === "sales") {
+    if (["OS", "NA", "RC"].includes(line.taxCode)) return { vat_exempt: true };
+    if (straddling) return { stated_vat: (sign * line.amount * percent) / 100 };
+    return { flat_rate_percent: percent };
+  }
+  if (line.taxCode === "RC") return { vat_exempt: true };
+  if (purchaseCodeMap[line.accountMainID] === "fa" && Math.abs(line.amount) >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD) {
+    const marks = lineVatMarks(line);
+    if (marks.vat_exempt || marks.stated_vat !== undefined) return marks;
+    const rate = typeof line.taxRate === "number" ? line.taxRate : VAT_RATE;
+    return { stated_vat: (sign * line.amount * rate) / (1 + rate) };
+  }
+  return { flat_rate_purchase: true };
+}
+
+/**
+ * What a line tells the workbook about its own VAT: a zero-rated or exempt
+ * line carries none (vat_exempt); a line that states its VAT in taxAmount
+ * carries that VAT (stated_vat, signed as the amount is), and a reverse
+ * charge line none, since the supplier charged none. Any other line takes
+ * the book's rate.
+ * @param {Object} line
+ * @returns {{vat_exempt?: true, stated_vat?: number}}
+ */
+export function lineVatMarks(line, flatRate) {
+  if (flatRate) return flatRateVatMarks(line, flatRate);
+  if (isZeroRatedOrExempt(line)) return { vat_exempt: true };
+  if (typeof line.taxAmount !== "number") return {};
+  if (line.taxCode === "RC") return { vat_exempt: true };
+  if (line.taxAmount === 0) return { vat_exempt: true };
+  if (Math.abs(line.taxAmount) >= Math.abs(line.amount)) {
+    throw new Error(
+      `Line ${line.entryNumber} states VAT of ${line.taxAmount} on an amount of ${line.amount}; the VAT is part of the amount`,
+    );
+  }
+  return { stated_vat: line.documentType === "credit-note" ? -line.taxAmount : line.taxAmount };
+}
+
 export function buildGrouped(
   filteredLines,
   purchaseCodeMap,
@@ -994,9 +1056,11 @@ export function buildGrouped(
     carriesSourceFields = false,
     carriesPaymentLabels = false,
     carriesMileage = "none",
-    marksZeroRatedAndExempt = false,
+    marksLineVat = false,
+    flatRatePercent,
   } = {},
 ) {
+  const flatRate = flatRatePercent === undefined ? undefined : { percent: flatRatePercent, purchaseCodeMap };
   const sales = {};
   const purchases = {};
   const bank = {};
@@ -1021,7 +1085,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
-      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) sale.vat_exempt = true;
+      if (marksLineVat) Object.assign(sale, lineVatMarks(line, flatRate));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1043,7 +1107,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
-      if (marksZeroRatedAndExempt && isZeroRatedOrExempt(line)) purchase.vat_exempt = true;
+      if (marksLineVat) Object.assign(purchase, lineVatMarks(line, flatRate));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;
@@ -1264,6 +1328,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
       if (txn.vat_exempt) parts.push("vat_exempt = true");
+      if (txn.stated_vat !== undefined) parts.push(`stated_vat = ${txn.stated_vat}`);
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1285,6 +1350,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
       if (txn.vat_exempt) parts.push("vat_exempt = true");
+      if (txn.stated_vat !== undefined) parts.push(`stated_vat = ${txn.stated_vat}`);
       if (txn.account) parts.push(`account = "${escapeTomlString(txn.account)}"`);
       parts.push("");
     }
@@ -1568,6 +1634,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       parts.push(`invoice = "${entry.invoice}"`);
       parts.push(`amount = ${entry.amount}`);
       if (entry.vat_exempt) parts.push("vat_exempt = true");
+      if (entry.stated_vat !== undefined) parts.push(`stated_vat = ${entry.stated_vat}`);
       parts.push("");
     }
   }

@@ -228,7 +228,7 @@ test.describe("DIYA-GL books shell — the Book tab holds the book's own actions
     const open = page.locator("#view-root .book-open");
     await expect(open.locator('label[for="file-picker"]')).toHaveText("Choose a file");
     await expect(open.getByRole("button", { name: "Start a new book" })).toBeVisible();
-    await expect(page.locator("#view-root .continue-offer")).toHaveCount(0);
+    await expect(page.locator("#view-root .saved-books")).toHaveCount(0);
 
     const other = open.locator("[data-example]").nth(1);
     const otherKey = await other.getAttribute("data-example");

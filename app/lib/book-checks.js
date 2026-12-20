@@ -474,6 +474,48 @@ function missingDocumentReferenceWarning(ctx) {
   };
 }
 
+// A book on the VAT Flat Rate Scheme pays its flat rate percentage of its
+// turnover, so a book that declares the scheme states the percentage.
+function flatRatePercentWarning(ctx) {
+  const entity = (ctx.book && ctx.book.entityInformation) || {};
+  const declared = entity["diya-gl:vatFlatRateScheme"] === true;
+  const rate = entity["diya-gl:vatFlatRatePercent"];
+  const warn = declared && !(typeof rate === "number" && rate > 0);
+  return {
+    id: "book-vat-flat-rate-percent",
+    tier: "warning",
+    label: "A book on the VAT Flat Rate Scheme states its flat rate percentage",
+    result: warn ? "warn" : "pass",
+    actual: warn ? 0 : declared ? rate : 0,
+    consequence: warn
+      ? "The book says the business uses the VAT Flat Rate Scheme but gives no flat rate percentage, so no VAT return can be worked out. Enter the percentage HMRC gave the business, such as 12.5."
+      : null,
+    offenders: [],
+  };
+}
+
+// A line marked diya-gl:summary holds a total of many sales or purchases, as
+// the VAT quick entry writes them.
+function summaryLinesWarning(ctx) {
+  const offenders = ctx.lines.filter(function (line) {
+    return line["diya-gl:summary"] === true;
+  });
+  return warningResult(
+    "book-summary-lines",
+    "Every sale and purchase is its own line",
+    offenders,
+    "These lines are totals, not single sales and purchases: " +
+      offenders
+        .slice()
+        .sort(byEntryNumber)
+        .map(function (line) {
+          return line.entryNumber + " (" + (line.detailComment || line.accountMainID) + ")";
+        })
+        .join(", ") +
+      ". HMRC asks for a record of each one. Add the invoices as lines when you can.",
+  );
+}
+
 function negativeAmountWarning(ctx) {
   const offenders = ctx.lines
     .filter(function (line) {
@@ -1027,6 +1069,8 @@ function runWarnings(ctx, taxData, results) {
     duplicateEntriesWarning(ctx),
     emptyDetailWarning(ctx),
     missingDocumentReferenceWarning(ctx),
+    summaryLinesWarning(ctx),
+    flatRatePercentWarning(ctx),
     negativeAmountWarning(ctx),
     emptyMonthWarning(ctx),
     postingStatusCountedWarning(ctx),

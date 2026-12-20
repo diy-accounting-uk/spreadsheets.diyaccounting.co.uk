@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// workbook-screenshots-vat.test.js — the VAT shots of build-workbook-screenshots.js: one per VAT
+// quarter tab, each box mapped to the cell the template labels with that box's number, and each
+// caption naming the quarter end its tab's G5 holds. And the Income Tax shots: the profit and loss tab
+// of each sole trader product, with the cells its quarterly and annual figures come from.
+
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "fs";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+import JSZip from "jszip";
+import { buildSheetMap, loadSharedStrings, readCellValue } from "../lib/xlsx-parts.js";
+import { WORKBOOK_SHOTS, incomeTaxCells, vatCaption, vatPeriodEnd, vatShotName } from "../bin/build-workbook-screenshots.js";
+import { QUARTERLY_PROFIT_AND_LOSS_ROWS } from "../lib/calculators/se-derivations.js";
+
+const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "templates");
+const VAT_SHOTS = [
+  ["vat-se", "se/Vat.xlsx", 7],
+  ["vat-ltd", "ltd/Vatreturns.xlsx", 9],
+];
+
+describe("the VAT shots", () => {
+  for (const [product, template, boxCount] of VAT_SHOTS) {
+    it(`${product} takes one shot of each VAT quarter tab`, () => {
+      expect(WORKBOOK_SHOTS[product].sheets).toEqual(["VATQtr1", "VATQtr2", "VATQtr3", "VATQtr4", "VATQtr5"]);
+    });
+
+    it(`${product} maps each box to the cell beside its number, a number in box 1's style, on every VAT quarter tab of ${template}`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const sheetMap = await buildSheetMap(zip);
+      const sharedStrings = await loadSharedStrings(zip);
+      const boxes = WORKBOOK_SHOTS[product].boxes;
+      expect(Object.keys(boxes)).toHaveLength(boxCount);
+      const styleOf = (sheet, ref) => / s="(\d+)"/.exec(new RegExp(`<c r="${ref}"[^>]*>`).exec(sheet)?.[0] ?? "")?.[1];
+      for (const sheetName of WORKBOOK_SHOTS[product].sheets) {
+        const sheet = await zip.file(sheetMap.get(sheetName)).async("string");
+        const boxOneStyle = styleOf(sheet, `F${boxes[1].slice(1)}`);
+        for (const [box, cell] of Object.entries(boxes)) {
+          const numberCell = `F${cell.slice(1)}`;
+          const where = `${sheetName} box ${box} at ${cell}`;
+          expect(readCellValue(sheet, numberCell, sharedStrings), where).toBe(Number(box));
+          expect(styleOf(sheet, numberCell), where).toBe(boxOneStyle);
+        }
+      }
+    });
+
+    it(`${product} prints every box: each VAT quarter tab's print area holds every box cell`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const workbookXml = await zip.file("xl/workbook.xml").async("string");
+      const sheetNames = [...workbookXml.matchAll(/<sheet\b[^>]*name="([^"]+)"/g)].map((match) => match[1]);
+      for (const sheetName of WORKBOOK_SHOTS[product].sheets) {
+        const index = sheetNames.indexOf(sheetName);
+        const area = [...workbookXml.matchAll(/<definedName\b([^>]*)>([^<]*)<\/definedName>/g)].find(
+          ([, attrs]) => attrs.includes("_xlnm.Print_Area") && attrs.includes(`localSheetId="${index}"`),
+        );
+        expect(area, `${sheetName} print area`).toBeDefined();
+        const [, firstColumn, firstRow, lastColumn, lastRow] = /\$([A-Z]+)\$(\d+):\$([A-Z]+)\$(\d+)$/.exec(area[2]);
+        for (const [box, cell] of Object.entries(WORKBOOK_SHOTS[product].boxes)) {
+          const [, column, row] = /^([A-Z]+)(\d+)$/.exec(cell);
+          const where = `${sheetName} box ${box} at ${cell} against ${area[2]}`;
+          expect(Number(row) >= Number(firstRow) && Number(row) <= Number(lastRow), where).toBe(true);
+          expect(column >= firstColumn && column <= lastColumn, where).toBe(true);
+        }
+      }
+    });
+
+    it(`${product} has a label in column B beside every box on every VAT quarter tab`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const sheetMap = await buildSheetMap(zip);
+      const sharedStrings = await loadSharedStrings(zip);
+      for (const sheetName of WORKBOOK_SHOTS[product].sheets) {
+        const sheet = await zip.file(sheetMap.get(sheetName)).async("string");
+        for (const [box, cell] of Object.entries(WORKBOOK_SHOTS[product].boxes)) {
+          const label = String(readCellValue(sheet, `B${cell.slice(1)}`, sharedStrings) ?? "");
+          expect(label, `${sheetName} box ${box}`).toMatch(/VAT/);
+        }
+      }
+    });
+  }
+
+  it("captions a shot with the quarter end its tab's G5 holds", () => {
+    const end = vatPeriodEnd('<c r="G5" s="12"><v>46203</v></c>');
+    expect(end.toISOString().slice(0, 10)).toBe("2026-06-30");
+    expect(vatCaption("Self Employed", "VATQtr1", end, 7)).toBe(
+      "Self Employed VAT return, quarter to 30 June 2026 (tab VATQtr1): boxes 1 to 7",
+    );
+  });
+
+  it("names a WebP file by product, tab and width", () => {
+    expect(vatShotName("vat-ltd", "VATQtr3", 480)).toBe("diyaccounting-spreadsheets-vat-ltd-vatqtr3-480.webp");
+  });
+});
+
+const INCOME_TAX_SHOTS = [
+  ["itsa-se", "se", "se/Financialaccounts.xlsx"],
+  ["itsa-bst", "bst", "bst/bst-excel.xlsx"],
+  ["itsa-taxi", "taxi", "taxi/taxi-excel.xlsx"],
+];
+
+describe("the Income Tax shots", () => {
+  for (const [product, income, template] of INCOME_TAX_SHOTS) {
+    it(`${product} shoots a profit and loss tab that ${template} carries`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const sheets = await buildSheetMap(zip);
+      expect(WORKBOOK_SHOTS[product].income).toBe(income);
+      for (const sheet of WORKBOOK_SHOTS[product].sheets) expect(sheets.has(sheet), sheet).toBe(true);
+      expect(sheets.has(incomeTaxCells(income).quarterly.sheet)).toBe(true);
+    });
+
+    it(`${product} names each annual figure's cell on a sheet ${template} carries`, async () => {
+      const sheets = await buildSheetMap(await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template))));
+      const { annual } = incomeTaxCells(income);
+      expect(annual.length).toBeGreaterThan(0);
+      for (const { field, cell, part } of annual) {
+        if (cell === null) {
+          expect(part, field).toMatch(/SE Short!O80/);
+          continue;
+        }
+        const [, sheet, ref] = /^(.+)!([A-Z]+\d+)$/.exec(cell);
+        expect(sheets.has(sheet), `${field} at ${cell}`).toBe(true);
+        expect(ref).toMatch(/^[A-Z]+\d+$/);
+      }
+    });
+  }
+
+  it("reads a Self Employed quarter off the profit and loss rows the derivation sums", () => {
+    const { quarterly } = incomeTaxCells("se");
+    expect(quarterly.rows).toBe(QUARTERLY_PROFIT_AND_LOSS_ROWS);
+    expect(quarterly.quarterColumns).toEqual([
+      ["C", "D", "E"],
+      ["F", "G", "H"],
+      ["I", "J", "K"],
+      ["L", "M", "N"],
+    ]);
+  });
+
+  it("names an Income Tax file by product, tab and width", () => {
+    expect(vatShotName("itsa-bst", "Profit & Loss Acc", 980)).toBe("diyaccounting-spreadsheets-itsa-bst-profit-and-loss-acc-980.webp");
+  });
+});

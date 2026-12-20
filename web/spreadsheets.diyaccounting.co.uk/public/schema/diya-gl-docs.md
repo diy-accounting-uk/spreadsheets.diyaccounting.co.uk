@@ -567,6 +567,8 @@ metadata needed for the spreadsheet mapping:
 |--------------------------|----------------------------------------------|-----------|
 | `diya-gl:product`            | DIY Accounting product identifier            | book.toml |
 | `diya-gl:vatRegistered`      | Whether the business is VAT registered       | book.toml |
+| `diya-gl:vatFlatRateScheme`  | Whether the business uses the VAT Flat Rate Scheme | book.toml |
+| `diya-gl:vatFlatRatePercent` | The flat rate percentage on VAT-inclusive turnover (12.5 for 12.5%) | book.toml |
 | `diya-gl:basisOfAccounting`  | cash or accrual                              | book.toml |
 | `diya-gl:nino`               | National Insurance Number                    | book.toml |
 | `diya-gl:companyNumber`      | Companies House number (8 digits, or two letters and six digits) | book.toml |
@@ -594,6 +596,8 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:cisRate`            | CIS deduction rate (0.20/0.30/0)             | .jsonl    |
 | `diya-gl:hpAgreement`        | Reference of the agreement financing a purchase | .jsonl |
 | `diya-gl:leaseID`            | The `leases[]` entry a purchase line pays    | .jsonl    |
+| `diya-gl:summary`            | The line is a total of many sales or purchases, not one invoice | .jsonl |
+| `diya-gl:vatTreatment`       | postponed-import, eu-acquisition or eu-dispatch: the VAT boxes a cross-border line fills | .jsonl |
 | `taxRegistrationNumber`      | HMRC Unique Taxpayer Reference (UTR)         | book.toml |
 | `taxPointDate`               | VAT tax point if different from postingDate  | .jsonl    |
 
@@ -1103,6 +1107,9 @@ Not all fields are used by all products. Each product uses a subset:
 | `diya-gl:vatPeriodEnd`       |   | ✓ |   | ✓ |
 | `diya-gl:assetID`            | ✓ | ✓ | ✓ | ✓ |
 | `diya-gl:memberID`           |   |   |   | ✓ |
+| **VAT quick entry (diya-gl:)** | | | | |
+| `diya-gl:summary`            |   | ✓ |   | ✓ |
+| `diya-gl:vatTreatment`       |   | ✓ |   | ✓ |
 
 ---
 
@@ -1126,38 +1133,57 @@ These rules go beyond JSON Schema and are enforced by the CLI `validate` command
    VAT-inclusive amounts, or `round(amount * taxRate, 2)` for VAT-exclusive.
 7. **VAT box derivation**: quarterly VAT return boxes 1–9 must be derivable from
    the transaction data grouped by `taxPointDate` (or `postingDate`) quarter.
+8. **Stated VAT**: a sales or purchases line that carries `taxAmount` puts that VAT
+   in box 1 or box 4 and the rest of its amount in box 6 or box 7. A summary line
+   (`diya-gl:summary: true`) is a quarter's total entered as one figure, with its VAT
+   total in `taxAmount`.
+9. **Cross-border goods**: `diya-gl:vatTreatment` sends a line to boxes its tax code
+   does not. `postponed-import` (purchases, RC): VAT in boxes 1 and 4, value in box 7
+   (VAT Notice 700/12 sections 3.2, 3.5, 3.8). `eu-acquisition` (purchases, RC,
+   Northern Ireland goods): VAT in boxes 2 and 4, value in boxes 7 and 9, box 3 is
+   box 1 plus box 2 (sections 3.3 to 3.5, 3.8, 3.10). `eu-dispatch` (sales, Z,
+   Northern Ireland goods): value in boxes 6 and 8 (sections 3.7, 3.9).
+10. **Flat Rate Scheme**: a book with `diya-gl:vatFlatRateScheme` pays
+   `diya-gl:vatFlatRatePercent` of its VAT-inclusive turnover in box 1: every sale
+   except those outside the scope (OS, NA), reverse charge sales and the sale of
+   an asset (VAT Notice 733 paragraphs 6.2, 6.3, 7.4). Box 4 reclaims only the VAT
+   on a single purchase of capital expenditure goods of £2,000 or more including
+   VAT (paragraph 15.2). A reverse charge purchase of services adds its VAT to
+   boxes 1 and 4 (paragraph 6.4); an import under postponed VAT accounting adds
+   its VAT to box 1 only (paragraph 6.5). Box 6 is the VAT-inclusive turnover
+   (paragraph 7.7).
 
 ### 7.3 Double-Entry Rules (CompanyAccounts)
 
-8. **Balance**: for each journal entry (JSONL line with `entryDetail` array),
+11. **Balance**: for each journal entry (JSONL line with `entryDetail` array),
    `SUM(amount WHERE debitCreditCode="D")` = `SUM(amount WHERE debitCreditCode="C")`.
-9. **Minimum lines**: each journal entry must have at least 2 `entryDetail` elements.
+12. **Minimum lines**: each journal entry must have at least 2 `entryDetail` elements.
 
 ### 7.4 Mileage Rules (TaxiDriver, SelfEmployed)
 
-10. **Mileage comparison**: where `measurableUnitOfMeasure` is `"miles"`, the CLI
+13. **Mileage comparison**: where `measurableUnitOfMeasure` is `"miles"`, the CLI
     should compute both mileage allowance (HMRC rates) and actual vehicle costs
     and select the higher for the tax return.
 
 ### 7.5 Payroll Rules (SelfEmployed, CompanyAccounts)
 
-11. **Payroll consistency**: for payroll lines, `amount` must equal `diya-gl:grossPay`.
-12. **Net pay**: `diya-gl:netPay` must equal `diya-gl:grossPay` less `diya-gl:incomeTax`, `diya-gl:employeeNI`, `diya-gl:studentLoan`, `diya-gl:postgraduateLoan`, `diya-gl:pensionEmployee` and `diya-gl:otherDeductions`.
-13. **Employee existence**: `diya-gl:employeeID` must match an entry in `book.toml` `employees[]`.
-14. **Pay frequency**: payroll lines per employee must match the `payFrequency` in `employees[]`.
+14. **Payroll consistency**: for payroll lines, `amount` must equal `diya-gl:grossPay`.
+15. **Net pay**: `diya-gl:netPay` must equal `diya-gl:grossPay` less `diya-gl:incomeTax`, `diya-gl:employeeNI`, `diya-gl:studentLoan`, `diya-gl:postgraduateLoan`, `diya-gl:pensionEmployee` and `diya-gl:otherDeductions`.
+16. **Employee existence**: `diya-gl:employeeID` must match an entry in `book.toml` `employees[]`.
+17. **Pay frequency**: payroll lines per employee must match the `payFrequency` in `employees[]`.
 
 ### 7.6 CIS Rules (CompanyAccounts)
 
-15. **CIS deduction**: on a purchase line with a `diya-gl:cisRate`, `diya-gl:cisDeduction` must equal
+18. **CIS deduction**: on a purchase line with a `diya-gl:cisRate`, `diya-gl:cisDeduction` must equal
     `round((amount excluding VAT - diya-gl:cisMaterials) * diya-gl:cisRate, 2)`; when the line states no
     deduction, this is its deduction. A sale line's deduction is the tax a customer withheld from this business.
-16. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
+19. **CIS registration**: CIS fields should only appear when `diya-gl:cisRegistered` is true
     in `book.toml`.
 
 ### 7.7 Bank Rules (SelfEmployed, CompanyAccounts)
 
-17. **Bank account existence**: `diya-gl:bankAccountID` must exist in `book.toml` `accounts.bank`.
-18. **Bank code validity**: `diya-gl:bankCode` must be a valid receipt or payment code
+20. **Bank account existence**: `diya-gl:bankAccountID` must exist in `book.toml` `accounts.bank`.
+21. **Bank code validity**: `diya-gl:bankCode` must be a valid receipt or payment code
     appropriate for the transaction direction.
 
 ---

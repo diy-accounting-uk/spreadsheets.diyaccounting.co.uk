@@ -6,7 +6,7 @@
 // Sends figures the loaded book derives to DIY Accounting Submit. The figures ride in the URL
 // fragment of Submit's filing page as "#books=<base64url of UTF-8 JSON>", which no server or log
 // receives; Submit's widgets/books-import.js and lib/auth-url-builder.js read it and validate it.
-// The JSON is { kind, sourceFileName, packageVersion, period, figures }, and a sample book's
+// The JSON is { kind, sourceFileName, packageVersion, period, figures, route? }, and a sample book's
 // "diya-gl:sample" table under that key, which Submit reads to refuse the filing; the handoff
 // object can also carry a notice for the reader, which stays on the page and never enters the
 // fragment:
@@ -15,6 +15,18 @@
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
 //                          figures { periodIncome, periodExpenses, periodDisallowableExpenses }
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
+// A handoff can name the route the figures came by, which Submit records: "summary-entry" for
+// the VAT quick entry's quarter totals (summary-entry.js).
+// The book travels with the figures in three more fields, each optional and each one Submit
+// validates on its own:
+//   bookId   the id the book is kept under in this browser (autosave.js newBookId),
+//            ^[A-Za-z0-9_-]{8,64}$, sent whenever the book has one
+//   product  "se", "ltd", "bst" or "taxi", sent whenever known
+//   bookDeflated  base64url of deflate-raw of the UTF-8 JSON of the book as the DIYA-GL JSON
+//            download writes it ({ format, version, product, book, lines }), sent only while the
+//            whole fragment stays within MAX_ENCODED_LENGTH
+// Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of deflate-raw of
+// UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
 // A manifest names the kinds its product offers in submitActivities.
@@ -37,6 +49,10 @@
     "totalAcquisitionsExVAT",
   ];
 
+  var ROUTES = { summaryEntry: "summary-entry" };
+  var BOOK_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+  var PRODUCTS = ["se", "ltd", "bst", "taxi"];
+
   var ACTIVITIES = {
     "vat": { label: "VAT return", path: "/hmrc/vat/submitVat.html" },
     "itsa-quarterly": { label: "Income Tax quarterly update", path: "/hmrc/itsa/selfEmploymentPeriod.html" },
@@ -44,10 +60,19 @@
   };
 
   function encodeBase64Url(text) {
-    var bytes = new TextEncoder().encode(text);
+    return bytesToBase64Url(new TextEncoder().encode(text));
+  }
+
+  function bytesToBase64Url(bytes) {
     var binary = "";
     for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
     return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  // base64url of deflate-raw of the UTF-8 JSON of a value: the form a book takes in a link.
+  async function deflateToBase64Url(value) {
+    var stream = new Blob([new TextEncoder().encode(JSON.stringify(value))]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
   }
 
   function numbersOnly(source, label) {
@@ -95,6 +120,7 @@
   // the period end date; annual: the tax year).
   async function buildHandoff(engine, kind, book, lines, choice, source, resources) {
     var head = { kind: kind, sourceFileName: source.sourceFileName, packageVersion: source.packageVersion };
+    if (source.route) head.route = source.route;
     if (book && book[SAMPLE_FIELD]) head[SAMPLE_FIELD] = book[SAMPLE_FIELD];
     if (kind === "vat") {
       var vat = await engine.deriveVatReturn(book, lines, { periodEnd: choice, resources: resources });
@@ -152,6 +178,23 @@
       figures: handoff.figures,
     };
     if (handoff[SAMPLE_FIELD]) sent[SAMPLE_FIELD] = handoff[SAMPLE_FIELD];
+    if (handoff.route) {
+      if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);
+      sent.route = handoff.route;
+    }
+    if (handoff.bookId !== undefined && handoff.bookId !== null) {
+      if (!BOOK_ID_PATTERN.test(handoff.bookId)) throw new Error("The book id " + handoff.bookId + " is not one this page writes");
+      sent.bookId = handoff.bookId;
+    }
+    if (handoff.product !== undefined) {
+      if (PRODUCTS.indexOf(handoff.product) === -1) throw new Error("Unknown product " + handoff.product);
+      sent.product = handoff.product;
+    }
+    // The book rides along while it fits; the figures, the id and the product always do.
+    if (handoff.bookDeflated) {
+      var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { bookDeflated: handoff.bookDeflated })));
+      if (withBook.length <= MAX_ENCODED_LENGTH) return FRAGMENT_PREFIX + withBook;
+    }
     var encoded = encodeBase64Url(JSON.stringify(sent));
     if (encoded.length > MAX_ENCODED_LENGTH) throw new Error("The figures are too large to send in a link.");
     return FRAGMENT_PREFIX + encoded;
@@ -170,6 +213,10 @@
 
   global.DiyaGlSubmitHandoff = {
     ACTIVITIES: ACTIVITIES,
+    ROUTES: ROUTES,
+    deflateToBase64Url: deflateToBase64Url,
+    BOOK_ID_PATTERN: BOOK_ID_PATTERN,
+    PRODUCTS: PRODUCTS,
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,

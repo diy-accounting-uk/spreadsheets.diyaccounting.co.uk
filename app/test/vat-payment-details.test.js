@@ -4,8 +4,10 @@
 // vat-payment-details.test.js — the VAT return tabs tell the reader to pay
 // HMRC's account as GOV.UK gives it (sort code 08 32 00, account 11963155,
 // account name "HMRC VAT", the 9-digit VAT registration number as the
-// reference), and name HMRC in the box 5 label. Every template workbook with
-// VAT return tabs is read, so a package generated from them carries the same.
+// reference), name HMRC in the box 5 label, and say that DIY Accounting
+// Submit files the boxes from the workbook because HMRC does not permit typing
+// them in. Every template workbook with VAT return tabs is read, so a package
+// generated from them carries the same.
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, readdirSync } from "fs";
@@ -74,6 +76,22 @@ describe("the VAT return tabs of every template", () => {
         );
         const due = Number(readCellValue(sheet, "G17"));
         expect(readCellValue(sheet, "B17"), where).toBe(due > 0 ? "Net VAT to be PAID to HMRC" : "Net VAT to be RECLAIMED from HMRC");
+      }
+    }
+  });
+
+  it("say that Submit files the boxes from the workbook and that HMRC does not permit typing them in", () => {
+    for (const workbook of workbooks) {
+      for (const quarter of QUARTERS) {
+        const sheet = workbook.xml[workbook.sheetMap.get(quarter)];
+        const where = `${workbook.name} ${quarter}`;
+        expect(readCellValue(sheet, "E3", workbook.sharedStrings), where).toBe("DIY Accounting Submit files these boxes");
+        expect(readCellValue(sheet, "B25", workbook.sharedStrings), where).toBe(
+          "HMRC does not permit typing these boxes in (VAT Notice 700/22): Submit files them from this workbook.",
+        );
+      }
+      for (const [part, xml] of Object.entries(workbook.xml)) {
+        expect(xml, `${workbook.name} ${part}`).not.toMatch(/Copy values in boxes|inserted manually/);
       }
     }
   });

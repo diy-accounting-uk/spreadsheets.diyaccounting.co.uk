@@ -1067,3 +1067,14 @@ test.describe("DIYA-GL Ltd page — a second payslip for one employee in a month
     await expect(cells.nth(4)).toHaveText("£1,048.00");
   });
 });
+
+test.describe("DIYA-GL Ltd page — Business details shows each cell's own value", () => {
+  test("franked investment income reads as the workbook's figure, and the first director's name as the director", async ({ page }) => {
+    await openFull(page);
+    await openView(page, "business-details");
+    const field = (label) => page.locator(`.editable-field:has(label:text-is("${label}")) input`);
+    await expect(field("Franked investment income")).toHaveValue(/^£\d/);
+    await expect(field("First Director's Name")).not.toHaveValue("");
+    await expect(field("First Director's Name")).not.toHaveValue(/^£/);
+  });
+});

@@ -44,7 +44,7 @@ import {
   VATINTERFACE_FIRST_ROW,
   VATINTERFACE_LAST_ROW,
 } from "../tax/vat.js";
-import { transactionVatRate } from "../product-sheets/vat-rate.js";
+import { transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
@@ -205,8 +205,8 @@ function addEntry(entries, key, record) {
  * `gross` for the three row totals, `byCode` and `cis`.
  */
 function journalMonth(transactions, rate, analysisColumns, defaultCode, entries) {
-  const totals = { gross: 0, vat: 0, net: 0, byCode: {}, cis: 0 };
-  if (entries) Object.assign(entries, { gross: new Set(), byCode: {}, cis: new Set() });
+  const totals = { gross: 0, vat: 0, net: 0, vatBearingNet: 0, byCode: {}, cis: 0 };
+  if (entries) Object.assign(entries, { gross: new Set(), vatBearing: new Set(), byCode: {}, cis: new Set() });
   for (const tx of transactions || []) {
     // A mileage-log row states miles where a bought purchase states an
     // amount, and the sheet prices those miles itself. Its own figure never
@@ -216,6 +216,10 @@ function journalMonth(transactions, rate, analysisColumns, defaultCode, entries)
     totals.gross += tx.amount;
     totals.vat += vat;
     totals.net += net;
+    if (vat !== 0) {
+      totals.vatBearingNet += net;
+      addEntry(entries, "vatBearing", tx);
+    }
     addEntry(entries, "gross", tx);
     const code = tx.code || defaultCode;
     if (analysisColumns[code] !== undefined) {
@@ -1076,6 +1080,10 @@ function buildPayrollCalendar(startYear, taxYearStartSerial) {
  */
 export function calculateSeCells(book, lines, taxData, scenario = {}, attribution) {
   const rate = vatRateFor(scenario);
+  // The Flat Rate Scheme marker on the first Sales tab (nil off the scheme),
+  // and the rate the Purchases sheets read off it: nil once the marker is set.
+  const flatRateMarker = vatFlatRateFor(scenario) ?? 0;
+  const purchasesRatePercent = flatRateMarker > 0 ? 0 : rate * 100;
   const startYear = taxData?.tax_year?.start ? new Date(taxData.tax_year.start).getUTCFullYear() : extractTaxYearStart(scenario);
   const dateSerials = adminDateSerials(startYear);
   // The writer dates a posting onto the tax year it is writing into, whole
@@ -1376,6 +1384,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     straddlingSales: straddlingPeriodTotals(scenario.vat_straddling_sales, rate),
     straddlingPurchases: straddlingPeriodTotals(scenario.vat_straddling_purchases, rate),
     adminDateSerials: dateSerials,
+    flatRateFlag: flatRateMarker,
   });
   const firstMonthEnd = dateFromExcelSerial(dateSerials[5]);
   const returnPeriodEnds = vatReturnPeriodEnds(
@@ -1791,11 +1800,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     ...bankMonthTabs("Bank.xlsx", bank),
     ...bankMonthTabs("Cash.xlsx", cash),
     "Sales.xlsx!OpeningDebtors": { G1: ledgerTotal(scenario.opening_debtors), H2: rate * 100 },
-    // H4 quotes Mar!H4, the flat-rate marker, which no book fills; the sheet
-    // reads the blank as nil.
-    "Sales.xlsx!ClosingDebtors": { G1: ledgerTotal(scenario.closing_debtors), H2: rate * 100, H4: 0 },
-    "Purchases.xlsx!OpeningCreditors": { G1: ledgerTotal(scenario.opening_creditors), H2: rate * 100 },
-    "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: rate * 100 },
+    // H4 quotes Mar!H4, the flat-rate marker, which reads nil off the scheme.
+    "Sales.xlsx!ClosingDebtors": { G1: ledgerTotal(scenario.closing_debtors), H2: rate * 100, H4: flatRateMarker },
+    "Purchases.xlsx!OpeningCreditors": { G1: ledgerTotal(scenario.opening_creditors), H2: purchasesRatePercent },
+    "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: purchasesRatePercent },
   };
 
   const rostered = rosteredEmployees(scenario, startYear, monthOffset);
@@ -1840,14 +1848,15 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       V2: salesFixedAssetsToDate[index],
       ...analysisTotals(sales, SALES_ANALYSIS_COLUMNS),
     };
-    // H4, the flat-rate marker, is blank on the April tab and every later tab
-    // quotes the one before it, so from May on it reads as nil.
-    if (index > 0) results[`Sales.xlsx!${tab}`].H4 = 0;
+    // H4, the flat-rate marker, is the book's flat rate on the April tab (blank
+    // off the scheme) and every later tab quotes the one before it.
+    if (index > 0 || flatRateMarker > 0) results[`Sales.xlsx!${tab}`].H4 = flatRateMarker;
     results[`Purchases.xlsx!${tab}`] = {
       G1: purchases.gross,
       H1: purchases.vat,
       I1: purchases.net,
-      H2: rate * 100,
+      J1: purchases.vatBearingNet,
+      H2: purchasesRatePercent,
       AD1: purchases.cis,
       C2: mileage[index].miles,
       G2: mileage[index].claim,
@@ -1881,6 +1890,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       scheduleEntries,
       vatinterface,
       returnPeriodEnds,
+      rate,
     });
   }
 
@@ -1930,7 +1940,7 @@ function withinReadScope(results) {
 // Structures and Buildings Allowance claim) has none.
 function attributeSeResults(attribution, context) {
   const { results, scenario, mileage, salesEntries, purchasesEntries, bankEntries, cashEntries, scheduleEntries } = context;
-  const { vatinterface, returnPeriodEnds } = context;
+  const { vatinterface, returnPeriodEnds, rate } = context;
   const a = attributionWriter(attribution);
   const none = () => new Set();
 
@@ -2158,6 +2168,7 @@ function attributeSeResults(attribution, context) {
     for (const [code, column] of Object.entries(SALES_ANALYSIS_COLUMNS)) a.set(SALES, `${column}1`, sales.byCode[code]);
     const PURCHASES = `Purchases.xlsx!${tab}`;
     for (const cell of ["G1", "H1", "I1"]) a.set(PURCHASES, cell, purchases.gross);
+    a.set(PURCHASES, "J1", purchases.vatBearing);
     a.set(PURCHASES, "AD1", purchases.cis);
     a.set(PURCHASES, "C2", milesToDate[index]);
     a.set(PURCHASES, "G2", claimEntries[index]);
@@ -2178,9 +2189,16 @@ function attributeSeResults(attribution, context) {
     const purchases = period ? straddling(scenario.vat_straddling_purchases, period) : purchasesEntries[monthIndex]?.gross;
     for (const column of ["D", "F"]) a.set(VI, `${column}${row}`, sales);
     for (const column of ["H", "J"]) a.set(VI, `${column}${row}`, purchases);
+    const vatBearing = period
+      ? straddling(
+          (scenario.vat_straddling_purchases || []).filter((entry) => splitVat(entry.amount, transactionVatRate(entry, rate)).vat !== 0),
+          period,
+        )
+      : purchasesEntries[monthIndex]?.vatBearing;
+    a.set(VI, `N${row}`, vatBearing);
   }
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
-    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J" })) {
+    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J", O: "N" })) {
       a.set(VI, `${column}${row}`, a.cells(VI, `${from}${row - 2}`, `${from}${row - 1}`, `${from}${row}`));
     }
   }
@@ -2193,7 +2211,7 @@ function attributeSeResults(attribution, context) {
     a.set(QTR, "G15", a.get(VI, `K${row}`));
     a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`));
     a.set(QTR, "G21", a.get(VI, `E${row}`), (vatinterface[row].M || 0) > 0 ? a.get(VI, `G${row}`) : none());
-    a.set(QTR, "G23", a.get(VI, `I${row}`));
+    a.set(QTR, "G23", a.get(VI, `${(vatinterface[row].M || 0) > 0 ? "O" : "I"}${row}`));
   });
 
   // ── Self assessment, short return ──

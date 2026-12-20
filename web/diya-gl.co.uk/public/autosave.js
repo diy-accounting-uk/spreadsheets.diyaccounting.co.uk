@@ -3,28 +3,68 @@
 
 // diya-gl/autosave.js
 //
-// The working book's only persistence: an IndexedDB record of { book, lines,
-// source, savedAt } written on every state commit (a workbook loads, an
-// example loads, a new book is created). Nothing here ever leaves the
-// browser -- no fetch, no network call -- this is the client-side half of
-// the no-upload promise, not an exception to it.
+// The books kept in this browser: an IndexedDB store of records
+// { bookId, book, lines, source, savedAt }, one per book, keyed by its book
+// id. Nothing here ever leaves the browser -- no fetch, no network call --
+// this is the client-side half of the no-upload promise, not an exception
+// to it.
+//
+// Version 1 kept one record under the key "current" in the store
+// "workingBook". The upgrade to version 2 gives that record a book id and
+// moves it into "books", so a book saved before the upgrade is still listed.
 //
 // Every call is wrapped so a blocked, disabled or missing IndexedDB (private
 // browsing, a locked-down browser policy, a corrupt store) degrades to
-// no-autosave: save/load/clear all resolve to a safe empty value instead of
-// throwing, so the page works the same with or without a working store --
-// autosave is a convenience, never a dependency the page can break on.
+// no-autosave: every call resolves to a safe empty value instead of
+// throwing, so the page works the same with or without a working store.
+//
+// A save tells the other tabs of this origin through a BroadcastChannel,
+// with the book id and this tab's id, so a tab that holds the same book can
+// offer to load the newer copy.
 
 (function (global) {
   "use strict";
 
   var DB_NAME = "diya-books-autosave";
-  var DB_VERSION = 1;
-  var STORE_NAME = "workingBook";
-  var RECORD_KEY = "current";
+  var DB_VERSION = 2;
+  var STORE_NAME = "books";
+  var VERSION_1_STORE = "workingBook";
+  var VERSION_1_KEY = "current";
+  var CHANNEL_NAME = "diya-gl-books";
   var OPEN_TIMEOUT_MS = 2000;
 
   var dbPromise = null;
+  var tabId = newBookId();
+  var channel = null;
+  try {
+    channel = typeof global.BroadcastChannel === "function" ? new global.BroadcastChannel(CHANNEL_NAME) : null;
+  } catch (e) {
+    channel = null;
+  }
+
+  function newBookId() {
+    if (global.crypto && typeof global.crypto.randomUUID === "function") return global.crypto.randomUUID();
+    return "book-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  // Moves the version 1 record into the books store inside the upgrade's own
+  // transaction, then drops the old store, so the upgrade either keeps the
+  // book or changes nothing.
+  function upgrade(request, oldVersion) {
+    var db = request.result;
+    var tx = request.transaction;
+    if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "bookId" });
+    if (oldVersion < 2 && db.objectStoreNames.contains(VERSION_1_STORE)) {
+      var read = tx.objectStore(VERSION_1_STORE).get(VERSION_1_KEY);
+      read.onsuccess = function () {
+        var record = read.result;
+        if (record && record.book && record.lines) {
+          tx.objectStore(STORE_NAME).put(Object.assign({}, record, { bookId: newBookId() }));
+        }
+        db.deleteObjectStore(VERSION_1_STORE);
+      };
+    }
+  }
 
   function openDb() {
     if (dbPromise) return dbPromise;
@@ -44,19 +84,23 @@
       }, OPEN_TIMEOUT_MS);
       try {
         var request = global.indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = function () {
+        request.onupgradeneeded = function (event) {
           try {
-            if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-              request.result.createObjectStore(STORE_NAME);
-            }
+            upgrade(request, event.oldVersion || 0);
           } catch (e) {
-            // If the store can't be created, onsuccess/onerror below still
-            // decides the outcome -- nothing to do here but not crash.
+            // A failed upgrade aborts its transaction; onerror below decides
+            // the outcome.
           }
         };
         request.onsuccess = function () {
           global.clearTimeout(timer);
-          finish(request.result);
+          var db = request.result;
+          // Another tab that opens a later version asks this one to let go.
+          db.onversionchange = function () {
+            db.close();
+            dbPromise = null;
+          };
+          finish(db);
         };
         request.onerror = function () {
           global.clearTimeout(timer);
@@ -74,98 +118,156 @@
     return dbPromise;
   }
 
-  /**
-   * Persist the working book. Resolves true on a confirmed write, false if
-   * the store is unavailable or the write failed -- never rejects.
-   * @param {{book: object, lines: object[], source: {kind: string, label: string}, savedAt: string}} record
-   */
-  function saveWorkingBook(record) {
+  function withStore(mode, work, fallback) {
     return openDb()
       .then(function (db) {
-        if (!db) return false;
+        if (!db) return fallback;
         return new Promise(function (resolve) {
           try {
-            var tx = db.transaction(STORE_NAME, "readwrite");
-            tx.objectStore(STORE_NAME).put(record, RECORD_KEY);
-            tx.oncomplete = function () {
-              resolve(true);
-            };
-            tx.onerror = function () {
-              resolve(false);
-            };
-            tx.onabort = function () {
-              resolve(false);
-            };
+            var tx = db.transaction(STORE_NAME, mode);
+            work(tx.objectStore(STORE_NAME), tx, resolve);
           } catch (e) {
-            resolve(false);
+            resolve(fallback);
           }
         });
       })
       .catch(function () {
-        return false;
+        return fallback;
       });
   }
 
   /**
-   * Read the working book back. Resolves the stored record, or null if none
-   * is saved or the store is unavailable -- never rejects.
+   * Keep one book. Resolves true on a confirmed write, false when the store
+   * is unavailable or the write failed -- never rejects.
+   * @param {{bookId: string, book: object, lines: object[], source: object, savedAt: string}} record
    */
-  function loadWorkingBook() {
-    return openDb()
-      .then(function (db) {
-        if (!db) return null;
-        return new Promise(function (resolve) {
-          try {
-            var tx = db.transaction(STORE_NAME, "readonly");
-            var request = tx.objectStore(STORE_NAME).get(RECORD_KEY);
-            request.onsuccess = function () {
-              resolve(request.result === undefined ? null : request.result);
-            };
-            request.onerror = function () {
-              resolve(null);
-            };
-          } catch (e) {
-            resolve(null);
-          }
-        });
-      })
-      .catch(function () {
-        return null;
-      });
+  function saveBook(record) {
+    return withStore(
+      "readwrite",
+      function (store, tx, resolve) {
+        store.put(record);
+        tx.oncomplete = function () {
+          if (channel) channel.postMessage({ bookId: record.bookId, savedAt: record.savedAt, tabId: tabId });
+          resolve(true);
+        };
+        tx.onerror = function () {
+          resolve(false);
+        };
+        tx.onabort = function () {
+          resolve(false);
+        };
+      },
+      false,
+    );
   }
 
   /**
-   * Clear the working book. Resolves true on a confirmed delete (or if there
-   * was nothing to delete), false if the store is unavailable -- never
-   * rejects.
+   * Read one book back. Resolves the record, or null -- never rejects.
+   * @param {string} bookId
    */
-  function clearWorkingBook() {
-    return openDb()
-      .then(function (db) {
-        if (!db) return false;
-        return new Promise(function (resolve) {
-          try {
-            var tx = db.transaction(STORE_NAME, "readwrite");
-            tx.objectStore(STORE_NAME).delete(RECORD_KEY);
-            tx.oncomplete = function () {
-              resolve(true);
-            };
-            tx.onerror = function () {
-              resolve(false);
-            };
-          } catch (e) {
-            resolve(false);
-          }
-        });
-      })
-      .catch(function () {
-        return false;
-      });
+  function loadBook(bookId) {
+    return withStore(
+      "readonly",
+      function (store, tx, resolve) {
+        var request = store.get(bookId);
+        request.onsuccess = function () {
+          resolve(request.result === undefined ? null : request.result);
+        };
+        request.onerror = function () {
+          resolve(null);
+        };
+      },
+      null,
+    );
+  }
+
+  function isoDay(value) {
+    if (!value) return "";
+    if (value instanceof Date) return isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
+    return String(value).slice(0, 10);
+  }
+
+  // What the start page lists for a record: the business's name, the product,
+  // the year end and the time it was saved.
+  function summaryOf(record) {
+    var entity = (record.book && record.book.entityInformation) || {};
+    var info = (record.book && record.book.documentInfo) || {};
+    var source = record.source || {};
+    return {
+      bookId: record.bookId,
+      name: entity.organizationIdentifier || source.label || "Untitled book",
+      product: source.product || "",
+      yearEnd: isoDay(info.periodCoveredEnd),
+      savedAt: record.savedAt || "",
+    };
+  }
+
+  /**
+   * Every book kept here, latest save first. Resolves an array of summaries,
+   * empty when the store is unavailable -- never rejects.
+   */
+  function listBooks() {
+    return withStore(
+      "readonly",
+      function (store, tx, resolve) {
+        var request = store.getAll();
+        request.onsuccess = function () {
+          var books = (request.result || []).map(summaryOf);
+          books.sort(function (a, b) {
+            return a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0;
+          });
+          resolve(books);
+        };
+        request.onerror = function () {
+          resolve([]);
+        };
+      },
+      [],
+    );
+  }
+
+  /**
+   * Remove one book. Resolves true on a confirmed delete (or when there was
+   * nothing to delete), false when the store is unavailable -- never rejects.
+   * @param {string} bookId
+   */
+  function deleteBook(bookId) {
+    return withStore(
+      "readwrite",
+      function (store, tx, resolve) {
+        store.delete(bookId);
+        tx.oncomplete = function () {
+          if (channel) channel.postMessage({ bookId: bookId, deleted: true, tabId: tabId });
+          resolve(true);
+        };
+        tx.onerror = function () {
+          resolve(false);
+        };
+      },
+      false,
+    );
+  }
+
+  /**
+   * Calls listener({bookId, savedAt, deleted}) when another tab saves or
+   * deletes a book. A browser with no BroadcastChannel never calls it.
+   * @param {function(object): void} listener
+   */
+  function onOtherTabChange(listener) {
+    if (!channel) return;
+    channel.addEventListener("message", function (event) {
+      var message = event.data || {};
+      if (message.tabId === tabId || !message.bookId) return;
+      listener(message);
+    });
   }
 
   global.DiyaGlAutosave = {
-    saveWorkingBook: saveWorkingBook,
-    loadWorkingBook: loadWorkingBook,
-    clearWorkingBook: clearWorkingBook,
+    newBookId: newBookId,
+    saveBook: saveBook,
+    loadBook: loadBook,
+    listBooks: listBooks,
+    deleteBook: deleteBook,
+    onOtherTabChange: onOtherTabChange,
   };
 })(window);

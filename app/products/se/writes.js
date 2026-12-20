@@ -15,7 +15,7 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -119,11 +119,14 @@ export function composeWrites(scenario, targetStartYear) {
         // sheet already carries at its own E.
         if (tx.mileage) sheet[`D${row}`] = tx.mileage;
         if (tx.description) sheet[`E${row}`] = tx.description;
-        sheet[`F${row}`] = tx.code || "a";
+        // The column's drop-down lists the code letters in upper case (row 4);
+        // the analysis formulas compare the letter in either case.
+        sheet[`F${row}`] = (tx.code || "a").toUpperCase();
         sheet[`G${row}`] = tx.amount;
         // A zero-rated or exempt sale carries no output VAT, so its VAT cell
-        // is nil and the row's net is its gross.
-        if (tx.vat_exempt) sheet[`H${row}`] = 0;
+        // is nil and the row's net is its gross; a sale that states its VAT
+        // carries that.
+        if (writtenVatCell(tx) !== undefined) sheet[`H${row}`] = writtenVatCell(tx);
         // W is the sheet's "Sub contractors only / CIS Tax Deducted" column,
         // where a sub-contractor records the tax its contractor customer
         // withheld from this invoice. W1 totals the month and X1 runs the
@@ -135,6 +138,16 @@ export function composeWrites(scenario, targetStartYear) {
         row++;
       }
     }
+  }
+
+  // H4 on the first Sales tab is the VAT Flat Rate Scheme marker: every later
+  // tab quotes it, a sale's VAT becomes its gross times the marker / 100, the
+  // Purchases rate cells read nil and the VAT returns put the gross turnover in
+  // box 6. Nil leaves the sheet standard rated.
+  const flatRate = vatFlatRateFor(scenario);
+  if (flatRate !== undefined) {
+    const firstTab = MONTH_SHEETS[MONTH_KEYS[0]];
+    salesWrites[firstTab] = { H4: flatRate, ...salesWrites[firstTab] };
   }
 
   if (scenario.purchases) {
@@ -158,10 +171,11 @@ export function composeWrites(scenario, targetStartYear) {
         // as well would charge the same journey twice.
         if (tx.mileage) sheet[`D${row}`] = tx.mileage;
         if (tx.description) sheet[`E${row}`] = tx.description;
-        sheet[`F${row}`] = tx.code;
+        sheet[`F${row}`] = tx.code?.toUpperCase();
         if (!tx.mileage) sheet[`G${row}`] = tx.amount;
-        // A zero-rated or exempt purchase carries no input VAT.
-        if (tx.vat_exempt && !tx.mileage) sheet[`H${row}`] = 0;
+        // A zero-rated or exempt purchase carries no input VAT; a purchase
+        // that states its VAT carries that.
+        if (writtenVatCell(tx) !== undefined && !tx.mileage) sheet[`H${row}`] = writtenVatCell(tx);
         // AD is the sheet's "CIS Certificates / Tax Paid" column, where a
         // contractor records the tax it withheld from a subcontractor's
         // invoice. It sits outside the month's own analysis check total, so

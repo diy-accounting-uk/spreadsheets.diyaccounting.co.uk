@@ -17,6 +17,7 @@
 
 import { VAT_RETURN_END_MONTHS, vatDueDateSerial } from "../generator.js";
 import { SHEET_BLANK } from "../calculators/shared.js";
+import { transactionVatRate } from "../product-sheets/vat-rate.js";
 
 export { VAT_RETURN_END_MONTHS };
 
@@ -59,10 +60,11 @@ export function straddlingPeriodTotals(entries, rate) {
   const totals = {};
   for (const entry of entries || []) {
     // A zero-rated or exempt entry carries no VAT.
-    const { vat, net } = splitVat(entry.amount, entry.vat_exempt ? 0 : rate);
-    const period = (totals[entry.period] ||= { vat: 0, net: 0 });
+    const { vat, net } = splitVat(entry.amount, transactionVatRate(entry, rate));
+    const period = (totals[entry.period] ||= { vat: 0, net: 0, vatBearingNet: 0 });
     period.vat += vat;
     period.net += net;
+    if (vat !== 0) period.vatBearingNet += net;
   }
   return totals;
 }
@@ -72,12 +74,14 @@ export function straddlingPeriodTotals(entries, rate) {
  *
  * @param {Object} options
  * @param {Array<{ vat: number, net: number }>} options.salesMonths - twelve month tabs, the first accounting month first
- * @param {Array<{ vat: number, net: number }>} options.purchasesMonths - the same, on the purchase journal
+ * @param {Array<{ vat: number, net: number, vatBearingNet: number }>} options.purchasesMonths - the same, on the
+ *   purchase journal; vatBearingNet is the net of the entries that carry VAT, which on the Flat Rate Scheme are the
+ *   capital goods alone
  * @param {Object} options.straddlingSales - period name -> { vat, net }
  * @param {Object} options.straddlingPurchases - the same, on the purchase side
  * @param {Object} options.adminDateSerials - Admin B-column row -> Excel serial
  * @param {number} [options.flatRateFlag] - the flat rate percentage column M carries
- * @returns {Object} row number -> { B, C, D, E, F, G, H, I, J, K, M }
+ * @returns {Object} row number -> { B, C, D, E, F, G, H, I, J, K, M, N, O }
  */
 export function buildVatinterface({
   salesMonths,
@@ -104,6 +108,7 @@ export function buildVatinterface({
       H: purchases.net,
       J: purchases.vat,
       M: flatRateFlag,
+      N: purchases.vatBearingNet || 0,
     };
   }
 
@@ -116,7 +121,7 @@ export function buildVatinterface({
   // A quarter column sums its own period row and the two before it. The first
   // two rows close no quarter, so the sheet leaves their quarter columns empty.
   for (const row of [VATINTERFACE_FIRST_ROW, VATINTERFACE_FIRST_ROW + 1]) {
-    for (const column of ["E", "G", "I", "K"]) rows[row][column] = SHEET_BLANK;
+    for (const column of ["E", "G", "I", "K", "O"]) rows[row][column] = SHEET_BLANK;
   }
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
     const window = [rows[row - 2], rows[row - 1], rows[row]];
@@ -124,6 +129,7 @@ export function buildVatinterface({
     rows[row].G = window.reduce((total, r) => total + r.F, 0);
     rows[row].I = window.reduce((total, r) => total + r.H, 0);
     rows[row].K = window.reduce((total, r) => total + r.J, 0);
+    rows[row].O = window.reduce((total, r) => total + r.N, 0);
   }
 
   return rows;
@@ -152,7 +158,7 @@ export function vatinterfaceRowFor(interfaceRows, periodEndSerial) {
  */
 export function vatReturnBoxes(interfaceRows, periodEndSerial) {
   const row = vatinterfaceRowFor(interfaceRows, periodEndSerial);
-  const period = row === null ? { C: 0, E: 0, G: 0, I: 0, K: 0, M: 0 } : interfaceRows[row];
+  const period = row === null ? { C: 0, E: 0, G: 0, I: 0, K: 0, M: 0, O: 0 } : interfaceRows[row];
   const flatRate = (period.M || 0) > 0;
   const outputVat = period.G || 0;
   const inputVat = period.K || 0;
@@ -168,7 +174,8 @@ export function vatReturnBoxes(interfaceRows, periodEndSerial) {
     G15: inputVat,
     G17: outputVat + euAcquisitions - inputVat,
     G21: (period.E || 0) + (flatRate ? outputVat : 0),
-    G23: period.I || 0,
+    // On the scheme box 7 holds only the purchases that carry VAT, the capital goods (VAT Notice 700/12 section 4.1).
+    G23: (flatRate ? period.O : period.I) || 0,
   };
 }
 

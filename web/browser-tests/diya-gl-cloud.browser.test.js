@@ -152,7 +152,7 @@ test.describe("DIYA-GL page — signed out", () => {
 
     const kept = page.locator(".start-kept");
     await expect(kept).toContainText(
-      "On this device, no account: kept on this device until you clear your browser data; download the file to keep it for good.",
+      "Saved in this browser, no account: kept in this browser until you clear its site data; download the file to keep it for good.",
     );
     await expect(kept).toContainText("Resident Pro keeps it in your account.");
     await expect(kept.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
@@ -160,8 +160,8 @@ test.describe("DIYA-GL page — signed out", () => {
     await loadExample(page);
     await page.locator('.tab-btn[data-view="book"]').click();
     const bookKept = page.locator("#view-root .start-kept");
-    await expect(bookKept).toContainText("On this device, no account:");
-    await expect(page.locator("#book-autosaved-at")).toContainText("Last saved on this device ");
+    await expect(bookKept).toContainText("Saved in this browser, no account:");
+    await expect(page.locator("#book-autosaved-at")).toHaveText("Not saved in this browser yet.");
     await expect(bookKept.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",
@@ -182,7 +182,7 @@ test.describe("DIYA-GL page — signed out", () => {
 
     await loadExample(page);
     await page.locator('.tab-btn[data-view="book"]').click();
-    await expect(page.locator("#view-root .start-kept")).toContainText("On this device, no account:");
+    await expect(page.locator("#view-root .start-kept")).toContainText("Saved in this browser, no account:");
     await expect(page.locator("#book-account")).toHaveCount(0);
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveCount(3);
 
@@ -403,7 +403,7 @@ test.describe("DIYA-GL page — signed in", () => {
     await expect(account.getByRole("button", { name: "Save to my account", exact: true })).toBeVisible();
     await expect(account.getByRole("button", { name: "Sign out" })).toBeVisible();
     await expect(account.locator(".account-row")).toContainText("kept until you delete it");
-    await expect(page.locator("#view-root .start-kept")).not.toContainText("On this device, no account:");
+    await expect(page.locator("#view-root .start-kept")).not.toContainText("Saved in this browser, no account:");
   });
 
   test("a save Submit refuses shows the refusal's own words in the Book tab", async ({ page }) => {
@@ -702,8 +702,8 @@ test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
   });
 });
 
-test.describe("DIYA-GL page — the autosave on this device", () => {
-  test("navigator.storage.persist is requested once, after the first autosave that resolves true", async ({ page }) => {
+test.describe("DIYA-GL page — the autosave in this browser", () => {
+  test("navigator.storage.persist is requested once, after the first save that resolves true", async ({ page }) => {
     await withTestClientId(page);
     await page.addInitScript(() => {
       window.__storagePersistCalls = 0;
@@ -714,15 +714,20 @@ test.describe("DIYA-GL page — the autosave on this device", () => {
     });
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
+    // An example is saved at its first change, so loading it asks for nothing.
     await loadExample(page);
-    await expect.poll(() => page.evaluate(() => window.__storagePersistCalls)).toBe(1);
+    expect(await page.evaluate(() => window.__storagePersistCalls)).toBe(0);
 
     await page.locator('.tab-btn[data-view="business-details"]').click();
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await name.fill("Persisted Trading Ltd");
     await name.press("Enter");
     await expect(page.locator("#app-title")).toContainText("Persisted Trading Ltd");
+    await expect.poll(() => page.evaluate(() => window.__storagePersistCalls)).toBe(1);
 
+    await name.fill("Persisted Trading Two Ltd");
+    await name.press("Enter");
+    await expect(page.locator("#app-title")).toContainText("Persisted Trading Two Ltd");
     expect(await page.evaluate(() => window.__storagePersistCalls)).toBe(1);
   });
 });

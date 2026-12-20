@@ -138,4 +138,40 @@ test.describe("books save — the browser save path produces a well-formed downl
       await close();
     }
   });
+
+  test("a book saved as a file and opened again is kept as a book of its own, and the first stays listed", async ({ page }) => {
+    const { baseUrl, close } = await startStaticServer(
+      PUBLIC_DIR,
+      path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"),
+    );
+    const names = () => page.locator(".saved-books .saved-book-name").allTextContents();
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "Start a new book" }).click();
+      await page.locator("#new-book-name").fill("Acorn Trading");
+      await page.locator("#new-book-year-end").fill("2026-03-31");
+      await page.getByRole("button", { name: "Create book" }).click();
+      await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+
+      const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
+      const stream = await download.createReadStream();
+      const chunks = [];
+      for await (const chunk of stream) chunks.push(chunk);
+
+      await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
+      await expect.poll(names, { timeout: 10_000 }).toEqual(["Acorn Trading"]);
+      await page.locator("#file-picker").setInputFiles({
+        name: download.suggestedFilename(),
+        mimeType: "application/zip",
+        buffer: Buffer.concat(chunks),
+      });
+      await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+
+      await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
+      await expect.poll(names, { timeout: 10_000 }).toEqual(["Acorn Trading", "Acorn Trading"]);
+    } finally {
+      await close();
+    }
+  });
 });

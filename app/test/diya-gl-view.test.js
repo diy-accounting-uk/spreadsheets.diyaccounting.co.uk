@@ -2,10 +2,11 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-view.test.js — the local server behind `diya-gl view` binds to
-// 127.0.0.1, fetches a file from its origin once and serves it from the cache
-// afterwards with the origin's content type, passes an origin error on
-// uncached, refuses paths that leave the cache, and fetches a workbook
-// template from the template source.
+// 127.0.0.1, fetches a file from its origin and serves it from the cache once
+// the origin confirms it by ETag, takes a changed file again, serves the cache
+// when the origin cannot be reached, keeps the origin's content type, passes
+// an origin error on uncached, refuses paths that leave the cache, and fetches
+// a workbook template from the template source.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "fs";
@@ -20,23 +21,41 @@ describe("diya-gl view server", () => {
   let originServer;
   let hits;
   let scratch;
+  // Requests the origin answered 304, by path; the version each path serves;
+  // the paths whose next download the origin drops.
+  const revalidations = [];
+  const served = {};
+  const unreachable = new Set();
 
   beforeAll(async () => {
     hits = [];
     originServer = createServer((request, response) => {
-      hits.push(`${request.method} ${request.url}`);
       const files = {
         "/bst.html": ["text/html; charset=utf-8", "<title>bst</title>"],
+        "/taxi.html": ["text/html; charset=utf-8", "<title>taxi</title>"],
+        "/se.html": ["text/html; charset=utf-8", served["/se.html"] ? "<title>se, changed</title>" : "<title>se</title>"],
         "/engine/diya-gl-engine.js": ["text/javascript; charset=utf-8", "export const engine = 1;"],
         "/templates/bst/meta.toml": ["text/plain", "template-bytes"],
       };
       const file = files[request.url];
+      const etag = file && `"${file[1].length}-${served[request.url] ?? 0}"`;
+      if (etag && request.headers["if-none-match"] === etag) {
+        revalidations.push(request.url);
+        response.writeHead(304, { etag });
+        response.end();
+        return;
+      }
+      hits.push(`${request.method} ${request.url}`);
       if (!file) {
         response.writeHead(404, { "Content-Type": "text/plain" });
         response.end("origin says no");
         return;
       }
-      response.writeHead(200, { "Content-Type": file[0] });
+      if (unreachable.has(request.url)) {
+        request.socket.destroy();
+        return;
+      }
+      response.writeHead(200, { "Content-Type": file[0], etag });
       response.end(file[1]);
     });
     await new Promise((done) => originServer.listen(0, "127.0.0.1", done));
@@ -69,7 +88,7 @@ describe("diya-gl view server", () => {
     expect(running.port).toBeGreaterThan(0);
   });
 
-  it("fetches a page from the origin on the first request and serves it from the cache on the second", async () => {
+  it("fetches a page from the origin on the first request and, once the origin confirms it, serves it from the cache on the second", async () => {
     const first = await get("/bst.html");
     expect(first.status).toBe(200);
     expect(await first.text()).toBe("<title>bst</title>");
@@ -79,6 +98,24 @@ describe("diya-gl view server", () => {
     expect(second.status).toBe(200);
     expect(await second.text()).toBe("<title>bst</title>");
     expect(hitCount("/bst.html")).toBe(1);
+    expect(revalidations).toContain("/bst.html");
+  });
+
+  it("replaces a cached page the origin has changed", async () => {
+    expect(await (await get("/se.html")).text()).toBe("<title>se</title>");
+    served["/se.html"] = 1;
+    expect(await (await get("/se.html")).text()).toBe("<title>se, changed</title>");
+    expect(await (await get("/se.html")).text()).toBe("<title>se, changed</title>");
+    expect(hitCount("/se.html")).toBe(2);
+  });
+
+  it("serves the cached page when the origin cannot be reached", async () => {
+    expect(await (await get("/taxi.html")).text()).toBe("<title>taxi</title>");
+    served["/taxi.html"] = 1;
+    unreachable.add("/taxi.html");
+    const offline = await get("/taxi.html");
+    expect(offline.status).toBe(200);
+    expect(await offline.text()).toBe("<title>taxi</title>");
   });
 
   it("keeps the origin's content type for a fetched file and for its cached copy", async () => {
@@ -150,6 +187,6 @@ describe("diya-gl view server", () => {
   });
 
   it("stores fetched files only under its cache directory", () => {
-    expect(readdirSync(running.cacheDir).sort()).toEqual(["body", "type"]);
+    expect(readdirSync(running.cacheDir).sort()).toEqual(["body", "etag", "type"]);
   });
 });

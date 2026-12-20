@@ -756,6 +756,7 @@
     stylesheet: "ltd.css",
     multiFile: true,
     submitActivities: ["vat"],
+    vatQuickEntry: true,
     // The VAT returns view's quarters, the period choices for a VAT handoff.
     vatQuarterEnds: function (snap) {
       return global.DiyaGlLtdForms.vatQuarterEnds(snap);

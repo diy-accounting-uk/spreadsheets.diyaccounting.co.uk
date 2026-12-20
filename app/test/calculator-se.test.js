@@ -522,6 +522,8 @@ describe("Self Employed engine: the read scope", () => {
         "Vat.xlsx!Vatinterface!I5",
         "Vat.xlsx!Vatinterface!K4",
         "Vat.xlsx!Vatinterface!K5",
+        "Vat.xlsx!Vatinterface!O4",
+        "Vat.xlsx!Vatinterface!O5",
         // The tax code column: the three employees on the payroll each carry
         // a code, so only the two rows no employee sits on keep the
         // placeholder space the template ships there.

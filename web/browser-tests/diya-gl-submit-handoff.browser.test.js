@@ -214,7 +214,9 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(opened).toHaveLength(1);
     const sent = decodeFragment(opened[0]);
     expect(sent.period.periodEnd).toBe("2025-12-31");
-    expect(Object.keys(sent).sort()).toEqual(["figures", "kind", "packageVersion", "period", "sourceFileName"]);
+    // An unchanged example is not kept in this browser, so it has no bookId, and its book is larger than the link carries.
+    expect(Object.keys(sent).sort()).toEqual(["figures", "kind", "packageVersion", "period", "product", "sourceFileName"]);
+    expect(sent.product).toBe("ltd");
     expect(Object.keys(sent.figures)).toHaveLength(7);
   });
 

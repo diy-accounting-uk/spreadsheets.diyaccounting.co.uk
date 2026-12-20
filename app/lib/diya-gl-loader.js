@@ -389,6 +389,18 @@ export const PURCHASE_CODE_MAPS = {
  * @param {string} product - 'bst' | 'taxi' | 'se' | 'ltd'
  * @returns {Object} scenario object
  */
+// The VAT Flat Rate Scheme percentage a VAT-registered Self Employed or
+// Company book declares, or undefined: a book that declares the scheme and
+// states no percentage carries the book-vat-flat-rate-percent warning and is
+// written as a standard rated business.
+function flatRatePercentOf(book, product) {
+  if (product !== "se" && product !== "ltd") return undefined;
+  const entity = book.entityInformation || {};
+  if (entity["diya-gl:vatRegistered"] !== true || entity["diya-gl:vatFlatRateScheme"] !== true) return undefined;
+  const percent = entity["diya-gl:vatFlatRatePercent"];
+  return typeof percent === "number" && percent > 0 ? percent : undefined;
+}
+
 export function diyaGlToScenario(book, bookLines, product) {
   // A Company book's loans add the year end's amortised cost journals.
   const allLines = product === "ltd" ? withLoanYearEndLines(book, bookLines) : bookLines;
@@ -398,6 +410,7 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (!filter) throw new Error(`Unknown product: ${product}`);
 
   const purchaseCodeMap = product === "bst" ? resolveBstPurchaseCodeMap(book) : PURCHASE_CODE_MAPS[product];
+  const flatRatePercent = flatRatePercentOf(book, product);
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry
   // sheets and no journal, so the year's own figures are built from the rest
@@ -451,7 +464,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     carriesSourceFields: true,
     carriesMileage,
     carriesPaymentLabels,
-    marksZeroRatedAndExempt: product === "ltd" || product === "se",
+    marksLineVat: product === "ltd" || product === "se",
+    flatRatePercent,
   });
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
@@ -522,6 +536,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     product,
     tax_regime: product === "ltd" ? "ltd" : "se",
     vat_registered: vatRegistered,
+    ...(flatRatePercent === undefined ? {} : { vat_flat_rate_percent: flatRatePercent }),
   };
 
   const business = {
@@ -948,8 +963,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     }
     const from = new Date(periodStart);
     const to = new Date(periodEnd);
-    const sales = deriveStraddlingEntries(straddlingLines, "sales", "customer", from, to);
-    const purchases = deriveStraddlingEntries(straddlingLines, "purchases", "supplier", from, to);
+    const sales = deriveStraddlingEntries(straddlingLines, "sales", "customer", from, to, flatRatePercent);
+    const purchases = deriveStraddlingEntries(straddlingLines, "purchases", "supplier", from, to, flatRatePercent);
     if (sales.length > 0) scenario.vat_straddling_sales = sales;
     if (purchases.length > 0) scenario.vat_straddling_purchases = purchases;
   }

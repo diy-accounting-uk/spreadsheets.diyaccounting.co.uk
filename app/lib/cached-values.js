@@ -1503,6 +1503,16 @@ const FUNCTIONS = {
     if (isError(d)) return d;
     return roundTowards(n, Math.trunc(d), false);
   },
+  // The remainder after division, with the sign of the divisor, as Excel
+  // gives it: MOD(-1, 100) is 99.
+  MOD(args, ctx) {
+    const n = this.argNumber(args[0], ctx);
+    const d = this.argNumber(args[1], ctx);
+    if (isError(n)) return n;
+    if (isError(d)) return d;
+    if (d === 0) return ERRORS.div0;
+    return n - d * Math.floor(n / d);
+  },
   N(args, ctx) {
     const v = this.scalar(this.evaluate(args[0], ctx), ctx);
     if (isError(v)) return v;

@@ -253,6 +253,9 @@ const CHECK_DESCRIPTIONS = {
   "book-duplicate-entries": "No two entries share the same journal, date, amount and detail without being each other's two sides.",
   "book-empty-detail": "Every entry names who or what it was with.",
   "book-missing-document-reference": "Every sale names its invoice or receipt.",
+  "book-vat-flat-rate-percent": "A book on the VAT Flat Rate Scheme states its flat rate percentage (VAT Notice 733).",
+  "book-summary-lines":
+    "Every sale and purchase is its own line: a line marked diya-gl:summary is a total, such as a VAT quarter's UK sales entered as one figure, and HMRC asks for a record of each supply.",
   "book-negative-amount": "Every sale and purchase amount is zero or more.",
   "book-empty-month": "Every month between the first and last entry has at least one entry.",
   "book-cash-never-overdrawn": "The cash book closes every month at zero or more.",

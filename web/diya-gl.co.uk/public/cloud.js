@@ -26,7 +26,7 @@
   // isEnabled()'s three guards: a real client id (committed once
   // IdentityStack deploys), a page origin the OAuth exchange can trust, and
   // the crypto.subtle PKCE needs. Any one of these failing turns the whole
-  // feature off -- the kept section shows the device line alone, and the
+  // feature off -- the kept section shows the browser line alone, and the
   // file:// runner (which fails the second and third guards on its own)
   // needs no extra guard of its own.
   function isEnabled() {
@@ -620,7 +620,9 @@
     var head = canSave
       ? '<p class="account-panel-head"><strong>In your account:</strong> kept until you delete it, on any device.</p>' +
         (current ? '<p><button type="button" class="btn btn-primary" data-action="save">Save to my account</button></p>' : "")
-      : '<p class="account-panel-head">Saving a DIYA-GL book to your account needs Resident Pro, £39.99 a year.</p>' +
+      : '<p class="account-panel-head">Saving a DIYA-GL book to your account needs Resident Pro, ' +
+        esc((window.DIYA_GL_CLOUD_CONFIG || {}).residentProPrice) +
+        ".</p>" +
         '<p><a class="btn" href="' +
         esc(bundlesUrl()) +
         '">Resident Pro on DIY Accounting Submit</a></p>';
@@ -883,6 +885,30 @@
       })
       .catch(function (error) {
         handlePanelError(error);
+      });
+  }
+
+  // The latest version of the account's book with this id, opened in the page and kept in this
+  // browser under the same id; resolves false when no one is signed in or the account does not
+  // give it back (not found, or no Resident Pro).
+  function openBookById(bookId) {
+    if (!isEnabled() || !getSession()) return Promise.resolve(false);
+    return apiFetch("/books/" + encodeURIComponent(bookId) + "/versions/latest", { method: "GET" })
+      .then(function (response) {
+        return parseJsonBody(response).then(function (body) {
+          if (!response.ok) return false;
+          var bytes = bytesFromBase64(body.zipBase64);
+          var file = new File([bytes], (body.metadata.title || "book") + ".zip", { type: "application/zip" });
+          return window.DiyaGlPage.loadFile(file, { bookId: bookId }).then(function (snapshot) {
+            if (!snapshot) return false;
+            setLink({ bookId: body.metadata.bookId, latestETag: body.metadata.latestETag, latestVersion: body.metadata.latestVersion });
+            sendCloudOpenEvent("latest");
+            return true;
+          });
+        });
+      })
+      .catch(function () {
+        return false;
       });
   }
 
@@ -1331,6 +1357,7 @@
     signIn: signIn,
     signOut: signOut,
     saveCurrentBook: saveCurrentBook,
+    openBookById: openBookById,
     randomUrlSafe: randomUrlSafe,
     challengeFor: challengeFor,
   };

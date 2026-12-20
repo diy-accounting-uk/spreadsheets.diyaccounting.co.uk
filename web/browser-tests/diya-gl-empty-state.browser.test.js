@@ -9,6 +9,7 @@
 // tab, offered back on return, never loaded silently).
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
@@ -145,45 +146,214 @@ test.describe("DIYA-GL page — new-book form", () => {
   });
 });
 
-test.describe("DIYA-GL page — IndexedDB autosave", () => {
-  test("a loaded book survives a reload via the continue offer; discard clears it", async ({ page }) => {
+// Changes the first April sale by one pound, through the entries grid, and
+// waits for the edit to land.
+async function changeFirstSale(page) {
+  const april = page.locator('.year-row[data-month$="-04"]');
+  if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
+  const toggle = page.locator("#entries-toggle");
+  if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
+  const amount = page.locator('.entries-table[data-journal="sales"] .entry-amount-input').first();
+  const was = Number((await amount.inputValue()).replace(/[£,]/g, ""));
+  const changedAt = await page.evaluate(() => new Date().toISOString());
+  await amount.fill(String(was + 1));
+  await amount.press("Enter");
+  await expect(page.locator("#toast")).toContainText("Changed");
+  // The autosave writes after the edit lands; a page left before the write keeps nothing.
+  await expect
+    .poll(() =>
+      page.evaluate((since) => window.DiyaGlAutosave.listBooks().then((books) => books.some((book) => book.savedAt >= since)), changedAt),
+    )
+    .toBe(true);
+}
+
+async function openExample(page, name) {
+  await page.getByRole("button", { name }).click();
+  await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+}
+
+async function savedBookNames(page) {
+  return page.locator(".saved-books .saved-book-name").allTextContents();
+}
+
+async function expectSavedBooks(page, names) {
+  await expect.poll(() => savedBookNames(page), { timeout: 10_000 }).toEqual(names);
+}
+
+test.describe("DIYA-GL page — the books kept in this browser", () => {
+  test("an example writes nothing until it is changed, then it is listed by its business", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".saved-books")).toHaveCount(0);
 
-    // No offer before anything has ever been loaded.
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
-
-    await page.getByRole("button", { name: /bst-sp-sixty/ }).click();
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-
-    // A closed-tab-and-back is a reload against the same origin: the working
-    // book was never uploaded anywhere, but it survives locally.
+    await openExample(page, /bst-scenario-basic/);
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await expect(page.locator("#book-autosaved-at")).toHaveText("Not saved in this browser yet.");
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    const offer = page.locator(".continue-offer");
-    await expect(offer).toBeVisible({ timeout: 10_000 });
-    await expect(offer).toContainText(/sp-sixty/);
-    // The fresh options are still offered alongside it -- never a fork the
-    // reader must resolve before doing anything else.
+    await expect(page.locator(".empty-state")).toBeVisible();
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+
+    await openExample(page, /bst-scenario-basic/);
+    await changeFirstSale(page);
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await expect(page.locator("#book-autosaved-at")).toContainText("Saved in this browser on ");
+
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+    const row = page.locator(".saved-book").first();
+    await expect(row.locator(".saved-book-details")).toContainText("Basic Sole Trader, year end ");
+    await expect(row.locator(".saved-book-details")).toContainText(", saved ");
+    // The fresh options stay beside the list, and nothing loads on its own.
     await expect(page.getByRole("button", { name: "Start a new book" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeVisible();
-    await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-continue-offer.png"), fullPage: false });
-
-    // It never loads on its own -- only the explicit Continue click does.
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
+    await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-saved-books.png"), fullPage: false });
 
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Open Precision Code Trading" }).click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    await expect(page.locator("#app-title")).toContainText("SP Sixty");
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
+  });
 
-    // Reload again, then discard: the offer is gone for good, not just for
-    // this page view.
+  test("an own book is still listed after an example, a new book and an opened file", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".continue-offer")).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("button", { name: "Discard" }).click();
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    await openExample(page, /bst-scenario-basic/);
+    await changeFirstSale(page);
 
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+    await openExample(page, /bst-sp-sixty/);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await page.locator("#new-book-name").fill("Acorn Trading");
+    await page.locator("#new-book-year-end").fill("2026-03-31");
+    await page.getByRole("button", { name: "Create book" }).click();
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(page, ["Acorn Trading", "Precision Code Trading"]);
+
+    await page.locator("#file-picker").setInputFiles(path.join(process.cwd(), "examples/bst-latest/GB_Accounts_Basic_Sole_Trader.xlsx"));
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expect.poll(async () => (await savedBookNames(page)).length, { timeout: 10_000 }).toBe(3);
+    const names = await savedBookNames(page);
+    expect(names.slice(1)).toEqual(["Acorn Trading", "Precision Code Trading"]);
+  });
+
+  test("Delete takes a book out of the list, and Undo in the toast puts it back", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await openExample(page, /bst-scenario-basic/);
+    await changeFirstSale(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+
+    await page.getByRole("button", { name: "Delete Precision Code Trading" }).click();
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+    await expect(page.locator("#toast")).toContainText("Deleted Precision Code Trading.");
+    await page.locator("#toast").getByRole("button", { name: "Undo" }).click();
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+
+    await page.getByRole("button", { name: "Delete Precision Code Trading" }).click();
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".empty-state")).toBeVisible();
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+  });
+
+  test("a second tab that saves the same book says so here and offers to load it", async ({ page, context }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await openExample(page, /bst-scenario-basic/);
+    await changeFirstSale(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Open Precision Code Trading" }).click();
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
+
+    const other = await context.newPage();
+    await other.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await other.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await other.getByRole("button", { name: "Open Precision Code Trading" }).click();
+    await expect(other.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
+    await changeFirstSale(other);
+
+    await expect(page.locator("#toast")).toContainText("This book changed in another tab");
+    await page.locator("#toast").getByRole("button", { name: "Load it" }).click();
+    await expect(page.locator("#toast")).toContainText("Opened Precision Code Trading.");
+
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+    await other.close();
+  });
+
+  test("a book saved before the store kept many is listed after the upgrade", async ({ page, browser }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await openExample(page, /bst-sp-sixty/);
+    const held = await page.evaluate(() => window.DiyaGlPage.currentBook());
+
+    const earlier = await browser.newContext();
+    const before = await earlier.newPage();
+    await before.goto(`${baseUrl}/spec.html`, { waitUntil: "domcontentloaded" });
+    await before.evaluate(
+      (record) =>
+        new Promise((resolve, reject) => {
+          const request = indexedDB.open("diya-books-autosave", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("workingBook");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const tx = request.result.transaction("workingBook", "readwrite");
+            tx.objectStore("workingBook").put(record, "current");
+            tx.oncomplete = () => {
+              request.result.close();
+              resolve();
+            };
+          };
+        }),
+      {
+        book: held.book,
+        lines: held.lines,
+        source: { kind: "example", label: "bst-sp-sixty", product: "bst", edited: true },
+        savedAt: new Date().toISOString(),
+      },
+    );
+
+    await before.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await before.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(before, ["SP Sixty Driving"]);
+    await before.getByRole("button", { name: "Open SP Sixty Driving" }).click();
+    await expect(before.locator("#app-title")).toContainText("SP Sixty Driving", { timeout: 30_000 });
+    await earlier.close();
+  });
+
+  test("the list of saved books passes axe at 1440, 390 and 320 wide, with no sideways scroll", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await openExample(page, /bst-scenario-basic/);
+    await changeFirstSale(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => {
+        await page.locator(".saved-books").scrollIntoViewIfNeeded({ timeout: 1000 });
+      }).toPass({ timeout: 10_000 });
+      await page.screenshot({ path: path.join(screenshotsDir, `diya-gl-saved-books-${width}.png`), fullPage: false });
+      const results = await new AxeBuilder({ page })
+        .include(".saved-books")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(results.violations.map((v) => `${width}: ${v.id}`)).toEqual([]);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+      for (const button of await page.locator(".saved-book-actions button").all()) {
+        const box = await button.boundingBox();
+        expect(box.width, `${width} wide: a target is at least 24 pixels wide`).toBeGreaterThanOrEqual(24);
+        expect(box.height, `${width} wide: a target is at least 24 pixels high`).toBeGreaterThanOrEqual(24);
+      }
+    }
   });
 
   test("a broken IndexedDB degrades to no-autosave without breaking the page", async ({ page }) => {
@@ -207,7 +377,7 @@ test.describe("DIYA-GL page — IndexedDB autosave", () => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    await expect(page.locator(".saved-books")).toHaveCount(0);
 
     await page.getByRole("button", { name: /bst-sp-sixty/ }).click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });

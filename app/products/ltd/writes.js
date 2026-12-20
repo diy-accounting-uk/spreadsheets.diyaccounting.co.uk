@@ -22,7 +22,7 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatRateFor } from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, transactionVatRate, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
@@ -252,7 +252,10 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         if (tx[nameField]) sheet[`B${nextRow}`] = tx[nameField];
         if (tx.reference) sheet[`C${nextRow}`] = tx.reference;
         if (tx.description) sheet[`D${nextRow}`] = tx.description;
-        sheet[`E${nextRow}`] = tx.code || codeDefault;
+        // The column's drop-down lists the code letters in upper case (row 4),
+        // so a letter written here reads as one a person picked from it. The
+        // analysis formulas compare the letter in either case.
+        sheet[`E${nextRow}`] = (tx.code || codeDefault).toUpperCase();
         sheet[`F${nextRow}`] = tx.amount;
         if (tx.received !== undefined) sheet[`${RECEIVED_COLUMN}${nextRow}`] = tx.received;
         if (tx.account) sheet[`${ACCOUNT_ID_COLUMN}${nextRow}`] = tx.account;
@@ -268,11 +271,19 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // ([3]<Month>!$F$1-[3]<Month>!$V$1) and row 32 gives it back against the
   // CIS creditor ([3]<Month>!$V$1), so the deduction moves from the
   // customer's ledger to HMRC's without either side of the books moving.
+  // G4 on the first Sales tab, the month after the year end, is the VAT Flat
+  // Rate Scheme marker: every later tab quotes it, a sale's VAT becomes its
+  // gross times the marker / 100, the Purchases rate cells read nil and the VAT
+  // returns put the gross turnover in box 6. Nil leaves the sheet standard
+  // rated.
+  const flatRate = vatFlatRateFor(scenario);
+  if (flatRate !== undefined) salesWrites[SHORT_MONTHS[targetStartMonth]] = { G4: flatRate };
+
   if (scenario.sales) {
     processJournal(scenario.sales, salesWrites, "customer", "a", (sheet, row, tx) => {
       // A zero-rated or exempt sale carries no output VAT, so its VAT cell is
-      // nil and the row's net is its gross.
-      if (tx.vat_exempt) sheet[`G${row}`] = 0;
+      // nil and the row's net is its gross; a sale that states its VAT carries that.
+      if (writtenVatCell(tx) !== undefined) sheet[`G${row}`] = writtenVatCell(tx);
       if (tx.cis_deduction) sheet[`V${row}`] = tx.cis_deduction;
     });
   }
@@ -289,8 +300,9 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (scenario.purchases) {
     processJournal(scenario.purchases, purchasesWrites, "supplier", "g", (sheet, row, tx) => {
       // A zero-rated or exempt line, or a loan's arrangement fee, carries no
-      // input VAT, so its VAT cell is nil and the row's net is its gross.
-      if (tx.vat_exempt) sheet[`G${row}`] = 0;
+      // input VAT, so its VAT cell is nil and the row's net is its gross; a
+      // purchase that states its VAT carries that.
+      if (writtenVatCell(tx) !== undefined) sheet[`G${row}`] = writtenVatCell(tx);
       if (tx.cis_deduction) sheet[`AK${row}`] = tx.cis_deduction;
     });
   }
@@ -741,7 +753,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
       // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
-      fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, rate);
+      fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
       newAssetRowsUsed.push(row);
       newAssetsSeated.push(tx);
@@ -858,7 +870,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       const row = disposalRows[seated.indexOf(assetOf.get(tx))];
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, rate);
+      fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
     });
   }
 

@@ -63,6 +63,21 @@ function encodedExample(dir) {
   }).fragment;
 }
 
+// Keeps one book of the reader's own in this browser: a new book saves at once.
+async function saveOwnBook(page) {
+  await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Start a new book" }).click();
+  await page.locator("#new-book-name").fill("Acorn Trading");
+  await page.locator("#new-book-year-end").fill("2026-03-31");
+  await page.getByRole("button", { name: "Create book" }).click();
+  await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+}
+
+async function expectOnlyOwnBookListed(page) {
+  await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+  await expect.poll(() => page.locator(".saved-books .saved-book-name").allTextContents(), { timeout: 10_000 }).toEqual(["Acorn Trading"]);
+}
+
 test.describe("DIYA-GL page — #book= opens a whole book from the link", () => {
   test("#book=<data> loads the book, then leaves the address bar without the fragment", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
@@ -76,18 +91,17 @@ test.describe("DIYA-GL page — #book= opens a whole book from the link", () => 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-book-link-loaded.png") });
   });
 
-  test("a link book shows no continue offer and leaves a saved book alone", async ({ page }) => {
+  test("a link book shows no list of saved books and saves nothing", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-sp-sixty/ }).click();
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await saveOwnBook(page);
 
+    // A fragment alone on the same address is no new page load, so the link opens from elsewhere.
+    await page.goto("about:blank");
     await page.goto(bstUrl(`#book=${encodedExample("precision-code-ltd/bst")}`), { waitUntil: "domcontentloaded" });
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    await expect(page.locator(".saved-books")).toHaveCount(0);
 
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".continue-offer")).toContainText(/sp-sixty/, { timeout: 10_000 });
+    await expectOnlyOwnBookListed(page);
   });
 
   test("a damaged #book= shows the empty state naming the problem", async ({ page }) => {
@@ -180,28 +194,20 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
 });
 
 test.describe("DIYA-GL page — a deep link never touches the autosave record", () => {
-  test("a link arrival shows no continue offer and leaves a saved book alone", async ({ page }) => {
+  test("a link arrival shows no list of saved books and leaves a saved book alone", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
 
-    // Seed an autosave record the ordinary way: load an example through its
-    // own button, exactly as diya-gl-empty-state.browser.test.js does.
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-sp-sixty/ }).click();
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await saveOwnBook(page);
 
-    // A link arrival for a different example: no continue offer appears,
-    // and it loads its own book rather than the saved one.
+    // A link arrival for an example: no list of saved books appears, and it
+    // loads its own book.
     await page.goto(bstUrl("?example=bst-scenario-basic"), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    await expect(page.locator(".saved-books")).toHaveCount(0);
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
 
-    // A later plain arrival still offers the original saved book -- the
-    // link never overwrote it.
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    const offer = page.locator(".continue-offer");
-    await expect(offer).toBeVisible({ timeout: 10_000 });
-    await expect(offer).toContainText(/sp-sixty/);
+    // A later plain arrival lists the reader's own book and nothing else.
+    await expectOnlyOwnBookListed(page);
   });
 });
 

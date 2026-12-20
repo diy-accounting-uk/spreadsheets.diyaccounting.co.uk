@@ -149,7 +149,7 @@ describeExcel("SE purchases mileage route — the recalculated workbook", () => 
     expect(mileageCells).toHaveLength(1);
     const mileageRow = mileageCells[0].slice(1);
     expect(april[`D${mileageRow}`]).toBe(APRIL_MILES);
-    expect(april[`F${mileageRow}`]).toBe("v");
+    expect(april[`F${mileageRow}`]).toBe("V");
     expect(april[`G${mileageRow}`]).toBeUndefined();
   });
 
