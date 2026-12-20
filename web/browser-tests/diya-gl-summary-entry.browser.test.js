@@ -254,7 +254,9 @@ test.describe("the VAT quick entry", () => {
   }) => {
     await openQuickEntry(page);
     await page.locator("#summary-name").fill("Marlow Joinery");
+    await expect(page.locator("#summary-flat-rate-percent")).toBeHidden();
     await page.getByLabel("I use the Flat Rate Scheme").check();
+    await expect(page.locator("#summary-flat-rate-percent")).toBeVisible();
     await page.getByRole("button", { name: "Continue to the figures" }).click();
     await expect(page.locator("#summary-business-error")).toHaveText("Enter the flat rate percentage, such as 12.5, up to 16.5.");
     await page.locator("#summary-flat-rate-percent").fill("12");
@@ -283,6 +285,7 @@ test.describe("the VAT quick entry", () => {
     await saveBook(page);
     await page.getByRole("button", { name: "Open the book" }).click();
     await page.locator('.tab-btn[data-view="business-details"]').click();
+    await expect(page.locator('.editable-field:has(label:text-is("Basis of accounting")) input')).toHaveValue("Cash basis");
     await page.getByLabel("The business uses the Flat Rate Scheme").check();
     await expect(page.locator("#toast")).toContainText("The business uses the Flat Rate Scheme.");
     await page.locator('.tab-btn[data-view="checks"]').click();
@@ -356,6 +359,38 @@ test.describe("the VAT quick entry", () => {
       ["2026-06-30", "101", 1200, undefined],
       ["2026-05-14", "102", 600, undefined],
     ]);
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`a text box's edge stands out from its card at 3:1 in the ${colorScheme} scheme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await openQuickEntry(page);
+      const ratio = await page.locator("#summary-name").evaluate((input) => {
+        const luminance = (colour) => {
+          const [r, g, b] = colour.match(/[\d.]+/g).map(Number);
+          const channel = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+        };
+        let card = input.parentElement;
+        while (getComputedStyle(card).backgroundColor === "rgba(0, 0, 0, 0)") card = card.parentElement;
+        const edge = luminance(getComputedStyle(input).borderTopColor);
+        const behind = luminance(getComputedStyle(card).backgroundColor);
+        return (Math.max(edge, behind) + 0.05) / (Math.min(edge, behind) + 0.05);
+      });
+      expect(ratio).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  test("what is typed on the first screen stays when the window narrows to a phone's width", async ({ page }) => {
+    await openQuickEntry(page);
+    await page.locator("#summary-name").fill("Marlow Joinery");
+    await page.getByLabel("I use the Flat Rate Scheme").check();
+    await page.locator("#summary-flat-rate-percent").fill("12");
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator("#summary-name")).toHaveValue("Marlow Joinery");
+    await expect(page.getByLabel("I use the Flat Rate Scheme")).toBeChecked();
+    await expect(page.locator("#summary-flat-rate-percent")).toHaveValue("12");
   });
 
   test("each screen meets WCAG 2.2 AA at 1440, 390 and 320 wide, with no sideways scroll", async ({ page }) => {

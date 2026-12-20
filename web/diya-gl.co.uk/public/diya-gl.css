@@ -29,6 +29,7 @@
   --correction: #dc3545; /* submit's error red */
   --tint: #e6f5f5; /* the site's teal tint */
   --rule-faint: #d5dede; /* --color-border */
+  --field-border: #7a8686; /* a form control's edge: 3:1 on the paper */
   --hint: #505a5f; /* submit's hint text */
   --grid-line: #e8eded; /* the background grid */
   --prefix-bg: #f3f2f1; /* the pound-prefix cell */
@@ -66,6 +67,7 @@
     --correction: #f1707c;
     --tint: #16302f;
     --rule-faint: #2b3a3a;
+    --field-border: #708282;
     --hint: #9fb0b0;
     --grid-line: #182323;
     --prefix-bg: #223030;
@@ -93,6 +95,7 @@
   --correction: #f1707c;
   --tint: #16302f;
   --rule-faint: #2b3a3a;
+  --field-border: #708282;
   --hint: #9fb0b0;
   --grid-line: #182323;
   --prefix-bg: #223030;
@@ -1289,7 +1292,7 @@ td.entry-actions:has(.entry-delete-ask) {
   font-size: 0.75rem;
   color: inherit;
   background: var(--paper-raised);
-  border: 2px solid var(--rule-faint);
+  border: 2px solid var(--field-border);
   border-radius: 4px;
   padding: 0.15rem 0.25rem;
   min-width: 0;
@@ -1788,6 +1791,9 @@ table.kv-table tr.total td {
   gap: 0.2rem;
   margin-bottom: 0.6rem;
 }
+.editable-field[hidden] {
+  display: none;
+}
 .editable-field label {
   font-size: 0.9rem;
   font-weight: 700;
@@ -1801,7 +1807,7 @@ table.kv-table tr.total td {
 .editable-field input {
   font: inherit;
   padding: 0.55rem 0.6rem;
-  border: 2px solid var(--rule-faint);
+  border: 2px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--paper-raised);
   color: var(--ink);
@@ -2868,7 +2874,7 @@ table.kv-table tr.total td {
   display: flex;
   align-items: center;
   padding: 0 0.55rem;
-  border: 2px solid var(--rule-faint);
+  border: 2px solid var(--field-border);
   border-right: 0;
   border-radius: var(--radius) 0 0 var(--radius);
   background: var(--prefix-bg);
@@ -2886,7 +2892,7 @@ table.kv-table tr.total td {
   font: inherit;
   padding: 0.5rem;
   min-height: 44px;
-  border: 2px solid var(--rule-faint);
+  border: 2px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--paper-raised);
   color: var(--ink);
@@ -2921,7 +2927,7 @@ table.kv-table tr.total td {
   box-sizing: border-box;
   font: inherit;
   padding: 0.45rem 0.4rem;
-  border: 2px solid var(--rule-faint);
+  border: 2px solid var(--field-border);
   border-radius: var(--radius);
   background: var(--paper-raised);
   color: var(--ink);

@@ -945,6 +945,8 @@
 
   // ============================== business details ==============================
 
+  var FIRST_DIRECTOR_CELL = "E5";
+
   function renderBusinessDetails(snap, state, helpers) {
     var productMod = snap.context.productMod;
     var entity = snap.book.entityInformation || {};
@@ -956,14 +958,23 @@
       .sectionRows(S.BUSINESS_DETAILS_SECTION)
       .map(function (row) {
         var mapping = S.ENTITY_FIELD_BY_CELL[row.cell];
-        if (!mapping) {
-          // E5, the first director's name -- the writer takes it from the
-          // book's own director list, not from entityInformation, so it
-          // renders read-only here.
+        if (row.cell === FIRST_DIRECTOR_CELL) {
+          // The writer takes the first director's name from the book's own
+          // director list, not from entityInformation, so it renders
+          // read-only here.
           return readOnlyFieldWithKey(
             helpers,
             row.label,
             helpers.esc((director && director.name) || ""),
+            cellRk(snap, helpers, row.sheet, row.cell),
+          );
+        }
+        if (!mapping) {
+          // A figure the workbook works out, such as franked investment income.
+          return readOnlyFieldWithKey(
+            helpers,
+            row.label,
+            formatByUnit(cellValue(snap.results, row.sheet, row.cell), unitOf(productMod, row.sheet, row.cell), helpers),
             cellRk(snap, helpers, row.sheet, row.cell),
           );
         }
@@ -1007,7 +1018,7 @@
       helpers.flatRateFields(entity) +
       "</div>" +
       "<h3>Opening balance sheet</h3>" +
-      '<p class="view-lede">The balance the book opened the year with, read-only: the CELL_MAP composite lines (net book value, cash and bank, tax and social security) are totals of several accounts, and every line here comes from the book\'s own opening journal rather than a field a form could edit directly.</p>' +
+      '<p class="view-lede">The balance the book opened the year with. Each line comes from the book\'s opening journal, so it shows here read-only. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
       '<div class="panel-card panel-form-width">' +
       openingRows +
       "</div>"

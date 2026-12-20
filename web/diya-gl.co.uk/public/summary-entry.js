@@ -369,7 +369,7 @@
         '<input type="checkbox" id="summary-vat-registered" name="vatRegistered" checked /> VAT registered</label></div>' +
         '<div class="editable-field editable-field-checkbox"><label for="summary-flat-rate">' +
         '<input type="checkbox" id="summary-flat-rate" name="vatFlatRateScheme" /> I use the Flat Rate Scheme</label></div>' +
-        '<div class="editable-field"><label for="summary-flat-rate-percent">Flat rate percentage</label>' +
+        '<div class="editable-field" id="summary-flat-rate-percent-field" hidden><label for="summary-flat-rate-percent">Flat rate percentage</label>' +
         '<p class="field-hint" id="summary-flat-rate-percent-hint">Only for the Flat Rate Scheme: the percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</p>' +
         '<input type="text" inputmode="decimal" autocomplete="off" id="summary-flat-rate-percent" name="vatFlatRatePercent" aria-describedby="summary-flat-rate-percent-hint" /></div>' +
         '<p id="summary-business-error" class="upload-error" role="alert"></p>' +
@@ -542,10 +542,10 @@
             '<select id="summary-eu-costs-kind">' +
             '<option value="goods"' +
             (model.place.euCosts === "goods" ? " selected" : "") +
-            ">Goods, with import VAT postponed</option>" +
+            ">Goods, import VAT postponed</option>" +
             '<option value="services"' +
             (model.place.euCosts === "services" ? " selected" : "") +
-            ">Services, under the reverse charge</option>" +
+            ">Services, reverse charge</option>" +
             "</select></div>"
           : "";
       var totals = entry.split ? splitTotals(entry) : null;
@@ -776,6 +776,11 @@
         business.addEventListener("submit", function (event) {
           event.preventDefault();
           startNewBook(business);
+        });
+        // The percentage is asked for only once the business says it uses the scheme.
+        var flatRate = business.querySelector("#summary-flat-rate");
+        flatRate.addEventListener("change", function () {
+          business.querySelector("#summary-flat-rate-percent-field").hidden = !flatRate.checked;
         });
       }
       root.querySelectorAll("[data-summary-add-to]").forEach(function (button) {

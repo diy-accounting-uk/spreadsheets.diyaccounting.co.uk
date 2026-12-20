@@ -1510,9 +1510,11 @@
 
   function renderSavedBook(saved) {
     var when = formatSavedAt(saved.savedAt);
-    var details = [productTitle(saved.product), saved.yearEnd ? "year end " + saved.yearEnd : "", when ? "saved " + when : ""].filter(
-      Boolean,
-    );
+    var details = [
+      productTitle(saved.product),
+      saved.yearEnd ? "year end " + fmtDate(saved.yearEnd) : "",
+      when ? "saved " + when : "",
+    ].filter(Boolean);
     return (
       '<li class="saved-book" data-book-id="' +
       esc(saved.bookId) +
@@ -4012,6 +4014,12 @@
     });
   }
 
+  var BASIS_OF_ACCOUNTING_TEXT = { cash: "Cash basis", accrual: "Accruals basis" };
+
+  function basisOfAccountingText(basis) {
+    return BASIS_OF_ACCOUNTING_TEXT[basis] || basis;
+  }
+
   function readOnlyField(label, value) {
     if (value === undefined || value === null) value = "";
     return '<div class="editable-field"><label>' + esc(label) + '</label><input value="' + esc(value) + '" readonly /></div>';
@@ -4273,7 +4281,7 @@
     if (o.designatedMembers !== undefined) {
       return "Designated members " + (o.designatedMembers.join(", ") || "none") + " · " + o.needed + " needed";
     }
-    if (o.basisOfAccounting !== undefined) return "Basis of accounting · " + o.basisOfAccounting;
+    if (o.basisOfAccounting !== undefined) return "Basis of accounting · " + basisOfAccountingText(o.basisOfAccounting);
     if (o.partnerID !== undefined) return o.name + " · " + o.partnerID;
     if (o.taxYear !== undefined) return "Tax year " + o.taxYear;
     if (o.name !== undefined) return o.name + " · " + o.month;
@@ -4455,8 +4463,15 @@
     });
     els.sheetTabs.addEventListener("scroll", updateTabStripFades);
 
+    // Only an open book's views have a phone-portrait layout, so a resize redraws the page only
+    // when a book is open and the resize crosses that line. A redraw empties a form being filled
+    // in, and a phone's on-screen keyboard resizes the window as it opens.
+    var drawnPortrait = isMobilePortrait();
     window.addEventListener("resize", function () {
-      render();
+      var portrait = isMobilePortrait();
+      if (portrait === drawnPortrait) return;
+      drawnPortrait = portrait;
+      if (state.loaded) render();
     });
 
     // A form view draws its cards after its layout arrives, so a card can
@@ -5268,6 +5283,7 @@
     form: form,
     field: field,
     readOnlyField: readOnlyField,
+    basisOfAccountingText: basisOfAccountingText,
     flatRateFields: flatRateFields,
     kvRows: kvRows,
     sectionRows: sectionRows,

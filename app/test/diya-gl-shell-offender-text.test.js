@@ -41,10 +41,15 @@ const fmtDate = new Function(
     functionSource("fmtDate"),
   ].join("\n") + "\nreturn fmtDate;",
 )();
-const offenderText = new Function("fmtMoney", "fmtDate", functionSource("offenderText") + "\nreturn offenderText;")(
-  (n) => moneyFmt.format(n),
-  fmtDate,
-);
+const basisOfAccountingText = new Function(
+  [varSource("BASIS_OF_ACCOUNTING_TEXT"), functionSource("basisOfAccountingText")].join("\n") + "\nreturn basisOfAccountingText;",
+)();
+const offenderText = new Function(
+  "fmtMoney",
+  "fmtDate",
+  "basisOfAccountingText",
+  functionSource("offenderText") + "\nreturn offenderText;",
+)((n) => moneyFmt.format(n), fmtDate, basisOfAccountingText);
 
 describe("offenderText", () => {
   it("names a line by its entry number, date, account and amount", () => {
@@ -75,7 +80,7 @@ describe("offenderText", () => {
   it("names an LLP's designated members, its basis of accounting, a partner and a tax year", () => {
     expect(offenderText({ designatedMembers: ["M1"], needed: 2 })).toBe("Designated members M1 · 2 needed");
     expect(offenderText({ designatedMembers: [], needed: 2 })).toBe("Designated members none · 2 needed");
-    expect(offenderText({ basisOfAccounting: "cash" })).toBe("Basis of accounting · cash");
+    expect(offenderText({ basisOfAccounting: "cash" })).toBe("Basis of accounting · Cash basis");
     expect(offenderText({ partnerID: "P2", name: "Bea Moss" })).toBe("Bea Moss · P2");
     expect(offenderText({ taxYear: "2026-27" })).toBe("Tax year 2026-27");
   });
