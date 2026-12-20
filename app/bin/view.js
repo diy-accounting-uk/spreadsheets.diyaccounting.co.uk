@@ -12,7 +12,8 @@
 // The book is any source link.js reads: a directory holding book.toml and
 // lines.jsonl, or a diya-gl zip, JSON or workbook file. The server stays up
 // until Ctrl-C. Fetched files are cached under the system temporary directory,
-// one directory per package version and origin host.
+// one directory per package version and origin host, and each request asks
+// the origin by ETag whether the cached copy is still current.
 
 import { spawn } from "child_process";
 import { tmpdir } from "os";

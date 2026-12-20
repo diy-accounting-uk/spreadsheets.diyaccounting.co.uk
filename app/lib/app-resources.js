@@ -32,20 +32,29 @@ const SCHEMA_ROOT_FROM_APP = ["..", "web", "spreadsheets.diyaccounting.co.uk", "
 // so the published npm package and the image leave them out. A repository
 // checkout has app/templates and reads it straight off disk. A packaged install
 // has not, so the loader takes the same file from the site, which already
-// serves the templates the DIYA-GL pages use, and keeps it in a user cache so
-// every later run of the same version works with no network. The cache is keyed
-// on the package version and the source host, because the anchors the reader
-// checks a package against move with the version: a template cached by an
-// older version writes a package the newer reader refuses.
+// serves the templates the DIYA-GL pages use, and keeps it in a user cache. The
+// cache is keyed on the package version and the source host, because the
+// anchors the reader checks a package against move with the version: a
+// template cached by an older version writes a package the newer reader
+// refuses.
 //
-// The source is the canonical host, https://diya-gl.co.uk/assets/. A network
-// failure is retried once, because a fresh runner has an empty cache and a
-// single dropped connection would otherwise fail the whole run.
+// A template can change on the site within one version (a corrected bank
+// account on a VAT workbook), so each read asks the site whether the cached
+// copy is still current: a conditional request with the ETag and
+// Last-Modified the site sent with it. The site answers 304 for an unchanged
+// template, and the new bytes for a changed one. When the site cannot be
+// reached, the cached copy serves, and the run asks no more for its length.
+//
+// The source is the canonical host, https://diya-gl.co.uk/assets/. With no
+// cached copy, a network failure is retried once, because a fresh runner has
+// an empty cache and a single dropped connection would otherwise fail the
+// whole run.
 const TEMPLATE_PREFIX = "templates/";
 const NETWORK_RETRY_DELAY_MS = 1000;
 const DEFAULT_TEMPLATE_SOURCE = "https://diya-gl.co.uk/assets/";
 
 let templateTermsAnnounced = false;
+let templateSourceUnreachable = false;
 
 function templateSource() {
   return (process.env.DIYA_GL_TEMPLATE_SOURCE || DEFAULT_TEMPLATE_SOURCE).replace(/\/$/, "");
@@ -65,9 +74,18 @@ function announceTemplateTerms(source) {
   );
 }
 
+async function fetchWithOneRetry(url, headers) {
+  try {
+    return await fetch(url, { headers });
+  } catch {
+    await new Promise((wait) => setTimeout(wait, NETWORK_RETRY_DELAY_MS));
+    return fetch(url, { headers });
+  }
+}
+
 /**
- * A template the packaged engine has no local copy of, taken from the site once
- * and read from the user cache every time after.
+ * A template the packaged engine has no local copy of: the site's current
+ * copy, kept in the user cache, which serves when the site cannot be reached.
  *
  * @param {string} path - the resource path, always under "templates/"
  * @returns {Promise<Uint8Array>}
@@ -81,29 +99,42 @@ async function fetchTemplate(path) {
   const cacheRoot = process.env.XDG_CACHE_HOME || resolve(homedir(), ".cache");
   const sourceHost = new URL(source).host.replace(/[^A-Za-z0-9.-]/g, "_");
   const cached = resolve(cacheRoot, "diya-gl", await packageVersion(), sourceHost, path);
-  if (existsSync(cached)) return readFileSync(cached);
+  const validatorsFile = `${cached}.validators.json`;
+  const hasCachedCopy = existsSync(cached);
+  if (hasCachedCopy && templateSourceUnreachable) return readFileSync(cached);
 
-  announceTemplateTerms(source);
+  const headers = {};
+  if (hasCachedCopy && existsSync(validatorsFile)) {
+    const { etag, lastModified } = JSON.parse(readFileSync(validatorsFile, "utf8"));
+    if (etag) headers["if-none-match"] = etag;
+    if (lastModified) headers["if-modified-since"] = lastModified;
+  }
+  if (!hasCachedCopy) announceTemplateTerms(source);
 
   const url = `${source}/${path}`;
   let response;
   try {
-    response = await fetch(url);
-  } catch {
-    await new Promise((wait) => setTimeout(wait, NETWORK_RETRY_DELAY_MS));
-    try {
-      response = await fetch(url);
-    } catch (cause) {
-      throw new ResourceUnavailableError(path, `${url} could not be reached: ${cause.message}`);
+    response = hasCachedCopy ? await fetch(url, { headers }) : await fetchWithOneRetry(url, headers);
+  } catch (cause) {
+    if (hasCachedCopy) {
+      templateSourceUnreachable = true;
+      return readFileSync(cached);
     }
+    throw new ResourceUnavailableError(path, `${url} could not be reached: ${cause.message}`);
   }
+  if (response.status === 304 && hasCachedCopy) return readFileSync(cached);
   if (!response.ok) {
+    if (hasCachedCopy) return readFileSync(cached);
     throw new ResourceUnavailableError(path, `${url} returned ${response.status} ${response.statusText}`);
   }
 
   const bytes = new Uint8Array(await response.arrayBuffer());
   mkdirSync(dirname(cached), { recursive: true });
   writeFileSync(cached, bytes);
+  writeFileSync(
+    validatorsFile,
+    JSON.stringify({ etag: response.headers.get("etag"), lastModified: response.headers.get("last-modified") }),
+  );
   return bytes;
 }
 

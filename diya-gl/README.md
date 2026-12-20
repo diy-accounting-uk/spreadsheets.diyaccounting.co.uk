@@ -164,8 +164,9 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   `127.0.0.1` (`--port <number>`, default a free port) and opens the book in your default
   browser (`--no-open` prints the address only). The pages are not in this package: the local
   server fetches each file from https://diya-gl.co.uk on first use and caches it under the
-  system temporary directory, one directory per package version, so the first run needs the
-  network and later runs of the same version reuse the cache. `--origin <url>` fetches from
+  system temporary directory, one directory per package version. Later requests ask the site
+  whether a cached file changed and take the new one when it did; with no network, the cached
+  copy serves, so only the first run needs the network. `--origin <url>` fetches from
   another site. The book stays in the browser (the part of the address after `#` is never sent
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
   spreadsheets.diyaccounting.co.uk the first time a page action needs one.
@@ -388,7 +389,9 @@ format text is CC BY 4.0, so you can implement the format in anything with attri
 The workbook templates are not part of this package. `write-workbook` and the MCP `save_workbook`
 tool fetch the template they need from
 [spreadsheets.diyaccounting.co.uk](https://spreadsheets.diyaccounting.co.uk) the first time they run,
-print the terms, and cache it for later runs of the same version. The templates are the company's
+print the terms, and cache it for later runs of the same version. Each later run asks the site
+whether the template changed and takes the new one when it did; with no network, the cached copy
+serves. The templates are the company's
 own work, under the PolyForm Internal Use License 1.0.0 with an additional grant: use them for your
 own accounts, or for your clients' accounts if you are an accountant or a bookkeeper, and do not
 redistribute them.

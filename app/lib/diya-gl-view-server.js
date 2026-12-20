@@ -2,10 +2,13 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // diya-gl-view-server.js — a read-only caching proxy on 127.0.0.1 for the
-// diya-gl pages. A GET or HEAD for /<path> is answered from the cache
-// directory when it holds the file; otherwise the file is fetched from the
-// origin site, stored with its content type, and served. A non-2xx answer
-// from the origin passes through with its status and is not stored.
+// diya-gl pages. A GET or HEAD for /<path> is fetched from the origin site,
+// stored with its content type and ETag, and served. Once the cache directory
+// holds the file, each request asks the origin by that ETag whether it is
+// still current: a 304 serves the cached copy, new bytes replace it, and an
+// origin that cannot be reached or answers an error leaves the cached copy to
+// serve. A non-2xx answer for a file the cache does not hold passes through
+// with its status and is not stored.
 //
 // The pages are not part of the npm package: they are fetched from the site
 // on first use. The service worker script is answered 404, so the browser
@@ -51,7 +54,8 @@ const SERVICE_WORKER_PATH = "/sw.js";
 
 /**
  * The cache entry paths for a URL path, or null when the path would leave the
- * cache directory. The body and its content type are stored side by side.
+ * cache directory. The body, its content type and its ETag are stored side by
+ * side.
  */
 function cacheEntryFor(cacheReal, urlPath) {
   let decoded;
@@ -66,7 +70,7 @@ function cacheEntryFor(cacheReal, urlPath) {
   if (decoded.endsWith("/") || segments.length === 0) segments.push("index.html");
   const body = resolve(cacheReal, "body", ...segments);
   if (!body.startsWith(resolve(cacheReal, "body") + sep)) return null;
-  return { body, type: resolve(cacheReal, "type", ...segments) };
+  return { body, type: resolve(cacheReal, "type", ...segments), etag: resolve(cacheReal, "etag", ...segments) };
 }
 
 async function readIfPresent(path, cacheReal) {
@@ -95,21 +99,28 @@ async function serveFromOrigin(request, response, { origin, cacheReal, urlPath, 
   }
   const cachedBody = await readIfPresent(entry.body, cacheReal);
   const cachedType = cachedBody ? await readIfPresent(entry.type, cacheReal) : null;
-  if (cachedBody && cachedType) {
+  const cached = cachedBody && cachedType;
+  const serveCached = () => {
     response.writeHead(200, {
       "Content-Type": cachedType.toString("utf8"),
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     });
     response.end(request.method === "HEAD" ? undefined : cachedBody);
-    return;
-  }
+  };
+  const cachedEtag = cached ? await readIfPresent(entry.etag, cacheReal) : null;
   const url = `${origin}${urlPath}${search}`;
   let upstream;
   try {
-    upstream = await fetch(url);
+    upstream = await fetch(url, cachedEtag ? { headers: { "if-none-match": cachedEtag.toString("utf8") } } : {});
   } catch (cause) {
-    send(response, 502, `${url} could not be fetched: ${cause.message}\n`);
+    if (cached) serveCached();
+    else send(response, 502, `${url} could not be fetched: ${cause.message}\n`);
+    return;
+  }
+  if (cached && (upstream.status === 304 || !upstream.ok)) {
+    await upstream.arrayBuffer();
+    serveCached();
     return;
   }
   const body = Buffer.from(await upstream.arrayBuffer());
@@ -120,6 +131,8 @@ async function serveFromOrigin(request, response, { origin, cacheReal, urlPath, 
   }
   await writeAtomically(entry.body, body);
   await writeAtomically(entry.type, contentType);
+  const etag = upstream.headers.get("etag");
+  if (etag) await writeAtomically(entry.etag, etag);
   send(response, 200, request.method === "HEAD" ? undefined : body, contentType);
 }
 
