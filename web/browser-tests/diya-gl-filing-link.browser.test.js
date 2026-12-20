@@ -63,9 +63,9 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
     await page.locator("#record-filing-accept").click();
     await expect(page.locator("#record-filing")).toHaveCount(0);
     await expect(page.locator("#toast")).toContainText("Recorded the VAT return for 1 Apr 2025 to 30 Jun 2025 in your records.");
-    expect(await recordedFilings(page)).toEqual([
-      { kind: "vat", ...PERIOD, filedDate: "2025-08-01", reference: "123456789012", figures: derivedBoxes },
-    ]);
+    await expect
+      .poll(() => recordedFilings(page))
+      .toEqual([{ kind: "vat", ...PERIOD, filedDate: "2025-08-01", reference: "123456789012", figures: derivedBoxes }]);
   });
 
   test("a declined filing link records nothing", async ({ page }) => {
@@ -109,9 +109,9 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
     for (const [box, figure] of Object.entries(derivedBoxes)) await page.locator(`#record-filing-${box}`).fill(String(figure));
     await page.locator("#record-filing-accept").click();
     await expect(page.locator("#record-filing")).toHaveCount(0);
-    expect(await recordedFilings(page)).toEqual([
-      { kind: "vat", ...PERIOD, filedDate: "2025-08-01", reference: "FILED-ELSEWHERE", figures: derivedBoxes },
-    ]);
+    await expect
+      .poll(() => recordedFilings(page))
+      .toEqual([{ kind: "vat", ...PERIOD, filedDate: "2025-08-01", reference: "FILED-ELSEWHERE", figures: derivedBoxes }]);
   });
 
   test("the form records annual accounts without boxes", async ({ page }) => {
@@ -125,8 +125,8 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
     await page.locator("#record-filing-filed-date").fill("2026-09-01");
     await page.locator("#record-filing-accept").click();
     await expect(page.locator("#record-filing")).toHaveCount(0);
-    expect(await recordedFilings(page)).toEqual([
-      { kind: "accounts", periodStart: "2025-04-01", periodEnd: "2026-03-31", filedDate: "2026-09-01" },
-    ]);
+    await expect
+      .poll(() => recordedFilings(page))
+      .toEqual([{ kind: "accounts", periodStart: "2025-04-01", periodEnd: "2026-03-31", filedDate: "2026-09-01" }]);
   });
 });

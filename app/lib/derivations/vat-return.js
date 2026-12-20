@@ -115,6 +115,7 @@ export function interfaceRows(results, product) {
         salesVat: sheet[`F${row}`] || 0,
         purchasesNet: sheet[`H${row}`] || 0,
         purchasesVat: sheet[`J${row}`] || 0,
+        purchasesVatBearingNet: sheet[`N${row}`] || 0,
       },
       quarter: hasQuarter
         ? {
@@ -122,6 +123,7 @@ export function interfaceRows(results, product) {
             salesVat: sheet[`G${row}`] || 0,
             purchasesNet: sheet[`I${row}`] || 0,
             purchasesVat: sheet[`K${row}`] || 0,
+            purchasesVatBearingNet: sheet[`O${row}`] || 0,
           }
         : null,
       flatRate: sheet[`M${row}`] || 0,
@@ -430,6 +432,7 @@ function sumContributions(lines, part, vatProduct, flatScheme) {
       split = { vat, net: gross - vat };
     } else if (marks.flat_rate_purchase) split = { vat: 0, net: gross };
     else split = splitGross(gross);
+    if (part === "vatBearingNet") return total + (split.vat !== 0 ? split.net : 0);
     return total + split[part];
   }, 0);
 }
@@ -529,6 +532,11 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   reconcile("box 4", sumContributions(purchases, "vat", vatProduct, flatScheme), row.quarter.purchasesVat);
   reconcile("box 6", sumContributions(sales, "net", vatProduct, flatScheme), row.quarter.salesNet);
   reconcile("box 7", sumContributions(purchases, "net", vatProduct, flatScheme), row.quarter.purchasesNet);
+  reconcile(
+    "box 7's purchases that carry VAT",
+    sumContributions(purchases, "vatBearingNet", vatProduct, flatScheme),
+    row.quarter.purchasesVatBearingNet,
+  );
 
   const flatRate = row.flatRate > 0;
   const workbookBox1 = pence(row.quarter.salesVat);
@@ -540,7 +548,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
     box4: workbookBox4,
     box5: pence(workbookBox1 - workbookBox4),
     box6: pounds(row.quarter.salesNet + (flatRate ? row.quarter.salesVat : 0)),
-    box7: pounds(row.quarter.purchasesNet),
+    box7: pounds(flatRate ? row.quarter.purchasesVatBearingNet : row.quarter.purchasesNet),
     box8: 0,
     box9: 0,
   };
@@ -576,9 +584,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   if (flatScheme) {
     const parts = boxDifferences(boxes, workbookBoxes);
     if (parts.length > 0) {
-      workbookDifference =
-        `The book uses the VAT Flat Rate Scheme at ${flatScheme.percent}%, and the workbook's VAT return differs from it: ${parts.join(", ")}. ` +
-        "The workbook's box 7 takes every purchase, net of any VAT the line states.";
+      workbookDifference = `The book uses the VAT Flat Rate Scheme at ${flatScheme.percent}%, and the workbook's VAT return differs from it: ${parts.join(", ")}.`;
     }
   } else if (followsTaxCodes) {
     workbookDifference = workbookDifferenceOf(boxes, workbookBoxes, departing, VAT_RATE);

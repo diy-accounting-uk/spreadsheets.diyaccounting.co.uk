@@ -535,6 +535,20 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
   return totals;
 }
 
+// The net of a Purchases month tab's rows that carry VAT (the tab's I1): on the
+// Flat Rate Scheme only the capital goods do, and box 7 takes them alone.
+function vatBearingNet(transactions, rate, entries) {
+  if (entries) entries.I1 = new Set();
+  let total = 0;
+  for (const transaction of transactions) {
+    const vat = sheetVat(transaction.amount, transactionVatRate(transaction, rate));
+    if (vat === 0) continue;
+    total += transaction.amount - vat;
+    addEntry(entries, "I1", transaction);
+  }
+  return total;
+}
+
 // ── In-year journals ───────────────────────────────────────────────────────
 
 // Each in-year journal line's debit less credit, by the trial balance row its
@@ -1063,6 +1077,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
       PURCHASES_CIS_COLUMN,
       purchaseEntries?.[tab],
     );
+    purchaseMonths[tab].I1 = vatBearingNet(purchasesByTab[tab], purchasesRate, purchaseEntries?.[tab]);
     results[`Sales.xlsx!${tab}`] = {
       G1: salesMonths[tab].G1,
       G2: salesMonths[tab].G2,
@@ -1074,6 +1089,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
       G1: purchaseMonths[tab].G1,
       G2: purchaseMonths[tab].G2,
       H1: purchaseMonths[tab].H1,
+      I1: purchaseMonths[tab].I1,
       O1: purchaseMonths[tab].O1,
       R1: purchaseMonths[tab].R1,
       S1: purchaseMonths[tab].S1,
@@ -1328,6 +1344,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
     attributeLtdResults(attribution, {
       results,
       scenario,
+      rate,
       tabs,
       trialBalance,
       salesEntries,
@@ -2940,6 +2957,7 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
       salesVat: tab ? salesMonths[tab].G1 : straddling.salesVat,
       purchasesNet: tab ? purchaseMonths[tab].H1 : straddling.purchasesNet,
       purchasesVat: tab ? purchaseMonths[tab].G1 : straddling.purchasesVat,
+      purchasesVatBearingNet: tab ? purchaseMonths[tab].I1 : straddling.purchasesVatBearingNet,
     });
   }
 
@@ -2955,11 +2973,13 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
     sheet[`H${entry.row}`] = entry.purchasesNet;
     sheet[`J${entry.row}`] = entry.purchasesVat;
     sheet[`M${entry.row}`] = flatRateMarker;
+    sheet[`N${entry.row}`] = entry.purchasesVatBearingNet;
     if (entry.row < VATINTERFACE_FIRST_MONTH_ROW) continue;
     sheet[`E${entry.row}`] = rolling(entry.row, "salesNet");
     sheet[`G${entry.row}`] = rolling(entry.row, "salesVat");
     sheet[`I${entry.row}`] = rolling(entry.row, "purchasesNet");
     sheet[`K${entry.row}`] = rolling(entry.row, "purchasesVat");
+    sheet[`O${entry.row}`] = rolling(entry.row, "purchasesVatBearingNet");
   }
 
   const results = { "Vatreturns.xlsx!Vatinterface": sheet };
@@ -2975,14 +2995,15 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
       G15: inputVat,
       G17: outputVat - inputVat,
       G21: (sheet[`E${row}`] || 0) + (flatRateMarker > 0 ? outputVat : 0),
-      G23: sheet[`I${row}`] || 0,
+      // On the scheme box 7 holds only the purchases that carry VAT, the capital goods (VAT Notice 700/12 section 4.1).
+      G23: sheet[`${flatRateMarker > 0 ? "O" : "I"}${row}`] || 0,
     };
   }
   return results;
 }
 
 function straddlingTotals(scenario, row, rate) {
-  const totals = { salesNet: 0, salesVat: 0, purchasesNet: 0, purchasesVat: 0 };
+  const totals = { salesNet: 0, salesVat: 0, purchasesNet: 0, purchasesVat: 0, purchasesVatBearingNet: 0 };
   const period = Object.entries(STRADDLING_PERIOD_ROWS).find(([, entryRow]) => entryRow === row)?.[0];
   if (!period) return totals;
   for (const entry of scenario.vat_straddling_sales || []) {
@@ -2994,8 +3015,10 @@ function straddlingTotals(scenario, row, rate) {
   for (const entry of scenario.vat_straddling_purchases || []) {
     if (entry.period !== period) continue;
     const entryRate = transactionVatRate(entry, rate);
-    totals.purchasesVat += sheetVat(entry.amount, entryRate);
+    const vat = sheetVat(entry.amount, entryRate);
+    totals.purchasesVat += vat;
     totals.purchasesNet += sheetNet(entry.amount, entryRate);
+    if (vat !== 0) totals.purchasesVatBearingNet += sheetNet(entry.amount, entryRate);
   }
   return totals;
 }
@@ -3072,7 +3095,7 @@ function scheduleBlockEntries(rows, rowEntries) {
 // states outside its lines (a tax rate, a register, the board minute, a hire
 // purchase agreement, an asset already owned) has none.
 function attributeLtdResults(attribution, context) {
-  const { results, scenario, tabs, trialBalance, salesEntries, purchaseEntries, bankEntries } = context;
+  const { results, scenario, rate, tabs, trialBalance, salesEntries, purchaseEntries, bankEntries } = context;
   const {
     payrollEntries,
     isDirectorsLine,
@@ -3592,10 +3615,16 @@ function attributeLtdResults(attribution, context) {
       F: tab ? salesEntries[tab].G1 : sales,
       H: tab ? purchaseEntries[tab].H1 : purchases,
       J: tab ? purchaseEntries[tab].G1 : purchases,
+      N: tab
+        ? purchaseEntries[tab].I1
+        : straddlingEntries(
+            (scenario.vat_straddling_purchases || []).filter((entry) => sheetVat(entry.amount, transactionVatRate(entry, rate)) !== 0),
+            row,
+          ),
     };
-    for (const column of ["D", "F", "H", "J"]) a.set(VI, `${column}${row}`, vatRows[row][column]);
+    for (const column of ["D", "F", "H", "J", "N"]) a.set(VI, `${column}${row}`, vatRows[row][column]);
   }
-  const rollingColumns = { E: "D", G: "F", I: "H", K: "J" };
+  const rollingColumns = { E: "D", G: "F", I: "H", K: "J", O: "N" };
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
     for (const [column, from] of Object.entries(rollingColumns)) {
       a.set(VI, `${column}${row}`, ...[row - 2, row - 1, row].map((index) => vatRows[index]?.[from]));
@@ -3609,7 +3638,7 @@ function attributeLtdResults(attribution, context) {
     a.set(QTR, "G15", a.get(VI, `K${row}`));
     a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`));
     a.set(QTR, "G21", a.get(VI, `E${row}`), (vatFlatRateFor(scenario) ?? 0) > 0 ? a.get(VI, `G${row}`) : none());
-    a.set(QTR, "G23", a.get(VI, `I${row}`));
+    a.set(QTR, "G23", a.get(VI, `${(vatFlatRateFor(scenario) ?? 0) > 0 ? "O" : "I"}${row}`));
   }
 
   // ── The sample invoice ──

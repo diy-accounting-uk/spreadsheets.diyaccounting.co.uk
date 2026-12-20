@@ -514,11 +514,13 @@ test.describe("DIYA-GL Company books page — the fixture holds (A6)", () => {
 // nine, so a cache left behind in Vatreturns is named on Vatreturns' own
 // cell, not missed because the hub's copy is fresh.
 //
-// Sales.xlsx's February tab is the first month of this package's year.
-// Its O1 is cached by the hub alone, under TrialBalance!F53 and Stock!J8;
-// its G1 is cached twice, by the hub under TrialBalance!F33 and by
-// Vatreturns under Vatinterface!F6. So one leaf cell proves both halves.
-const FIRST_TAB = "Feb";
+// Sales.xlsx's tab for the month after the pinned year end is the first
+// month of this package's year. Its O1 is cached by the hub alone, under
+// TrialBalance!F53 and Stock!J8; its G1 is cached twice, by the hub under
+// TrialBalance!F33 and by Vatreturns under Vatinterface!F6. So one leaf
+// cell proves both halves.
+const MONTH_TABS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const FIRST_TAB = MONTH_TABS[(new Date(`${s3YearEnd("ltd")}T00:00:00Z`).getUTCMonth() + 1) % 12];
 const LEAF_ONLY_THE_HUB_READS = { sheet: FIRST_TAB, cell: "O1" };
 const LEAF_TWO_WORKBOOKS_READ = { sheet: FIRST_TAB, cell: "G1" };
 const HUB_MARKS_FOR_O1 = ["Financialaccounts.xlsx!Stock!J8", "Financialaccounts.xlsx!TrialBalance!F53"];

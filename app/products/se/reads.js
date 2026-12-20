@@ -41,7 +41,7 @@ export function multiFileOptions() {
   // box value.
   const vatinterfaceCells = [];
   for (let row = VATINTERFACE_ROWS.first; row <= VATINTERFACE_ROWS.last; row++) {
-    for (const col of ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M"]) vatinterfaceCells.push(`${col}${row}`);
+    for (const col of ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M", "N", "O"]) vatinterfaceCells.push(`${col}${row}`);
   }
   vatQtrReads.Vatinterface = vatinterfaceCells;
 
@@ -62,7 +62,7 @@ export function multiFileOptions() {
     // Row 2 is the sheet's own mileage claim: C2 the business miles to date,
     // pooling this tab's own column D with the Sales month's D1; G2 the claim
     // the month adds, banded at the Admin rates; A2 the claim to date.
-    purchasesMonthReads[tab] = ["A1", "A2", "C2", "G2", "H1", "I1", VAT_RATE_CELL, "AD1"];
+    purchasesMonthReads[tab] = ["A1", "A2", "C2", "G2", "H1", "I1", "J1", VAT_RATE_CELL, "AD1"];
   }
 
   // Payslips!Payment — the PAYE remittance schedule, one row per tax month

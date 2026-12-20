@@ -5,11 +5,10 @@
 // VAT Flat Rate Scheme, written to a package. The writers put the book's flat
 // rate percentage in the templates' flat-rate marker (Self Employed Sales
 // Apr!H4, Company the first Sales tab's G4), so each sales VAT cell takes
-// gross x marker / 100 and the purchase VAT cells take nothing. Recalculated
-// in LibreOffice, the package's VAT tab carries the boxes deriveVatReturn
-// answers, except box 7: the template takes every purchase into box 7, and
-// VAT Notice 700/12 section 4.1 takes only capital goods and the reverse
-// charge.
+// gross x marker / 100 and the purchase VAT cells take nothing but a capital
+// good's stated VAT. Recalculated in LibreOffice, the package's VAT tab
+// carries every box deriveVatReturn answers: box 7 takes the capital goods
+// alone, excluding VAT (VAT Notice 700/12 section 4.1).
 //
 // The LibreOffice block requires LibreOffice installed (https://www.libreoffice.org/download/).
 
@@ -84,6 +83,7 @@ function flatRateBook(product, { flat = true } = {}) {
     trade("sales", "2025-08-12", "4000", 600, "Z"),
     trade("purchases", "2025-07-20", "5000", 240, "S"),
     trade("purchases", "2025-09-01", "5000", 300, "E"),
+    trade("purchases", "2025-08-20", "5900", 2400, "S"),
   ]) {
     lines = line.sourceJournalID === "sales" ? addSaleLine(book, lines, { line }) : addPurchaseLine(book, lines, { line });
   }
@@ -147,8 +147,10 @@ describeCalc.each(Object.keys(PRODUCTS))("a %s flat-rate book recalculated by Li
     if (savedDir) rmSync(savedDir, { recursive: true, force: true });
   });
 
-  it("carries the flat rate on the interface row", () => {
+  it("files every box the derivation files, and the derivation names no difference", () => {
     expect(fromPackage.workbookBoxes).toEqual(derived.workbookBoxes);
+    expect(derived.boxes).toEqual(derived.workbookBoxes);
+    expect(derived.workbookDifference).toBeNull();
   });
 
   it("files box 1 as the flat rate of the VAT-inclusive turnover", () => {
@@ -156,7 +158,8 @@ describeCalc.each(Object.keys(PRODUCTS))("a %s flat-rate book recalculated by Li
     expect(qtr.G9).toBeCloseTo(derived.boxes.box1, 2);
   });
 
-  it("reclaims nothing in box 4 and files box 5 as box 1", () => {
+  it("reclaims the capital good's VAT in box 4", () => {
+    expect(derived.boxes.box4).toBeCloseTo(400, 2);
     expect(qtr.G15).toBeCloseTo(derived.boxes.box4, 2);
     expect(qtr.G17).toBeCloseTo(derived.boxes.box5, 2);
   });
@@ -165,12 +168,8 @@ describeCalc.each(Object.keys(PRODUCTS))("a %s flat-rate book recalculated by Li
     expect(Math.round(qtr.G21)).toBe(derived.boxes.box6);
   });
 
-  it("differs from the derivation in box 7 only: the template takes every purchase gross", () => {
-    expect(Math.round(qtr.G23)).toBe(240 + 300);
-    expect(derived.boxes.box7).toBe(0);
-    expect({ ...derived.boxes, box7: null }).toEqual({ ...fromPackage.workbookBoxes, box7: null });
-    expect(derived.workbookDifference).toBe(
-      "The book uses the VAT Flat Rate Scheme at 12.5%, and the workbook's VAT return differs from it: box 7 £0 (workbook £540). The workbook's box 7 takes every purchase, net of any VAT the line states.",
-    );
+  it("files box 7 as the capital good alone, excluding VAT", () => {
+    expect(derived.boxes.box7).toBe(2000);
+    expect(Math.round(qtr.G23)).toBe(2000);
   });
 });

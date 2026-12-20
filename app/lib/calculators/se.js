@@ -205,8 +205,8 @@ function addEntry(entries, key, record) {
  * `gross` for the three row totals, `byCode` and `cis`.
  */
 function journalMonth(transactions, rate, analysisColumns, defaultCode, entries) {
-  const totals = { gross: 0, vat: 0, net: 0, byCode: {}, cis: 0 };
-  if (entries) Object.assign(entries, { gross: new Set(), byCode: {}, cis: new Set() });
+  const totals = { gross: 0, vat: 0, net: 0, vatBearingNet: 0, byCode: {}, cis: 0 };
+  if (entries) Object.assign(entries, { gross: new Set(), vatBearing: new Set(), byCode: {}, cis: new Set() });
   for (const tx of transactions || []) {
     // A mileage-log row states miles where a bought purchase states an
     // amount, and the sheet prices those miles itself. Its own figure never
@@ -216,6 +216,10 @@ function journalMonth(transactions, rate, analysisColumns, defaultCode, entries)
     totals.gross += tx.amount;
     totals.vat += vat;
     totals.net += net;
+    if (vat !== 0) {
+      totals.vatBearingNet += net;
+      addEntry(entries, "vatBearing", tx);
+    }
     addEntry(entries, "gross", tx);
     const code = tx.code || defaultCode;
     if (analysisColumns[code] !== undefined) {
@@ -1851,6 +1855,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       G1: purchases.gross,
       H1: purchases.vat,
       I1: purchases.net,
+      J1: purchases.vatBearingNet,
       H2: purchasesRatePercent,
       AD1: purchases.cis,
       C2: mileage[index].miles,
@@ -1885,6 +1890,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       scheduleEntries,
       vatinterface,
       returnPeriodEnds,
+      rate,
     });
   }
 
@@ -1934,7 +1940,7 @@ function withinReadScope(results) {
 // Structures and Buildings Allowance claim) has none.
 function attributeSeResults(attribution, context) {
   const { results, scenario, mileage, salesEntries, purchasesEntries, bankEntries, cashEntries, scheduleEntries } = context;
-  const { vatinterface, returnPeriodEnds } = context;
+  const { vatinterface, returnPeriodEnds, rate } = context;
   const a = attributionWriter(attribution);
   const none = () => new Set();
 
@@ -2162,6 +2168,7 @@ function attributeSeResults(attribution, context) {
     for (const [code, column] of Object.entries(SALES_ANALYSIS_COLUMNS)) a.set(SALES, `${column}1`, sales.byCode[code]);
     const PURCHASES = `Purchases.xlsx!${tab}`;
     for (const cell of ["G1", "H1", "I1"]) a.set(PURCHASES, cell, purchases.gross);
+    a.set(PURCHASES, "J1", purchases.vatBearing);
     a.set(PURCHASES, "AD1", purchases.cis);
     a.set(PURCHASES, "C2", milesToDate[index]);
     a.set(PURCHASES, "G2", claimEntries[index]);
@@ -2182,9 +2189,16 @@ function attributeSeResults(attribution, context) {
     const purchases = period ? straddling(scenario.vat_straddling_purchases, period) : purchasesEntries[monthIndex]?.gross;
     for (const column of ["D", "F"]) a.set(VI, `${column}${row}`, sales);
     for (const column of ["H", "J"]) a.set(VI, `${column}${row}`, purchases);
+    const vatBearing = period
+      ? straddling(
+          (scenario.vat_straddling_purchases || []).filter((entry) => splitVat(entry.amount, transactionVatRate(entry, rate)).vat !== 0),
+          period,
+        )
+      : purchasesEntries[monthIndex]?.vatBearing;
+    a.set(VI, `N${row}`, vatBearing);
   }
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
-    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J" })) {
+    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J", O: "N" })) {
       a.set(VI, `${column}${row}`, a.cells(VI, `${from}${row - 2}`, `${from}${row - 1}`, `${from}${row}`));
     }
   }
@@ -2197,7 +2211,7 @@ function attributeSeResults(attribution, context) {
     a.set(QTR, "G15", a.get(VI, `K${row}`));
     a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`));
     a.set(QTR, "G21", a.get(VI, `E${row}`), (vatinterface[row].M || 0) > 0 ? a.get(VI, `G${row}`) : none());
-    a.set(QTR, "G23", a.get(VI, `I${row}`));
+    a.set(QTR, "G23", a.get(VI, `${(vatinterface[row].M || 0) > 0 ? "O" : "I"}${row}`));
   });
 
   // ── Self assessment, short return ──
