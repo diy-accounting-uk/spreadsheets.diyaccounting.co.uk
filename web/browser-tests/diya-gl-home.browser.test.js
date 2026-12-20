@@ -264,14 +264,14 @@ test.describe("DIYA-GL homepage — a saved book", () => {
 });
 
 test.describe("DIYA-GL homepage — where the book is kept, and offline", () => {
-  test("says where the book is kept on this device and in Resident Pro, with no sandbox", async ({ page }) => {
+  test("says where the book is kept in this browser and in Resident Pro, with no sandbox", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
 
     const kept = page.locator(".start-kept");
     await expect(kept.getByRole("heading", { name: "Where your book is kept" })).toBeVisible();
     await expect(kept).toContainText(
-      "On this device, no account: kept on this device until you clear your browser data; download the file to keep it for good.",
+      "Saved in this browser, no account: kept in this browser until you clear its site data; download the file to keep it for good.",
     );
     await expect(kept).toContainText("Resident Pro keeps it in your account.");
     await expect(page.locator("body")).not.toContainText(/sandbox|35-day/i);

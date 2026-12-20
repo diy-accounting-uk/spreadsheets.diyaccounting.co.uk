@@ -3061,3 +3061,6 @@ table.kv-table tr.total td {
 .open-missing p {
   color: var(--ink);
 }
+.open-missing .btn {
+  text-decoration: none;
+}

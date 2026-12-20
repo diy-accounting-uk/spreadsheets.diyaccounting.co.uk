@@ -26,7 +26,7 @@
   // isEnabled()'s three guards: a real client id (committed once
   // IdentityStack deploys), a page origin the OAuth exchange can trust, and
   // the crypto.subtle PKCE needs. Any one of these failing turns the whole
-  // feature off -- the kept section shows the device line alone, and the
+  // feature off -- the kept section shows the browser line alone, and the
   // file:// runner (which fails the second and third guards on its own)
   // needs no extra guard of its own.
   function isEnabled() {

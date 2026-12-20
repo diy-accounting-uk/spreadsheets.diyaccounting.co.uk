@@ -7,7 +7,7 @@
 // product, book }) is kept in this browser under its bookId, a second arrival with that id
 // replaces it, the hand-off back to Submit carries the same bookId with the book deflated while
 // the link stays within its cap, ?open=<bookId> opens the kept book, and an id this browser does
-// not hold says so.
+// not hold says so, says why a browser loses a book, and links Submit's copy and Resident Pro.
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -204,29 +204,80 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
   });
 
-  test("an id this browser does not hold says so and offers the book file, at 1440, 390 and 320 wide", async ({ page }) => {
+  test("an id this browser does not hold says so, links Submit's copy with the product, and offers the book file", async ({ page }) => {
+    await captureSubmit(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${baseUrl}/se.html?open=not-kept-here-0001`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${baseUrl}/ltd.html?open=not-kept-here-0001&product=ltd`, { waitUntil: "domcontentloaded" });
     const notice = page.locator(".open-missing");
     await expect(notice.getByRole("heading", { name: "This DIYA-GL book is not saved in this browser" })).toBeVisible({ timeout: 30_000 });
     await expect(notice.getByRole("heading")).toBeFocused();
+    const address = new URL(page.url()).searchParams;
+    expect([address.has("open"), address.has("product")]).toEqual([false, false]);
+    await expect(notice).toContainText(
+      "A browser can delete a book saved only in it: Safari does after 7 days with no visit to this site, and any browser does when you clear its site data.",
+    );
+    await expect(notice.getByRole("link", { name: "Look for DIY Accounting Submit's copy" })).toHaveAttribute(
+      "href",
+      `${SUBMIT_ORIGIN}/diya-gl-book.html?bookId=not-kept-here-0001&product=ltd`,
+    );
+    await expect(notice).toContainText("Resident Pro keeps a DIYA-GL book in your account until you delete it, £39.99 a year.");
+    await expect(notice.getByRole("link", { name: "Resident Pro on DIY Accounting Submit" })).toHaveAttribute(
+      "href",
+      `${SUBMIT_ORIGIN}/bundles.html`,
+    );
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser"),
       notice.getByRole("button", { name: "Open a DIYA-GL book file" }).click(),
     ]);
     expect(chooser).toBeTruthy();
-    for (const width of [1440, 390, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      const results = await new AxeBuilder({ page })
-        .include(".open-missing")
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(results.violations.map((v) => `${width}: ${v.id}`)).toEqual([]);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
-      await page.screenshot({ path: path.join(process.cwd(), "reports/screenshots", `diya-gl-open-missing-${width}.png`) });
-    }
   });
+
+  test("an id with no product links Submit's copy by the id alone", async ({ page }) => {
+    await captureSubmit(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/se.html?open=not-kept-here-0002`, { waitUntil: "domcontentloaded" });
+    const notice = page.locator(".open-missing");
+    await expect(notice.getByRole("link", { name: "Look for DIY Accounting Submit's copy" })).toHaveAttribute(
+      "href",
+      `${SUBMIT_ORIGIN}/diya-gl-book.html?bookId=not-kept-here-0002`,
+      { timeout: 30_000 },
+    );
+  });
+
+  test("an id that is not a bookId shows no link to Submit's copy", async ({ page }) => {
+    await captureSubmit(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/se.html?open=short&product=se`, { waitUntil: "domcontentloaded" });
+    const notice = page.locator(".open-missing");
+    await expect(notice.getByRole("heading", { name: "This DIYA-GL book is not saved in this browser" })).toBeVisible({ timeout: 30_000 });
+    await expect(notice.getByRole("link", { name: "Look for DIY Accounting Submit's copy" })).toHaveCount(0);
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`the not-saved message passes axe at 1440, 390 and 320 wide in the ${colorScheme} scheme`, async ({ page }) => {
+      await captureSubmit(page);
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${baseUrl}/se.html?open=not-kept-here-0001&product=se`, { waitUntil: "domcontentloaded" });
+      const notice = page.locator(".open-missing");
+      await expect(notice.getByRole("heading", { name: "This DIYA-GL book is not saved in this browser" })).toBeVisible({
+        timeout: 30_000,
+      });
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        const results = await new AxeBuilder({ page })
+          .include(".open-missing")
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        expect(results.violations.map((v) => `${width}: ${v.id}`)).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+        await page.screenshot({
+          path: path.join(process.cwd(), "reports/screenshots", `diya-gl-open-missing-${colorScheme}-${width}.png`),
+        });
+      }
+    });
+  }
 
   test("an arrival whose bookId this page does not write is kept under a new id", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

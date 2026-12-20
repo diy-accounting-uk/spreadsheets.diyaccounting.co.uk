@@ -83,14 +83,15 @@
     // The format of this session's first download: the donation line shows
     // under that button on the Book tab from then on.
     donationAfter: null,
-    // When the autosave last wrote the live book to this device.
+    // When the autosave last wrote the live book to this browser.
     autosavedAt: null,
     // The VAT quick entry (summary-entry.js) the address opened, until the reader opens the book.
     summaryEntry: null,
     // The address's ?summary= link when it could not be read: the start page says why.
     summaryEntryError: null,
-    // An ?open=<bookId> this browser and the account did not hold: the start page says so.
-    openMissing: false,
+    // The { bookId, product } of an ?open= link that this browser and the account did not hold:
+    // the start page says so.
+    openMissing: null,
   };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -130,7 +131,7 @@
         if (deepLink.summary) {
           bootSummaryEntry(deepLink.summary);
         } else if (deepLink.open !== null) {
-          bootFromOpenLink(deepLink.open);
+          bootFromOpenLink(deepLink.open, deepLink.product);
         } else if (deepLink.book !== null) {
           bootFromBookFragment(deepLink);
         } else if (deepLink.bookUrl) {
@@ -272,6 +273,7 @@
       download: params.get("download"),
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
       open: params.get("open"),
+      product: params.get("product"),
       summary:
         active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
     };
@@ -399,7 +401,7 @@
 
   // ?open=<bookId>: the book kept in this browser under that id, else the one the signed-in
   // account keeps under it (cloud.js), else the start page says the book is not here.
-  function bootFromOpenLink(bookId) {
+  function bootFromOpenLink(bookId, product) {
     clearOpenFromQuery();
     var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
     var local = pattern.test(bookId) ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
@@ -411,7 +413,7 @@
       })
       .then(function (opened) {
         if (opened) return;
-        state.openMissing = true;
+        state.openMissing = { bookId: bookId, product: product };
         render();
         var notice = document.getElementById("open-missing-heading");
         if (notice) notice.focus();
@@ -421,17 +423,42 @@
   function clearOpenFromQuery() {
     var params = new URLSearchParams(window.location.search);
     params.delete("open");
+    params.delete("product");
     var rest = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
   }
 
+  // Submit keeps its own copy of a book it was sent; its page opens that copy here through #book=.
+  function submitBookCopyUrl(missing) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    var query = "bookId=" + encodeURIComponent(missing.bookId);
+    if (handoff.PRODUCTS.indexOf(missing.product) !== -1) query += "&product=" + missing.product;
+    return window.DIYA_GL_CLOUD_CONFIG.submitOrigin + "/diya-gl-book.html?" + query;
+  }
+
   function renderOpenMissing() {
-    if (!state.openMissing) return "";
+    var missing = state.openMissing;
+    if (!missing) return "";
+    var config = window.DIYA_GL_CLOUD_CONFIG;
+    var submitCopy = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN.test(missing.bookId)
+      ? '<p><a class="btn" id="open-missing-submit" href="' +
+        esc(submitBookCopyUrl(missing)) +
+        "\">Look for DIY Accounting Submit's copy</a></p>"
+      : "";
     return (
       '<section class="open-missing" aria-labelledby="open-missing-heading">' +
       '<h3 id="open-missing-heading" tabindex="-1">This DIYA-GL book is not saved in this browser</h3>' +
-      "<p>It was kept in another browser, or this browser has cleared it. If you downloaded the book, open the file.</p>" +
-      '<button type="button" class="btn btn-primary" id="open-missing-file">Open a DIYA-GL book file</button>' +
+      "<p>It was kept in another browser, or this browser has deleted it. A browser can delete a book saved only in it: " +
+      "Safari does after 7 days with no visit to this site, and any browser does when you clear its site data.</p>" +
+      submitCopy +
+      "<p>If you downloaded the book, open the file.</p>" +
+      '<p><button type="button" class="btn btn-primary" id="open-missing-file">Open a DIYA-GL book file</button></p>' +
+      "<p>Resident Pro keeps a DIYA-GL book in your account until you delete it, " +
+      esc(config.residentProPrice) +
+      ".</p>" +
+      '<p><a class="btn" id="open-missing-resident-pro" href="' +
+      esc(config.submitOrigin + "/bundles.html") +
+      '">Resident Pro on DIY Accounting Submit</a></p>' +
       "</section>"
     );
   }
@@ -1322,23 +1349,23 @@
     );
   }
 
-  // "Where this book is kept": the device line when no one is signed in,
+  // "Where this book is kept": the browser line when no one is signed in,
   // then cloud.js's account rows in #book-account (the Resident Pro line and
   // Sign in, or the account's books). The Book tab adds the time of the last
   // autosave.
   function renderStartKept(withAutosave) {
     var cloud = window.DiyaGlCloud;
     var signedIn = !!(cloud && cloud.isEnabled() && cloud.signedInName());
-    var device = signedIn
+    var browserLine = signedIn
       ? ""
-      : "<p><strong>On this device, no account:</strong> kept on this device until you clear your browser data; download the file to keep it for good.</p>" +
+      : "<p><strong>Saved in this browser, no account:</strong> kept in this browser until you clear its site data; download the file to keep it for good.</p>" +
         (withAutosave ? '<p id="book-autosaved-at">' + esc(autosavedAtText()) + "</p>" : "");
     return (
       '<section class="start-kept" aria-labelledby="start-kept-heading">' +
       '<h3 id="start-kept-heading">' +
       (withAutosave ? "Where this book is kept" : "Where your book is kept") +
       "</h3>" +
-      device +
+      browserLine +
       (cloud && cloud.isEnabled() ? '<div id="book-account" class="book-account"></div>' : "") +
       "</section>"
     );
@@ -2079,7 +2106,7 @@
   // The edit trail is reset before the snapshot lands, because the autosave
   // applySnapshot writes records whether the book is edited.
   function applyLoadedSnapshot(snapshot, opts) {
-    state.openMissing = false;
+    state.openMissing = null;
     window.DiyaGlEdits.undo.clear();
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
     state.bookId = (opts && opts.bookId) || null;
