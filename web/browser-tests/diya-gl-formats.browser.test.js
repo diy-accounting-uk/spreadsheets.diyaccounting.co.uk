@@ -262,7 +262,9 @@ test.describe("DIYA-GL page — every way in", () => {
 
     await toast.locator(".toast-action-btn").click();
     await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
-    await expect(page.locator(".continue-offer")).toBeVisible();
+    // An example that was never changed was never saved, so nothing is listed.
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeVisible();
   });
 });
 

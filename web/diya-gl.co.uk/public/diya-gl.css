@@ -699,9 +699,9 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 0.95rem;
 }
 
-/* The IndexedDB continue-offer: a saved working book, offered alongside the
-   fresh options, never loaded until the reader asks for it. */
-.continue-offer {
+/* The books kept in this browser, latest first, offered alongside the fresh
+   options; none loads until the reader opens it. */
+.saved-books {
   text-align: left;
   margin: 1rem 0 0;
   padding: 0.9rem 1rem;
@@ -709,17 +709,45 @@ body[data-default-example] .sheet-tabs.hidden {
   border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--tint);
 }
-.continue-offer h3 {
-  margin: 0 0 0.3rem;
-  font-size: 0.95rem;
+.saved-books h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
   color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
 }
-.continue-offer p {
-  margin: 0 0 0.6rem;
+.saved-books-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.saved-book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+.saved-book:first-child {
+  border-top: none;
+}
+.saved-book-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   color: var(--ink);
   font-size: 0.9rem;
 }
-.continue-offer-actions {
+.saved-book-name {
+  overflow-wrap: anywhere;
+}
+.saved-book-details {
+  color: var(--hint);
+  font-size: 0.85rem;
+}
+.saved-book-actions {
   display: flex;
   gap: 0.5rem;
 }

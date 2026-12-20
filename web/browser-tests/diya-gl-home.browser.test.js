@@ -7,7 +7,7 @@
 // no book loaded. Opening a book sits on the left, the examples of every
 // product on the right behind a four-button switch, where the page's own
 // examples load in place and another product's are links to its page. A
-// saved working book is offered there, the URL's own ?example= still loads
+// saved book is listed there, the URL's own ?example= still loads
 // its book, and the offline runners sit in a closed disclosure.
 
 import { test, expect } from "@playwright/test";
@@ -46,15 +46,25 @@ async function expectBookLoaded(page, name) {
   await expect(page.locator("#app-title")).toContainText(name);
 }
 
-// Seeds the autosave record the ordinary way: a Ltd example loaded through
-// its own button on ltd.html, which writes the working book.
+// Seeds a saved book the ordinary way: a Ltd example loaded through its own
+// button on ltd.html and changed once, which keeps it in this browser under
+// its business's name.
 async function seedSavedBook(page) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /ltd-scenario-full/ }).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+  const april = page.locator('.year-row[data-month$="-04"]');
+  if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
+  const toggle = page.locator("#entries-toggle");
+  if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
+  const amount = page.locator('.entries-table[data-journal="sales"] .entry-amount-input').first();
+  const was = Number((await amount.inputValue()).replace(/[£,]/g, ""));
+  await amount.fill(String(was + 1));
+  await amount.press("Enter");
+  await expect(page.locator("#toast")).toContainText("Changed");
   await expect
-    .poll(() => page.evaluate(() => window.DiyaGlAutosave.loadWorkingBook().then((record) => record && record.source.label)))
-    .toBe("ltd-scenario-full");
+    .poll(() => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.name))))
+    .toEqual(["Precision Code Ltd"]);
 }
 
 // Every visible element of the start page that shows nothing (no text, no
@@ -220,35 +230,36 @@ test.describe("DIYA-GL homepage — examples by product", () => {
   });
 });
 
-test.describe("DIYA-GL homepage — a saved working book", () => {
-  test("is offered on the start page and loads only on Continue", async ({ page }) => {
+test.describe("DIYA-GL homepage — a saved book", () => {
+  test("is listed on the start page and loads only on Open", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await seedSavedBook(page);
 
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    const offer = page.locator(".empty-state .continue-offer");
-    await expect(offer).toBeVisible({ timeout: 10_000 });
-    await expect(offer).toContainText("ltd-scenario-full");
+    const saved = page.locator(".empty-state .saved-books");
+    await expect(saved).toBeVisible({ timeout: 10_000 });
+    await expect(saved).toContainText("Precision Code Ltd");
+    await expect(saved).toContainText("Limited Company");
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
 
-    await offer.getByRole("button", { name: "Continue" }).click();
+    await saved.getByRole("button", { name: "Open Precision Code Ltd" }).click();
     await expectBookLoaded(page, "Precision Code Ltd");
   });
 
-  test("is discarded from the start page and not offered again", async ({ page }) => {
+  test("is deleted from the start page and not listed again", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await seedSavedBook(page);
 
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    const offer = page.locator(".empty-state .continue-offer");
-    await expect(offer).toBeVisible({ timeout: 10_000 });
-    await offer.getByRole("button", { name: "Discard" }).click();
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
-    expect(await page.evaluate(() => window.DiyaGlAutosave.loadWorkingBook())).toBeFalsy();
+    const saved = page.locator(".empty-state .saved-books");
+    await expect(saved).toBeVisible({ timeout: 10_000 });
+    await saved.getByRole("button", { name: "Delete Precision Code Ltd" }).click();
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+    expect(await page.evaluate(() => window.DiyaGlAutosave.listBooks())).toEqual([]);
 
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".empty-state")).toBeVisible();
-    await expect(page.locator(".continue-offer")).toHaveCount(0);
+    await expect(page.locator(".saved-books")).toHaveCount(0);
   });
 });
 

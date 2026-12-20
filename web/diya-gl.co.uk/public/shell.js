@@ -60,8 +60,11 @@
     // The product whose examples the start page lists; null is the page's own.
     startProduct: null,
     startOfflineOpen: false,
-    savedBook: null, // { book, lines, source, savedAt }, once the autosave check resolves
-    // Set when a continued working book was already changed before this
+    // The books kept in this browser, latest first, as autosave.js's listBooks gives them.
+    savedBooks: [],
+    // The id the live book is kept under in this browser; null until its first save.
+    bookId: null,
+    // Set when an opened saved book was already changed before this
     // session picked it up; isEdited() adds what this session has done.
     editedAtLoad: false,
     // The live book: D as the page currently holds it. Every edit replaces
@@ -103,6 +106,7 @@
 
     bindGlobalControls();
     if (window.DiyaGlCloud) window.DiyaGlCloud.mount();
+    window.DiyaGlAutosave.onOtherTabChange(onOtherTabChange);
 
     var productId = document.body.dataset.product;
     var manifest = window.DiyaGlProducts && window.DiyaGlProducts[productId];
@@ -209,13 +213,13 @@
   }
 
   // The saved-book check runs after the first render so the picker appears
-  // immediately; the continue-offer joins it once the check resolves and
-  // the caller renders. A blocked or missing IndexedDB resolves to null
-  // (autosave.js's own degrade contract), so this never blocks or errors
-  // the empty state -- it just never gets an offer to show.
+  // immediately; the list of saved books joins it once the check resolves
+  // and the caller renders. A blocked or missing IndexedDB resolves to an
+  // empty list (autosave.js's own degrade contract), so this never blocks
+  // or errors the empty state.
   function checkForSavedBook() {
-    return window.DiyaGlAutosave.loadWorkingBook().then(function (record) {
-      state.savedBook = record || null;
+    return window.DiyaGlAutosave.listBooks().then(function (books) {
+      state.savedBooks = books;
     });
   }
 
@@ -1135,7 +1139,7 @@
 
   function autosavedAtText() {
     var when = formatSavedAt(state.autosavedAt);
-    return when ? "Last saved on this device " + when + "." : "Not saved on this device yet.";
+    return when ? "Saved in this browser on " + when + "." : "Not saved in this browser yet.";
   }
 
   function mountAccount() {
@@ -1182,7 +1186,7 @@
       "<p>" +
       esc(active.emptyState.intro) +
       "</p>" +
-      (state.savedBook ? renderContinueOffer() : "") +
+      renderSavedBooks() +
       renderOpenControls() +
       renderStartKept(false) +
       renderStartOffline() +
@@ -1255,32 +1259,102 @@
     );
   }
 
-  // The IndexedDB autosave record, offered alongside the fresh options --
-  // never loaded without the user choosing to. "Discard" is the only other
-  // control that touches it.
-  function renderContinueOffer() {
-    var saved = state.savedBook;
-    var label = (saved.source && saved.source.label) || "your working book";
-    var when = formatSavedAt(saved.savedAt);
+  // The books kept in this browser, latest first, offered alongside the fresh
+  // options -- none loads without the reader choosing it. Each one opens or is
+  // deleted on its own.
+  function renderSavedBooks() {
+    if (state.savedBooks.length === 0) return "";
     return (
-      '<div class="continue-offer">' +
-      "<h3>Continue where you left off</h3>" +
-      "<p>" +
-      esc(label) +
-      (when ? " — saved " + esc(when) : "") +
-      "</p>" +
-      '<div class="continue-offer-actions">' +
-      '<button type="button" class="btn btn-primary" id="continue-btn">Continue</button>' +
-      '<button type="button" class="btn" id="discard-btn">Discard</button>' +
-      "</div></div>"
+      '<section class="saved-books" aria-labelledby="saved-books-heading">' +
+      '<h3 id="saved-books-heading">Your books in this browser</h3>' +
+      '<ul class="saved-books-list">' +
+      state.savedBooks.map(renderSavedBook).join("") +
+      "</ul></section>"
     );
   }
 
-  function bindContinueOffer() {
-    var continueBtn = document.getElementById("continue-btn");
-    if (continueBtn) continueBtn.addEventListener("click", handleContinueSavedBook);
-    var discardBtn = document.getElementById("discard-btn");
-    if (discardBtn) discardBtn.addEventListener("click", handleDiscardSavedBook);
+  function renderSavedBook(saved) {
+    var when = formatSavedAt(saved.savedAt);
+    var details = [productTitle(saved.product), saved.yearEnd ? "year end " + saved.yearEnd : "", when ? "saved " + when : ""].filter(
+      Boolean,
+    );
+    return (
+      '<li class="saved-book" data-book-id="' +
+      esc(saved.bookId) +
+      '">' +
+      '<div class="saved-book-text"><strong class="saved-book-name">' +
+      esc(saved.name) +
+      "</strong>" +
+      '<span class="saved-book-details">' +
+      esc(details.join(", ")) +
+      "</span></div>" +
+      '<div class="saved-book-actions">' +
+      '<button type="button" class="btn btn-primary" data-open-book="' +
+      esc(saved.bookId) +
+      '" aria-label="Open ' +
+      esc(saved.name) +
+      '">Open</button>' +
+      '<button type="button" class="btn" data-delete-book="' +
+      esc(saved.bookId) +
+      '" aria-label="Delete ' +
+      esc(saved.name) +
+      '">Delete</button>' +
+      "</div></li>"
+    );
+  }
+
+  function productTitle(productId) {
+    var known = RUNNER_FILES.filter(function (file) {
+      return file.product === productId;
+    })[0];
+    return known ? known.title : "";
+  }
+
+  // Redraws the list of saved books on the start page without redrawing the
+  // rest of it, so a form being filled in keeps its text.
+  function renderSavedBooksInPlace() {
+    var open = document.querySelector(".start-open");
+    if (!open) return;
+    var current = open.querySelector(".saved-books");
+    var holder = document.createElement("div");
+    holder.innerHTML = renderSavedBooks();
+    var next = holder.firstElementChild;
+    if (current && next) current.replaceWith(next);
+    else if (current) current.remove();
+    else if (next) open.querySelector("p").after(next);
+    bindSavedBooks();
+  }
+
+  // Another tab saved or deleted a book. The start page lists the change; a
+  // tab that holds the same book offers to load the copy just saved.
+  function onOtherTabChange(message) {
+    if (state.loaded) {
+      if (message.deleted || message.bookId !== state.bookId) return;
+      var bookId = state.bookId;
+      showToast("This book changed in another tab", {
+        label: "Load it",
+        onClick: function () {
+          openSavedBook(bookId);
+        },
+      });
+      return;
+    }
+    checkForSavedBook().then(function () {
+      if (!state.loaded) renderSavedBooksInPlace();
+    });
+  }
+
+  function bindSavedBooks() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-open-book]"), function (btn) {
+      btn.addEventListener("click", function () {
+        openSavedBook(btn.getAttribute("data-open-book"));
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-delete-book]"), function (btn) {
+      btn.addEventListener("click", function () {
+        deleteSavedBook(btn.getAttribute("data-delete-book"));
+      });
+    });
   }
 
   function formatSavedAt(iso) {
@@ -1369,7 +1443,7 @@
       });
     }
 
-    bindContinueOffer();
+    bindSavedBooks();
     bindStartPage();
 
     Array.prototype.forEach.call(document.querySelectorAll("[data-example]"), function (btn) {
@@ -1481,19 +1555,29 @@
     });
   }
 
-  function handleContinueSavedBook() {
-    var saved = state.savedBook;
-    if (!saved) return;
-    var label = (saved.source && saved.source.label) || "your working book";
-    loadThrough(
-      "Continuing " + label + "…",
-      window.DiyaGlLoader.productIdOfBook(saved.book).then(idOnly),
-      function (sniffed, manifest) {
-        return window.DiyaGlLoader.loadFromBookAndLines(saved.book, saved.lines, label, saved.source && saved.source.kind, manifest);
-      },
-      { editedAtLoad: !!(saved.source && saved.source.edited) },
-    ).then(function (snapshot) {
-      if (snapshot) showToast("Continued where you left off.");
+  // Opens one book kept in this browser: read back by its id, loaded through
+  // the loader every book takes, and kept under the same id from then on.
+  function openSavedBook(bookId) {
+    return window.DiyaGlAutosave.loadBook(bookId).then(function (saved) {
+      if (!saved) {
+        showToast("That book is no longer in this browser.");
+        return checkForSavedBook().then(render);
+      }
+      var label = (saved.source && saved.source.label) || "your book";
+      return loadThrough(
+        "Opening " + label + "…",
+        window.DiyaGlLoader.productIdOfBook(saved.book).then(idOnly),
+        function (sniffed, manifest) {
+          return window.DiyaGlLoader.loadFromBookAndLines(saved.book, saved.lines, label, saved.source && saved.source.kind, manifest);
+        },
+        { editedAtLoad: !!(saved.source && saved.source.edited), bookId: saved.bookId, skipAutosave: true },
+      ).then(function (snapshot) {
+        if (snapshot) {
+          state.autosavedAt = saved.savedAt;
+          showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
+        }
+        return snapshot;
+      });
     });
   }
 
@@ -1501,11 +1585,28 @@
     return { productId: productId };
   }
 
-  function handleDiscardSavedBook() {
-    return window.DiyaGlAutosave.clearWorkingBook().then(function () {
-      state.savedBook = null;
-      render();
-      showToast("Discarded the saved working book.");
+  // Deletes one book from this browser. The record stays in memory until the
+  // next toast replaces this one, so Undo puts it back as it was.
+  function deleteSavedBook(bookId) {
+    return window.DiyaGlAutosave.loadBook(bookId).then(function (record) {
+      return window.DiyaGlAutosave.deleteBook(bookId).then(function () {
+        return checkForSavedBook().then(function () {
+          render();
+          if (!record) return;
+          var name = (record.book && record.book.entityInformation && record.book.entityInformation.organizationIdentifier) || "the book";
+          showToast("Deleted " + name + ".", {
+            label: "Undo",
+            onClick: function () {
+              window.DiyaGlAutosave.saveBook(record)
+                .then(checkForSavedBook)
+                .then(function () {
+                  if (!state.loaded) render();
+                  showToast("Put " + name + " back.");
+                });
+            },
+          });
+        });
+      });
     });
   }
 
@@ -1702,6 +1803,7 @@
   // and which product's manifest they belong to.
   function workingBookRecord() {
     return {
+      bookId: state.bookId,
       book: state.book,
       lines: state.lines,
       source: Object.assign({}, SNAPSHOT.source || { kind: "unknown", label: SNAPSHOT.scenario }, {
@@ -1712,13 +1814,13 @@
     };
   }
 
-  // Clears the loaded book back to the empty page without touching the
-  // autosave record: the same working book Discard would still remove, and
-  // still offered back as "Continue where you left off" the next time the
-  // reader opens or loads anything.
+  // Clears the loaded book back to the empty page. A book that has been saved
+  // is in the list this screen shows; an example that was never changed was
+  // never saved.
   function closeCurrentBook() {
-    if (state.book && state.lines) state.savedBook = workingBookRecord();
     state.loaded = false;
+    state.bookId = null;
+    state.autosavedAt = null;
     state.book = null;
     state.lines = null;
     state.context = null;
@@ -1727,12 +1829,13 @@
     state.openHelper = null;
     window.DiyaGlEdits.undo.clear();
     render();
+    checkForSavedBook().then(function () {
+      if (!state.loaded) renderSavedBooksInPlace();
+    });
   }
 
-  // "New": back to the screen that offers a file, a fresh book and the
-  // examples. The book being left is held in state.savedBook, so the
-  // continue offer on that screen restores it from memory whether or not
-  // the autosave store took a copy -- nothing to confirm before leaving.
+  // "New": back to the screen that offers a file, a fresh book, the books
+  // kept in this browser and the examples.
   function startNewBook() {
     clearDeepLinkUrl();
     closeCurrentBook();
@@ -1758,6 +1861,8 @@
   function applyLoadedSnapshot(snapshot, opts) {
     window.DiyaGlEdits.undo.clear();
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
+    state.bookId = (opts && opts.bookId) || null;
+    state.autosavedAt = null;
     applySnapshot(snapshot, opts);
     state.loaded = true;
     state.view = "year";
@@ -1778,8 +1883,11 @@
   // autosave were never called.
   function autosaveCurrentBook() {
     if (!state.book || !state.lines) return;
+    // An example is kept only once it is changed: opening one writes nothing.
+    if (!state.bookId && SNAPSHOT.source && SNAPSHOT.source.kind === "example" && !isEdited()) return;
+    if (!state.bookId) state.bookId = window.DiyaGlAutosave.newBookId();
     var record = workingBookRecord();
-    window.DiyaGlAutosave.saveWorkingBook(record).then(function (saved) {
+    window.DiyaGlAutosave.saveBook(record).then(function (saved) {
       if (!saved) return;
       requestStoragePersistence();
       state.autosavedAt = record.savedAt;
@@ -4868,7 +4976,7 @@
     isEdited: isEdited,
     trackEvent: trackEvent,
     formatSavedAt: formatSavedAt,
-    discardSavedBook: handleDiscardSavedBook,
+    deleteSavedBook: deleteSavedBook,
     get manifest() {
       return active;
     },
