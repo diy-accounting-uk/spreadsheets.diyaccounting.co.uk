@@ -43,9 +43,24 @@
   // shell.js's readOnlyField carries no r-key attribute, so a read-only
   // figure that must still carry one (every calculated cell the plan names)
   // builds its own input markup instead.
+  // Each field's input takes its own id, so its label names it.
+  var readOnlyFieldCount = 0;
+
   function readOnlyFieldWithKey(helpers, label, text, rKeyAttr) {
+    readOnlyFieldCount += 1;
+    var id = "ltd-read-only-field-" + readOnlyFieldCount;
     return (
-      '<div class="editable-field"><label>' + helpers.esc(label) + '</label><input value="' + text + '" readonly' + rKeyAttr + " /></div>"
+      '<div class="editable-field"><label for="' +
+      id +
+      '">' +
+      helpers.esc(label) +
+      '</label><input id="' +
+      id +
+      '" value="' +
+      text +
+      '" readonly' +
+      rKeyAttr +
+      " /></div>"
     );
   }
 
@@ -998,16 +1013,7 @@
       .map(function (row) {
         var value = cellValue(snap.results, row.sheet, row.cell);
         var text = formatByUnit(value, unitOf(productMod, row.sheet, row.cell), helpers);
-        var rKeyAttr = cellRk(snap, helpers, row.sheet, row.cell);
-        return (
-          '<div class="editable-field"><label>' +
-          helpers.esc(row.label) +
-          '</label><input value="' +
-          text +
-          '" readonly' +
-          rKeyAttr +
-          " /></div>"
-        );
+        return readOnlyFieldWithKey(helpers, row.label, text, cellRk(snap, helpers, row.sheet, row.cell));
       })
       .join("");
 

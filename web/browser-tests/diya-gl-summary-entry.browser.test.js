@@ -128,6 +128,7 @@ test.describe("the VAT quick entry", () => {
     await startBook(page, "Marlow Joinery");
     await enterFigures(page, MARLOW);
     await expectPanel(page, GB_BOXES);
+    await expect(page.locator(".summary-box-note")).toHaveCount(0);
 
     await saveBook(page);
     await expectPanel(page, GB_BOXES);
@@ -268,6 +269,10 @@ test.describe("the VAT quick entry", () => {
     // (VAT Notice 700/12 section 4.1).
     const flatBoxes = { box1: 3248.45, box2: 0, box3: 3248.45, box4: 0, box5: 3248.45, box6: 25070, box7: 1200, box8: 0, box9: 0 };
     await expectPanel(page, flatBoxes);
+    await expect(page.locator('.summary-box[data-box="7"] .summary-box-note')).toHaveText(
+      "On the Flat Rate Scheme, box 7 counts only EU purchases and capital goods: enter equipment bought for £2,000 or more including VAT as a line of the book.",
+    );
+    await expect(page.locator(".summary-box-note")).toHaveCount(1);
     await saveBook(page);
     const { bytes, name } = await downloadBook(page);
     const kept = await readBookSource(bytes, name);

@@ -2984,6 +2984,7 @@ table.kv-table tr.total td {
 }
 .summary-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
@@ -2991,6 +2992,8 @@ table.kv-table tr.total td {
   border-bottom: 1px solid var(--rule-faint);
 }
 .summary-box dt {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 0.85rem;
   display: flex;
   gap: 0.5rem;
@@ -3001,6 +3004,13 @@ table.kv-table tr.total td {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.summary-box .summary-box-note {
+  flex-basis: 100%;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--hint);
+  white-space: normal;
 }
 .summary-box-net {
   font-weight: 700;

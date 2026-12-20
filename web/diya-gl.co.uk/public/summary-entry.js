@@ -716,8 +716,15 @@
       );
     }
 
+    // Under the Flat Rate Scheme box 7 holds only capital goods and EU purchases (VAT Notice
+    // 700/12 section 4.1). The quick entry has no capital goods row, so box 7 says where one goes.
+    var FLAT_RATE_BOX7_NOTE =
+      "On the Flat Rate Scheme, box 7 counts only EU purchases and capital goods: enter equipment bought for £2,000 or more including VAT as a line of the book.";
+
     function renderBoxesBody(boxes) {
       if (model.boxesError) return '<p class="summary-boxes-error">' + esc(model.boxesError) + "</p>";
+      var entity = model.base ? model.base.book.entityInformation : {};
+      var flatRate = entity["diya-gl:vatFlatRateScheme"] === true;
       return (
         '<dl class="summary-box-list">' +
         BOXES.map(function (b) {
@@ -734,7 +741,9 @@
             esc(b.label) +
             '</dt><dd class="summary-box-amount">£' +
             esc(shown) +
-            "</dd></div>"
+            "</dd>" +
+            (flatRate && b.box === 7 ? '<dd class="summary-box-note">' + esc(FLAT_RATE_BOX7_NOTE) + "</dd>" : "") +
+            "</div>"
           );
         }).join("") +
         "</dl>"

@@ -4020,9 +4020,24 @@
     return BASIS_OF_ACCOUNTING_TEXT[basis] || basis;
   }
 
+  // Each read-only field's input takes its own id, so its label names it.
+  var readOnlyFieldCount = 0;
+
   function readOnlyField(label, value) {
     if (value === undefined || value === null) value = "";
-    return '<div class="editable-field"><label>' + esc(label) + '</label><input value="' + esc(value) + '" readonly /></div>';
+    readOnlyFieldCount += 1;
+    var id = "read-only-field-" + readOnlyFieldCount;
+    return (
+      '<div class="editable-field"><label for="' +
+      id +
+      '">' +
+      esc(label) +
+      '</label><input id="' +
+      id +
+      '" value="' +
+      esc(value) +
+      '" readonly /></div>'
+    );
   }
 
   // A kv-table from [{ label, value | text, rKeyAttr, total, ref }]: value is
