@@ -119,7 +119,9 @@ export function composeWrites(scenario, targetStartYear) {
         // sheet already carries at its own E.
         if (tx.mileage) sheet[`D${row}`] = tx.mileage;
         if (tx.description) sheet[`E${row}`] = tx.description;
-        sheet[`F${row}`] = tx.code || "a";
+        // The column's drop-down lists the code letters in upper case (row 4);
+        // the analysis formulas compare the letter in either case.
+        sheet[`F${row}`] = (tx.code || "a").toUpperCase();
         sheet[`G${row}`] = tx.amount;
         // A zero-rated or exempt sale carries no output VAT, so its VAT cell
         // is nil and the row's net is its gross.
@@ -158,7 +160,7 @@ export function composeWrites(scenario, targetStartYear) {
         // as well would charge the same journey twice.
         if (tx.mileage) sheet[`D${row}`] = tx.mileage;
         if (tx.description) sheet[`E${row}`] = tx.description;
-        sheet[`F${row}`] = tx.code;
+        sheet[`F${row}`] = tx.code?.toUpperCase();
         if (!tx.mileage) sheet[`G${row}`] = tx.amount;
         // A zero-rated or exempt purchase carries no input VAT.
         if (tx.vat_exempt && !tx.mileage) sheet[`H${row}`] = 0;

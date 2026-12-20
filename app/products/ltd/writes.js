@@ -252,7 +252,10 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         if (tx[nameField]) sheet[`B${nextRow}`] = tx[nameField];
         if (tx.reference) sheet[`C${nextRow}`] = tx.reference;
         if (tx.description) sheet[`D${nextRow}`] = tx.description;
-        sheet[`E${nextRow}`] = tx.code || codeDefault;
+        // The column's drop-down lists the code letters in upper case (row 4),
+        // so a letter written here reads as one a person picked from it. The
+        // analysis formulas compare the letter in either case.
+        sheet[`E${nextRow}`] = (tx.code || codeDefault).toUpperCase();
         sheet[`F${nextRow}`] = tx.amount;
         if (tx.received !== undefined) sheet[`${RECEIVED_COLUMN}${nextRow}`] = tx.received;
         if (tx.account) sheet[`${ACCOUNT_ID_COLUMN}${nextRow}`] = tx.account;

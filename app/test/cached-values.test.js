@@ -237,6 +237,22 @@ describe("dates and types in a refreshed workbook", () => {
     expect(await cell(refreshed, "Report", "G1")).toBe(false);
   });
 
+  it("gives MOD the remainder with the divisor's sign, and #DIV/0! for a divisor of nil", async () => {
+    const modReport =
+      '<row r="1"><c r="A1"><f>MOD(Admin!A1+1,100)</f><v>0</v></c><c r="B1"><f>MOD(-1,100)</f><v>0</v></c>' +
+      '<c r="C1"><f>MOD(7,-3)</f><v>0</v></c><c r="D1" t="e"><f>MOD(1,0)</f><v>#N/A</v></c>' +
+      '<c r="E1" t="str"><f>TEXT(Admin!A1,"0")&amp;"-"&amp;TEXT(MOD(Admin!A1+1,100),"00")</f><v>x</v></c></row>';
+    const { bytes: refreshed } = await analyseCachedValues(
+      null,
+      await workbook({ admin: '<row r="1"><c r="A1"><v>2026</v></c></row>', report: modReport }),
+    );
+    expect(await cell(refreshed, "Report", "A1")).toBe(27);
+    expect(await cell(refreshed, "Report", "B1")).toBe(99);
+    expect(await cell(refreshed, "Report", "C1")).toBe(-2);
+    expect(await cell(refreshed, "Report", "D1")).toBe("#DIV/0!");
+    expect(await cell(refreshed, "Report", "E1")).toBe("2026-27");
+  });
+
   it("reads a text result saved with xml:space=preserve as text, trimmed as every text result is", async () => {
     const bytes = await workbook({ admin, report });
     expect(await cell(bytes, "Report", "H1")).toBe("");
@@ -374,6 +390,20 @@ const HEADINGS = [
     workbook: "Financialaccounts.xlsx",
     sheet: "MnthP&L",
     expected: { B2: serial("2026-09-30"), C1: serial("2025-10-31"), N1: serial("2026-09-30") },
+  },
+  {
+    product: "Company, March year end, tax years",
+    args: ["--package", "ltd", "--years", "ltd-2026", "--year-end", "2027-03-31"],
+    workbook: "Financialaccounts.xlsx",
+    sheet: "Admin",
+    expected: { G3: "2026-27", N3: "2026-27" },
+  },
+  {
+    product: "Company, September year end, tax years",
+    args: ["--package", "ltd", "--years", "ltd-2026", "--year-end", "2026-09-30"],
+    workbook: "Financialaccounts.xlsx",
+    sheet: "Admin",
+    expected: { G3: "2025-26 & 2026-27", N3: "2025-26 & 2026-27" },
   },
 ];
 
