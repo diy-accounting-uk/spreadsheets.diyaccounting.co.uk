@@ -692,6 +692,12 @@ async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null
 
   if (targetIndex < 0) throw new Error(`Sheet "${sheetName}" not found in ${basename(xlsxPath)}`);
   xml = xml.replace(/activeTab="\d+"/, `activeTab="${targetIndex}"`);
+  // LibreOffice prints a hidden sheet that has a print area of its own, so the
+  // render copy keeps the print area of the target sheet alone.
+  xml = xml.replace(/<definedName\b[^>]*>[^<]*<\/definedName>/g, (name) => {
+    const sheet = /localSheetId="(\d+)"/.exec(name)?.[1];
+    return /Print_Area/.test(name) && sheet !== undefined && Number(sheet) !== targetIndex ? "" : name;
+  });
   // A focused ledger prints every column it keeps, so the month's print area,
   // which can stop short of the last analysis columns, gives way to the
   // columns themselves.

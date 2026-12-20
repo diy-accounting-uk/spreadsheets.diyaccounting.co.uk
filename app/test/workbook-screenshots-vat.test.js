@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// workbook-screenshots-vat.test.js — the VAT shots of build-workbook-screenshots.js: one per VAT
+// quarter tab, each box mapped to the cell the template labels with that box's number, and each
+// caption naming the quarter end its tab's G5 holds.
+
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "fs";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
+import JSZip from "jszip";
+import { buildSheetMap, loadSharedStrings, readCellValue } from "../lib/xlsx-parts.js";
+import { WORKBOOK_SHOTS, vatCaption, vatPeriodEnd, vatShotName } from "../bin/build-workbook-screenshots.js";
+
+const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "templates");
+const VAT_SHOTS = [
+  ["vat-se", "se/Vat.xlsx", 7],
+  ["vat-ltd", "ltd/Vatreturns.xlsx", 9],
+];
+
+describe("the VAT shots", () => {
+  for (const [product, template, boxCount] of VAT_SHOTS) {
+    it(`${product} takes one shot of each VAT quarter tab`, () => {
+      expect(WORKBOOK_SHOTS[product].sheets).toEqual(["VATQtr1", "VATQtr2", "VATQtr3", "VATQtr4", "VATQtr5"]);
+    });
+
+    it(`${product} maps each box to the cell beside its number in ${template}`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const sheet = await zip.file((await buildSheetMap(zip)).get("VATQtr1")).async("string");
+      const sharedStrings = await loadSharedStrings(zip);
+      const boxes = WORKBOOK_SHOTS[product].boxes;
+      expect(Object.keys(boxes)).toHaveLength(boxCount);
+      for (const [box, cell] of Object.entries(boxes)) {
+        const row = cell.slice(1);
+        const number = String(readCellValue(sheet, `F${row}`, sharedStrings));
+        expect(number.replace(/^box/, ""), `box ${box} at ${cell}`).toBe(box);
+      }
+    });
+  }
+
+  it("captions a shot with the quarter end its tab's G5 holds", () => {
+    const end = vatPeriodEnd('<c r="G5" s="12"><v>46203</v></c>');
+    expect(end.toISOString().slice(0, 10)).toBe("2026-06-30");
+    expect(vatCaption("Self Employed", "VATQtr1", end, 7)).toBe(
+      "Self Employed VAT return, quarter to 30 June 2026 (tab VATQtr1): boxes 1 to 7",
+    );
+  });
+
+  it("names a WebP file by product, tab and width", () => {
+    expect(vatShotName("vat-ltd", "VATQtr3", 480)).toBe("diyaccounting-spreadsheets-vat-ltd-vatqtr3-480.webp");
+  });
+});
