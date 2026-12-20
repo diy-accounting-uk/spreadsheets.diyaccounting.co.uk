@@ -37,6 +37,19 @@ describe("the VAT shots", () => {
         expect(number.replace(/^box/, ""), `box ${box} at ${cell}`).toBe(box);
       }
     });
+
+    it(`${product} has a label in column B beside every box on every VAT quarter tab`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const sheetMap = await buildSheetMap(zip);
+      const sharedStrings = await loadSharedStrings(zip);
+      for (const sheetName of WORKBOOK_SHOTS[product].sheets) {
+        const sheet = await zip.file(sheetMap.get(sheetName)).async("string");
+        for (const [box, cell] of Object.entries(WORKBOOK_SHOTS[product].boxes)) {
+          const label = String(readCellValue(sheet, `B${cell.slice(1)}`, sharedStrings) ?? "");
+          expect(label, `${sheetName} box ${box}`).toMatch(/VAT/);
+        }
+      }
+    });
   }
 
   it("captions a shot with the quarter end its tab's G5 holds", () => {

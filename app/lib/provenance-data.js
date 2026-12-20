@@ -29,7 +29,7 @@ export const PROVENANCE_DATA = {
       scorecard: "8189 passed, 0 warnings, 0 failed",
     },
     ltd: {
-      hash: "bd27526b2813",
+      hash: "27d22a6841c5",
       scorecard: "105683 passed, 0 warnings, 0 failed",
     },
   },
