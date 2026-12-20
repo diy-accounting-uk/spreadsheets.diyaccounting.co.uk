@@ -89,6 +89,8 @@
     summaryEntry: null,
     // The address's ?summary= link when it could not be read: the start page says why.
     summaryEntryError: null,
+    // An ?open=<bookId> this browser and the account did not hold: the start page says so.
+    openMissing: false,
   };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -127,6 +129,8 @@
       checkForSavedBook().then(function () {
         if (deepLink.summary) {
           bootSummaryEntry(deepLink.summary);
+        } else if (deepLink.open !== null) {
+          bootFromOpenLink(deepLink.open);
         } else if (deepLink.book !== null) {
           bootFromBookFragment(deepLink);
         } else if (deepLink.bookUrl) {
@@ -267,6 +271,7 @@
       month: params.get("month") || null,
       download: params.get("download"),
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
+      open: params.get("open"),
       summary:
         active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
     };
@@ -287,9 +292,21 @@
     window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
 
-  // base64url, deflate-raw, JSON { toml, lines }: the reverse of
-  // encodeBookFragment. Each way it can fail throws a message naming the
-  // problem, which the empty state shows.
+  // The JSON object a link's bytes spell when they are UTF-8 JSON as they stand, or null.
+  function submitLinkDocument(bytes) {
+    if (bytes[0] !== 0x7b) return null;
+    try {
+      var document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      return document && typeof document === "object" ? document : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // base64url of UTF-8 JSON { bookId, product, book } from Submit, or of
+  // deflate-raw JSON { toml, lines }, the reverse of encodeBookFragment.
+  // Each way it can fail throws a message naming the problem, which the
+  // empty state shows.
   async function decodeBookFragment(data) {
     if (typeof DecompressionStream !== "function") {
       throw new Error("This browser cannot open a book link: it has no DecompressionStream.");
@@ -302,6 +319,10 @@
     var compressed = Uint8Array.from(atob(padded), function (ch) {
       return ch.charCodeAt(0);
     });
+    // Submit's links carry the JSON itself, uncompressed (submit-handoff.js); a shared link
+    // carries it deflated.
+    var plain = submitLinkDocument(compressed);
+    if (plain) return plain;
     var text;
     try {
       var reader = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
@@ -328,8 +349,10 @@
     } catch (error) {
       throw new Error("The book link is damaged: its data is not JSON.");
     }
-    if (!document || typeof document.toml !== "string" || typeof document.lines !== "string") {
-      throw new Error("The book link is damaged: it carries no book.toml and lines.jsonl text.");
+    var carriesText = document && typeof document.toml === "string" && typeof document.lines === "string";
+    var carriesBook = document && document.book && typeof document.book === "object";
+    if (!carriesText && !carriesBook) {
+      throw new Error("The book link is damaged: it carries no book.toml and lines.jsonl text, and no book.");
     }
     return document;
   }
@@ -344,27 +367,88 @@
     window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
   }
 
+  // A link from Submit carries { bookId, product, book }: the book is kept in this browser under
+  // its bookId, replacing a record with that id, or under a new id when the link names none (or
+  // one this page does not write). A shared link carries { toml, lines } and keeps nothing until
+  // the book is changed.
   function bootFromBookFragment(deepLink) {
-    var sniffing = decodeBookFragment(deepLink.book).then(function (document) {
-      return window.DiyaGlLoader.sniffBookText("Shared link", document.toml, document.lines);
-    });
-    loadThrough(
-      "Opening the book from the link…",
-      sniffing,
-      function (sniffed, manifest) {
-        return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
-      },
-      { skipAutosave: true },
-    ).then(function (snapshot) {
-      clearBookFragmentFromUrl();
-      if (snapshot) {
-        sendBookLoadedEvent(snapshot.source.product, "link");
-        showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (from a link)");
-        applyDeepLinkViewAndMonth(deepLink, snapshot);
-        if (deepLink.download === DOWNLOAD_PACKAGE) runSave(currentBookAndLines(), "package");
-      }
-      clearDownloadFromQuery();
-    });
+    decodeBookFragment(deepLink.book)
+      .then(
+        function (document) {
+          if (!document.book) {
+            return {
+              sniffing: window.DiyaGlLoader.sniffBookText("Shared link", document.toml, document.lines),
+              opts: { skipAutosave: true },
+            };
+          }
+          var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
+          var bookId = typeof document.bookId === "string" && pattern.test(document.bookId) ? document.bookId : null;
+          var file = new File([JSON.stringify(document.book)], "book.json", { type: "application/json" });
+          return { sniffing: window.DiyaGlLoader.sniff(file), opts: { bookId: bookId } };
+        },
+        function (error) {
+          return { sniffing: Promise.reject(error), opts: { skipAutosave: true } };
+        },
+      )
+      .then(function (arrival) {
+        return loadThrough(
+          "Opening the book from the link…",
+          arrival.sniffing,
+          function (sniffed, manifest) {
+            return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+          },
+          arrival.opts,
+        );
+      })
+      .then(function (snapshot) {
+        clearBookFragmentFromUrl();
+        if (snapshot) {
+          sendBookLoadedEvent(snapshot.source.product, "link");
+          showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (from a link)");
+          applyDeepLinkViewAndMonth(deepLink, snapshot);
+          if (deepLink.download === DOWNLOAD_PACKAGE) runSave(currentBookAndLines(), "package");
+        }
+        clearDownloadFromQuery();
+      });
+  }
+
+  // ?open=<bookId>: the book kept in this browser under that id, else the one the signed-in
+  // account keeps under it (cloud.js), else the start page says the book is not here.
+  function bootFromOpenLink(bookId) {
+    clearOpenFromQuery();
+    var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
+    var local = pattern.test(bookId) ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
+    return local
+      .then(function (saved) {
+        if (saved) return openSavedBook(bookId).then(Boolean);
+        if (!pattern.test(bookId) || !window.DiyaGlCloud) return false;
+        return window.DiyaGlCloud.openBookById(bookId);
+      })
+      .then(function (opened) {
+        if (opened) return;
+        state.openMissing = true;
+        render();
+        var notice = document.getElementById("open-missing-heading");
+        if (notice) notice.focus();
+      });
+  }
+
+  function clearOpenFromQuery() {
+    var params = new URLSearchParams(window.location.search);
+    params.delete("open");
+    var rest = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+  }
+
+  function renderOpenMissing() {
+    if (!state.openMissing) return "";
+    return (
+      '<section class="open-missing" aria-labelledby="open-missing-heading">' +
+      '<h3 id="open-missing-heading" tabindex="-1">This DIYA-GL book is not saved in this browser</h3>' +
+      "<p>It was kept in another browser, or this browser has cleared it. If you downloaded the book, open the file.</p>" +
+      '<button type="button" class="btn btn-primary" id="open-missing-file">Open a DIYA-GL book file</button>' +
+      "</section>"
+    );
   }
 
   function clearBookUrlFromQuery() {
@@ -633,6 +717,7 @@
               loaded.resources,
             );
           })
+          .then(withBookFields)
           .then(function (built) {
             var url = handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(built), {
               medium: "summary-entry",
@@ -1320,6 +1405,7 @@
       '<div class="empty-state">' +
       '<section class="start-open" aria-labelledby="start-open-heading">' +
       '<h2 id="start-open-heading" tabindex="-1">Open a book</h2>' +
+      renderOpenMissing() +
       "<p>" +
       esc(active.emptyState.intro) +
       "</p>" +
@@ -1533,6 +1619,12 @@
 
   function bindEmptyState() {
     var picker = document.getElementById("file-picker");
+    var openMissingFile = document.getElementById("open-missing-file");
+    if (openMissingFile) {
+      openMissingFile.addEventListener("click", function () {
+        picker.click();
+      });
+    }
     picker.addEventListener("change", function () {
       var file = picker.files && picker.files[0];
       if (!file) return;
@@ -1814,16 +1906,22 @@
   // The picker's change handler and the drop zone's drop handler both call
   // this. Format and product are sniffed by content inside the loader,
   // never by the name this File carries.
-  function loadFromAnySource(file) {
+  // opts.bookId keeps the book under that id in this browser (an account book opened by its id).
+  function loadFromAnySource(file, opts) {
     var loadedProductId = null;
     var loadedSourceKind = null;
     var loadedDifferences = [];
-    return loadThrough("Reading " + file.name + "…", window.DiyaGlLoader.sniff(file), function (sniffed, manifest) {
-      loadedProductId = manifest.id;
-      loadedSourceKind = sniffed.kind;
-      loadedDifferences = sniffed.differences || [];
-      return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
-    }).then(function (snapshot) {
+    return loadThrough(
+      "Reading " + file.name + "…",
+      window.DiyaGlLoader.sniff(file),
+      function (sniffed, manifest) {
+        loadedProductId = manifest.id;
+        loadedSourceKind = sniffed.kind;
+        loadedDifferences = sniffed.differences || [];
+        return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+      },
+      opts,
+    ).then(function (snapshot) {
       if (snapshot) {
         sendBookLoadedEvent(loadedProductId, loadedSourceKind);
         loadedSourceName = file.name;
@@ -1996,6 +2094,7 @@
   // The edit trail is reset before the snapshot lands, because the autosave
   // applySnapshot writes records whether the book is edited.
   function applyLoadedSnapshot(snapshot, opts) {
+    state.openMissing = false;
     window.DiyaGlEdits.undo.clear();
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
     state.bookId = (opts && opts.bookId) || null;
@@ -4482,6 +4581,21 @@
     );
   }
 
+  // The book travels with the figures (submit-handoff.js): the id it is kept under in this
+  // browser, the product, and the book as the JSON download writes it, which encodeFragment
+  // leaves out when the link would grow past its cap.
+  function withBookFields(built) {
+    var current = currentBookAndLines();
+    return buildSaveArtifactFor(current, "json").then(function (saved) {
+      var travelling = Object.assign({}, built, {
+        product: active.id,
+        book: JSON.parse(new TextDecoder().decode(saved.artifact.bytes)),
+      });
+      if (state.bookId) travelling.bookId = state.bookId;
+      return travelling;
+    });
+  }
+
   // "File with DIY Accounting Submit": asks which filing and which period, derives the figures
   // from the live book here in the browser, and opens Submit's filing page with them in the URL
   // fragment. The book itself is never sent.
@@ -4684,12 +4798,14 @@
                 go.disabled = false;
                 return;
               }
-              var url = handoff.submitUrl(config.submitOrigin, kind, handoff.encodeFragment(built), {
-                medium: preset.medium,
-                campaign: active.id,
+              return withBookFields(built).then(function (travelling) {
+                var url = handoff.submitUrl(config.submitOrigin, kind, handoff.encodeFragment(travelling), {
+                  medium: preset.medium,
+                  campaign: active.id,
+                });
+                window.open(url, "_blank", "noopener");
+                close();
               });
-              window.open(url, "_blank", "noopener");
-              close();
             });
         })
         .catch(function (error) {

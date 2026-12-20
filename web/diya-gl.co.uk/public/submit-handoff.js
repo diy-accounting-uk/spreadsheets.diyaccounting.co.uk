@@ -17,6 +17,15 @@
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
 // A handoff can name the route the figures came by, which Submit records: "summary-entry" for
 // the VAT quick entry's quarter totals (summary-entry.js).
+// The book travels with the figures in three more fields, each optional and each one Submit
+// validates on its own:
+//   bookId   the id the book is kept under in this browser (autosave.js newBookId),
+//            ^[A-Za-z0-9_-]{8,64}$, sent whenever the book has one
+//   product  "se", "ltd", "bst" or "taxi", sent whenever known
+//   book     the book as the DIYA-GL JSON download writes it ({ format, version, product, book,
+//            lines }), sent only while the whole fragment stays within MAX_ENCODED_LENGTH
+// Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of UTF-8 JSON
+// { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
 // A manifest names the kinds its product offers in submitActivities.
@@ -40,6 +49,8 @@
   ];
 
   var ROUTES = { summaryEntry: "summary-entry" };
+  var BOOK_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+  var PRODUCTS = ["se", "ltd", "bst", "taxi"];
 
   var ACTIVITIES = {
     "vat": { label: "VAT return", path: "/hmrc/vat/submitVat.html" },
@@ -161,6 +172,19 @@
       if (!Object.values(ROUTES).includes(handoff.route)) throw new Error("Unknown handoff route " + handoff.route);
       sent.route = handoff.route;
     }
+    if (handoff.bookId !== undefined && handoff.bookId !== null) {
+      if (!BOOK_ID_PATTERN.test(handoff.bookId)) throw new Error("The book id " + handoff.bookId + " is not one this page writes");
+      sent.bookId = handoff.bookId;
+    }
+    if (handoff.product !== undefined) {
+      if (PRODUCTS.indexOf(handoff.product) === -1) throw new Error("Unknown product " + handoff.product);
+      sent.product = handoff.product;
+    }
+    // The book rides along while it fits; the figures, the id and the product always do.
+    if (handoff.book) {
+      var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { book: handoff.book })));
+      if (withBook.length <= MAX_ENCODED_LENGTH) return FRAGMENT_PREFIX + withBook;
+    }
     var encoded = encodeBase64Url(JSON.stringify(sent));
     if (encoded.length > MAX_ENCODED_LENGTH) throw new Error("The figures are too large to send in a link.");
     return FRAGMENT_PREFIX + encoded;
@@ -180,6 +204,8 @@
   global.DiyaGlSubmitHandoff = {
     ACTIVITIES: ACTIVITIES,
     ROUTES: ROUTES,
+    BOOK_ID_PATTERN: BOOK_ID_PATTERN,
+    PRODUCTS: PRODUCTS,
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,

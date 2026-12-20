@@ -888,6 +888,30 @@
       });
   }
 
+  // The latest version of the account's book with this id, opened in the page and kept in this
+  // browser under the same id; resolves false when no one is signed in or the account does not
+  // give it back (not found, or no Resident Pro).
+  function openBookById(bookId) {
+    if (!isEnabled() || !getSession()) return Promise.resolve(false);
+    return apiFetch("/books/" + encodeURIComponent(bookId) + "/versions/latest", { method: "GET" })
+      .then(function (response) {
+        return parseJsonBody(response).then(function (body) {
+          if (!response.ok) return false;
+          var bytes = bytesFromBase64(body.zipBase64);
+          var file = new File([bytes], (body.metadata.title || "book") + ".zip", { type: "application/zip" });
+          return window.DiyaGlPage.loadFile(file, { bookId: bookId }).then(function (snapshot) {
+            if (!snapshot) return false;
+            setLink({ bookId: body.metadata.bookId, latestETag: body.metadata.latestETag, latestVersion: body.metadata.latestVersion });
+            sendCloudOpenEvent("latest");
+            return true;
+          });
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
   function requestOpen(bookId, version) {
     if (window.DiyaGlPage && window.DiyaGlPage.isEdited()) {
       var before = panelState;
@@ -1333,6 +1357,7 @@
     signIn: signIn,
     signOut: signOut,
     saveCurrentBook: saveCurrentBook,
+    openBookById: openBookById,
     randomUrlSafe: randomUrlSafe,
     challengeFor: challengeFor,
   };

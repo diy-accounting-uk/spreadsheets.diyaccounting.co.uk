@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+
+// web/browser-tests/diya-gl-book-travels.browser.test.js
+//
+// The DIYA-GL book travels with the figures: a #book= link from Submit ({ bookId, product, book })
+// is kept in this browser under its bookId, a second arrival with that id replaces it, the
+// hand-off back to Submit carries the same bookId with the book while the link stays within its
+// cap, ?open=<bookId> opens the kept book, and an id this browser does not hold says so.
+
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import path from "node:path";
+import { startStaticServer } from "./serve.js";
+import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
+import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
+
+const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
+const SUBMIT_ORIGIN = "https://submit.test.invalid";
+const BOOK_ID = "handoff-0001-marlow";
+const MAX_ENCODED_LENGTH = 32768;
+
+let closeServer;
+let baseUrl;
+
+test.beforeAll(async () => {
+  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
+  baseUrl = server.baseUrl;
+  closeServer = server.close;
+});
+
+test.afterAll(async () => {
+  await closeServer();
+});
+
+// The JSON download of a small Self Employed book: one sale in May 2026.
+function bookDocument(businessName, saleAmount) {
+  const book = buildNewBook({ product: "se", businessName, yearEnd: "2027-04-05", vatRegistered: true });
+  const lines = [
+    {
+      entryNumber: "S-0001",
+      sourceJournalID: "sales",
+      postingDate: "2026-05-10",
+      accountMainID: "4000",
+      amount: saleAmount,
+      documentType: "invoice",
+      documentReference: "101",
+      detailComment: "Hartley Kitchens",
+      taxCode: "S",
+      taxRate: 0.2,
+    },
+  ];
+  return JSON.parse(writeBookJson(book, lines));
+}
+
+function bookLink(payload) {
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  return `${baseUrl}/se.html#book=${encoded}`;
+}
+
+function decodeFragment(url) {
+  const encoded = new URL(url).hash.replace(/^#books=/, "");
+  return { encoded, sent: JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) };
+}
+
+async function captureSubmit(page) {
+  await page.addInitScript((origin) => {
+    window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
+    window.__opened = [];
+    window.open = (url) => {
+      window.__opened.push(url);
+      return null;
+    };
+  }, SUBMIT_ORIGIN);
+}
+
+async function keptBooks(page) {
+  return page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((b) => ({ bookId: b.bookId, name: b.name }))));
+}
+
+async function arrive(page, payload, name) {
+  await page.goto("about:blank");
+  await page.goto(bookLink(payload), { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#app-title")).toContainText(name, { timeout: 30_000 });
+  await expect.poll(() => keptBooks(page), { timeout: 10_000 }).toEqual([{ bookId: BOOK_ID, name }]);
+  expect(new URL(page.url()).hash).toBe("");
+}
+
+// Files the quarterly update from the Book tab and returns what the link sent.
+async function fileQuarterly(page) {
+  await page.locator('.tab-btn[data-view="book"]').click();
+  await page.getByRole("button", { name: "File with DIY Accounting Submit: Income Tax quarterly update" }).click();
+  await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
+  await page.locator("#submit-handoff-go").click();
+  await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
+  const opened = await page.evaluate(() => window.__opened);
+  return decodeFragment(opened[opened.length - 1]);
+}
+
+test.describe("the DIYA-GL book travels with the figures", () => {
+  test("a #book= arrival is kept under its bookId, and a second arrival with that id replaces it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery", 1200) }, "Marlow Joinery");
+    await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery Ltd", 1500) }, "Marlow Joinery Ltd");
+    const kept = await page.evaluate(
+      (id) => window.DiyaGlAutosave.loadBook(id).then((record) => record.lines.map((l) => l.amount)),
+      BOOK_ID,
+    );
+    expect(kept).toEqual([1500]);
+  });
+
+  test("a changed line hands off with the same bookId, and the book rides along while the link fits", async ({ page }) => {
+    await captureSubmit(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery", 1200) }, "Marlow Joinery");
+    await page.evaluate(() => {
+      const { lines } = window.DiyaGlPage.currentBook();
+      return window.DiyaGlPage.setLines(
+        lines.map((line) => ({ ...line, amount: 1800 })),
+        "change the sale",
+      );
+    });
+    await expect.poll(() => page.evaluate((id) => window.DiyaGlAutosave.loadBook(id).then((r) => r.lines[0].amount), BOOK_ID)).toBe(1800);
+
+    const { encoded, sent } = await fileQuarterly(page);
+    expect(encoded.length).toBeLessThanOrEqual(MAX_ENCODED_LENGTH);
+    expect(sent.bookId).toBe(BOOK_ID);
+    expect(sent.product).toBe("se");
+    expect(sent.book.format).toBeDefined();
+    expect(sent.book.product).toBe("se");
+    expect(sent.book.book.entityInformation.organizationIdentifier).toBe("Marlow Joinery");
+    expect(sent.book.lines.map((line) => line.amount)).toEqual([1800]);
+    expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
+  });
+
+  test("a book too large for the link is left out, and its bookId and product still go", async ({ page }) => {
+    await captureSubmit(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/se.html?example=se-brickwork-pro-vat`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    // An example is kept in this browser, and so given its id, once it is changed.
+    await page.evaluate(() => {
+      const { lines } = window.DiyaGlPage.currentBook();
+      return window.DiyaGlPage.setLines(lines.slice(1), "drop the first line");
+    });
+    await expect.poll(() => keptBooks(page)).toHaveLength(1);
+    const [{ bookId }] = await keptBooks(page);
+
+    const { encoded, sent } = await fileQuarterly(page);
+    expect(encoded.length).toBeLessThanOrEqual(MAX_ENCODED_LENGTH);
+    expect(sent.bookId).toBe(bookId);
+    expect(sent.product).toBe("se");
+    expect(sent.book).toBeUndefined();
+    expect(Object.keys(sent.figures).sort()).toEqual(["periodDisallowableExpenses", "periodExpenses", "periodIncome"]);
+  });
+
+  test("?open=<bookId> opens the book kept under that id, and leaves the address", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery", 1200) }, "Marlow Joinery");
+    await page.goto(`${baseUrl}/se.html?open=${BOOK_ID}`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
+    expect(new URL(page.url()).searchParams.has("open")).toBe(false);
+    expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
+  });
+
+  test("an id this browser does not hold says so and offers the book file, at 1440, 390 and 320 wide", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/se.html?open=not-kept-here-0001`, { waitUntil: "domcontentloaded" });
+    const notice = page.locator(".open-missing");
+    await expect(notice.getByRole("heading", { name: "This DIYA-GL book is not saved in this browser" })).toBeVisible({ timeout: 30_000 });
+    await expect(notice.getByRole("heading")).toBeFocused();
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      notice.getByRole("button", { name: "Open a DIYA-GL book file" }).click(),
+    ]);
+    expect(chooser).toBeTruthy();
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const results = await new AxeBuilder({ page })
+        .include(".open-missing")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(results.violations.map((v) => `${width}: ${v.id}`)).toEqual([]);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: path.join(process.cwd(), "reports/screenshots", `diya-gl-open-missing-${width}.png`) });
+    }
+  });
+
+  test("an arrival whose bookId this page does not write is kept under a new id", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(bookLink({ bookId: "bad id!", product: "se", book: bookDocument("Marlow Joinery", 1200) }), {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
+    await expect.poll(() => keptBooks(page)).toHaveLength(1);
+    const [{ bookId }] = await keptBooks(page);
+    expect(bookId).not.toBe("bad id!");
+    expect(bookId).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  });
+});
