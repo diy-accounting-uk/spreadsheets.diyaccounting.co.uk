@@ -22,10 +22,11 @@
 //   bookId   the id the book is kept under in this browser (autosave.js newBookId),
 //            ^[A-Za-z0-9_-]{8,64}$, sent whenever the book has one
 //   product  "se", "ltd", "bst" or "taxi", sent whenever known
-//   book     the book as the DIYA-GL JSON download writes it ({ format, version, product, book,
-//            lines }), sent only while the whole fragment stays within MAX_ENCODED_LENGTH
-// Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of UTF-8 JSON
-// { bookId, product, book }>", which the page keeps under that bookId (shell.js).
+//   bookDeflated  base64url of deflate-raw of the UTF-8 JSON of the book as the DIYA-GL JSON
+//            download writes it ({ format, version, product, book, lines }), sent only while the
+//            whole fragment stays within MAX_ENCODED_LENGTH
+// Submit links back to "https://diya-gl.co.uk/<product>.html#book=<base64url of deflate-raw of
+// UTF-8 JSON { bookId, product, book }>", which the page keeps under that bookId (shell.js).
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
 // A manifest names the kinds its product offers in submitActivities.
@@ -59,10 +60,19 @@
   };
 
   function encodeBase64Url(text) {
-    var bytes = new TextEncoder().encode(text);
+    return bytesToBase64Url(new TextEncoder().encode(text));
+  }
+
+  function bytesToBase64Url(bytes) {
     var binary = "";
     for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
     return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  // base64url of deflate-raw of the UTF-8 JSON of a value: the form a book takes in a link.
+  async function deflateToBase64Url(value) {
+    var stream = new Blob([new TextEncoder().encode(JSON.stringify(value))]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
   }
 
   function numbersOnly(source, label) {
@@ -181,8 +191,8 @@
       sent.product = handoff.product;
     }
     // The book rides along while it fits; the figures, the id and the product always do.
-    if (handoff.book) {
-      var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { book: handoff.book })));
+    if (handoff.bookDeflated) {
+      var withBook = encodeBase64Url(JSON.stringify(Object.assign({}, sent, { bookDeflated: handoff.bookDeflated })));
       if (withBook.length <= MAX_ENCODED_LENGTH) return FRAGMENT_PREFIX + withBook;
     }
     var encoded = encodeBase64Url(JSON.stringify(sent));
@@ -204,6 +214,7 @@
   global.DiyaGlSubmitHandoff = {
     ACTIVITIES: ACTIVITIES,
     ROUTES: ROUTES,
+    deflateToBase64Url: deflateToBase64Url,
     BOOK_ID_PATTERN: BOOK_ID_PATTERN,
     PRODUCTS: PRODUCTS,
     SAMPLE_FIELD: SAMPLE_FIELD,

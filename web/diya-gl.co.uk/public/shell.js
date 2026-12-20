@@ -292,21 +292,10 @@
     window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
 
-  // The JSON object a link's bytes spell when they are UTF-8 JSON as they stand, or null.
-  function submitLinkDocument(bytes) {
-    if (bytes[0] !== 0x7b) return null;
-    try {
-      var document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-      return document && typeof document === "object" ? document : null;
-    } catch (error) {
-      return null;
-    }
-  }
-
-  // base64url of UTF-8 JSON { bookId, product, book } from Submit, or of
-  // deflate-raw JSON { toml, lines }, the reverse of encodeBookFragment.
-  // Each way it can fail throws a message naming the problem, which the
-  // empty state shows.
+  // base64url of deflate-raw of UTF-8 JSON: Submit's { bookId, product,
+  // book } or a share link's { toml, lines }, the reverse of
+  // encodeBookFragment. Each way it can fail throws a message naming the
+  // problem, which the empty state shows.
   async function decodeBookFragment(data) {
     if (typeof DecompressionStream !== "function") {
       throw new Error("This browser cannot open a book link: it has no DecompressionStream.");
@@ -319,10 +308,6 @@
     var compressed = Uint8Array.from(atob(padded), function (ch) {
       return ch.charCodeAt(0);
     });
-    // Submit's links carry the JSON itself, uncompressed (submit-handoff.js); a shared link
-    // carries it deflated.
-    var plain = submitLinkDocument(compressed);
-    if (plain) return plain;
     var text;
     try {
       var reader = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
@@ -4582,17 +4567,17 @@
   }
 
   // The book travels with the figures (submit-handoff.js): the id it is kept under in this
-  // browser, the product, and the book as the JSON download writes it, which encodeFragment
-  // leaves out when the link would grow past its cap.
+  // browser, the product, and the book as the JSON download writes it, deflated, which
+  // encodeFragment leaves out when the link would grow past its cap.
   function withBookFields(built) {
     var current = currentBookAndLines();
     return buildSaveArtifactFor(current, "json").then(function (saved) {
-      var travelling = Object.assign({}, built, {
-        product: active.id,
-        book: JSON.parse(new TextDecoder().decode(saved.artifact.bytes)),
+      var download = JSON.parse(new TextDecoder().decode(saved.artifact.bytes));
+      return window.DiyaGlSubmitHandoff.deflateToBase64Url(download).then(function (bookDeflated) {
+        var travelling = Object.assign({}, built, { product: active.id, bookDeflated: bookDeflated });
+        if (state.bookId) travelling.bookId = state.bookId;
+        return travelling;
       });
-      if (state.bookId) travelling.bookId = state.bookId;
-      return travelling;
     });
   }
 

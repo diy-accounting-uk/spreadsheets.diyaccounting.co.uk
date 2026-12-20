@@ -3,17 +3,21 @@
 
 // web/browser-tests/diya-gl-book-travels.browser.test.js
 //
-// The DIYA-GL book travels with the figures: a #book= link from Submit ({ bookId, product, book })
-// is kept in this browser under its bookId, a second arrival with that id replaces it, the
-// hand-off back to Submit carries the same bookId with the book while the link stays within its
-// cap, ?open=<bookId> opens the kept book, and an id this browser does not hold says so.
+// The DIYA-GL book travels with the figures: a #book= link from Submit (deflated { bookId,
+// product, book }) is kept in this browser under its bookId, a second arrival with that id
+// replaces it, the hand-off back to Submit carries the same bookId with the book deflated while
+// the link stays within its cap, ?open=<bookId> opens the kept book, and an id this browser does
+// not hold says so.
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
 import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
+import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
@@ -53,9 +57,14 @@ function bookDocument(businessName, saleAmount) {
   return JSON.parse(writeBookJson(book, lines));
 }
 
-function bookLink(payload) {
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  return `${baseUrl}/se.html#book=${encoded}`;
+function bookLink(payload, product = "se") {
+  const encoded = zlib.deflateRawSync(Buffer.from(JSON.stringify(payload), "utf8")).toString("base64url");
+  return `${baseUrl}/${product}.html#book=${encoded}`;
+}
+
+// What a bookDeflated field holds once inflated: the UTF-8 JSON text of the download.
+function inflatedBook(sent) {
+  return zlib.inflateRawSync(Buffer.from(sent.bookDeflated, "base64url")).toString("utf8");
 }
 
 function decodeFragment(url) {
@@ -78,9 +87,9 @@ async function keptBooks(page) {
   return page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((b) => ({ bookId: b.bookId, name: b.name }))));
 }
 
-async function arrive(page, payload, name) {
+async function arrive(page, payload, name, product = "se") {
   await page.goto("about:blank");
-  await page.goto(bookLink(payload), { waitUntil: "domcontentloaded" });
+  await page.goto(bookLink(payload, product), { waitUntil: "domcontentloaded" });
   await expect(page.locator("#app-title")).toContainText(name, { timeout: 30_000 });
   await expect.poll(() => keptBooks(page), { timeout: 10_000 }).toEqual([{ bookId: BOOK_ID, name }]);
   expect(new URL(page.url()).hash).toBe("");
@@ -126,32 +135,64 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     expect(encoded.length).toBeLessThanOrEqual(MAX_ENCODED_LENGTH);
     expect(sent.bookId).toBe(BOOK_ID);
     expect(sent.product).toBe("se");
-    expect(sent.book.format).toBeDefined();
-    expect(sent.book.product).toBe("se");
-    expect(sent.book.book.entityInformation.organizationIdentifier).toBe("Marlow Joinery");
-    expect(sent.book.lines.map((line) => line.amount)).toEqual([1800]);
+    expect(sent.book).toBeUndefined();
+    const book = JSON.parse(inflatedBook(sent));
+    expect(book.format).toBeDefined();
+    expect(book.product).toBe("se");
+    expect(book.book.entityInformation.organizationIdentifier).toBe("Marlow Joinery");
+    expect(book.lines.map((line) => line.amount)).toEqual([1800]);
     expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
   });
 
-  test("a book too large for the link is left out, and its bookId and product still go", async ({ page }) => {
+  test("a full year's book travels deflated under the cap both ways, and comes back byte for byte", async ({ page }) => {
     await captureSubmit(page);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${baseUrl}/se.html?example=se-brickwork-pro-vat`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-    // An example is kept in this browser, and so given its id, once it is changed.
-    await page.evaluate(() => {
-      const { lines } = window.DiyaGlPage.currentBook();
-      return window.DiyaGlPage.setLines(lines.slice(1), "drop the first line");
-    });
-    await expect.poll(() => keptBooks(page)).toHaveLength(1);
-    const [{ bookId }] = await keptBooks(page);
+    const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/brickwork-pro/se-vat"));
+    expect(lines.length).toBe(162);
+    const download = writeBookJson(book, lines);
+    const link = bookLink({ bookId: BOOK_ID, product: "se", book: JSON.parse(download) });
+    expect(new URL(link).hash.length - "#book=".length).toBeLessThanOrEqual(MAX_ENCODED_LENGTH);
+    await page.goto("about:blank");
+    await page.goto(link, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
+    await expect.poll(() => keptBooks(page), { timeout: 10_000 }).toEqual([{ bookId: BOOK_ID, name: "BrickWork Pro Trading" }]);
 
+    // The page's own JSON download of the book it kept is the download that arrived.
+    await page.locator('.tab-btn[data-view="book"]').click();
+    const [saved] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("#view-root .book-downloads").getByRole("button", { name: "JSON (.json)", exact: true }).click(),
+    ]);
+    expect(fs.readFileSync(await saved.path(), "utf8")).toBe(download);
+
+    // And the hand-off back carries it deflated, within the cap, as the same JSON.
     const { encoded, sent } = await fileQuarterly(page);
     expect(encoded.length).toBeLessThanOrEqual(MAX_ENCODED_LENGTH);
-    expect(sent.bookId).toBe(bookId);
-    expect(sent.product).toBe("se");
-    expect(sent.book).toBeUndefined();
-    expect(Object.keys(sent.figures).sort()).toEqual(["periodDisallowableExpenses", "periodExpenses", "periodIncome"]);
+    expect(sent.bookId).toBe(BOOK_ID);
+    expect(inflatedBook(sent)).toBe(JSON.stringify(JSON.parse(download)));
+  });
+
+  test("a book over the cap even deflated is left out, and its bookId and product still go", async ({ page }) => {
+    await captureSubmit(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/precision-code-ltd/full"));
+    await arrive(page, { bookId: BOOK_ID, product: "ltd", book: JSON.parse(writeBookJson(book, lines)) }, "Precision Code Ltd", "ltd");
+
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+    await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
+    await page.locator("#submit-handoff-go").click();
+    // The boxes follow the lines' tax codes, so the dialog says so and asks again.
+    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures", { timeout: 30_000 });
+    await page.locator("#submit-handoff-go").click();
+    await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
+    const opened = await page.evaluate(() => window.__opened);
+    const { encoded, sent } = decodeFragment(opened[opened.length - 1]);
+    expect(encoded.length).toBeLessThanOrEqual(MAX_ENCODED_LENGTH);
+    expect(sent.bookId).toBe(BOOK_ID);
+    expect(sent.product).toBe("ltd");
+    expect(sent.bookDeflated).toBeUndefined();
+    expect(Object.keys(sent.figures)).toHaveLength(7);
   });
 
   test("?open=<bookId> opens the book kept under that id, and leaves the address", async ({ page }) => {
