@@ -38,6 +38,26 @@ describe("the VAT shots", () => {
       }
     });
 
+    it(`${product} prints every box: each VAT quarter tab's print area holds every box cell`, async () => {
+      const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
+      const workbookXml = await zip.file("xl/workbook.xml").async("string");
+      const sheetNames = [...workbookXml.matchAll(/<sheet\b[^>]*name="([^"]+)"/g)].map((match) => match[1]);
+      for (const sheetName of WORKBOOK_SHOTS[product].sheets) {
+        const index = sheetNames.indexOf(sheetName);
+        const area = [...workbookXml.matchAll(/<definedName\b([^>]*)>([^<]*)<\/definedName>/g)].find(
+          ([, attrs]) => attrs.includes("_xlnm.Print_Area") && attrs.includes(`localSheetId="${index}"`),
+        );
+        expect(area, `${sheetName} print area`).toBeDefined();
+        const [, firstColumn, firstRow, lastColumn, lastRow] = /\$([A-Z]+)\$(\d+):\$([A-Z]+)\$(\d+)$/.exec(area[2]);
+        for (const [box, cell] of Object.entries(WORKBOOK_SHOTS[product].boxes)) {
+          const [, column, row] = /^([A-Z]+)(\d+)$/.exec(cell);
+          const where = `${sheetName} box ${box} at ${cell} against ${area[2]}`;
+          expect(Number(row) >= Number(firstRow) && Number(row) <= Number(lastRow), where).toBe(true);
+          expect(column >= firstColumn && column <= lastColumn, where).toBe(true);
+        }
+      }
+    });
+
     it(`${product} has a label in column B beside every box on every VAT quarter tab`, async () => {
       const zip = await JSZip.loadAsync(readFileSync(resolve(TEMPLATES, template)));
       const sheetMap = await buildSheetMap(zip);

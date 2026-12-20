@@ -691,7 +691,11 @@ async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null
   });
 
   if (targetIndex < 0) throw new Error(`Sheet "${sheetName}" not found in ${basename(xlsxPath)}`);
-  xml = xml.replace(/activeTab="\d+"/, `activeTab="${targetIndex}"`);
+  // Excel leaves activeTab out when the first sheet is active, and LibreOffice
+  // then prints that first sheet even when it is hidden.
+  xml = /activeTab="\d+"/.test(xml)
+    ? xml.replace(/activeTab="\d+"/, `activeTab="${targetIndex}"`)
+    : xml.replace(/<workbookView\b/, `<workbookView activeTab="${targetIndex}"`);
   // LibreOffice prints a hidden sheet that has a print area of its own, so the
   // render copy keeps the print area of the target sheet alone.
   xml = xml.replace(/<definedName\b[^>]*>[^<]*<\/definedName>/g, (name) => {
