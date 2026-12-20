@@ -25,8 +25,27 @@ export const DEFAULT_ORIGIN = "https://diya-gl.co.uk";
 export const DEFAULT_TEMPLATE_SOURCE = "https://diya-gl.co.uk/assets";
 const TEMPLATE_URL_PREFIX = "/assets/templates/";
 // A template is "meta.toml" or "<product>/<file>" with a workbook or TOML extension; nothing else
-// is proxied, so the upstream URL is always the template source plus one of these names.
-const TEMPLATE_NAME = /^(?:[a-z]+\/)?[A-Za-z0-9][A-Za-z0-9._-]*\.(?:xlsx|toml)$/;
+// is proxied, so the upstream URL is always the template source plus one of these names. Each
+// part is tested on its own, with one quantifier per pattern, so no input can make a test
+// backtrack.
+const TEMPLATE_PRODUCT = /^[a-z]+$/;
+const TEMPLATE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const TEMPLATE_EXTENSIONS = [".xlsx", ".toml"];
+const TEMPLATE_NAME_MAX_LENGTH = 200;
+
+/**
+ * Whether a requested name is one the server proxies to the template source.
+ * @param {string} name - the path after /assets/templates/
+ * @returns {boolean}
+ */
+export function isTemplateName(name) {
+  if (name.length > TEMPLATE_NAME_MAX_LENGTH) return false;
+  const parts = name.split("/");
+  if (parts.length > 2) return false;
+  const file = parts.at(-1);
+  if (parts.length === 2 && !TEMPLATE_PRODUCT.test(parts[0])) return false;
+  return TEMPLATE_FILE.test(file) && TEMPLATE_EXTENSIONS.some((extension) => file.endsWith(extension));
+}
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -139,7 +158,7 @@ async function serveFromOrigin(request, response, { origin, cacheReal, urlPath, 
 async function proxyTemplate(response, templateSource, urlPath) {
   const requested = urlPath.slice(TEMPLATE_URL_PREFIX.length);
   const base = `${templateSource.replace(/\/$/, "")}/templates/`;
-  const url = TEMPLATE_NAME.test(requested) ? new URL(requested, base) : null;
+  const url = isTemplateName(requested) ? new URL(requested, base) : null;
   if (!url || url.origin !== new URL(base).origin || !url.href.startsWith(base)) {
     send(response, 404, "Not found\n");
     return;
