@@ -54,6 +54,7 @@ export default defineConfig({
         "**/diya-gl-summary-entry.browser.test.js",
         "**/diya-gl-vat-return-way-back.browser.test.js",
         "**/diya-gl-book-travels.browser.test.js",
+        "**/diya-gl-account-book-id.browser.test.js",
         "**/diya-gl-read-only-fields.browser.test.js",
         "**/diya-gl-filing-link.browser.test.js",
         "**/diya-gl-se.browser.test.js",

@@ -5787,5 +5787,8 @@
     get manifest() {
       return active;
     },
+    get bookId() {
+      return state.bookId;
+    },
   };
 })();

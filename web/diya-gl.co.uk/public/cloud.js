@@ -1044,6 +1044,24 @@
   // Same product, same title, same two dates: a save with no link of its
   // own (a fresh tab, a book reopened from an example) lands on this copy
   // rather than minting a new one every time it's re-saved.
+  // The account API's book id: a UUID v4 (Submit's s3DiyaGlRepository.js).
+  var UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  // Where the first save to the account goes from a tab with no account link: a near duplicate
+  // in the account, else the book's own id when it is a UUID v4 -- the id the book arrived with, or
+  // the one this page handed to DIY Accounting Submit, so a VAT receipt's ?open=<bookId> link
+  // finds the account copy -- else a new id.
+  function accountTargetFor(books, duplicate, ownBookId, newBookId) {
+    if (duplicate) return { bookId: duplicate.bookId, ifMatch: duplicate.latestETag, isNew: false };
+    if (UUID_V4.test(ownBookId || "")) {
+      var held = (books || []).find(function (candidate) {
+        return candidate.bookId === ownBookId;
+      });
+      return held ? { bookId: ownBookId, ifMatch: held.latestETag, isNew: false } : { bookId: ownBookId, ifMatch: null, isNew: true };
+    }
+    return { bookId: newBookId, ifMatch: null, isNew: true };
+  }
+
   function findNearDuplicate(books, book, product) {
     var title = bookTitle(book);
     var info = book.documentInfo || {};
@@ -1175,10 +1193,8 @@
         }
         return fetchAllBooks().then(function (result) {
           var duplicate = findNearDuplicate(result.books, current.book, product);
-          if (duplicate) {
-            return submitPut(duplicate.bookId, duplicate.latestETag, artifact, current.book, product, false, editedAt);
-          }
-          return submitPut(window.crypto.randomUUID(), null, artifact, current.book, product, true, editedAt);
+          var target = accountTargetFor(result.books, duplicate, window.DiyaGlPage.bookId, window.crypto.randomUUID());
+          return submitPut(target.bookId, target.ifMatch, artifact, current.book, product, target.isNew, editedAt);
         });
       })
       .catch(function (error) {
