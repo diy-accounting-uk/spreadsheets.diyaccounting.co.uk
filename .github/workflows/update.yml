@@ -160,11 +160,11 @@ jobs:
           retention-days: 1
           path: pom.xml
 
-  validate:
+  validate-unit:
     runs-on: ubuntu-24.04
     needs: [params, formatting, node-update, java-update]
     if: ${{ !cancelled() && (needs.formatting.result == 'success' || needs.formatting.result == 'skipped') && (needs.node-update.result == 'success' || needs.node-update.result == 'skipped') && (needs.java-update.result == 'success' || needs.java-update.result == 'skipped') }}
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -195,16 +195,53 @@ jobs:
         timeout-minutes: 6
         env:
           NPM_CONFIG_FETCH_RETRIES: "3"
+      - run: npm run build:provenance-data
       - run: npm test
         env:
-          # This job has node alone, so the router covers the app tiers here.
-          TEST_SCOPE_TIERS: unit,calc
+          # The calc tier runs in validate-calc, beside this job, as test.yml splits them.
+          TEST_SCOPE_TIERS: unit
       - run: ./mvnw clean verify
+
+  validate-calc:
+    runs-on: ubuntu-24.04
+    needs: [params, formatting, node-update, java-update]
+    if: ${{ !cancelled() && (needs.formatting.result == 'success' || needs.formatting.result == 'skipped') && (needs.node-update.result == 'success' || needs.node-update.result == 'skipped') && (needs.java-update.result == 'success' || needs.java-update.result == 'skipped') }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/apt-install
+        timeout-minutes: 10
+        with:
+          packages: libreoffice-calc
+          no-install-recommends: "false"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: formatting-changes
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: node-update-changes
+          path: .
+      - run: timeout 120 npm ci --prefer-offline || { sleep 30; timeout 180 npm ci; }
+        timeout-minutes: 6
+        env:
+          NPM_CONFIG_FETCH_RETRIES: "3"
+      - run: npm run build:provenance-data
+      - run: npm test
+        env:
+          # Without LibreOffice the recalculation files skip, so this job installs it.
+          TEST_SCOPE_TIERS: calc
 
   commit:
     runs-on: ubuntu-24.04
-    needs: [params, formatting, node-update, java-update, validate]
-    if: ${{ !cancelled() && needs.validate.result == 'success' && needs.params.outputs.skip-commit != 'true' }}
+    needs: [params, formatting, node-update, java-update, validate-unit, validate-calc]
+    if: ${{ !cancelled() && needs.validate-unit.result == 'success' && needs.validate-calc.result == 'success' && needs.params.outputs.skip-commit != 'true' }}
     steps:
       # The artifacts were produced from the run's own commit, so they are applied to
       # that commit and rebased onto the branch tip; applied to the tip directly, a
@@ -246,7 +283,7 @@ jobs:
             git rebase "origin/${GITHUB_REF_NAME}"
             # --no-verify: npm ci's postinstall points core.hooksPath at .githooks, so
             # otherwise this push runs the pre-push router a second time, over the same
-            # tree the validate job has already routed.
+            # tree the validate jobs have already routed.
             git push --no-verify origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - name: Retry push after delay
