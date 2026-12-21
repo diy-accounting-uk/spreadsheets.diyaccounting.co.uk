@@ -153,9 +153,11 @@ async function addEntry(page, journal, { date, account, detail, amount, ...descr
     else await control.fill(String(value));
   }
   if (detail) await row.locator('[data-add-field="detail"]').fill(detail);
-  await row.locator('[data-add-field="amount"]').fill(String(amount));
+  // A sale or purchase in a VAT-registered book takes its amount as the gross, with the code's VAT.
+  const amountField = (await row.locator('[data-add-field="gross"]').count()) ? "gross" : "amount";
+  await row.locator(`[data-add-field="${amountField}"]`).fill(String(amount));
   await row.locator("[data-add-entry]").click();
-  await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="amount"]`)).toHaveValue("");
+  await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="${amountField}"]`)).toHaveValue("");
 }
 
 async function allChecksPass(page) {
@@ -960,8 +962,8 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     const reversal = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001-R1"]');
     await expect(original.locator("[data-reversal-mark]")).toHaveText("Reversed by NEW-0001-R1");
     await expect(reversal.locator("[data-reversal-mark]")).toHaveText("Reverses NEW-0001");
-    await expect(original.locator(".entry-amount")).toHaveText("£1,200.00");
-    await expect(reversal.locator(".entry-amount")).toHaveText("-£1,200.00");
+    await expect(original.locator('[data-vat-figure="gross"]')).toHaveText("£1,200.00");
+    await expect(reversal.locator('[data-vat-figure="gross"]')).toHaveText("-£1,200.00");
     for (const pairRow of [original, reversal]) {
       await expect(pairRow.locator("input, select")).toHaveCount(0);
       await expect(pairRow.locator("[data-delete-entry]")).toHaveCount(0);
@@ -985,7 +987,7 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     await expect(row.locator('[data-delete-entry="NEW-0001"]')).toBeFocused();
 
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before);
-    await expect(row.locator(".entry-amount-input")).toHaveValue("£1,200.00");
+    await expect(row.locator("[data-vat-gross-entry]")).toHaveValue("£1,200.00");
   });
 
   test("the account cell is one select whose option names the code and the account", async ({ page }) => {

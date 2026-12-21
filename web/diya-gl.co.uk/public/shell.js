@@ -1211,7 +1211,15 @@
   // state.focusField names which of the row's edit controls to return to;
   // it defaults to the amount input. A manifest may name controls of its own
   // in focusFieldAttr.
-  var FOCUS_FIELD_ATTR = { amount: "data-amount-entry", date: "data-date-entry", account: "data-account-entry" };
+  var FOCUS_FIELD_ATTR = {
+    "amount": "data-amount-entry",
+    "date": "data-date-entry",
+    "account": "data-account-entry",
+    "vat-code": "data-vat-code-entry",
+    "vat-net": "data-vat-net-entry",
+    "vat-vat": "data-vat-vat-entry",
+    "vat-gross": "data-vat-gross-entry",
+  };
   function restoreEditFocus() {
     if (!state.focusEntry) return;
     var attr =
@@ -2821,11 +2829,17 @@
     var journals = gridJournals();
     function table(journal) {
       return (
-        '<table class="entries-table" data-journal="' +
+        '<table class="entries-table' +
+        (vatLineColumns(journal.id) ? " is-vat" : "") +
+        '" data-journal="' +
         esc(journal.id) +
         '"><caption>' +
         esc(journal.label) +
-        "</caption><thead><tr><th>Date</th><th>Account</th><th>Detail</th><th>Amount</th>" +
+        "</caption><thead><tr>" +
+        (vatLineColumns(journal.id)
+          ? "<th>Date</th><th>Account</th><th>Reference</th><th>Detail</th><th>VAT code</th>" +
+            '<th class="entry-figure-head">Net</th><th class="entry-figure-head">VAT</th><th class="entry-figure-head">Gross</th>'
+          : "<th>Date</th><th>Account</th><th>Detail</th><th>Amount</th>") +
         '<th><span class="sr-only">Remove</span></th></tr></thead><tbody>' +
         entries[journal.id]
           .map(function (r) {
@@ -3002,7 +3016,18 @@
     return parseRealDate(year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"));
   }
 
+  // A sale or purchase in a VAT-registered book shows and takes its VAT code, net, VAT and gross.
+  // A bank, cash or payroll line, and every line of a book that is not VAT registered, keeps one amount.
+  function vatLineColumns(journal) {
+    if (journal !== "sales" && journal !== "purchases") return false;
+    var descriptor = (journalById(journal) || {}).add;
+    if (descriptor && descriptor.kind) return false;
+    var entity = (state.book && state.book.entityInformation) || {};
+    return entity["diya-gl:vatRegistered"] === true;
+  }
+
   function entryRow(r, journal) {
+    if (vatLineColumns(journal)) return entryVatRow(r, journal);
     var detail = r.detail ? r.label + " — " + r.detail : r.label;
     return (
       '<tr class="entry-row' +
@@ -3023,6 +3048,97 @@
       entryAmountCell(r) +
       "</tr>" +
       (r.addressable && !r.reverses && !r.reversedBy && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
+    );
+  }
+
+  function entryVatRow(r, journal) {
+    var figures = window.DiyaGlLineVat.figuresOf(r);
+    var editable = r.addressable && !r.reverses && !r.reversedBy && !figures.reverseCharge;
+    var sign = r.reverses ? -1 : 1;
+    function figureCell(box, label) {
+      var value = figures[box];
+      if (!editable) return '<td class="entry-amount" data-vat-figure="' + box + '">' + fmtMoney(sign * value) + "</td>";
+      return (
+        '<td class="entry-amount"><input class="entry-amount-input entry-vat-control" inputmode="decimal" data-vat-box="' +
+        box +
+        '" data-vat-' +
+        box +
+        '-entry="' +
+        esc(r.entryNumber) +
+        '" data-stored="' +
+        value.toFixed(2) +
+        '" aria-label="' +
+        esc(label + " for entry " + r.entryNumber) +
+        '" value="' +
+        esc(fmtMoney(value)) +
+        '" /></td>'
+      );
+    }
+    var choices = window.DiyaGlEdits.vatChoices;
+    var known = choices.some(function (choice) {
+      return choice.value === figures.code;
+    });
+    var codeCell =
+      editable && known
+        ? '<td><select class="entry-vat-select entry-vat-control" data-vat-box="code" data-vat-code-entry="' +
+          esc(r.entryNumber) +
+          '" aria-label="VAT code for entry ' +
+          esc(r.entryNumber) +
+          '">' +
+          choices
+            .map(function (choice) {
+              return (
+                '<option value="' +
+                esc(choice.value) +
+                '"' +
+                (choice.value === figures.code ? " selected" : "") +
+                ">" +
+                esc(choice.label) +
+                "</option>"
+              );
+            })
+            .join("") +
+          "</select></td>"
+        : '<td data-vat-figure="code">' + esc(figures.reverseCharge ? "Reverse charge" : figures.code) + "</td>";
+    var actions;
+    if (r.reverses || r.reversedBy) actions = '<td class="entry-actions"></td>';
+    else if (!r.addressable)
+      actions =
+        '<td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>';
+    else
+      actions =
+        '<td class="entry-actions"><button type="button" class="entry-delete" data-delete-entry="' +
+        esc(r.entryNumber) +
+        '" title="Remove this entry" aria-label="Remove entry ' +
+        esc(r.entryNumber) +
+        '">&times;</button></td>';
+    return (
+      '<tr class="entry-row' +
+      (r.posted ? "" : " is-unposted") +
+      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
+      '" data-entry="' +
+      esc(r.entryNumber) +
+      '">' +
+      entryDateCell(r) +
+      entryAccountCell(r, journal) +
+      '<td><span class="entry-detail entry-reference" title="' +
+      esc(r.detail) +
+      '">' +
+      esc(r.detail) +
+      "</span></td>" +
+      '<td><span class="entry-detail" title="' +
+      esc(r.label) +
+      '">' +
+      esc(r.label) +
+      "</span>" +
+      entryReversalMark(r) +
+      "</td>" +
+      codeCell +
+      figureCell("net", "Net") +
+      figureCell("vat", "VAT") +
+      figureCell("gross", "Gross") +
+      actions +
+      "</tr>"
     );
   }
 
@@ -3343,13 +3459,11 @@
     // A sale or purchase in a VAT-registered book carries its VAT code and
     // rate; Standard 20% is the default.
     function vatSelectHtml() {
-      if (descriptor || (journal !== "sales" && journal !== "purchases")) return "";
-      var entity = (state.book && state.book.entityInformation) || {};
-      if (entity["diya-gl:vatRegistered"] !== true) return "";
+      if (!vatLineColumns(journal)) return "";
       var current = draft.vatCode || "S";
       return (
         '<select class="entry-add-vat" data-add-field="vatCode" aria-label="' +
-        esc(fieldLabel("VAT")) +
+        esc(fieldLabel("VAT code")) +
         '">' +
         window.DiyaGlEdits.vatChoices
           .map(function (choice) {
@@ -3385,6 +3499,60 @@
         "><summary>More pay-run figures</summary>" +
         payRunGroupsHtml(draft, "data-add-field") +
         "</details>"
+      );
+    }
+
+    // In a VAT-registered book a sale or purchase is added under the grid's own columns: the invoice's
+    // net, VAT and gross each stand under their heading, as wide as the figures above them.
+    if (vatLineColumns(journal)) {
+      var filled = String(draft.vatFilled || "").split(",");
+      var vatFigureInput = function (box, label) {
+        return (
+          '<td class="entry-amount"><input class="entry-add-figure" data-add-field="' +
+          box +
+          '" inputmode="decimal" placeholder="0.00"' +
+          (filled.indexOf(box) >= 0 ? ' data-filled="true"' : "") +
+          ' value="' +
+          esc(draft[box] || "") +
+          '" aria-label="' +
+          esc(fieldLabel(label)) +
+          '" /></td>'
+        );
+      };
+      return (
+        '<tr class="entry-add-row is-vat" data-add-journal="' +
+        esc(journal) +
+        '"><td><input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
+        esc(draft.date || monthKey + "-01") +
+        '" value="' +
+        esc(fmtDate(draft.date || monthKey + "-01")) +
+        '" aria-label="' +
+        esc(fieldLabel("Date")) +
+        '" /></td><td><select class="entry-add-account" data-add-field="account" aria-label="' +
+        esc(fieldLabel("Account")) +
+        '">' +
+        accountOptions +
+        '</select></td><td><input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice no." value="' +
+        esc(draft.documentReference || "") +
+        '" aria-label="' +
+        esc(fieldLabel("Invoice or receipt reference")) +
+        '" /></td><td><input class="entry-add-detail" data-add-field="detail" placeholder="Detail" value="' +
+        esc(draft.detail || "") +
+        '" aria-label="' +
+        esc(fieldLabel("Detail")) +
+        '" />' +
+        extraFields.map(extraFieldHtml).join("") +
+        "</td><td>" +
+        vatSelectHtml() +
+        "</td>" +
+        vatFigureInput("net", "Net") +
+        vatFigureInput("vat", "VAT") +
+        vatFigureInput("gross", "Gross") +
+        '<td class="entry-actions"><button type="button" class="entry-add-btn" data-add-entry="' +
+        esc(journal) +
+        '" title="Add this ' +
+        esc(journal) +
+        ' entry">Add</button></td></tr>'
       );
     }
 
@@ -3649,6 +3817,78 @@
       });
     });
 
+    var VAT_BOX_WORDS = { code: "VAT code", net: "net", vat: "VAT", gross: "gross" };
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll(".entry-vat-control"), function (control) {
+      var box = control.getAttribute("data-vat-box");
+      var entryNumber = control.getAttribute("data-vat-" + box + "-entry");
+      var isCode = box === "code";
+      var committed = isCode ? control.value : control.getAttribute("data-stored");
+      function putBack() {
+        control.value = isCode ? committed : fmtMoney(Number(committed));
+        control.setAttribute("data-dirty", "false");
+      }
+      if (!isCode) {
+        showStoredFormWhileEditing(control, function (stored) {
+          return fmtMoney(Number(stored));
+        });
+        control.addEventListener("input", function () {
+          control.setAttribute("data-dirty", control.value === committed ? "false" : "true");
+        });
+        control.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            control.blur();
+          }
+          if (e.key === "Escape") {
+            control.value = committed;
+            control.setAttribute("data-dirty", "false");
+          }
+        });
+      }
+      control.addEventListener("change", function () {
+        var line = (state.lines || []).filter(function (one) {
+          return one.entryNumber === entryNumber;
+        })[0];
+        if (!line) return;
+        var value;
+        var newRate;
+        if (isCode) {
+          value = control.value;
+          newRate = window.DiyaGlEdits.vatChoices.filter(function (choice) {
+            return choice.value === value;
+          })[0].taxRate;
+        } else {
+          value = parseAmount(control.value);
+          if (value === null) {
+            putBack();
+            showToast("That is not an amount. The line is unchanged.");
+            return;
+          }
+          if (Math.abs(value - Number(committed)) < 1e-9) {
+            putBack();
+            return;
+          }
+        }
+        var next = window.DiyaGlLineVat.changed(line, box, value, newRate);
+        if (next.problem) {
+          putBack();
+          showToast(next.problem + " The line is unchanged.");
+          return;
+        }
+        control.setAttribute("data-dirty", "false");
+        state.focusEntry = entryNumber;
+        state.focusField = "vat-" + box;
+        var shown = isCode ? control.options[control.selectedIndex].text : fmtMoney(value);
+        commit(
+          function () {
+            return window.DiyaGlEdits.changeVat(state.book, state.lines, entryNumber, next);
+          },
+          "change " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown,
+          "Changed " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown + ".",
+        );
+      });
+    });
+
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-date-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-date-entry");
       var committed = input.getAttribute("data-stored");
@@ -3888,16 +4128,85 @@
         showStoredFormWhileEditing(addDate, fmtDate);
       }
 
+      var vatBoxes = ["net", "vat", "gross"];
+      var takesVat = !!row.querySelector('[data-add-field="gross"]');
+
+      function vatRateOf(code) {
+        var choice = window.DiyaGlEdits.vatChoices.filter(function (one) {
+          return one.value === code;
+        })[0];
+        return choice ? choice.taxRate : 0;
+      }
+
+      // The figures the person typed, as numbers; a box the page filled, or left blank, is null.
+      function typedVatFigures() {
+        var typed = {};
+        var unreadable = false;
+        vatBoxes.forEach(function (box) {
+          var input = row.querySelector('[data-add-field="' + box + '"]');
+          if (input.getAttribute("data-filled") === "true" || input.value.trim() === "") {
+            typed[box] = null;
+            return;
+          }
+          typed[box] = parseAmount(input.value);
+          if (typed[box] === null) unreadable = true;
+        });
+        return unreadable ? null : typed;
+      }
+
+      function addRowVatFigures() {
+        var typed = typedVatFigures();
+        if (!typed) return { problem: "That is not an amount." };
+        var code = fieldValue("vatCode") || "S";
+        return window.DiyaGlLineVat.complete(typed, code, vatRateOf(code));
+      }
+
+      // The page fills the boxes the person did not type from the ones they did, and empties them
+      // again when what is typed no longer gives a figure.
+      function fillVatBoxes() {
+        var typed = typedVatFigures();
+        var code = fieldValue("vatCode") || "S";
+        var figures = typed ? window.DiyaGlLineVat.complete(typed, code, vatRateOf(code)) : { problem: "unreadable" };
+        vatBoxes.forEach(function (box) {
+          var input = row.querySelector('[data-add-field="' + box + '"]');
+          if (typed && typed[box] !== null) return;
+          if (!typed && input.getAttribute("data-filled") !== "true") return;
+          if (figures.problem) {
+            if (input.getAttribute("data-filled") === "true") input.value = "";
+            input.removeAttribute("data-filled");
+            return;
+          }
+          input.value = figures[box].toFixed(2);
+          input.setAttribute("data-filled", "true");
+        });
+      }
+
+      function filledVatBoxes() {
+        return vatBoxes
+          .filter(function (box) {
+            return row.querySelector('[data-add-field="' + box + '"]').getAttribute("data-filled") === "true";
+          })
+          .join(",");
+      }
+
       Array.prototype.forEach.call(row.querySelectorAll("[data-add-field]"), function (field) {
         field.addEventListener("input", function () {
           var name = field.getAttribute("data-add-field");
           if (name === "account" || name === "direction") refreshDynamicOptions();
+          if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
+          if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
+          if (takesVat) addDraft[journal].vatFilled = filledVatBoxes();
         });
       });
 
       row.querySelector("[data-add-entry]").addEventListener("click", function () {
-        var amount = parseAmount(fieldValue("amount"));
+        var vatFigures = takesVat ? addRowVatFigures() : null;
+        if (vatFigures && vatFigures.problem) {
+          showToast(vatFigures.problem + " The line is not added.");
+          return;
+        }
+        var amount = vatFigures ? vatFigures.gross : parseAmount(fieldValue("amount"));
         var date = fieldValue("date");
         var account = fieldValue("account");
         if (amount === null || amount === 0) {
@@ -3952,6 +4261,7 @@
         entry.date = date;
         entry.account = account;
         entry.amount = amount;
+        if (vatFigures && vatFigures.stated) entry.taxAmount = vatFigures.vat;
         addDraft[journal] = null;
         commit(
           function () {
