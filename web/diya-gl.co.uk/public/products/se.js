@@ -1619,30 +1619,60 @@
   // month's own CIS certificates total, the tax withheld on subcontractor
   // payments (SUM(AD5:AD300)).
   var MONTH_CARD_ROWS = [
-    { label: "Business miles to date", sheet: "Purchases.xlsx", cell: "C2" },
-    { label: "Mileage claim this month", sheet: "Purchases.xlsx", cell: "G2" },
-    { label: "Mileage claim to date", sheet: "Purchases.xlsx", cell: "A2" },
-    { label: "CIS suffered", sheet: "Sales.xlsx", cell: "W1" },
-    { label: "CIS suffered to date", sheet: "Sales.xlsx", cell: "X1" },
-    { label: "CIS deducted", sheet: "Purchases.xlsx", cell: "AD1" },
+    {
+      label: "Mileage",
+      figures: [
+        { sheet: "Purchases.xlsx", cell: "C2", after: " miles to date" },
+        { sheet: "Purchases.xlsx", cell: "G2", before: ", ", after: " claim this month" },
+        { sheet: "Purchases.xlsx", cell: "A2", before: ", ", after: " to date" },
+      ],
+    },
+    {
+      label: "CIS",
+      figures: [
+        { sheet: "Sales.xlsx", cell: "W1", after: " suffered this month" },
+        { sheet: "Sales.xlsx", cell: "X1", before: ", ", after: " to date" },
+        { sheet: "Purchases.xlsx", cell: "AD1", before: "; ", after: " deducted" },
+      ],
+    },
   ];
 
-  // The shell's month-card hook: one row a figure, its label, the value
-  // formatted in the cell's own unit (miles a plain count, everything else
-  // money) and the r-key a blank cell carries none of, the same trim-aware
-  // test cellRk uses everywhere else in this manifest.
+  // Whether the book holds a figure of the line in any month of the year:
+  // most books hold no mileage and no CIS, and a line of noughts is left out.
+  function holdsFigure(snap, row) {
+    return snap.months.some(function (month) {
+      return row.figures.some(function (figure) {
+        var sheetResults = snap.results[figure.sheet + "!" + month.label];
+        var value = sheetResults ? sheetResults[figure.cell] : undefined;
+        return typeof value === "number" && value !== 0;
+      });
+    });
+  }
+
+  // The shell's month-card hook: one line a group the book holds a figure
+  // of, each figure formatted in its cell's own unit (miles a plain count,
+  // everything else money) with the r-key a blank cell carries none of, the
+  // same trim-aware test cellRk uses everywhere else in this manifest.
   function monthCardRows(snap, monthIndex, helpers) {
     var month = snap.months[monthIndex];
     if (!month) return [];
     var productMod = snap.context.productMod;
-    return MONTH_CARD_ROWS.map(function (row) {
-      var sheet = row.sheet + "!" + month.label;
-      var sheetResults = snap.results[sheet];
-      var value = sheetResults ? sheetResults[row.cell] : undefined;
+    return MONTH_CARD_ROWS.filter(function (row) {
+      return holdsFigure(snap, row);
+    }).map(function (row) {
       return {
         label: row.label,
-        value: formatByUnit(value, unitOf(productMod, sheet, row.cell), helpers),
-        rkAttr: cellRk(snap, helpers, sheet, row.cell),
+        figures: row.figures.map(function (figure) {
+          var sheet = figure.sheet + "!" + month.label;
+          var sheetResults = snap.results[sheet];
+          var value = sheetResults ? sheetResults[figure.cell] : undefined;
+          return {
+            before: figure.before || "",
+            value: formatByUnit(value, unitOf(productMod, sheet, figure.cell), helpers),
+            after: figure.after,
+            rkAttr: cellRk(snap, helpers, sheet, figure.cell),
+          };
+        }),
       };
     });
   }

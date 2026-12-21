@@ -357,12 +357,45 @@
     return form.row({ box: line.ref, label: line.label, amount: resolved.amount, rKeyAttr: resolved.rKeyAttr, total: !!line.total });
   }
 
+  // The year's CIS the business deducted from its subcontractors' payments:
+  // each Purchases month tab's AD1, summed over the year.
+  function cisDeductedInYear(snap) {
+    return snap.months.reduce(function (total, month) {
+      var sheetResults = snap.results["Purchases.xlsx!" + month.label];
+      var value = sheetResults ? sheetResults.AD1 : undefined;
+      return total + (typeof value === "number" ? value : 0);
+    }, 0);
+  }
+
+  // The CIS lines show only for a book that holds a CIS figure: the CIS
+  // suffered on its sales, a credit against the tax, and the CIS it deducted
+  // from subcontractors, which it pays over to HMRC.
+  function renderCisLines(snap, helpers, form, line) {
+    var suffered = rawValue(snap, line.cell);
+    var deducted = cisDeductedInYear(snap);
+    var holdsSuffered = typeof suffered === "number" && suffered !== 0;
+    if (!holdsSuffered && deducted === 0) return "";
+    return (
+      renderComputationLine(snap, helpers, form, line) +
+      (deducted !== 0
+        ? form.row({
+            box: "",
+            label: "CIS deducted from subcontractors, paid to HMRC (no credit)",
+            amount: helpers.fmtBoxWhole(deducted),
+            rKeyAttr: "",
+            total: false,
+          })
+        : "")
+    );
+  }
+
   function renderComputation(snap, state, helpers) {
     if (!layout) return loadingForm("Income Tax computation");
     var c = layout.forms.computation;
     var form = helpers.form;
     var rows = c.lines
       .map(function (line) {
+        if (line.ref === "CIS") return renderCisLines(snap, helpers, form, line);
         return renderComputationLine(snap, helpers, form, line);
       })
       .join("");

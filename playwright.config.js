@@ -55,6 +55,7 @@ export default defineConfig({
         "**/diya-gl-read-only-fields.browser.test.js",
         "**/diya-gl-filing-link.browser.test.js",
         "**/diya-gl-se.browser.test.js",
+        "**/diya-gl-month-lines.browser.test.js",
         "**/diya-gl-se-equivalence.browser.test.js",
         "**/diya-gl-se-formats.browser.test.js",
         "**/diya-gl-se-edits.browser.test.js",

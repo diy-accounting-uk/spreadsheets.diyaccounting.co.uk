@@ -125,19 +125,19 @@
   margin-top: 0.4rem;
 }
 
-/* The mileage-and-CIS strip under a month's summary grid: the same
-   label/value grid the month card's own figures use, ruled off above so it
-   reads as the sheet's own extra row rather than part of the summary. */
+/* The mileage and CIS lines under a month's summary grid, one line a
+   group the book holds a figure of, ruled off above so they read as the
+   sheet's own extra rows rather than part of the summary. */
 .month-card-strip {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.2rem 0.6rem;
-  max-width: 26rem;
-  margin-top: 0.5rem;
+  margin: 0 0 0.75rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--rule-faint);
-  font-size: 0.8rem;
-  text-align: left;
+  font-size: 0.85rem;
+}
+
+.month-card-line {
+  margin: 0.15rem 0;
+  font-family: var(--font-ui);
 }
 
 .month-card-strip .figure-label {
@@ -147,7 +147,6 @@
 
 .month-card-strip .figure-value {
   font-family: var(--font-mono);
-  text-align: right;
 }
 
 /* The VAT hub table, under the five return forms: a disclosure, closed

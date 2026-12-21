@@ -84,8 +84,19 @@ const SE_DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/dat
 const SE_VAT_LAYOUT = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/hmrc/form-layouts/se.json"), "utf-8")).forms.vat;
 const SE_VAT_RETURN_PREFIX = `cell/${SE_VAT_LAYOUT.file}!${SE_VAT_LAYOUT.sheetPrefix}`;
 
-function notDrawnOnPurpose(example, key) {
-  return example.vatRegistered === false && key.startsWith(SE_VAT_RETURN_PREFIX);
+// The month card's mileage line and CIS line, and the Income Tax view's CIS
+// line, show only for a book that holds a figure of the group, so a book that
+// holds none draws none of the group's cells on purpose.
+const SE_RARE_GROUPS = [
+  /^cell\/Purchases\.xlsx![A-Z][a-z]{2}!(C2|G2|A2)$/,
+  /^cell\/(Sales\.xlsx![A-Z][a-z]{2}!(W1|X1)|Purchases\.xlsx![A-Z][a-z]{2}!AD1|Financialaccounts\.xlsx!Income Tax!E12)$/,
+];
+
+function notDrawnOnPurpose(example, key, values) {
+  if (example.vatRegistered === false && key.startsWith(SE_VAT_RETURN_PREFIX)) return true;
+  const group = SE_RARE_GROUPS.find((pattern) => pattern.test(key));
+  if (!group) return false;
+  return [...values].every(([other, value]) => !group.test(other) || Number(value) === 0);
 }
 
 function s2KeysFor(outDir, dataDir, product = "bst", years) {
@@ -98,6 +109,12 @@ function s2KeysFor(outDir, dataDir, product = "bst", years) {
   });
   const report = JSON.parse(fs.readFileSync(path.join(outputDir, "report.json"), "utf-8"));
   return new Set(report.values.map((v) => v.key));
+}
+
+// Each S2 key's value, from the report s2KeysFor wrote for the example.
+function s2ValuesFor(outDir) {
+  const report = JSON.parse(fs.readFileSync(path.join(targetDir, outDir, "report.json"), "utf-8"));
+  return new Map(report.values.map((v) => [v.key, v.value]));
 }
 
 const BST_VIEWS = [
@@ -250,7 +267,8 @@ test.describe("DIYA-GL SE page — render-key coverage (A5)", () => {
       const s2Keys = s2KeysFor(example.outDir, example.dataDir, "se", SE_YEARS);
       const renderedKeys = await sweepPage(page, example.button, "se.html", SE_VIEWS);
 
-      const missing = [...s2Keys].filter((k) => !renderedKeys.has(k) && !(k in SE_DECLARED) && !notDrawnOnPurpose(example, k));
+      const values = s2ValuesFor(example.outDir);
+      const missing = [...s2Keys].filter((k) => !renderedKeys.has(k) && !(k in SE_DECLARED) && !notDrawnOnPurpose(example, k, values));
       const invented = [...renderedKeys].filter((k) => !s2Keys.has(k) && !k.startsWith("headline/"));
 
       expect(missing, `S2 keys neither rendered nor declared:\n${missing.join("\n")}`).toEqual([]);
