@@ -229,6 +229,49 @@ export function changeLineAmount(book, lines, params) {
   return changed;
 }
 
+const VAT_LINE_JOURNALS = new Set(["sales", "purchases"]);
+const VAT_CODES = new Set(["S", "R", "Z", "E", "OS"]);
+
+/**
+ * Change a sale or purchase line's VAT code, gross and VAT together, as an
+ * invoice prints them. amount is the gross; taxAmount is the VAT the invoice
+ * states, or null for the code's rate of the gross (the line then carries no
+ * taxAmount). Refuses a line a filing or a period close locks, a line of a
+ * reversal pair, a line of another journal, and a reverse charge line.
+ * @param {Object} book - parsed book.toml, for its product and period
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, taxCode: string, taxRate: number, amount: number, taxAmount: number|null}} params
+ * @returns {Array} a new lines array with the named line's VAT changed
+ */
+export function changeLineVat(book, lines, params) {
+  const { entryNumber, taxCode, taxRate, amount, taxAmount } = params;
+  if (!VAT_CODES.has(taxCode))
+    throw new Error(`changeLineVat: "${taxCode}" is not a VAT code. The codes are: ${[...VAT_CODES].join(", ")}`);
+  if (typeof taxRate !== "number" || !(taxRate >= 0 && taxRate < 1))
+    throw new Error("changeLineVat expects taxRate as a number from 0 to under 1");
+  if (typeof amount !== "number" || !isFinite(amount)) throw new Error("changeLineVat expects amount, the gross, as a number");
+  if (taxAmount !== null && (typeof taxAmount !== "number" || !isFinite(taxAmount))) {
+    throw new Error("changeLineVat expects taxAmount as a number, or null for the code's rate");
+  }
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    if (!VAT_LINE_JOURNALS.has(line.sourceJournalID))
+      throw new Error(`changeLineVat changes a sale or a purchase; ${entryNumber} is a ${line.sourceJournalID} line`);
+    if (line.taxCode === "RC")
+      throw new Error(`changeLineVat: ${entryNumber} is a reverse charge line, whose VAT is not part of its amount`);
+    refuseLockedLine(book, line, "changeLineVat");
+    refuseReversalPair(lines, line, "changeLineVat");
+    const updated = { ...line, taxCode, taxRate, amount };
+    if (taxAmount === null) delete updated.taxAmount;
+    else updated.taxAmount = taxAmount;
+    return updated;
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
 /**
  * Remove one existing line, identified by its entryNumber, for a reason. A
  * posted line stays and is reversed (reverseEntry, with the reason), so the
