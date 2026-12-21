@@ -92,6 +92,9 @@
     // The { bookId, product } of an ?open= link that this browser and the account did not hold:
     // the start page says so.
     openMissing: null,
+    // The VAT return on Submit the address came from (?return=vat&from=&to=): the book shows a
+    // band that files that period again in this tab.
+    returnTo: null,
   };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -127,9 +130,10 @@
       // arrival shows no offer, and a plain arrival shows it on the start
       // page.
       var deepLink = parseDeepLinkParams();
+      state.returnTo = deepLink.returnTo;
       checkForSavedBook().then(function () {
         if (deepLink.summary) {
-          bootSummaryEntry(deepLink.summary);
+          bootSummaryEntry(deepLink.summary, deepLink.book);
         } else if (deepLink.open !== null) {
           bootFromOpenLink(deepLink.open, deepLink.product);
         } else if (deepLink.book !== null) {
@@ -276,6 +280,7 @@
       product: params.get("product"),
       summary:
         active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
+      returnTo: window.DiyaGlSubmitHandoff.returnFromParams(window.location.search),
     };
   }
 
@@ -647,15 +652,53 @@
   // The shell lends it the ways in and out that every other route uses: the loader, the
   // autosave, the downloads and the handoff to Submit.
 
-  function bootSummaryEntry(summary) {
+  // bookData is the address's #book= (Submit's link back from its VAT form), or null: the quick
+  // entry opens on that book's totals for the period, and saving keeps it under its own id.
+  function bootSummaryEntry(summary, bookData) {
     if (summary.error) {
       state.summaryEntryError = summary.error;
       render();
       showEmptyStateMessage(summary.error, true);
       return;
     }
-    state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
-    render();
+    if (bookData === null) {
+      state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
+      render();
+      return;
+    }
+    summaryBookFromFragment(bookData).then(
+      function (opened) {
+        clearBookFragmentFromUrl();
+        state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost(), opened);
+        render();
+      },
+      function (error) {
+        clearBookFragmentFromUrl();
+        state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
+        render();
+        var shown = document.getElementById("summary-business-error");
+        if (shown) shown.textContent = error && error.message ? error.message : String(error);
+      },
+    );
+  }
+
+  // The { book, lines, bookId } a #book= link from Submit carries, read without loading it as
+  // the live book.
+  function summaryBookFromFragment(data) {
+    return decodeBookFragment(data).then(function (document) {
+      if (!document.book) throw new Error("The book link carries no DIYA-GL book to take the VAT totals.");
+      var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
+      var bookId = typeof document.bookId === "string" && pattern.test(document.bookId) ? document.bookId : null;
+      var file = new File([JSON.stringify(document.book)], "book.json", { type: "application/json" });
+      return window.DiyaGlLoader.sniff(file).then(function (sniffed) {
+        if (sniffed.productId !== active.id) {
+          throw new Error("The book link carries a " + sniffed.productId + " book, and this page enters " + active.id + " totals.");
+        }
+        return window.DiyaGlLoader.loadSniffed(sniffed, active).then(function (snapshot) {
+          return { book: snapshot.book, lines: snapshot.lines, bookId: bookId };
+        });
+      });
+    });
   }
 
   function renderSummaryEntry() {
@@ -735,7 +778,11 @@
               medium: "summary-entry",
               campaign: active.id,
             });
-            window.open(url, "_blank", "noopener");
+            // The person came from Submit's form for this period in this tab, so it goes back there.
+            var returning = state.returnTo && state.returnTo.to === period.to;
+            if (returning) window.location.assign(url);
+            else window.open(url, "_blank", "noopener");
+            return { sameTab: !!returning };
           });
       },
       openBook: function () {
@@ -759,13 +806,82 @@
     );
   }
 
+  // A return=vat link keeps its period, which the book's return band names.
   function clearSummaryFromQuery() {
     var params = new URLSearchParams(window.location.search);
-    ["summary", "from", "to"].forEach(function (key) {
+    (params.get("return") === "vat" ? ["summary"] : ["summary", "from", "to"]).forEach(function (key) {
       params.delete(key);
     });
     var rest = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+  }
+
+  // A book opened from Submit's VAT form (?return=vat&from=&to=): a band at the top whose button
+  // files that period from the book as it is now, in this tab, the way "File with DIY Accounting
+  // Submit" sends the figures.
+  function renderReturnBand() {
+    var returnTo = state.returnTo;
+    if (!returnTo) return "";
+    return (
+      '<section class="return-band" aria-labelledby="return-band-button">' +
+      '<button type="button" class="btn btn-primary" id="return-band-button">Back to your VAT return for ' +
+      esc(window.DiyaGlSubmitHandoff.periodInWords(returnTo.from, returnTo.to)) +
+      "</button>" +
+      '<p class="return-band-lede">Submit gets the figures from this book as it is now.</p>' +
+      '<p id="return-band-message" role="status"></p>' +
+      "</section>"
+    );
+  }
+
+  var returnNoticeShown = false;
+
+  function bindReturnBand() {
+    var button = document.getElementById("return-band-button");
+    if (!button) return;
+    button.addEventListener("click", function () {
+      var handoff = window.DiyaGlSubmitHandoff;
+      var config = window.DIYA_GL_CLOUD_CONFIG || {};
+      var current = currentBookAndLines();
+      var message = document.getElementById("return-band-message");
+      button.disabled = true;
+      message.textContent = "Working out the figures for Submit…";
+      summaryEngine()
+        .then(function (loaded) {
+          return handoff.buildHandoff(
+            loaded.engine,
+            "vat",
+            current.book,
+            current.lines,
+            state.returnTo.to,
+            {
+              sourceFileName: loadedSourceName || current.book.entityInformation.organizationIdentifier + " DIYA-GL book",
+              packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
+            },
+            loaded.resources,
+          );
+        })
+        .then(function (built) {
+          if (built.notice && !returnNoticeShown) {
+            returnNoticeShown = true;
+            message.textContent = built.notice + " Check the figures, then press the button again.";
+            button.disabled = false;
+            return;
+          }
+          return withBookFields(built).then(function (travelling) {
+            message.textContent = "Opening your VAT return on Submit…";
+            window.location.assign(
+              handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
+                medium: "return-band",
+                campaign: active.id,
+              }),
+            );
+          });
+        })
+        .catch(function (error) {
+          message.textContent = error && error.message ? error.message : String(error);
+          button.disabled = false;
+        });
+    });
   }
 
   // ============================== formatting ==============================
@@ -1003,7 +1119,8 @@
     }
 
     var view = viewById(state.view) || viewById("year");
-    els.viewRoot.innerHTML = renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
+    els.viewRoot.innerHTML = renderReturnBand() + renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
+    bindReturnBand();
     applyDriftMarks(els.viewRoot);
     focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);
@@ -1094,7 +1211,15 @@
   // state.focusField names which of the row's edit controls to return to;
   // it defaults to the amount input. A manifest may name controls of its own
   // in focusFieldAttr.
-  var FOCUS_FIELD_ATTR = { amount: "data-amount-entry", date: "data-date-entry", account: "data-account-entry" };
+  var FOCUS_FIELD_ATTR = {
+    "amount": "data-amount-entry",
+    "date": "data-date-entry",
+    "account": "data-account-entry",
+    "vat-code": "data-vat-code-entry",
+    "vat-net": "data-vat-net-entry",
+    "vat-vat": "data-vat-vat-entry",
+    "vat-gross": "data-vat-gross-entry",
+  };
   function restoreEditFocus() {
     if (!state.focusEntry) return;
     var attr =
@@ -2635,8 +2760,8 @@
 
     // A manifest that carries figures the summary grid has no bucket for --
     // cells no category column reads, no row derives -- lists them here
-    // instead: label, formatted value and the r-key attribute, one row a
-    // figure, blank ones left out by the manifest's own trim-aware test.
+    // instead: one line a group the book holds a figure of, each figure with
+    // its r-key attribute.
     var stripRows = active.yearTable.monthCardRows
       ? active.yearTable.monthCardRows(SNAPSHOT, SNAPSHOT.months.indexOf(monthMeta), helpers)
       : null;
@@ -2646,13 +2771,23 @@
           stripRows
             .map(function (r) {
               return (
-                '<span class="figure-label">' +
+                '<p class="month-card-line"><span class="figure-label">' +
                 esc(r.label) +
-                '</span><span class="figure-value"' +
-                (r.rkAttr || "") +
-                ">" +
-                r.value +
-                "</span>"
+                ":</span> " +
+                r.figures
+                  .map(function (figure) {
+                    return (
+                      esc(figure.before) +
+                      '<span class="figure-value"' +
+                      (figure.rkAttr || "") +
+                      ">" +
+                      figure.value +
+                      "</span>" +
+                      esc(figure.after)
+                    );
+                  })
+                  .join("") +
+                "</p>"
               );
             })
             .join("") +
@@ -2661,25 +2796,28 @@
 
     var detailHtml = active.yearTable.monthDetail ? active.yearTable.monthDetail(monthKey, state, helpers) : "";
 
+    // The month's name heads its detail, with the entries toggle beside it.
     var entries = SNAPSHOT.entries[monthKey];
+    var toggleHtml = "";
     var entriesHtml = "";
     if (entries) {
       var open = yearState().entriesOpen;
       var lineCount = gridJournals().reduce(function (sum, journal) {
         return sum + entries[journal.id].length;
       }, 0);
-      entriesHtml =
+      toggleHtml =
         '<button type="button" class="btn entries-toggle" id="entries-toggle" aria-expanded="' +
         (open ? "true" : "false") +
         '">' +
         (open ? "Hide entries" : "Show entries — " + lineCount + " lines") +
-        "</button>" +
-        (open ? renderEntriesTables(entries, monthKey) : "");
+        "</button>";
+      entriesHtml = open ? renderEntriesTables(entries, monthKey) : "";
     } else {
       entriesHtml = '<p class="entries-note">' + esc(monthMeta.label) + " carries no entries in this book.</p>";
     }
+    var headHtml = '<div class="month-detail-head"><h3 class="month-detail-name">' + esc(monthMeta.label) + "</h3>" + toggleHtml + "</div>";
 
-    return '<div class="month-detail">' + summary + stripHtml + detailHtml + entriesHtml + "</div>";
+    return '<div class="month-detail">' + headHtml + summary + stripHtml + detailHtml + entriesHtml + "</div>";
   }
 
   // The entries grid: the month's own posted lines, editable in place. An
@@ -2691,11 +2829,17 @@
     var journals = gridJournals();
     function table(journal) {
       return (
-        '<table class="entries-table" data-journal="' +
+        '<table class="entries-table' +
+        (vatLineColumns(journal.id) ? " is-vat" : "") +
+        '" data-journal="' +
         esc(journal.id) +
         '"><caption>' +
         esc(journal.label) +
-        "</caption><thead><tr><th>Date</th><th>Account</th><th>Detail</th><th>Amount</th>" +
+        "</caption><thead><tr>" +
+        (vatLineColumns(journal.id)
+          ? "<th>Date</th><th>Account</th><th>Reference</th><th>Detail</th><th>VAT code</th>" +
+            '<th class="entry-figure-head">Net</th><th class="entry-figure-head">VAT</th><th class="entry-figure-head">Gross</th>'
+          : "<th>Date</th><th>Account</th><th>Detail</th><th>Amount</th>") +
         '<th><span class="sr-only">Remove</span></th></tr></thead><tbody>' +
         entries[journal.id]
           .map(function (r) {
@@ -2872,7 +3016,18 @@
     return parseRealDate(year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"));
   }
 
+  // A sale or purchase in a VAT-registered book shows and takes its VAT code, net, VAT and gross.
+  // A bank, cash or payroll line, and every line of a book that is not VAT registered, keeps one amount.
+  function vatLineColumns(journal) {
+    if (journal !== "sales" && journal !== "purchases") return false;
+    var descriptor = (journalById(journal) || {}).add;
+    if (descriptor && descriptor.kind) return false;
+    var entity = (state.book && state.book.entityInformation) || {};
+    return entity["diya-gl:vatRegistered"] === true;
+  }
+
   function entryRow(r, journal) {
+    if (vatLineColumns(journal)) return entryVatRow(r, journal);
     var detail = r.detail ? r.label + " — " + r.detail : r.label;
     return (
       '<tr class="entry-row' +
@@ -2893,6 +3048,97 @@
       entryAmountCell(r) +
       "</tr>" +
       (r.addressable && !r.reverses && !r.reversedBy && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
+    );
+  }
+
+  function entryVatRow(r, journal) {
+    var figures = window.DiyaGlLineVat.figuresOf(r);
+    var editable = r.addressable && !r.reverses && !r.reversedBy && !figures.reverseCharge;
+    var sign = r.reverses ? -1 : 1;
+    function figureCell(box, label) {
+      var value = figures[box];
+      if (!editable) return '<td class="entry-amount" data-vat-figure="' + box + '">' + fmtMoney(sign * value) + "</td>";
+      return (
+        '<td class="entry-amount"><input class="entry-amount-input entry-vat-control" inputmode="decimal" data-vat-box="' +
+        box +
+        '" data-vat-' +
+        box +
+        '-entry="' +
+        esc(r.entryNumber) +
+        '" data-stored="' +
+        value.toFixed(2) +
+        '" aria-label="' +
+        esc(label + " for entry " + r.entryNumber) +
+        '" value="' +
+        esc(fmtMoney(value)) +
+        '" /></td>'
+      );
+    }
+    var choices = window.DiyaGlEdits.vatChoices;
+    var known = choices.some(function (choice) {
+      return choice.value === figures.code;
+    });
+    var codeCell =
+      editable && known
+        ? '<td><select class="entry-vat-select entry-vat-control" data-vat-box="code" data-vat-code-entry="' +
+          esc(r.entryNumber) +
+          '" aria-label="VAT code for entry ' +
+          esc(r.entryNumber) +
+          '">' +
+          choices
+            .map(function (choice) {
+              return (
+                '<option value="' +
+                esc(choice.value) +
+                '"' +
+                (choice.value === figures.code ? " selected" : "") +
+                ">" +
+                esc(choice.label) +
+                "</option>"
+              );
+            })
+            .join("") +
+          "</select></td>"
+        : '<td data-vat-figure="code">' + esc(figures.reverseCharge ? "Reverse charge" : figures.code) + "</td>";
+    var actions;
+    if (r.reverses || r.reversedBy) actions = '<td class="entry-actions"></td>';
+    else if (!r.addressable)
+      actions =
+        '<td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>';
+    else
+      actions =
+        '<td class="entry-actions"><button type="button" class="entry-delete" data-delete-entry="' +
+        esc(r.entryNumber) +
+        '" title="Remove this entry" aria-label="Remove entry ' +
+        esc(r.entryNumber) +
+        '">&times;</button></td>';
+    return (
+      '<tr class="entry-row' +
+      (r.posted ? "" : " is-unposted") +
+      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
+      '" data-entry="' +
+      esc(r.entryNumber) +
+      '">' +
+      entryDateCell(r) +
+      entryAccountCell(r, journal) +
+      '<td><span class="entry-detail entry-reference" title="' +
+      esc(r.detail) +
+      '">' +
+      esc(r.detail) +
+      "</span></td>" +
+      '<td><span class="entry-detail" title="' +
+      esc(r.label) +
+      '">' +
+      esc(r.label) +
+      "</span>" +
+      entryReversalMark(r) +
+      "</td>" +
+      codeCell +
+      figureCell("net", "Net") +
+      figureCell("vat", "VAT") +
+      figureCell("gross", "Gross") +
+      actions +
+      "</tr>"
     );
   }
 
@@ -3213,13 +3459,11 @@
     // A sale or purchase in a VAT-registered book carries its VAT code and
     // rate; Standard 20% is the default.
     function vatSelectHtml() {
-      if (descriptor || (journal !== "sales" && journal !== "purchases")) return "";
-      var entity = (state.book && state.book.entityInformation) || {};
-      if (entity["diya-gl:vatRegistered"] !== true) return "";
+      if (!vatLineColumns(journal)) return "";
       var current = draft.vatCode || "S";
       return (
         '<select class="entry-add-vat" data-add-field="vatCode" aria-label="' +
-        esc(fieldLabel("VAT")) +
+        esc(fieldLabel("VAT code")) +
         '">' +
         window.DiyaGlEdits.vatChoices
           .map(function (choice) {
@@ -3255,6 +3499,60 @@
         "><summary>More pay-run figures</summary>" +
         payRunGroupsHtml(draft, "data-add-field") +
         "</details>"
+      );
+    }
+
+    // In a VAT-registered book a sale or purchase is added under the grid's own columns: the invoice's
+    // net, VAT and gross each stand under their heading, as wide as the figures above them.
+    if (vatLineColumns(journal)) {
+      var filled = String(draft.vatFilled || "").split(",");
+      var vatFigureInput = function (box, label) {
+        return (
+          '<td class="entry-amount"><input class="entry-add-figure" data-add-field="' +
+          box +
+          '" inputmode="decimal" placeholder="0.00"' +
+          (filled.indexOf(box) >= 0 ? ' data-filled="true"' : "") +
+          ' value="' +
+          esc(draft[box] || "") +
+          '" aria-label="' +
+          esc(fieldLabel(label)) +
+          '" /></td>'
+        );
+      };
+      return (
+        '<tr class="entry-add-row is-vat" data-add-journal="' +
+        esc(journal) +
+        '"><td><input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
+        esc(draft.date || monthKey + "-01") +
+        '" value="' +
+        esc(fmtDate(draft.date || monthKey + "-01")) +
+        '" aria-label="' +
+        esc(fieldLabel("Date")) +
+        '" /></td><td><select class="entry-add-account" data-add-field="account" aria-label="' +
+        esc(fieldLabel("Account")) +
+        '">' +
+        accountOptions +
+        '</select></td><td><input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice no." value="' +
+        esc(draft.documentReference || "") +
+        '" aria-label="' +
+        esc(fieldLabel("Invoice or receipt reference")) +
+        '" /></td><td><input class="entry-add-detail" data-add-field="detail" placeholder="Detail" value="' +
+        esc(draft.detail || "") +
+        '" aria-label="' +
+        esc(fieldLabel("Detail")) +
+        '" />' +
+        extraFields.map(extraFieldHtml).join("") +
+        "</td><td>" +
+        vatSelectHtml() +
+        "</td>" +
+        vatFigureInput("net", "Net") +
+        vatFigureInput("vat", "VAT") +
+        vatFigureInput("gross", "Gross") +
+        '<td class="entry-actions"><button type="button" class="entry-add-btn" data-add-entry="' +
+        esc(journal) +
+        '" title="Add this ' +
+        esc(journal) +
+        ' entry">Add</button></td></tr>'
       );
     }
 
@@ -3519,6 +3817,78 @@
       });
     });
 
+    var VAT_BOX_WORDS = { code: "VAT code", net: "net", vat: "VAT", gross: "gross" };
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll(".entry-vat-control"), function (control) {
+      var box = control.getAttribute("data-vat-box");
+      var entryNumber = control.getAttribute("data-vat-" + box + "-entry");
+      var isCode = box === "code";
+      var committed = isCode ? control.value : control.getAttribute("data-stored");
+      function putBack() {
+        control.value = isCode ? committed : fmtMoney(Number(committed));
+        control.setAttribute("data-dirty", "false");
+      }
+      if (!isCode) {
+        showStoredFormWhileEditing(control, function (stored) {
+          return fmtMoney(Number(stored));
+        });
+        control.addEventListener("input", function () {
+          control.setAttribute("data-dirty", control.value === committed ? "false" : "true");
+        });
+        control.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            control.blur();
+          }
+          if (e.key === "Escape") {
+            control.value = committed;
+            control.setAttribute("data-dirty", "false");
+          }
+        });
+      }
+      control.addEventListener("change", function () {
+        var line = (state.lines || []).filter(function (one) {
+          return one.entryNumber === entryNumber;
+        })[0];
+        if (!line) return;
+        var value;
+        var newRate;
+        if (isCode) {
+          value = control.value;
+          newRate = window.DiyaGlEdits.vatChoices.filter(function (choice) {
+            return choice.value === value;
+          })[0].taxRate;
+        } else {
+          value = parseAmount(control.value);
+          if (value === null) {
+            putBack();
+            showToast("That is not an amount. The line is unchanged.");
+            return;
+          }
+          if (Math.abs(value - Number(committed)) < 1e-9) {
+            putBack();
+            return;
+          }
+        }
+        var next = window.DiyaGlLineVat.changed(line, box, value, newRate);
+        if (next.problem) {
+          putBack();
+          showToast(next.problem + " The line is unchanged.");
+          return;
+        }
+        control.setAttribute("data-dirty", "false");
+        state.focusEntry = entryNumber;
+        state.focusField = "vat-" + box;
+        var shown = isCode ? control.options[control.selectedIndex].text : fmtMoney(value);
+        commit(
+          function () {
+            return window.DiyaGlEdits.changeVat(state.book, state.lines, entryNumber, next);
+          },
+          "change " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown,
+          "Changed " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown + ".",
+        );
+      });
+    });
+
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-date-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-date-entry");
       var committed = input.getAttribute("data-stored");
@@ -3758,16 +4128,85 @@
         showStoredFormWhileEditing(addDate, fmtDate);
       }
 
+      var vatBoxes = ["net", "vat", "gross"];
+      var takesVat = !!row.querySelector('[data-add-field="gross"]');
+
+      function vatRateOf(code) {
+        var choice = window.DiyaGlEdits.vatChoices.filter(function (one) {
+          return one.value === code;
+        })[0];
+        return choice ? choice.taxRate : 0;
+      }
+
+      // The figures the person typed, as numbers; a box the page filled, or left blank, is null.
+      function typedVatFigures() {
+        var typed = {};
+        var unreadable = false;
+        vatBoxes.forEach(function (box) {
+          var input = row.querySelector('[data-add-field="' + box + '"]');
+          if (input.getAttribute("data-filled") === "true" || input.value.trim() === "") {
+            typed[box] = null;
+            return;
+          }
+          typed[box] = parseAmount(input.value);
+          if (typed[box] === null) unreadable = true;
+        });
+        return unreadable ? null : typed;
+      }
+
+      function addRowVatFigures() {
+        var typed = typedVatFigures();
+        if (!typed) return { problem: "That is not an amount." };
+        var code = fieldValue("vatCode") || "S";
+        return window.DiyaGlLineVat.complete(typed, code, vatRateOf(code));
+      }
+
+      // The page fills the boxes the person did not type from the ones they did, and empties them
+      // again when what is typed no longer gives a figure.
+      function fillVatBoxes() {
+        var typed = typedVatFigures();
+        var code = fieldValue("vatCode") || "S";
+        var figures = typed ? window.DiyaGlLineVat.complete(typed, code, vatRateOf(code)) : { problem: "unreadable" };
+        vatBoxes.forEach(function (box) {
+          var input = row.querySelector('[data-add-field="' + box + '"]');
+          if (typed && typed[box] !== null) return;
+          if (!typed && input.getAttribute("data-filled") !== "true") return;
+          if (figures.problem) {
+            if (input.getAttribute("data-filled") === "true") input.value = "";
+            input.removeAttribute("data-filled");
+            return;
+          }
+          input.value = figures[box].toFixed(2);
+          input.setAttribute("data-filled", "true");
+        });
+      }
+
+      function filledVatBoxes() {
+        return vatBoxes
+          .filter(function (box) {
+            return row.querySelector('[data-add-field="' + box + '"]').getAttribute("data-filled") === "true";
+          })
+          .join(",");
+      }
+
       Array.prototype.forEach.call(row.querySelectorAll("[data-add-field]"), function (field) {
         field.addEventListener("input", function () {
           var name = field.getAttribute("data-add-field");
           if (name === "account" || name === "direction") refreshDynamicOptions();
+          if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
+          if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
+          if (takesVat) addDraft[journal].vatFilled = filledVatBoxes();
         });
       });
 
       row.querySelector("[data-add-entry]").addEventListener("click", function () {
-        var amount = parseAmount(fieldValue("amount"));
+        var vatFigures = takesVat ? addRowVatFigures() : null;
+        if (vatFigures && vatFigures.problem) {
+          showToast(vatFigures.problem + " The line is not added.");
+          return;
+        }
+        var amount = vatFigures ? vatFigures.gross : parseAmount(fieldValue("amount"));
         var date = fieldValue("date");
         var account = fieldValue("account");
         if (amount === null || amount === 0) {
@@ -3822,6 +4261,7 @@
         entry.date = date;
         entry.account = account;
         entry.amount = amount;
+        if (vatFigures && vatFigures.stated) entry.taxAmount = vatFigures.vat;
         addDraft[journal] = null;
         commit(
           function () {
@@ -5346,6 +5786,9 @@
     deleteSavedBook: deleteSavedBook,
     get manifest() {
       return active;
+    },
+    get bookId() {
+      return state.bookId;
     },
   };
 })();

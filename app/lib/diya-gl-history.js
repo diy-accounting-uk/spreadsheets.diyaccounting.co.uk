@@ -33,6 +33,7 @@ const FIGURE_FIELDS = [
   "postingDate",
   "taxCode",
   "taxRate",
+  "taxAmount",
   "postingStatus",
   "sourceJournalID",
   "quantity",

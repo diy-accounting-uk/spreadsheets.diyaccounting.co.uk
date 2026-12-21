@@ -154,6 +154,18 @@
     return entered(api, api.changeLineAmount, book, lines, { entryNumber: entryNumber, newAmount: newAmount });
   }
 
+  // A sale or purchase line's VAT code, gross and VAT, saved together; taxAmount null for the code's rate.
+  async function changeVat(book, lines, entryNumber, figures) {
+    var api = await engine();
+    return entered(api, api.changeLineVat, book, lines, {
+      entryNumber: entryNumber,
+      taxCode: figures.taxCode,
+      taxRate: figures.taxRate,
+      amount: figures.amount,
+      taxAmount: figures.taxAmount,
+    });
+  }
+
   async function changeDate(book, lines, entryNumber, newPostingDate) {
     var api = await engine();
     return entered(api, api.changeLinePostingDate, book, lines, { entryNumber: entryNumber, newPostingDate: newPostingDate });
@@ -395,6 +407,7 @@
       var choice = vatChoiceOf(entry.vatCode);
       line.taxCode = choice.value;
       line.taxRate = choice.taxRate;
+      if (typeof entry.taxAmount === "number") line.taxAmount = entry.taxAmount;
     }
     var added =
       entry.journal === "sales"
@@ -439,6 +452,7 @@
     payRunFields: PAY_RUN_FIELDS,
     vatChoices: VAT_CHOICES,
     changeAmount: changeAmount,
+    changeVat: changeVat,
     changeDate: changeDate,
     changeAccount: changeAccount,
     changeDetail: changeDetail,

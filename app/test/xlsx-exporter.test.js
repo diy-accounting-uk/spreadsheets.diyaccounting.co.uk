@@ -283,6 +283,11 @@ describe("analysisHeadings", () => {
     const xml = sheetXml({ T2: "Premises ", T3: "Rent & Rates", T4: "R" });
     expect(analysisHeadings(xml, []).r).toEqual({ column: "T", heading: "Rent & Rates" });
   });
+
+  it("takes the row 2 heading where row 3 holds the month's figure", () => {
+    const xml = sheetXml({ P2: "Motor Expenses", P3: 46.75, P4: "M" });
+    expect(analysisHeadings(xml, []).m).toEqual({ column: "P", heading: "Motor Expenses" });
+  });
 });
 
 // ── The exported book ──────────────────────────────────────────────────────
@@ -317,6 +322,17 @@ describe("extractBook", () => {
       "diya-gl:column": "V",
       "diya-gl:accountClass": "expense",
     });
+  });
+
+  it("names a sale the Sales tab gives no column of its own by the product's chart, and by its code where that chart has no such account", async () => {
+    const { book } = await exportedBook();
+    expect(book.accounts.sales["4000"].accountMainDescription).toBe("Sales");
+
+    const dir = mkdtempSync(join(tmpdir(), "xlsx-exporter-book-"));
+    const buffer = await buildWorkbook(bstSheets({ salesRows: { [`${ACCOUNT_ID_COLUMN}4`]: "4003" } }));
+    writeFileSync(join(dir, "book.xlsx"), buffer);
+    const otherIncome = await extractBook(await workbookSetFromDirectory(dir), "bst", await extractBstTransactions(buffer), CELL_MAP);
+    expect(otherIncome.accounts.sales["4003"].accountMainDescription).toBe("Account 4003");
   });
 
   it("carries the business's own details off the boxes of the form: the description from C8, the postcode from C17", async () => {

@@ -161,6 +161,7 @@ export {
   addBankLine,
   addPayrollLine,
   changeLineAmount,
+  changeLineVat,
   removeLine,
   changeLinePostingDate,
   changeLineAccount,
