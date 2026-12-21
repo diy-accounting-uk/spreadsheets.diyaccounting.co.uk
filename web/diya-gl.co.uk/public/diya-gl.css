@@ -1316,6 +1316,90 @@ td.entry-actions:has(.entry-delete-ask) {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* A VAT-registered book's sales and purchases: a VAT code and the invoice's net, VAT and gross in
+   place of one amount. Each figure column is as wide as its figures; the table scrolls sideways in
+   its column rather than squeezing the account and the detail. */
+table.entries-table.is-vat {
+  min-width: 52rem;
+}
+table.entries-table.is-vat th:nth-child(2) {
+  width: 22%;
+}
+table.entries-table.is-vat th:nth-child(3) {
+  width: 7rem;
+}
+table.entries-table.is-vat th:nth-child(4) {
+  width: auto;
+}
+table.entries-table.is-vat th:nth-child(5) {
+  width: 8.5rem;
+}
+table.entries-table.is-vat th:nth-child(6),
+table.entries-table.is-vat th:nth-child(7),
+table.entries-table.is-vat th:nth-child(8) {
+  width: 6.5rem;
+}
+table.entries-table.is-vat th:nth-child(9) {
+  width: 3rem;
+}
+table.entries-table th.entry-figure-head {
+  text-align: right;
+}
+/* With the VAT columns a journal needs the month's whole width. */
+@media (min-width: 75rem) {
+  .entries-columns:has(table.is-vat) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.entry-vat-select {
+  display: block;
+  min-height: 24px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 0.1rem 0.2rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.76rem;
+  width: 100%;
+}
+.entry-vat-select:hover,
+.entry-vat-select:focus {
+  border-color: var(--rule-faint);
+  background: var(--paper-raised);
+}
+.entry-add-row.is-vat td {
+  vertical-align: middle;
+}
+.entry-add-row.is-vat input,
+.entry-add-row.is-vat select {
+  font: inherit;
+  font-size: 0.75rem;
+  color: inherit;
+  background: var(--paper-raised);
+  border: 2px solid var(--field-border);
+  border-radius: 4px;
+  padding: 0.15rem 0.25rem;
+  width: 100%;
+  min-width: 0;
+}
+.entry-add-row.is-vat input:focus,
+.entry-add-row.is-vat select:focus {
+  border-color: var(--rule);
+}
+.entry-add-row.is-vat .entry-add-figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* A figure the page worked out from the two typed beside it. */
+.entry-add-row.is-vat .entry-add-figure[data-filled="true"] {
+  border-style: dashed;
+}
+.entry-add-row.is-vat .entry-add-detail + * {
+  margin-top: 0.2rem;
+}
+
 /* Small text, so the darker step of the brand teal: the lighter one only
    clears 4.3:1 at this size. */
 .entry-add-btn {
