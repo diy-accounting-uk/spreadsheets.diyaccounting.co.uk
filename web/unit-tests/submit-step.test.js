@@ -87,6 +87,17 @@ describe("download page step by product", () => {
     expect(stepFor(productId, "download")).toBeNull();
   });
 
+  it.each([
+    ["Company", "QcUw4ohqQ_I", "File micro-entity accounts online with DIY Accounting Submit"],
+    ["SelfEmployed", "Hh5cqhoh0t0", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
+    ["TaxiDriver", "Hh5cqhoh0t0", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
+  ])("gives %s the Submit video of its filing, on the no-cookie host", (productId, youtubeId, title) => {
+    const step = stepFor(productId, "download");
+    expect(step.videoSrc).toBe(`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`);
+    expect(step.videoTitle).toBe(title);
+    expect(step.videoSrc).not.toMatch(/autoplay/);
+  });
+
   it("tags the after-donation version donate-thanks", () => {
     expect(stepFor("Company", "donate-thanks").href).toBe(submitStepUrl({ medium: "donate-thanks", campaign: "company" }));
     expect(stepFor("SelfEmployed", "donate-thanks").href).toBe(submitStepUrl({ medium: "donate-thanks", campaign: "self-employed" }));

@@ -24,6 +24,7 @@ export default defineConfig({
         "**/spreadsheets-manual-look.browser.test.js",
         "**/spreadsheets-navigation.browser.test.js",
         "**/spreadsheets-download-lookup.browser.test.js",
+        "**/spreadsheets-download-video.browser.test.js",
         "**/spreadsheets-docs-download.browser.test.js",
         "**/spreadsheets-download-generate.browser.test.js",
         "**/site-ecommerce-events.browser.test.js",
