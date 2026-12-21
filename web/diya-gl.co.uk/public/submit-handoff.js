@@ -30,6 +30,8 @@
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
 // A manifest names the kinds its product offers in submitActivities.
+// Submit's VAT form links back with "?return=vat&from=YYYY-MM-DD&to=YYYY-MM-DD": the page then
+// offers to file that period again, in the same tab (returnFromParams).
 
 (function (global) {
   "use strict";
@@ -58,6 +60,35 @@
     "itsa-quarterly": { label: "Income Tax quarterly update", path: "/hmrc/itsa/selfEmploymentPeriod.html" },
     "itsa-annual": { label: "Income Tax annual submission", path: "/hmrc/itsa/annualSubmission.html" },
   };
+
+  var ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  function isRealDate(value) {
+    if (typeof value !== "string" || !ISO_DATE.test(value)) return false;
+    var parts = value.split("-").map(Number);
+    var date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    return date.getUTCFullYear() === parts[0] && date.getUTCMonth() === parts[1] - 1 && date.getUTCDate() === parts[2];
+  }
+
+  // The filing a link from Submit returns to: { kind: "vat", from, to }, or null when the address
+  // carries no return=vat, or a return=vat without a real period.
+  function returnFromParams(search) {
+    var params = new URLSearchParams(search);
+    if (params.get("return") !== "vat") return null;
+    var from = params.get("from");
+    var to = params.get("to");
+    if (!isRealDate(from) || !isRealDate(to) || from > to) return null;
+    return { kind: "vat", from: from, to: to };
+  }
+
+  // "1 July to 30 September 2026"; the first year shows only when the two years differ.
+  function periodInWords(from, to) {
+    var start = from.split("-").map(Number);
+    var end = to.split("-").map(Number);
+    var first = start[2] + " " + MONTHS[start[1] - 1] + (start[0] !== end[0] ? " " + start[0] : "");
+    return first + " to " + end[2] + " " + MONTHS[end[1] - 1] + " " + end[0];
+  }
 
   function encodeBase64Url(text) {
     return bytesToBase64Url(new TextEncoder().encode(text));
@@ -225,5 +256,7 @@
     buildHandoff: buildHandoff,
     encodeFragment: encodeFragment,
     submitUrl: submitUrl,
+    returnFromParams: returnFromParams,
+    periodInWords: periodInWords,
   };
 })(typeof window !== "undefined" ? window : globalThis);

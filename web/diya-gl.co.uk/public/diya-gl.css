@@ -3098,3 +3098,22 @@ table.kv-table tr.total td {
 .open-missing .btn {
   text-decoration: none;
 }
+.return-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  border-left: 4px solid var(--rule-dark);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--tint);
+}
+.return-band-lede,
+#return-band-message {
+  margin: 0;
+  font-size: 0.9rem;
+}
+#return-band-message:empty {
+  display: none;
+}
