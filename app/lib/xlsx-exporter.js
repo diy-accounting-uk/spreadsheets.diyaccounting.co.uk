@@ -45,6 +45,7 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
+import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
 
 // The column the writer parks a row's own accountMainID in and the exporter
 // reads back. Several accounts share one code letter -- SE sends 5501, 5301,
@@ -2369,9 +2370,11 @@ function chartOfAccounts(lines, salesHeadings, purchaseHeadings, product) {
       analysis?.heading ??
       (section === "bank" ? BANK_ACCOUNT_NAMES[code] : OA_JOURNAL_MAP.find((mapping) => mapping.accountMainID === code)?.comment);
     // The schema requires a description on every account. A sheet that names
-    // no analysis column for a code says nothing about it, and the code is
-    // then all the account has.
-    const account = { accountMainDescription: name || `Account ${code}` };
+    // no analysis column for a code (the Basic Sole Trader Sales tab keeps
+    // every sale in one column) leaves the name the product's own chart gives
+    // the code, and the code where that chart has no such account.
+    const standardName = NEW_BOOK_CHARTS[product]?.[section]?.[code]?.accountMainDescription;
+    const account = { accountMainDescription: name || standardName || `Account ${code}` };
     // A code in the bank range is a bank account because the package keeps a
     // bank workbook for it, which is the same fact that put it in this
     // section.
