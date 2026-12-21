@@ -1320,24 +1320,25 @@ td.entry-actions:has(.entry-delete-ask) {
    place of one amount. Each figure column is as wide as its figures; the table scrolls sideways in
    its column rather than squeezing the account and the detail. */
 table.entries-table.is-vat {
-  min-width: 52rem;
+  /* The fixed columns take 42rem and the account 20%; the rest leaves the detail at least 7rem. */
+  min-width: 62rem;
 }
 table.entries-table.is-vat th:nth-child(2) {
-  width: 22%;
+  width: 20%;
 }
 table.entries-table.is-vat th:nth-child(3) {
-  width: 7rem;
+  width: 6.5rem;
 }
 table.entries-table.is-vat th:nth-child(4) {
   width: auto;
 }
 table.entries-table.is-vat th:nth-child(5) {
-  width: 8.5rem;
+  width: 7.5rem;
 }
 table.entries-table.is-vat th:nth-child(6),
 table.entries-table.is-vat th:nth-child(7),
 table.entries-table.is-vat th:nth-child(8) {
-  width: 6.5rem;
+  width: 5.75rem;
 }
 table.entries-table.is-vat th:nth-child(9) {
   width: 3rem;
