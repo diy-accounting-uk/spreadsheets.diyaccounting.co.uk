@@ -92,6 +92,9 @@
     // The { bookId, product } of an ?open= link that this browser and the account did not hold:
     // the start page says so.
     openMissing: null,
+    // The VAT return on Submit the address came from (?return=vat&from=&to=): the book shows a
+    // band that files that period again in this tab.
+    returnTo: null,
   };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -127,9 +130,10 @@
       // arrival shows no offer, and a plain arrival shows it on the start
       // page.
       var deepLink = parseDeepLinkParams();
+      state.returnTo = deepLink.returnTo;
       checkForSavedBook().then(function () {
         if (deepLink.summary) {
-          bootSummaryEntry(deepLink.summary);
+          bootSummaryEntry(deepLink.summary, deepLink.book);
         } else if (deepLink.open !== null) {
           bootFromOpenLink(deepLink.open, deepLink.product);
         } else if (deepLink.book !== null) {
@@ -276,6 +280,7 @@
       product: params.get("product"),
       summary:
         active && active.vatQuickEntry && window.DiyaGlSummaryEntry ? window.DiyaGlSummaryEntry.parseParams(window.location.search) : null,
+      returnTo: window.DiyaGlSubmitHandoff.returnFromParams(window.location.search),
     };
   }
 
@@ -647,15 +652,53 @@
   // The shell lends it the ways in and out that every other route uses: the loader, the
   // autosave, the downloads and the handoff to Submit.
 
-  function bootSummaryEntry(summary) {
+  // bookData is the address's #book= (Submit's link back from its VAT form), or null: the quick
+  // entry opens on that book's totals for the period, and saving keeps it under its own id.
+  function bootSummaryEntry(summary, bookData) {
     if (summary.error) {
       state.summaryEntryError = summary.error;
       render();
       showEmptyStateMessage(summary.error, true);
       return;
     }
-    state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
-    render();
+    if (bookData === null) {
+      state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
+      render();
+      return;
+    }
+    summaryBookFromFragment(bookData).then(
+      function (opened) {
+        clearBookFragmentFromUrl();
+        state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost(), opened);
+        render();
+      },
+      function (error) {
+        clearBookFragmentFromUrl();
+        state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
+        render();
+        var shown = document.getElementById("summary-business-error");
+        if (shown) shown.textContent = error && error.message ? error.message : String(error);
+      },
+    );
+  }
+
+  // The { book, lines, bookId } a #book= link from Submit carries, read without loading it as
+  // the live book.
+  function summaryBookFromFragment(data) {
+    return decodeBookFragment(data).then(function (document) {
+      if (!document.book) throw new Error("The book link carries no DIYA-GL book to take the VAT totals.");
+      var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
+      var bookId = typeof document.bookId === "string" && pattern.test(document.bookId) ? document.bookId : null;
+      var file = new File([JSON.stringify(document.book)], "book.json", { type: "application/json" });
+      return window.DiyaGlLoader.sniff(file).then(function (sniffed) {
+        if (sniffed.productId !== active.id) {
+          throw new Error("The book link carries a " + sniffed.productId + " book, and this page enters " + active.id + " totals.");
+        }
+        return window.DiyaGlLoader.loadSniffed(sniffed, active).then(function (snapshot) {
+          return { book: snapshot.book, lines: snapshot.lines, bookId: bookId };
+        });
+      });
+    });
   }
 
   function renderSummaryEntry() {
@@ -735,7 +778,11 @@
               medium: "summary-entry",
               campaign: active.id,
             });
-            window.open(url, "_blank", "noopener");
+            // The person came from Submit's form for this period in this tab, so it goes back there.
+            var returning = state.returnTo && state.returnTo.to === period.to;
+            if (returning) window.location.assign(url);
+            else window.open(url, "_blank", "noopener");
+            return { sameTab: !!returning };
           });
       },
       openBook: function () {
@@ -759,13 +806,82 @@
     );
   }
 
+  // A return=vat link keeps its period, which the book's return band names.
   function clearSummaryFromQuery() {
     var params = new URLSearchParams(window.location.search);
-    ["summary", "from", "to"].forEach(function (key) {
+    (params.get("return") === "vat" ? ["summary"] : ["summary", "from", "to"]).forEach(function (key) {
       params.delete(key);
     });
     var rest = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+  }
+
+  // A book opened from Submit's VAT form (?return=vat&from=&to=): a band at the top whose button
+  // files that period from the book as it is now, in this tab, the way "File with DIY Accounting
+  // Submit" sends the figures.
+  function renderReturnBand() {
+    var returnTo = state.returnTo;
+    if (!returnTo) return "";
+    return (
+      '<section class="return-band" aria-labelledby="return-band-button">' +
+      '<button type="button" class="btn btn-primary" id="return-band-button">Back to your VAT return for ' +
+      esc(window.DiyaGlSubmitHandoff.periodInWords(returnTo.from, returnTo.to)) +
+      "</button>" +
+      '<p class="return-band-lede">Submit gets the figures from this book as it is now.</p>' +
+      '<p id="return-band-message" role="status"></p>' +
+      "</section>"
+    );
+  }
+
+  var returnNoticeShown = false;
+
+  function bindReturnBand() {
+    var button = document.getElementById("return-band-button");
+    if (!button) return;
+    button.addEventListener("click", function () {
+      var handoff = window.DiyaGlSubmitHandoff;
+      var config = window.DIYA_GL_CLOUD_CONFIG || {};
+      var current = currentBookAndLines();
+      var message = document.getElementById("return-band-message");
+      button.disabled = true;
+      message.textContent = "Working out the figures for Submit…";
+      summaryEngine()
+        .then(function (loaded) {
+          return handoff.buildHandoff(
+            loaded.engine,
+            "vat",
+            current.book,
+            current.lines,
+            state.returnTo.to,
+            {
+              sourceFileName: loadedSourceName || current.book.entityInformation.organizationIdentifier + " DIYA-GL book",
+              packageVersion: loaded.engine.PROVENANCE_DATA.engineVersion,
+            },
+            loaded.resources,
+          );
+        })
+        .then(function (built) {
+          if (built.notice && !returnNoticeShown) {
+            returnNoticeShown = true;
+            message.textContent = built.notice + " Check the figures, then press the button again.";
+            button.disabled = false;
+            return;
+          }
+          return withBookFields(built).then(function (travelling) {
+            message.textContent = "Opening your VAT return on Submit…";
+            window.location.assign(
+              handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
+                medium: "return-band",
+                campaign: active.id,
+              }),
+            );
+          });
+        })
+        .catch(function (error) {
+          message.textContent = error && error.message ? error.message : String(error);
+          button.disabled = false;
+        });
+    });
   }
 
   // ============================== formatting ==============================
@@ -1003,7 +1119,8 @@
     }
 
     var view = viewById(state.view) || viewById("year");
-    els.viewRoot.innerHTML = renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
+    els.viewRoot.innerHTML = renderReturnBand() + renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
+    bindReturnBand();
     applyDriftMarks(els.viewRoot);
     focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);
