@@ -2590,11 +2590,12 @@
 
   function renderYearTableScroll() {
     var cats = yearTableColumns();
+    var basis = bookIsVatRegistered() ? '<span class="col-basis">, net</span>' : "";
     var head =
       "<tr><th>Month</th>" +
       cats
         .map(function (c) {
-          return '<th class="' + yearColClass(c) + '">' + esc(c.label) + "</th>";
+          return '<th class="' + yearColClass(c) + '">' + esc(c.label) + basis + "</th>";
         })
         .join("") +
       "</tr>";
@@ -2736,6 +2737,42 @@
     return null;
   }
 
+  function bookIsVatRegistered() {
+    var entity = (state.book && state.book.entityInformation) || {};
+    return entity["diya-gl:vatRegistered"] === true;
+  }
+
+  // A VAT-registered book's month: its sales and its purchases as net, VAT and gross, summed from
+  // the month's lines as the VAT return reads them. A credit note and a reversal count against.
+  function monthVatFiguresHtml(monthKey) {
+    if (!bookIsVatRegistered()) return "";
+    var entries = SNAPSHOT.entries[monthKey] || {};
+    function line(journal, label) {
+      var sum = { net: 0, vat: 0, gross: 0 };
+      (entries[journal] || []).forEach(function (r) {
+        var figures = window.DiyaGlLineVat.figuresOf(r);
+        var sign = r.reverses || r.creditNote ? -1 : 1;
+        sum.net += sign * figures.net;
+        sum.vat += sign * figures.vat;
+        sum.gross += sign * figures.gross;
+      });
+      return (
+        '<p class="month-vat-line" data-month-vat="' +
+        journal +
+        '"><span class="month-vat-label">' +
+        esc(label) +
+        '</span> <span class="mono" data-month-vat-figure="net">' +
+        fmtMoney(sum.net) +
+        '</span> net, <span class="mono" data-month-vat-figure="vat">' +
+        fmtMoney(sum.vat) +
+        '</span> VAT, <span class="mono" data-month-vat-figure="gross">' +
+        fmtMoney(sum.gross) +
+        "</span> gross</p>"
+      );
+    }
+    return '<div class="month-vat-figures">' + line("sales", "Sales") + line("purchases", "Purchases") + "</div>";
+  }
+
   function renderMonthDetail(monthKey) {
     var row = SNAPSHOT.monthly[monthKey];
     var monthMeta = SNAPSHOT.months.filter(function (m) {
@@ -2817,7 +2854,9 @@
     }
     var headHtml = '<div class="month-detail-head"><h3 class="month-detail-name">' + esc(monthMeta.label) + "</h3>" + toggleHtml + "</div>";
 
-    return '<div class="month-detail">' + headHtml + summary + stripHtml + detailHtml + entriesHtml + "</div>";
+    return (
+      '<div class="month-detail">' + headHtml + summary + monthVatFiguresHtml(monthKey) + stripHtml + detailHtml + entriesHtml + "</div>"
+    );
   }
 
   // The entries grid: the month's own posted lines, editable in place. An
@@ -3610,6 +3649,7 @@
   function renderMonthCards() {
     var portrait = isMobilePortrait();
     var card = active.yearTable.card;
+    var basis = bookIsVatRegistered() ? '<span class="col-basis">, net</span>' : "";
     return (
       '<div class="month-cards">' +
       SNAPSHOT.months
@@ -3635,6 +3675,7 @@
                 return (
                   '<span class="figure-label">' +
                   esc(figure[0]) +
+                  basis +
                   '</span><span class="figure-value"' +
                   (figure[2] ? monthlyRk(m.label, figure[1]) : "") +
                   ">" +

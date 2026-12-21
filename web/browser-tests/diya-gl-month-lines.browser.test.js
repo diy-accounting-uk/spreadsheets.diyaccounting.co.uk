@@ -46,10 +46,17 @@ test.describe("DIYA-GL Self Employed month: mileage and CIS lines", () => {
     await expect(page.locator(".month-detail-head .month-detail-name")).toHaveText("Dec");
     await expect(page.locator(".month-detail-head #entries-toggle")).toHaveText(/Show entries/);
     const gap = await page.locator(".month-detail").evaluate((detail) => {
-      const grid = detail.querySelector(".month-summary-grid").getBoundingClientRect();
-      return detail.getBoundingClientRect().bottom - grid.bottom;
+      const grid = detail.querySelector(".month-summary-grid");
+      let bottom = grid.getBoundingClientRect().bottom;
+      let widest = 0;
+      for (let next = grid.nextElementSibling; next; next = next.nextElementSibling) {
+        const box = next.getBoundingClientRect();
+        widest = Math.max(widest, box.top - bottom);
+        bottom = box.bottom;
+      }
+      return Math.max(widest, detail.getBoundingClientRect().bottom - bottom);
     });
-    expect(gap, "space under the summary grid").toBeLessThanOrEqual(40);
+    expect(gap, "empty space under the summary grid").toBeLessThanOrEqual(40);
 
     await openIncomeTax(page);
     await expect(page.locator("#view-root")).not.toContainText("CIS");

@@ -125,6 +125,7 @@
       taxCode: line.taxCode || null,
       taxRate: typeof line.taxRate === "number" ? line.taxRate : null,
       taxAmount: typeof line.taxAmount === "number" ? line.taxAmount : null,
+      creditNote: line.documentType === "credit-note",
       posted: posted,
       addressable: addressable,
       reverses: line["diya-gl:reversesEntry"] || null,
