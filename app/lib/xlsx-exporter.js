@@ -2326,7 +2326,11 @@ export function analysisHeadings(xml, sharedStrings) {
   for (const column of COLUMN_LETTERS) {
     const code = readCellValue(xml, `${column}4`, sharedStrings);
     if (typeof code !== "string" || !/^[A-Za-z]{1,2}$/.test(code.trim())) continue;
-    const heading = textAt(xml, `${column}3`, sharedStrings) || textAt(xml, `${column}2`, sharedStrings);
+    // Row 3 also holds the month's figure under some headings (the BST
+    // Purchases tab totals the mileage claim in P3), and a figure names nothing.
+    const subHeading = readCellValue(xml, `${column}3`, sharedStrings);
+    const heading =
+      (typeof subHeading === "string" ? textAt(xml, `${column}3`, sharedStrings) : undefined) || textAt(xml, `${column}2`, sharedStrings);
     if (heading) headings[code.trim().toLowerCase()] = { column, heading: heading.replace(/\s+/g, " ") };
   }
   return headings;

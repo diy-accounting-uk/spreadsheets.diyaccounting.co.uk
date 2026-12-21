@@ -283,6 +283,11 @@ describe("analysisHeadings", () => {
     const xml = sheetXml({ T2: "Premises ", T3: "Rent & Rates", T4: "R" });
     expect(analysisHeadings(xml, []).r).toEqual({ column: "T", heading: "Rent & Rates" });
   });
+
+  it("takes the row 2 heading where row 3 holds the month's figure", () => {
+    const xml = sheetXml({ P2: "Motor Expenses", P3: 46.75, P4: "M" });
+    expect(analysisHeadings(xml, []).m).toEqual({ column: "P", heading: "Motor Expenses" });
+  });
 });
 
 // ── The exported book ──────────────────────────────────────────────────────
