@@ -1794,6 +1794,16 @@ footer {
   border: 0;
   border-radius: 4px;
 }
+/* YouTube needs a player of at least 200 by 200 pixels: on a phone the frame takes the step's padding and grows to that height. */
+@media (max-width: 600px) {
+  .submit-step-video {
+    width: calc(100% + 2.4rem);
+    max-width: none;
+    min-height: 200px;
+    margin: 0.8rem -1.2rem 0 -1.2rem;
+    border-radius: 0;
+  }
+}
 .community-submit {
   margin: 0 0 1rem 0;
   text-align: center;

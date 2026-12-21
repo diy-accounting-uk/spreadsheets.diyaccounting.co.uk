@@ -97,6 +97,22 @@ test.describe("Download page Submit video", () => {
     );
   });
 
+  for (const width of [320, 390]) {
+    test(`at ${width} pixels the player is at least YouTube's 200 by 200 and stays inside the page`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openPage(page, "Company");
+      const frame = page.locator("#submit-step-download iframe.submit-step-video");
+      await expect(frame).toHaveCount(1);
+      const video = await frame.boundingBox();
+      const step = await page.locator("#submit-step-download").boundingBox();
+      expect(video.width).toBeGreaterThanOrEqual(200);
+      expect(video.height).toBeGreaterThanOrEqual(200);
+      expect(video.x).toBeGreaterThanOrEqual(step.x);
+      expect(video.x + video.width).toBeLessThanOrEqual(step.x + step.width + 0.5);
+      expect(video.x + video.width).toBeLessThanOrEqual(width);
+    });
+  }
+
   test("the download button comes before the Submit step and its video", async ({ page }) => {
     await openPage(page, "Company");
     const frame = page.locator("#submit-step-download iframe.submit-step-video");
