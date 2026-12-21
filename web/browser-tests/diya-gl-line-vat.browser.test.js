@@ -192,3 +192,57 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
     await expect(table.locator("tr.entry-add-row [data-add-field='amount']")).toHaveCount(1);
   });
 });
+
+test.describe("a VAT-registered book's month", () => {
+  async function monthVat(page, journal) {
+    const line = page.locator(`.month-vat-line[data-month-vat="${journal}"]`);
+    await expect(line).toHaveCount(1);
+    return {
+      net: line.locator('[data-month-vat-figure="net"]'),
+      vat: line.locator('[data-month-vat-figure="vat"]'),
+      gross: line.locator('[data-month-vat-figure="gross"]'),
+      line,
+    };
+  }
+
+  test("the open month gives its sales and purchases as net, VAT and gross, and the month rows name their columns as net", async ({
+    page,
+  }) => {
+    await openQuickEntryBook(page);
+    await openDecemberSales(page);
+    const sales = await monthVat(page, "sales");
+    await expect(sales.line).toHaveText("Sales £767.00 net, £344.00 VAT, £1,111.00 gross");
+    const purchases = await monthVat(page, "purchases");
+    await expect(purchases.line).toHaveText("Purchases £0.00 net, £0.00 VAT, £0.00 gross");
+
+    const heads = await page.locator(".year-table > thead th").allTextContents();
+    expect(heads[0]).toBe("Month");
+    expect(heads.slice(1).filter((head) => !head.endsWith(", net"))).toEqual([]);
+    await expect(page.locator('.year-row[data-month="2026-12"] td').nth(1)).toHaveText("£767.00");
+  });
+
+  test("a purchase added from its gross joins the month's purchases at the code's VAT", async ({ page }) => {
+    await openQuickEntryBook(page);
+    await openDecemberSales(page);
+    await page.locator('.journal-switch-btn[data-journal-switch="purchases"]').click();
+    const add = page.locator('table.entries-table[data-journal="purchases"] tr.entry-add-row');
+    await add.getByLabel("Detail for the new purchases entry").fill("Timber");
+    await add.getByLabel("Gross for the new purchases entry").fill("120.00");
+    await add.getByRole("button", { name: "Add" }).click();
+    await expect(page.locator("#toast")).toContainText("Added a purchases entry of £120.00", { timeout: 30_000 });
+    const purchases = await monthVat(page, "purchases");
+    await expect(purchases.net).toHaveText("£100.00");
+    await expect(purchases.vat).toHaveText("£20.00");
+    await expect(purchases.gross).toHaveText("£120.00");
+  });
+
+  test("a book that is not VAT registered gives no VAT figures and names no column as net", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/se.html?example=se-brickwork-pro-nonvat`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    const month = await page.locator(".year-row").first().getAttribute("data-month");
+    await openMonthSales(page, month);
+    await expect(page.locator(".month-vat-figures")).toHaveCount(0);
+    await expect(page.locator(".year-table .col-basis")).toHaveCount(0);
+  });
+});

@@ -1330,12 +1330,33 @@ td.entry-actions:has(.entry-delete-ask) {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* A VAT-registered book's month: sales and purchases as net, VAT and gross, under the summary. */
+.month-vat-figures {
+  margin: 0.4rem 0 0.6rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  text-align: left;
+}
+.month-vat-line {
+  margin: 0.15rem 0;
+}
+.month-vat-label {
+  display: inline-block;
+  min-width: 5.5rem;
+  font-weight: 600;
+}
+.col-basis {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
 /* A VAT-registered book's sales and purchases: a VAT code and the invoice's net, VAT and gross in
    place of one amount. Each figure column is as wide as its figures; the table scrolls sideways in
    its column rather than squeezing the account and the detail. */
 table.entries-table.is-vat {
-  /* The fixed columns take 42rem and the account 20%; the rest leaves the detail at least 7rem. */
-  min-width: 62rem;
+  /* The fixed columns take 43.75rem and the account 20%; the rest leaves the detail at least 7rem. */
+  min-width: 64rem;
 }
 table.entries-table.is-vat th:nth-child(2) {
   width: 20%;
@@ -1352,7 +1373,7 @@ table.entries-table.is-vat th:nth-child(5) {
 table.entries-table.is-vat th:nth-child(6),
 table.entries-table.is-vat th:nth-child(7),
 table.entries-table.is-vat th:nth-child(8) {
-  width: 5.75rem;
+  width: 6.25rem;
 }
 table.entries-table.is-vat th:nth-child(9) {
   width: 3rem;
