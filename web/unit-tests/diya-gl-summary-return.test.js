@@ -57,6 +57,15 @@ describe("the return link from Submit's VAT form", () => {
     });
   });
 
+  it("reads return=vat beside open=<bookId>, the link to a book kept only in this browser", () => {
+    expect(plain(handoff.returnFromParams("?open=Ab3dEf7hIj&return=vat&from=2026-07-01&to=2026-09-30"))).toEqual({
+      kind: "vat",
+      from: "2026-07-01",
+      to: "2026-09-30",
+    });
+    expect(handoff.returnFromParams("?open=Ab3dEf7hIj")).toBeNull();
+  });
+
   it("reads nothing without return=vat, or without a real period", () => {
     for (const search of [
       "",
