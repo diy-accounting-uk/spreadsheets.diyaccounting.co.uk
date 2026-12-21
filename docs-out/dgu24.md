@@ -15,4 +15,4 @@ The book is a Self Employed book from the VAT quick entry: UK sales of 767.00 ne
 
 Before: the line showed 1,111.00 under Amount with no code and no VAT; the add row's rate and one amount stood in one wrapped cell.
 
-At 390 the table is 52rem wide and scrolls sideways in its column, as the one-amount table (34rem) already did. The phone shows the date, the account and the reference first; the figures are a swipe away.
+At 390 the table is 62rem wide and scrolls sideways in its column, as the one-amount table (34rem) already did. The phone shows the date, the account and the reference first; the figures are a swipe away.
