@@ -54,6 +54,18 @@ function directives(csp) {
   );
 }
 
+describe("security-headers.json frame-src", () => {
+  const { "frame-src": frameSrc } = directives(readCsp("security-headers.json"));
+
+  it("admits the YouTube no-cookie host the download page embeds Submit's videos from", () => {
+    expect(frameSrc).toContain("https://www.youtube-nocookie.com");
+  });
+
+  it("admits no cookie-setting YouTube host", () => {
+    expect(frameSrc).not.toContain("https://www.youtube.com");
+  });
+});
+
 describe.each(["security-headers.json", "diya-gl-security-headers.json"])("%s", (fileName) => {
   const csp = readCsp(fileName);
   const { "img-src": imgSrc, "connect-src": connectSrc } = directives(csp);

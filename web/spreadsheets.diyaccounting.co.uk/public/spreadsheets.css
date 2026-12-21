@@ -1784,6 +1784,16 @@ footer {
   white-space: normal;
   text-align: center;
 }
+.submit-step-video {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  margin: 0.8rem 0 0 0;
+  border: 0;
+  border-radius: 4px;
+}
 .community-submit {
   margin: 0 0 1rem 0;
   text-align: center;
