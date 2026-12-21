@@ -954,6 +954,20 @@ tfoot.year-totals th {
   left: 0;
   width: 100cqw;
   max-width: 100cqw;
+  text-align: left;
+}
+
+/* The month's name heads its detail, with the entries toggle beside it. */
+.month-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.month-detail-name {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .month-summary-grid {
@@ -976,7 +990,7 @@ tfoot.year-totals th {
 }
 
 .entries-toggle {
-  margin: 0.5rem 0 0.75rem;
+  margin: 0;
 }
 
 .entries-columns {
@@ -2006,6 +2020,10 @@ table.kv-table tr.total td {
 }
 .month-card-head .month-name {
   font-weight: 700;
+}
+/* The card's own head already names the month. */
+.month-card .month-detail-name {
+  display: none;
 }
 .month-card-figures {
   display: grid;

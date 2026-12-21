@@ -2635,8 +2635,8 @@
 
     // A manifest that carries figures the summary grid has no bucket for --
     // cells no category column reads, no row derives -- lists them here
-    // instead: label, formatted value and the r-key attribute, one row a
-    // figure, blank ones left out by the manifest's own trim-aware test.
+    // instead: one line a group the book holds a figure of, each figure with
+    // its r-key attribute.
     var stripRows = active.yearTable.monthCardRows
       ? active.yearTable.monthCardRows(SNAPSHOT, SNAPSHOT.months.indexOf(monthMeta), helpers)
       : null;
@@ -2646,13 +2646,23 @@
           stripRows
             .map(function (r) {
               return (
-                '<span class="figure-label">' +
+                '<p class="month-card-line"><span class="figure-label">' +
                 esc(r.label) +
-                '</span><span class="figure-value"' +
-                (r.rkAttr || "") +
-                ">" +
-                r.value +
-                "</span>"
+                ":</span> " +
+                r.figures
+                  .map(function (figure) {
+                    return (
+                      esc(figure.before) +
+                      '<span class="figure-value"' +
+                      (figure.rkAttr || "") +
+                      ">" +
+                      figure.value +
+                      "</span>" +
+                      esc(figure.after)
+                    );
+                  })
+                  .join("") +
+                "</p>"
               );
             })
             .join("") +
@@ -2661,25 +2671,28 @@
 
     var detailHtml = active.yearTable.monthDetail ? active.yearTable.monthDetail(monthKey, state, helpers) : "";
 
+    // The month's name heads its detail, with the entries toggle beside it.
     var entries = SNAPSHOT.entries[monthKey];
+    var toggleHtml = "";
     var entriesHtml = "";
     if (entries) {
       var open = yearState().entriesOpen;
       var lineCount = gridJournals().reduce(function (sum, journal) {
         return sum + entries[journal.id].length;
       }, 0);
-      entriesHtml =
+      toggleHtml =
         '<button type="button" class="btn entries-toggle" id="entries-toggle" aria-expanded="' +
         (open ? "true" : "false") +
         '">' +
         (open ? "Hide entries" : "Show entries — " + lineCount + " lines") +
-        "</button>" +
-        (open ? renderEntriesTables(entries, monthKey) : "");
+        "</button>";
+      entriesHtml = open ? renderEntriesTables(entries, monthKey) : "";
     } else {
       entriesHtml = '<p class="entries-note">' + esc(monthMeta.label) + " carries no entries in this book.</p>";
     }
+    var headHtml = '<div class="month-detail-head"><h3 class="month-detail-name">' + esc(monthMeta.label) + "</h3>" + toggleHtml + "</div>";
 
-    return '<div class="month-detail">' + summary + stripHtml + detailHtml + entriesHtml + "</div>";
+    return '<div class="month-detail">' + headHtml + summary + stripHtml + detailHtml + entriesHtml + "</div>";
   }
 
   // The entries grid: the month's own posted lines, editable in place. An
