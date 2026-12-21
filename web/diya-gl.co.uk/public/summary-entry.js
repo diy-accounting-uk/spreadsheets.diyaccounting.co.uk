@@ -17,6 +17,9 @@
 // EU services under the reverse charge (boxes 1, 4, 6, 7); a Northern Ireland business moving
 // goods dispatches to the EU (boxes 6, 8) and acquires from it (boxes 2, 4, 7, 9).
 // The shell owns loading, saving, downloads and the handoff; it passes them in as host.
+// A book that comes with the address (#book=, from Submit's VAT form) opens on screen 2 with each
+// row's total read back from the period's summary lines; saving puts the new totals in their
+// place in the same book.
 
 (function (global) {
   "use strict";
@@ -231,7 +234,65 @@
     return { lines: lines, errors: errors };
   }
 
-  // The sum of a split row's lines, in pence, or null while one is not an amount.
+  function amountText(p) {
+    return p ? (p / 100).toFixed(2) : "";
+  }
+
+  /**
+   * A book's summary lines for the period read back into the four rows: the text of each row's
+   * net and VAT, where the business trades, and the book's other lines.
+   * @param {Array} lines - the book's lines
+   * @param {{from: string, to: string}} period
+   * @param {string} product - se or ltd
+   * @returns {{entries: Object, place: {trade: string, euCosts: string}, others: Array, found: number}}
+   */
+  function summaryFromLines(lines, period, product) {
+    var sums = {};
+    ROWS.forEach(function (row) {
+      sums[row.id] = { net: 0, vat: 0 };
+    });
+    var place = { trade: "gb", euCosts: "goods" };
+    var others = [];
+    var found = 0;
+    (lines || []).forEach(function (line) {
+      var inPeriod = line.postingDate >= period.from && line.postingDate <= period.to;
+      var row = line["diya-gl:summary"] === true && inPeriod ? rowOfLine(line, product) : null;
+      if (!row) {
+        others.push(line);
+        return;
+      }
+      found++;
+      var amount = Math.round(Number(line.amount) * 100);
+      var tax = Math.round(Number(line.taxAmount || 0) * 100);
+      var treatment = line["diya-gl:vatTreatment"];
+      if (treatment === "eu-acquisition" || treatment === "eu-dispatch") place.trade = "ni";
+      if (row.id === "eu-costs") {
+        if (treatment !== "postponed-import" && treatment !== "eu-acquisition") place.euCosts = "services";
+        sums[row.id].net += amount;
+      } else {
+        sums[row.id].net += line.taxCode === "S" ? amount - tax : amount;
+      }
+      sums[row.id].vat += tax;
+    });
+    var entries = {};
+    ROWS.forEach(function (row) {
+      entries[row.id] = { net: amountText(sums[row.id].net), vat: amountText(sums[row.id].vat) };
+    });
+    return { entries: entries, place: place, others: others, found: found };
+  }
+
+  // The row a summary line came from: its journal and account, and for costs its tax code.
+  function rowOfLine(line, product) {
+    var accounts = ACCOUNTS[product];
+    var matches = ROWS.filter(function (row) {
+      if (row.journal !== line.sourceJournalID || accounts[row.id] !== line.accountMainID) return false;
+      if (row.journal !== "purchases") return true;
+      return (line.taxCode === "RC") === (row.id === "eu-costs");
+    });
+    return matches.length ? matches[0] : null;
+  }
+
+  // The sum of a split row's lines, or null while one is not an amount.
   function splitTotals(entry) {
     var net = 0;
     var vat = 0;
@@ -255,9 +316,11 @@
    * @param {{kind: string, from: string, to: string}} period
    * @param {Object} host - what the shell lends: manifest, savedBooks(), loadEngine(),
    *   loadSavedBook(bookId), keepBook(book, lines, label, bookId), download(format),
-   *   fileWithSubmit(periodEnd), openBook(), autosavedAtText(), residentProPrice, bundlesUrl
+   *   fileWithSubmit(period), openBook(), autosavedAtText(), residentProPrice, bundlesUrl
+   * @param {{book: Object, lines: Array, bookId: string|null}} [opened] - a book the address
+   *   carried, whose summary lines for the period fill the rows
    */
-  function create(period, host) {
+  function create(period, host, opened) {
     var product = host.manifest.id;
     var model = {
       screen: "business",
@@ -268,18 +331,59 @@
       boxesError: null,
       errors: [],
       saving: false,
+      openedError: null, // why the book the address carried cannot take the period
     };
     ROWS.forEach(function (row) {
       model.entries[row.id] = { net: "", vat: "" };
     });
     var root = null;
     var refresh = 0;
+    if (opened) model.openedError = openWithBook(opened);
+
+    // Screen 2 for a book: the rows hold the period's summary lines, which saving replaces.
+    // Returns why the book cannot take the period, or null.
+    function openWithBook(book) {
+      var problem = bookProblem(book.book);
+      if (problem) return problem;
+      var read = summaryFromLines(book.lines, period, product);
+      model.base = { book: book.book, lines: read.others, bookId: book.bookId, label: book.book.entityInformation.organizationIdentifier };
+      model.entries = read.entries;
+      model.place = read.place;
+      model.screen = "figures";
+      refreshBoxes();
+      return null;
+    }
+
+    // Why a book cannot take this period's totals, or null when it can.
+    function bookProblem(book) {
+      var info = book.documentInfo || {};
+      var name = book.entityInformation.organizationIdentifier;
+      if (book.entityInformation["diya-gl:vatRegistered"] !== true)
+        return name + "'s book is not VAT registered, so it makes no VAT return.";
+      if (period.to < info.periodCoveredStart || period.to > info.periodCoveredEnd) {
+        return (
+          name +
+          "'s book covers " +
+          longDate(info.periodCoveredStart) +
+          " to " +
+          longDate(info.periodCoveredEnd) +
+          ", which does not hold the VAT period ending " +
+          longDate(period.to) +
+          "."
+        );
+      }
+      return null;
+    }
 
     function render(into) {
       root = into;
       if (model.screen === "business") root.innerHTML = renderBusiness();
       else root.innerHTML = renderFigures();
       bind();
+      if (model.openedError) {
+        root.querySelector("#summary-business-error").textContent = model.openedError;
+        model.openedError = null;
+      }
     }
 
     function rerender(focusId) {
@@ -427,33 +531,12 @@
           error.textContent = "That book is no longer in this browser.";
           return;
         }
-        var info = saved.book.documentInfo || {};
-        if (saved.book.entityInformation["diya-gl:vatRegistered"] !== true) {
-          error.textContent =
-            saved.book.entityInformation.organizationIdentifier + "'s book is not VAT registered, so it makes no VAT return.";
+        var problem = openWithBook(saved);
+        if (problem) {
+          error.textContent = problem;
           return;
         }
-        if (period.to < info.periodCoveredStart || period.to > info.periodCoveredEnd) {
-          error.textContent =
-            saved.book.entityInformation.organizationIdentifier +
-            "'s book covers " +
-            longDate(info.periodCoveredStart) +
-            " to " +
-            longDate(info.periodCoveredEnd) +
-            ", which does not hold the VAT period ending " +
-            longDate(period.to) +
-            ".";
-          return;
-        }
-        model.base = {
-          book: saved.book,
-          lines: saved.lines,
-          bookId: saved.bookId,
-          label: saved.book.entityInformation.organizationIdentifier,
-        };
-        model.screen = "figures";
         rerender("summary-heading");
-        refreshBoxes();
       });
     }
 
@@ -821,8 +904,9 @@
           var message = root.querySelector("#summary-file-message");
           message.textContent = "Working out the figures for Submit…";
           host.fileWithSubmit(period).then(
-            function () {
-              message.textContent = "Submit opened in a new tab with these figures.";
+            function (opening) {
+              message.textContent =
+                opening && opening.sameTab ? "Opening your VAT return on Submit…" : "Submit opened in a new tab with these figures.";
             },
             function (failure) {
               message.textContent = failure && failure.message ? failure.message : String(failure);
@@ -988,6 +1072,7 @@
     parseParams: parseParams,
     defaultYearEnd: defaultYearEnd,
     linesFromRows: linesFromRows,
+    summaryFromLines: summaryFromLines,
     create: create,
   };
 })(typeof window !== "undefined" ? window : globalThis);
