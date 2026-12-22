@@ -89,8 +89,8 @@ describe("download page step by product", () => {
 
   it.each([
     ["Company", "QcUw4ohqQ_I", "File micro-entity accounts online with DIY Accounting Submit"],
-    ["SelfEmployed", "Hh5cqhoh0t0", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
-    ["TaxiDriver", "Hh5cqhoh0t0", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
+    ["SelfEmployed", "7UVVMSwuTyE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
+    ["TaxiDriver", "7UVVMSwuTyE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
   ])("gives %s the Submit video of its filing, on the no-cookie host", (productId, youtubeId, title) => {
     const step = stepFor(productId, "download");
     expect(step.videoSrc).toBe(`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`);
