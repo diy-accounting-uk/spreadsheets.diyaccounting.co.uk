@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync } from "child_process";
-import { readFileSync } from "fs";
+import { closeSync, fstatSync, openSync, readFileSync, statSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import vm from "vm";
@@ -19,14 +19,24 @@ const SITE = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk");
 const LINE = "Resident Pro, £39.99 a year: file VAT returns and accounts, and download spreadsheets with no donation step, kept in a list";
 const BUNDLES = "https://submit.diyaccounting.co.uk/bundles.html";
 
+const BUILT_FILES = [
+  resolve(SITE, "public", "donate.html"),
+  resolve(SITE, "public", "lib", "donate-links.js"),
+  resolve(ROOT, "web", "diya-gl.co.uk", "public", "donate-config.js"),
+];
+
+function buildDonatePage() {
+  const env = { ...process.env };
+  delete env.ENVIRONMENT_NAME;
+  execFileSync("node", ["scripts/build-donate-page.mjs"], { cwd: ROOT, env, stdio: "pipe", timeout: 120000 });
+}
+
 describe("the Resident Pro line", () => {
   let donatePage;
   let generatedChoice;
 
   beforeAll(() => {
-    const env = { ...process.env };
-    delete env.ENVIRONMENT_NAME;
-    execFileSync("node", ["scripts/build-donate-page.mjs"], { cwd: ROOT, env, stdio: "pipe", timeout: 120000 });
+    buildDonatePage();
     donatePage = readFileSync(resolve(SITE, "public", "donate.html"), "utf8");
     const context = {};
     vm.runInNewContext(readFileSync(resolve(SITE, "public", "lib", "donate-links.js"), "utf8"), context);
@@ -55,4 +65,19 @@ describe("the Resident Pro line", () => {
   it("has its place in the donate page's template", () => {
     expect(readFileSync(resolve(SITE, "donate.template.html"), "utf8")).toContain("{{RESIDENT_PRO_UPSELL}}");
   });
+});
+
+describe("a rebuild of the donate page", () => {
+  it("replaces each built file whole, so a reader never gets an empty one", () => {
+    buildDonatePage();
+    // The open descriptors keep the old inodes in use, so a new file cannot take the same number.
+    const descriptors = BUILT_FILES.map((path) => openSync(path, "r"));
+    try {
+      buildDonatePage();
+      const rewrittenInPlace = BUILT_FILES.filter((path, i) => statSync(path).ino === fstatSync(descriptors[i]).ino);
+      expect(rewrittenInPlace).toEqual([]);
+    } finally {
+      descriptors.forEach((descriptor) => closeSync(descriptor));
+    }
+  }, 240000);
 });
