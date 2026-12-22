@@ -61,6 +61,14 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
     });
   });
 
+  it("refuses analytics and advertising storage until the visitor accepts", () => {
+    eval(scriptContent);
+    const denied = "denied";
+    const defaults = global.dataLayer.find((args) => args[0] === "consent" && args[1] === "default");
+    expect(defaults[2]).toEqual({ analytics_storage: denied, ad_storage: denied, ad_user_data: denied, ad_personalization: denied });
+    expect(global.dataLayer.filter((args) => args[0] === "consent")).toHaveLength(1);
+  });
+
   it("defines the GA4 linker domains constant", () => {
     const match = scriptContent.match(/const GA4_LINKER_DOMAINS = \[([\s\S]*?)];/);
     expect(match).not.toBeNull();

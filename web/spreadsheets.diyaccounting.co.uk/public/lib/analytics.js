@@ -7,7 +7,12 @@ window.dataLayer = window.dataLayer || [];
 function gtag() {
   dataLayer.push(arguments);
 }
-gtag("consent", "default", { analytics_storage: "denied" });
+gtag("consent", "default", {
+  analytics_storage: "denied",
+  ad_storage: "denied",
+  ad_user_data: "denied",
+  ad_personalization: "denied",
+});
 // A returning visitor who already accepted the cookie banner shouldn't have
 // to accept it again on every page — apply their saved choice straight away.
 try {
