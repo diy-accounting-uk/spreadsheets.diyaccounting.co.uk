@@ -30,6 +30,7 @@ CLAUDE.local.md
 *.drawio
 *.svg
 # The donate page's acceptance marks are the owners' artwork, not generated.
+!web/spreadsheets.diyaccounting.co.uk/public/favicon.svg
 !web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg
 !web/spreadsheets.diyaccounting.co.uk/public/images/google-pay-mark.svg
 
