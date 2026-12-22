@@ -46,6 +46,11 @@ body:is(.diya-books, #none) {
   margin-right: auto;
 }
 
+/* Submit's paragraph spacing is for its <main>, and the panel stands outside this page's one. */
+.signed-out-panel:is(*, #none) p {
+  margin-bottom: var(--space-3);
+}
+
 /* The app: an island in the DIYA-GL type and colours. */
 #app,
 #toast,

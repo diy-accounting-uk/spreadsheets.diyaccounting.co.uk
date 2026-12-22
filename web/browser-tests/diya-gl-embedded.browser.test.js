@@ -96,6 +96,10 @@ test.describe("a book that arrives in a link", () => {
       "href",
       `/auth/login.html?next=${encodeURIComponent(`/accounting/se.html?download=package&open=${BOOK_ID}`)}`,
     );
+    const gap = await page.locator("#signedOutPanel").evaluate((panel) => {
+      return panel.querySelector(".btn").getBoundingClientRect().top - panel.querySelector("p").getBoundingClientRect().bottom;
+    });
+    expect(gap, "the space Submit's own pages keep between the panel's text and its button").toBe(12);
     const kept = await page.evaluate((id) => window.DiyaGlAutosave.loadBook(id).then((record) => record.lines.length), BOOK_ID);
     expect(kept).toBe(162);
 
@@ -320,6 +324,19 @@ test.describe("the page is one of Submit's", () => {
     expect(download.suggestedFilename()).toMatch(/\.zip$/);
     await expect(page.locator("#toast")).toContainText("Saved ");
     await expect(page.locator("#donation-line")).toHaveCount(0);
+  });
+
+  test("a person already on Submit is offered its forms, not a way to Submit", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "domcontentloaded" });
+    await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
+    await page.locator('.tab-btn[data-view="book"]').click();
+    await expect(page.locator("#book-submit-heading")).toHaveText("File from this book");
+    await expect(page.locator(".book-downloads-lede")).toHaveCount(0);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+    const dialog = page.getByRole("dialog", { name: "File with DIY Accounting Submit" });
+    await expect(dialog).toContainText("The figures are worked out in this browser and put in the form.");
+    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"]);
   });
 
   test("every file the page asks for is Submit's own or under /accounting/", async ({ page }) => {

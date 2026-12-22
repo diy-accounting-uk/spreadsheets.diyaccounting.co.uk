@@ -105,6 +105,27 @@
     return !mode.embedded && !!window.DIYA_GL_CLOUD_CONFIG;
   }
 
+  var DOWNLOAD_ON_SUBMIT = "DIY Accounting Submit makes the download, after you sign in.";
+
+  // A person under /accounting/ is on Submit already, so a filing opens one of its forms.
+  var FILING_WORDS = mode.embedded
+    ? {
+        heading: "File from this book",
+        figures: "The figures are worked out in this browser and put in the form. The book itself is not uploaded.",
+        open: "Open the form",
+        openChecked: "Open the form with these figures",
+        check: " Check the figures, then open the form.",
+        opening: "Opening your VAT return…",
+      }
+    : {
+        heading: "Send to Submit",
+        figures: "The figures are worked out in this browser and sent to Submit in the link. The book itself is not uploaded.",
+        open: "Open Submit",
+        openChecked: "Open Submit with these figures",
+        check: " Check the figures, then open Submit.",
+        opening: "Opening your VAT return on Submit…",
+      };
+
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
   var els = {};
 
@@ -894,6 +915,8 @@
           });
       },
       autosavedAtText: autosavedAtText,
+      downloadNote: savesToSubmit() ? DOWNLOAD_ON_SUBMIT : "",
+      onSubmit: mode.embedded,
       download: function (format) {
         download(currentBookAndLines(), format);
       },
@@ -1012,7 +1035,7 @@
             return;
           }
           return withBookFields(built).then(function (travelling) {
-            message.textContent = "Opening your VAT return on Submit…";
+            message.textContent = FILING_WORDS.opening;
             window.location.assign(
               handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
                 medium: "return-band",
@@ -1643,7 +1666,7 @@
       return "<strong>Saved in this browser:</strong> kept until you clear its site data. Download the book, or save it to your account, to keep it for good.";
     }
     if (savesToSubmit()) {
-      return "<strong>Saved in this browser, no account:</strong> this site keeps one DIYA-GL book, until you clear its site data. Save it on DIY Accounting Submit to keep it for good.";
+      return "<strong>Saved in this browser, no account:</strong> this site keeps one DIYA-GL book, until you clear its site data. To keep it for good, download it or save it to your account on DIY Accounting Submit.";
     }
     return "<strong>Saved in this browser, no account:</strong> kept in this browser until you clear its site data; download the file to keep it for good.";
   }
@@ -5276,7 +5299,7 @@
       renderStartKept(true) +
       '<section class="book-downloads" aria-labelledby="book-downloads-heading">' +
       '<h3 id="book-downloads-heading">Download</h3>' +
-      (savesToSubmit() ? '<p class="book-downloads-lede">DIY Accounting Submit makes the download, after you sign in.</p>' : "") +
+      (savesToSubmit() ? '<p class="book-downloads-lede">' + DOWNLOAD_ON_SUBMIT + "</p>" : "") +
       '<ul class="book-download-list">' +
       downloadsOffered()
         .map(function (download) {
@@ -5295,7 +5318,9 @@
       "</section>" +
       (kinds.length || canRecordFilings()
         ? '<section class="book-submit" aria-labelledby="book-submit-heading">' +
-          '<h3 id="book-submit-heading">Send to Submit</h3>' +
+          '<h3 id="book-submit-heading">' +
+          FILING_WORDS.heading +
+          "</h3>" +
           kinds
             .map(function (kind) {
               return (
@@ -5439,8 +5464,7 @@
     }
 
     add("h2", "File with DIY Accounting Submit").style.cssText = "margin:0;font-size:1.1rem;";
-    add("p", "The figures are worked out in this browser and sent to Submit in the link. The book itself is not uploaded.").style.cssText =
-      "margin:0;font-size:0.9rem;";
+    add("p", FILING_WORDS.figures).style.cssText = "margin:0;font-size:0.9rem;";
     var kindSelect = add("select", "", { "id": "submit-handoff-kind", "aria-label": "What to file" });
     kinds.forEach(function (kind) {
       var option = document.createElement("option");
@@ -5463,7 +5487,7 @@
     var go = document.createElement("button");
     go.type = "button";
     go.id = "submit-handoff-go";
-    go.textContent = "Open Submit";
+    go.textContent = FILING_WORDS.open;
     row.appendChild(cancel);
     row.appendChild(go);
 
@@ -5476,7 +5500,7 @@
     var confirmedChoice = null;
     function forgetConfirmation() {
       confirmedChoice = null;
-      go.textContent = "Open Submit";
+      go.textContent = FILING_WORDS.open;
     }
 
     var resourcesPromise = null;
@@ -5596,8 +5620,8 @@
             .then(function (built) {
               if (built.notice && confirmedChoice !== choiceKey) {
                 confirmedChoice = choiceKey;
-                say(built.notice + " Check the figures, then open Submit.");
-                go.textContent = "Open Submit with these figures";
+                say(built.notice + FILING_WORDS.check);
+                go.textContent = FILING_WORDS.openChecked;
                 go.disabled = false;
                 return;
               }

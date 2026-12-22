@@ -5,6 +5,7 @@
    rules, which must not reach the DIYA-GL app, and its header, footer and signed-out panel. */
 
 :root {
+  --space-3: 0.75rem;
   --c-canvas: #f6f7f9;
   --c-paper: #ffffff;
   --c-ink: #1b2540;

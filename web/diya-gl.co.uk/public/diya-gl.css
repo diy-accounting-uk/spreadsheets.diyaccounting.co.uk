@@ -3157,6 +3157,9 @@ table.kv-table tr.total td {
   color: var(--caution-text);
   font-size: 0.9rem;
 }
+.summary-download-note {
+  margin: 0.5rem 0 0;
+}
 .summary-saved-status {
   font-weight: 700;
   color: var(--rule-dark);

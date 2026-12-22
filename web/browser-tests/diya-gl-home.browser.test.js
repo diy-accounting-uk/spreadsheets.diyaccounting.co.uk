@@ -271,7 +271,7 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     const kept = page.locator(".start-kept");
     await expect(kept.getByRole("heading", { name: "Where your book is kept" })).toBeVisible();
     await expect(kept).toContainText(
-      "Saved in this browser, no account: this site keeps one DIYA-GL book, until you clear its site data. Save it on DIY Accounting Submit to keep it for good.",
+      "Saved in this browser, no account: this site keeps one DIYA-GL book, until you clear its site data. To keep it for good, download it or save it to your account on DIY Accounting Submit.",
     );
     await expect(page.locator("body")).not.toContainText(/sandbox|35-day|sign in/i);
     await expect(page.locator("#book-account")).toHaveCount(0);

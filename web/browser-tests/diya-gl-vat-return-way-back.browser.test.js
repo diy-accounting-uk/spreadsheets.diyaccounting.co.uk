@@ -89,6 +89,7 @@ async function saveBook(page) {
   await page.getByRole("button", { name: "Save the book" }).click();
   await expect(page.locator("#summary-heading")).toHaveText("Saved in this browser", { timeout: 30_000 });
   await expect(page.locator("#book-autosaved-at")).toHaveText(/^Saved in this browser on /, { timeout: 30_000 });
+  await expect(page.locator(".summary-download-note")).toHaveText("DIY Accounting Submit makes the download, after you sign in.");
 }
 
 function decodeHandoff(url) {

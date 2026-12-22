@@ -101,7 +101,9 @@ test("a book filed from the quick entry and saved to the account opens from its 
   await page.getByRole("button", { name: "Save the book" }).click();
   await expect(page.locator("#summary-heading")).toHaveText("Saved in this browser", { timeout: 30_000 });
   await page.getByRole("button", { name: "File with DIY Accounting Submit" }).click();
-  await expect(page.locator("#summary-file-message")).toHaveText("Submit opened in a new tab with these figures.", { timeout: 30_000 });
+  await expect(page.locator("#summary-file-message")).toHaveText("The VAT return opened in a new tab with these figures.", {
+    timeout: 30_000,
+  });
   const opened = await page.evaluate(() => window.__opened);
   const bookId = handedOffBookId(opened[opened.length - 1]);
   expect(bookId).toMatch(UUID_V4);
