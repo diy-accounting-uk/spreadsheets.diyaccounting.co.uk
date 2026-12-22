@@ -42,8 +42,10 @@
   var FRAGMENT_PREFIX = "#books=";
   var SAMPLE_FIELD = "diya-gl:sample";
   var MAX_ENCODED_LENGTH = 32768;
-  // The most characters of a save link's "#book=" data. A longer book is downloaded instead.
-  var MAX_BOOK_LINK_LENGTH = 32768;
+  // The most characters of a save link's "#book=" data. A longer book is downloaded instead. The
+  // link opens the page that reads it, so it takes far more than MAX_ENCODED_LENGTH, the cap of
+  // the "#books=" links to Submit's forms.
+  var MAX_BOOK_LINK_LENGTH = 1000000;
   var MAX_TEXT_LENGTH = 200;
 
   var VAT_BOX_IDS = [

@@ -10,8 +10,10 @@
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { createHash } from "node:crypto";
 import path from "node:path";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer, startStaticServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { captureOpenedWindows, openedBy, readSaveLink } from "./diya-gl-views.js";
 import { readBookSource, writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
@@ -97,23 +99,64 @@ test.describe("saving a book from diya-gl.co.uk", () => {
     expect(carried.book.book.entityInformation.organizationIdentifier).toBe("Marlow Brickwork");
   });
 
-  test("a book over the link's cap is downloaded, and the page says where to open the file", async ({ page }) => {
-    await openBook(page, "se", exampleJson("brickwork-pro/se-vat"), "BrickWork Pro Trading");
-    // Details that do not compress: more characters than the link takes.
-    await page.evaluate(async () => {
-      const cap = window.DiyaGlSubmitHandoff.MAX_BOOK_LINK_LENGTH;
-      const { lines } = window.DiyaGlPage.currentBook();
-      const random = (length) =>
-        Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => String.fromCharCode(33 + (byte % 90))).join("");
-      const perLine = Math.ceil(cap / lines.length);
-      await window.DiyaGlPage.setLines(
-        lines.map((line) => ({
-          ...line,
-          detailComment: Array.from({ length: Math.ceil(perLine / 1000) }, () => random(Math.min(perLine, 1000))).join(""),
-        })),
-        "long details",
-      );
+  // Details that hardly compress, so the link grows with the book: no example book is this big.
+  function bigBookJson(linkLength) {
+    const document = JSON.parse(exampleJson("brickwork-pro/se-vat"));
+    const perLine = Math.ceil((linkLength * 0.75) / document.lines.length);
+    document.lines.forEach((line, index) => {
+      line.detailComment = Array.from({ length: Math.ceil(perLine / 32) }, (_, part) =>
+        createHash("sha256").update(`${index} ${part}`).digest("base64"),
+      )
+        .join(" ")
+        .slice(0, Math.ceil(perLine * 1.3));
     });
+    return JSON.stringify(document);
+  }
+
+  for (const signedIn of [true, false]) {
+    test(`a book far over the cap of a filing link crosses from diya-gl.co.uk to Submit's origin, the person signed ${signedIn ? "in" : "out"}`, async ({
+      browser,
+    }) => {
+      test.setTimeout(120_000);
+      const submit = await startEmbeddedServer();
+      const submitOrigin = submit.baseUrl.replace("127.0.0.1", "localhost");
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      if (signedIn) await signInToSubmit(context);
+      await context.addInitScript((origin) => {
+        window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
+      }, submitOrigin);
+      const page = await context.newPage();
+      const json = bigBookJson(900_000);
+      await openBook(page, "se", json, "BrickWork Pro Trading");
+      const sent = await page.evaluate(async () => {
+        const handoff = window.DiyaGlSubmitHandoff;
+        const artifact = await window.DiyaGlPage.buildArtifact("json");
+        const book = JSON.parse(new TextDecoder().decode(artifact.bytes));
+        const data = await handoff.deflateToBase64Url({ product: "se", book, bookId: window.DiyaGlPage.bookId });
+        return { length: data.length, bookId: window.DiyaGlPage.bookId, formLink: handoff.MAX_ENCODED_LENGTH };
+      });
+      expect(sent.length).toBeGreaterThan(800_000);
+      expect(sent.length).toBeLessThanOrEqual(1_000_000);
+      expect(sent.formLink).toBe(32_768);
+
+      const [opened] = await Promise.all([
+        context.waitForEvent("page"),
+        page.getByRole("button", { name: "Save on DIY Accounting Submit" }).click(),
+      ]);
+      expect(new URL(page.url()).origin).not.toBe(submitOrigin);
+      if (signedIn) await expect(opened.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 60_000 });
+      else await expect(opened.locator("#signedOutPanel")).toBeVisible({ timeout: 60_000 });
+      expect(opened.url()).toBe(`${submitOrigin}/accounting/se.html?open=${sent.bookId}`);
+      const kept = await opened.evaluate((bookId) => window.DiyaGlAutosave.loadBook(bookId), sent.bookId);
+      const details = (lines) => lines.map((line) => [line.entryNumber, line.detailComment]).sort();
+      expect(details(kept.lines)).toEqual(details(JSON.parse(json).lines));
+      await context.close();
+      await submit.close();
+    });
+  }
+
+  test("a book over the link's cap is downloaded, and the page says where to open the file", async ({ page }) => {
+    await openBook(page, "se", bigBookJson(1_200_000), "BrickWork Pro Trading");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Save on DIY Accounting Submit" }).click(),
