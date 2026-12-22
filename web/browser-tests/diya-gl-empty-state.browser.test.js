@@ -226,6 +226,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
     await expect(page.getByRole("heading", { name: "Your book in this browser" })).toBeVisible();
+    await expect(page.locator(".saved-books").getByRole("list")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Start a new book" }).click();
     await page.locator("#new-book-name").fill("Acorn Trading");

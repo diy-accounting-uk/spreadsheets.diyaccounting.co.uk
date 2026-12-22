@@ -33,32 +33,16 @@ function buildDonationPromptEvent(prompt, action) {
   return { name: "donation_prompt", params: { prompt: prompt, action: action } };
 }
 
-// The three cloud sign-in and save events cloud.js sends through shell.js's
-// own trackEvent (see books/cloud.js) -- kept here rather than in cloud.js
-// itself so a corrupted analytics payload is a pure-function bug this
-// file's own unit tests already catch the same way as the other builders.
-function buildCloudSignInEvent(step) {
-  return { name: "cloud_sign_in", params: { step: step } };
-}
-
+// The account events cloud.js sends through shell.js's own trackEvent -- kept
+// here rather than in cloud.js itself so a corrupted analytics payload is a
+// pure-function bug this file's own unit tests already catch the same way as
+// the other builders.
 function buildCloudSaveEvent(product, outcome) {
   return { name: "cloud_save", params: { product: product, outcome: outcome } };
 }
 
 function buildCloudConflictEvent(resolution) {
   return { name: "cloud_conflict", params: { resolution: resolution } };
-}
-
-// GA4's own standard events, carrying the same meaning here as Submit's web client sends them
-// (web/public/auth/loginWithCognitoCallback.html): method names the identity provider ("cognito"
-// for a native email/password user), so login needs no separate step params the way
-// cloud_sign_in does -- a fresh sign-in is the whole event.
-function buildLoginEvent(method) {
-  return { name: "login", params: { method: method } };
-}
-
-function buildLogoutEvent() {
-  return { name: "logout", params: {} };
 }
 
 // A book opened from the reader's DIYA-GL account: the latest version, or an earlier one.
@@ -70,10 +54,7 @@ if (typeof window !== "undefined") {
   window.buildBookLoadedEvent = buildBookLoadedEvent;
   window.buildBookSavedEvent = buildBookSavedEvent;
   window.buildDonationPromptEvent = buildDonationPromptEvent;
-  window.buildCloudSignInEvent = buildCloudSignInEvent;
   window.buildCloudSaveEvent = buildCloudSaveEvent;
   window.buildCloudConflictEvent = buildCloudConflictEvent;
-  window.buildLoginEvent = buildLoginEvent;
-  window.buildLogoutEvent = buildLogoutEvent;
   window.buildCloudOpenEvent = buildCloudOpenEvent;
 }

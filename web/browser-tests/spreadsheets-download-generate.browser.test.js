@@ -373,9 +373,9 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-download")).toHaveCount(0);
     await expect(page.locator("#company-generate-book-link")).toHaveAttribute(
       "href",
-      "https://diya-gl.co.uk/ltd.html?company=06846849&yearEnd=2026-03-31",
+      "https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849&yearEnd=2026-03-31",
     );
-    await expect(page.locator("#company-generate-book-link")).toHaveText("Open a DIYA-GL book for this period");
+    await expect(page.locator("#company-generate-book-link")).toHaveText("Open a DIYA-GL book for this period on DIY Accounting Submit");
   });
 
   for (const [label, status, headers, message] of [

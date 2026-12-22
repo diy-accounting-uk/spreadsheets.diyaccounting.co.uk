@@ -13,11 +13,8 @@ import vm from "node:vm";
 let buildBookLoadedEvent;
 let buildBookSavedEvent;
 let buildDonationPromptEvent;
-let buildCloudSignInEvent;
 let buildCloudSaveEvent;
 let buildCloudConflictEvent;
-let buildLoginEvent;
-let buildLogoutEvent;
 let buildCloudOpenEvent;
 
 beforeAll(() => {
@@ -28,11 +25,8 @@ beforeAll(() => {
   buildBookLoadedEvent = sandbox.window.buildBookLoadedEvent;
   buildBookSavedEvent = sandbox.window.buildBookSavedEvent;
   buildDonationPromptEvent = sandbox.window.buildDonationPromptEvent;
-  buildCloudSignInEvent = sandbox.window.buildCloudSignInEvent;
   buildCloudSaveEvent = sandbox.window.buildCloudSaveEvent;
   buildCloudConflictEvent = sandbox.window.buildCloudConflictEvent;
-  buildLoginEvent = sandbox.window.buildLoginEvent;
-  buildLogoutEvent = sandbox.window.buildLogoutEvent;
   buildCloudOpenEvent = sandbox.window.buildCloudOpenEvent;
 });
 
@@ -82,14 +76,6 @@ describe("buildDonationPromptEvent", () => {
   });
 });
 
-describe("buildCloudSignInEvent", () => {
-  it("names the event cloud_sign_in and carries the step", () => {
-    expect(buildCloudSignInEvent("started")).toEqual({ name: "cloud_sign_in", params: { step: "started" } });
-    expect(buildCloudSignInEvent("returned")).toEqual({ name: "cloud_sign_in", params: { step: "returned" } });
-    expect(buildCloudSignInEvent("failed")).toEqual({ name: "cloud_sign_in", params: { step: "failed" } });
-  });
-});
-
 describe("buildCloudSaveEvent", () => {
   it("names the event cloud_save and carries the product and the outcome", () => {
     expect(buildCloudSaveEvent("ltd", "created")).toEqual({ name: "cloud_save", params: { product: "ltd", outcome: "created" } });
@@ -106,19 +92,6 @@ describe("buildCloudConflictEvent", () => {
     expect(buildCloudConflictEvent("new-book")).toEqual({ name: "cloud_conflict", params: { resolution: "new-book" } });
     expect(buildCloudConflictEvent("reloaded")).toEqual({ name: "cloud_conflict", params: { resolution: "reloaded" } });
     expect(buildCloudConflictEvent("cancelled")).toEqual({ name: "cloud_conflict", params: { resolution: "cancelled" } });
-  });
-});
-
-describe("buildLoginEvent", () => {
-  it("names the event login and carries the identity provider as method", () => {
-    expect(buildLoginEvent("cognito")).toEqual({ name: "login", params: { method: "cognito" } });
-    expect(buildLoginEvent("Google")).toEqual({ name: "login", params: { method: "Google" } });
-  });
-});
-
-describe("buildLogoutEvent", () => {
-  it("names the event logout and carries no params", () => {
-    expect(buildLogoutEvent()).toEqual({ name: "logout", params: {} });
   });
 });
 

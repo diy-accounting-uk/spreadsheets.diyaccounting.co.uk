@@ -196,18 +196,12 @@ function buildBookFromRegisterAnswer(engine, answer, yearEnd, resources) {
   });
 }
 
-// The DIYA-GL site that matches the site the page is on: the ci spreadsheets site links to the ci
-// DIYA-GL site, every other host to the production one.
-function diyaGlBaseUrlFor(hostname) {
-  return /^ci-/.test(hostname || "") ? "https://ci.diya-gl.co.uk" : "https://diya-gl.co.uk";
-}
-
-// The address on the DIYA-GL Ltd page that looks the company up and, with a year end, opens its
-// book for that period.
-function newBookFromCompanyLink(hostname, companyNumber, yearEnd) {
-  var query = "?company=" + encodeURIComponent(companyNumber);
+// The address of the DIYA-GL Ltd page under DIY Accounting Submit's /accounting/, which looks the
+// company up and, with a year end, opens its book for that period. The person signs in there.
+function newBookFromCompanyLink(companyNumber, yearEnd) {
+  var query = "?new=1&company=" + encodeURIComponent(companyNumber);
   if (yearEnd) query += "&yearEnd=" + encodeURIComponent(yearEnd);
-  return diyaGlBaseUrlFor(hostname) + "/ltd.html" + query;
+  return "https://submit.diyaccounting.co.uk/accounting/ltd.html" + query;
 }
 
 // The company number and the optional year end a link carries, or null when it names no company.

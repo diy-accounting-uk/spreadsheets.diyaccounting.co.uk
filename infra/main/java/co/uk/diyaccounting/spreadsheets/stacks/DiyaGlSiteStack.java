@@ -211,7 +211,7 @@ public class DiyaGlSiteStack extends Stack {
         // Security headers: values loaded from diya-gl-security-headers.json so the same
         // header set can be replayed by the browser test server in
         // web/browser-tests/serve.js. The CSP allows self and the GA hosts, plus Submit for
-        // the cloud sign-in, and nothing else.
+        // the Companies House lookup, and nothing else.
         JsonNode securityHeaders = loadSecurityHeaders();
         List<ResponseCustomHeader> customHeaders = new ArrayList<>();
         for (Map.Entry<String, JsonNode> field :

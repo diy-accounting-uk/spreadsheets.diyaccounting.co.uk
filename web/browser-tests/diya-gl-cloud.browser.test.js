@@ -3,13 +3,9 @@
 
 // web/browser-tests/diya-gl-cloud.browser.test.js
 //
-// Sign-in and "save to my account" (diya-gl/cloud.js), in the kept section of
-// the start page and the Book tab, exercised with the
-// authorize, token and API calls stubbed through page.route -- no real
-// Cognito pool or Submit deployment is reached. Every case sets a test
-// client id before cloud.js's own script runs (an addInitScript override
-// cloud-config.js folds into DIYA_GL_CLOUD_CONFIG.clientId), standing in
-// for the id a build fills in once IdentityStack deploys.
+// "Save to my account" (cloud.js) on the pages under Submit's /accounting/, in the kept section of
+// the start page and the Book tab: signed in with Submit's own session, with the API calls stubbed
+// through page.route, so no real Submit deployment is reached.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";

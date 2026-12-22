@@ -262,6 +262,19 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     const held = await page.evaluate(() => window.DiyaGlPage.currentBook());
     expect(held.book.documentInfo.periodCoveredEnd.toString().slice(0, 10)).toBe("2026-03-31");
   });
+
+  test("under Submit's /accounting/, the download page's link opens the book for its period and names it in the address", async ({
+    page,
+  }) => {
+    const embedded = await startEmbeddedServer();
+    await signInToSubmit(page);
+    await stubRoutes(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await openCompanyPage(page, "?new=1&company=06846849&yearEnd=2026-03-31", embedded.accountingUrl);
+    await expect(page.locator("#app-title")).toContainText("DIY ACCOUNTING LIMITED", { timeout: BUILD_TIMEOUT });
+    const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
+    expect(page.url()).toBe(`${embedded.accountingUrl}/ltd.html?open=${bookId}`);
+    await embedded.close();
+  });
 });
 
 test.describe("DIYA-GL Company page — the new book form points at Submit's company page", () => {

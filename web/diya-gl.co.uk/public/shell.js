@@ -123,7 +123,6 @@
     els.undoBtn = document.getElementById("undo-btn");
 
     bindGlobalControls();
-    if (window.DiyaGlCloud) window.DiyaGlCloud.mount();
     window.DiyaGlAutosave.onOtherTabChange(onOtherTabChange);
 
     var productId = document.body.dataset.product;
@@ -1788,24 +1787,34 @@
     );
   }
 
-  // The books kept in this browser, latest first, offered alongside the fresh
-  // options -- none loads without the reader choosing it. Each one opens or is
-  // deleted on its own.
+  // What this browser keeps, offered alongside the fresh options -- none loads without the reader
+  // choosing it. diya-gl.co.uk keeps one book, shown by itself; a list, latest first, is for the
+  // pages that keep several, and for a browser that held several before the site kept one.
   function renderSavedBooks() {
     if (state.savedBooks.length === 0) return "";
+    if (savesToSubmit() && state.savedBooks.length === 1) {
+      return (
+        '<section class="saved-books" aria-labelledby="saved-books-heading">' +
+        '<h3 id="saved-books-heading">Your book in this browser</h3>' +
+        renderSavedBook(state.savedBooks[0], "div") +
+        "</section>"
+      );
+    }
     return (
       '<section class="saved-books" aria-labelledby="saved-books-heading">' +
-      '<h3 id="saved-books-heading">' +
-      (savesToSubmit() && state.savedBooks.length === 1 ? "Your book in this browser" : "Your books in this browser") +
-      "</h3>" +
+      '<h3 id="saved-books-heading">Your books in this browser</h3>' +
       '<ul class="saved-books-list">' +
-      state.savedBooks.map(renderSavedBook).join("") +
+      state.savedBooks
+        .map(function (saved) {
+          return renderSavedBook(saved, "li");
+        })
+        .join("") +
       "</ul>" +
       "</section>"
     );
   }
 
-  function renderSavedBook(saved) {
+  function renderSavedBook(saved, tag) {
     var when = formatSavedAt(saved.savedAt);
     var details = [
       productTitle(saved.product),
@@ -1813,7 +1822,9 @@
       when ? "saved " + when : "",
     ].filter(Boolean);
     return (
-      '<li class="saved-book" data-book-id="' +
+      "<" +
+      tag +
+      ' class="saved-book" data-book-id="' +
       esc(saved.bookId) +
       '">' +
       '<div class="saved-book-text"><strong class="saved-book-name">' +
@@ -1833,7 +1844,9 @@
       '" aria-label="Delete ' +
       esc(saved.name) +
       '">Delete</button>' +
-      "</div></li>"
+      "</div></" +
+      tag +
+      ">"
     );
   }
 

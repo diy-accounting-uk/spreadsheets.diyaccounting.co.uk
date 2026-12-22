@@ -276,8 +276,8 @@ function initGeneratePackage() {
   function showBookLink(result) {
     var link = document.createElement("a");
     link.id = "company-generate-book-link";
-    link.href = newBookFromCompanyLink(window.location.hostname, result.companyNumber, result.yearEnd);
-    link.textContent = "Open a DIYA-GL book for this period";
+    link.href = newBookFromCompanyLink(result.companyNumber, result.yearEnd);
+    link.textContent = "Open a DIYA-GL book for this period on DIY Accounting Submit";
     status.append(" ", link);
   }
 
