@@ -10,12 +10,11 @@
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-import path from "node:path";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { readBookSource } from "../../app/lib/diya-gl-interchange.js";
 import { deriveVatReturn } from "../../app/lib/derivations/vat-return.js";
 
-const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const BOX_1 = "cell/Vat.xlsx!VATQtr3!G9";
 const BOX_6 = "cell/Vat.xlsx!VATQtr3!G21";
 
@@ -23,9 +22,13 @@ let closeServer;
 let baseUrl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
+});
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
 });
 
 test.afterAll(async () => {

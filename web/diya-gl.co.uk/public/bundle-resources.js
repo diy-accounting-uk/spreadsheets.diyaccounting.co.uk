@@ -17,8 +17,11 @@
 //   assets/templates/bst/bst-excel.xlsx      app/templates/bst/
 //   assets/examples/<name>/bst/book.toml     examples/<name>/bst/
 //   assets/examples/<name>/bst/lines.jsonl
+//
+// Under Submit's /accounting/ both roots follow the prefix mode.js gives.
 
 const SCHEMA_PREFIX = "schema/";
+const SITE_ROOT = globalThis.DiyaGlMode ? globalThis.DiyaGlMode.prefix : "";
 
 /**
  * @param {Object} [options]
@@ -26,8 +29,8 @@ const SCHEMA_PREFIX = "schema/";
  * @param {string} [options.schemaRoot] - where the published JSON Schemas are served from
  */
 export function browserResourceLoader(options = {}) {
-  const assetRoot = (options.assetRoot ?? "/assets").replace(/\/$/, "");
-  const schemaRoot = (options.schemaRoot ?? "/schema").replace(/\/$/, "");
+  const assetRoot = (options.assetRoot ?? `${SITE_ROOT}/assets`).replace(/\/$/, "");
+  const schemaRoot = (options.schemaRoot ?? `${SITE_ROOT}/schema`).replace(/\/$/, "");
 
   function urlFor(path) {
     return path.startsWith(SCHEMA_PREFIX) ? `${schemaRoot}/${path.slice(SCHEMA_PREFIX.length)}` : `${assetRoot}/${path}`;

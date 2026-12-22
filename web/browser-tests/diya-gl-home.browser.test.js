@@ -264,17 +264,17 @@ test.describe("DIYA-GL homepage — a saved book", () => {
 });
 
 test.describe("DIYA-GL homepage — where the book is kept, and offline", () => {
-  test("says where the book is kept in this browser and in Resident Pro, with no sandbox", async ({ page }) => {
+  test("says that one book is kept in this browser, with no sandbox and no sign-in", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
 
     const kept = page.locator(".start-kept");
     await expect(kept.getByRole("heading", { name: "Where your book is kept" })).toBeVisible();
     await expect(kept).toContainText(
-      "Saved in this browser, no account: kept in this browser until you clear its site data; download the file to keep it for good.",
+      "Saved in this browser, no account: this site keeps one DIYA-GL book, until you clear its site data. Save it on DIY Accounting Submit to keep it for good.",
     );
-    await expect(kept).toContainText("Resident Pro keeps it in your account.");
-    await expect(page.locator("body")).not.toContainText(/sandbox|35-day/i);
+    await expect(page.locator("body")).not.toContainText(/sandbox|35-day|sign in/i);
+    await expect(page.locator("#book-account")).toHaveCount(0);
   });
 
   test("the footer says company books can start from Companies House and links Submit's company page", async ({ page }) => {
@@ -286,21 +286,6 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
       "href",
       "https://submit.diyaccounting.co.uk/companies-house/companySearch.html?utm_source=diya-gl&utm_medium=home",
     );
-  });
-
-  test("offers Sign in beside the Resident Pro line where the account service is on, and it starts the sign-in", async ({ page }) => {
-    await page.addInitScript(() => {
-      window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
-    });
-    await page.setViewportSize(DESKTOP_LANDSCAPE);
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route("**/oauth2/authorize*", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }));
-    const signIn = page.locator(".start-kept").getByRole("button", { name: "Sign in", exact: true });
-    await expect(signIn).toBeVisible();
-    const authorize = page.waitForRequest((request) => request.url().includes("/oauth2/authorize"));
-    await signIn.click();
-    expect(new URL((await authorize).url()).searchParams.get("client_id")).toBe("test-diya-gl-client");
   });
 
   test("keeps the four runners in a closed disclosure, and fills sizes and the engine version once it opens", async ({ page }) => {

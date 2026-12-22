@@ -24,10 +24,10 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
 
-const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
 
 const DESKTOP_LANDSCAPE = { width: 1440, height: 900 };
@@ -37,9 +37,13 @@ let closeServer;
 let baseUrl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
+});
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
 });
 
 test.afterAll(async () => {

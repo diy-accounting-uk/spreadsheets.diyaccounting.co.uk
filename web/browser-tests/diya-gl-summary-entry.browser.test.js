@@ -14,6 +14,7 @@ import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { captureOpenedWindows, openedBy, readSaveLink } from "./diya-gl-views.js";
 import { readBookSource } from "../../app/lib/diya-gl-interchange.js";
 import { deriveVatReturn } from "../../app/lib/derivations/vat-return.js";
 
@@ -51,15 +52,15 @@ test.afterAll(async () => {
   await closeServer();
 });
 
-async function openQuickEntry(page, product = "se", width = 1440) {
+async function submitWindows(page) {
   await page.addInitScript((origin) => {
     window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
-    window.__opened = [];
-    window.open = (url) => {
-      window.__opened.push(url);
-      return null;
-    };
   }, SUBMIT_ORIGIN);
+  await captureOpenedWindows(page);
+}
+
+async function openQuickEntry(page, product = "se", width = 1440) {
+  await submitWindows(page);
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`${baseUrl}/${product}.html?summary=vat&${PERIOD}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator("#summary-business")).toBeVisible({ timeout: 30_000 });
@@ -104,13 +105,20 @@ function byEntry(lines) {
   return lines.slice().sort((a, b) => a.entryNumber.localeCompare(b.entryNumber));
 }
 
+// The book the download's link carries to Submit's /accounting/, as the JSON file it is.
 async function downloadBook(page) {
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("button", { name: "Download your DIYA-GL book (.zip)" }).click(),
-  ]);
-  const file = await download.path();
-  return { name: download.suggestedFilename(), bytes: new Uint8Array(fs.readFileSync(file)), file };
+  return linkedBook(await openedBy(page, () => page.getByRole("button", { name: "Download your DIYA-GL book (.zip)" }).click()));
+}
+
+function linkedBook(href) {
+  const { url, carried } = readSaveLink(href);
+  expect(url.origin + url.pathname + url.search).toBe(`${SUBMIT_ORIGIN}/accounting/${carried.product}.html?download=book`);
+  return { name: "book.json", bytes: new Uint8Array(Buffer.from(JSON.stringify(carried.book), "utf8")) };
+}
+
+function downloadFromTheBookTab(page) {
+  const button = page.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true });
+  return openedBy(page, () => button.click());
 }
 
 function decodeFragment(url) {
@@ -149,15 +157,13 @@ test.describe("the VAT quick entry", () => {
 
     // The download, opened on a fresh page, is the same book.
     const other = await page.context().newPage();
+    await submitWindows(other);
     await other.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
-    await other.locator("#file-picker").setInputFiles({ name, mimeType: "application/zip", buffer: Buffer.from(bytes) });
+    await other.locator("#file-picker").setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(bytes) });
     await expect(other.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
     await other.locator('.tab-btn[data-view="book"]').click();
-    const [again] = await Promise.all([
-      other.waitForEvent("download"),
-      other.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click(),
-    ]);
-    const reopened = await readBookSource(new Uint8Array(fs.readFileSync(await again.path())), again.suggestedFilename());
+    const again = linkedBook(await downloadFromTheBookTab(other));
+    const reopened = await readBookSource(again.bytes, again.name);
     expect(reopened.lines).toEqual(kept.lines);
     expect(reopened.book.entityInformation).toEqual(kept.book.entityInformation);
     await other.close();
@@ -299,14 +305,9 @@ test.describe("the VAT quick entry", () => {
     await page.locator("#book-flat-rate-percent").fill("9.5");
     await page.locator("#book-flat-rate-percent").press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed the flat rate percentage to 9.5%.");
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      (async () => {
-        await page.locator('.tab-btn[data-view="book"]').click();
-        await page.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click();
-      })(),
-    ]);
-    const kept = await readBookSource(new Uint8Array(fs.readFileSync(await download.path())), download.suggestedFilename());
+    await page.locator('.tab-btn[data-view="book"]').click();
+    const saved = linkedBook(await downloadFromTheBookTab(page));
+    const kept = await readBookSource(saved.bytes, saved.name);
     expect(kept.book.entityInformation["diya-gl:vatFlatRatePercent"]).toBe(9.5);
     // 23,870.40 at 9.5% = 2,267.69.
     expect((await deriveVatReturn(kept.book, kept.lines, { periodEnd: "2026-06-30" })).boxes.box1).toBe(2267.69);

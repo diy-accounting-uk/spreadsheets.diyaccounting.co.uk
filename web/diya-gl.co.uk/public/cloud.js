@@ -3,11 +3,16 @@
 
 // diya-gl/cloud.js
 //
-// Sign-in and "save to my account" for the DIYA-GL pages: a book stays a
-// browser-only file until a reader chooses to put it in their DIYA-GL account,
-// held by Submit's Cognito pool and the four /api/v1/books routes. This
+// "Save to my account" for the DIYA-GL pages under DIY Accounting Submit's
+// /accounting/: a book stays a browser-only file until a reader chooses to put
+// it in their account, held behind the four /api/v1/books routes. This
 // script never merges with a conflicting account copy and never overwrites
 // one without asking -- a clash always shows a card with the choice.
+//
+// The sign-in is Submit's own: its tokens in localStorage, renewed by its
+// ensureSession(), its sign-in page, its sign-out in the header. On
+// diya-gl.co.uk there is no account and no sign-in: isEnabled() is false
+// there, so OWN_SESSION, the site's own Cognito client, is not reached.
 //
 // The account shows in one place: the "Where this book is kept" section of
 // the Book tab and of the start page. shell.js renders an empty slot there
@@ -23,20 +28,9 @@
 (function () {
   "use strict";
 
-  // isEnabled()'s three guards: a real client id (committed once
-  // IdentityStack deploys), a page origin the OAuth exchange can trust, and
-  // the crypto.subtle PKCE needs. Any one of these failing turns the whole
-  // feature off -- the kept section shows the browser line alone, and the
-  // file:// runner (which fails the second and third guards on its own)
-  // needs no extra guard of its own.
+  // The account shows only under Submit's /accounting/ (mode.js).
   function isEnabled() {
-    var config = window.DIYA_GL_CLOUD_CONFIG;
-    if (!config || !config.clientId) return false;
-    var isHttps = window.location.protocol === "https:";
-    var isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    if (!isHttps && !isLocal) return false;
-    if (!(window.crypto && window.crypto.subtle)) return false;
-    return true;
+    return !!(window.DiyaGlMode && window.DiyaGlMode.embedded);
   }
 
   // Journey 3.2 step 4: run at script-eval time, before shell.js's
@@ -47,6 +41,7 @@
   var pendingReturn = null;
 
   function captureOAuthReturn() {
+    if (!isEnabled() || sessions !== OWN_SESSION) return;
     var params = new URLSearchParams(window.location.search);
     var code = params.get("code");
     var error = params.get("error");
@@ -65,8 +60,6 @@
     }
     window.history.replaceState(null, "", returnTo || window.location.origin + window.location.pathname);
   }
-
-  captureOAuthReturn();
 
   // ============================== storage ==============================
   // Every key this file writes carries this prefix, so sign-out can clear
@@ -277,7 +270,7 @@
 
   // ============================== session storage ==============================
 
-  function getSession() {
+  function getOwnSession() {
     var idToken = readStorage("idToken");
     if (!idToken) return null;
     var expiresAtRaw = readStorage("expiresAt");
@@ -360,8 +353,8 @@
 
   // Journey 3.3 step 2: a 200 replaces idToken/accessToken/expiresAt,
   // keeping the old refresh token when the response carries none.
-  function refreshSession() {
-    var session = getSession();
+  function refreshOwnSession() {
+    var session = getOwnSession();
     if (!session || !session.refreshToken) return Promise.reject(new Error("no refresh token"));
     var config = window.DIYA_GL_CLOUD_CONFIG;
     var body = new URLSearchParams({
@@ -399,6 +392,56 @@
   }
   CloudSignedOutError.prototype = Object.create(Error.prototype);
 
+  // Submit keeps its id token in localStorage under cognitoIdToken, and its ensureSession()
+  // renews it there.
+  function getSubmitSession() {
+    var idToken = null;
+    try {
+      idToken = window.localStorage.getItem("cognitoIdToken");
+    } catch (e) {
+      /* storage unavailable: no one is signed in */
+    }
+    return idToken ? { idToken: idToken } : null;
+  }
+
+  var SUBMIT_SESSION = {
+    get: getSubmitSession,
+    // Resolves the live session, or null when Submit cannot give one. force renews the token
+    // even when it has not expired, after a refusal.
+    live: function (force) {
+      return window.DiyaGlMode.ensureSession({ force: force }).then(function (accessToken) {
+        return accessToken ? getSubmitSession() : null;
+      });
+    },
+    end: function () {},
+    // page-chrome.js's signInHref returns to this address, whose ?open= names the open book.
+    signIn: function () {
+      window.location.assign(window.signInHref("/auth/login.html"));
+    },
+  };
+
+  // The site's own Cognito client. No mode reaches it.
+  var OWN_SESSION = {
+    get: getOwnSession,
+    live: function (force) {
+      var session = getOwnSession();
+      if (!session) return Promise.resolve(null);
+      if (!force && session.expiresAt - Date.now() >= 60000) return Promise.resolve(session);
+      return refreshOwnSession().catch(function () {
+        return null;
+      });
+    },
+    end: clearSession,
+    signIn: signIn,
+  };
+
+  var sessions = window.DiyaGlMode && window.DiyaGlMode.embedded ? SUBMIT_SESSION : OWN_SESSION;
+  captureOAuthReturn();
+
+  function getSession() {
+    return sessions.get();
+  }
+
   function fetchWithToken(path, options, idToken) {
     var config = window.DIYA_GL_CLOUD_CONFIG;
     var headers = Object.assign({}, options.headers, { Authorization: "Bearer " + idToken });
@@ -408,41 +451,30 @@
     });
   }
 
-  // Every books-API call goes through this: a proactive refresh when the
-  // token is within a minute of expiry, one refresh and one retry on a 401.
-  // Any other status (400/403/404/409/412/413/422/500) is returned as-is
-  // for the caller to read the error body from -- only an auth failure ends
-  // the session.
+  // Every books-API call goes through this: a live token first, then one
+  // renewal and one retry on a 401. Any other status
+  // (400/403/404/409/412/413/422/500) is returned as-is for the caller to
+  // read the error body from -- only an auth failure ends the session.
   function apiFetch(path, options) {
-    var session = getSession();
-    if (!session) return Promise.reject(new CloudSignedOutError());
     var opts = options || {};
-    var needsRefresh = session.expiresAt - Date.now() < 60000;
-    var start = needsRefresh ? refreshSession().catch(rethrowAsSignedOut) : Promise.resolve(session);
-    return start
-      .then(function (tok) {
-        return fetchWithToken(path, opts, tok.idToken);
-      })
+    function send(force) {
+      return sessions.live(force).then(function (session) {
+        if (!session) throw new CloudSignedOutError();
+        return fetchWithToken(path, opts, session.idToken);
+      });
+    }
+    return send(false)
       .then(function (response) {
         if (response.status !== 401) return response;
-        return refreshSession()
-          .catch(rethrowAsSignedOut)
-          .then(function (freshTok) {
-            return fetchWithToken(path, opts, freshTok.idToken);
-          })
-          .then(function (retryResponse) {
-            if (retryResponse.status === 401) throw new CloudSignedOutError();
-            return retryResponse;
-          });
+        return send(true).then(function (retried) {
+          if (retried.status === 401) throw new CloudSignedOutError();
+          return retried;
+        });
       })
       .catch(function (error) {
-        if (error instanceof CloudSignedOutError) clearSession();
+        if (error instanceof CloudSignedOutError) sessions.end();
         throw error;
       });
-  }
-
-  function rethrowAsSignedOut() {
-    throw new CloudSignedOutError();
   }
 
   function parseJsonBody(response) {
@@ -630,7 +662,7 @@
     return (config.submitOrigin || "") + "/bundles.html";
   }
 
-  function renderList(books, entitlement, session, notice) {
+  function renderList(books, entitlement, notice) {
     var canSave = hasResidentPro(entitlement);
     var sorted = (books || []).slice().sort(function (a, b) {
       return new Date(b.updatedAt) - new Date(a.updatedAt);
@@ -654,25 +686,11 @@
       : canSave
         ? '<p class="account-empty">No DIYA-GL books in your account yet.</p>'
         : "";
-    return (
-      head +
-      (notice ? '<p class="account-panel-head account-error" role="alert">' + esc(notice) + "</p>" : "") +
-      '<div class="account-signed-in">Signed in as ' +
-      esc((session && session.user && session.user.email) || "your account") +
-      "</div>" +
-      rowsHtml +
-      '<button type="button" class="btn" data-action="sign-out">Sign out</button>'
-    );
+    return head + (notice ? '<p class="account-panel-head account-error" role="alert">' + esc(notice) + "</p>" : "") + rowsHtml;
   }
 
-  function renderIdle(session) {
-    return (
-      '<div class="account-signed-in">Signed in as ' +
-      esc((session && session.user && session.user.email) || "your account") +
-      "</div>" +
-      '<p><button type="button" class="btn" data-action="retry-list">Show the DIYA-GL books in my account</button></p>' +
-      '<button type="button" class="btn" data-action="sign-out">Sign out</button>'
-    );
+  function renderIdle() {
+    return '<p><button type="button" class="btn" data-action="retry-list">Show the DIYA-GL books in my account</button></p>';
   }
 
   function renderSignedOut() {
@@ -803,7 +821,7 @@
       return;
     }
     if (panelState.status === "idle") {
-      setPanelContent(renderIdle(getSession()));
+      setPanelContent(renderIdle());
       return;
     }
     if (panelState.status === "loading") {
@@ -815,7 +833,7 @@
       return;
     }
     if (panelState.status === "list") {
-      setPanelContent(renderList(panelState.books, panelState.entitlement, getSession(), panelState.notice));
+      setPanelContent(renderList(panelState.books, panelState.entitlement, panelState.notice));
       return;
     }
     setPanelContent(renderSignedOut());
@@ -1265,7 +1283,7 @@
 
   function signOut() {
     var config = window.DIYA_GL_CLOUD_CONFIG;
-    var session = getSession();
+    var session = getOwnSession();
     if (session) revokeAndSignOut(session, config);
     clearAllStorage();
     sendLogoutEvent();
@@ -1279,9 +1297,7 @@
     var action = target.getAttribute("data-action");
     var bookId = target.getAttribute("data-book-id");
     if (action === "sign-in") {
-      signIn();
-    } else if (action === "sign-out") {
-      signOut();
+      sessions.signIn();
     } else if (action === "save") {
       saveCurrentBook();
     } else if (action === "retry-list") {
@@ -1382,16 +1398,8 @@
     processPendingReturn();
   }
 
-  // The signed-in account's email, the name the page has for whoever is
-  // signed in, or null when no one is.
-  function signedInName() {
-    var session = getSession();
-    return (session && session.user && session.user.email) || null;
-  }
-
   window.DiyaGlCloud = {
     isEnabled: isEnabled,
-    signedInName: signedInName,
     mount: mount,
     mountAccount: mountAccount,
     signIn: signIn,

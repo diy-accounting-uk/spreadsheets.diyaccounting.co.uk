@@ -10,7 +10,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { openedBy, readSaveLink } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
@@ -312,10 +312,11 @@ test.describe("DIYA-GL books: a sample book's marker in the hand-off to Submit",
     });
     expect((await quarterOneFragment(page))["diya-gl:sample"]).toEqual(MARKER);
 
-    const download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
-    const saved = Buffer.concat(await (await download.createReadStream()).toArray());
+    await page.locator('.tab-btn[data-view="book"]').click();
+    const link = await openedBy(page, () => page.getByRole("button", { name: "Save on DIY Accounting Submit" }).click());
+    const saved = Buffer.from(JSON.stringify(readSaveLink(link).carried.book), "utf8");
     const reopened = await browser.newPage();
-    await openFile(reopened, { name: download.suggestedFilename(), mimeType: "application/zip", buffer: saved });
+    await openFile(reopened, { name: "marlow-joinery.json", mimeType: "application/json", buffer: saved });
     expect((await quarterOneFragment(reopened))["diya-gl:sample"]).toEqual(MARKER);
     await reopened.close();
   });

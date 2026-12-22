@@ -131,12 +131,6 @@ test.describe("DIYA-GL Taxi books page — keyboard-only traversal (E6)", () => 
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
 
-    // Stop 0: Sign in, in the start page's kept section -- cloud sign-in is
-    // live on this server.
-    await tabTo(page, '#book-account [data-action="sign-in"]');
-    focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
-
     // Stop 1: the example button.
     await tabTo(page, '[data-example="taxi-scenario-basic"]');
     focusRingSamples.push(await activeElementHasFocusRing(page));
@@ -172,18 +166,17 @@ test.describe("DIYA-GL Taxi books page — keyboard-only traversal (E6)", () => 
     await expect.poll(async () => page.locator('tr.day-row[data-day="2025-06-11"] td.num').first().innerText()).not.toBe(dayTotalBefore);
 
     // Stop 6: the Book tab, reached backward from the view, opens
-    // on the three downloads.
+    // on the downloads.
     await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",
-      "JSON (.json)",
       "Spreadsheet package (.zip)",
     ]);
 
-    expect(focusRingSamples.length).toBeGreaterThanOrEqual(7);
+    expect(focusRingSamples.length).toBeGreaterThanOrEqual(6);
     for (const [i, hasRing] of focusRingSamples.entries()) {
       expect(hasRing, `focus stop #${i + 1} carries no visible focus ring`).toBe(true);
     }

@@ -249,6 +249,30 @@
   }
 
   /**
+   * Save a book where one is kept: a book new to this store takes the place of the one other book
+   * in it. A book already kept replaces nothing, and neither does a new one beside several, which
+   * a browser holds from the time when each was kept. Resolves { saved, replaced }, replaced being
+   * the record removed or null -- never rejects.
+   * @param {object} record - as saveBook takes it
+   */
+  function saveAsOnlyBook(record) {
+    return listBooks().then(function (books) {
+      var isNew = !books.some(function (each) {
+        return each.bookId === record.bookId;
+      });
+      return saveBook(record).then(function (saved) {
+        if (!saved || !isNew || books.length !== 1) return { saved: saved, replaced: null };
+        return loadBook(books[0].bookId).then(function (other) {
+          if (!other) return { saved: true, replaced: null };
+          return deleteBook(other.bookId).then(function (deleted) {
+            return { saved: true, replaced: deleted ? other : null };
+          });
+        });
+      });
+    });
+  }
+
+  /**
    * Calls listener({bookId, savedAt, deleted}) when another tab saves or
    * deletes a book. A browser with no BroadcastChannel never calls it.
    * @param {function(object): void} listener
@@ -268,6 +292,7 @@
     loadBook: loadBook,
     listBooks: listBooks,
     deleteBook: deleteBook,
+    saveAsOnlyBook: saveAsOnlyBook,
     onOtherTabChange: onOtherTabChange,
   };
 })(window);
