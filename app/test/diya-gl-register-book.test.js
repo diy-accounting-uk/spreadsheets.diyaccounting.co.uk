@@ -61,6 +61,7 @@ const holding = (shareClass, numberHeld, forename, surname) => ({
   shareholders: [{ forename, surname }],
 });
 
+const textOf = (result, code) => result.differences.find((difference) => difference.code === code)?.text;
 const codes = (result) => result.differences.map((difference) => difference.code);
 const lineFor = (lines, account) => lines.find((line) => line.accountMainID === account);
 
@@ -220,7 +221,9 @@ describe("the members", () => {
       lastAccounts: stadiumAccounts(),
     });
     expect(result.book.members).toBeUndefined();
-    expect(codes(result)).toContain("no-members");
+    expect(textOf(result, "no-members")).toBe(
+      "The shareholders were not looked up, so the book lists no members. Add them to the register of members in the spreadsheet package.",
+    );
     expect(codes(result)).not.toContain("shareholders-date");
   });
 
@@ -264,7 +267,9 @@ describe("the members", () => {
       lastAccounts: stadiumAccounts(),
     });
     expect(result.book.members).toBeUndefined();
-    expect(codes(result)).toContain("no-members");
+    expect(textOf(result, "no-members")).toBe(
+      "There is no statement of capital to give the value of each share, so the book lists no members. Add them to the register of members in the spreadsheet package.",
+    );
   });
 
   it("reports holdings that do not add up to the class", async () => {
@@ -361,8 +366,9 @@ describe("a book with no filed figures", () => {
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-03-31" });
     expect(result.book.entityInformation.organizationIdentifier).toBe("DIY ACCOUNTING LIMITED");
     expect(result.book.directors).toEqual([{ name: "Alex TESTER", role: "Director", appointed: "2010-01-04" }]);
-    const none = result.differences.find((difference) => difference.code === "no-figures");
-    expect(none.text).toContain("2025-03-31");
+    expect(textOf(result, "no-figures")).toBe(
+      "The register holds accounts to 2025-03-31, but no figures could be read from them. Type the opening balances from the filed accounts.",
+    );
     expect(codes(result)).not.toContain("first-period");
     expect(validateBook(result.book).valid).toBe(true);
   });
@@ -380,6 +386,7 @@ describe("a book with no filed figures", () => {
     expect(result.lines).toEqual([]);
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2026-03-10", periodCoveredEnd: "2027-03-31" });
     expect(codes(result)).toEqual(expect.arrayContaining(["first-period", "period"]));
+    expect(textOf(result, "no-members")).toBe("The shareholders were not looked up, so the book lists no members.");
     expect(result.differences.find((difference) => difference.code === "first-period").text).toContain("1,000.00");
   });
 
