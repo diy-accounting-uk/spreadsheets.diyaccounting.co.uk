@@ -16,6 +16,7 @@ import zlib from "node:zlib";
 import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit, submitToken } from "./submit-session.js";
+import { contrastUnderPointer } from "./button-contrast.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
@@ -338,6 +339,15 @@ test.describe("the page is one of Submit's", () => {
     await expect(dialog).toContainText("The figures are worked out in this browser and put in the form.");
     await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"]);
   });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`a main button's words stay readable under the pointer, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await signInToSubmit(page);
+      await page.goto(`${server.accountingUrl}/se.html?open=9b1f3c52-6d0e-4a7b-8c39-1e5a2f7d4b60`, { waitUntil: "domcontentloaded" });
+      expect(await contrastUnderPointer(page.locator("#open-missing-file"))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 
   test("every file the page asks for is Submit's own or under /accounting/", async ({ page }) => {
     const missing = [];

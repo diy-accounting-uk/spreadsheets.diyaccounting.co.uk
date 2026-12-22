@@ -613,6 +613,7 @@ body[data-default-example] .sheet-tabs.hidden {
 .btn-primary:hover {
   background: var(--rule-dark);
   border-color: var(--rule-dark);
+  color: var(--on-rule);
 }
 .example-list {
   display: flex;

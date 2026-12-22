@@ -15,6 +15,7 @@ import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { contrastUnderPointer } from "./button-contrast.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -178,6 +179,14 @@ test.describe("DIYA-GL homepage — the start page on a bare address", () => {
     expect(ownText, "#undo-btn has no text of its own beside its label").toBe("");
   });
 });
+
+for (const colorScheme of ["light", "dark"]) {
+  test(`a main button's words stay readable under the pointer, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(homeUrl("?open=5d0c7a34-1f6e-4c92-a7b8-2e9f4d6c1b03"), { waitUntil: "domcontentloaded" });
+    expect(await contrastUnderPointer(page.locator("#open-missing-file"))).toBeGreaterThanOrEqual(4.5);
+  });
+}
 
 test.describe("DIYA-GL homepage — examples by product", () => {
   test("lists the page's own Limited Company examples first, as buttons that load in place", async ({ page }) => {
