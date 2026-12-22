@@ -10,6 +10,7 @@
 #   "submit"       → submit.diyaccounting.co.uk (ci: ci.submit.diyaccounting.co.uk)
 #   "diya-gl"      → diya-gl.co.uk (ci: ci.diya-gl.co.uk)
 #   "self"         → same host (internal redirect, no 301)
+#   "absolute"     → "to" as written, a whole https address
 #
 # [[redirect]] matches one path exactly; [[redirect_prefix]] matches every
 # path starting with "from" and rewrites it onto the same suffix under "to".
@@ -45,11 +46,11 @@ from = "/diya-gl/"
 to = "/"
 target = "diya-gl"
 
-# The format spec page moved with the rest of the DIYA-GL pages.
+# The format page is on the library reference site, on GitHub Pages.
 [[redirect]]
 from = "/diya-gl.html"
-to = "/spec.html"
-target = "diya-gl"
+to = "https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html"
+target = "absolute"
 
 # Articles merged into another article on the same subject.
 [[redirect]]

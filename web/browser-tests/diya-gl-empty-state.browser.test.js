@@ -295,7 +295,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
 
     const earlier = await browser.newContext();
     const before = await earlier.newPage();
-    await before.goto(`${baseUrl}/spec.html`, { waitUntil: "domcontentloaded" });
+    await before.goto(`${baseUrl}/icon.svg`, { waitUntil: "domcontentloaded" });
     await before.evaluate(
       (record) =>
         new Promise((resolve, reject) => {

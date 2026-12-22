@@ -95,6 +95,9 @@ describe("llms.txt", () => {
     });
     expect(gl).toContain("# DIYA-GL\n\n> Books in your browser.");
     expect(gl).toContain("](https://diya-gl.co.uk/): Books in your browser.");
+    expect(gl).toContain(
+      "## Reference\n\n- [The DIYA-GL format](https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html): ",
+    );
   });
 
   it("puts the guides and the courses under headings of their own, after the products", () => {

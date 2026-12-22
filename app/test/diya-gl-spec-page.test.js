@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// diya-gl-spec-page.test.js — the published format spec page is the one the
-// generator builds today, and it names every field the two schemas declare.
+// diya-gl-spec-page.test.js — the format page names every field the two
+// schemas declare, and the library reference site around it holds every file
+// the page names, at an address that works under the site's path prefix.
 
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
-import { resolve, dirname } from "path";
+import { afterAll, beforeAll, describe, it, expect } from "vitest";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "fs";
+import { tmpdir } from "os";
+import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { buildDiyaGlSpecHtml } from "../bin/build-diya-gl-spec.js";
+import { buildDiyaGlSpecHtml, writeLibrarySite } from "../bin/build-diya-gl-spec.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const PUBLIC_DIR = resolve(REPO_ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
-const DIYA_GL_DIR = resolve(REPO_ROOT, "web", "diya-gl.co.uk", "public");
 
-const published = readFileSync(resolve(DIYA_GL_DIR, "spec.html"), "utf8");
+const published = buildDiyaGlSpecHtml();
 
 function fieldNames(schemaFile) {
   const schema = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "schema", schemaFile), "utf8"));
@@ -34,10 +35,6 @@ function fieldNames(schemaFile) {
 }
 
 describe("the diya-gl spec page", () => {
-  it("is the page the generator builds from the schemas, the mappings and the checks", () => {
-    expect(buildDiyaGlSpecHtml()).toBe(published);
-  });
-
   it("names every field the book schema declares", () => {
     for (const field of fieldNames("diya-gl-book-v2.schema.json")) {
       expect(published, `book schema field ${field} is missing from the page`).toContain(`${field}<`);
@@ -67,7 +64,7 @@ describe("the diya-gl spec page", () => {
   });
 
   it("wears the DIYA-GL header, theme control and stylesheet, linking back to the DIYA-GL home", () => {
-    expect(published).toContain('<a class="app-mark" href="index.html">DIYA<span>-GL</span></a>');
+    expect(published).toContain('<a class="app-mark" href="https://diya-gl.co.uk/">DIYA<span>-GL</span></a>');
     expect(published).toContain('<script src="theme.js"></script>');
     expect(published).toContain('<link rel="stylesheet" href="diya-gl.css" />');
     expect(published).toContain('class="icon-btn theme-toggle"');
@@ -81,5 +78,50 @@ describe("the diya-gl spec page", () => {
     const boxes = published.match(/<div class="spec-scroll" role="region" tabindex="0" aria-label="[^"]+, scrolls sideways">/g) || [];
     expect(boxes).toHaveLength(tables);
     expect(new Set(boxes).size).toBe(boxes.length);
+  });
+});
+
+describe("the library reference site", () => {
+  let outDir;
+  beforeAll(() => {
+    outDir = mkdtempSync(join(tmpdir(), "library-site-"));
+    writeLibrarySite(outDir);
+  });
+  afterAll(() => rmSync(outDir, { recursive: true, force: true }));
+
+  // Every href and src of a page that is not a fragment.
+  const addresses = (html) => [...html.matchAll(/\s(?:href|src)="([^"#][^"]*)"/g)].map((match) => match[1]);
+
+  it("holds every file its pages name, and names no path from the host's root", () => {
+    for (const page of ["index.html", "spec.html"]) {
+      const local = addresses(readFileSync(join(outDir, page), "utf8")).filter((address) => !address.startsWith("https://"));
+      expect(local.length, page).toBeGreaterThan(0);
+      expect(
+        local.filter((address) => address.startsWith("/")),
+        page,
+      ).toEqual([]);
+      expect(
+        local.filter((address) => !existsSync(join(outDir, address.split("#")[0]))),
+        page,
+      ).toEqual([]);
+    }
+  });
+
+  it("opens the format page from its root address", () => {
+    expect(readFileSync(join(outDir, "index.html"), "utf8")).toContain('content="0; url=spec.html"');
+  });
+
+  it("holds every published schema file, byte for byte", () => {
+    const schemaDir = resolve(PUBLIC_DIR, "schema");
+    expect(readdirSync(join(outDir, "schema")).sort()).toEqual(readdirSync(schemaDir).sort());
+    for (const file of readdirSync(schemaDir)) {
+      expect(readFileSync(join(outDir, "schema", file)).equals(readFileSync(resolve(schemaDir, file))), file).toBe(true);
+    }
+  });
+
+  it("lists the format page in its sitemap", () => {
+    expect(readFileSync(join(outDir, "sitemap.xml"), "utf8")).toContain(
+      "<loc>https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html</loc>",
+    );
   });
 });

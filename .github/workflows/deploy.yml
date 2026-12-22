@@ -267,9 +267,6 @@ jobs:
       - name: Build spreadsheets redirects
         run: npm run build:redirects
 
-      - name: Build the diya-gl spec page
-        run: npm run build:diya-gl-spec
-
       - name: Build the donate page
         run: npm run build:donate-page
         env:
@@ -435,18 +432,7 @@ jobs:
       - deploy-spreadsheets
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # The mint rotates the one shared Cognito test user's password and TOTP
-    # device, so two deploys that mint at once invalidate each other's sign-in.
-    # Every ref shares this group and the second job waits for the first.
-    concurrency:
-      group: spreadsheets-smoke-test-user
-      cancel-in-progress: false
     environment: ${{ needs.params.outputs.github-environment }}
-    env:
-      # The one pin for every Submit script this job fetches by raw URL. Scripts from another
-      # repository are pinned to a commit so that a merge there is not an immediate, unversioned
-      # release into our CI. The fetched scripts import each other, so they move together.
-      SUBMIT_SCRIPTS_SHA: ccf12869b8b553f8b6bf0b9aedfcd0e6d1ae91f9
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -466,120 +452,10 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Configure AWS role for Submit's test-user role
-        if: ${{ vars.SUBMIT_TEST_USER_ROLE_ARN != '' }}
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
-        with:
-          role-to-assume: ${{ vars.SUBMIT_TEST_USER_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-          role-chaining: false
-          audience: sts.amazonaws.com
-          role-skip-session-tagging: true
-          output-credentials: true
-          retry-max-attempts: 3
-
-      - name: Mint spreadsheets behaviour test user
-        id: mint
-        if: ${{ vars.SUBMIT_TEST_USER_ROLE_ARN != '' }}
-        env:
-          AWS_REGION: eu-west-2
-          AWS_DEFAULT_REGION: eu-west-2
-        run: |
-          set -euo pipefail
-          WORKDIR="${RUNNER_TEMP}/submit-test-user"
-          mkdir -p "$WORKDIR/scripts"
-          cd "$WORKDIR"
-          npm init -y > /dev/null
-          npm pkg set type=module > /dev/null
-          npm install --no-audit --no-fund \
-            @aws-sdk/client-cloudformation \
-            @aws-sdk/client-cognito-identity-provider \
-            @aws-sdk/client-dynamodb \
-            @aws-sdk/client-secrets-manager \
-            @aws-sdk/util-dynamodb \
-            otpauth
-          # Each file keeps its path in Submit, so that the relative imports between them resolve.
-          SUBMIT_RAW="https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/${SUBMIT_SCRIPTS_SHA}"
-          mkdir -p app/lib
-          curl -fsSL -o scripts/ensure-cognito-test-user.js "${SUBMIT_RAW}/scripts/ensure-cognito-test-user.js"
-          curl -fsSL -o scripts/redeem-test-pass.js "${SUBMIT_RAW}/scripts/redeem-test-pass.js"
-          curl -fsSL -o app/lib/passphrase.js "${SUBMIT_RAW}/app/lib/passphrase.js"
-          # The mint script purges the lane user's data through Submit's delete-user-data.js,
-          # which hashes the sub with a salt this role may not read. The lane's data is the book
-          # the sign-in case deletes itself and the test pass's bundle, which the next redemption
-          # replaces and which has a two-day TTL, so the purge is a no-op here.
-          cat > scripts/delete-user-data.js <<'JS'
-          console.log("Purge skipped: the spreadsheets lane holds no data beyond what its own case removes.");
-          JS
-          # The pages talk to Submit's released environment on every host, so the test user is
-          # minted in the prod pool regardless of this repo's own deploy environment.
-          if ! node scripts/ensure-cognito-test-user.js "prod" spreadsheetsBehaviour > mint.log 2>&1; then
-            echo "::error::ensure-cognito-test-user.js failed"
-            grep -vi -E 'password|totp' mint.log || true
-            exit 1
-          fi
-          USERNAME=$(grep '^test-auth-username=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)
-          PASSWORD=$(grep '^test-auth-password=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)
-          TOTP_SECRET=$(grep '^test-auth-totp-secret=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)
-          echo "::add-mask::${USERNAME}"
-          echo "::add-mask::${PASSWORD}"
-          echo "::add-mask::${TOTP_SECRET}"
-          # Submit keeps a DIYA-GL book in the account only for a Resident Pro holder. The user
-          # redeems a fresh resident-pro-test-pass on each run, so the cloud sign-in case can save.
-          if ! TEST_AUTH_PASSWORD="${PASSWORD}" node scripts/redeem-test-pass.js "prod" spreadsheetsBehaviour resident-pro-test-pass > redeem.log 2>&1; then
-            echo "::error::redeem-test-pass.js failed"
-            cat redeem.log
-            exit 1
-          fi
-          cat redeem.log
-
-      - name: Enable native sign-in for prod DIYA-GL Cognito client
-        if: ${{ vars.SUBMIT_TEST_USER_ROLE_ARN != '' }}
-        env:
-          AWS_REGION: eu-west-2
-          AWS_DEFAULT_REGION: eu-west-2
-        run: |
-          set -euo pipefail
-          WORKDIR="${RUNNER_TEMP}/toggle-cognito-native-auth"
-          mkdir -p "$WORKDIR"
-          cd "$WORKDIR"
-          npm init -y > /dev/null
-          npm pkg set type=module > /dev/null
-          npm install --no-audit --no-fund \
-            @aws-sdk/client-cloudformation \
-            @aws-sdk/client-cognito-identity-provider
-          curl -fsSL -o toggle-cognito-native-auth.js \
-            "https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/${SUBMIT_SCRIPTS_SHA}/scripts/toggle-cognito-native-auth.js"
-          node toggle-cognito-native-auth.js enable prod --client diya-gl
-
       - name: Run spreadsheets behaviour tests
         run: npm run test:spreadsheetsBehaviour-${{ needs.params.outputs.environment-name }}
         env:
           DIYA_GL_BASE_URL: ${{ needs.params.outputs.environment-name == 'prod' && 'https://diya-gl.co.uk' || 'https://ci.diya-gl.co.uk' }}
-          TEST_AUTH_USERNAME: ${{ steps.mint.outputs.test-auth-username || secrets.TEST_AUTH_USERNAME }}
-          TEST_AUTH_PASSWORD: ${{ steps.mint.outputs.test-auth-password || secrets.TEST_AUTH_PASSWORD }}
-          TEST_AUTH_TOTP_SECRET: ${{ steps.mint.outputs.test-auth-totp-secret || secrets.TEST_AUTH_TOTP_SECRET }}
-
-      # Runs on always() rather than the workflow's usual !cancelled(): a cancelled run must still
-      # turn prod's native sign-in back off, not just a failed one.
-      - name: Disable native sign-in for prod DIYA-GL Cognito client
-        if: ${{ always() && vars.SUBMIT_TEST_USER_ROLE_ARN != '' }}
-        env:
-          AWS_REGION: eu-west-2
-          AWS_DEFAULT_REGION: eu-west-2
-        run: |
-          set -euo pipefail
-          WORKDIR="${RUNNER_TEMP}/toggle-cognito-native-auth"
-          mkdir -p "$WORKDIR"
-          cd "$WORKDIR"
-          npm init -y > /dev/null
-          npm pkg set type=module > /dev/null
-          npm install --no-audit --no-fund \
-            @aws-sdk/client-cloudformation \
-            @aws-sdk/client-cognito-identity-provider
-          curl -fsSL -o toggle-cognito-native-auth.js \
-            "https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk/${SUBMIT_SCRIPTS_SHA}/scripts/toggle-cognito-native-auth.js"
-          node toggle-cognito-native-auth.js disable prod --client diya-gl
 
       - name: Upload artifacts
         if: ${{ !cancelled() }}

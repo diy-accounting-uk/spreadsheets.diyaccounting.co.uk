@@ -17,9 +17,6 @@ package-lock.json
 # Generated reconciliation pages (built by app/bin/build-reconciliation-pages.js)
 web/spreadsheets.diyaccounting.co.uk/public/reconciliation/
 
-# Generated diya-gl format spec page (built by app/bin/build-diya-gl-spec.js)
-web/diya-gl.co.uk/public/spec.html
-
 # Generated manual pages and their sidecar indexes (built by app/bin/build-manuals.js)
 web/spreadsheets.diyaccounting.co.uk/public/guides/
 

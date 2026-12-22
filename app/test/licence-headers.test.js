@@ -44,7 +44,6 @@ const EXCLUDED_FILES = new Set([
   "diya-gl/NOTICE",
   "package-lock.json",
   "diya-gl/package-lock.json",
-  "web/diya-gl.co.uk/public/spec.html",
   "web/diya-gl.co.uk/public/BingSiteAuth.xml",
   "web/spreadsheets.diyaccounting.co.uk/public/sitemap.xml",
   "web/spreadsheets.diyaccounting.co.uk/public/catalogue.toml",

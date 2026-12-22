@@ -6,10 +6,14 @@
 // The format page wears the DIYA-GL frame: it reflows at 320 pixels with its
 // wide tables scrolling inside their own boxes, it follows the dark setting,
 // axe finds no WCAG 2.2 A or AA violation at 1440, 390 and 320, and nothing
-// it requests answers 400 or more.
+// it requests answers 400 or more. The page is served from the folder the
+// workflow publishes to GitHub Pages, under that site's path prefix.
 
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { writeLibrarySite } from "../../app/bin/build-diya-gl-spec.js";
 import { startStaticServer } from "./serve.js";
 import { waitForSettledToast } from "./settled-toast.js";
 
@@ -21,20 +25,24 @@ try {
 }
 const AXE_INSTALL_HINT = "npm install --save-dev @axe-core/playwright@4.13.0";
 
-const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
+const SITE_PATH = "spreadsheets.diyaccounting.co.uk";
 const WIDTHS = [1440, 390, 320];
 
 let closeServer;
+let hostDir;
 let baseUrl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  hostDir = fs.mkdtempSync(path.join(os.tmpdir(), "library-site-"));
+  writeLibrarySite(path.join(hostDir, SITE_PATH));
+  const server = await startStaticServer(hostDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
+  baseUrl = `${server.baseUrl}/${SITE_PATH}`;
   closeServer = server.close;
 });
 
 test.afterAll(async () => {
   await closeServer();
+  fs.rmSync(hostDir, { recursive: true, force: true });
 });
 
 async function openSpec(page, width) {
@@ -80,17 +88,24 @@ test("no request the page makes answers 400 or more", async ({ page }) => {
   await openSpec(page, 1440);
   await page.waitForLoadState("networkidle");
   // A browser fetches an icon only when it shows a tab, so every file the
-  // head and body name is fetched here as well.
+  // head and body name is fetched here as well, and every file they link to.
   const named = await page.evaluate(() =>
-    [...document.querySelectorAll("link[href], script[src]")]
+    [...document.querySelectorAll("link[href], script[src], img[src], a[href]")]
       .map((element) => element.href || element.src)
       .filter((url) => url.startsWith(location.origin)),
   );
+  expect(named.filter((url) => url.includes("/schema/"))).toHaveLength(3);
   for (const url of named) {
     const response = await page.request.get(url);
     if (response.status() >= 400) failures.push(`${response.status()} ${url}`);
   }
   expect(failures).toEqual([]);
+});
+
+test("the site's root page opens the format page", async ({ page }) => {
+  await page.goto(`${baseUrl}/index.html`);
+  await page.waitForURL(`${baseUrl}/spec.html`);
+  await expect(page.locator("h1")).toContainText("The DIYA-GL");
 });
 
 for (const width of WIDTHS) {

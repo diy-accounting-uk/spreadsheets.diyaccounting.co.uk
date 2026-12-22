@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// build-diya-gl-spec.js — Generate the diya-gl format specification page.
+// build-diya-gl-spec.js — Build the library reference site: the diya-gl format
+// specification page, the schemas it describes and the files it loads.
 //
 // Usage:
 //   node app/bin/build-diya-gl-spec.js
@@ -14,19 +15,26 @@
 //         app/lib/diya-gl-interchange.js (the zip entries and the format version)
 //         app/lib/book-checks.js, run over one example book per product
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/*.json
-// Writes: web/diya-gl.co.uk/public/spec.html
+//         web/spreadsheets.diyaccounting.co.uk/public/schema/ (copied beside the page)
+//         web/diya-gl.co.uk/public/{diya-gl.css,theme.js,icon.svg} (copied beside the page)
+// Writes: target/library/, the folder .github/workflows/publish-library.yml puts on GitHub Pages
+//
+// The site is served under a path prefix, so every address on the page is
+// relative to the page or absolute with its host.
 //
 // Every table on the page is read from the artefact it describes, so the
 // page cannot claim a field, a box or a check the code does not carry. The
 // prose sits in this file; the numbers in it are counted from the tables.
 
-import { readFileSync, readdirSync, writeFileSync, existsSync, statSync } from "fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
+import { LIBRARY_URL, SPEC_URL } from "../lib/library-site.js";
+import { buildLibrarySitemapXml } from "../lib/sitemap-builder.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -36,9 +44,11 @@ const SCHEMA_DIR = resolve(PUBLIC_DIR, "schema");
 const RECONCILIATION_DIR = resolve(PUBLIC_DIR, "reconciliation");
 const HMRC_DIR = resolve(ROOT, "app", "data", "hmrc");
 const EXAMPLES_DIR = resolve(ROOT, "examples");
-const OUT_PATH = resolve(DIYA_GL_DIR, "spec.html");
+const OUT_DIR = resolve(ROOT, "target", "library");
+// The files of the diya-gl.co.uk site that the page loads.
+const PAGE_ASSETS = ["diya-gl.css", "theme.js", "icon.svg"];
 
-const CANONICAL_URL = "https://diya-gl.co.uk/spec.html";
+const CANONICAL_URL = SPEC_URL;
 const BREADCRUMBS_JSON_LD = JSON.stringify(
   {
     "@context": "https://schema.org",
@@ -694,10 +704,10 @@ ${table("Featured scenarios", ["Product", "Featured scenario"], scorecards.map(s
         The DIYA-GL pages read and write the format in your browser. Nothing you load leaves the machine.
       </p>
       <ul>
-        <li><a href="bst.html">Basic Sole Trader bookkeeping</a></li>
-        <li><a href="taxi.html">Taxi Driver bookkeeping</a></li>
-        <li><a href="se.html">Self Employed bookkeeping</a></li>
-        <li><a href="ltd.html">Limited Company bookkeeping</a></li>
+        <li><a href="https://diya-gl.co.uk/bst.html">Basic Sole Trader bookkeeping</a></li>
+        <li><a href="https://diya-gl.co.uk/taxi.html">Taxi Driver bookkeeping</a></li>
+        <li><a href="https://diya-gl.co.uk/se.html">Self Employed bookkeeping</a></li>
+        <li><a href="https://diya-gl.co.uk/ltd.html">Limited Company bookkeeping</a></li>
       </ul>
       <p>
         The same engine runs on the command line and as an MCP server, published as the npm package
@@ -766,7 +776,7 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         provisional lines to refresh.
       </p>
       <p>
-        Every green deploy of this site publishes the next version to all three, and each release is listed on the
+        Every green deploy of diya-gl.co.uk publishes the next version to all three, and each release is listed on the
         <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/releases.html">reconciled releases</a> page with its five provenance stamps.
       </p>
       <p>
@@ -835,14 +845,12 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
       .spec-toc { margin: 1em 0 2em; padding: 0.8em 1em; background: var(--paper-raised); border: 1px solid var(--rule-faint); border-radius: var(--radius); }
       .spec-toc ol { margin: 0; padding-left: 1.4em; }
     </style>
-    <script src="lib/analytics.js"></script>
-    <script src="lib/consent-banner.js"></script>
   </head>
   <body class="diya-books">
     <a href="#mainContent" class="skip-link">Skip to main content</a>
 
     <header class="app-topbar">
-      <a class="app-mark" href="index.html">DIYA<span>-GL</span></a>
+      <a class="app-mark" href="https://diya-gl.co.uk/">DIYA<span>-GL</span></a>
       <p class="app-title">The file format</p>
       <button
         type="button"
@@ -870,7 +878,7 @@ ${sections.join("\n\n")}
 
     <footer class="app-footer">
       <p>
-        <a href="index.html">DIYA-GL</a> ·
+        <a href="https://diya-gl.co.uk/">DIYA-GL</a> ·
         <a href="https://spreadsheets.diyaccounting.co.uk/">spreadsheets.diyaccounting.co.uk</a> ·
         <a href="${submitPlacementHref({ site: "diya-gl", medium: "footer" })}">Submit VAT MTD</a> ·
         <a href="https://spreadsheets.diyaccounting.co.uk/reconciliation/index.html">Reconciliation</a>
@@ -900,8 +908,41 @@ export function buildDiyaGlSpecHtml() {
   return buildPage();
 }
 
+// The site's root address has no page of its own, so it opens the format page.
+function indexHtml() {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>${escapeHtml(PAGE_TITLE)}</title>
+    <meta http-equiv="refresh" content="0; url=spec.html" />
+    <link rel="canonical" href="${CANONICAL_URL}" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  </head>
+  <body>
+    <p><a href="spec.html">The DIYA-GL&trade; format</a></p>
+  </body>
+</html>
+`;
+}
+
+/**
+ * Writes the library reference site into outDir, replacing what it holds: the
+ * format page, the root page that opens it, the schemas, the page's own
+ * stylesheet, script and icon, and the sitemap.
+ * @param {string} outDir
+ */
+export function writeLibrarySite(outDir) {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "spec.html"), buildDiyaGlSpecHtml(), "utf8");
+  writeFileSync(join(outDir, "index.html"), indexHtml(), "utf8");
+  writeFileSync(join(outDir, "sitemap.xml"), buildLibrarySitemapXml(LIBRARY_URL, ["spec.html"]).xml, "utf8");
+  cpSync(SCHEMA_DIR, join(outDir, "schema"), { recursive: true });
+  for (const file of PAGE_ASSETS) copyFileSync(resolve(DIYA_GL_DIR, file), join(outDir, file));
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const html = buildDiyaGlSpecHtml();
-  writeFileSync(OUT_PATH, html, "utf8");
-  console.log(`diya-gl spec page: ${OUT_PATH} (${html.length} bytes)`);
+  writeLibrarySite(OUT_DIR);
+  console.log(`Library reference site: ${OUT_DIR}`);
 }

@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { buildDiyaGlSpecHtml } from "../../app/bin/build-diya-gl-spec.js";
 
 // Site configuration for each of the two sites this repository publishes.
 const sites = [
@@ -375,7 +376,6 @@ describe("Canonical links and headings (diya-gl)", () => {
     "se.html": "https://diya-gl.co.uk/se.html",
     "taxi.html": "https://diya-gl.co.uk/taxi.html",
     "ltd.html": "https://diya-gl.co.uk/ltd.html",
-    "spec.html": "https://diya-gl.co.uk/spec.html",
   };
 
   for (const [file, expected] of Object.entries(pages)) {
@@ -392,9 +392,30 @@ describe("Canonical links and headings (diya-gl)", () => {
     expect(urls.some((u) => u.endsWith("index.html"))).toBe(false);
   });
 
+  it("the sitemap leaves out the format page, which redirects to another host", () => {
+    const urls = extractSitemapUrls(readFile(path.join(dir, "sitemap.xml")));
+    expect(urls.filter((u) => u.endsWith("spec.html"))).toEqual([]);
+  });
+
   it("the stylesheet keeps the tab strip's height before the book loads", () => {
     const css = readFile(path.join(dir, "diya-gl.css"));
     expect(css).toMatch(/body\[data-default-example\] \.sheet-tabs\.hidden\s*{[^}]*visibility:\s*hidden/);
     expect(css).toMatch(/\.runner-meta:empty::after/);
+  });
+});
+
+describe("Canonical link and heading (the library reference site's format page)", () => {
+  const html = buildDiyaGlSpecHtml();
+  const address = "https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html";
+
+  it(`has the canonical ${address} and exactly one h1`, () => {
+    expect(canonicalHref(html)).toBe(address);
+    expect(html).toContain(`<meta property="og:url" content="${address}" />`);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+  });
+
+  it("names itself in its breadcrumb, under the DIYA-GL home", () => {
+    const crumbs = extractJsonLd(html).find((block) => block["@type"] === "BreadcrumbList");
+    expect(crumbs.itemListElement.map((item) => item.item)).toEqual(["https://diya-gl.co.uk/", address]);
   });
 });

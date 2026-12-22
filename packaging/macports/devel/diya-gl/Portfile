@@ -19,7 +19,7 @@ long_description    diya-gl recalculates, reads and writes DIYA-GL books, which 
                     diya-gl-recalc, diya-gl-new-book, diya-gl-roll-forward, \
                     diya-gl-read-workbook and diya-gl-write-workbook commands.
 
-homepage            https://diya-gl.co.uk/spec.html
+homepage            https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html
 
 npm.rootname        @diy-accounting-uk/${name}
 npm.nodejs_version  24

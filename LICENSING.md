@@ -53,7 +53,7 @@ name.
 | `scripts/` | PolyForm |
 | `web/spreadsheets.diyaccounting.co.uk/public/schema/*.schema.json` | Apache-2.0 |
 | `web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-docs.md` | CC-BY-4.0 |
-| `web/diya-gl.co.uk/public/spec.html` | CC-BY-4.0, written by its builder |
+| the format page `app/bin/build-diya-gl-spec.js` writes, `target/library/spec.html` | CC-BY-4.0 |
 | `web/` (everything else) | PolyForm |
 | `.claude/`, `.github/`, `.mvn/` | PolyForm; the Maven wrapper is Apache-2.0 third-party code |
 | the root files | PolyForm |
