@@ -21,7 +21,7 @@ import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
-const screenshotsDir = path.join(process.cwd(), "docs-out/nmk18-gl");
+const screenshotsDir = path.join(process.cwd(), "target/screenshots/vat-return-way-back");
 fs.mkdirSync(screenshotsDir, { recursive: true });
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
 const PERIOD = "from=2026-04-01&to=2026-06-30";
