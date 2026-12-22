@@ -108,14 +108,18 @@ its directory takes in the table above. A generated spreadsheet package states i
   DIYA-GL bundle is Ajv-generated code and carries the same licence.
 - **Apache Maven Wrapper** (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`), Apache
   License 2.0, copyright the Apache Software Foundation.
-- **HMRC-derived data**. The rates, thresholds, form layouts and box mappings under `app/data/`
-  (including `app/data/filing/` and `app/data/hmrc/sa103f_mapping_v3.csv`), the knowledge-base
-  reference additions under `web/spreadsheets.diyaccounting.co.uk/public/data/ref-additions/`, come
-  from HM Revenue & Customs publications. Crown copyright, used under the
+- **Public sector information**. The rates, thresholds, form layouts and box mappings under
+  `app/data/` (including `app/data/filing/`), and the knowledge-base references in
+  `web/spreadsheets.diyaccounting.co.uk/public/data/references-core.toml` and
+  `web/spreadsheets.diyaccounting.co.uk/public/data/ref-additions/`, come from publications of
+  HM Revenue & Customs, Companies House and legislation.gov.uk. Crown copyright, used under the
   [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- **HMRC SA103F mapping**. `app/data/hmrc/sa103f_mapping_v3.csv`, copied from
+  https://github.com/hmrc/income-tax-mtd-changelog, copyright HM Revenue & Customs, Apache License
+  2.0.
 - **PolicyBee logo**
-  (`web/spreadsheets.diyaccounting.co.uk/public/images/policybee-logo.png`). Used under the partner
-  arrangement with PolicyBee. Not licensed onward.
+  (`web/spreadsheets.diyaccounting.co.uk/public/images/policybee-logo.png`), used under
+  PolicyBee's affiliate terms. Not licensed onward.
 - **Apple Pay mark** (`web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg`),
   Apple's artwork from https://developer.apple.com/apple-pay/marketing/ (`Apple-Pay-Mark.zip`,
   `Apple_Pay_Mark_RGB_041619.svg`), unchanged, used under Apple's Apple Pay Marketing Guidelines
