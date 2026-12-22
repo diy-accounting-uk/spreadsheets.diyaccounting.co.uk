@@ -29,8 +29,8 @@
 // anything that would precache or serve it.
 
 import { parse as parseTOML } from "smol-toml";
-import { readFileSync, writeFileSync } from "fs";
-import { resolve, dirname } from "path";
+import { readFileSync, renameSync, writeFileSync } from "fs";
+import { basename, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { readPackageFacts } from "./package-facts.mjs";
 import { RESIDENT_PRO_UPSELL, upsellHtml } from "./resident-pro-upsell.mjs";
@@ -59,6 +59,14 @@ const DONATE_AMOUNTS = [
   { key: "amount45", amount: "45", label: "£45" },
   { key: "custom", amount: "custom", label: "Any amount" },
 ];
+
+// A server can read the file during the build, and a plain write empties it first.
+// The rename replaces the file in one step.
+function replaceFile(path, content) {
+  const temporaryPath = resolve(dirname(path), `.${basename(path)}.${process.pid}.tmp`);
+  writeFileSync(temporaryPath, content, "utf8");
+  renameSync(temporaryPath, path);
+}
 
 function main() {
   const environment = process.env.ENVIRONMENT_NAME || "ci";
@@ -110,7 +118,7 @@ function main() {
   }
   html = html.split("{{RESIDENT_PRO_UPSELL}}").join(upsellHtml(RESIDENT_PRO_UPSELL));
 
-  writeFileSync(OUTPUT_PATH, html, "utf8");
+  replaceFile(OUTPUT_PATH, html);
   console.log(`donate.html written for environment "${environment}": ${OUTPUT_PATH}`);
 
   // download.html's generated package offers the same amounts and links as donate.html, because
@@ -132,7 +140,7 @@ function main() {
     `var DONATE_UPSELL = ${JSON.stringify(RESIDENT_PRO_UPSELL, null, 2)};`,
     "",
   ].join("\n");
-  writeFileSync(DONATE_LINKS_PATH, donateLinks, "utf8");
+  replaceFile(DONATE_LINKS_PATH, donateLinks);
   console.log(`donate-links.js written for environment "${environment}": ${DONATE_LINKS_PATH}`);
 
   // diya-gl/shell.js's two donation prompts carry the same £12 link this
@@ -149,7 +157,7 @@ function main() {
     `window.DIYA_GL_DONATE_LINK = ${JSON.stringify(links.amount12)};`,
     "",
   ].join("\n");
-  writeFileSync(DIYA_GL_CONFIG_PATH, diyaGlConfig, "utf8");
+  replaceFile(DIYA_GL_CONFIG_PATH, diyaGlConfig);
   console.log(`donate-config.js written for environment "${environment}": ${DIYA_GL_CONFIG_PATH}`);
 }
 

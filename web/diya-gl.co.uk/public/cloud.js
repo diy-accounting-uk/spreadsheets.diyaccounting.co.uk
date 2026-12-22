@@ -312,8 +312,27 @@
     return raw ? JSON.parse(raw) : null;
   }
 
-  function setLink(link) {
-    writeStorage("link", JSON.stringify(link));
+  // What the page has open: its own id for the book, or, for an unchanged example, which has none,
+  // the product, name and period.
+  function openBookKey() {
+    var page = window.DiyaGlPage;
+    if (page.bookId) return page.bookId;
+    var book = page.currentBook().book;
+    var info = book.documentInfo || {};
+    return [page.productId(), bookTitle(book), isoDate(info.periodCoveredStart), isoDate(info.periodCoveredEnd)].join("|");
+  }
+
+  // pageBook is the openBookKey() of the book the link was made for.
+  function setLink(link, pageBook) {
+    writeStorage("link", JSON.stringify(Object.assign({ pageBook: pageBook }, link)));
+  }
+
+  // The link, unless it was made for another book this tab had open before: a save through that
+  // one would write this book over the other's account copy.
+  function linkForOpenBook() {
+    var link = getLink();
+    if (link && link.pageBook && link.pageBook !== openBookKey()) return null;
+    return link;
   }
 
   function clearLink() {
@@ -871,13 +890,14 @@
           if (!response.ok) throw apiError(response.status, body);
           var bytes = bytesFromBase64(body.zipBase64);
           var file = new File([bytes], (body.metadata.title || "book") + ".zip", { type: "application/zip" });
-          return window.DiyaGlPage.loadFile(file).then(function () {
-            setLink({
-              bookId: body.metadata.bookId,
-              latestETag: body.metadata.latestETag,
-              latestVersion: body.metadata.latestVersion,
-            });
-            sendCloudOpenEvent(version ? "revision" : "latest");
+          return window.DiyaGlPage.loadFile(file).then(function (snapshot) {
+            if (snapshot) {
+              setLink(
+                { bookId: body.metadata.bookId, latestETag: body.metadata.latestETag, latestVersion: body.metadata.latestVersion },
+                openBookKey(),
+              );
+              sendCloudOpenEvent(version ? "revision" : "latest");
+            }
             panelState = { status: "list", books: listed.books, entitlement: listed.entitlement };
             renderPanel();
           });
@@ -901,7 +921,10 @@
           var file = new File([bytes], (body.metadata.title || "book") + ".zip", { type: "application/zip" });
           return window.DiyaGlPage.loadFile(file, { bookId: bookId }).then(function (snapshot) {
             if (!snapshot) return false;
-            setLink({ bookId: body.metadata.bookId, latestETag: body.metadata.latestETag, latestVersion: body.metadata.latestVersion });
+            setLink(
+              { bookId: body.metadata.bookId, latestETag: body.metadata.latestETag, latestVersion: body.metadata.latestVersion },
+              openBookKey(),
+            );
             sendCloudOpenEvent("latest");
             return true;
           });
@@ -1137,6 +1160,7 @@
   // Journey 3.5 steps 5-7: the one call every save path (a fresh id, an
   // existing link, a duplicate's id, or a conflict's retry) ends at.
   function submitPut(bookId, ifMatch, artifact, book, product, isNew, editedAt) {
+    var pageBook = openBookKey();
     return performPut(bookId, ifMatch, artifact, book, product).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (response.status === 412) {
@@ -1161,7 +1185,7 @@
             : "Saved to your account.",
         );
         try {
-          if (metadata) setLink({ bookId: bookId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion });
+          if (metadata) setLink({ bookId: bookId, latestETag: metadata.latestETag, latestVersion: metadata.latestVersion }, pageBook);
           sendSaveEvent(product, isNew ? "created" : "updated");
           fetchBooksList();
         } catch (afterSaveError) {
@@ -1187,7 +1211,7 @@
     var editedAt = new Date().toISOString();
     window.DiyaGlPage.buildArtifact("diya-gl-zip")
       .then(function (artifact) {
-        var link = getLink();
+        var link = linkForOpenBook();
         if (link) {
           return submitPut(link.bookId, link.latestETag, artifact, current.book, product, false, editedAt);
         }

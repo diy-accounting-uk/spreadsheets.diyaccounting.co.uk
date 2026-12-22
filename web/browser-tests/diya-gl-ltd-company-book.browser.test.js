@@ -143,7 +143,7 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     await expect(page.locator("#view-root")).toContainText("£3,353.00");
     expect(registerRequests).toEqual(["https://submit.diyaccounting.co.uk/api/v1/public/company-register?number=06846849"]);
     await expect(page.locator("#toast")).toContainText("Opened a book for DIY ACCOUNTING LIMITED from Companies House.");
-    await expect(page.locator("#toast")).toContainText("the book carries no members");
+    await expect(page.locator("#toast")).toContainText("the book lists no members");
     await page.screenshot({ path: path.join(screenshotDir, "company-book-opened.png") });
 
     const held = await page.evaluate(() => {

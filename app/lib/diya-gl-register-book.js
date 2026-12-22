@@ -388,7 +388,7 @@ export async function buildBookFromRegister(
     } else if (profile.accountsLastPeriodEnd) {
       differences.push({
         code: "no-figures",
-        text: `The register holds accounts to ${profile.accountsLastPeriodEnd} and no figures from them reached the builder. Type the opening balances from the filed accounts.`,
+        text: `The register holds accounts to ${profile.accountsLastPeriodEnd}, but no figures could be read from them. Type the opening balances from the filed accounts.`,
       });
     }
   }
@@ -422,16 +422,20 @@ export async function buildBookFromRegister(
     });
   }
 
+  // Only a book of twelve whole months has a spreadsheet package, where the register is typed.
+  const addMembers = isTwelveWholeMonths(period.start, period.end)
+    ? " Add them to the register of members in the spreadsheet package."
+    : "";
   let members = [];
   const holdings = Array.isArray(shareholdings) ? shareholdings : [];
   if (holdings.length > 0 && capital && gbp) members = membersOf(capital, holdings, capitalDate, differences);
   else if (holdings.length > 0 && !capital) {
     differences.push({
       code: "no-members",
-      text: "The shareholdings came without a statement of capital, so the book cannot state their nominal value and carries no members.",
+      text: `There is no statement of capital to give the value of each share, so the book lists no members.${addMembers}`,
     });
   } else if (holdings.length === 0) {
-    differences.push({ code: "no-members", text: "No shareholdings reached the builder, so the book carries no members." });
+    differences.push({ code: "no-members", text: `The shareholders were not looked up, so the book lists no members.${addMembers}` });
   }
 
   const officerList = Array.isArray(officers) ? officers : [];

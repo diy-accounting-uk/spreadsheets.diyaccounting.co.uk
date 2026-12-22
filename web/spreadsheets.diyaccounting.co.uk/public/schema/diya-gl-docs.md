@@ -1446,7 +1446,7 @@ occupation, country of residence or address of a person.
 | `periods-between` | `periodEnd` is after `accountsNextPeriodEnd`, so the periods between are not on the register |
 | `capital` | The filed called up share capital and the statement of capital differ by more than 50p |
 | `capital-currency` | The statement of capital is not in GBP |
-| `no-members` | No shareholdings, or no statement of capital to price them, reached the builder |
+| `no-members` | No shareholdings were given, or no statement of capital to price them |
 | `shareholders-date` | The date the members are stated as at |
 | `share-classes` | The company has more than one share class |
 | `holding-left-out` | A holding the book does not carry, with its class, holder and number of shares |
