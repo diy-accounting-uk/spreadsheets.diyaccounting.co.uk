@@ -1234,6 +1234,7 @@ describe("the files from the register and the builders, read as accounts", () =>
       capitalAndReserves: 4000,
     });
     expect(micro.averageEmployees).toBe(2);
+    expect(micro.priorAverageEmployees).toBeNull();
     const dormant = mapIxbrlAccounts(fixture("builder-micro-dormant.xhtml"), { regime: "micro", dormant: true });
     expect(dormant.dormant).toBe(true);
     expect(dormant.tradingStatus).toBe("EntityHasNeverTraded");

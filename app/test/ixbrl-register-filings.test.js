@@ -135,6 +135,19 @@ describe("filed accounts from the register", () => {
     });
   });
 
+  it("reads the average number of employees of both years", () => {
+    const accounts = mapIxbrlAccounts(filed(IRIS));
+    expect(accounts.averageEmployees).toBe(2);
+    expect(accounts.priorAverageEmployees).toBe(3);
+    expect(accounts.unmapped.map((fact) => fact.concept)).not.toContain("AverageNumberEmployeesDuringPeriod");
+  });
+
+  it("leaves the prior year's average number of employees null when the file states the current one alone", () => {
+    const accounts = mapIxbrlAccounts(filed(DIGITA), { firstAccounts: true });
+    expect(accounts.averageEmployees).toBe(2);
+    expect(accounts.priorAverageEmployees).toBeNull();
+  });
+
   // Acorah tags its creditors of 13,859 on no maturity; its net current assets of -9,009 are 4,850 less
   // 13,859, which places them within one year. Its creditors note lists trade creditors 1,022 (2025: 576),
   // other creditors 12,784 (10,717), which carries no tag, and taxation and social security 53 (0).

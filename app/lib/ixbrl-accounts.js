@@ -337,7 +337,12 @@ export const MAPPING_TABLE = [
     note: "read when the other additions concept is absent",
   },
   { concept: "StartDateForPriorPeriod", figure: "priorPeriod.start", account: "-" },
-  { concept: "AverageNumberEmployeesDuringPeriod", figure: "averageEmployees", account: "-" },
+  {
+    concept: "AverageNumberEmployeesDuringPeriod",
+    figure: "averageEmployees",
+    account: "-",
+    note: "the prior period's number goes to priorAverageEmployees",
+  },
   { concept: "DescriptionPrincipalActivities", figure: "principalActivity", account: "-" },
   { concept: "NameEntityOfficer", dimension: "EntityOfficersDimension", figure: "directors", account: "-" },
   { concept: "DirectorSigningFinancialStatements", figure: "signer", account: "-" },
@@ -1084,17 +1089,19 @@ export function mapIxbrlAccounts(source, expect = {}, { suiteConcepts } = {}) {
   const signerMember = signerFact && Object.keys(signerFact.dimensions).length === 1 ? local(Object.values(signerFact.dimensions)[0]) : "";
   const signer = officerByMember.get(signerMember) ?? null;
 
-  const [employeesFact] = set.find(
-    "AverageNumberEmployeesDuringPeriod",
-    null,
-    (fact) => Object.keys(fact.dimensions).length === 0 && (fact.period.endDate ?? fact.period.instant) === period.end,
-  );
+  const averageEmployeesAt = (day) =>
+    set.find(
+      "AverageNumberEmployeesDuringPeriod",
+      null,
+      (fact) => Object.keys(fact.dimensions).length === 0 && (fact.period.endDate ?? fact.period.instant) === day,
+    )[0]?.value ?? null;
+  const averageEmployees = averageEmployeesAt(period.end);
+  const priorAverageEmployees = priorEnd ? averageEmployeesAt(priorEnd) : null;
   for (const fact of set.find("AverageNumberEmployeesDuringPeriod", null, (f) =>
     [period.end, priorEnd].includes(f.period.endDate ?? f.period.instant),
   )) {
     set.consumed.add(fact);
   }
-  const averageEmployees = employeesFact?.value;
   const shares = set.find("NumberSharesIssuedFullyPaid", null, (f) => f.period.instant === period.end)[0];
   const nominal = set.find("NominalValueAllottedShareCapital", null)[0];
   for (const fact of [shares, nominal]) if (fact) set.consumed.add(fact);
@@ -1132,7 +1139,8 @@ export function mapIxbrlAccounts(source, expect = {}, { suiteConcepts } = {}) {
     balanceSheet: { currentYear, priorYear },
     profitAndLoss: hasProfitAndLoss ? { format: profitAndLossFormatNumber, currentYear: currentPl, priorYear: priorPl } : null,
     fixedAssetNote,
-    averageEmployees: averageEmployees ?? null,
+    averageEmployees,
+    priorAverageEmployees,
     principalActivity,
     directors,
     signer,
