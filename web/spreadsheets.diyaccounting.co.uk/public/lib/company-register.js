@@ -7,7 +7,9 @@
 // One source: the DIYA-GL bundle build copies this file onto diya-gl.co.uk. Neither page calls
 // Companies House; both call DIY Accounting Submit's public routes.
 
-var COMPANY_DEADLINES_URL = "https://submit.diyaccounting.co.uk/api/v1/public/company-deadlines";
+// Submit's public routes; a page under Submit's own /accounting/ calls them on its own origin.
+var SUBMIT_API_ORIGIN = globalThis.DiyaGlMode && globalThis.DiyaGlMode.embedded ? "" : "https://submit.diyaccounting.co.uk";
+var COMPANY_DEADLINES_URL = SUBMIT_API_ORIGIN + "/api/v1/public/company-deadlines";
 var COMPANY_MIN_QUERY_LENGTH = 2;
 var COMPANY_MAX_COMPUTED_PERIODS = 3;
 var ACCOUNTS_DUE_MONTHS_AFTER_PERIOD_END = 9;
@@ -110,7 +112,7 @@ function fetchCompanyDeadlines(parameter, value) {
   );
 }
 
-var COMPANY_REGISTER_URL = "https://submit.diyaccounting.co.uk/api/v1/public/company-register";
+var COMPANY_REGISTER_URL = SUBMIT_API_ORIGIN + "/api/v1/public/company-register";
 function RegisterCallError(status) {
   this.status = status;
 }

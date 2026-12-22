@@ -6,19 +6,18 @@
 // A VAT receipt's link reaches the account copy of its DIYA-GL book: the quick entry hands the
 // book to DIY Accounting Submit under its bookId, or the book arrives from Submit with one; the
 // first save to the account keeps that id, and in a browser that holds no copy, ?open=<bookId>
-// opens the account copy. The account API is
+// opens the account copy. The pages run under Submit's /accounting/, signed in. The account API is
 // stubbed through page.route with one store both browsers share.
 
 import { test, expect } from "@playwright/test";
-import path from "node:path";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
+import { captureOpenedWindows } from "./diya-gl-views.js";
 import zlib from "node:zlib";
 import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 
-const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
-const API_BASE = "https://submit.diyaccounting.co.uk/api/v1";
-const SUBMIT_ORIGIN = "https://submit.test.invalid";
+const API_BASE = "**/api/v1";
 const RESIDENT_PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:00.000Z", residentTier: true };
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -26,8 +25,8 @@ let closeServer;
 let baseUrl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
 });
 
@@ -35,32 +34,9 @@ test.afterAll(async () => {
   await closeServer();
 });
 
-// A signed-in tab with Resident Pro, as cloud.js would hold it after the sign-in exchange.
 async function signedIn(context) {
-  await context.addInitScript((origin) => {
-    window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
-    window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
-    window.__opened = [];
-    window.open = (url) => {
-      window.__opened.push(url);
-      return null;
-    };
-    try {
-      localStorage.setItem("consent.analytics", "declined");
-    } catch {}
-    function b64url(obj) {
-      return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
-    }
-    const claims = { sub: "user-1", email: "reader@example.com" };
-    window.sessionStorage.setItem("diya-gl.cloud.idToken", b64url({ alg: "none" }) + "." + b64url(claims) + ".sig");
-    window.sessionStorage.setItem("diya-gl.cloud.accessToken", "access-1");
-    window.sessionStorage.setItem("diya-gl.cloud.refreshToken", "refresh-1");
-    window.sessionStorage.setItem("diya-gl.cloud.expiresAt", String(Date.now() + 3600_000));
-    window.sessionStorage.setItem("diya-gl.cloud.user", JSON.stringify(claims));
-  }, SUBMIT_ORIGIN);
+  await signInToSubmit(context);
+  await captureOpenedWindows(context);
 }
 
 // The account: each PUT keeps the book under the id in its path, and versions/latest gives it back.

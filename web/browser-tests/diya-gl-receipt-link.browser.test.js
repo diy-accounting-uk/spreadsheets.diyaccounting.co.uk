@@ -7,17 +7,17 @@
 // arrived from DIY Accounting Submit. Once the browser's copy is gone the link opens the account
 // copy, with the figures the book arrived with, because the first save to the account keeps that
 // id: also for the second book to arrive in one tab. A book that did not arrive with an account id
-// (a UUID v4) is saved under a new one. The account API is stubbed through page.route.
+// (a UUID v4) is saved under a new one. The pages run under Submit's /accounting/, signed in, and the
+// account API is stubbed through page.route.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import zlib from "node:zlib";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
-const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
-const API_BASE = "https://submit.diyaccounting.co.uk/api/v1";
 const RESIDENT_PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:00.000Z", residentTier: true };
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const BRICKWORK_ID = "5d0c7a34-1f6e-4c92-a7b8-2e9f4d6c1b03";
@@ -25,10 +25,12 @@ const CHEESE_ID = "b81e6f20-73ad-4d15-9c4e-60f2a8d5e7c9";
 
 let closeServer;
 let baseUrl;
+let apiBase;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
+  apiBase = `${server.baseUrl}/api/v1`;
   closeServer = server.close;
 });
 
@@ -36,19 +38,8 @@ test.afterAll(async () => {
   await closeServer();
 });
 
-// Signed in with Resident Pro, with the session cloud.js holds after the sign-in exchange.
 test.beforeEach(async ({ context }) => {
-  await context.addInitScript(() => {
-    const b64url = (value) => btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    const claims = { sub: "user-1", email: "reader@example.com" };
-    window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
-    localStorage.setItem("consent.analytics", "declined");
-    sessionStorage.setItem("diya-gl.cloud.idToken", `${b64url({ alg: "none" })}.${b64url(claims)}.sig`);
-    sessionStorage.setItem("diya-gl.cloud.accessToken", "access-1");
-    sessionStorage.setItem("diya-gl.cloud.refreshToken", "refresh-1");
-    sessionStorage.setItem("diya-gl.cloud.expiresAt", String(Date.now() + 3600_000));
-    sessionStorage.setItem("diya-gl.cloud.user", JSON.stringify(claims));
-  });
+  await signInToSubmit(context);
 });
 
 // The account: a PUT keeps the book under the id in its path, and refuses an If-Match that is not
@@ -56,10 +47,10 @@ test.beforeEach(async ({ context }) => {
 async function stubAccount(context) {
   const account = new Map();
   const json = (route, status, body) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-  await context.route(`${API_BASE}/books`, (route) =>
+  await context.route(`${apiBase}/books`, (route) =>
     json(route, 200, { entitlement: RESIDENT_PRO, books: [...account.values()].map((kept) => kept.metadata) }),
   );
-  await context.route(`${API_BASE}/books/**`, async (route) => {
+  await context.route(`${apiBase}/books/**`, async (route) => {
     const request = route.request();
     const bookId = new URL(request.url()).pathname.split("/books/")[1].split("/")[0];
     const kept = account.get(bookId);
@@ -98,7 +89,7 @@ async function arriveFromSubmit(page, bookId, example, name) {
 async function saveToAccount(page) {
   await page.locator('.tab-btn[data-view="book"]').click();
   const [saved] = await Promise.all([
-    page.waitForRequest((request) => request.method() === "PUT" && request.url().startsWith(`${API_BASE}/books/`)),
+    page.waitForRequest((request) => request.method() === "PUT" && request.url().startsWith(`${apiBase}/books/`)),
     page.locator("#book-account").getByRole("button", { name: "Save to my account", exact: true }).click(),
   ]);
   await expect(page.locator("#toast")).toContainText("Saved to your account as version", { timeout: 30_000 });
@@ -132,7 +123,7 @@ async function clearBrowserCopy(page) {
 
 async function openReceiptLink(page, bookId, name) {
   const [fetched] = await Promise.all([
-    page.waitForResponse(`${API_BASE}/books/${bookId}/versions/latest`),
+    page.waitForResponse(`${apiBase}/books/${bookId}/versions/latest`),
     page.goto(`${baseUrl}/se.html?open=${bookId}&product=se`),
   ]);
   expect(fetched.status()).toBe(200);

@@ -30,6 +30,9 @@
 // A VAT handoff carries a notice when the boxes follow the lines' tax codes and so differ from the
 // workbook's VAT return the book's VAT view shows.
 // A manifest names the kinds its product offers in submitActivities.
+// A save on diya-gl.co.uk is a link to the same pages under Submit's /accounting/, which carries the
+// book the way Submit's own link back does (accountingUrl, bookLinkFragment), and with
+// "?download=package" or "?download=book" starts that download there.
 // Submit's VAT form links back with "?return=vat&from=YYYY-MM-DD&to=YYYY-MM-DD": the page then
 // offers to file that period again, in the same tab (returnFromParams).
 
@@ -39,6 +42,10 @@
   var FRAGMENT_PREFIX = "#books=";
   var SAMPLE_FIELD = "diya-gl:sample";
   var MAX_ENCODED_LENGTH = 32768;
+  // The most characters of a save link's "#book=" data. A longer book is downloaded instead. The
+  // link opens the page that reads it, so it takes far more than MAX_ENCODED_LENGTH, the cap of
+  // the "#books=" links to Submit's forms.
+  var MAX_BOOK_LINK_LENGTH = 1000000;
   var MAX_TEXT_LENGTH = 200;
 
   var VAT_BOX_IDS = [
@@ -104,6 +111,23 @@
   async function deflateToBase64Url(value) {
     var stream = new Blob([new TextEncoder().encode(JSON.stringify(value))]).stream().pipeThrough(new CompressionStream("deflate-raw"));
     return bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
+  }
+
+  // The address under Submit's /accounting/ of a product's page, or with no product of the page
+  // that lists the books. query is an object of parameters; fragment starts with "#", or is "".
+  function accountingUrl(origin, product, query, fragment) {
+    if (product && PRODUCTS.indexOf(product) === -1) throw new Error("Unknown product " + product);
+    var search = new URLSearchParams(query || {}).toString();
+    return (
+      origin.replace(/\/$/, "") + "/accounting/" + (product ? product + ".html" : "") + (search ? "?" + search : "") + (fragment || "")
+    );
+  }
+
+  // "#book=" and the book as { bookId, product, book }, or null when the book is over the link's
+  // cap. book is the document the DIYA-GL JSON download writes.
+  async function bookLinkFragment(carried) {
+    var data = await deflateToBase64Url(carried);
+    return data.length > MAX_BOOK_LINK_LENGTH ? null : "#book=" + data;
   }
 
   function numbersOnly(source, label) {
@@ -251,6 +275,9 @@
     SAMPLE_FIELD: SAMPLE_FIELD,
     VAT_BOX_IDS: VAT_BOX_IDS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
+    MAX_BOOK_LINK_LENGTH: MAX_BOOK_LINK_LENGTH,
+    accountingUrl: accountingUrl,
+    bookLinkFragment: bookLinkFragment,
     activitiesFor: activitiesFor,
     periodChoices: periodChoices,
     buildHandoff: buildHandoff,

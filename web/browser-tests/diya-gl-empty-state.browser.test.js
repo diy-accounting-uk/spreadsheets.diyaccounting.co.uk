@@ -213,32 +213,70 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
   });
 
-  test("an own book is still listed after an example, a new book and an opened file", async ({ page }) => {
+  test("the site keeps one book: the next one takes its place, and the toast goes back to it", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await openExample(page, /bst-scenario-basic/);
     await changeFirstSale(page);
 
+    // An example that is not changed is not kept, so the kept book stays.
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
     await openExample(page, /bst-sp-sixty/);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
+    await expect(page.getByRole("heading", { name: "Your book in this browser" })).toBeVisible();
 
     await page.getByRole("button", { name: "Start a new book" }).click();
     await page.locator("#new-book-name").fill("Acorn Trading");
     await page.locator("#new-book-year-end").fill("2026-03-31");
     await page.getByRole("button", { name: "Create book" }).click();
     await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expectSavedBooks(page, ["Acorn Trading", "Precision Code Trading"]);
+    const toast = page.locator("#toast");
+    await expect(toast).toContainText("This site keeps one book, and this one took the place of Precision Code Trading.");
+    const kept = () => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.name)));
+    expect(await kept()).toEqual(["Acorn Trading"]);
 
-    await page.locator("#file-picker").setInputFiles(path.join(process.cwd(), "examples/bst-latest/GB_Accounts_Basic_Sole_Trader.xlsx"));
-    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await toast.getByRole("button", { name: "Go back to Precision Code Trading" }).click();
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
+    expect(await kept()).toEqual(["Precision Code Trading"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect.poll(async () => (await savedBookNames(page)).length, { timeout: 10_000 }).toBe(3);
-    const names = await savedBookNames(page);
-    expect(names.slice(1)).toEqual(["Acorn Trading", "Precision Code Trading"]);
+    await expectSavedBooks(page, ["Precision Code Trading"]);
+  });
+
+  test("several books kept from before all stay, whichever one is changed and when a new one is kept", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await openExample(page, /bst-scenario-basic/);
+    await changeFirstSale(page);
+    const stored = () => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.name).sort()));
+    await expect.poll(stored).toEqual(["Precision Code Trading"]);
+    await page.evaluate(async () => {
+      const store = window.DiyaGlAutosave;
+      const [{ bookId }] = await store.listBooks();
+      for (const name of ["Hartley Kitchens", "Marlow Brickwork"]) {
+        const record = await store.loadBook(bookId);
+        record.book.entityInformation.organizationIdentifier = name;
+        await store.saveBook({ ...record, bookId: store.newBookId() });
+      }
+    });
+
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Open Marlow Brickwork", exact: true }).click();
+    await expect(page.locator("#app-title")).toContainText("Marlow Brickwork", { timeout: 30_000 });
+    const savedAt = () => page.evaluate(() => window.DiyaGlAutosave.loadBook(window.DiyaGlPage.bookId).then((record) => record.savedAt));
+    const before = await savedAt();
+    await changeFirstSale(page);
+    await expect.poll(savedAt).not.toBe(before);
+    expect(await stored()).toEqual(["Hartley Kitchens", "Marlow Brickwork", "Precision Code Trading"]);
+
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await page.locator("#new-book-name").fill("Acorn Trading");
+    await page.locator("#new-book-year-end").fill("2026-03-31");
+    await page.getByRole("button", { name: "Create book" }).click();
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+    await expect.poll(stored).toEqual(["Acorn Trading", "Hartley Kitchens", "Marlow Brickwork", "Precision Code Trading"]);
   });
 
   test("Delete takes a book out of the list, and Undo in the toast puts it back", async ({ page }) => {

@@ -15,14 +15,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import JSZip from "jszip";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { s1, s2, s2ForPackage, s3, s3YearEnd, canonical, parseFigure, SCENARIOS } from "./r-sources.js";
 import { provenanceStamps, provenanceHeader } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
 import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
-const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
 const DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/render-unrepresentable/bst.json"), "utf-8"));
 const FRESH_PACKAGE_PATH = path.join(process.cwd(), "examples/bst-latest/GB_Accounts_Basic_Sole_Trader.xlsx");
 const TARGET_DIR = path.join(ROOT, "target", "diya-gl-equivalence");
@@ -32,9 +32,13 @@ let closeServer;
 let baseUrl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(publicDir, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
+});
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
 });
 
 test.afterAll(async () => {

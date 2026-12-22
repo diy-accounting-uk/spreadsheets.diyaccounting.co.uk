@@ -12,8 +12,9 @@
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
-import { startStaticServer } from "./serve.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { startEmbeddedServer, startStaticServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
+import { captureOpenedWindows, downloadFromBookTab, openedBy } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -21,9 +22,13 @@ let closeServer;
 let baseUrl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(PUBLIC_DIR, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
+});
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
 });
 
 test.afterAll(async () => {
@@ -87,15 +92,18 @@ test.describe("DIYA-GL page — measurement", () => {
     expect(events).toEqual([{ product: "bst", format: "json" }]);
   });
 
+  // diya-gl.co.uk's own: under Submit's /accounting/ no page asks for a donation.
   test("the donation line sends donation_prompt shown after the first download, then followed on its Stripe link", async ({ page }) => {
+    const site = await startStaticServer(PUBLIC_DIR, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
+    await captureOpenedWindows(page);
+    await page.goto(`${site.baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
     await loadExample(page);
     expect(await gaEvents(page, "donation_prompt")).toEqual([]);
 
-    await triggerSave(page, "DIYA-GL book (.zip)");
-    await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
-    expect(await gaEvents(page, "donation_prompt")).toEqual([{ prompt: "save", action: "shown" }]);
-
     await page.locator('.tab-btn[data-view="book"]').click();
+    await openedBy(page, () => page.getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click());
+    await expect.poll(() => gaEvents(page, "donation_prompt")).toEqual([{ prompt: "save", action: "shown" }]);
+
     const donateLink = page.locator("#donation-line a.btn-primary");
     await expect(donateLink).toHaveAttribute("href", await donateStripeLink(page));
     await donateLink.click();
@@ -103,5 +111,6 @@ test.describe("DIYA-GL page — measurement", () => {
       { prompt: "save", action: "shown" },
       { prompt: "save", action: "followed" },
     ]);
+    await site.close();
   });
 });

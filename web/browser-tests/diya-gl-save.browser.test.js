@@ -14,12 +14,18 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer, startStaticServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { downloadFromBookTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
+const SECURITY_HEADERS = path.join(ROOT, "infra/main/resources/diya-gl-security-headers.json");
 const BUNDLE = path.join(PUBLIC_DIR, "engine/diya-gl-engine.js");
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
+});
 
 test.describe("books save — the browser save path produces a well-formed download", () => {
   test.beforeAll(() => {
@@ -29,10 +35,7 @@ test.describe("books save — the browser save path produces a well-formed downl
   });
 
   test("clicking save downloads the diya-gl zip, carrying the book's own details", async ({ page }) => {
-    const { baseUrl, close } = await startStaticServer(
-      PUBLIC_DIR,
-      path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"),
-    );
+    const { baseUrl, close } = await startStaticServer(PUBLIC_DIR, SECURITY_HEADERS);
     const consoleErrors = [];
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     let download = null;
@@ -74,10 +77,7 @@ test.describe("books save — the browser save path produces a well-formed downl
   });
 
   test("clicking save JSON downloads the diya-gl document, carrying the book's own details", async ({ page }) => {
-    const { baseUrl, close } = await startStaticServer(
-      PUBLIC_DIR,
-      path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"),
-    );
+    const { baseUrl, close } = await startStaticServer(PUBLIC_DIR, SECURITY_HEADERS);
     try {
       await page.goto(`${baseUrl}/save-probe.html`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("#save-json-btn:not([disabled])", { timeout: 30_000 });
@@ -107,10 +107,7 @@ test.describe("books save — the browser save path produces a well-formed downl
   });
 
   test("the Book tab's spreadsheet package holds the Company workbooks", async ({ page }) => {
-    const { baseUrl, close } = await startStaticServer(
-      PUBLIC_DIR,
-      path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"),
-    );
+    const { accountingUrl: baseUrl, close } = await startEmbeddedServer();
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`${baseUrl}/ltd.html?example=ltd-scenario-full`, { waitUntil: "domcontentloaded" });
@@ -140,10 +137,7 @@ test.describe("books save — the browser save path produces a well-formed downl
   });
 
   test("a book saved as a file and opened again is kept as a book of its own, and the first stays listed", async ({ page }) => {
-    const { baseUrl, close } = await startStaticServer(
-      PUBLIC_DIR,
-      path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"),
-    );
+    const { accountingUrl: baseUrl, close } = await startEmbeddedServer();
     const names = () => page.locator(".saved-books .saved-book-name").allTextContents();
     try {
       await page.setViewportSize({ width: 1440, height: 900 });

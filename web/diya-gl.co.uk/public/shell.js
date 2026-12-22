@@ -97,6 +97,14 @@
     returnTo: null,
   };
 
+  // Embedded in Submit, or anonymous on diya-gl.co.uk (mode.js). The offline runner carries no
+  // cloud-config.js: it has no Submit to link to, so it keeps its own downloads and its books.
+  var mode = window.DiyaGlMode;
+
+  function savesToSubmit() {
+    return !mode.embedded && !!window.DIYA_GL_CLOUD_CONFIG;
+  }
+
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
   var els = {};
 
@@ -123,32 +131,116 @@
     if (!manifest)
       throw new Error("body[data-product] names " + JSON.stringify(productId) + ", and no products/" + productId + ".js is loaded.");
     mount(manifest).then(function () {
-      // A link carrying ?example=... loads that book on its own -- it never
-      // writes the autosave record, so whatever a reader had saved stays
-      // untouched and is still offered the next time they arrive without a
-      // link. The saved-book check runs first on every arrival; a link
-      // arrival shows no offer, and a plain arrival shows it on the start
-      // page.
       var deepLink = parseDeepLinkParams();
       state.returnTo = deepLink.returnTo;
-      checkForSavedBook().then(function () {
-        if (deepLink.summary) {
-          bootSummaryEntry(deepLink.summary, deepLink.book);
-        } else if (deepLink.open !== null) {
-          bootFromOpenLink(deepLink.open, deepLink.product);
-        } else if (deepLink.book !== null) {
-          bootFromBookFragment(deepLink);
-        } else if (deepLink.bookUrl) {
-          bootFromBookUrl(deepLink);
-        } else if (deepLink.company) {
-          bootFromCompanyLink(deepLink);
-        } else if (deepLink.example) {
-          bootFromDeepLink(deepLink);
-        } else if (!state.loaded) {
-          render();
-        }
+      if (mode.embedded) bootEmbedded(deepLink);
+      else checkForSavedBook().then(bootLink.bind(null, deepLink));
+    });
+  }
+
+  // A link carrying ?example=... loads that book on its own -- it never
+  // writes the autosave record, so whatever a reader had saved stays
+  // untouched and is still offered the next time they arrive without a
+  // link. The saved-book check runs first on every arrival; a link
+  // arrival shows no offer, and a plain arrival shows it on the start
+  // page.
+  function bootLink(deepLink) {
+    if (deepLink.summary) {
+      bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
+    } else if (deepLink.open !== null) {
+      bootFromOpenLink(deepLink);
+    } else if (deepLink.book !== null) {
+      bootFromBookFragment(deepLink);
+    } else if (deepLink.bookUrl) {
+      bootFromBookUrl(deepLink);
+    } else if (deepLink.company) {
+      bootFromCompanyLink(deepLink);
+    } else if (deepLink.newBook) {
+      bootNewBookLink(deepLink.newBook);
+    } else if (deepLink.example) {
+      bootFromDeepLink(deepLink);
+    } else if (!state.loaded) {
+      renderSavedBooksInPlace();
+    }
+  }
+
+  // Under Submit's /accounting/ the pages need its sign-in, which returns to the path and the
+  // query and drops the fragment. So a book in the fragment is kept in this browser first and the
+  // address names it as ?open=<bookId>; then Submit's scripts load, and draw the sign-in panel for
+  // a person who is signed out. The rest of the address waits for the sign-in.
+  function bootEmbedded(deepLink) {
+    var arrival = deepLink.book === null ? Promise.resolve() : keepArrivingBook(deepLink);
+    return arrival.then(function () {
+      var link = parseDeepLinkParams();
+      return mode
+        .loadSubmitScripts()
+        .then(checkForSavedBook)
+        .then(function () {
+          // A person who picked a file or an example while the scripts loaded has their book.
+          if (state.loaded) return;
+          if (mode.isSignedIn()) bootLink(link);
+          else renderSavedBooksInPlace();
+        });
+    });
+  }
+
+  // Keeps the #book= of the address in this browser and names it in the address. A link that does
+  // not read, or a browser that keeps nothing, leaves the address as it is for bootLink.
+  function keepArrivingBook(deepLink) {
+    return readBookFragment(deepLink.book)
+      .then(function (arrived) {
+        return window.DiyaGlAutosave.saveBook({
+          bookId: arrived.bookId,
+          book: arrived.book,
+          lines: arrived.lines,
+          source: { kind: "link", label: arrived.book.entityInformation.organizationIdentifier, product: arrived.product },
+          savedAt: new Date().toISOString(),
+        }).then(function (kept) {
+          if (!kept) return;
+          clearBookFragmentFromUrl();
+          setQuery({ open: arrived.bookId });
+        });
+      })
+      .catch(function (error) {
+        console.warn("The book in the link was not kept:", error);
+      });
+  }
+
+  // The { bookId, product, book, lines } of a #book= link, under the id it names or a new one.
+  function readBookFragment(data) {
+    return decodeBookFragment(data).then(function (document) {
+      var sniffing = document.book
+        ? window.DiyaGlLoader.sniff(new File([JSON.stringify(document.book)], "book.json", { type: "application/json" }))
+        : window.DiyaGlLoader.sniffBookText("Shared link", document.toml, document.lines);
+      return sniffing.then(function (sniffed) {
+        return {
+          bookId: bookIdOf(document) || window.DiyaGlAutosave.newBookId(),
+          product: sniffed.productId,
+          book: sniffed.book,
+          lines: sniffed.lines,
+        };
       });
     });
+  }
+
+  // The id a book link names, or null for none, or for one this page does not write.
+  function bookIdOf(document) {
+    var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
+    return typeof document.bookId === "string" && pattern.test(document.bookId) ? document.bookId : null;
+  }
+
+  // Sets the parameters given in the address's query, and removes the ones given as null.
+  function setQuery(changes) {
+    var params = new URLSearchParams(window.location.search);
+    Object.keys(changes).forEach(function (key) {
+      if (changes[key] === null) params.delete(key);
+      else params.set(key, changes[key]);
+    });
+    var query = params.toString();
+    var next = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.replaceState(null, "", next);
+    }
   }
 
   var SHARED_VIEWS = { summary: 1, checks: 1, year: 1, book: 1 };
@@ -263,6 +355,8 @@
   // loads it the same way, then drops book from the query string.
   // ?company=<number> opens the Ltd page's "New book from a company" for that company, and
   // &yearEnd=YYYY-MM-DD builds the book for that period straight away.
+  // ?new=1&yearEnd=YYYY-MM-DD opens the new book form for the year that ends then.
+  // ?download=package or ?download=book beside ?open= starts that download of the book.
   // Unknown view/month values are ignored; an unknown example shows the
   // start page with a message naming the ids the manifest knows.
 
@@ -276,6 +370,7 @@
       month: params.get("month") || null,
       download: params.get("download"),
       company: active && active.newBookFromCompany ? companyFromLinkParams(params) : null,
+      newBook: params.get("new") === "1" ? { yearEnd: parseRealDate(params.get("yearEnd") || "") } : null,
       open: params.get("open"),
       product: params.get("product"),
       summary:
@@ -349,7 +444,9 @@
     return document;
   }
 
+  // The ?download= values and the format each one saves.
   var DOWNLOAD_PACKAGE = "package";
+  var LINK_DOWNLOADS = { package: "package", book: "diya-gl-zip" };
 
   function clearDownloadFromQuery() {
     var params = new URLSearchParams(window.location.search);
@@ -373,10 +470,8 @@
               opts: { skipAutosave: true },
             };
           }
-          var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
-          var bookId = typeof document.bookId === "string" && pattern.test(document.bookId) ? document.bookId : null;
           var file = new File([JSON.stringify(document.book)], "book.json", { type: "application/json" });
-          return { sniffing: window.DiyaGlLoader.sniff(file), opts: { bookId: bookId } };
+          return { sniffing: window.DiyaGlLoader.sniff(file), opts: { bookId: bookIdOf(document) } };
         },
         function (error) {
           return { sniffing: Promise.reject(error), opts: { skipAutosave: true } };
@@ -404,58 +499,103 @@
       });
   }
 
-  // ?open=<bookId>: the book kept in this browser under that id, else the one the signed-in
-  // account keeps under it (cloud.js), else the start page says the book is not here.
-  function bootFromOpenLink(bookId, product) {
-    clearOpenFromQuery();
+  // ?open=<bookId>: the book kept in this browser under that id; under Submit's /accounting/, else
+  // the copy Submit's pages keep in this browser, else the one the account keeps (cloud.js). When
+  // none holds it the start page says so. Embedded, the address goes on naming the open book, so
+  // a reload or a sign-in returns to it.
+  function bootFromOpenLink(deepLink) {
+    var bookId = deepLink.open;
+    if (!mode.embedded) clearOpenFromQuery();
     var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
-    var local = pattern.test(bookId) ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
+    var valid = pattern.test(bookId);
+    var local = valid ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
     return local
       .then(function (saved) {
-        if (saved) return openSavedBook(bookId).then(Boolean);
-        if (!pattern.test(bookId) || !window.DiyaGlCloud) return false;
-        return window.DiyaGlCloud.openBookById(bookId);
+        if (saved) return openSavedBook(bookId);
+        if (!valid || !mode.embedded) return null;
+        return openFromSubmitStore(bookId).then(function (snapshot) {
+          if (snapshot) return snapshot;
+          return window.DiyaGlCloud.openBookById(bookId).then(function (opened) {
+            return opened ? SNAPSHOT : null;
+          });
+        });
       })
-      .then(function (opened) {
-        if (opened) return;
-        state.openMissing = { bookId: bookId, product: product };
+      .then(function (snapshot) {
+        if (snapshot) {
+          applyDeepLinkViewAndMonth(deepLink, snapshot);
+          if (LINK_DOWNLOADS[deepLink.download]) runSave(currentBookAndLines(), LINK_DOWNLOADS[deepLink.download]);
+          clearDownloadFromQuery();
+          return;
+        }
+        state.openMissing = { bookId: bookId, product: deepLink.product };
         render();
         var notice = document.getElementById("open-missing-heading");
         if (notice) notice.focus();
       });
   }
 
-  function clearOpenFromQuery() {
-    var params = new URLSearchParams(window.location.search);
-    params.delete("open");
-    params.delete("product");
-    var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+  // A book a filing form or a receipt keeps, read through Submit's own module. It stays in
+  // Submit's store; the page keeps its own copy, under the same id, once the book is changed.
+  function openFromSubmitStore(bookId) {
+    return import("/lib/book-store.js")
+      .then(function (store) {
+        return store.readBook(bookId);
+      })
+      .then(
+        function (kept) {
+          if (!kept || !kept.book) return null;
+          var file = new File([JSON.stringify(kept.book)], "book.json", { type: "application/json" });
+          return loadFromAnySource(file, { bookId: bookId, skipAutosave: true }).then(function (snapshot) {
+            if (!snapshot) return null;
+            state.autosavedAt = kept.receivedAt;
+            loadedSourceName = null;
+            showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
+            return snapshot;
+          });
+        },
+        function (error) {
+          console.warn("Submit's books in this browser could not be read:", error);
+          return null;
+        },
+      );
   }
 
-  // Submit keeps its own copy of a book it was sent; its page opens that copy here through #book=.
-  function submitBookCopyUrl(missing) {
+  function clearOpenFromQuery() {
+    setQuery({ open: null, product: null });
+  }
+
+  // The same book under Submit's /accounting/, which also looks in Submit's own store and in the
+  // person's account.
+  function accountingBookUrl(missing) {
     var handoff = window.DiyaGlSubmitHandoff;
-    var query = "bookId=" + encodeURIComponent(missing.bookId);
-    if (handoff.PRODUCTS.indexOf(missing.product) !== -1) query += "&product=" + missing.product;
-    return window.DIYA_GL_CLOUD_CONFIG.submitOrigin + "/diya-gl-book.html?" + query;
+    var product = handoff.PRODUCTS.indexOf(missing.product) !== -1 ? missing.product : active.id;
+    return handoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin, product, { open: missing.bookId });
   }
 
   function renderOpenMissing() {
     var missing = state.openMissing;
     if (!missing) return "";
     var config = window.DIYA_GL_CLOUD_CONFIG;
-    var submitCopy = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN.test(missing.bookId)
-      ? '<p><a class="btn" id="open-missing-submit" href="' +
-        esc(submitBookCopyUrl(missing)) +
-        "\">Look for DIY Accounting Submit's copy</a></p>"
-      : "";
+    var elsewhere = "";
+    if (mode.embedded) {
+      elsewhere =
+        '<p><a class="btn" id="open-missing-accounting" href="' +
+        esc(window.DiyaGlSubmitHandoff.accountingUrl(config.submitOrigin)) +
+        '">See all your DIYA-GL books</a></p>';
+    } else if (window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN.test(missing.bookId)) {
+      elsewhere =
+        '<p><a class="btn" id="open-missing-submit" href="' +
+        esc(accountingBookUrl(missing)) +
+        '">Look for it on DIY Accounting Submit</a></p>';
+    }
     return (
       '<section class="open-missing" aria-labelledby="open-missing-heading">' +
-      '<h3 id="open-missing-heading" tabindex="-1">This DIYA-GL book is not saved in this browser</h3>' +
+      '<h3 id="open-missing-heading" tabindex="-1">This DIYA-GL book is not saved in this browser' +
+      (mode.embedded ? " or in your account" : "") +
+      "</h3>" +
       "<p>It was kept in another browser, or this browser has deleted it. A browser can delete a book saved only in it: " +
       "Safari does after 7 days with no visit to this site, and any browser does when you clear its site data.</p>" +
-      submitCopy +
+      elsewhere +
       "<p>If you downloaded the book, open the file.</p>" +
       '<p><button type="button" class="btn btn-primary" id="open-missing-file">Open a DIYA-GL book file</button></p>' +
       "<p>Resident Pro keeps a DIYA-GL book in your account until you delete it, " +
@@ -510,17 +650,23 @@
     return window.DiyaGlLoader.sniff(new File([bytes], "book.json"));
   }
 
-  function clearCompanyFromQuery() {
-    var params = new URLSearchParams(window.location.search);
-    if (!params.has("company") && !params.has("yearEnd")) return;
-    params.delete("company");
-    params.delete("yearEnd");
-    var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+  function clearNewBookFromQuery() {
+    setQuery({ new: null, company: null, yearEnd: null });
+  }
+
+  // The form, with the year end filled in: a new book needs its business's name.
+  function bootNewBookLink(newBook) {
+    clearNewBookFromQuery();
+    state.newBookFormOpen = true;
+    render();
+    active.newBook.fields.forEach(function (field) {
+      if (field.type === "date" && newBook.yearEnd) document.getElementById(field.id).value = newBook.yearEnd;
+    });
+    document.getElementById(active.newBook.fields[0].id).focus();
   }
 
   function bootFromCompanyLink(deepLink) {
-    clearCompanyFromQuery();
+    clearNewBookFromQuery();
     state.companyBookOpen = true;
     state.companyBookStart = deepLink.company;
     render();
@@ -616,6 +762,7 @@
   // or freshly-created book carries no example id and the URL is left as
   // the reader navigated it.
   function syncDeepLinkUrl() {
+    if (mode.embedded && state.loaded && state.bookId) setQuery({ open: state.bookId, example: null, month: null });
     if (!state.loaded || !SNAPSHOT.source || SNAPSHOT.source.kind !== "example") return;
     // A changed book is no longer the example the link would fetch, so the
     // address bar stops offering it. An undo back to the example brings it
@@ -654,19 +801,23 @@
 
   // bookData is the address's #book= (Submit's link back from its VAT form), or null: the quick
   // entry opens on that book's totals for the period, and saving keeps it under its own id.
-  function bootSummaryEntry(summary, bookData) {
+  // openId names a book kept in this browser in the same way.
+  function bootSummaryEntry(summary, bookData, openId) {
     if (summary.error) {
       state.summaryEntryError = summary.error;
       render();
       showEmptyStateMessage(summary.error, true);
       return;
     }
-    if (bookData === null) {
+    var reading = null;
+    if (bookData !== null) reading = readBookFragment(bookData);
+    else if (openId !== null) reading = window.DiyaGlAutosave.loadBook(openId);
+    if (!reading) {
       state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost());
       render();
       return;
     }
-    summaryBookFromFragment(bookData).then(
+    reading.then(openedForSummary).then(
       function (opened) {
         clearBookFragmentFromUrl();
         state.summaryEntry = window.DiyaGlSummaryEntry.create(summary, summaryEntryHost(), opened);
@@ -682,21 +833,15 @@
     );
   }
 
-  // The { book, lines, bookId } a #book= link from Submit carries, read without loading it as
-  // the live book.
-  function summaryBookFromFragment(data) {
-    return decodeBookFragment(data).then(function (document) {
-      if (!document.book) throw new Error("The book link carries no DIYA-GL book to take the VAT totals.");
-      var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
-      var bookId = typeof document.bookId === "string" && pattern.test(document.bookId) ? document.bookId : null;
-      var file = new File([JSON.stringify(document.book)], "book.json", { type: "application/json" });
-      return window.DiyaGlLoader.sniff(file).then(function (sniffed) {
-        if (sniffed.productId !== active.id) {
-          throw new Error("The book link carries a " + sniffed.productId + " book, and this page enters " + active.id + " totals.");
-        }
-        return window.DiyaGlLoader.loadSniffed(sniffed, active).then(function (snapshot) {
-          return { book: snapshot.book, lines: snapshot.lines, bookId: bookId };
-        });
+  // The { book, lines, bookId } the quick entry takes, read without loading it as the live book.
+  function openedForSummary(kept) {
+    if (!kept) throw new Error("This browser no longer holds the DIYA-GL book to take the VAT totals.");
+    return window.DiyaGlLoader.productIdOfBook(kept.book).then(function (productId) {
+      if (productId !== active.id) {
+        throw new Error("The book link carries a " + productId + " book, and this page enters " + active.id + " totals.");
+      }
+      return window.DiyaGlLoader.loadFromBookAndLines(kept.book, kept.lines, "Shared link", "link", active).then(function (snapshot) {
+        return { book: snapshot.book, lines: snapshot.lines, bookId: kept.bookId };
       });
     });
   }
@@ -751,7 +896,7 @@
       },
       autosavedAtText: autosavedAtText,
       download: function (format) {
-        runSave(currentBookAndLines(), format);
+        download(currentBookAndLines(), format);
       },
       fileWithSubmit: function (period) {
         var handoff = window.DiyaGlSubmitHandoff;
@@ -1474,25 +1619,44 @@
     );
   }
 
-  // "Where this book is kept": the browser line when no one is signed in,
-  // then cloud.js's account rows in #book-account (the Resident Pro line and
-  // Sign in, or the account's books). The Book tab adds the time of the last
-  // autosave.
+  // "Where this book is kept". Under Submit's /accounting/: this browser, and cloud.js's account
+  // rows in #book-account. On diya-gl.co.uk: this browser, one book, and the link that saves it
+  // on Submit. The Book tab adds the time of the last autosave.
   function renderStartKept(withAutosave) {
     var cloud = window.DiyaGlCloud;
-    var signedIn = !!(cloud && cloud.isEnabled() && cloud.signedInName());
-    var browserLine = signedIn
-      ? ""
-      : "<p><strong>Saved in this browser, no account:</strong> kept in this browser until you clear its site data; download the file to keep it for good.</p>" +
-        (withAutosave ? '<p id="book-autosaved-at">' + esc(autosavedAtText()) + "</p>" : "");
     return (
       '<section class="start-kept" aria-labelledby="start-kept-heading">' +
       '<h3 id="start-kept-heading">' +
       (withAutosave ? "Where this book is kept" : "Where your book is kept") +
       "</h3>" +
-      browserLine +
+      "<p>" +
+      keptInBrowserHtml() +
+      "</p>" +
+      (withAutosave ? '<p id="book-autosaved-at">' + esc(autosavedAtText()) + "</p>" : "") +
+      (withAutosave && savesToSubmit() ? renderSaveToSubmit() : "") +
       (cloud && cloud.isEnabled() ? '<div id="book-account" class="book-account"></div>' : "") +
       "</section>"
+    );
+  }
+
+  function keptInBrowserHtml() {
+    if (mode.embedded) {
+      return "<strong>Saved in this browser:</strong> kept until you clear its site data. Download the book, or save it to your account, to keep it for good.";
+    }
+    if (savesToSubmit()) {
+      return "<strong>Saved in this browser, no account:</strong> this site keeps one DIYA-GL book, until you clear its site data. Save it on DIY Accounting Submit to keep it for good.";
+    }
+    return "<strong>Saved in this browser, no account:</strong> kept in this browser until you clear its site data; download the file to keep it for good.";
+  }
+
+  function renderSaveToSubmit() {
+    return (
+      '<div class="save-to-submit">' +
+      '<button type="button" class="btn btn-primary" id="save-to-submit">Save on DIY Accounting Submit</button>' +
+      "<p>Submit opens this book after you sign in. There you can file from it and download it, and Resident Pro, " +
+      esc(window.DIYA_GL_CLOUD_CONFIG.residentProPrice) +
+      ", keeps it in your account.</p>" +
+      "</div>"
     );
   }
 
@@ -1546,6 +1710,11 @@
       "<p>" +
       esc(active.emptyState.intro) +
       "</p>" +
+      (mode.embedded
+        ? '<p class="all-books"><a href="' +
+          esc(window.DiyaGlSubmitHandoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin)) +
+          '">See all your DIYA-GL books</a></p>'
+        : "") +
       renderSavedBooks() +
       renderOpenControls() +
       renderStartKept(false) +
@@ -1626,10 +1795,13 @@
     if (state.savedBooks.length === 0) return "";
     return (
       '<section class="saved-books" aria-labelledby="saved-books-heading">' +
-      '<h3 id="saved-books-heading">Your books in this browser</h3>' +
+      '<h3 id="saved-books-heading">' +
+      (savesToSubmit() && state.savedBooks.length === 1 ? "Your book in this browser" : "Your books in this browser") +
+      "</h3>" +
       '<ul class="saved-books-list">' +
       state.savedBooks.map(renderSavedBook).join("") +
-      "</ul></section>"
+      "</ul>" +
+      "</section>"
     );
   }
 
@@ -1673,7 +1845,7 @@
   }
 
   // Redraws the list of saved books on the start page without redrawing the
-  // rest of it, so a form being filled in keeps its text.
+  // rest of it, so a form being filled in keeps its text and a refused file its message.
   function renderSavedBooksInPlace() {
     var open = document.querySelector(".start-open");
     if (!open) return;
@@ -1683,7 +1855,7 @@
     var next = holder.firstElementChild;
     if (current && next) current.replaceWith(next);
     else if (current) current.remove();
-    else if (next) open.querySelector("p").after(next);
+    else if (next) (open.querySelector(".all-books") || open.querySelector("p")).after(next);
     bindSavedBooks();
   }
 
@@ -2212,6 +2384,7 @@
   // kept in this browser and the examples.
   function startNewBook() {
     clearDeepLinkUrl();
+    if (mode.embedded) clearOpenFromQuery();
     closeCurrentBook();
     var heading = document.querySelector(".empty-state h2");
     if (heading) heading.focus();
@@ -2262,12 +2435,33 @@
     if (!state.bookId && SNAPSHOT.source && SNAPSHOT.source.kind === "example" && !isEdited()) return;
     if (!state.bookId) state.bookId = window.DiyaGlAutosave.newBookId();
     var record = workingBookRecord();
-    window.DiyaGlAutosave.saveBook(record).then(function (saved) {
-      if (!saved) return;
+    var store = window.DiyaGlAutosave;
+    var saving = savesToSubmit()
+      ? store.saveAsOnlyBook(record)
+      : store.saveBook(record).then(function (saved) {
+          return { saved: saved, replaced: null };
+        });
+    saving.then(function (result) {
+      if (!result.saved) return;
       requestStoragePersistence();
       state.autosavedAt = record.savedAt;
       var shown = document.getElementById("book-autosaved-at");
       if (shown) shown.textContent = autosavedAtText();
+      if (result.replaced) offerReplacedBook(result.replaced);
+    });
+  }
+
+  // diya-gl.co.uk keeps one book. The book that was replaced stays in memory until the next
+  // toast, so the reader can go back to it.
+  function offerReplacedBook(replaced) {
+    var name = (replaced.book.entityInformation && replaced.book.entityInformation.organizationIdentifier) || "your other book";
+    showToast("This site keeps one book, and this one took the place of " + name + ".", {
+      label: "Go back to " + name,
+      onClick: function () {
+        window.DiyaGlAutosave.saveAsOnlyBook(replaced).then(function () {
+          return openSavedBook(replaced.bookId);
+        });
+      },
     });
   }
 
@@ -5000,6 +5194,65 @@
     { format: "package", label: "Spreadsheet package (.zip)" },
   ];
 
+  // The downloads a link to Submit's /accounting/ can start, by its ?download= value.
+  function downloadsOffered() {
+    if (!savesToSubmit()) return DOWNLOADS;
+    return DOWNLOADS.filter(function (each) {
+      return linkDownloadOf(each.format) !== null;
+    });
+  }
+
+  function linkDownloadOf(format) {
+    var named = Object.keys(LINK_DOWNLOADS).filter(function (value) {
+      return LINK_DOWNLOADS[value] === format;
+    });
+    return named.length ? named[0] : null;
+  }
+
+  // A download is made here under Submit's /accounting/ and in the offline runner. On
+  // diya-gl.co.uk it is a save: Submit makes it once the person has signed in.
+  function download(current, format) {
+    if (!savesToSubmit()) {
+      runSave(current, format);
+      return;
+    }
+    saveToSubmit({ download: linkDownloadOf(format) }).then(function (opened) {
+      if (opened) offerDonationAfter(format);
+    });
+  }
+
+  // Opens this book under Submit's /accounting/, carried whole in the link's fragment, which
+  // reaches no server. A book over the link's cap is downloaded instead. Resolves true when the
+  // link opened.
+  function saveToSubmit(query) {
+    var handoff = window.DiyaGlSubmitHandoff;
+    var origin = window.DIYA_GL_CLOUD_CONFIG.submitOrigin;
+    return bookDocument()
+      .then(function (document) {
+        var carried = { product: active.id, book: document };
+        if (state.bookId) carried.bookId = state.bookId;
+        return handoff.bookLinkFragment(carried);
+      })
+      .then(function (fragment) {
+        if (fragment === null) {
+          runSave(currentBookAndLines(), "diya-gl-zip", {
+            message: "This book is too big for a link, so it is downloaded. Open the file under Accounting on DIY Accounting Submit.",
+            label: "Open Accounting",
+            onClick: function () {
+              window.open(handoff.accountingUrl(origin), "_blank", "noopener");
+            },
+          });
+          return false;
+        }
+        window.open(handoff.accountingUrl(origin, active.id, query, fragment), "_blank", "noopener");
+        return true;
+      })
+      .catch(function (error) {
+        showToast("Could not open the book on Submit: " + (error && error.message ? error.message : error));
+        return false;
+      });
+  }
+
   function renderBookView() {
     var current = currentBookAndLines();
     var handoff = window.DiyaGlSubmitHandoff;
@@ -5010,18 +5263,21 @@
       renderStartKept(true) +
       '<section class="book-downloads" aria-labelledby="book-downloads-heading">' +
       '<h3 id="book-downloads-heading">Download</h3>' +
+      (savesToSubmit() ? '<p class="book-downloads-lede">DIY Accounting Submit makes the download, after you sign in.</p>' : "") +
       '<ul class="book-download-list">' +
-      DOWNLOADS.map(function (download) {
-        return (
-          '<li><button type="button" class="btn" data-download="' +
-          download.format +
-          '">' +
-          esc(download.label) +
-          "</button>" +
-          (state.donationAfter === download.format ? renderDonationLine() : "") +
-          "</li>"
-        );
-      }).join("") +
+      downloadsOffered()
+        .map(function (download) {
+          return (
+            '<li><button type="button" class="btn" data-download="' +
+            download.format +
+            '">' +
+            esc(download.label) +
+            "</button>" +
+            (state.donationAfter === download.format ? renderDonationLine() : "") +
+            "</li>"
+          );
+        })
+        .join("") +
       "</ul>" +
       "</section>" +
       (kinds.length || canRecordFilings()
@@ -5057,9 +5313,15 @@
     var current = currentBookAndLines();
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-download]"), function (button) {
       button.addEventListener("click", function () {
-        runSave(current, button.getAttribute("data-download"));
+        download(current, button.getAttribute("data-download"));
       });
     });
+    var saveButton = document.getElementById("save-to-submit");
+    if (saveButton) {
+      saveButton.addEventListener("click", function () {
+        saveToSubmit({});
+      });
+    }
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-submit-kind]"), function (button) {
       button.addEventListener("click", function () {
         openSubmitDialog(current, { kind: button.getAttribute("data-submit-kind"), medium: "book-tab" });
@@ -5108,14 +5370,19 @@
   // browser, the product, and the book as the JSON download writes it, deflated, which
   // encodeFragment leaves out when the link would grow past its cap.
   function withBookFields(built) {
-    var current = currentBookAndLines();
-    return buildSaveArtifactFor(current, "json").then(function (saved) {
-      var download = JSON.parse(new TextDecoder().decode(saved.artifact.bytes));
-      return window.DiyaGlSubmitHandoff.deflateToBase64Url(download).then(function (bookDeflated) {
+    return bookDocument().then(function (document) {
+      return window.DiyaGlSubmitHandoff.deflateToBase64Url(document).then(function (bookDeflated) {
         var travelling = Object.assign({}, built, { product: active.id, bookDeflated: bookDeflated });
         if (state.bookId) travelling.bookId = state.bookId;
         return travelling;
       });
+    });
+  }
+
+  // The live book as the JSON download writes it: { format, version, product, book, lines }.
+  function bookDocument() {
+    return buildSaveArtifactFor(currentBookAndLines(), "json").then(function (saved) {
+      return JSON.parse(new TextDecoder().decode(saved.artifact.bytes));
     });
   }
 
@@ -5660,13 +5927,15 @@
     );
   }
 
-  function runSave(current, format) {
+  // notice { message, label, onClick } takes the place of the "Saved ..." toast.
+  function runSave(current, format, notice) {
     showToast("Generating " + saveFormatLabel(format) + "...");
     buildSaveArtifactFor(current, format)
       .then(function (built) {
         built.saveModule.downloadArtifact(built.artifact);
         sendBookSavedEvent(active.id, format);
-        showToast("Saved " + built.artifact.filename + ".");
+        if (notice) showToast(notice.message, notice);
+        else showToast("Saved " + built.artifact.filename + ".");
         offerDonationAfter(format);
       })
       .catch(function (error) {
@@ -5713,7 +5982,7 @@
   // ============================== the donation line ==============================
 
   // One line, after the first download of a session, under the button that
-  // was pressed. Nothing asks on arrival. The link comes from
+  // was pressed. Nothing asks on arrival, nor under Submit's /accounting/. The link comes from
   // donate-config.js, generated per environment by
   // scripts/build-donate-page.mjs from the donate-links.toml donate.html's
   // own £12 button reads, so ci never carries a live Payment Link.
@@ -5724,7 +5993,7 @@
   var DONATE_PAGE_LINK = "https://spreadsheets.diyaccounting.co.uk/donate.html";
 
   function offerDonationAfter(format) {
-    if (state.donationAfter) return;
+    if (state.donationAfter || mode.embedded) return;
     state.donationAfter = format;
     sendDonationPromptEvent("save", "shown");
     if (state.loaded && state.view === "book") render();

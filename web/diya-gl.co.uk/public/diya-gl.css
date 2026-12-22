@@ -505,13 +505,23 @@ body[data-default-example] .sheet-tabs.hidden {
   min-height: 36px;
   padding: 0.25rem 0.8rem;
 }
+.save-to-submit {
+  margin-top: 0.6rem;
+}
+.all-books a {
+  color: var(--rule-dark);
+}
+.book-downloads-lede {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+}
 .start-offline {
   margin-top: 1.25rem;
   font-size: 0.9rem;
 }
 .start-offline summary {
   cursor: pointer;
-  color: var(--rule);
+  color: var(--rule-dark);
   font-weight: 600;
   padding: 0.7rem 0;
 }
@@ -523,7 +533,7 @@ body[data-default-example] .sheet-tabs.hidden {
   margin: 0.2rem 0;
 }
 .runner-list a {
-  color: var(--rule);
+  color: var(--rule-dark);
 }
 .runner-meta {
   color: var(--ink-faint);
@@ -2776,7 +2786,7 @@ table.kv-table tr.total td {
   margin: 0.25rem 0;
 }
 .app-footer a {
-  color: var(--rule);
+  color: var(--rule-dark);
 }
 .form-file-action {
   margin: 0.9rem 0 0;
