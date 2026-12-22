@@ -57,8 +57,8 @@ async function openPage(page, productId) {
 test.describe("Download page Submit video", () => {
   for (const [productId, youtubeId] of [
     ["Company", "QcUw4ohqQ_I"],
-    ["SelfEmployed", "Hh5cqhoh0t0"],
-    ["TaxiDriver", "Hh5cqhoh0t0"],
+    ["SelfEmployed", "7UVVMSwuTyE"],
+    ["TaxiDriver", "7UVVMSwuTyE"],
   ]) {
     test(`${productId} loads its Submit video from the no-cookie host inside the Submit step`, async ({ page }) => {
       const embedRequest = page.waitForRequest((request) => request.url().startsWith("https://www.youtube-nocookie.com/embed/"));
@@ -93,7 +93,7 @@ test.describe("Download page Submit video", () => {
     await page.locator("#product-select").selectOption("SelfEmployed");
     await expect(page.locator("#submit-step-download iframe.submit-step-video")).toHaveAttribute(
       "src",
-      "https://www.youtube-nocookie.com/embed/Hh5cqhoh0t0?rel=0",
+      "https://www.youtube-nocookie.com/embed/7UVVMSwuTyE?rel=0",
     );
   });
 

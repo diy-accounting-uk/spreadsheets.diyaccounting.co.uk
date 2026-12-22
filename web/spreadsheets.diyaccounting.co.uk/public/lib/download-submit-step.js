@@ -19,13 +19,13 @@ var SUBMIT_STEPS_BY_PRODUCT = {
     heading: "File this return with HMRC",
     text: "If your business is VAT registered, DIY Accounting Submit is HMRC recognised and files your VAT return. " + PRICE_LINE,
     campaign: "self-employed",
-    video: { youtubeId: "Hh5cqhoh0t0", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
+    video: { youtubeId: "7UVVMSwuTyE", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
   },
   TaxiDriver: {
     heading: "File this return with HMRC",
     text: "If your business is VAT registered, DIY Accounting Submit is HMRC recognised and files your VAT return. " + PRICE_LINE,
     campaign: "taxi-driver",
-    video: { youtubeId: "Hh5cqhoh0t0", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
+    video: { youtubeId: "7UVVMSwuTyE", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
   },
 };
 
