@@ -50,9 +50,33 @@ function readSecurityHeaders(headersPath) {
 // spreadsheets site's own). Returns { baseUrl, close } -- close tears the
 // server down and resolves once it's fully stopped.
 export function startStaticServer(rootDir, headersPath = SECURITY_HEADERS_PATH) {
+  return startServer((requested) => ({ root: rootDir, requested }), headersPath);
+}
+
+const DIYA_GL_DIR = path.join(__dirname, "../diya-gl.co.uk/public");
+const SUBMIT_SITE_DIR = path.join(__dirname, "submit-site");
+const ACCOUNTING_PREFIX = "/accounting/";
+
+// The DIYA-GL pages as DIY Accounting Submit serves them: /accounting/ with the prefix removed is
+// the DIYA-GL site, everything else is Submit, whose own scripts, style sheet and book store
+// submitDir holds as small copies, and every response carries Submit's security headers. The
+// account answers with no books; a test that needs some answers /api/v1 itself through
+// page.route. Adds accountingUrl, the address the DIYA-GL pages are under.
+export async function startEmbeddedServer(submitDir = SUBMIT_SITE_DIR) {
+  const server = await startServer(
+    (requested) =>
+      requested.startsWith(ACCOUNTING_PREFIX)
+        ? { root: DIYA_GL_DIR, requested: requested.slice(ACCOUNTING_PREFIX.length - 1) }
+        : { root: submitDir, requested: requested === "/api/v1/books" ? "/account-books.json" : requested },
+    path.join(SUBMIT_SITE_DIR, "security-headers.json"),
+  );
+  return { ...server, accountingUrl: server.baseUrl + ACCOUNTING_PREFIX.slice(0, -1) };
+}
+
+function startServer(locate, headersPath) {
   const securityHeaders = readSecurityHeaders(headersPath);
   const server = http.createServer((req, res) => {
-    const requested = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    const { root: rootDir, requested } = locate(decodeURIComponent(new URL(req.url, "http://localhost").pathname));
     const filePath = path.join(rootDir, requested);
     for (const [name, value] of Object.entries(securityHeaders)) {
       res.setHeader(name, value);

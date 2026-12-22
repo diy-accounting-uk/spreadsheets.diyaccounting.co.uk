@@ -117,6 +117,7 @@ GitHub Actions workflows deploy:
 - `test.yml`: lint, format check, Maven verify, CDK synth. On push, PRs and a daily schedule.
 - `deploy.yml`: deploy SpreadsheetsStack, upload the zips, smoke test; after a green prod deploy from a push, publish `diya-gl`. On push to main and manual dispatch.
 - `publish-diya-gl.yml`: publish `diya-gl/package.json`'s version to npm when it is not there yet, record the release, roll the patch version on main. Called by `deploy.yml`; manual dispatch.
+- `publish-library.yml`: build the DIYA-GL format page and its schemas (`npm run build:diya-gl-spec`, `target/library/`) and publish them to GitHub Pages, https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/. On push to main that touches their sources; manual dispatch.
 - `update-tax-rates.yml`: read the gov.uk rate pages through Bedrock, update `app/data/se-*.toml` and `ltd-*.toml`, commit a change to main and dispatch `generate-all.yml` (`package-updates` skill). Monthly schedule; manual dispatch.
 
 GitHub repository variables:
@@ -125,7 +126,6 @@ GitHub repository variables:
 - `SPREADSHEETS_DEPLOY_ROLE_ARN`: CDK deploy in the spreadsheets account.
 - `SPREADSHEETS_CERTIFICATE_ARN`: the ACM certificate for CloudFront.
 - `DIYA_GL_CERTIFICATE_ARN`: the ACM certificate for the diya-gl.co.uk distribution.
-- `SUBMIT_TEST_USER_ROLE_ARN`: Submit's cross-account role in its prod account; the pages target Submit's released environment on every host. When set, the ci behaviour job mints a new Cognito test user through it, redeems a `resident-pro-test-pass` for that user (a DIYA-GL book save needs Resident Pro), and runs the cloud sign-in case on `https://ci.diya-gl.co.uk`.
 
 ## AWS and code
 

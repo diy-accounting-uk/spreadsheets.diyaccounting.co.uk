@@ -361,7 +361,7 @@ map onto HMRC's SA103S boxes. The two schemas that validate a book are published
 and
 [`/schema/diya-gl-lines-v2.schema.json`](https://spreadsheets.diyaccounting.co.uk/schema/diya-gl-lines-v2.schema.json).
 The full field mapping, the check catalogue and the reconciliation evidence behind them are
-on the [format spec page](https://diya-gl.co.uk/spec.html).
+on the [format spec page](https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html).
 
 Every XBRL GL name a schema description gives is an element of the 2015 Recommendation; a field
 the framework has no element for says `diya-gl:` instead. The English and Welsh standard labels

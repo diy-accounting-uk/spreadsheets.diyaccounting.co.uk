@@ -1,0 +1,124 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 */
+/* Copyright (C) 2006-2026 DIY Accounting Limited */
+
+/* A small copy of DIY Accounting Submit's /submit.css for the browser tests: its bare-element
+   rules, which must not reach the DIYA-GL app, and its header, footer and signed-out panel. */
+
+:root {
+  --space-3: 0.75rem;
+  --c-canvas: #f6f7f9;
+  --c-paper: #ffffff;
+  --c-ink: #1b2540;
+  --c-brand: #2a5a9f;
+  --c-on-brand: #ffffff;
+  --content-max: 48rem;
+  --gutter: 1rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-canvas: #10161f;
+    --c-paper: #1b212b;
+    --c-ink: #e8ecf5;
+    --c-brand: #92b4ec;
+    --c-on-brand: #10161f;
+  }
+}
+:root[data-theme="dark"] {
+  --c-canvas: #10161f;
+  --c-paper: #1b212b;
+  --c-ink: #e8ecf5;
+  --c-brand: #92b4ec;
+  --c-on-brand: #10161f;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter) 1rem;
+  background-color: var(--c-canvas);
+  color: var(--c-ink);
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+}
+a {
+  color: var(--c-ink);
+}
+h1 {
+  font-size: 2.25rem;
+}
+button {
+  font-size: 1.125rem;
+  text-transform: uppercase;
+}
+table {
+  border: 3px solid var(--c-brand);
+}
+header {
+  position: relative;
+  flex-shrink: 0;
+  margin-bottom: 2rem;
+}
+header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(42, 90, 159, 0.1);
+  pointer-events: none;
+}
+.header-nav,
+.main-nav,
+.footer-links {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.5rem 0;
+}
+.header-nav a,
+.main-nav a,
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.theme-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+}
+.theme-icon {
+  width: 24px;
+  height: 24px;
+  fill: var(--c-brand);
+}
+.btn {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  background: var(--c-brand);
+  color: var(--c-on-brand);
+  text-decoration: none;
+}
+.signed-out-panel {
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-left: 4px solid var(--c-brand);
+  background: var(--c-paper);
+}
+body > footer {
+  margin-top: auto;
+}

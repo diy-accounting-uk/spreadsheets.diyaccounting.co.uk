@@ -30,15 +30,20 @@ compiled into the DIYA-GL bundle is Ajv-generated code and carries the same lice
 Apache Maven Wrapper (mvnw, mvnw.cmd, .mvn/wrapper/maven-wrapper.properties).
 Copyright the Apache Software Foundation. Apache License 2.0.
 
-HMRC-derived data. The tax rates, thresholds, form layouts and box mappings under
-app/data/ (including app/data/filing/ and app/data/hmrc/sa103f_mapping_v3.csv), the
-knowledge-base reference additions under
-web/spreadsheets.diyaccounting.co.uk/public/data/ref-additions/, are derived from HM Revenue
-& Customs publications. Crown copyright, used under the Open Government Licence
-v3.0: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+Public sector information. The tax rates, thresholds, form layouts and box mappings under
+app/data/ (including app/data/filing/), and the knowledge-base references in
+web/spreadsheets.diyaccounting.co.uk/public/data/references-core.toml and
+web/spreadsheets.diyaccounting.co.uk/public/data/ref-additions/, are derived from
+publications of HM Revenue & Customs, Companies House and legislation.gov.uk. Crown
+copyright, used under the Open Government Licence v3.0:
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 
-PolicyBee logo (web/spreadsheets.diyaccounting.co.uk/public/images/policybee-logo.png).
-Used under the partner arrangement with PolicyBee. Not licensed onward.
+app/data/hmrc/sa103f_mapping_v3.csv, copied from
+https://github.com/hmrc/income-tax-mtd-changelog, copyright HM Revenue & Customs,
+Apache License 2.0.
+
+PolicyBee logo (web/spreadsheets.diyaccounting.co.uk/public/images/policybee-logo.png),
+used under PolicyBee's affiliate terms. Not licensed onward.
 
 Runtime dependencies
 ---------------------

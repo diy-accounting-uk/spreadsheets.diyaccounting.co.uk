@@ -21,7 +21,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { parseDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { saveWorkbookFiles } from "../../app/lib/product-workbook.js";
@@ -107,9 +108,13 @@ test.beforeAll(async () => {
     throw new Error(`No bundle at ${BUNDLE}. Run: node scripts/build-diya-gl-bundle.mjs`);
   }
   FIXTURES = await buildFixtures();
-  const server = await startStaticServer(PUBLIC_DIR, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
+});
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
 });
 
 test.afterAll(async () => {

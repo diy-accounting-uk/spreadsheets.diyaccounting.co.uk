@@ -179,12 +179,6 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(ltdUrl(), { waitUntil: "domcontentloaded" });
 
-    // Stop 0: Sign in, in the start page's kept section -- cloud sign-in is
-    // live on this server.
-    await tabTo(page, '#book-account [data-action="sign-in"]');
-    focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
-
     // Stop 1: the example button. Loading a book always lands on the Year
     // view (shell.js's applyLoadedSnapshot sets state.view = "year"), so
     // there is no separate stop needed to reach it.
@@ -272,18 +266,17 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await expect(page.locator("#toast")).toContainText("Added the missing half");
 
     // Stop 9: the Book tab, reached backward from the view, opens
-    // on the three downloads.
+    // on the downloads.
     await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",
-      "JSON (.json)",
       "Spreadsheet package (.zip)",
     ]);
 
-    expect(focusRingSamples.length).toBeGreaterThanOrEqual(6);
+    expect(focusRingSamples.length).toBeGreaterThanOrEqual(5);
     for (const [i, hasRing] of focusRingSamples.entries()) {
       expect(hasRing, `focus stop #${i + 1} carries no visible focus ring`).toBe(true);
     }

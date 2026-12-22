@@ -7,7 +7,12 @@ window.dataLayer = window.dataLayer || [];
 function gtag() {
   dataLayer.push(arguments);
 }
-gtag("consent", "default", { analytics_storage: "denied" });
+gtag("consent", "default", {
+  analytics_storage: "denied",
+  ad_storage: "denied",
+  ad_user_data: "denied",
+  ad_personalization: "denied",
+});
 // A returning visitor who already accepted the cookie banner shouldn't have
 // to accept it again on every page — apply their saved choice straight away.
 try {
@@ -120,9 +125,11 @@ function initRum() {
   /* eslint-enable sonarjs/no-parameter-reassignment */
 }
 
+// The DIYA-GL pages also run under Submit's /accounting/, where mode.js gives the prefix.
+const siteRoot = window.DiyaGlMode ? window.DiyaGlMode.prefix : "";
 const rumConfigScript = document.createElement("script");
 rumConfigScript.async = true;
-rumConfigScript.src = "/lib/rum-config.js";
+rumConfigScript.src = `${siteRoot}/lib/rum-config.js`;
 rumConfigScript.onload = initRum;
 document.head.appendChild(rumConfigScript);
 
@@ -214,7 +221,8 @@ function decorateSubmitLink(anchor) {
   } catch (error) {
     return;
   }
-  if (url.hostname !== "submit.diyaccounting.co.uk") return;
+  // A page on Submit's own host links to itself: a source there would overwrite the visit's.
+  if (url.hostname !== "submit.diyaccounting.co.uk" || url.hostname === window.location.hostname) return;
   const params = acquisitionParamsForOutboundLink();
   for (const [key, value] of Object.entries(params)) {
     if (!url.searchParams.has(key)) {

@@ -10,11 +10,12 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer, startStaticServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
-const deadlinesUrl = "https://submit.diyaccounting.co.uk/api/v1/public/company-deadlines**";
-const registerUrl = "https://submit.diyaccounting.co.uk/api/v1/public/company-register**";
+const deadlinesUrl = "**/api/v1/public/company-deadlines**";
+const registerUrl = "**/api/v1/public/company-register**";
 const filedAccounts = fs.readFileSync(path.join(process.cwd(), "app/test/fixtures/ixbrl/diya-2025-accounts.xhtml"), "utf8");
 const screenshotDir = path.join(process.cwd(), "target/browser-test-results");
 fs.mkdirSync(screenshotDir, { recursive: true });
@@ -103,15 +104,15 @@ async function stubRoutes(page, handleRegister, answerProfile = profile) {
   await page.route(registerUrl, handleRegister);
 }
 
-async function openCompanyPage(page, search = "") {
+async function openCompanyPage(page, search = "", siteUrl = baseUrl) {
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`${baseUrl}/ltd.html${search}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${siteUrl}/ltd.html${search}`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.DiyaGlPage && window.DiyaGlPage.manifest, null, { timeout: 30_000 });
 }
 
 // Opens the action, finds the company and chooses its first unfiled period.
-async function chooseFirstPeriod(page) {
-  await openCompanyPage(page);
+async function chooseFirstPeriod(page, siteUrl) {
+  await openCompanyPage(page, "", siteUrl);
   await page.getByRole("button", { name: "New book from a company" }).click();
   await page.locator("#company-book-query").fill("diy accounting");
   await page.getByRole("button", { name: "Find company" }).click();
@@ -186,10 +187,22 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     expect(held.book.directors).toHaveLength(2);
   });
 
-  test("a period that is not twelve whole months opens, and the package save says why it builds none", async ({ page }) => {
+  test("under Submit's /accounting/, a period that is not twelve whole months opens, and the package save says why it builds none", async ({
+    page,
+  }) => {
+    const embedded = await startEmbeddedServer();
+    await signInToSubmit(page);
     const answer = { profile: firstPeriodProfile, officers, filedAccounts: { status: "none" } };
-    await stubRoutes(page, (route) => route.fulfill(json(answer)), firstPeriodProfile);
-    await chooseFirstPeriod(page);
+    const asked = [];
+    await stubRoutes(
+      page,
+      (route) => {
+        asked.push(route.request().url());
+        return route.fulfill(json(answer));
+      },
+      firstPeriodProfile,
+    );
+    await chooseFirstPeriod(page, embedded.accountingUrl);
     await expect(page.locator("#app-title")).toContainText("DIY ACCOUNTING LIMITED", { timeout: BUILD_TIMEOUT });
     const held = await page.evaluate(() => window.DiyaGlPage.currentBook());
     expect(held.book.documentInfo.periodCoveredStart.toString().slice(0, 10)).toBe("2025-06-02");
@@ -198,6 +211,8 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     await page.getByRole("button", { name: "Spreadsheet package (.zip)", exact: true }).click();
     await expect(page.locator("#toast")).toContainText("No package is built for the period 2 June 2025 to 31 March 2026.");
     await expect(page.locator("#toast")).toContainText("Save the book as a diya-gl file instead.");
+    expect(asked).toEqual([`${embedded.baseUrl}/api/v1/public/company-register?number=06846849`]);
+    await embedded.close();
   });
 
   for (const [label, status, message] of [
@@ -246,6 +261,19 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     await expect(page.locator("#app-title")).toContainText("DIY ACCOUNTING LIMITED", { timeout: BUILD_TIMEOUT });
     const held = await page.evaluate(() => window.DiyaGlPage.currentBook());
     expect(held.book.documentInfo.periodCoveredEnd.toString().slice(0, 10)).toBe("2026-03-31");
+  });
+
+  test("under Submit's /accounting/, the download page's link opens the book for its period and names it in the address", async ({
+    page,
+  }) => {
+    const embedded = await startEmbeddedServer();
+    await signInToSubmit(page);
+    await stubRoutes(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await openCompanyPage(page, "?new=1&company=06846849&yearEnd=2026-03-31", embedded.accountingUrl);
+    await expect(page.locator("#app-title")).toContainText("DIY ACCOUNTING LIMITED", { timeout: BUILD_TIMEOUT });
+    const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
+    expect(page.url()).toBe(`${embedded.accountingUrl}/ltd.html?open=${bookId}`);
+    await embedded.close();
   });
 });
 

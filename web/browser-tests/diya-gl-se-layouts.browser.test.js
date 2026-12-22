@@ -228,12 +228,6 @@ test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
     await page.setViewportSize(VIEWPORTS.desktop);
     await page.goto(seUrl(), { waitUntil: "domcontentloaded" });
 
-    // Sign in, in the start page's kept section: cloud sign-in is live on
-    // this server.
-    await tabTo(page, '#book-account [data-action="sign-in"]');
-    focusRingSamples.push(await activeElementHasFocusRing(page));
-    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeFocused();
-
     // Load: the example button.
     await tabTo(page, `[data-example="${EXAMPLE}"]`);
     focusRingSamples.push(await activeElementHasFocusRing(page));
@@ -303,11 +297,10 @@ test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",
-      "JSON (.json)",
       "Spreadsheet package (.zip)",
     ]);
 
-    expect(focusRingSamples.length).toBe(8);
+    expect(focusRingSamples.length).toBe(7);
     for (const [i, hasRing] of focusRingSamples.entries()) {
       expect(hasRing, `focus stop #${i + 1} carries no visible focus ring`).toBe(true);
     }

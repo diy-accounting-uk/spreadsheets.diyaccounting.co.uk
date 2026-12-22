@@ -21,7 +21,7 @@ import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
-const screenshotsDir = path.join(process.cwd(), "docs-out/nmk18-gl");
+const screenshotsDir = path.join(process.cwd(), "target/screenshots/vat-return-way-back");
 fs.mkdirSync(screenshotsDir, { recursive: true });
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
 const PERIOD = "from=2026-04-01&to=2026-06-30";
@@ -89,6 +89,7 @@ async function saveBook(page) {
   await page.getByRole("button", { name: "Save the book" }).click();
   await expect(page.locator("#summary-heading")).toHaveText("Saved in this browser", { timeout: 30_000 });
   await expect(page.locator("#book-autosaved-at")).toHaveText(/^Saved in this browser on /, { timeout: 30_000 });
+  await expect(page.locator(".summary-download-note")).toHaveText("DIY Accounting Submit makes the download, after you sign in.");
 }
 
 function decodeHandoff(url) {

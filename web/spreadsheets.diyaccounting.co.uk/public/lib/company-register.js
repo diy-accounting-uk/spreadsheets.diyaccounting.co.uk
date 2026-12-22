@@ -7,7 +7,9 @@
 // One source: the DIYA-GL bundle build copies this file onto diya-gl.co.uk. Neither page calls
 // Companies House; both call DIY Accounting Submit's public routes.
 
-var COMPANY_DEADLINES_URL = "https://submit.diyaccounting.co.uk/api/v1/public/company-deadlines";
+// Submit's public routes; a page under Submit's own /accounting/ calls them on its own origin.
+var SUBMIT_API_ORIGIN = globalThis.DiyaGlMode && globalThis.DiyaGlMode.embedded ? "" : "https://submit.diyaccounting.co.uk";
+var COMPANY_DEADLINES_URL = SUBMIT_API_ORIGIN + "/api/v1/public/company-deadlines";
 var COMPANY_MIN_QUERY_LENGTH = 2;
 var COMPANY_MAX_COMPUTED_PERIODS = 3;
 var ACCOUNTS_DUE_MONTHS_AFTER_PERIOD_END = 9;
@@ -110,7 +112,7 @@ function fetchCompanyDeadlines(parameter, value) {
   );
 }
 
-var COMPANY_REGISTER_URL = "https://submit.diyaccounting.co.uk/api/v1/public/company-register";
+var COMPANY_REGISTER_URL = SUBMIT_API_ORIGIN + "/api/v1/public/company-register";
 function RegisterCallError(status) {
   this.status = status;
 }
@@ -194,18 +196,12 @@ function buildBookFromRegisterAnswer(engine, answer, yearEnd, resources) {
   });
 }
 
-// The DIYA-GL site that matches the site the page is on: the ci spreadsheets site links to the ci
-// DIYA-GL site, every other host to the production one.
-function diyaGlBaseUrlFor(hostname) {
-  return /^ci-/.test(hostname || "") ? "https://ci.diya-gl.co.uk" : "https://diya-gl.co.uk";
-}
-
-// The address on the DIYA-GL Ltd page that looks the company up and, with a year end, opens its
-// book for that period.
-function newBookFromCompanyLink(hostname, companyNumber, yearEnd) {
-  var query = "?company=" + encodeURIComponent(companyNumber);
+// The address of the DIYA-GL Ltd page under DIY Accounting Submit's /accounting/, which looks the
+// company up and, with a year end, opens its book for that period. The person signs in there.
+function newBookFromCompanyLink(companyNumber, yearEnd) {
+  var query = "?new=1&company=" + encodeURIComponent(companyNumber);
   if (yearEnd) query += "&yearEnd=" + encodeURIComponent(yearEnd);
-  return diyaGlBaseUrlFor(hostname) + "/ltd.html" + query;
+  return "https://submit.diyaccounting.co.uk/accounting/ltd.html" + query;
 }
 
 // The company number and the optional year end a link carries, or null when it names no company.

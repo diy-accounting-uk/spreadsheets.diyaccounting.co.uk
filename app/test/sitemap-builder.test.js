@@ -2,7 +2,8 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { describe, it, expect } from "vitest";
-import { escapeXml, buildSitemapXml, buildDiyaGlSitemapXml } from "../lib/sitemap-builder.js";
+import { escapeXml, buildSitemapXml, buildDiyaGlSitemapXml, buildLibrarySitemapXml } from "../lib/sitemap-builder.js";
+import { LIBRARY_URL } from "../lib/library-site.js";
 
 describe("escapeXml", () => {
   it("escapes ampersands", () => {
@@ -105,7 +106,7 @@ describe("buildSitemapXml", () => {
 });
 
 describe("buildDiyaGlSitemapXml", () => {
-  const pages = ["index.html", "bst.html", "spec.html"];
+  const pages = ["index.html", "bst.html", "ltd.html"];
 
   it("lists the home page as / and not as /index.html", () => {
     const { xml, urlCount } = buildDiyaGlSitemapXml(pages, () => "2026-05-06");
@@ -116,8 +117,18 @@ describe("buildDiyaGlSitemapXml", () => {
   });
 
   it("gives every URL a lastmod", () => {
-    const { xml } = buildDiyaGlSitemapXml(pages, (page) => (page === "spec.html" ? "2026-01-01" : "2026-05-06"));
+    const { xml } = buildDiyaGlSitemapXml(pages, (page) => (page === "ltd.html" ? "2026-01-01" : "2026-05-06"));
     expect(xml.match(/<lastmod>/g)).toHaveLength(3);
-    expect(xml).toMatch(/spec\.html<\/loc><lastmod>2026-01-01<\/lastmod>/);
+    expect(xml).toMatch(/ltd\.html<\/loc><lastmod>2026-01-01<\/lastmod>/);
+  });
+});
+
+describe("buildLibrarySitemapXml", () => {
+  it("lists each page under the site's path prefix, with a lastmod", () => {
+    const { xml, urlCount } = buildLibrarySitemapXml(LIBRARY_URL, ["spec.html"]);
+    expect(urlCount).toBe(1);
+    expect(xml).toMatch(
+      /<loc>https:\/\/diy-accounting-uk\.github\.io\/spreadsheets\.diyaccounting\.co\.uk\/spec\.html<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/,
+    );
   });
 });

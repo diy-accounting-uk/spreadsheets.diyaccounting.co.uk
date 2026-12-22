@@ -3,36 +3,34 @@
 
 // web/browser-tests/diya-gl-cloud.browser.test.js
 //
-// Sign-in and "save to my account" (diya-gl/cloud.js), in the kept section of
-// the start page and the Book tab, exercised with the
-// authorize, token and API calls stubbed through page.route -- no real
-// Cognito pool or Submit deployment is reached. Every case sets a test
-// client id before cloud.js's own script runs (an addInitScript override
-// cloud-config.js folds into DIYA_GL_CLOUD_CONFIG.clientId), standing in
-// for the id a build fills in once IdentityStack deploys.
+// "Save to my account" (cloud.js) on the pages under Submit's /accounting/, in the kept section of
+// the start page and the Book tab: signed in with Submit's own session, with the API calls stubbed
+// through page.route, so no real Submit deployment is reached.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import fs from "node:fs";
 import JSZip from "jszip";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit, submitToken } from "./submit-session.js";
 import { parseDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
 const PRECISION_DIR = path.join(ROOT, "examples/precision-code-ltd/bst");
 
-const PROD_API_BASE = "https://submit.diyaccounting.co.uk/api/v1";
-const PROD_HOSTED_UI = "https://prod-auth.diyaccounting.co.uk";
-
 let closeServer;
 let baseUrl;
+let submitOrigin;
+let apiBase;
 let precisionBookToml;
 let precisionLinesJsonl;
 
 test.beforeAll(async () => {
-  const server = await startStaticServer(PUBLIC_DIR, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
+  submitOrigin = server.baseUrl;
+  apiBase = `${submitOrigin}/api/v1`;
   closeServer = server.close;
   precisionBookToml = fs.readFileSync(path.join(PRECISION_DIR, "book.toml"), "utf-8");
   precisionLinesJsonl = fs.readFileSync(path.join(PRECISION_DIR, "lines.jsonl"), "utf-8");
@@ -48,48 +46,6 @@ test.afterAll(async () => {
 
 function bstUrl() {
   return `${baseUrl}/bst.html`;
-}
-
-// The landing page: unlike bst.html, its topbar sits below a product strip
-// (.home-strip) in normal document flow rather than at the very top of the
-// document, so it only reaches the sticky top:0 position once that strip
-// has scrolled past.
-function indexUrl() {
-  return `${baseUrl}/index.html`;
-}
-
-async function withTestClientId(page) {
-  await page.addInitScript(() => {
-    window.DIYA_GL_CLOUD_TEST_CLIENT_ID = "test-diya-gl-client";
-  });
-}
-
-// A signed-in tab, without going through the OAuth exchange: seeds the same
-// sessionStorage keys processPendingReturn() would have written. Every
-// value cloud.js actually reads (idToken's own nonce claim is never
-// re-checked once a session already exists) is present.
-async function withSignedInSession(page) {
-  await page.addInitScript(() => {
-    function b64url(obj) {
-      const json = JSON.stringify(obj);
-      const base64 = btoa(unescape(encodeURIComponent(json)));
-      return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-    var claims = { sub: "user-1", email: "reader@example.com" };
-    var idToken = b64url({ alg: "none" }) + "." + b64url(claims) + ".sig";
-    window.sessionStorage.setItem("diya-gl.cloud.idToken", idToken);
-    window.sessionStorage.setItem("diya-gl.cloud.accessToken", "access-1");
-    window.sessionStorage.setItem("diya-gl.cloud.refreshToken", "refresh-1");
-    window.sessionStorage.setItem("diya-gl.cloud.expiresAt", String(Date.now() + 3600_000));
-    window.sessionStorage.setItem("diya-gl.cloud.user", JSON.stringify(claims));
-  });
-}
-
-function fakeIdToken(claims) {
-  function b64url(obj) {
-    return Buffer.from(JSON.stringify(obj)).toString("base64url");
-  }
-  return `${b64url({ alg: "none" })}.${b64url(claims)}.sig`;
 }
 
 async function diyaGlZipBase64() {
@@ -111,10 +67,6 @@ function gaEvents(page, eventName) {
     (name) => (window.dataLayer || []).filter((entry) => entry[0] === "event" && entry[1] === name).map((entry) => entry[2]),
     eventName,
   );
-}
-
-function cloudStorageKeys(page) {
-  return page.evaluate(() => Object.keys(window.sessionStorage).filter((key) => key.indexOf("diya-gl.cloud.") === 0));
 }
 
 // Submit's list reports Resident Pro as entitlement.reason "active-subscription".
@@ -145,223 +97,14 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => window.sessionStorage.clear());
 });
 
-test.describe("DIYA-GL page — signed out", () => {
-  test("the start page and the Book tab say where the book is kept and offer Sign in", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    const kept = page.locator(".start-kept");
-    await expect(kept).toContainText(
-      "Saved in this browser, no account: kept in this browser until you clear its site data; download the file to keep it for good.",
-    );
-    await expect(kept).toContainText("Resident Pro keeps it in your account.");
-    await expect(kept.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
-
-    await loadExample(page);
-    await page.locator('.tab-btn[data-view="book"]').click();
-    const bookKept = page.locator("#view-root .start-kept");
-    await expect(bookKept).toContainText("Saved in this browser, no account:");
-    await expect(page.locator("#book-autosaved-at")).toHaveText("Not saved in this browser yet.");
-    await expect(bookKept.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
-    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
-      "DIYA-GL book (.zip)",
-      "JSON (.json)",
-      "Spreadsheet package (.zip)",
-    ]);
-    await expect(page.locator("body")).not.toContainText("35-day");
-  });
-
-  test("a disabled config keeps the device line and the three downloads, with no account rows and no console error", async ({ page }) => {
-    const pageErrors = [];
-    page.on("pageerror", (error) => pageErrors.push(String(error)));
-    await page.addInitScript(() => {
-      window.DIYA_GL_CLOUD_TEST_CLIENT_ID = null;
-    });
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await expect(page.locator("#book-account")).toHaveCount(0);
-
-    await loadExample(page);
-    await page.locator('.tab-btn[data-view="book"]').click();
-    await expect(page.locator("#view-root .start-kept")).toContainText("Saved in this browser, no account:");
-    await expect(page.locator("#book-account")).toHaveCount(0);
-    await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveCount(3);
-
-    expect(pageErrors).toEqual([]);
-  });
-});
-
-test.describe("DIYA-GL page — the sign-in redirect", () => {
-  test("carries S256 PKCE, a redirect_uri with no query, and a state", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    // Whatever this route does with the request -- fulfil, abort, redirect
-    // -- Chromium treats it as a real top-level navigation and tears the
-    // books page's own document down the moment it commits, wiping
-    // window.dataLayer with it (even reading it in the instant after the
-    // click, before awaiting anything else, lands too late). cloud_sign_in
-    // "started" is exercised instead by the full round-trip test below,
-    // read back after the reader lands signed in; this test is purely the
-    // authorize URL's own shape. Reading sessionStorage from inside a route
-    // handler intercepting that same navigation proved unreliable too (the
-    // main frame's execution context is mid-transition, and page.evaluate()
-    // there can hang past the test timeout) -- randomUrlSafe()'s own
-    // uniqueness and length are already the unit test's job
-    // (diya-gl-cloud-pkce.test.js).
-    let capturedUrl = null;
-    await page.route(`${PROD_HOSTED_UI}/oauth2/authorize*`, async (route) => {
-      capturedUrl = new URL(route.request().url());
-      await route.abort();
-    });
-
-    await openAccountPanel(page);
-    await page.locator("#book-account").getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect.poll(() => capturedUrl !== null, { timeout: 10_000 }).toBe(true);
-
-    expect(capturedUrl.searchParams.get("code_challenge_method")).toBe("S256");
-    expect(capturedUrl.searchParams.get("redirect_uri")).toBe(bstUrl());
-    expect(capturedUrl.searchParams.get("scope")).toBe("openid profile email");
-    expect(capturedUrl.searchParams.get("state")).toBeTruthy();
-    expect(capturedUrl.searchParams.get("code_challenge")).toBeTruthy();
-  });
-});
-
-test.describe("DIYA-GL page — the sign-in return", () => {
-  test("exchanges the code, cleans the URL, restores the deep link, and lands signed in", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(`${bstUrl()}?example=bst-scenario-basic&view=income-tax`, { waitUntil: "domcontentloaded" });
-    await expect(page.locator('.tab-btn[data-view="income-tax"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-
-    await page.route(`${PROD_HOSTED_UI}/oauth2/authorize*`, async (route) => {
-      const url = new URL(route.request().url());
-      const state = url.searchParams.get("state");
-      await route.fulfill({
-        status: 302,
-        headers: { location: `${bstUrl()}?code=test-auth-code&state=${encodeURIComponent(state)}` },
-      });
-    });
-    await page.route(`${PROD_HOSTED_UI}/oauth2/token`, async (route) => {
-      const nonce = await page.evaluate(() => window.sessionStorage.getItem("diya-gl.cloud.nonce"));
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          id_token: fakeIdToken({ sub: "user-1", email: "reader@example.com", nonce }),
-          access_token: "access-1",
-          refresh_token: "refresh-1",
-          expires_in: 3600,
-        }),
-      });
-    });
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
-    );
-
-    await openAccountPanel(page);
-    await page.locator("#book-account").getByRole("button", { name: "Sign in", exact: true }).click();
-
-    await page.waitForURL((url) => !url.search.includes("code="), { timeout: 10_000 });
-    // The example and view survive; shell.js's own URL sync is free to add
-    // more of its own params (a &month=... once a month is in view) on top
-    // -- this only asserts the OAuth params are gone and the deep link held.
-    const returnedParams = new URL(page.url()).searchParams;
-    expect(returnedParams.get("code")).toBeNull();
-    expect(returnedParams.get("state")).toBeNull();
-    expect(returnedParams.get("example")).toBe("bst-scenario-basic");
-    // Sign in was pressed on the Book tab, so the reader comes back to it.
-    expect(returnedParams.get("view")).toBe("book");
-
-    await expect(page.locator("#book-account")).toContainText("Signed in as reader@example.com");
-    const returned = await gaEvents(page, "cloud_sign_in");
-    expect(returned).toEqual([{ step: "returned" }]);
-    // A native email/password user carries no identities claim, so GA4's own login event
-    // names the provider "cognito" the same way Submit's web client does.
-    const loggedIn = await gaEvents(page, "login");
-    expect(loggedIn).toEqual([{ method: "cognito" }]);
-  });
-
-  test("a federated sign-in sends GA4 login with the identity provider", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.route(`${PROD_HOSTED_UI}/oauth2/authorize*`, async (route) => {
-      const url = new URL(route.request().url());
-      const state = url.searchParams.get("state");
-      await route.fulfill({
-        status: 302,
-        headers: { location: `${bstUrl()}?code=test-auth-code&state=${encodeURIComponent(state)}` },
-      });
-    });
-    await page.route(`${PROD_HOSTED_UI}/oauth2/token`, async (route) => {
-      const nonce = await page.evaluate(() => window.sessionStorage.getItem("diya-gl.cloud.nonce"));
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          id_token: fakeIdToken({
-            sub: "user-1",
-            email: "reader@example.com",
-            nonce,
-            identities: JSON.stringify([{ providerName: "Google" }]),
-          }),
-          access_token: "access-1",
-          refresh_token: "refresh-1",
-          expires_in: 3600,
-        }),
-      });
-    });
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
-    );
-
-    await openAccountPanel(page);
-    await page.locator("#book-account").getByRole("button", { name: "Sign in", exact: true }).click();
-    await page.waitForURL((url) => !url.search.includes("code="), { timeout: 10_000 });
-    // The login event follows the token exchange, which finishes after the URL is cleaned.
-    await expect.poll(() => gaEvents(page, "login")).toHaveLength(1);
-
-    const loggedIn = await gaEvents(page, "login");
-    expect(loggedIn).toEqual([{ method: "Google" }]);
-  });
-
-  test("a mismatched state is refused without ever calling the token endpoint", async ({ page }) => {
-    await withTestClientId(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-
-    await page.evaluate(() => {
-      window.sessionStorage.setItem("diya-gl.cloud.verifier", "test-verifier");
-      window.sessionStorage.setItem("diya-gl.cloud.state", "the-real-state");
-      window.sessionStorage.setItem("diya-gl.cloud.nonce", "the-real-nonce");
-      window.sessionStorage.setItem("diya-gl.cloud.returnTo", window.location.href);
-    });
-
-    let tokenCalled = false;
-    await page.route(`${PROD_HOSTED_UI}/oauth2/token`, async (route) => {
-      tokenCalled = true;
-      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
-    });
-
-    await page.goto(`${bstUrl()}?code=some-code&state=a-different-state`, { waitUntil: "domcontentloaded" });
-
-    await expect(page.locator("#book-account")).toBeVisible();
-    await expect(page.locator("#book-account")).toContainText("Sign-in could not be verified");
-    expect(tokenCalled).toBe(false);
-    expect(await cloudStorageKeys(page)).toEqual([]);
-
-    const failed = await gaEvents(page, "cloud_sign_in");
-    expect(failed).toEqual([{ step: "failed" }]);
-  });
-});
-
 test.describe("DIYA-GL page — signed in", () => {
   test("without Resident Pro the Book tab says saving needs it, links Submit's bundles page and lists the books with Open only", async ({
     page,
   }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -374,7 +117,7 @@ test.describe("DIYA-GL page — signed in", () => {
     await expect(account).toContainText("Saving a DIYA-GL book to your account needs Resident Pro, £39.99 a year.");
     await expect(account.getByRole("link", { name: "Resident Pro on DIY Accounting Submit" })).toHaveAttribute(
       "href",
-      "https://submit.diyaccounting.co.uk/bundles.html",
+      `${submitOrigin}/bundles.html`,
     );
     await expect(account.getByRole("button", { name: "Save to my account" })).toHaveCount(0);
     await expect(account.locator(".account-row")).toHaveCount(1);
@@ -385,11 +128,10 @@ test.describe("DIYA-GL page — signed in", () => {
   });
 
   test("with Resident Pro the Book tab keeps the book in the account and offers Save to my account", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -401,21 +143,20 @@ test.describe("DIYA-GL page — signed in", () => {
     const account = page.locator("#book-account");
     await expect(account).toContainText("In your account: kept until you delete it, on any device.");
     await expect(account.getByRole("button", { name: "Save to my account", exact: true })).toBeVisible();
-    await expect(account.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(account.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     await expect(account.locator(".account-row")).toContainText("kept until you delete it");
-    await expect(page.locator("#view-root .start-kept")).not.toContainText("Saved in this browser, no account:");
+    await expect(page.locator("#view-root .start-kept")).toContainText("Saved in this browser: kept until you clear its site data.");
   });
 
   test("a save Submit refuses shows the refusal's own words in the Book tab", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
     );
     const refusal = { code: "records-need-resident-pro", message: "Keeping a DIYA-GL book in your account needs Resident Pro." };
-    await page.route(`${PROD_API_BASE}/books/*`, (route) => {
+    await page.route(`${apiBase}/books/*`, (route) => {
       if (route.request().method() !== "PUT") return route.continue();
       return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify(refusal) });
     });
@@ -426,11 +167,10 @@ test.describe("DIYA-GL page — signed in", () => {
   });
 
   test("the list renders newest first, with version, date and period", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -479,11 +219,10 @@ test.describe("DIYA-GL page — signed in", () => {
   });
 
   test("a resident book's row is kept until it is deleted, not counted down", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -500,12 +239,11 @@ test.describe("DIYA-GL page — signed in", () => {
   });
 
   test("open decodes the version and loads it the same way an uploaded file would", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
     const zipBase64 = await diyaGlZipBase64();
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -529,7 +267,7 @@ test.describe("DIYA-GL page — signed in", () => {
         }),
       }),
     );
-    await page.route(`${PROD_API_BASE}/books/book-1/versions/latest`, (route) =>
+    await page.route(`${apiBase}/books/book-1/versions/latest`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -549,99 +287,6 @@ test.describe("DIYA-GL page — signed in", () => {
     const loaded = await gaEvents(page, "book_loaded");
     expect(loaded).toEqual([{ product: "bst", source: "zip" }]);
   });
-
-  // GA4 logout and the storage clear both happen inside the same synchronous signOut() call
-  // that ends in window.location.assign(); the "sign-in redirect" test above found that a real
-  // top-level navigation triggered from a click tears the document down before either a
-  // post-click page.evaluate() or one made from inside the route handler that must itself call
-  // fulfill() can reliably read them (the latter hangs past the test timeout, mid-navigation).
-  // What a route handler CAN see reliably is the network requests themselves, so this test
-  // covers those: the revoke call, the sign-out POST and its bearer token, and the logout URL.
-  // buildLogoutEvent's own payload is covered by web/unit-tests/diya-gl-events.test.js.
-  test("sign-out revokes the refresh token, calls Submit's sign-out route with the ID token, and navigates to the hosted UI's logout", async ({
-    page,
-  }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
-    );
-
-    let revokeBody = null;
-    await page.route(`${PROD_HOSTED_UI}/oauth2/revoke`, async (route) => {
-      revokeBody = route.request().postData();
-      await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
-    });
-    let signOutAuthorization = null;
-    await page.route(`${PROD_API_BASE}/session/sign-out`, async (route) => {
-      signOutAuthorization = route.request().headers()["authorization"];
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
-    });
-    let logoutUrl = null;
-    await page.route(`${PROD_HOSTED_UI}/logout*`, async (route) => {
-      logoutUrl = new URL(route.request().url());
-      await route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
-    });
-
-    await openAccountPanel(page);
-    await page.getByRole("button", { name: "Sign out" }).click();
-
-    await expect.poll(() => logoutUrl !== null, { timeout: 10_000 }).toBe(true);
-    expect(logoutUrl.searchParams.get("client_id")).toBe("test-diya-gl-client");
-    expect(logoutUrl.searchParams.get("logout_uri")).toBe(bstUrl());
-
-    await expect.poll(() => revokeBody, { timeout: 10_000 }).not.toBeNull();
-    expect(new URLSearchParams(revokeBody).get("token")).toBe("refresh-1");
-    expect(new URLSearchParams(revokeBody).get("client_id")).toBe("test-diya-gl-client");
-    // withSignedInSession seeds diya-gl.cloud.idToken with a fake JWT; the sign-out route is
-    // called with that ID token, the same one apiFetch sends to the books API.
-    expect(signOutAuthorization).toBe(`Bearer ${fakeIdToken({ sub: "user-1", email: "reader@example.com" })}`);
-  });
-
-  test("sign-out still reaches the hosted UI's logout when the revoke and sign-out calls fail", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
-    );
-    await page.route(`${PROD_HOSTED_UI}/oauth2/revoke`, (route) => route.abort());
-    await page.route(`${PROD_API_BASE}/session/sign-out`, (route) => route.fulfill({ status: 500 }));
-
-    let logoutUrl = null;
-    await page.route(`${PROD_HOSTED_UI}/logout*`, async (route) => {
-      logoutUrl = new URL(route.request().url());
-      await route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" });
-    });
-
-    await openAccountPanel(page);
-    await page.getByRole("button", { name: "Sign out" }).click();
-
-    await expect.poll(() => logoutUrl !== null, { timeout: 10_000 }).toBe(true);
-    expect(logoutUrl.searchParams.get("client_id")).toBe("test-diya-gl-client");
-  });
-
-  test("the service worker does not intercept the cross-origin API call", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
-    await page.goto(bstUrl(), { waitUntil: "load" });
-    await page.evaluate(() => navigator.serviceWorker.ready);
-
-    let apiRouteHit = false;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      apiRouteHit = true;
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }),
-      });
-    });
-
-    await openAccountPanel(page);
-    await expect(page.locator(".account-empty")).toBeVisible();
-    expect(apiRouteHit).toBe(true);
-  });
 });
 
 test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
@@ -651,14 +296,13 @@ test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
   };
 
   async function openEarlyDeleteBox(page, deletes) {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     let listed = [unsubscribedBook(), Object.assign({}, unsubscribedBook(), { bookId: "book-2", title: "Kept Trading Ltd" })];
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: listed }) }),
     );
-    await page.route(`${PROD_API_BASE}/books/book-2**`, (route) => {
+    await page.route(`${apiBase}/books/book-2**`, (route) => {
       if (route.request().method() !== "DELETE") return route.continue();
       const url = new URL(route.request().url());
       deletes.push(url.search);
@@ -704,7 +348,7 @@ test.describe("DIYA-GL page — deleting a book the law still keeps", () => {
 
 test.describe("DIYA-GL page — the autosave in this browser", () => {
   test("navigator.storage.persist is requested once, after the first save that resolves true", async ({ page }) => {
-    await withTestClientId(page);
+    await signInToSubmit(page);
     await page.addInitScript(() => {
       window.__storagePersistCalls = 0;
       navigator.storage.persist = function () {
@@ -734,14 +378,13 @@ test.describe("DIYA-GL page — the autosave in this browser", () => {
 
 test.describe("DIYA-GL page — save to my account", () => {
   test("the first save creates with no If-Match; the second updates with the first response's latestETag", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
 
     const putRequests = [];
     let version = 0;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
+    await page.route(`${apiBase}/books`, (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({
           status: 200,
@@ -751,7 +394,7 @@ test.describe("DIYA-GL page — save to my account", () => {
       }
       return route.continue();
     });
-    await page.route(`${PROD_API_BASE}/books/*`, async (route) => {
+    await page.route(`${apiBase}/books/*`, async (route) => {
       if (route.request().method() !== "PUT") return route.continue();
       version += 1;
       putRequests.push({ ifMatch: route.request().headers()["if-match"] || null, bookId: route.request().url().split("/").pop() });
@@ -785,13 +428,12 @@ test.describe("DIYA-GL page — save to my account", () => {
   // straight on that book: no "Update it, or save as a new book?" prompt
   // sits between the reader and one more account holding a duplicate.
   test("a save with no link and a matching book already in the account updates that book, with no prompt", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
 
     const putRequests = [];
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
+    await page.route(`${apiBase}/books`, (route) => {
       if (route.request().method() !== "GET") return route.continue();
       return route.fulfill({
         status: 200,
@@ -816,7 +458,7 @@ test.describe("DIYA-GL page — save to my account", () => {
         }),
       });
     });
-    await page.route(`${PROD_API_BASE}/books/*`, async (route) => {
+    await page.route(`${apiBase}/books/*`, async (route) => {
       if (route.request().method() !== "PUT") return route.continue();
       putRequests.push({ bookId: route.request().url().split("/").pop(), ifMatch: route.request().headers()["if-match"] || null });
       return route.fulfill({
@@ -850,22 +492,21 @@ test.describe("DIYA-GL page — save to my account", () => {
       versions: [{ version: 1, size: 14000, createdAt: "2026-10-27T20:00:00.000Z" }],
       provenance: {},
     };
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [book] }),
       }),
     );
-    await page.route(`${PROD_API_BASE}/books/*`, (route) => {
+    await page.route(`${apiBase}/books/*`, (route) => {
       if (route.request().method() !== "PUT") return route.continue();
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(putBody) });
     });
   }
 
   test("a save made with the account list shown shows the success toast and no error panel", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
     await stubAccountWithOneBook(page, { metadata: { latestETag: "etag-3", latestVersion: 3 } });
@@ -880,8 +521,7 @@ test.describe("DIYA-GL page — save to my account", () => {
   });
 
   test("a stored save still reports success when the page fails after the PUT answers", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
     await stubAccountWithOneBook(page, { metadata: { latestETag: "etag-3", latestVersion: 3 } });
@@ -899,8 +539,7 @@ test.describe("DIYA-GL page — save to my account", () => {
   });
 
   test("a 200 answer with no metadata still reports the save, not an unreachable account", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
     await stubAccountWithOneBook(page, {});
@@ -912,11 +551,10 @@ test.describe("DIYA-GL page — save to my account", () => {
   });
 
   test("a list that fails to render after a 200 shows a plain list message, not an unreachable account", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
-    await page.route(`${PROD_API_BASE}/books`, (route) =>
+    await page.route(`${apiBase}/books`, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -931,11 +569,10 @@ test.describe("DIYA-GL page — save to my account", () => {
   });
 
   test("a list request that fails on the network still shows the reach message", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
-    await page.route(`${PROD_API_BASE}/books`, (route) => route.abort("failed"));
+    await page.route(`${apiBase}/books`, (route) => route.abort("failed"));
 
     await openAccountPanel(page);
 
@@ -943,13 +580,12 @@ test.describe("DIYA-GL page — save to my account", () => {
   });
 
   test("a failed PUT still shows the reach message", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
     await stubAccountWithOneBook(page, {});
-    await page.unroute(`${PROD_API_BASE}/books/*`);
-    await page.route(`${PROD_API_BASE}/books/*`, (route) => route.abort("failed"));
+    await page.unroute(`${apiBase}/books/*`);
+    await page.route(`${apiBase}/books/*`, (route) => route.abort("failed"));
 
     await saveToAccount(page);
 
@@ -957,8 +593,7 @@ test.describe("DIYA-GL page — save to my account", () => {
   });
 
   test("a 412 shows the conflict card; saving as a new book carries a fresh id and no If-Match", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+    await signInToSubmit(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await loadExample(page);
     await page.evaluate(() => {
@@ -966,7 +601,7 @@ test.describe("DIYA-GL page — save to my account", () => {
     });
 
     const putBookIds = [];
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
+    await page.route(`${apiBase}/books`, (route) => {
       if (route.request().method() !== "GET") return route.continue();
       return route.fulfill({
         status: 200,
@@ -991,7 +626,7 @@ test.describe("DIYA-GL page — save to my account", () => {
         }),
       });
     });
-    await page.route(`${PROD_API_BASE}/books/*`, async (route) => {
+    await page.route(`${apiBase}/books/*`, async (route) => {
       if (route.request().method() !== "PUT") return route.continue();
       const bookId = route.request().url().split("/").pop();
       putBookIds.push({ bookId: bookId, ifMatch: route.request().headers()["if-match"] || null });
@@ -1034,36 +669,38 @@ test.describe("DIYA-GL page — save to my account", () => {
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached();
   });
 
-  test("a 401 triggers one refresh and one retry, then signs out on the second 401", async ({ page }) => {
-    await withTestClientId(page);
-    await withSignedInSession(page);
+  test("a 401 renews Submit's session once and retries once, then asks for a sign-in on the second 401", async ({ page }) => {
+    await signInToSubmit(page, { accessToken: submitToken({ use: "access" }), refreshToken: "refresh-1" });
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
+    const renewed = submitToken({ renewed: true });
     let tokenCalls = 0;
-    await page.route(`${PROD_HOSTED_UI}/oauth2/token`, async (route) => {
+    await page.route(`${apiBase}/cognito/token`, async (route) => {
       tokenCalls += 1;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          id_token: fakeIdToken({ sub: "user-1", email: "reader@example.com" }),
-          access_token: "access-2",
-          expires_in: 3600,
-        }),
+        body: JSON.stringify({ idToken: renewed, accessToken: renewed }),
       });
     });
-    let booksCalls = 0;
-    await page.route(`${PROD_API_BASE}/books`, (route) => {
-      booksCalls += 1;
+    const sent = [];
+    await page.route(`${apiBase}/books`, (route) => {
+      sent.push(route.request().headers().authorization);
       return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "expired" }) });
     });
 
     await openAccountPanel(page);
-    await expect(page.locator("#book-account")).toContainText("Your session ended", { timeout: 10_000 });
-
+    const account = page.locator("#book-account");
+    await expect(account).toContainText("Your session ended", { timeout: 10_000 });
     expect(tokenCalls).toBe(1);
-    expect(booksCalls).toBe(2);
-    expect(await cloudStorageKeys(page)).toEqual([]);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toBe(`Bearer ${renewed}`);
+
+    await page.route(`${submitOrigin}/auth/login.html*`, (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Sign in</h1>" }),
+    );
+    await account.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL(`${submitOrigin}/auth/login.html?next=${encodeURIComponent("/accounting/bst.html")}`);
   });
 });
 

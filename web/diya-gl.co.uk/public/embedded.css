@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 */
+/* Copyright (C) 2006-2026 DIY Accounting Limited */
+
+/* embedded.css -- the DIYA-GL pages under DIY Accounting Submit's /accounting/, loaded by
+   mode.js after the product's own sheet.
+
+   Submit's sheet styles its header, footer and signed-out panel, and it also styles bare
+   elements (a, button, h2, table). It goes in a cascade layer, which every unlayered rule of
+   the DIYA-GL sheets beats, and a second layer above it puts the app's own elements back to
+   the browser's defaults, so inside the app only the DIYA-GL sheets speak. An SVG keeps its
+   presentation attributes, which a revert would drop. Submit's own parts take the reverse:
+   revert-layer drops every DIYA-GL rule that reaches them. */
+
+@layer submit, app-reset;
+@import url("/submit.css") layer(submit);
+
+@layer app-reset {
+  :is(#app, #toast, .skip-link, #submit-handoff, #record-filing, #consent-banner),
+  :is(#app, #toast, .skip-link, #submit-handoff, #record-filing, #consent-banner) *:not(svg, svg *),
+  :is(#app, #toast, .skip-link, #submit-handoff, #record-filing, #consent-banner) *::before,
+  :is(#app, #toast, .skip-link, #submit-handoff, #record-filing, #consent-banner) *::after {
+    all: revert;
+  }
+}
+
+/* The id in :is() raises each selector over any DIYA-GL rule for the same element. */
+body:is(.diya-books, #none),
+:is(.submit-header, .submit-footer, .signed-out-panel, #none),
+:is(.submit-header, .submit-footer, .signed-out-panel, #none) * {
+  all: revert-layer;
+}
+
+/* Submit's body is a centred column. The app takes the page's width, so the column becomes the
+   width of Submit's own parts. */
+body:is(.diya-books, #none) {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+.submit-header:is(*, #none),
+.submit-footer:is(*, #none),
+.signed-out-panel:is(*, #none) {
+  box-sizing: border-box;
+  width: min(100% - 2 * var(--gutter), var(--content-max));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Submit's paragraph spacing is for its <main>, and the panel stands outside this page's one. */
+.signed-out-panel:is(*, #none) p {
+  margin-bottom: var(--space-3);
+}
+
+/* The app: an island in the DIYA-GL type and colours. */
+#app,
+#toast,
+#consent-banner,
+#submit-handoff,
+#record-filing {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+}
+#app {
+  flex-shrink: 0;
+  position: relative;
+  background: var(--paper);
+  border-block: 1px solid var(--rule-faint);
+}
+.app-body {
+  min-height: 60vh;
+}
+.submit-footer:is(*, #none) {
+  margin-top: 2rem;
+}

@@ -316,7 +316,8 @@
    * @param {{kind: string, from: string, to: string}} period
    * @param {Object} host - what the shell lends: manifest, savedBooks(), loadEngine(),
    *   loadSavedBook(bookId), keepBook(book, lines, label, bookId), download(format),
-   *   fileWithSubmit(period), openBook(), autosavedAtText(), residentProPrice, bundlesUrl
+   *   fileWithSubmit(period), openBook(), autosavedAtText(), residentProPrice, bundlesUrl,
+   *   downloadNote, the line under the downloads or "", and onSubmit, true under /accounting/
    * @param {{book: Object, lines: Array, bookId: string|null}} [opened] - a book the address
    *   carried, whose summary lines for the period fill the rows
    */
@@ -850,6 +851,7 @@
         '<button type="button" class="btn" data-summary-download="diya-gl-zip">Download your DIYA-GL book (.zip)</button>' +
         '<button type="button" class="btn" data-summary-download="package">Download as a spreadsheet package (.zip)</button>' +
         "</div>" +
+        (host.downloadNote ? '<p class="summary-download-note">' + esc(host.downloadNote) + "</p>" : "") +
         '<p id="summary-file-message" role="status"></p>' +
         '<p><button type="button" class="btn" id="summary-open-book">Open the book</button></p>' +
         '<aside class="summary-pro">Keep this DIYA-GL book in your account with Resident Pro, ' +
@@ -902,11 +904,14 @@
       if (file) {
         file.addEventListener("click", function () {
           var message = root.querySelector("#summary-file-message");
-          message.textContent = "Working out the figures for Submit…";
+          message.textContent = host.onSubmit ? "Working out the figures…" : "Working out the figures for Submit…";
           host.fileWithSubmit(period).then(
             function (opening) {
-              message.textContent =
-                opening && opening.sameTab ? "Opening your VAT return on Submit…" : "Submit opened in a new tab with these figures.";
+              if (opening && opening.sameTab) {
+                message.textContent = host.onSubmit ? "Opening your VAT return…" : "Opening your VAT return on Submit…";
+              } else {
+                message.textContent = (host.onSubmit ? "The VAT return" : "Submit") + " opened in a new tab with these figures.";
+              }
             },
             function (failure) {
               message.textContent = failure && failure.message ? failure.message : String(failure);

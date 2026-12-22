@@ -23,7 +23,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import JSZip from "jszip";
-import { startStaticServer } from "./serve.js";
+import { startEmbeddedServer } from "./serve.js";
+import { signInToSubmit } from "./submit-session.js";
 import { validateTaxiAnchors } from "../../app/lib/anchors/taxi.js";
 import { AnchorError } from "../../app/lib/anchors/run.js";
 import { downloadFromBookTab } from "./diya-gl-views.js";
@@ -70,8 +71,8 @@ test.beforeAll(async ({ browser }) => {
   if (!fs.existsSync(BUNDLE)) {
     throw new Error(`No bundle at ${BUNDLE}. Run: node scripts/build-diya-gl-bundle.mjs`);
   }
-  const server = await startStaticServer(PUBLIC_DIR, path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json"));
-  baseUrl = server.baseUrl;
+  const server = await startEmbeddedServer();
+  baseUrl = server.accountingUrl;
   closeServer = server.close;
 
   FIXTURES = {
@@ -95,6 +96,7 @@ test.beforeAll(async ({ browser }) => {
   // is exactly what the JSON/JSON-zip drops in the tests below are proving
   // equivalent to the workbook.
   const page = await browser.newPage();
+  await signInToSubmit(page);
   await page.goto(`${baseUrl}/taxi.html`, { waitUntil: "domcontentloaded" });
   await dropFile(page, FIXTURES.workbook.bytes, FIXTURES.workbook.name);
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
@@ -102,6 +104,10 @@ test.beforeAll(async ({ browser }) => {
   FIXTURES.json = { bytes: jsonBytes, name: "taxi-diya-gl.json" };
   FIXTURES.jsonZip = { bytes: await zipOf({ "book.json": jsonBytes.toString("utf-8") }), name: "taxi-diya-gl.json.zip" };
   await page.close();
+});
+
+test.beforeEach(async ({ context }) => {
+  await signInToSubmit(context);
 });
 
 test.afterAll(async () => {

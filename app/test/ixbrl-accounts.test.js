@@ -1234,6 +1234,7 @@ describe("the files from the register and the builders, read as accounts", () =>
       capitalAndReserves: 4000,
     });
     expect(micro.averageEmployees).toBe(2);
+    expect(micro.priorAverageEmployees).toBeNull();
     const dormant = mapIxbrlAccounts(fixture("builder-micro-dormant.xhtml"), { regime: "micro", dormant: true });
     expect(dormant.dormant).toBe(true);
     expect(dormant.tradingStatus).toBe("EntityHasNeverTraded");
@@ -1242,7 +1243,7 @@ describe("the files from the register and the builders, read as accounts", () =>
 
   it("reads another vendor's small, filleted, micro and dormant files, on the 2023 to 2026 suites", () => {
     const small = mapIxbrlAccounts(fixture("adp-small-full.xhtml"), { regime: "small" });
-    expect(small.company).toEqual({ number: "15582405", name: "NOMAD MAISON LTD" });
+    expect(small.company).toEqual({ number: "99000010", name: "EXAMPLE MAISON LTD" });
     expect(small.suite.date).toBe("2023-01-01");
     expect(small.profitAndLoss.currentYear).toMatchObject({
       turnover: 46099,
@@ -1430,7 +1431,7 @@ describe("the profit and loss format", () => {
   });
 
   it("reads a small company's Format 2 file from the Accounts Data Product", () => {
-    const accounts = mapIxbrlAccounts(fixture("adp-small-format2.xhtml"), { regime: "small", companyNumber: "11134922" });
+    const accounts = mapIxbrlAccounts(fixture("adp-small-format2.xhtml"), { regime: "small", companyNumber: "99000009" });
     expect(accounts.regime).toBe("small");
     expect(accounts.notes).toEqual([]);
     expect(accounts.profitAndLoss.format).toBe(2);

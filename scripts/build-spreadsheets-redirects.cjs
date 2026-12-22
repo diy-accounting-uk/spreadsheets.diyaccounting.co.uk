@@ -94,6 +94,12 @@ var redirects = config.redirect || [];
 var prefixRedirects = config.redirect_prefix || [];
 var hostRedirects = config.redirect_host || [];
 
+for (var a of redirects.concat(prefixRedirects)) {
+  if (a.target === "absolute" && !/^https:\/\/[^/]+\//.test(a.to)) {
+    throw new Error(`${TOML_PATH}: the redirect from ${a.from} is "absolute", so "to" is a whole https address, got "${a.to}"`);
+  }
+}
+
 // Build the static redirect map as a JS object literal
 var staticLines = [];
 for (var r of redirects) {
@@ -168,7 +174,7 @@ function handler(event) {
 
   // Helper: build target URL
   function targetUrl(target, path) {
-    if (target === 'self') return path;
+    if (target === 'self' || target === 'absolute') return path;
     return 'https://' + hosts[target] + path;
   }
 

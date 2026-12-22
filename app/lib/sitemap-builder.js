@@ -42,6 +42,13 @@ export function buildDiyaGlSitemapXml(pages, lastmodFor = () => new Date().toISO
   return wrapUrlset(urls);
 }
 
+// The library reference site's sitemap. Its pages are built when their sources
+// change, so each one's lastmod is the build date.
+export function buildLibrarySitemapXml(siteUrl, pages) {
+  const lastmod = new Date().toISOString().slice(0, 10);
+  return wrapUrlset(pages.map((page) => ({ loc: `${siteUrl}${page}`, lastmod, changefreq: "monthly", priority: "1.0" })));
+}
+
 // lastmodFor(path) returns the YYYY-MM-DD date for a page path relative to the
 // site root (for example "articles/tax-guide.html"). Without it every URL takes
 // the build date. coursePages are the file names under courses/ (the unit pages

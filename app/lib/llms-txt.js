@@ -6,6 +6,7 @@
 // regular expressions, so the output holds the text of a page and never its markup.
 
 import { DOMParser } from "@xmldom/xmldom";
+import { SPEC_URL } from "./library-site.js";
 
 const ELEMENT = 1;
 const TEXT = 3;
@@ -199,7 +200,8 @@ const SECTION_HEADINGS = {
 };
 
 // markdownCopy(page) returns the URL of the .md copy of a page, or null.
-export function renderLlmsTxt({ siteName, summary, pages, markdownCopy = () => null }) {
+// references are pages on another host that describe this site: [{ title, url, description }].
+export function renderLlmsTxt({ siteName, summary, pages, markdownCopy = () => null, references = [] }) {
   const lines = [`# ${siteName}`, "", `> ${summary}`];
   const bySection = new Map();
   for (const page of pages) {
@@ -215,6 +217,10 @@ export function renderLlmsTxt({ siteName, summary, pages, markdownCopy = () => n
       lines.push(`- [${page.title}](${markdownCopy(page) || page.url}): ${page.description}`);
     }
   }
+  if (references.length > 0) {
+    lines.push("", "## Reference", "");
+    for (const { title, url, description } of references) lines.push(`- [${title}](${url}): ${description}`);
+  }
   lines.push("");
   return lines.join("\n");
 }
@@ -226,7 +232,17 @@ export function renderLlmsFullTxt(pages) {
 }
 
 export const SPREADSHEETS_SITE = { name: "DIY Accounting Spreadsheets", origin: "https://spreadsheets.diyaccounting.co.uk" };
-export const DIYA_GL_SITE = { name: "DIYA-GL", origin: "https://diya-gl.co.uk" };
+export const DIYA_GL_SITE = {
+  name: "DIYA-GL",
+  origin: "https://diya-gl.co.uk",
+  references: [
+    {
+      title: "The DIYA-GL format",
+      url: SPEC_URL,
+      description: "The specification of the DIYA-GL file format: its fields, boxes, checks and zip layout.",
+    },
+  ],
+};
 
 function spreadsheetsSummary(pages, products) {
   const home = pages.find((page) => page.file === "index.html");
@@ -247,7 +263,7 @@ export function buildLlmsFiles({ site, sitemapXml, readPage, products = [] }) {
     return readPage(copy) === null ? null : `${site.origin}/${copy}`;
   };
   return {
-    llmsTxt: renderLlmsTxt({ siteName: site.name, summary, pages, markdownCopy }),
+    llmsTxt: renderLlmsTxt({ siteName: site.name, summary, pages, markdownCopy, references: site.references }),
     llmsFullTxt: renderLlmsFullTxt(pages),
   };
 }

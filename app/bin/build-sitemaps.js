@@ -28,7 +28,7 @@ const CATALOGUE_TOML = resolve(PUBLIC_DIR, "catalogue.toml");
 const SITEMAP_PATH = resolve(PUBLIC_DIR, "sitemap.xml");
 const DIYA_GL_SITEMAP_PATH = resolve(ROOT, "web", "diya-gl.co.uk", "public", "sitemap.xml");
 
-const DIYA_GL_PAGES = ["index.html", "bst.html", "se.html", "taxi.html", "ltd.html", "spec.html"];
+const DIYA_GL_PAGES = ["index.html", "bst.html", "se.html", "taxi.html", "ltd.html"];
 
 // The articles are the tracked .html pages.
 const articles = existsSync(ARTICLES_DIR)

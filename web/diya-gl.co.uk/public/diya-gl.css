@@ -505,13 +505,23 @@ body[data-default-example] .sheet-tabs.hidden {
   min-height: 36px;
   padding: 0.25rem 0.8rem;
 }
+.save-to-submit {
+  margin-top: 0.6rem;
+}
+.all-books a {
+  color: var(--rule-dark);
+}
+.book-downloads-lede {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+}
 .start-offline {
   margin-top: 1.25rem;
   font-size: 0.9rem;
 }
 .start-offline summary {
   cursor: pointer;
-  color: var(--rule);
+  color: var(--rule-dark);
   font-weight: 600;
   padding: 0.7rem 0;
 }
@@ -523,7 +533,7 @@ body[data-default-example] .sheet-tabs.hidden {
   margin: 0.2rem 0;
 }
 .runner-list a {
-  color: var(--rule);
+  color: var(--rule-dark);
 }
 .runner-meta {
   color: var(--ink-faint);
@@ -603,6 +613,7 @@ body[data-default-example] .sheet-tabs.hidden {
 .btn-primary:hover {
   background: var(--rule-dark);
   border-color: var(--rule-dark);
+  color: var(--on-rule);
 }
 .example-list {
   display: flex;
@@ -702,8 +713,8 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 0.95rem;
 }
 
-/* The books kept in this browser, latest first, offered alongside the fresh
-   options; none loads until the reader opens it. */
+/* The book kept in this browser, or a list of them, latest first, offered
+   alongside the fresh options; none loads until the reader opens it. */
 .saved-books {
   text-align: left;
   margin: 1rem 0 0;
@@ -733,7 +744,8 @@ body[data-default-example] .sheet-tabs.hidden {
   padding: 0.5rem 0;
   border-top: 1px solid var(--rule);
 }
-.saved-book:first-child {
+.saved-book:first-child,
+.saved-books > .saved-book {
   border-top: none;
 }
 .saved-book-text {
@@ -2776,7 +2788,7 @@ table.kv-table tr.total td {
   margin: 0.25rem 0;
 }
 .app-footer a {
-  color: var(--rule);
+  color: var(--rule-dark);
 }
 .form-file-action {
   margin: 0.9rem 0 0;
@@ -3145,6 +3157,9 @@ table.kv-table tr.total td {
 .summary-boxes-error {
   color: var(--caution-text);
   font-size: 0.9rem;
+}
+.summary-download-note {
+  margin: 0.5rem 0 0;
 }
 .summary-saved-status {
   font-weight: 700;

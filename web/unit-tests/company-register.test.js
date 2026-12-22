@@ -15,22 +15,12 @@ const context = createContext({ URLSearchParams });
 runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib/company-register.js"), "utf8"), context);
 const run = (expression) => JSON.parse(runInContext(`JSON.stringify(${expression})`, context));
 
-describe("diyaGlBaseUrlFor", () => {
-  it("names the ci DIYA-GL site from the ci spreadsheets site and the production site from every other host", () => {
-    expect(run('diyaGlBaseUrlFor("ci-spreadsheets.diyaccounting.co.uk")')).toBe("https://ci.diya-gl.co.uk");
-    expect(run('diyaGlBaseUrlFor("spreadsheets.diyaccounting.co.uk")')).toBe("https://diya-gl.co.uk");
-    expect(run('diyaGlBaseUrlFor("localhost")')).toBe("https://diya-gl.co.uk");
-  });
-});
-
 describe("newBookFromCompanyLink", () => {
-  it("carries the company and, when given, the year end", () => {
-    expect(run('newBookFromCompanyLink("spreadsheets.diyaccounting.co.uk", "06846849", "2026-03-31")')).toBe(
-      "https://diya-gl.co.uk/ltd.html?company=06846849&yearEnd=2026-03-31",
+  it("opens the Ltd page on Submit with the company and, when given, the year end", () => {
+    expect(run('newBookFromCompanyLink("06846849", "2026-03-31")')).toBe(
+      "https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849&yearEnd=2026-03-31",
     );
-    expect(run('newBookFromCompanyLink("ci-spreadsheets.diyaccounting.co.uk", "SC123456")')).toBe(
-      "https://ci.diya-gl.co.uk/ltd.html?company=SC123456",
-    );
+    expect(run('newBookFromCompanyLink("SC123456")')).toBe("https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=SC123456");
   });
 });
 

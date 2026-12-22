@@ -11,7 +11,6 @@
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
@@ -157,13 +156,11 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     await expect(page.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
     await expect.poll(() => keptBooks(page), { timeout: 10_000 }).toEqual([{ bookId: BOOK_ID, name: "BrickWork Pro Trading" }]);
 
-    // The page's own JSON download of the book it kept is the download that arrived.
-    await page.locator('.tab-btn[data-view="book"]').click();
-    const [saved] = await Promise.all([
-      page.waitForEvent("download"),
-      page.locator("#view-root .book-downloads").getByRole("button", { name: "JSON (.json)", exact: true }).click(),
-    ]);
-    expect(fs.readFileSync(await saved.path(), "utf8")).toBe(download);
+    // The book as the page would write it to a JSON file is the document that arrived.
+    const written = await page.evaluate(() =>
+      window.DiyaGlPage.buildArtifact("json").then((artifact) => new TextDecoder().decode(artifact.bytes)),
+    );
+    expect(written).toBe(download);
 
     // And the hand-off back carries it deflated, within the cap, as the same JSON.
     const { encoded, sent } = await fileQuarterly(page);
@@ -204,7 +201,9 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
   });
 
-  test("an id this browser does not hold says so, links Submit's copy with the product, and offers the book file", async ({ page }) => {
+  test("an id this browser does not hold says so, links the book on Submit with the product, and offers the book file", async ({
+    page,
+  }) => {
     await captureSubmit(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/ltd.html?open=not-kept-here-0001&product=ltd`, { waitUntil: "domcontentloaded" });
@@ -216,9 +215,9 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     await expect(notice).toContainText(
       "A browser can delete a book saved only in it: Safari does after 7 days with no visit to this site, and any browser does when you clear its site data.",
     );
-    await expect(notice.getByRole("link", { name: "Look for DIY Accounting Submit's copy" })).toHaveAttribute(
+    await expect(notice.getByRole("link", { name: "Look for it on DIY Accounting Submit" })).toHaveAttribute(
       "href",
-      `${SUBMIT_ORIGIN}/diya-gl-book.html?bookId=not-kept-here-0001&product=ltd`,
+      `${SUBMIT_ORIGIN}/accounting/ltd.html?open=not-kept-here-0001`,
     );
     await expect(notice).toContainText("Resident Pro keeps a DIYA-GL book in your account until you delete it, £39.99 a year.");
     await expect(notice.getByRole("link", { name: "Resident Pro on DIY Accounting Submit" })).toHaveAttribute(
@@ -232,25 +231,25 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     expect(chooser).toBeTruthy();
   });
 
-  test("an id with no product links Submit's copy by the id alone", async ({ page }) => {
+  test("an id with no product links the book on Submit under this page's product", async ({ page }) => {
     await captureSubmit(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/se.html?open=not-kept-here-0002`, { waitUntil: "domcontentloaded" });
     const notice = page.locator(".open-missing");
-    await expect(notice.getByRole("link", { name: "Look for DIY Accounting Submit's copy" })).toHaveAttribute(
+    await expect(notice.getByRole("link", { name: "Look for it on DIY Accounting Submit" })).toHaveAttribute(
       "href",
-      `${SUBMIT_ORIGIN}/diya-gl-book.html?bookId=not-kept-here-0002`,
+      `${SUBMIT_ORIGIN}/accounting/se.html?open=not-kept-here-0002`,
       { timeout: 30_000 },
     );
   });
 
-  test("an id that is not a bookId shows no link to Submit's copy", async ({ page }) => {
+  test("an id that is not a bookId shows no link to Submit", async ({ page }) => {
     await captureSubmit(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${baseUrl}/se.html?open=short&product=se`, { waitUntil: "domcontentloaded" });
     const notice = page.locator(".open-missing");
     await expect(notice.getByRole("heading", { name: "This DIYA-GL book is not saved in this browser" })).toBeVisible({ timeout: 30_000 });
-    await expect(notice.getByRole("link", { name: "Look for DIY Accounting Submit's copy" })).toHaveCount(0);
+    await expect(notice.getByRole("link", { name: "Look for it on DIY Accounting Submit" })).toHaveCount(0);
   });
 
   for (const colorScheme of ["light", "dark"]) {

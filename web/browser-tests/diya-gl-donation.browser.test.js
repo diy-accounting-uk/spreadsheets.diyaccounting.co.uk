@@ -12,7 +12,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { captureOpenedWindows, openedBy } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -44,6 +44,7 @@ function bstUrl() {
 // Every test starts from a clean localStorage: navigate once, clear it, then
 // reload so the page's own scripts run against an empty store.
 test.beforeEach(async ({ page }) => {
+  await captureOpenedWindows(page);
   await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -54,11 +55,9 @@ async function loadExample(page) {
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
-// The same Book tab button a reader presses, waiting out the real download
-// the click triggers so the test does not hang on it.
+// The same Book tab button a reader presses, which opens Submit to make the download.
 async function triggerSave(page, name) {
-  await downloadFromBookTab(page, name);
-  await expect(page.locator("#toast")).toContainText("Saved ", { timeout: 30_000 });
+  await openedBy(page, () => page.locator("#view-root .book-downloads").getByRole("button", { name, exact: true }).click());
 }
 
 test.describe("DIYA-GL page — the donation line", () => {
@@ -74,12 +73,14 @@ test.describe("DIYA-GL page — the donation line", () => {
   test("the first download shows one line under the button pressed, linking the Stripe donation", async ({ page }) => {
     await loadExample(page);
     await page.locator('.tab-btn[data-view="book"]').click();
-    await triggerSave(page, "JSON (.json)");
+    await triggerSave(page, "Spreadsheet package (.zip)");
 
     const line = page.locator("#donation-line");
     await expect(line).toHaveCount(1);
     await expect(line).toContainText("please consider a donation");
-    const pressed = page.locator("#view-root .book-downloads li").filter({ has: page.getByRole("button", { name: "JSON (.json)" }) });
+    const pressed = page
+      .locator("#view-root .book-downloads li")
+      .filter({ has: page.getByRole("button", { name: "Spreadsheet package (.zip)" }) });
     await expect(pressed.locator("#donation-line")).toHaveCount(1);
 
     const donateLink = line.locator("a.btn-primary");

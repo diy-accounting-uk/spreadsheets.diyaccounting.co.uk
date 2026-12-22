@@ -1425,7 +1425,9 @@ else `dateOfCreation`. It ends on `periodEnd`, else `accountsNextPeriodEnd`.
 `interestReceivable`, `interestPayable`, `profitBeforeTax`, `tax` and `profit`. It refuses a
 file whose operating profit is not gross profit less distribution costs and administrative
 expenses plus other operating income. A summary book posts distribution costs to `5501` with
-the administrative expenses, and other operating income to `4003`.
+the administrative expenses, and other operating income to `4003`. `averageEmployees` and
+`priorAverageEmployees` are the average number of employees the file states for its own period
+and for the prior period, each `null` when the file does not state it.
 
 The company name goes to `organizationIdentifier`, the number to `diya-gl:companyNumber` and
 the registered office to `organizationAddressLine`, `organizationTown` and

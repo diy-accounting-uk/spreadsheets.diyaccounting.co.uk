@@ -10,6 +10,9 @@
 # two rules both touch resolves in the one redirect. Both .com aliases and
 # the .co.uk "www" alias sit on this one distribution alongside the apex, so
 # one certificate and one function cover every host this site answers on.
+#
+# [[redirect]] matches one path exactly. Its target "absolute" sends the
+# request to "to" as written, a whole https address.
 
 [[redirect_host]]
 from = "diya-gl.com"
@@ -18,3 +21,11 @@ to = "diya-gl.co.uk"
 [[redirect_host]]
 from = "www.diya-gl.co.uk"
 to = "diya-gl.co.uk"
+
+# The format page is on the library reference site, on GitHub Pages. The
+# address is absolute because this function also answers under /accounting/ on
+# Submit's host.
+[[redirect]]
+from = "/spec.html"
+to = "https://diy-accounting-uk.github.io/spreadsheets.diyaccounting.co.uk/spec.html"
+target = "absolute"
