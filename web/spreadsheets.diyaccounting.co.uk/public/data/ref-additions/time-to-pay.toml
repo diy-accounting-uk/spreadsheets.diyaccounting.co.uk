@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 # Copyright (C) 2006-2026 DIY Accounting Limited
 # Citation additions for time-to-pay.html
-# New references REF379-REF381, checked 2026-02-06
+# New references REF379-REF381, checked 2026-12-22
 
 [[reference]]
 id = "REF379"
@@ -15,7 +15,7 @@ url = "https://www.gov.uk/difficulties-paying-hmrc"
 title = "If you cannot pay your tax bill on time"
 publisher = "GOV.UK / HM Revenue & Customs"
 extract = "If you cannot pay your tax bill in full, you may be able to set up a payment plan to pay it in instalments."
-accessed = "2026-02-06"
+accessed = "2026-12-22"
 authority = "primary"
 
 [[reference]]
@@ -30,20 +30,20 @@ url = "https://www.tax.service.gov.uk/pay-what-you-owe-in-instalments"
 title = "Set up a Self Assessment payment plan"
 publisher = "GOV.UK / HM Revenue & Customs"
 extract = "Owe £30,000 or less"
-accessed = "2026-02-06"
+accessed = "2026-12-22"
 authority = "primary"
 
 [[reference]]
 id = "REF381"
-claim = "Self Assessment payment enquiries telephone number is 0300 200 3820, Monday to Friday 8am to 6pm"
+claim = "HMRC has a payment line for each tax, open Monday to Friday, 8am to 6pm: Self Assessment 0300 200 3820, VAT 0300 200 3831, employer's PAYE 0300 200 3819, Simple Assessment 0300 322 7835, Corporation Tax 0300 200 3840"
 category = "tax-payment"
 articles = ["time-to-pay"]
 
 [[reference.source]]
 id = "SRC-GOVUK-PAYMENT-SUPPORT"
-url = "https://www.gov.uk/government/organisations/hm-revenue-customs/contact/business-payment-support-service"
-title = "Problems paying HMRC"
+url = "https://www.gov.uk/find-hmrc-contacts/payment-problems-enquiries"
+title = "Payment problems: enquiries"
 publisher = "GOV.UK / HM Revenue & Customs"
-extract = "0300 200 3820. Monday to Friday, 8am to 6pm. Closed bank holidays."
-accessed = "2026-02-06"
+extract = "Call if you have missed your Self Assessment payment deadline. Telephone: 0300 200 3820. Opening times: Monday to Friday, 8am to 6pm. Closed bank holidays. ... VAT payment ... Telephone: 0300 200 3831 ... Employer’s PAYE payment ... Telephone: 0300 200 3819 ... Simple Assessment payment ... Telephone: 0300 322 7835 ... Corporation Tax payment ... Telephone: 0300 200 3840"
+accessed = "2026-12-22"
 authority = "primary"
