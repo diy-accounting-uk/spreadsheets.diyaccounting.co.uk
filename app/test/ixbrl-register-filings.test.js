@@ -23,7 +23,7 @@ const DIGITA = "register-micro-entity-filleted-digita-current-year-only.xhtml";
 
 describe("filed accounts from the register", () => {
   it("reads Companies House's own filing tool's micro-entity accounts, both years", () => {
-    const accounts = mapIxbrlAccounts(filed(COMPANIES_HOUSE), { companyNumber: "14948707" });
+    const accounts = mapIxbrlAccounts(filed(COMPANIES_HOUSE), { companyNumber: "99000001" });
     expect(accounts).toMatchObject({
       regime: "micro",
       period: { start: "2024-07-01", end: "2025-06-30" },
@@ -51,11 +51,11 @@ describe("filed accounts from the register", () => {
   });
 
   it("reads the FRS 105 filing tool's micro-entity accounts, both years, with the accruals and deferred income its net assets take off", () => {
-    const accounts = mapIxbrlAccounts(filed(FILING_TOOL), { companyNumber: "06487952" });
+    const accounts = mapIxbrlAccounts(filed(FILING_TOOL), { companyNumber: "00000999" });
     expect(accounts).toMatchObject({
       regime: "micro",
       period: { start: "2024-02-01", end: "2025-01-31" },
-      company: { number: "06487952" },
+      company: { number: "00000999" },
       approvalDate: "2025-10-21",
       dormant: false,
       profitAndLoss: null,
@@ -88,11 +88,11 @@ describe("filed accounts from the register", () => {
   // which carries no tag, and accruals 3,800 (3,325), to totals of 188,412 and 313,304. Its stated net
   // current assets are worked from those totals.
   it("reads IRIS's accounts, both years, with the creditors total above the lines it tags", () => {
-    const accounts = mapIxbrlAccounts(filed(IRIS), { companyNumber: "04095977" });
+    const accounts = mapIxbrlAccounts(filed(IRIS), { companyNumber: "99000005" });
     expect(accounts).toMatchObject({
       regime: "small",
       period: { start: "2024-11-01", end: "2025-10-31" },
-      company: { number: "04095977" },
+      company: { number: "99000005" },
       approvalDate: "2026-05-14",
       dormant: false,
       filleted: true,
@@ -152,11 +152,11 @@ describe("filed accounts from the register", () => {
   // 13,859, which places them within one year. Its creditors note lists trade creditors 1,022 (2025: 576),
   // other creditors 12,784 (10,717), which carries no tag, and taxation and social security 53 (0).
   it("reads Acorah's accounts, both years, with its creditors on no maturity placed within one year by its net current assets", () => {
-    const accounts = mapIxbrlAccounts(filed(ACORAH), { companyNumber: "14618153" });
+    const accounts = mapIxbrlAccounts(filed(ACORAH), { companyNumber: "99000004" });
     expect(accounts).toMatchObject({
       regime: "small",
       period: { start: "2025-02-01", end: "2026-01-31" },
-      company: { number: "14618153" },
+      company: { number: "99000004" },
       approvalDate: "2026-03-06",
       dormant: false,
       filleted: true,
@@ -196,7 +196,7 @@ describe("filed accounts from the register", () => {
       "",
     );
     expect(withoutWorkedTotals).not.toBe(iris);
-    expect(() => mapIxbrlAccounts(withoutWorkedTotals, { companyNumber: "04095977" })).toThrow(
+    expect(() => mapIxbrlAccounts(withoutWorkedTotals, { companyNumber: "99000005" })).toThrow(
       "The current-year creditors within one year of 188412 differ from the lines under it, which add up to 4763.",
     );
   });
@@ -208,7 +208,7 @@ describe("filed accounts from the register", () => {
       "$1190,000<",
     );
     expect(linesAboveTotal).not.toBe(iris);
-    expect(() => mapIxbrlAccounts(linesAboveTotal, { companyNumber: "04095977" })).toThrow(
+    expect(() => mapIxbrlAccounts(linesAboveTotal, { companyNumber: "99000005" })).toThrow(
       "The current-year creditors within one year of 188412 differ from the lines under it, which add up to 193800.",
     );
   });
@@ -216,11 +216,11 @@ describe("filed accounts from the register", () => {
   // Digita tags the accruals and deferred income of 1,200 with sign="-", so the fact's value is -1,200,
   // while the document takes 1,200 off its net assets: 40,948 - 17,087 - 1,200 = 22,661.
   it("reads Digita's first accounts, with the accruals its own totals take off read as positive and named in a note", () => {
-    const accounts = mapIxbrlAccounts(filed(DIGITA), { companyNumber: "16140216", firstAccounts: true });
+    const accounts = mapIxbrlAccounts(filed(DIGITA), { companyNumber: "99000003", firstAccounts: true });
     expect(accounts).toMatchObject({
       regime: "micro",
       period: { start: "2024-12-17", end: "2025-12-31" },
-      company: { number: "16140216" },
+      company: { number: "99000003" },
       approvalDate: "2026-07-29",
       dormant: false,
       firstAccounts: true,
@@ -252,7 +252,7 @@ describe("filed accounts from the register", () => {
 
   it("keeps a minus sign that the stated totals agree with", () => {
     const agreeing = restated(restated(digita(), "NetAssetsLiabilities", "25,061"), "Equity", "25,061");
-    const accounts = mapIxbrlAccounts(agreeing, { companyNumber: "16140216", firstAccounts: true });
+    const accounts = mapIxbrlAccounts(agreeing, { companyNumber: "99000003", firstAccounts: true });
     expect(accounts.balanceSheet.currentYear.accrualsDeferredIncome).toBe(-1200);
     expect(accounts.notes).toEqual([]);
   });
@@ -261,7 +261,7 @@ describe("filed accounts from the register", () => {
     const text = digita();
     const twoSigns = text.replace(/(name="core:Creditors" )(unitRef="GBP">17,087)/, '$1sign="-" $2');
     expect(twoSigns).not.toBe(text);
-    expect(() => mapIxbrlAccounts(twoSigns, { companyNumber: "16140216", firstAccounts: true })).toThrow(
+    expect(() => mapIxbrlAccounts(twoSigns, { companyNumber: "99000003", firstAccounts: true })).toThrow(
       "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is 59235, the file states net assets of 22661.",
     );
   });
@@ -273,7 +273,7 @@ describe("filed accounts from the register", () => {
       "",
     );
     expect(unsettled).not.toBe(text);
-    const accounts = mapIxbrlAccounts(unsettled, { companyNumber: "16140216", firstAccounts: true });
+    const accounts = mapIxbrlAccounts(unsettled, { companyNumber: "99000003", firstAccounts: true });
     expect(accounts.balanceSheet.currentYear.accrualsDeferredIncome).toBe(-1200);
     expect(accounts.notes).toEqual([]);
   });

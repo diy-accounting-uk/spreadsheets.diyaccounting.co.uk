@@ -1184,7 +1184,7 @@ describe("readBookSource on Digita's first accounts from the register", () => {
   // accruals and deferred income of 1,200, give the stated net assets of 22,661.
   it("keeps the net assets the document states, with the accruals it tags with a minus sign taken off", async () => {
     const source = await readBookSource(fixture("register/register-micro-entity-filleted-digita-current-year-only.xhtml"), "x", {
-      expect: { companyNumber: "16140216", firstAccounts: true },
+      expect: { companyNumber: "99000003", firstAccounts: true },
     });
     expectTotals(totals(await resultsOf(source.book, source.lines)), {
       fixedAssets: 28562,

@@ -44,7 +44,7 @@ test.describe("DIYA-GL Company page — an iXBRL accounts document from the file
     await page.locator("#file-picker").setInputFiles(path.join(fixtureDir, "adp-micro.xhtml"));
 
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 60_000 });
-    await expect(page.locator("#app-title")).toContainText("Blueharp Consultants Ltd");
+    await expect(page.locator("#app-title")).toContainText("Example Consultants Ltd");
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.source.product)).toBe("ltd");
   });
 
@@ -55,7 +55,7 @@ test.describe("DIYA-GL Company page — an iXBRL accounts document from the file
 
     await page.locator("#file-picker").setInputFiles(path.join(fixtureDir, "adp-small-full.xhtml"));
 
-    await expect(page.locator("#app-title")).toContainText("NOMAD MAISON LTD", { timeout: 60_000 });
+    await expect(page.locator("#app-title")).toContainText("EXAMPLE MAISON LTD", { timeout: 60_000 });
     await expect(page.locator("#toast")).toContainText("differ in 2 places");
   });
 });
