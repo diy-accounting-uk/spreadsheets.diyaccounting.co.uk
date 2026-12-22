@@ -4,12 +4,13 @@
 // diya-gl/pwa.js -- registers diya-gl/sw.js on every DIYA-GL page, so the page
 // keeps working offline once it has been opened once online. Registration
 // runs after the page has finished loading, so it never competes with the
-// engine and resources the page itself is fetching on first paint. Under
-// Submit's /accounting/ it registers none.
+// engine and resources the page itself is fetching on first paint. The
+// worker's scope is the folder it is served from: the whole of diya-gl.co.uk,
+// or /accounting/ on DIY Accounting Submit.
 
 (function () {
   "use strict";
-  if (!("serviceWorker" in navigator) || window.DiyaGlMode.embedded) return;
+  if (!("serviceWorker" in navigator)) return;
 
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("sw.js").catch(function (error) {

@@ -5,6 +5,8 @@
 // filing form or a receipt keeps in this browser, { bookId, product, book, receivedAt, source },
 // where book is the document the DIYA-GL JSON download writes.
 
+import { inflatedJson } from "./diya-gl-link.js";
+
 const DATABASE = "diya-gl-books";
 const STORE = "books";
 
@@ -30,6 +32,10 @@ async function inStore(mode, act) {
 
 export function saveBook({ bookId, product, book, source }) {
   return inStore("readwrite", (store) => store.put({ bookId, product, book, receivedAt: new Date().toISOString(), source }));
+}
+
+export async function validBookFields({ bookId, product, bookDeflated }) {
+  return { bookId, product, book: await inflatedJson(bookDeflated) };
 }
 
 export function readBook(bookId) {

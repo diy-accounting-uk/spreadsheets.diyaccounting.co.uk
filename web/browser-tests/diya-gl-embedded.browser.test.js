@@ -40,6 +40,8 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (message) => {
     if (/Content Security Policy/i.test(message.text())) problems.push(message.text());
   });
+  // Google's script asks for an advertising image that the policy refuses, and only where Google answers.
+  await page.route("https://www.googletagmanager.com/**", (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("consent.analytics", "declined"));
   await page.setViewportSize({ width: 1440, height: 900 });
 });
@@ -298,9 +300,7 @@ test.describe("the page is one of Submit's", () => {
     }
   });
 
-  test("it has Submit's header, nav, name and footer, and none of its own mark, footer, donation line or service worker", async ({
-    page,
-  }) => {
+  test("it has Submit's header, nav, name and footer, and none of its own mark, footer or donation line", async ({ page }) => {
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "load" });
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
@@ -320,7 +320,6 @@ test.describe("the page is one of Submit's", () => {
     expect(download.suggestedFilename()).toMatch(/\.zip$/);
     await expect(page.locator("#toast")).toContainText("Saved ");
     await expect(page.locator("#donation-line")).toHaveCount(0);
-    expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((all) => all.length))).toBe(0);
   });
 
   test("every file the page asks for is Submit's own or under /accounting/", async ({ page }) => {
