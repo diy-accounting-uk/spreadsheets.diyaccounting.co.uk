@@ -561,7 +561,7 @@ test.describe("Spreadsheets download.html — DIYA-GL entry panel", () => {
 
     const section = page.locator(".download-section", { has: heading });
     await expect(section).toContainText("free in your browser");
-    await expect(section).toContainText("Resident Pro subscription also keeps them in your DIY Accounting account");
+    await expect(section).toContainText("Resident Pro subscription also keeps them in your account");
     await expect(section).not.toContainText("sandbox");
 
     const link = section.locator("#diya-gl-link");
