@@ -165,3 +165,44 @@ describe("a book's summary lines read back into the quick entry", () => {
     );
   });
 });
+
+describe("a period the site cannot work out", () => {
+  const COVERED = { first: 2020, last: 2027 };
+  const noRates = (product, year) => `no rates: ${product} ${year}`;
+  const refusal = (product, from, to, covered = COVERED) => plain(summary.periodRefusal(product, { from, to }, covered, noRates));
+
+  it("takes every quarter that ends on a month end inside the years the site covers", () => {
+    expect(refusal("se", "2020-02-01", "2020-04-30")).toBeNull();
+    expect(refusal("se", "2024-01-01", "2024-02-29")).toBeNull();
+    expect(refusal("se", "2028-01-01", "2028-03-31")).toBeNull();
+    expect(refusal("ltd", "2028-01-01", "2028-03-31")).toBeNull();
+    expect(refusal("se", "2035-01-01", "2035-03-31", null)).toBeNull();
+  });
+
+  it("offers the quarters on each side of a day that is not a month end", () => {
+    expect(refusal("se", "2026-04-01", "2026-07-06")).toEqual({
+      id: "summary-not-month-end",
+      reason: "This page works out VAT periods that end on the last day of a month, and 6 July 2026 is not one.",
+      quarters: [
+        { from: "2026-04-01", to: "2026-06-30" },
+        { from: "2026-05-01", to: "2026-07-31" },
+      ],
+    });
+    expect(refusal("se", "2027-10-07", "2028-01-06").quarters).toEqual([
+      { from: "2027-10-01", to: "2027-12-31" },
+      { from: "2027-11-01", to: "2028-01-31" },
+    ]);
+  });
+
+  it("offers no quarter that the site has no rates for", () => {
+    expect(refusal("se", "2020-01-07", "2020-04-06").quarters).toEqual([{ from: "2020-02-01", to: "2020-04-30" }]);
+    expect(refusal("se", "2028-01-06", "2028-04-05").quarters).toEqual([{ from: "2028-01-01", to: "2028-03-31" }]);
+  });
+
+  it("names the year a late period falls in", () => {
+    expect(refusal("se", "2028-02-01", "2028-04-30")).toEqual({ id: "summary-too-late", reason: "no rates: se 2028", quarters: null });
+    expect(refusal("se", "2029-01-01", "2029-03-31").reason).toBe("no rates: se 2028");
+    expect(refusal("ltd", "2028-02-01", "2028-04-30").reason).toBe("no rates: ltd 2028");
+    expect(refusal("ltd", "2017-04-01", "2017-06-30").id).toBe("summary-too-early");
+  });
+});

@@ -488,6 +488,21 @@ function refuseUnregistered(book) {
   }
 }
 
+function dayInWords(iso) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+// Why no row of the VAT interface ends on the day asked for, in words for the person who asked.
+function noPeriodMessage(wantedEnd, rows) {
+  const [year, month] = wantedEnd.split("-").map(Number);
+  const monthEnd = (months) => new Date(Date.UTC(year, month - 1 + months, 0)).toISOString().slice(0, 10);
+  if (wantedEnd !== monthEnd(1)) {
+    return `DIYA-GL works out VAT periods that end on the last day of a month, and ${dayInWords(wantedEnd)} is not one. The month ends next to it are ${dayInWords(monthEnd(0))} and ${dayInWords(monthEnd(1))}.`;
+  }
+  const quarters = rows.filter((r) => r.quarter);
+  return `This DIYA-GL book has no VAT period that ends on ${dayInWords(wantedEnd)}. Its VAT periods end on a month end from ${dayInWords(quarters[0].periodEnd)} to ${dayInWords(quarters[quarters.length - 1].periodEnd)}.`;
+}
+
 /**
  * deriveVatReturn's answer from results the caller already holds: the
  * book's tax data and its calculated results.
@@ -508,9 +523,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const wantedEnd = isoDate(periodEnd);
   const index = rows.findIndex((r) => r.periodEnd === wantedEnd);
   if (index < 0) {
-    throw new Error(
-      `The book carries no VAT period ending ${wantedEnd}; it answers periods ending ${rows.map((r) => r.periodEnd).join(", ")}`,
-    );
+    throw new Error(noPeriodMessage(wantedEnd, rows));
   }
   const row = rows[index];
   if (!row.quarter) {

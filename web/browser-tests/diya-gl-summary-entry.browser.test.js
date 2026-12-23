@@ -378,6 +378,89 @@ test.describe("the VAT quick entry", () => {
     });
   }
 
+  // Checks a message page at the three widths in both schemes, and keeps a screenshot of each.
+  async function expectAccessible(page, name) {
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.screenshot({ path: path.join(screenshotsDir, `diya-gl-summary-entry-${name}-${colorScheme}-${width}.png`) });
+        const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+        expect(results.violations.map((v) => `${colorScheme} ${width}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+      }
+    }
+  }
+
+  // The year after the last one that app/data holds a file for.
+  const nextYear = (regime) =>
+    Math.max(
+      ...fs
+        .readdirSync(path.join(process.cwd(), "app/data"))
+        .map((file) => new RegExp(`^${regime}-(\\d{4})`).exec(file))
+        .filter(Boolean)
+        .map((match) => Number(match[1])),
+    ) + 1;
+
+  for (const [product, words] of [
+    ["se", (year) => `the ${year} to ${year + 1} tax year`],
+    ["ltd", (year) => `the financial year that starts on 1 April ${year}`],
+  ]) {
+    test(`${product}: a period after the site's last tax year says the site has no rates yet and which years it has`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const year = nextYear(product);
+      await submitWindows(page);
+      await page.goto(`${baseUrl}/${product}.html?summary=vat&from=${year}-07-01&to=${year}-09-30`, { waitUntil: "domcontentloaded" });
+      const message = page.locator("#summary-too-late");
+      await expect(message.getByRole("alert")).toContainText(
+        `This site does not have the rates for ${words(year)} yet. It has the rates from ${words(2020)} to ${words(year - 1)}.`,
+        { timeout: 30_000 },
+      );
+      await expect(message).toContainText("File this period from the spreadsheet that holds your records for it.");
+      await expect(message.getByRole("link", { name: "How to file a VAT return from a spreadsheet" })).toBeVisible();
+      await expect(page.locator("body")).not.toContainText(/404|cannot read/);
+      await expectAccessible(page, `too-late-${product}`);
+    });
+  }
+
+  test("a period that does not end on a month end offers the quarters next to it, and the one chosen opens the quick entry", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await submitWindows(page);
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-04-07&to=2026-07-06`, { waitUntil: "domcontentloaded" });
+    const message = page.locator("#summary-not-month-end");
+    await expect(message.getByRole("alert")).toContainText(
+      "This page works out VAT periods that end on the last day of a month, and 6 July 2026 is not one.",
+      {
+        timeout: 30_000,
+      },
+    );
+    await expect(message.getByRole("button")).toHaveText(["1 April to 30 June 2026", "1 May to 31 July 2026"]);
+    await expect(message).toContainText(
+      "If your VAT period does end on 6 July 2026, file it from the spreadsheet that holds your records for it.",
+    );
+    await expect(message.getByRole("link", { name: "How to file a VAT return from a spreadsheet" })).toBeVisible();
+    await expectAccessible(page, "not-month-end");
+
+    await message.getByRole("button", { name: "1 May to 31 July 2026" }).click();
+    await expect(page.locator("#summary-heading")).toBeFocused();
+    await expect(page.locator(".summary-period")).toHaveText("VAT period 1 May 2026 to 31 July 2026");
+    expect(new URL(page.url()).search).toBe("?summary=vat&from=2026-05-01&to=2026-07-31");
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, { "uk-sales": ["1000.00", "200.00"] });
+    await expectPanel(page, { box1: 200, box2: 0, box3: 200, box4: 0, box5: 200, box6: 1000, box7: 0, box8: 0, box9: 0 });
+  });
+
+  test("a period that ends on the first day the site covers offers the one quarter it can work out", async ({ page }) => {
+    await submitWindows(page);
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2020-01-07&to=2020-04-06`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#summary-not-month-end").getByRole("button")).toHaveText(["1 February to 30 April 2020"], {
+      timeout: 30_000,
+    });
+  });
+
   test("a quarter that ends in the site's first tax year opens the quick entry", async ({ page }) => {
     await submitWindows(page);
     const listRead = page.waitForResponse((response) => response.url() === `${baseUrl}/build-stamp.js`);

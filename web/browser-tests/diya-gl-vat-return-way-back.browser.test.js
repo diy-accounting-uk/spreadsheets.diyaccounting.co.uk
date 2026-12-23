@@ -171,6 +171,26 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
     await expect(page.locator(".saved-book")).toHaveCount(1, { timeout: 30_000 });
   });
 
+  test("a book that comes with a period not ending on a month end keeps its totals when a quarter next to it is chosen", async ({
+    page,
+  }) => {
+    await preparePage(page);
+    const first = await fileFromQuickEntry(page);
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2026-04-07&to=2026-07-06${bookFragment(first)}`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.getByRole("button", { name: "1 April to 30 June 2026" }).click({ timeout: 30_000 });
+    await expect(page.locator("#summary-heading")).toHaveText("Marlow Joinery: this quarter's totals");
+    for (const [row, [net, vat]] of Object.entries(MARLOW)) {
+      await expect(page.locator(`#summary-${row}-net`)).toHaveValue(net);
+      await expect(page.locator(`#summary-${row}-vat`)).toHaveValue(vat);
+    }
+    await expect(page.locator('.summary-box[data-box="1"] .summary-box-amount')).toHaveText("£4,218.40", { timeout: 30_000 });
+    await saveBook(page);
+    await page.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".saved-book")).toHaveCount(1, { timeout: 30_000 });
+  });
+
   test("a book opened from the VAT form shows the way back, which files the period from the book as it is now", async ({ page }) => {
     await preparePage(page);
     const first = await fileFromQuickEntry(page);

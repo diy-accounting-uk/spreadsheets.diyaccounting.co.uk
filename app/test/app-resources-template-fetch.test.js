@@ -130,7 +130,11 @@ describe("a template the installed engine has no local copy of", () => {
     const resources = nodeResourceLoader(appDir);
     await new Promise((closed) => server.close(closed));
 
-    await expect(resources.readBinary("templates/bst/bst-excel.xlsx")).rejects.toThrow(ResourceUnavailableError);
+    const reading = resources.readBinary("templates/bst/bst-excel.xlsx");
+    await expect(reading).rejects.toThrow(ResourceUnavailableError);
+    await expect(reading).rejects.toThrow(
+      /^The workbook template templates\/bst\/bst-excel\.xlsx could not be downloaded: .* Check the internet/,
+    );
   });
 
   it("reads a local template without touching the network", async () => {

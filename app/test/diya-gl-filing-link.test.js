@@ -102,7 +102,7 @@ describe("a VAT filing against the book", () => {
 
   it("says why when the book derives no return for the period, and compares nothing for other filings", async () => {
     const outside = await link.differencesFromBook(engine, book, lines, { ...VAT_FILING, periodEnd: "2030-06-30" });
-    expect(outside.error).toMatch(/carries no VAT period ending 2030-06-30/);
+    expect(outside.error).toMatch(/^This DIYA-GL book has no VAT period that ends on 30 June 2030\./);
     expect(
       await link.differencesFromBook(engine, book, lines, {
         kind: "accounts",

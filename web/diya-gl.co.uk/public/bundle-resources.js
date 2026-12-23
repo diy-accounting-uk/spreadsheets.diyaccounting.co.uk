@@ -21,24 +21,61 @@
 // Under Submit's /accounting/ both roots follow the prefix mode.js gives.
 //
 // The build's list of the site's files (build-stamp.js, which sw.js caches from) says which
-// tax years the assets hold, so firstYearOf reads it there.
+// tax years the assets hold, so coveredYearsOf reads it there.
 
 const SCHEMA_PREFIX = "schema/";
 const SITE_ROOT = globalThis.DiyaGlMode ? globalThis.DiyaGlMode.prefix : "";
 
+const YEAR_FILE = /^data\/(se|ltd|payroll)-(\d{4})(?:-\d{4})?\.toml$/;
+
 /**
- * The calendar year in which the earliest tax or financial year the site holds data for starts.
- * @param {"se"|"ltd"} regime
- * @returns {Promise<number>}
+ * The calendar years in which the first and the last tax or financial year the site holds data for
+ * start.
+ * @param {"se"|"ltd"|"payroll"} regime
+ * @returns {Promise<{first: number, last: number}>}
  */
-export async function firstYearOf(regime) {
+export async function coveredYearsOf(regime) {
   const url = `${SITE_ROOT}/build-stamp.js`;
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`cannot read the site's list of tax years: ${url} returned ${response.status}`);
-  const files = (await response.text()).matchAll(/assets\/data\/(se|ltd)-(\d{4})(?:-\d{4})?\.toml/g);
-  const years = [...files].filter((file) => file[1] === regime).map((file) => Number(file[2]));
+  if (!response.ok) throw new Error(`The site's list of tax years could not be loaded: ${url} returned ${response.status}.`);
+  const files = (await response.text()).matchAll(/assets\/(data\/[^"/]+\.toml)/g);
+  const years = [...files]
+    .map((file) => YEAR_FILE.exec(file[1]))
+    .filter((file) => file && file[1] === regime)
+    .map((file) => Number(file[2]));
   if (years.length === 0) throw new Error(`${url} lists no ${regime} tax year`);
-  return Math.min(...years);
+  return { first: Math.min(...years), last: Math.max(...years) };
+}
+
+// A company's financial year is named by the 1 April it starts on, any other year as a tax year.
+function yearInWords(regime, year) {
+  return regime === "ltd" ? `the financial year that starts on 1 April ${year}` : `the ${year} to ${year + 1} tax year`;
+}
+
+/**
+ * What the site says of a year it holds no rates for, and the years it holds.
+ * @param {"se"|"ltd"|"payroll"} regime
+ * @param {number} year - the calendar year in which the year asked for starts
+ * @param {{first: number, last: number}} covered - as coveredYearsOf gives them
+ * @returns {string}
+ */
+export function noRatesMessage(regime, year, covered) {
+  const held = `It has the rates from ${yearInWords(regime, covered.first)} to ${yearInWords(regime, covered.last)}.`;
+  return `This site does not have the rates for ${yearInWords(regime, year)}${year > covered.last ? " yet" : ""}. ${held}`;
+}
+
+async function loadFailure(path, url, status) {
+  const file = YEAR_FILE.exec(path);
+  if (file) {
+    const [, regime, start] = file;
+    const covered = await coveredYearsOf(regime).catch(() => null);
+    const year = Number(start);
+    if (covered && (year < covered.first || year > covered.last)) {
+      const next = year > covered.last ? "come back when the site has them" : "keep the spreadsheet that holds these records";
+      return `${noRatesMessage(regime, year, covered)} Use an accounting year that ends in one of those years, or ${next}.`;
+    }
+  }
+  return `This page could not load a file that it needs (${url} returned ${status}). Reload the page to try again.`;
 }
 
 /**
@@ -57,7 +94,7 @@ export function browserResourceLoader(options = {}) {
   async function get(path) {
     const url = urlFor(path);
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`cannot read resource "${path}": ${url} returned ${response.status}`);
+    if (!response.ok) throw new Error(await loadFailure(path, url, response.status));
     return response;
   }
 
