@@ -26,7 +26,7 @@ const page = Object.create(
   )({ getElementById: () => null }, {}).prototype,
 );
 
-const RAW_MARKUP = [/`/, /\*\*/, /^\s*#{1,6}\s/, /!?\[[^\]]*\]\([^)]*\)/, /^\s*- /, /<!--|-->/];
+const RAW_MARKUP = [/`/, /\*\*/, /^\s*#{1,6}\s/, /!?\[[^\]]*\]\([^)]*\)/, /^\s*- /, /<!--|--!?>/];
 
 // The text of each block of an HTML fragment, so a mark at the start of a block is seen as one.
 function blocksOf(html) {

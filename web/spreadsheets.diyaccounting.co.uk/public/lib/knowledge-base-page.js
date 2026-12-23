@@ -319,10 +319,8 @@ class KnowledgeBasePage {
   }
 
   renderMarkdown(text) {
-    const lines = text
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .trim()
-      .split("\n");
+    // An article's file starts with its licence, one comment to a line.
+    const lines = text.split("\n").filter((line) => !line.startsWith("<!--"));
     const result = [];
     let inList = false;
     let listType = null;

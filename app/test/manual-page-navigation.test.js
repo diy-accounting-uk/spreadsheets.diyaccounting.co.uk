@@ -11,6 +11,7 @@ import { fileURLToPath } from "url";
 
 import { cellStrips, contentsTree, readAnchorList, sectionTree, withChapterLinks, withoutContentsList } from "../lib/manual.js";
 import { HELP_PRODUCTS } from "../lib/help-page.js";
+import { parseHtml } from "../lib/llms-txt.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
@@ -69,7 +70,7 @@ describe("the page's text", () => {
 });
 
 describe("a cell strip", () => {
-  const plain = (html) => html.replace(/<[^>]+>/g, "");
+  const plain = (html) => parseHtml(html).textContent;
 
   it("marks the file, the tab and the cell of a Where line and keeps its words", () => {
     const line = "<p>Where: Sales.xlsx, tab <code>Apr</code>, <code>Apr!H2</code>; <code>Dividend Voucher.docx</code>.</p>";
