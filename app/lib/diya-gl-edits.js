@@ -229,7 +229,7 @@ export function changeLineAmount(book, lines, params) {
   return changed;
 }
 
-const VAT_LINE_JOURNALS = new Set(["sales", "purchases"]);
+const INVOICE_JOURNALS = new Set(["sales", "purchases"]);
 const VAT_CODES = new Set(["S", "R", "Z", "E", "OS"]);
 
 /**
@@ -257,7 +257,7 @@ export function changeLineVat(book, lines, params) {
   const changed = lines.map((line) => {
     if (line.entryNumber !== entryNumber) return line;
     found = true;
-    if (!VAT_LINE_JOURNALS.has(line.sourceJournalID))
+    if (!INVOICE_JOURNALS.has(line.sourceJournalID))
       throw new Error(`changeLineVat changes a sale or a purchase; ${entryNumber} is a ${line.sourceJournalID} line`);
     if (line.taxCode === "RC")
       throw new Error(`changeLineVat: ${entryNumber} is a reverse charge line, whose VAT is not part of its amount`);
@@ -434,6 +434,71 @@ export function changeLineBankAccount(book, lines, params) {
     refuseLockedLine(book, line, "changeLineBankAccount");
     refuseReversalPair(lines, line, "changeLineBankAccount");
     return { ...line, "accountMainID": newBankAccountID, "diya-gl:bankAccountID": newBankAccountID };
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
+/**
+ * Change one existing bank entry's direction and code together, identified by
+ * its entryNumber. The code names the column the entry is analysed under, and
+ * a receipt and a payment have different columns, so neither moves alone.
+ * Refuses an opening bank balance line: its code and its day are what make it
+ * the opening balance.
+ * @param {Object} book - parsed book.toml, for its product and period
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, debitCreditCode: string, bankCode: string}} params
+ * @returns {Array} a new lines array with the named line's direction and code changed
+ */
+export function changeLineBankCode(book, lines, params) {
+  const { entryNumber, debitCreditCode, bankCode } = params;
+  if (debitCreditCode !== "D" && debitCreditCode !== "C") {
+    throw new Error(`changeLineBankCode expects debitCreditCode "D" or "C", got "${debitCreditCode}"`);
+  }
+  if (typeof bankCode !== "string" || bankCode.trim() === "") {
+    throw new Error("changeLineBankCode expects a bankCode naming the column the entry is analysed under");
+  }
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    if (line.sourceJournalID !== "bank") {
+      throw new Error(`changeLineBankCode expects a line on the bank journal, got "${line.sourceJournalID}"`);
+    }
+    found = true;
+    refuseLockedLine(book, line, "changeLineBankCode");
+    refuseReversalPair(lines, line, "changeLineBankCode");
+    refuseOpeningLine(book, line, "changeLineBankCode", "its code is what makes it the opening balance");
+    return { ...line, debitCreditCode, "diya-gl:bankCode": bankCode };
+  });
+  if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
+  return changed;
+}
+
+/**
+ * Set how a sale or purchase was paid, or null for one not paid yet, which
+ * leaves the line with no payment method. Every other field is carried over
+ * unchanged.
+ * @param {Object} book - parsed book.toml, for its filings
+ * @param {Array} lines - the book's current lines.jsonl entries
+ * @param {{entryNumber: string, paymentMethod: string|null}} params
+ * @returns {Array} a new lines array with the named line's payment set
+ */
+export function setLinePayment(book, lines, params) {
+  const { entryNumber, paymentMethod } = params;
+  if (paymentMethod !== null && (typeof paymentMethod !== "string" || paymentMethod.trim() === "")) {
+    throw new Error("setLinePayment expects paymentMethod as a string, or null for a line not paid yet");
+  }
+  let found = false;
+  const changed = lines.map((line) => {
+    if (line.entryNumber !== entryNumber) return line;
+    found = true;
+    if (!INVOICE_JOURNALS.has(line.sourceJournalID)) {
+      throw new Error(`setLinePayment changes a sale or a purchase; ${entryNumber} is a ${line.sourceJournalID} line`);
+    }
+    refuseLockedLine(book, line, "setLinePayment");
+    refuseReversalPair(lines, line, "setLinePayment");
+    const { paymentMethod: _was, ...unpaid } = line;
+    return paymentMethod === null ? unpaid : { ...unpaid, paymentMethod };
   });
   if (!found) throw new Error(`No line carries entryNumber ${entryNumber}`);
   return changed;

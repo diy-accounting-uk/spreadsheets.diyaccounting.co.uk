@@ -279,8 +279,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
     // The whole detail is on the element's title even when the cell shows
     // only as much as fits.
     const detail = row.locator(".entry-detail");
-    const [shown, title] = await Promise.all([detail.innerText(), detail.getAttribute("title")]);
-    expect(title).toContain(shown.replace("…", "").trim());
+    await expect(detail).toHaveAttribute("title", await detail.inputValue());
 
     const remove = row.locator("[data-delete-entry]");
     await expect(remove).toHaveAttribute("aria-label", /Remove entry/);
@@ -303,8 +302,9 @@ test.describe("DIYA-GL page — in-place edits", () => {
 
     await amountField.fill("not a number");
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("That is not an amount");
-
+    await expect(amountField).toHaveAccessibleDescription("“not a number” is not an amount.");
+    await amountField.press("Escape");
+    await amountField.blur();
     await expect(amountField).toHaveValue(was);
     expect(await yearTotal(page, "sales")).toBe(salesBefore);
   });
@@ -844,5 +844,32 @@ test.describe("DIYA-GL page — drift after an edit", () => {
     await expect((await checksTab(page)).locator(".drift-summary")).toContainText("recalculated");
 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-edit-recalculated.png"), fullPage: false });
+  });
+});
+
+test.describe("DIYA-GL page — correct a whole line", () => {
+  test("a sale's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const row = page.locator('.entries-table[data-journal="sales"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

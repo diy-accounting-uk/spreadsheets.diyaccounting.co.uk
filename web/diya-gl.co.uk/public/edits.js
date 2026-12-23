@@ -200,6 +200,24 @@
     });
   }
 
+  // A sale's or purchase's own reference: the number on its invoice or receipt.
+  async function changeReference(book, lines, entryNumber, reference) {
+    var api = await engine();
+    return entered(api, api.setLineReference, book, lines, { entryNumber: entryNumber, documentReference: reference });
+  }
+
+  // How a sale or purchase was paid; an empty method is one not paid yet.
+  async function changePayment(book, lines, entryNumber, method) {
+    var api = await engine();
+    return entered(api, api.setLinePayment, book, lines, { entryNumber: entryNumber, paymentMethod: method || null });
+  }
+
+  // A bank line's direction and code move together: each direction has its own codes.
+  async function changeBankCode(book, lines, entryNumber, direction, code) {
+    var api = await engine();
+    return entered(api, api.changeLineBankCode, book, lines, { entryNumber: entryNumber, debitCreditCode: direction, bankCode: code });
+  }
+
   async function changeDetail(book, lines, entryNumber, detail) {
     var api = await engine();
     return entered(api, api.changeLineDetail, book, lines, { entryNumber: entryNumber, detailComment: detail });
@@ -426,32 +444,38 @@
     return { book: book, lines: await addPayrollEntry(api, book, lines, entry) };
   }
 
-  // ============================== undo ==============================
-  // A stack of book states. Every commit pushes the state it replaces, so
+  // ============================== undo and redo ==============================
+  // Two stacks of book states. Every commit pushes the state it replaces, so
   // undo restores the exact lines the page held before -- a hand edit and a
-  // helper's whole plan each being one step.
+  // helper's whole plan each being one step. An undo pushes the state it
+  // leaves on the redo stack, and a new commit empties that stack.
 
   var UNDO_LIMIT = 50;
-  var undoStack = [];
 
-  var undo = {
-    push: function (book, lines, label) {
-      undoStack.push({ book: book, lines: lines, label: label });
-      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
-    },
-    pop: function () {
-      return undoStack.pop() || null;
-    },
-    depth: function () {
-      return undoStack.length;
-    },
-    topLabel: function () {
-      return undoStack.length ? undoStack[undoStack.length - 1].label : null;
-    },
-    clear: function () {
-      undoStack = [];
-    },
-  };
+  function stateStack() {
+    var states = [];
+    return {
+      push: function (book, lines, label) {
+        states.push({ book: book, lines: lines, label: label });
+        if (states.length > UNDO_LIMIT) states.shift();
+      },
+      pop: function () {
+        return states.pop() || null;
+      },
+      depth: function () {
+        return states.length;
+      },
+      topLabel: function () {
+        return states.length ? states[states.length - 1].label : null;
+      },
+      clear: function () {
+        states = [];
+      },
+    };
+  }
+
+  var undo = stateStack();
+  var redo = stateStack();
 
   global.DiyaGlEdits = {
     bookChecks: bookChecks,
@@ -459,6 +483,9 @@
     applyHelper: applyHelper,
     addEntry: addEntry,
     addPayslip: addPayslip,
+    changeReference: changeReference,
+    changePayment: changePayment,
+    changeBankCode: changeBankCode,
     payRunFields: PAY_RUN_FIELDS,
     vatChoices: VAT_CHOICES,
     changeAmount: changeAmount,
@@ -473,5 +500,6 @@
     lockedReversalReason: LOCKED_REVERSAL_REASON,
     record: record,
     undo: undo,
+    redo: redo,
   };
 })(window);

@@ -114,7 +114,7 @@
     return manifest.months.keyOf ? manifest.months.keyOf(line) : monthKeyOf(line.postingDate);
   }
 
-  function entryOf(line, posted, addressable, reversedBy) {
+  function entryOf(line, posted, addressable, reversedBy, lock) {
     return {
       entryNumber: line.entryNumber,
       date: line.postingDate,
@@ -138,6 +138,8 @@
       },
       posted: posted,
       addressable: addressable,
+      // What holds the line as it stands: a filing made from it, a close of its period, or null.
+      lockedBy: lock ? (lock.kind === "close" ? "close" : "filing") : null,
       reverses: line["diya-gl:reversesEntry"] || null,
       reversedBy: reversedBy[line.entryNumber] || null,
     };
@@ -216,7 +218,7 @@
       // among them, so it comes off the month's figure.
       var posted = placed.key !== null;
       if (posted) monthly[monthKey][placed.key] += signedAmount;
-      entries[monthKey][placed.journal].push(entryOf(line, posted, addressable, reversedBy));
+      entries[monthKey][placed.journal].push(entryOf(line, posted, addressable, reversedBy, ctx.engine.lockingFiling(book, line)));
     }
 
     if (manifest.months.closeYear) manifest.months.closeYear(monthly[lastKey], book);

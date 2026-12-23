@@ -1254,6 +1254,27 @@ table.entries-table td.entry-amount {
 .entry-date-input[data-dirty="true"] {
   border-color: var(--correction);
 }
+.entry-words-input {
+  display: block;
+  min-height: 24px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 0.1rem 0.2rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  max-width: 100%;
+}
+.entry-words-input:hover,
+.entry-words-input:focus {
+  border-color: var(--rule-faint);
+  background: var(--paper-raised);
+}
+.entry-words-input[data-dirty="true"] {
+  border-color: var(--correction);
+}
+.entry-own-select,
 .entry-account-select {
   display: block;
   min-height: 24px;
@@ -1430,6 +1451,13 @@ td.entry-actions:has(.entry-delete-ask) {
   margin-left: calc(100% - min(20rem, 75vw));
   text-align: right;
 }
+/* The message has the blank part of its row to itself. */
+.entry-row:has(.entry-add-problem) td {
+  vertical-align: top;
+}
+.entry-row [aria-invalid="true"] {
+  border-color: var(--correction);
+}
 .entry-add-payrun-group .entry-add-problem {
   width: 100%;
 }
@@ -1472,6 +1500,179 @@ td.entry-actions:has(.entry-delete-ask) {
   border-color: var(--rule-faint);
   background: var(--paper-raised);
 }
+/* A phone's month: a line to a row, with its date, its name and its amount, and the line's boxes
+   in a sheet over the page. */
+.line-list-head {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+.line-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line-press {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.25rem;
+  border: none;
+  border-bottom: 1px solid var(--rule-faint);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.line-press:hover {
+  background: var(--tint);
+}
+.line-press-name {
+  overflow-wrap: anywhere;
+}
+.line-press-amount {
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+.line-add {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 16;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  box-shadow: var(--shadow);
+}
+.line-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  padding: 0 1rem 6rem;
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+html:has(.line-sheet) {
+  overflow: hidden;
+}
+.line-sheet:focus {
+  outline: none;
+}
+.line-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule-faint);
+  background: var(--paper-raised);
+}
+.line-sheet-head h3 {
+  margin: 0;
+}
+.line-sheet-journal {
+  display: flex;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+.line-sheet-journal > span {
+  flex: 0 0 6.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pencil);
+}
+.line-sheet-journal select {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 2px solid var(--field-border);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  color: inherit;
+}
+.line-sheet table.entries-table {
+  min-width: 0;
+  font-size: 1rem;
+}
+.line-sheet table.entries-table th {
+  width: 6.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 0;
+  border-bottom: 1px solid var(--rule-faint);
+  font-size: 0.875rem;
+  text-transform: none;
+  letter-spacing: 0;
+  /* Level with the words of its box, whatever stands under the box. */
+  vertical-align: top;
+  line-height: 44px;
+}
+.line-sheet table.entries-table td {
+  padding: 0.4rem 0;
+  border-top: none;
+  border-bottom: 1px solid var(--rule-faint);
+  vertical-align: middle;
+}
+.line-sheet :is(input, select, summary, button) {
+  min-height: 44px;
+  font-size: 1rem;
+}
+.line-sheet summary {
+  line-height: 44px;
+}
+.line-sheet table.entries-table :is(input, select) {
+  border: 2px solid var(--field-border);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  padding: 0.25rem 0.5rem;
+}
+.line-sheet table.entries-table :is(input, select)[aria-invalid="true"] {
+  border-color: var(--correction);
+}
+.line-sheet .entry-add-problem {
+  scroll-margin-top: 3.75rem; /* a sheet's boxes are taller */
+  width: 100%;
+  margin-left: 0;
+  text-align: left;
+}
+.line-sheet .entry-delete {
+  min-width: 44px;
+  font-size: 1.25rem;
+}
+.line-sheet .entry-delete-ask {
+  position: static;
+  flex-wrap: wrap;
+  transform: none;
+  white-space: normal;
+}
+.line-sheet .entry-amount-input {
+  width: 100%;
+}
+.line-sheet [data-add-entry] {
+  width: 100%;
+}
+/* A box that takes the focus stops clear of the toast and the Add button below it, as it does of
+   the sticky bars above it (--sticky-bars-h). */
+@media (max-width: 899px) and (orientation: portrait) {
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+  .line-sheet {
+    scroll-padding: 5rem 0 6rem;
+  }
+  body:has(.line-add) {
+    padding-bottom: 5rem;
+  }
+  body:has(.line-add) #toast {
+    top: auto;
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Small text, so the stronger step of the brand colour. */
 .entry-add-btn {
   border: 1px solid var(--rule);

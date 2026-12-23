@@ -437,7 +437,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     const newRow = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(newRow.locator(".entry-amount-input")).toHaveValue("£120.00");
     await expect(newRow.locator(".entry-account-select")).toHaveValue("1200");
-    await expect(newRow.locator(".entry-detail")).toHaveText("Recruit-a-Coder plc");
+    await expect(newRow.locator(".entry-detail")).toHaveValue("Recruit-a-Coder plc");
 
     const line = await newestLine(page);
     expect(line).toMatchObject({
@@ -1118,5 +1118,33 @@ test.describe("DIYA-GL Self Employed page — E3: an uploaded package's lines ar
     expect(moved.sort()).toEqual([entries.bank, entries.payroll].sort());
     expect(after[entries.bank]).toBe(before[entries.bank] + 250);
     expect(after[entries.payroll]).toBe(before[entries.payroll] + 100);
+  });
+});
+
+test.describe("DIYA-GL SE page — correct a whole line", () => {
+  test("a purchase's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openAdvanced(page);
+    await openMonthEntries(page, "2025-04");
+    await switchJournal(page, "purchases");
+    const row = page.locator('.entries-table[data-journal="purchases"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

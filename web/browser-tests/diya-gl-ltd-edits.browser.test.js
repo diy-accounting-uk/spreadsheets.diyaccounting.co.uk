@@ -895,7 +895,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
 
     const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(row.locator(".entry-account-select option:checked")).toHaveText("1200 — Current account");
-    await expect(row.locator(".entry-detail")).toContainText("Ad hoc receipt");
+    await expect(row.locator(".entry-detail")).toHaveValue("Ad hoc receipt");
     await expect(row.locator(".entry-amount-input")).toHaveValue("£245.60");
 
     const browserReport = await downloadDiyaGlReport(page);
@@ -1081,5 +1081,33 @@ test.describe("DIYA-GL Ltd page — Business details shows each cell's own value
     await expect(field("Franked investment income")).toHaveValue(/^£\d/);
     await expect(field("First Director's Name")).not.toHaveValue("");
     await expect(field("First Director's Name")).not.toHaveValue(/^£/);
+  });
+});
+
+test.describe("DIYA-GL Ltd page — correct a whole line", () => {
+  test("a bank line's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "bank");
+    const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

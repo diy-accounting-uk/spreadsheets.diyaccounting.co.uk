@@ -18,3 +18,12 @@ export async function waitForSettledToast(page) {
     return opacity === "1" && toast.querySelector(".toast-action-btn") !== null;
   });
 }
+
+// The cookie banner is fixed over the foot of the screen, and axe takes a box that it crosses for a
+// small target. This puts the banner in its own place in the page, where the scan still reads it.
+export async function unfixConsentBanner(page) {
+  await page.evaluate(() => {
+    const banner = document.getElementById("consent-banner");
+    if (banner) banner.style.position = "static";
+  });
+}

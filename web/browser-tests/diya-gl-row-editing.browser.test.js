@@ -143,20 +143,17 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await expect(dateField).toHaveAttribute("data-dirty", "false");
   });
 
-  test("an out-of-period date is now reachable from the entries grid, and undo restores it", async ({ page }) => {
+  test("a line a file dates outside the period fails the check, and a new date in its box mends it", async ({ page }) => {
     await openBook(page);
     await openAprilEntries(page);
-    await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
-
-    await yearTab(page);
-    const dateField = page.locator('[data-date-entry="TXN-0022"]');
-    await dateField.fill("2026-04-15");
-    await dateField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed");
-
+    await page.evaluate(async () => {
+      const lines = window.DIYA_GL_SNAPSHOT.lines.map((line) =>
+        line.entryNumber === "TXN-0022" ? { ...line, postingDate: "2026-04-15" } : line,
+      );
+      await window.DiyaGlPage.setLines(lines, "test: a line from a file");
+    });
     const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
-
     await check.locator("[data-helper-preview]").click();
     await expect(check).toContainText("TXN-0022");
     await expect(check).toContainText("15 Apr 2026");
@@ -470,8 +467,11 @@ test.describe("DIYA-GL page — the add row", () => {
     await expect(addBox(page, "date", "bank")).toBeFocused();
     const line = await lastLine(page);
     expect(line).toMatchObject({ "debitCreditCode": "C", "diya-gl:bankCode": "B", "documentReference": "BNK-9", "amount": 4.2 });
-    const cells = await table.locator(`tr[data-entry="${line.entryNumber}"] td`).allTextContents();
-    expect(cells.slice(2, 6)).toEqual(["Payment", "B — Bank charges paid", "BNK-9", "Card fee"]);
+    const saved = (box) => table.locator(`[data-${box}-entry="${line.entryNumber}"]`);
+    await expect(saved("direction").locator("option:checked")).toHaveText("Payment");
+    await expect(saved("code").locator("option:checked")).toHaveText("B — Bank charges paid");
+    await expect(saved("reference")).toHaveValue("BNK-9");
+    await expect(saved("name")).toHaveValue("Card fee");
   });
 
   test("the payroll row has a column for each figure, and a wrong one is told under its box", async ({ page }) => {
@@ -501,21 +501,11 @@ test.describe("DIYA-GL page — the add row", () => {
     await expect(addBox(page, "date", "payroll")).toBeFocused();
   });
 
-  test("on a phone a wrong figure's whole message and its box's focus ring are in view", async ({ page }) => {
-    for (const [journal, name] of [
-      ["bank", "amount"],
-      ["payroll", "incomeTax"],
-    ]) {
-      await openEntries(page, "ltd", "ltd-scenario-full", journal);
-      await page.setViewportSize({ width: 390, height: 900 });
-      await expect(page.locator(".month-cards").first()).toBeVisible();
-      const box = addBox(page, name, journal);
-      if (journal === "payroll") {
-        await addBox(page, "employee", journal).fill("Alice Johnson");
-        await addBox(page, "amount", journal).fill("100");
-      }
-      await box.fill("12.345");
-      await box.press("Enter");
+  // A phone on its side keeps the grid, which is wider than its screen.
+  test("on a phone on its side a wrong figure's whole message and its box's focus ring are in view, on the add row and on a saved line", async ({
+    page,
+  }) => {
+    const wholeInTable = async (box, where) => {
       await expect(box).toBeFocused();
       const [message, focused, table] = await box.evaluate((input) => {
         const sides = (rect) => ({ left: rect.left, right: rect.right });
@@ -524,35 +514,85 @@ test.describe("DIYA-GL page — the add row", () => {
         const problem = document.getElementById(input.getAttribute("aria-describedby"));
         return [problem, input, scroller].map((element) => sides(element.getBoundingClientRect()));
       });
-      expect(message.left, `${journal}: the message starts in view`).toBeGreaterThanOrEqual(table.left);
-      expect(message.right, `${journal}: the message ends in view`).toBeLessThanOrEqual(table.right);
-      expect(focused.left - 5, `${journal}: the ring's left side`).toBeGreaterThanOrEqual(table.left);
-      expect(focused.right + 5, `${journal}: the ring's right side`).toBeLessThanOrEqual(table.right);
+      expect(message.left, `${where}: the message starts in view`).toBeGreaterThanOrEqual(table.left);
+      expect(message.right, `${where}: the message ends in view`).toBeLessThanOrEqual(table.right);
+      expect(focused.left - 5, `${where}: the ring's left side`).toBeGreaterThanOrEqual(table.left);
+      expect(focused.right + 5, `${where}: the ring's right side`).toBeLessThanOrEqual(table.right);
+    };
+    for (const [journal, name] of [
+      ["bank", "amount"],
+      ["payroll", "incomeTax"],
+    ]) {
+      await openEntries(page, "ltd", "ltd-scenario-full", journal);
+      await page.setViewportSize({ width: 667, height: 375 });
+      const box = addBox(page, name, journal);
+      if (journal === "payroll") {
+        await addBox(page, "employee", journal).fill("Alice Johnson");
+        await addBox(page, "amount", journal).fill("100");
+      }
+      await box.fill("12.345");
+      await box.press("Enter");
+      await wholeInTable(box, journal);
     }
+    await openEntries(page, "ltd", "ltd-scenario-full", "bank");
+    await page.setViewportSize({ width: 667, height: 375 });
+    const saved = page.locator('.entries-table[data-journal="bank"] [data-amount-entry]').first();
+    await saved.fill("12.345");
+    await saved.press("Enter");
+    await wholeInTable(saved, "a saved line");
   });
 
-  test("on a phone a wrong figure's box and message stand clear of the year totals' bar, from above and from below", async ({ page }) => {
+  test("in a phone's sheet a wrong figure's box and message stand clear of the sheet's head, from above and from below", async ({
+    page,
+  }) => {
     await openEntries(page, "ltd", "ltd-scenario-full", "bank");
-    await page.setViewportSize({ width: 390, height: 900 });
-    await expect(page.locator(".month-cards").first()).toBeVisible();
-    const box = addBox(page, "amount", "bank");
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.locator("[data-open-add]").click();
+    const sheet = page.getByRole("dialog", { name: "Add a line" });
+    const box = sheet.locator('[data-add-field="amount"]');
     for (const [from, top] of [
-      ["behind the bars", 60],
-      ["at the foot of the screen", 875],
+      ["behind the head", 10],
+      ["at the foot of the screen", 470],
     ]) {
       await box.fill("12.345");
-      await box.evaluate((input, at) => window.scrollBy(0, input.getBoundingClientRect().top - at), top);
+      await box.evaluate((input, at) => {
+        input.closest(".line-sheet").scrollTop += input.getBoundingClientRect().top - at;
+      }, top);
       await page.keyboard.press("Enter");
       await expect(box).toBeFocused();
       const seen = await box.evaluate((input) => ({
-        bars: document.querySelector(".year-summary-sticky").getBoundingClientRect().bottom,
+        head: document.querySelector(".line-sheet-head").getBoundingClientRect().bottom,
         box: input.getBoundingClientRect().top,
         message: document.getElementById(input.getAttribute("aria-describedby")).getBoundingClientRect().bottom,
         screen: window.innerHeight,
       }));
-      expect(seen.box - 5, `${from}: the box and its ring`).toBeGreaterThanOrEqual(seen.bars);
+      expect(seen.box - 5, `${from}: the box and its ring`).toBeGreaterThanOrEqual(seen.head);
       expect(seen.message, `${from}: the message`).toBeLessThanOrEqual(seen.screen);
     }
+  });
+
+  test("a new employee's payslip added while a change is worked out lands after it, and ends the redo", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "sales");
+    const entryNumber = await page.locator('.entries-table[data-journal="sales"] tr.entry-row').first().getAttribute("data-entry");
+    await savedBox(page, "name", entryNumber).fill("Undone");
+    await savedBox(page, "name", entryNumber).press("Enter");
+    await expect.poll(() => undoDepth(page)).toBe(1);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator("#redo-btn")).toBeVisible();
+
+    await page.locator('[data-journal-switch="payroll"]').click();
+    await addBox(page, "employee", "payroll").fill("Nadia Khan");
+    await addBox(page, "amount", "payroll").fill("1000");
+    const staff = () => page.evaluate(() => window.DiyaGlPage.currentBook().book.employees.map((one) => one.name));
+    const before = await staff();
+    await page.evaluate(() => {
+      window.DiyaGlPage.setLines(window.DiyaGlPage.currentBook().lines, "a change under way");
+      document.querySelector('[data-add-entry="payroll"]').click();
+    });
+    await expect.poll(staff, { timeout: 30_000 }).toEqual([...before, "Nadia Khan"]);
+    await expect(page.locator("#toast")).toContainText("Nadia Khan as an employee");
+    expect(await undoDepth(page)).toBe(2);
+    await expect(page.locator("#redo-btn")).toBeHidden();
   });
 
   for (const colorScheme of ["light", "dark"]) {
@@ -569,6 +609,10 @@ test.describe("DIYA-GL page — the add row", () => {
         await expect(page.locator("#toast")).not.toHaveClass(/is-visible/, { timeout: 15_000 });
         for (const width of [1440, 390, 320]) {
           await page.setViewportSize({ width, height: 900 });
+          // A phone keeps the add row in a sheet that its Add button opens.
+          const openSheet = page.locator("[data-open-add]");
+          if (width < 900) await expect(openSheet).toBeVisible();
+          if (width === 390) await openSheet.click();
           await expect(page.locator(`.entries-table[data-journal="${journal}"]`)).toBeVisible();
           await addBox(page, "date", journal).fill("10 May 2030");
           await page.locator(`[data-add-entry="${journal}"]`).click();
@@ -589,4 +633,244 @@ test.describe("DIYA-GL page — the add row", () => {
       }
     });
   }
+});
+
+// ── Correcting a saved line ─────────────────────────────────────────────
+
+const savedBox = (page, box, entryNumber) => page.locator(`[data-${box}-entry="${entryNumber}"]`);
+const lineOf = (page, entryNumber) =>
+  page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((line) => line.entryNumber === number), entryNumber);
+// A line of the open month: a receipt from a customer on the bank, the third line elsewhere.
+async function aSavedLine(page, journal) {
+  const rows = page.locator(`.entries-table[data-journal="${journal}"] tr.entry-row`);
+  const row = journal === "bank" ? rows.filter({ has: page.locator('[data-code-entry] option[value="DR"]:checked') }).first() : rows.nth(2);
+  return row.getAttribute("data-entry");
+}
+const undoDepth = (page) => page.evaluate(() => window.DiyaGlEdits.undo.depth());
+
+test.describe("DIYA-GL page — correcting a whole line", () => {
+  // Each kind of change: the book it is made in, how, and what the line then holds.
+  const type = (box, words) => async (page, entryNumber) => {
+    await savedBox(page, box, entryNumber).fill(words);
+    await savedBox(page, box, entryNumber).press("Enter");
+  };
+  const choose = (box, value) => (page, entryNumber) => savedBox(page, box, entryNumber).selectOption(value);
+  const BST = ["bst", "bst-scenario-basic", "sales"];
+  const BANK = ["ltd", "ltd-scenario-full", "bank"];
+  const VAT = ["ltd", "ltd-scenario-full", "sales"];
+  for (const [name, [product, example, journal], change, holds] of [
+    ["the name", BST, type("name", "Acme & Sons"), { detailComment: "Acme & Sons" }],
+    ["the reference", BST, type("reference", "INV-900"), { documentReference: "INV-900" }],
+    ["the paid state", BST, choose("payment", "cash"), { paymentMethod: "cash" }],
+    ["the date", BST, type("date", "13/4/25"), { postingDate: "2025-04-13" }],
+    ["the account", BST, choose("account", "4003"), { accountMainID: "4003" }],
+    ["the amount", BST, type("amount", "321.09"), { amount: 321.09 }],
+    ["the VAT code", VAT, choose("vat-code", "Z"), { taxCode: "Z" }],
+    ["the net", VAT, type("vat-net", "700"), { amount: 840 }],
+    ["a bank line's code", BANK, choose("code", "BS"), { "diya-gl:bankCode": "BS" }],
+    [
+      "a bank line's direction",
+      BANK,
+      async (page, entryNumber) => {
+        await savedBox(page, "direction", entryNumber).selectOption("C");
+        await savedBox(page, "code", entryNumber).selectOption("CR");
+      },
+      { "debitCreditCode": "C", "diya-gl:bankCode": "CR" },
+    ],
+  ]) {
+    test(`${name} changes where it stands, shows on the line, and undoes and redoes`, async ({ page }) => {
+      await openEntries(page, product, example, journal);
+      const entryNumber = await aSavedLine(page, journal);
+      const before = await lineOf(page, entryNumber);
+      expect(before).not.toMatchObject(holds);
+
+      await change(page, entryNumber);
+      await expect.poll(() => lineOf(page, entryNumber)).toMatchObject(holds);
+      expect(await undoDepth(page)).toBe(1);
+      await page.evaluate(() => document.activeElement.blur());
+      const boxes = await page
+        .locator(`tr[data-entry="${entryNumber}"] :is(input, select)`)
+        .evaluateAll((all) => all.map((one) => one.value));
+
+      await page.locator("#undo-btn").click();
+      await expect.poll(() => lineOf(page, entryNumber)).toEqual(before);
+      await expect(page.locator("#undo-btn")).toBeHidden();
+      await page.locator("#redo-btn").click();
+      await expect.poll(() => lineOf(page, entryNumber)).toMatchObject(holds);
+      await expect(page.locator("#redo-btn")).toBeHidden();
+      await page.evaluate(() => document.activeElement.blur());
+      expect(
+        await page.locator(`tr[data-entry="${entryNumber}"] :is(input, select)`).evaluateAll((all) => all.map((one) => one.value)),
+      ).toEqual(boxes);
+    });
+  }
+
+  test("a line marked not paid yet carries no payment method", async ({ page }) => {
+    await openEntries(page, "bst", "bst-scenario-basic", "purchases");
+    const select = page.locator('.entries-table[data-journal="purchases"] [data-payment-entry]').first();
+    const entryNumber = await select.getAttribute("data-payment-entry");
+    await select.selectOption("");
+    await expect.poll(async () => "paymentMethod" in (await lineOf(page, entryNumber))).toBe(false);
+    await expect(savedBox(page, "payment", entryNumber).locator("option:checked")).toHaveText("Not paid yet");
+  });
+
+  for (const [text, [product, example, journal], box, typed, message] of [
+    ["part of a penny", BST, "amount", "12.345", "12.345 has part of a penny. Round it to the penny."],
+    ["a word for an amount", BST, "amount", "ten", "“ten” is not an amount."],
+    ["part of a penny in a net", VAT, "vat-net", "12.345", "12.345 has part of a penny. Round it to the penny."],
+    ["a word for a date", BST, "date", "rubbish", "“rubbish” is not a date. Type it as 5 Apr 2025."],
+    ["a date outside the year", BST, "date", "10 May 2027", /^10 May 2027 is outside this book's year, 1 Apr 2025 to 31 Mar 2026\./],
+  ]) {
+    test(`${text} is refused under a saved line's box, and the line stays as it was`, async ({ page }) => {
+      await openEntries(page, product, example, journal);
+      const entryNumber = await aSavedLine(page, journal);
+      const before = await lineOf(page, entryNumber);
+      const refused = savedBox(page, box, entryNumber);
+      const shown = await refused.inputValue();
+      await refused.fill(typed);
+      await refused.press("Enter");
+      await expect(refused).toBeFocused();
+      await expect(refused).toHaveAttribute("aria-invalid", "true");
+      await expect(refused).toHaveAccessibleDescription(message);
+      await expect(refused).toHaveValue(typed);
+      expect(await lineOf(page, entryNumber)).toEqual(before);
+      expect(await undoDepth(page)).toBe(0);
+
+      await refused.press("Escape");
+      await expect(page.locator(".entry-add-problem")).toHaveCount(0);
+      await refused.blur();
+      await expect(refused).toHaveValue(shown);
+    });
+  }
+
+  test("a saved line's date outside the year offers the same day inside it, and one press takes it", async ({ page }) => {
+    await openEntries(page, "bst", "bst-scenario-basic", "sales");
+    const entryNumber = await aSavedLine(page, "sales");
+    await savedBox(page, "date", entryNumber).fill("10 Apr 2027");
+    await savedBox(page, "date", entryNumber).press("Tab");
+    await page.getByRole("button", { name: "Use 10 Apr 2025" }).click();
+    await expect.poll(async () => (await lineOf(page, entryNumber)).postingDate).toBe("2025-04-10");
+    await expect(savedBox(page, "date", entryNumber)).toBeFocused();
+    await expect(page.locator(".entry-add-problem")).toHaveCount(0);
+  });
+
+  test("a new direction asks for its code, and leaving without one puts the line back", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "bank");
+    const entryNumber = await aSavedLine(page, "bank");
+    const before = await lineOf(page, entryNumber);
+    await savedBox(page, "direction", entryNumber).selectOption("C");
+    const code = savedBox(page, "code", entryNumber);
+    await expect(code).toBeFocused();
+    await expect(code).toHaveAccessibleDescription("Choose the code for this payment. The line changes when you do.");
+    await page.keyboard.press("Tab");
+    await expect(savedBox(page, "direction", entryNumber)).toHaveValue("D");
+    await expect(code).toHaveValue(before["diya-gl:bankCode"]);
+    expect(await lineOf(page, entryNumber)).toEqual(before);
+    expect(await undoDepth(page)).toBe(0);
+  });
+
+  test("a change keeps the focus and the typing in the box the key moved to, and both changes land", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const entryNumber = await page.locator('.entries-table[data-journal="sales"] tr.entry-row').first().getAttribute("data-entry");
+    await savedBox(page, "reference", entryNumber).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("INV-1");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Typed while the first was worked out");
+    await expect.poll(() => undoDepth(page)).toBe(1);
+    const name = savedBox(page, "name", entryNumber);
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Typed while the first was worked out");
+    await page.keyboard.press("Tab");
+    await expect.poll(() => undoDepth(page)).toBe(2);
+    await expect(savedBox(page, "payment", entryNumber)).toBeFocused();
+    expect(await lineOf(page, entryNumber)).toMatchObject({
+      documentReference: "INV-1",
+      detailComment: "Typed while the first was worked out",
+    });
+  });
+
+  test("changes made faster than the book is worked out all land, in order", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "sales");
+    const entryNumber = await page.locator('.entries-table[data-journal="sales"] tr.entry-row').first().getAttribute("data-entry");
+    await page.evaluate((number) => {
+      for (const [box, value] of [
+        ["vat-net", "500"],
+        ["vat-vat", "90"],
+        ["name", "Quick & Co"],
+      ]) {
+        const input = document.querySelector(`[data-${box}-entry="${number}"]`);
+        input.value = value;
+        input.dispatchEvent(new Event("change"));
+      }
+    }, entryNumber);
+    await expect.poll(() => undoDepth(page)).toBe(3);
+    expect(await lineOf(page, entryNumber)).toMatchObject({ amount: 600, taxAmount: 90, detailComment: "Quick & Co" });
+  });
+
+  test("the keys undo and redo, and a new change ends the redo", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const entryNumber = await page.locator('.entries-table[data-journal="sales"] tr.entry-row').first().getAttribute("data-entry");
+    const before = (await lineOf(page, entryNumber)).detailComment;
+    const name = async () => (await lineOf(page, entryNumber)).detailComment;
+    await savedBox(page, "name", entryNumber).fill("Acme");
+    await savedBox(page, "name", entryNumber).press("Enter");
+    await expect.poll(name).toBe("Acme");
+    for (const redoKeys of ["Control+y", "ControlOrMeta+Shift+z"]) {
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect.poll(name).toBe(before);
+      await expect(page.locator("#toast")).toContainText("Undid: ");
+      await page.keyboard.press(redoKeys);
+      await expect.poll(name).toBe("Acme");
+      await expect(page.locator("#toast")).toContainText("Redid: ");
+    }
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(name).toBe(before);
+    await expect(page.locator("#redo-btn")).toBeVisible();
+    await savedBox(page, "name", entryNumber).fill("Bell");
+    await savedBox(page, "name", entryNumber).press("Enter");
+    await expect.poll(name).toBe("Bell");
+    await expect(page.locator("#redo-btn")).toBeHidden();
+  });
+
+  test("a line in a filed period shows its words and no boxes, says why, and refuses a change", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "sales");
+    await page.evaluate(async () => {
+      const engine = await import("./engine/diya-gl-engine.js");
+      const { book, lines } = window.DiyaGlPage.currentBook();
+      const filing = { kind: "accounts", periodStart: "2025-04-01", periodEnd: "2026-03-31", filedDate: "2026-06-01", reference: "CH-1" };
+      await window.DiyaGlPage.helpers.commitBook(engine.recordFiling(book, lines, filing), "record a filing");
+    });
+    for (const journal of ["sales", "bank", "payroll"]) {
+      await page.locator(`[data-journal-switch="${journal}"]`).click();
+      const rows = page.locator(`.entries-table[data-journal="${journal}"] tr.entry-row`);
+      expect(await rows.count(), journal).toBeGreaterThan(0);
+      await expect(rows.locator("input, select"), journal).toHaveCount(0);
+      await expect(rows.first().locator("[data-locked-mark]")).toHaveText("In a filed period");
+    }
+    await expect(page.locator("[data-payslip-entry]")).toHaveCount(0);
+    const refused = await page.evaluate(async () => {
+      const { book, lines } = window.DiyaGlPage.currentBook();
+      const named = (journal) => lines.find((line) => line.sourceJournalID === journal && line.postingDate > "2025-04-01").entryNumber;
+      const edits = window.DiyaGlEdits;
+      const outcomes = [];
+      for (const change of [
+        () => edits.changeDetail(book, lines, named("sales"), "x"),
+        () => edits.changeReference(book, lines, named("sales"), "x"),
+        () => edits.changePayment(book, lines, named("sales"), "cash"),
+        () => edits.changeBankCode(book, lines, named("bank"), "D", "DR"),
+      ]) {
+        outcomes.push(
+          await change().then(
+            () => "changed",
+            (error) => error.name,
+          ),
+        );
+      }
+      return outcomes;
+    });
+    expect(refused).toEqual(Array(4).fill("LockedPeriodError"));
+  });
 });

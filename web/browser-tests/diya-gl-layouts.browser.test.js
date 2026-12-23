@@ -12,7 +12,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { waitForSettledToast } from "./settled-toast.js";
+import { waitForSettledToast, unfixConsentBanner } from "./settled-toast.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -79,6 +79,7 @@ test.describe("DIYA-GL page — accessibility per viewport (E6)", () => {
 
       await openLoadedBook(page, viewport);
       await waitForSettledToast(page);
+      await unfixConsentBanner(page);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
 
       const seriousOrCritical = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -263,26 +264,222 @@ test.describe("DIYA-GL page — one scroller on a phone", () => {
   }
 });
 
-test.describe("DIYA-GL page — the entries grid on a phone", () => {
-  for (const name of ["mobile-portrait", "phone-320"]) {
-    test(`at ${name}, every entries header keeps the width of its words and the page does not scroll sideways`, async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS[name]);
-      await page.goto(`${bstUrl()}?example=bst-scenario-basic&view=year`, { waitUntil: "domcontentloaded" });
-      await expect(page.locator(".month-cards").first()).toBeAttached({ timeout: 30_000 });
-      const toggle = page.locator("#entries-toggle");
-      if ((await toggle.count()) === 0) await page.locator('[data-month="2025-04"]').first().click();
-      if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
-      const table = page.locator("table.entries-table").first();
-      await expect(table).toBeVisible();
+// Opens an example's first month on a phone, with one journal of several showing.
+async function openPhoneMonth(page, viewport, product, example, journal) {
+  await page.setViewportSize(viewport);
+  await page.goto(`${baseUrl}/${product}.html?example=${example}&view=year`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".month-card").first()).toBeVisible({ timeout: 30_000 });
+  const toggle = page.locator("#entries-toggle");
+  if ((await toggle.count()) === 0) await page.locator("[data-month-card] > .month-card-head").first().click();
+  if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
+  const switchTo = page.locator(`[data-journal-switch="${journal}"]`);
+  if (await switchTo.count()) await switchTo.click();
+  await expect(page.locator(`[data-line-list="${journal}"]`)).toBeVisible();
+  await settle(page);
+}
 
-      const squeezed = await table.locator("thead th").evaluateAll((cells) =>
-        cells
-          .filter((cell) => cell.textContent.trim() && !cell.querySelector(".sr-only"))
-          .filter((cell) => cell.clientWidth < cell.scrollWidth || cell.getBoundingClientRect().width < 24)
-          .map((cell) => `${cell.textContent.trim()} ${Math.round(cell.getBoundingClientRect().width)}px`),
-      );
-      expect(squeezed).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+const PRODUCTS = [
+  ["bst", "bst-scenario-basic", ["sales", "purchases"]],
+  ["taxi", "taxi-scenario-basic", ["purchases"]],
+  ["se", "se-scenario-advanced", ["sales", "purchases", "bank", "cash", "payroll"]],
+  ["ltd", "ltd-scenario-full", ["sales", "purchases", "bank", "payroll"]],
+];
+const lineCount = (page) => page.evaluate(() => window.DiyaGlPage.currentBook().lines.length);
+const lineOf = (page, entryNumber) =>
+  page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((line) => line.entryNumber === number), entryNumber);
+
+test.describe("DIYA-GL page — a month's lines on a phone", () => {
+  for (const name of ["mobile-portrait", "phone-320"]) {
+    const { width } = VIEWPORTS[name];
+
+    for (const [product, example, journals] of PRODUCTS) {
+      test(`at ${name}, every ${product} line shows its date, its name and its amount inside the screen`, async ({ page }) => {
+        for (const journal of journals) {
+          await openPhoneMonth(page, VIEWPORTS[name], product, example, journal);
+          const lines = await page.locator(`[data-line-list="${journal}"] .line-press`).evaluateAll((presses) =>
+            presses.map((press) => ({
+              parts: [...press.children].map((part) => ({ text: part.textContent.trim(), right: part.getBoundingClientRect().right })),
+              left: press.getBoundingClientRect().left,
+              height: press.getBoundingClientRect().height,
+            })),
+          );
+          expect(lines.length, journal).toBeGreaterThan(0);
+          for (const line of lines) {
+            expect(line.parts[0].text).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/);
+            expect(line.parts[1].text).not.toBe("");
+            expect(line.parts[2].text).toMatch(/^-?£[\d,]+\.\d\d$/);
+            expect(line.left).toBeGreaterThanOrEqual(0);
+            for (const part of line.parts) expect(part.right, `${journal} ${part.text}`).toBeLessThanOrEqual(width);
+            expect(line.height).toBeGreaterThanOrEqual(44);
+          }
+          await expect(page.locator("table.entries-table")).toHaveCount(0);
+        }
+      });
+
+      test(`at ${name}, no ${product} view is wider than the screen`, async ({ page }) => {
+        await page.setViewportSize(VIEWPORTS[name]);
+        await page.goto(`${baseUrl}/${product}.html?example=${example}`, { waitUntil: "domcontentloaded" });
+        await expect(page.locator(".month-card").first()).toBeVisible({ timeout: 30_000 });
+        const views = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
+        const wide = [];
+        for (const view of views) {
+          await page.goto(`${baseUrl}/${product}.html?example=${example}&view=${view}`, { waitUntil: "domcontentloaded" });
+          await expect(page.locator(".view-root > *").first()).toBeAttached({ timeout: 30_000 });
+          await expect(page.locator("body")).toHaveClass(/is-loaded/, { timeout: 30_000 });
+          await settle(page);
+          const reach = await page.evaluate(() => document.documentElement.scrollWidth);
+          if (reach > width) wide.push(`${view} ${reach}`);
+        }
+        expect(wide).toEqual([]);
+      });
+    }
+
+    test(`at ${name}, a press opens the line in a sheet, a change there lands, and closing goes back to the line`, async ({ page }) => {
+      await openPhoneMonth(page, VIEWPORTS[name], "ltd", "ltd-scenario-full", "bank");
+      const press = page.locator('[data-line-list="bank"] .line-press').nth(1);
+      const entryNumber = await press.getAttribute("data-open-line");
+      await press.click();
+      const sheet = page.getByRole("dialog", { name: "Bank line" });
+      await expect(sheet).toBeFocused();
+      const heights = await sheet
+        .locator("input, select, button")
+        .evaluateAll((controls) => controls.map((control) => [control.getAttribute("aria-label"), control.getBoundingClientRect().height]));
+      expect(heights.length).toBeGreaterThanOrEqual(9);
+      expect(heights.filter(([, height]) => height < 44)).toEqual([]);
+      expect(await sheet.evaluate((panel) => panel.scrollWidth)).toBeLessThanOrEqual(width);
+
+      await sheet.locator("[data-name-entry]").fill("Corrected on a phone");
+      await sheet.locator("[data-amount-entry]").click();
+      await expect.poll(async () => (await lineOf(page, entryNumber)).detailComment).toBe("Corrected on a phone");
+      await expect(sheet.locator("[data-amount-entry]")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+      const same = page.locator(`[data-open-line="${entryNumber}"]`);
+      await expect(same).toBeFocused();
+      await expect(same).toContainText("Corrected on a phone");
+    });
+
+    test(`at ${name}, the Add button opens an empty sheet that takes one line after another`, async ({ page }) => {
+      await openPhoneMonth(page, VIEWPORTS[name], "bst", "bst-scenario-basic", "sales");
+      const before = await lineCount(page);
+      const add = page.getByRole("button", { name: "Add a line" });
+      expect(await add.evaluate((button) => getComputedStyle(button).position)).toBe("fixed");
+      await add.click();
+      const sheet = page.getByRole("dialog", { name: "Add a line" });
+      const box = (field) => sheet.locator(`[data-add-field="${field}"]`);
+      await expect(box("date")).toBeFocused();
+      await expect(box("amount")).toHaveValue("");
+      await box("amount").fill("ten");
+      await sheet.getByRole("button", { name: "Add", exact: true }).click();
+      await expect(box("amount")).toHaveAccessibleDescription("“ten” is not an amount.");
+      expect(await lineCount(page)).toBe(before);
+      for (const [at, amount] of [
+        [1, "10"],
+        [2, "20.50"],
+      ]) {
+        await box("detail").fill(`Customer ${at}`);
+        await box("amount").fill(amount);
+        await box("amount").press("Enter");
+        await expect.poll(() => lineCount(page)).toBe(before + at);
+        await expect(box("date")).toBeFocused();
+        await expect(box("detail")).toHaveValue("");
+      }
+      await sheet.getByLabel("Goes in").selectOption("purchases");
+      await expect(sheet.getByLabel("Goes in")).toBeFocused();
+      await expect(sheet.locator(".entry-add-row")).toHaveAttribute("data-add-journal", "purchases");
+      await sheet.getByRole("button", { name: "Done" }).click();
+      await expect(add).toBeFocused();
+      await expect(page.locator('[data-line-list="sales"]')).toContainText("Customer 2");
+    });
+
+    test(`at ${name}, a new name on a payslip in the sheet adds the employee, and the sheet takes the next line`, async ({ page }) => {
+      await openPhoneMonth(page, VIEWPORTS[name], "ltd", "ltd-scenario-full", "payroll");
+      await page.getByRole("button", { name: "Add a line" }).click();
+      const sheet = page.getByRole("dialog", { name: "Add a line" });
+      const box = (field) => sheet.locator(`[data-add-field="${field}"]`);
+      await box("amount").fill("1000");
+      await box("amount").press("Enter");
+      await expect(box("employee")).toHaveAccessibleDescription("This line needs an employee's name.");
+      await box("employee").fill("Nadia Khan");
+      await box("employee").press("Enter");
+      const employees = () => page.evaluate(() => window.DiyaGlPage.currentBook().book.employees.map((employee) => employee.name));
+      await expect.poll(async () => (await employees()).at(-1), { timeout: 30_000 }).toBe("Nadia Khan");
+      await expect(box("date")).toBeFocused();
+      await expect(box("employee")).toHaveValue("");
+      await sheet.getByRole("button", { name: "Done" }).click();
+      await expect(page.locator('[data-line-list="payroll"]')).toContainText("Nadia Khan");
+    });
+
+    test(`at ${name}, the toast and the sticky total leave the focused box in view`, async ({ page }) => {
+      await openPhoneMonth(page, VIEWPORTS[name], "ltd", "ltd-scenario-full", "payroll");
+      await page.getByRole("button", { name: "Add a line" }).click();
+      const covered = () =>
+        page.evaluate(() => {
+          const box = document.activeElement.getBoundingClientRect();
+          const over = [...document.querySelectorAll("#toast.is-visible, .year-summary-sticky, .sheet-tabs, .line-add, .line-sheet-head")]
+            .filter((one) => !document.querySelector(".line-sheet") || one.matches("#toast, .line-sheet-head"))
+            .map((one) => one.getBoundingClientRect())
+            .some((one) => box.bottom > one.top + 1 && box.top < one.bottom - 1 && box.right > one.left && box.left < one.right);
+          return over || box.top < 0 || box.bottom > window.innerHeight;
+        });
+      for (const field of ["incomeTax", "employeeNI", "employerNI"]) {
+        await page.locator(`[data-add-field="${field}"]`).focus();
+        await page.evaluate((label) => window.DiyaGlPage.helpers.showToast(`About ${label}`), field);
+        await settle(page);
+        expect(await covered(), field).toBe(false);
+      }
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      const presses = page.locator(".line-press");
+      for (let index = 0; index < (await presses.count()); index++) {
+        await presses.nth(index).focus();
+        expect(await covered(), `line ${index}`).toBe(false);
+      }
+    });
+  }
+
+  test("the sheet keeps Tab inside it, and a new date that moves the line to another month closes it", async ({ page }) => {
+    await openPhoneMonth(page, VIEWPORTS["mobile-portrait"], "bst", "bst-scenario-basic", "sales");
+    const press = page.locator('[data-line-list="sales"] .line-press').first();
+    const entryNumber = await press.getAttribute("data-open-line");
+    await press.click();
+    const sheet = page.getByRole("dialog");
+    await page.keyboard.press("Shift+Tab");
+    await expect(sheet.locator("[data-delete-entry]")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(sheet.locator("[data-close-sheet]")).toBeFocused();
+    await sheet.locator("[data-date-entry]").fill("5 May 2025");
+    await sheet.locator("[data-date-entry]").press("Enter");
+    await expect(sheet).toHaveCount(0);
+    expect((await lineOf(page, entryNumber)).postingDate).toBe("2025-05-05");
+    await expect(page.getByRole("button", { name: "Add a line" })).toBeFocused();
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`the lines and both sheets pass axe at 390 and 320 wide in the ${colorScheme} scheme`, async ({ page }) => {
+      test.skip(!AxeBuilder, `@axe-core/playwright is not installed. Install it with: ${AXE_INSTALL_HINT}`);
+      await page.emulateMedia({ colorScheme });
+      for (const name of ["mobile-portrait", "phone-320"]) {
+        await openPhoneMonth(page, VIEWPORTS[name], "ltd", "ltd-scenario-full", "payroll");
+        await waitForSettledToast(page);
+        const audit = async (where) => {
+          await settle(page);
+          const { violations } = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+            .analyze();
+          expect(
+            violations.map((violation) => `${violation.id} ${violation.nodes[0].target}`),
+            `${where} at ${name}`,
+          ).toEqual([]);
+        };
+        await audit("the lines");
+        await page.locator(".line-press").first().click();
+        await audit("a line");
+        await page.keyboard.press("Escape");
+        await page.locator("[data-open-add]").click();
+        await page.locator("[data-add-entry]").click();
+        await audit("the empty sheet");
+      }
     });
   }
 });

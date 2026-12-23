@@ -15,7 +15,7 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { startStaticServer } from "./serve.js";
-import { waitForSettledToast } from "./settled-toast.js";
+import { waitForSettledToast, unfixConsentBanner } from "./settled-toast.js";
 import { waitForRenderSettled } from "./render-settled.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -48,6 +48,7 @@ async function openView(page, product, view, width) {
 
 async function expectAxeClean(page, label) {
   await waitForSettledToast(page);
+  await unfixConsentBanner(page);
   const results = await new AxeBuilder({ page }).include("#view-root").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(
     results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`),
@@ -171,10 +172,21 @@ async function entryBoxValues(page, selector) {
 for (const width of WIDTHS) {
   test(`at ${width}, the entries grid prints every date as 5 Apr 2026 and every amount as £1,200.00`, async ({ page }) => {
     await openView(page, "bst", "year", width);
+    if (width < 900) {
+      await expect(page.locator("#view-root .line-press").first()).toBeVisible({ timeout: 30_000 });
+      const lines = await page
+        .locator("#view-root .line-press")
+        .evaluateAll((presses) => presses.map((press) => [...press.children].map((part) => part.textContent)));
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.filter(([date]) => !/^\d{1,2} [A-Z][a-z]{2}$/.test(date))).toEqual([]);
+      expect(lines.filter(([, , amount]) => !/^-?£[\d,]+\.\d\d$/.test(amount))).toEqual([]);
+      await page.locator('[data-open-line="TXN-0049"]').click();
+    }
     await expect(page.locator("#view-root table.entries-table").first()).toBeVisible({ timeout: 30_000 });
     const dates = await entryBoxValues(page, "[data-date-entry]");
     const amounts = await entryBoxValues(page, "[data-amount-entry]");
-    expect(dates.length).toBeGreaterThan(10);
+    // A phone shows the boxes of one line at a time.
+    expect(dates.length).toBeGreaterThan(width < 900 ? 0 : 10);
     expect(dates.filter((value) => !PRINTED_DATE.test(value))).toEqual([]);
     expect(amounts.filter((value) => !PRINTED_AMOUNT.test(value))).toEqual([]);
     await expect(page.locator('[data-amount-entry="TXN-0049"]')).toHaveValue("£25,000.00");

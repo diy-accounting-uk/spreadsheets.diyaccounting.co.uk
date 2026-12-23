@@ -107,7 +107,7 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
     await expect(add.getByLabel("Net for the new sales entry")).toHaveValue("767.00");
     await add.getByRole("button", { name: "Add" }).click();
 
-    const added = table.locator("tbody tr.entry-row").filter({ hasText: "Fitted wardrobes" });
+    const added = table.locator("tbody tr.entry-row").filter({ has: page.locator('[data-name-entry][value="Fitted wardrobes"]') });
     await expect(added).toHaveCount(1, { timeout: 30_000 });
     await expect(added.locator("[data-vat-net-entry]")).toHaveValue("£767.00");
     await expect(added.locator("[data-vat-vat-entry]")).toHaveValue("£344.00");

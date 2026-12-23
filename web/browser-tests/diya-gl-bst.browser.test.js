@@ -506,14 +506,13 @@ test.describe("DIYA-GL page — two layouts", () => {
 
     await head.click();
     await expect(head).toHaveAttribute("aria-expanded", "false");
-    await expect(april.locator("table.entries-table")).toHaveCount(0);
+    await expect(april.locator(".line-list")).toHaveCount(0);
 
     await head.click();
     await expect(head).toHaveAttribute("aria-expanded", "true");
 
     // The entries are inside the card, not on a page the tap navigated to.
-    const entries = april.locator("table.entries-table");
-    await expect(entries).toHaveCount(2);
+    await expect(april.locator(".line-list")).toHaveCount(2);
     await expect(april.locator(".month-summary-grid")).toBeVisible();
 
     // One month open at a time.
@@ -521,7 +520,8 @@ test.describe("DIYA-GL page — two layouts", () => {
 
     const salesFigure = april.locator(".month-card-figures .figure-value").first();
     const before = Number((await salesFigure.innerText()).replace(/[£,]/g, ""));
-    const amount = april.locator('.entries-table[data-journal="sales"] .entry-amount-input').first();
+    await april.locator('[data-line-list="sales"] .line-press').first().click();
+    const amount = page.locator(".line-sheet .entry-amount-input");
     const was = Number((await amount.inputValue()).replace(/[£,]/g, ""));
     await amount.fill(String(was + 250));
     await amount.press("Enter");

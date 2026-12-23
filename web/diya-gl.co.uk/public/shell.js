@@ -86,10 +86,15 @@
     bookChecks: [],
     openHelper: null,
     committing: false,
+    // Changes made while another is being worked out, in the order they were made.
+    waitingEdits: [],
     focusEntry: null,
     focusField: null,
     // The journal whose add row takes the focus once the line just added is drawn.
     focusAddJournal: null,
+    heldFocus: null,
+    // Where the focus goes when a phone's sheet closes because its line has moved.
+    focusAfterSheet: null,
     // One bag per view id, created on first use and emptied on every load.
     views: {},
     // The format of this session's first download: the donation line shows
@@ -154,6 +159,7 @@
     els.appBody = document.querySelector(".app-body");
     els.toast = document.getElementById("toast");
     els.undoBtn = document.getElementById("undo-btn");
+    els.redoBtn = document.getElementById("redo-btn");
 
     bindGlobalControls();
     window.DiyaGlAutosave.onOtherTabChange(onOtherTabChange);
@@ -925,6 +931,7 @@
     document.querySelectorAll("#submit-handoff, #record-filing").forEach(function (dialog) {
       dialog.remove();
     });
+    if (state.loaded) yearState().sheet = null;
     if (state.loaded && !isStartPage && isStepOfOpenBook(link)) {
       state.view = viewById(link.view) ? link.view : "year";
       state.openMonth = link.month;
@@ -1488,7 +1495,8 @@
     }
 
     var view = viewById(state.view) || viewById("year");
-    els.viewRoot.innerHTML = renderReturnBand() + renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
+    els.viewRoot.innerHTML =
+      renderReturnBand() + renderSummaryBookBand() + renderView(view) + renderViewSheets(view) + renderLineSheet(view);
     bindReturnBand();
     applyDriftMarks(els.viewRoot);
     focusScrollingCards(els.viewRoot);
@@ -1581,6 +1589,8 @@
   // in focusFieldAttr.
   var FOCUS_FIELD_ATTR = {
     "amount": "data-amount-entry",
+    "name": "data-name-entry",
+    "reference": "data-reference-entry",
     "date": "data-date-entry",
     "account": "data-account-entry",
     "vat-code": "data-vat-code-entry",
@@ -1595,6 +1605,17 @@
       if (next) next.focus();
       return;
     }
+    if (state.heldFocus) {
+      var held = state.heldFocus;
+      state.heldFocus = null;
+      var control = els.viewRoot.querySelector(held.selector);
+      if (control) {
+        state.focusEntry = null;
+        state.focusField = null;
+        focusHeldControl(control, held);
+        return;
+      }
+    }
     if (!state.focusEntry) return;
     var attr =
       (active.focusFieldAttr && active.focusFieldAttr[state.focusField]) || FOCUS_FIELD_ATTR[state.focusField] || FOCUS_FIELD_ATTR.amount;
@@ -1604,11 +1625,67 @@
     if (input) input.focus();
   }
 
+  // The box the focus is in, by the attribute that names its line, with any typing in it. A change
+  // is worked out after the focus has moved on, and drawing it replaces every box.
+  function heldFocusInView() {
+    var control = document.activeElement;
+    if (!control || !els.viewRoot.contains(control)) return null;
+    var row = control.closest("[data-add-journal]");
+    var selector = null;
+    if (row && control.hasAttribute("data-add-field")) {
+      selector =
+        '[data-add-journal="' +
+        row.getAttribute("data-add-journal") +
+        '"] [data-add-field="' +
+        control.getAttribute("data-add-field") +
+        '"]';
+    }
+    Array.prototype.forEach.call(control.attributes, function (attribute) {
+      if (/^data-.*-entry$/.test(attribute.name)) selector = "[" + attribute.name + '="' + CSS.escape(attribute.value) + '"]';
+    });
+    if (!selector) return null;
+    var isTextBox = control.tagName === "INPUT" && control.type === "text";
+    var held = { selector: selector, typed: null, selection: isTextBox ? [control.selectionStart, control.selectionEnd] : null };
+    if (isTextBox && control.hasAttribute("data-stored") && control.getAttribute("data-dirty") === "true") {
+      held.typed = control.value;
+      // A box taken off the page reports what is typed in it, so half a name would be saved.
+      control.value = control.getAttribute("data-stored");
+      control.setAttribute("data-dirty", "false");
+    }
+    return held;
+  }
+
+  function focusHeldControl(control, held) {
+    control.focus();
+    if (held.typed !== null) control.value = held.typed;
+    if (held.selection) control.setSelectionRange(held.selection[0], held.selection[1]);
+    if (held.typed === null) return;
+    control.dispatchEvent(new Event("input", { bubbles: true }));
+    // The browser reports a change only for typing it saw in this box, so typing carried over
+    // from the box before it is reported here.
+    control.addEventListener(
+      "blur",
+      function () {
+        if (control.getAttribute("data-dirty") === "true") control.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      { once: true },
+    );
+  }
+
+  function renderKeepingFocus() {
+    state.heldFocus = heldFocusInView();
+    render();
+    state.heldFocus = null;
+  }
+
   function renderUndoControls() {
     var depth = window.DiyaGlEdits.undo.depth();
     var label = window.DiyaGlEdits.undo.topLabel();
     els.undoBtn.classList.toggle("hidden", !state.loaded || depth === 0);
     if (depth > 0) els.undoBtn.title = "Undo: " + label;
+    var redo = window.DiyaGlEdits.redo;
+    els.redoBtn.classList.toggle("hidden", !state.loaded || redo.depth() === 0);
+    if (redo.depth() > 0) els.redoBtn.title = "Redo: " + redo.topLabel();
   }
 
   // The year at a glance, on the Summary tab: mounted fresh into the view on
@@ -2797,6 +2874,8 @@
     state.view = "year";
     state.openHelper = null;
     window.DiyaGlEdits.undo.clear();
+    window.DiyaGlEdits.redo.clear();
+    state.waitingEdits = [];
     render();
     checkForSavedBook().then(function () {
       if (!state.loaded) renderSavedBooksInPlace();
@@ -2836,6 +2915,8 @@
     var sameBook = !!(state.bookId && opts && opts.bookId === state.bookId);
     if (!sameBook) state.loadKey = window.DiyaGlAutosave.newBookId();
     window.DiyaGlEdits.undo.clear();
+    window.DiyaGlEdits.redo.clear();
+    state.waitingEdits = [];
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
     state.bookId = (opts && opts.bookId) || null;
     state.autosavedAt = null;
@@ -2913,12 +2994,20 @@
   // (calculator and checks both), and the page re-renders. A helper's whole
   // plan is one call, so it is one undo step and one history event.
 
+  // A change made while another is being worked out waits for it: the edit
+  // reads state.lines when it runs, so it builds on the change before it.
   function commit(edit, undoLabel, toastMessage, toastAction, reason) {
-    if (state.committing) return Promise.resolve();
+    if (state.committing) {
+      return new Promise(function (resolve) {
+        state.waitingEdits.push(function () {
+          resolve(commit(edit, undoLabel, toastMessage, toastAction, reason));
+        });
+      });
+    }
     state.committing = true;
     var previousBook = state.book;
     var previousLines = state.lines;
-    return Promise.resolve()
+    return keyPressDone()
       .then(edit)
       .then(function (newLines) {
         return window.DiyaGlEdits.record(
@@ -2933,17 +3022,32 @@
       })
       .then(function (snapshot) {
         window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
+        settleCommit();
         if (toastMessage) showToast(toastMessage, toastAction);
       })
       .catch(function (error) {
-        state.committing = false;
-        render();
+        settleCommit();
         console.error("That edit did not apply:", error);
         showToast(refusalText(error), lockedEntryReversal(error));
       });
+  }
+
+  // A box reports its change before the key that left it moves the focus. Drawing the change at
+  // once would take away the box that the key is moving to.
+  function keyPressDone() {
+    return new Promise(function (resolve) {
+      window.setTimeout(resolve, 0);
+    });
+  }
+
+  // Draws the change just worked out, then starts the next one waiting.
+  function settleCommit() {
+    state.committing = false;
+    renderKeepingFocus();
+    var next = state.waitingEdits.shift();
+    if (next) next();
   }
 
   // The engine's refusal names its own functions; the page says what to do.
@@ -2951,6 +3055,7 @@
     var message = String((error && error.message) || error || "");
     if (/is reversed by /.test(message)) return "This entry is reversed. Add the corrected entry as a new one.";
     if (/is the reversal of /.test(message)) return "This entry reverses another. Add the corrected entry as a new one.";
+    if (/opening bank balance line/.test(message)) return "This is the account's opening balance, so its direction and code stay.";
     if (error && error.name === "LockedPeriodError") return "This entry is in a period a filing has closed, so it stays as filed.";
     return "That edit did not apply, so your records are unchanged.";
   }
@@ -3006,26 +3111,32 @@
       })
       .then(function (snapshot) {
         window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
+        settleCommit();
         if (toastMessage) showToast(toastMessage);
       })
       .catch(function (error) {
-        state.committing = false;
-        render();
+        settleCommit();
         showToast("That change did not apply: " + (error && error.message ? error.message : error));
       });
   }
 
   // A change to the book and its lines together, such as a payslip that adds
-  // its employee: edit resolves to { book, lines }. One undo step.
+  // its employee: edit resolves to { book, lines }. One undo step. It waits
+  // its turn as commit does, so edit reads state.book and state.lines.
   function commitBookAndLines(edit, undoLabel, toastMessage) {
-    if (state.committing) return Promise.resolve();
+    if (state.committing) {
+      return new Promise(function (resolve) {
+        state.waitingEdits.push(function () {
+          resolve(commitBookAndLines(edit, undoLabel, toastMessage));
+        });
+      });
+    }
     state.committing = true;
     var previousBook = state.book;
     var previousLines = state.lines;
-    return Promise.resolve()
+    return keyPressDone()
       .then(edit)
       .then(function (next) {
         return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel);
@@ -3035,14 +3146,13 @@
       })
       .then(function (snapshot) {
         window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
+        settleCommit();
         showToast(toastMessage);
       })
       .catch(function (error) {
-        state.committing = false;
-        render();
+        settleCommit();
         console.error("That edit did not apply:", error);
         showToast(refusalText(error));
       });
@@ -3053,33 +3163,44 @@
   // button and Ctrl+Z fire it and walk away) can await the DOM actually
   // reflecting the undo rather than just the call having been made.
   function undoLastEdit() {
+    return step(window.DiyaGlEdits.undo, window.DiyaGlEdits.redo, "Undid: ", "undo");
+  }
+
+  function redoLastUndo() {
+    return step(window.DiyaGlEdits.redo, window.DiyaGlEdits.undo, "Redid: ", "redo");
+  }
+
+  // One step along the two stacks: takes the state on top of one, and leaves
+  // the state it replaces on the other.
+  function step(from, onto, done, word) {
     if (state.committing) return Promise.resolve();
-    var previous = window.DiyaGlEdits.undo.pop();
+    var previous = from.pop();
     if (!previous) {
-      showToast("Nothing to undo.");
+      showToast("Nothing to " + word + ".");
       return Promise.resolve();
     }
+    var left = { book: state.book, lines: state.lines };
     state.committing = true;
-    // The undo puts back the lines and the book as they were, and the history
+    // The step puts back the lines and the book as they were, and the history
     // keeps every event so far plus this one: the restore is recorded on top
     // of the current history, not the earlier one.
-    // recalculateWithBook, not recalculate: undoing a year-end change has to
+    // recalculateWithBook, not recalculate: a step over a year-end change has to
     // put back the tax year the restored book declares, not keep the one the
     // change brought in.
     return window.DiyaGlEdits.record({ book: state.book, lines: state.lines }, { book: previous.book, lines: previous.lines }, "restore")
       .then(function (recorded) {
-        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context, window.DiyaGlEdits.undo.depth() > 0);
+        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context, word === "redo" || from.depth() > 0);
       })
       .then(function (snapshot) {
+        onto.push(left.book, left.lines, previous.label);
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
-        showToast("Undid: " + previous.label + ".");
+        settleCommit();
+        showToast(done + previous.label + ".");
       })
       .catch(function (error) {
-        window.DiyaGlEdits.undo.push(previous.book, previous.lines, previous.label);
-        state.committing = false;
-        showToast("Could not undo: " + (error && error.message ? error.message : error));
+        from.push(previous.book, previous.lines, previous.label);
+        settleCommit();
+        showToast("Could not " + word + ": " + (error && error.message ? error.message : error));
       });
   }
 
@@ -3652,6 +3773,27 @@
   // journals a switch above the grid shows one journal at a time.
   function renderEntriesTables(entries, monthKey) {
     var journals = gridJournals();
+    var onPhone = isMobilePortrait();
+    // A phone's own list: a line is its date, its name and its amount, and a press opens the rest.
+    function lineList(journal) {
+      return (
+        '<section class="line-list" data-line-list="' +
+        esc(journal.id) +
+        '"><h3 class="line-list-head">' +
+        esc(journal.label) +
+        "</h3>" +
+        (entries[journal.id].length
+          ? "<ul>" +
+            entries[journal.id]
+              .map(function (r, index) {
+                return "<li>" + linePress(r, journal.id, index) + "</li>";
+              })
+              .join("") +
+            "</ul>"
+          : '<p class="entries-note">No lines in this month.</p>') +
+        "</section>"
+      );
+    }
     function table(journal) {
       return (
         '<table class="entries-table' +
@@ -3704,9 +3846,177 @@
     return (
       switchHtml +
       '<div class="entries-columns">' +
-      shown.map(table).join("") +
+      shown.map(onPhone ? lineList : table).join("") +
       "</div>" +
-      '<p class="entries-note">Change an amount or remove a line and the whole book recalculates. Ctrl+Z (⌘Z) undoes the last change.</p>'
+      '<p class="entries-note">' +
+      (onPhone
+        ? "Press a line to change it or remove it."
+        : "Change an amount or remove a line and the whole book recalculates. Ctrl+Z (⌘Z) undoes the last change.") +
+      "</p>"
+    );
+  }
+
+  // What names a line of the open month to its sheet: its number, or its place where it shares one.
+  function lineKey(r, index) {
+    return r.addressable ? r.entryNumber : "at-" + index;
+  }
+
+  function linePress(r, journal, index) {
+    return (
+      '<button type="button" class="line-press" data-open-line="' +
+      esc(lineKey(r, index)) +
+      '" data-line-journal="' +
+      esc(journal) +
+      '"><span class="line-press-date">' +
+      esc(fmtDate(r.date).replace(/ \d{4}$/, "")) +
+      '</span><span class="line-press-name">' +
+      esc(r.label || accountDescription(journal, r.account) || r.account) +
+      entryStandingMark(r) +
+      (r.posted ? "" : ' <span class="entry-flag">no account</span>') +
+      '</span><span class="line-press-amount">' +
+      fmtMoney(r.reverses ? -r.amount : r.amount) +
+      "</span></button>"
+    );
+  }
+
+  // The open line or the empty line on a phone, over the page, with the Add button that opens the
+  // empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
+  function renderLineSheet(view) {
+    var year = yearState();
+    var entries = view.id === "year" && isMobilePortrait() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
+    if (!entries) {
+      year.sheet = null;
+      return "";
+    }
+    var addButton = '<button type="button" class="btn btn-primary line-add" data-open-add>Add a line</button>';
+    var sheet = year.sheet;
+    if (!sheet || sheet.monthKey !== state.openMonth) {
+      year.sheet = null;
+      return addButton;
+    }
+    var body;
+    if (sheet.key === null) {
+      body =
+        '<label class="line-sheet-journal"><span>Goes in</span><select data-sheet-journal>' +
+        optionsHtml(
+          gridJournals().map(function (journal) {
+            return { value: journal.id, label: journal.label };
+          }),
+          sheet.journal,
+        ) +
+        "</select></label>" +
+        sheetTable(sheet.journal, addEntryRow(sheet.journal, sheet.monthKey, true));
+    } else {
+      var r = entries[sheet.journal].filter(function (entry, index) {
+        return lineKey(entry, index) === sheet.key;
+      })[0];
+      // A new date can take the line to another month.
+      if (!r) {
+        year.sheet = null;
+        state.focusAfterSheet = "[data-open-add]";
+        return addButton;
+      }
+      body = sheetTable(sheet.journal, stackedEntry(r, sheet.journal));
+    }
+    return (
+      addButton +
+      '<div class="line-sheet" role="dialog" aria-modal="true" aria-labelledby="line-sheet-title" tabindex="-1"><div class="line-sheet-head">' +
+      '<h3 id="line-sheet-title">' +
+      esc(sheet.key === null ? "Add a line" : journalById(sheet.journal).label + " line") +
+      '</h3><button type="button" class="btn" data-close-sheet>Done</button></div>' +
+      body +
+      "</div>"
+    );
+  }
+
+  function sheetTable(journal, rows) {
+    return '<table class="entries-table" data-journal="' + esc(journal) + '">' + rows + "</table>";
+  }
+
+  function stackedEntry(r, journal) {
+    return (
+      '<tbody data-entry="' +
+      esc(r.entryNumber) +
+      '">' +
+      entryColumns(journal)
+        .map(function (column) {
+          return '<tr><th scope="row">' + esc(column.head) + "</th>" + entryCell(r, journal, column) + "</tr>";
+        })
+        .join("") +
+      (isOpenToEdits(r) && isPayrollJournal(journal) ? payslipChangeRow(r, 2) : "") +
+      (r.reverses || r.reversedBy ? "" : '<tr><th scope="row">Remove</th>' + entryActionsCell(r) + "</tr>") +
+      "</tbody>"
+    );
+  }
+
+  function bindLineSheet() {
+    var year = yearState();
+    function open(sheet, focusOn) {
+      year.sheet = sheet;
+      render();
+      var target = els.viewRoot.querySelector(focusOn);
+      if (target) target.focus();
+    }
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-open-line]"), function (press) {
+      press.addEventListener("click", function () {
+        open(
+          { monthKey: state.openMonth, journal: press.getAttribute("data-line-journal"), key: press.getAttribute("data-open-line") },
+          ".line-sheet",
+        );
+      });
+    });
+    var addButton = els.viewRoot.querySelector("[data-open-add]");
+    if (addButton) {
+      addButton.addEventListener("click", function () {
+        open(
+          { monthKey: state.openMonth, journal: year.journal || gridJournals()[0].id, key: null },
+          '.line-sheet [data-add-field="date"]',
+        );
+      });
+    }
+    if (state.focusAfterSheet) {
+      var after = els.viewRoot.querySelector(state.focusAfterSheet);
+      state.focusAfterSheet = null;
+      if (after) after.focus();
+    }
+    var panel = els.viewRoot.querySelector(".line-sheet");
+    if (!panel) return;
+
+    function close() {
+      open(null, year.sheet.key === null ? "[data-open-add]" : '[data-open-line="' + CSS.escape(year.sheet.key) + '"]');
+    }
+    panel.querySelector("[data-close-sheet]").addEventListener("click", close);
+    var journalBox = panel.querySelector("[data-sheet-journal]");
+    if (journalBox) {
+      journalBox.addEventListener("change", function () {
+        year.journal = journalBox.value;
+        open({ monthKey: state.openMonth, journal: journalBox.value, key: null }, "[data-sheet-journal]");
+      });
+    }
+    // Ahead of the boxes' own Escape, which takes back what is typed in one.
+    panel.addEventListener(
+      "keydown",
+      function (event) {
+        if (event.key === "Escape") {
+          if (event.target.getAttribute("data-dirty") === "true" || event.target.closest(".entry-delete-ask")) return;
+          event.preventDefault();
+          close();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        var stops = Array.prototype.filter.call(panel.querySelectorAll("button, input, select, summary"), function (control) {
+          return control.getClientRects().length > 0;
+        });
+        var last = stops[stops.length - 1];
+        if (event.shiftKey && (event.target === stops[0] || event.target === panel)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+          event.preventDefault();
+          stops[0].focus();
+        }
+      },
+      true,
     );
   }
 
@@ -3769,7 +4079,7 @@
       (r.posted
         ? ""
         : ' <span class="entry-flag" title="This account is outside the book\'s chart, so the amount reaches no total">no account</span>');
-    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + display + "</td>";
+    if (!isOpenToEdits(r)) return "<td>" + display + "</td>";
 
     var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
     var inChart = accounts.some(function (a) {
@@ -3819,7 +4129,7 @@
   // The box shows the date as "5 Apr 2026" and takes the stored form,
   // 2026-04-05, only while it is being edited (bindEntriesGrid).
   function entryDateCell(r) {
-    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(fmtDate(r.date)) + "</td>";
+    if (!isOpenToEdits(r)) return "<td>" + esc(fmtDate(r.date)) + "</td>";
     return (
       '<td><input type="text" class="entry-date-input" data-date-entry="' +
       esc(r.entryNumber) +
@@ -3905,19 +4215,50 @@
         .join("") +
       entryActionsCell(r) +
       "</tr>" +
-      (r.addressable && !isPair && isPayrollJournal(journal) ? payslipChangeRow(r, journal) : "")
+      (isOpenToEdits(r) && isPayrollJournal(journal) ? payslipChangeRow(r, entryColumns(journal).length + 1) : "")
     );
+  }
+
+  // A line takes a change where it stands unless it shares its number with another, a reversal
+  // pairs it with another line, or a filing or a period close holds it.
+  function isOpenToEdits(r) {
+    return r.addressable && !r.reverses && !r.reversedBy && !r.lockedBy;
   }
 
   function entryCell(r, journal, column) {
     if (column.id === "date") return entryDateCell(r);
     if (column.id === "account") return entryAccountCell(r, journal);
-    if (column.id === "documentReference") return entryTextCell("entry-reference", r.detail);
-    if (column.id === "detail") return entryTextCell("entry-detail", r.label, entryReversalMark(r));
+    if (column.id === "documentReference") return entryWordsCell(r, "reference", "entry-reference", r.detail, "Reference");
+    if (column.id === "detail") return entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
     if (column.id === "vatCode") return entryVatCodeCell(r);
     if (column.id === "amount") return entryAmountCell(r);
     if (column.field) return entryOwnCell(r, journal, column);
     return entryVatFigureCell(r, column);
+  }
+
+  // A line's words, in a box where the line takes a change.
+  function entryWordsCell(r, box, className, text, label) {
+    var mark = box === "name" ? entryStandingMark(r) : "";
+    if (!isOpenToEdits(r)) return entryTextCell(className, text, mark);
+    return (
+      '<td><input type="text" class="entry-words-input ' +
+      className +
+      '" autocomplete="off" data-' +
+      box +
+      '-entry="' +
+      esc(r.entryNumber) +
+      '" data-stored="' +
+      esc(text) +
+      '" title="' +
+      esc(text) +
+      '" aria-label="' +
+      esc(label + " for entry " + r.entryNumber) +
+      '" value="' +
+      esc(text) +
+      '" />' +
+      mark +
+      "</td>"
+    );
   }
 
   function entryTextCell(className, text, mark) {
@@ -3928,17 +4269,48 @@
   function entryOwnCell(r, journal, column) {
     var value = r.own[column.id];
     if (column.figure) return '<td class="entry-amount">' + fmtMoney(Number(value) || 0) + "</td>";
-    if (column.id === "employee") return entryTextCell("entry-detail", r.label, entryReversalMark(r));
+    if (column.id === "employee") return entryTextCell("entry-detail", r.label, entryStandingMark(r));
+    var options = withStoredOption(ownOptions(journal, column.field, r.account, r.own.direction), value || "");
+    if (!isOpenToEdits(r)) {
+      var chosen = options.filter(function (option) {
+        return option.value === (value || "");
+      })[0];
+      return entryTextCell("entry-own", chosen.label);
+    }
+    return (
+      '<td><select class="entry-own-select" data-' +
+      (column.id === "paymentMethod" ? "payment" : column.id) +
+      '-entry="' +
+      esc(r.entryNumber) +
+      '" aria-label="' +
+      esc(column.head + " for entry " + r.entryNumber) +
+      '">' +
+      optionsHtml(options, value || "") +
+      "</select></td>"
+    );
+  }
+
+  // The choices of a column the journal's manifest names. A bank code depends on the line's
+  // account and direction.
+  function ownOptions(journal, field, account, direction) {
+    if (field.options) return field.options;
     var descriptor = (journalById(journal) || {}).add || {};
-    var options = column.field.options || (descriptor.codes ? descriptor.codes(SNAPSHOT, r.account, r.own.direction) : []);
-    var chosen = options.filter(function (option) {
-      return option.value === (value || "");
-    })[0];
-    return entryTextCell("entry-own", chosen ? chosen.label : value || "");
+    return (descriptor.codes && descriptor.codes(SNAPSHOT, account, direction)) || [];
+  }
+
+  // A line from a file can hold a value its journal's list does not offer, such as a payment by
+  // debit card. It stays the line's own value and reads as words.
+  function withStoredOption(options, value) {
+    var isOffered = options.some(function (option) {
+      return option.value === value;
+    });
+    if (isOffered) return options;
+    var words = /^[a-z-]+$/.test(value) ? value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, " ") : value;
+    return [{ value: value, label: words }].concat(options);
   }
 
   function entryVatEditable(r, figures) {
-    return r.addressable && !r.reverses && !r.reversedBy && !figures.reverseCharge;
+    return isOpenToEdits(r) && !figures.reverseCharge;
   }
 
   function entryVatFigureCell(r, column) {
@@ -4000,7 +4372,17 @@
       .join("");
   }
 
-  function entryReversalMark(r) {
+  // What a line's standing is, under its name, where that stops a change to it.
+  function entryStandingMark(r) {
+    if (r.lockedBy && !r.reverses && !r.reversedBy) {
+      return (
+        '<span class="entry-reversal-mark" data-locked-mark="' +
+        esc(r.entryNumber) +
+        '">' +
+        (r.lockedBy === "close" ? "In a closed period" : "In a filed period") +
+        "</span>"
+      );
+    }
     if (!r.reverses && !r.reversedBy) return "";
     var mark = r.reverses ? "Reverses " + r.reverses : "Reversed by " + r.reversedBy;
     return '<span class="entry-reversal-mark" data-reversal-mark="' + esc(r.entryNumber) + '">' + esc(mark) + "</span>";
@@ -4017,7 +4399,7 @@
   // and the line that reverses it net to nothing only as they stand, so
   // neither takes an edit. The reversal shows its amount signed.
   function entryAmountCell(r) {
-    if (r.reverses || r.reversedBy || !r.addressable) {
+    if (!isOpenToEdits(r)) {
       return '<td class="entry-amount">' + fmtMoney(r.reverses ? -r.amount : r.amount) + "</td>";
     }
     return (
@@ -4187,7 +4569,7 @@
     return values;
   }
 
-  function payslipChangeRow(r, journal) {
+  function payslipChangeRow(r, columnCount) {
     var line = payslipLine(r.entryNumber);
     if (!line || line.sourceJournalID !== "payroll") return "";
     var values = payslipValues(line);
@@ -4220,7 +4602,7 @@
       '<tr class="entry-payslip-row" data-payslip-entry="' +
       esc(r.entryNumber) +
       '"><td colspan="' +
-      (entryColumns(journal).length + 1) +
+      columnCount +
       '"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
       esc(r.entryNumber) +
       "</summary>" +
@@ -4237,7 +4619,8 @@
     );
   }
 
-  function addEntryRow(journal, monthKey) {
+  // stacked gives each box a row of its own, with its heading beside it.
+  function addEntryRow(journal, monthKey, stacked) {
     var draft = yearState().addDraft[journal] || {};
     var descriptor = (journalById(journal) || {}).add || null;
     var columns = entryColumns(journal);
@@ -4327,12 +4710,47 @@
       });
       return (
         '<tr><td colspan="' +
-        (columns.length + 1) +
+        (stacked ? 2 : columns.length + 1) +
         '"><details class="entry-add-payrun"' +
         (anyDrafted ? " open" : "") +
         "><summary>More pay-run figures</summary>" +
         payRunGroupsHtml(draft, "data-add-field") +
         "</details></td></tr>"
+      );
+    }
+
+    var addButton =
+      '<button type="button" class="' +
+      (stacked ? "btn btn-primary" : "entry-add-btn") +
+      '" data-add-entry="' +
+      esc(journal) +
+      '" title="Add this ' +
+      esc(journal) +
+      ' entry">Add</button>';
+    if (stacked) {
+      return (
+        '<tbody class="entry-add-row" data-add-journal="' +
+        esc(journal) +
+        '" data-add-month="' +
+        esc(monthKey) +
+        '">' +
+        columns
+          .map(function (column) {
+            return (
+              '<tr><th scope="row">' +
+              esc(column.head) +
+              "</th><td" +
+              (column.figure ? ' class="entry-amount"' : "") +
+              ">" +
+              box(column) +
+              "</td></tr>"
+            );
+          })
+          .join("") +
+        payRunRow() +
+        '<tr><td colspan="2">' +
+        addButton +
+        "</td></tr></tbody>"
       );
     }
 
@@ -4347,11 +4765,9 @@
           return "<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>";
         })
         .join("") +
-      '<td class="entry-actions"><button type="button" class="entry-add-btn" data-add-entry="' +
-      esc(journal) +
-      '" title="Add this ' +
-      esc(journal) +
-      ' entry">Add</button></td></tr>' +
+      '<td class="entry-actions">' +
+      addButton +
+      "</td></tr>" +
       payRunRow() +
       "</tfoot>"
     );
@@ -4510,6 +4926,7 @@
     });
     bindOutsideYear();
     bindEntriesGrid();
+    bindLineSheet();
     if (active.yearTable.bindMonthDetail) active.yearTable.bindMonthDetail(els.viewRoot, state, helpers);
   }
 
@@ -4541,7 +4958,239 @@
     });
   }
 
+  // A problem stands under the box it is about, and describes the box to a screen reader. offer
+  // is a { label, value } the person can take in one press; taken runs once its value is in.
+  function showBoxProblem(box, id, text, offer, taken) {
+    clearBoxProblem(box);
+    var message = document.createElement("div");
+    message.className = "entry-add-problem";
+    message.id = id;
+    message.append(text);
+    if (offer) {
+      var take = document.createElement("button");
+      take.type = "button";
+      take.className = "entry-add-btn";
+      take.textContent = offer.label;
+      take.addEventListener("click", function () {
+        box.focus();
+        box.value = offer.value;
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+        if (taken) taken();
+      });
+      message.append(" ", take);
+    }
+    box.setAttribute("aria-invalid", "true");
+    box.setAttribute("aria-describedby", message.id);
+    (box.closest("label") || box).after(message);
+  }
+
+  // On a narrow screen the table scrolls to the box, which can leave the start of its message out
+  // of view.
+  function focusWithProblem(box) {
+    box.focus();
+    document.getElementById(box.getAttribute("aria-describedby")).scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function clearBoxProblem(box) {
+    var message = document.getElementById(box.getAttribute("aria-describedby") || "");
+    if (message) message.remove();
+    box.removeAttribute("aria-invalid");
+    box.removeAttribute("aria-describedby");
+  }
+
+  // What stops a typed date going on a line, as { text, offer }, or null.
+  function dateProblem(typed, example) {
+    var date = parseEntryDate(typed, SNAPSHOT.period);
+    var period = SNAPSHOT.period;
+    if (!date) {
+      var said = typed === "" ? "This line needs a date. " : "“" + typed + "” is not a date. ";
+      return { text: said + "Type it as " + fmtDate(example) + "." };
+    }
+    if (date >= period.start && date <= period.end) return null;
+    var inPeriod = sameDayInPeriod(date.slice(4), period);
+    return {
+      text: fmtDate(date) + " is outside this book's year, " + fmtDate(period.start) + " to " + fmtDate(period.end) + ".",
+      offer: inPeriod ? { label: "Use " + fmtDate(inPeriod), value: fmtDate(inPeriod) } : null,
+    };
+  }
+
+  // What stops a typed figure going on a line, or null.
+  function amountProblem(typed) {
+    if (typed === "") return "This line needs an amount.";
+    var amount = parseAmount(typed);
+    if (amount === null) return "“" + typed + "” is not an amount.";
+    return hasPartOfAPenny(amount) ? typed + " has part of a penny. Round it to the penny." : null;
+  }
+
+  // Leaves a refused value in a saved line's box, with what is wrong under it; the line keeps
+  // what it had, and Escape brings that back to the box.
+  function refuseInBox(input, text, offer) {
+    input.setAttribute("data-dirty", "true");
+    showBoxProblem(input, "entry-problem-" + input.closest("[data-entry]").getAttribute("data-entry"), text, offer, function () {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  // Enter saves a box by leaving it, and stays on one whose value was refused.
+  function saveBox(input) {
+    input.blur();
+    if (input.isConnected && input.hasAttribute("aria-invalid")) focusWithProblem(input);
+  }
+
+  function lineByNumber(entryNumber) {
+    return (state.lines || []).filter(function (line) {
+      return line.entryNumber === entryNumber;
+    })[0];
+  }
+
+  // The words of a saved line: its name and its reference.
+  function bindWordsBox(input, box, called, change) {
+    var entryNumber = input.getAttribute("data-" + box + "-entry");
+    var committed = input.getAttribute("data-stored");
+    function putBack() {
+      input.value = committed;
+      input.setAttribute("data-dirty", "false");
+    }
+    input.addEventListener("input", function () {
+      input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        input.blur();
+      }
+      if (e.key === "Escape") putBack();
+    });
+    input.addEventListener("change", function () {
+      var words = input.value.trim();
+      if (words === committed) {
+        putBack();
+        return;
+      }
+      input.setAttribute("data-dirty", "false");
+      state.focusEntry = entryNumber;
+      state.focusField = box;
+      var said = words === "" ? "Cleared " + entryNumber + "'s " + called : "Changed " + entryNumber + "'s " + called + " to " + words;
+      commit(
+        function () {
+          return change(state.book, state.lines, entryNumber, words);
+        },
+        said.charAt(0).toLowerCase() + said.slice(1),
+        said + ".",
+      );
+    });
+  }
+
+  // A bank line's direction and code. A code belongs to one direction, so a new direction that
+  // does not have the line's code waits for the person to choose one, and leaving the two boxes
+  // before that puts the line back.
+  function bindBankCode(directionBox) {
+    var entryNumber = directionBox.getAttribute("data-direction-entry");
+    var row = directionBox.closest("[data-entry]");
+    var journal = row.closest("[data-journal]").getAttribute("data-journal");
+    var codeBox = row.querySelector("[data-code-entry]");
+    var line = lineByNumber(entryNumber);
+    var storedDirection = line.debitCreditCode;
+    var storedCode = line["diya-gl:bankCode"] || "";
+    var codeField = journalById(journal).add.fields.filter(function (field) {
+      return field.id === "code";
+    })[0];
+
+    function codesFor(direction) {
+      return ownOptions(journal, codeField, String(line.accountMainID), direction);
+    }
+
+    function clearAsk() {
+      var ask = row.querySelector(".entry-add-problem");
+      if (ask) ask.remove();
+      codeBox.removeAttribute("aria-invalid");
+      codeBox.removeAttribute("aria-describedby");
+    }
+
+    function putBack() {
+      clearAsk();
+      directionBox.value = storedDirection;
+      codeBox.innerHTML = optionsHtml(withStoredOption(codesFor(storedDirection), storedCode), storedCode);
+    }
+
+    function save() {
+      var direction = directionBox.value;
+      var code = codeBox.value;
+      if (code === "" || (direction === storedDirection && code === storedCode)) return;
+      clearAsk();
+      var codeWords = codeBox.options[codeBox.selectedIndex].text;
+      var said =
+        direction === storedDirection
+          ? "'s code to " + codeWords
+          : " to a " + directionBox.options[directionBox.selectedIndex].text.toLowerCase() + ", " + codeWords;
+      commit(
+        function () {
+          return window.DiyaGlEdits.changeBankCode(state.book, state.lines, entryNumber, direction, code);
+        },
+        "change " + entryNumber + said,
+        "Changed " + entryNumber + said + ".",
+      );
+    }
+
+    directionBox.addEventListener("change", function () {
+      if (directionBox.value === storedDirection) {
+        putBack();
+        return;
+      }
+      var codes = codesFor(directionBox.value);
+      var keepsCode = codes.some(function (code) {
+        return code.value === storedCode;
+      });
+      codeBox.innerHTML = optionsHtml(
+        keepsCode ? codes : [{ value: "", label: "Choose a code" }].concat(codes),
+        keepsCode ? storedCode : "",
+      );
+      if (keepsCode) {
+        save();
+        return;
+      }
+      var ask = document.createElement("div");
+      ask.className = "entry-add-problem";
+      ask.id = "entry-code-ask-" + entryNumber;
+      ask.textContent =
+        "Choose the code for this " +
+        directionBox.options[directionBox.selectedIndex].text.toLowerCase() +
+        ". The line changes when you do.";
+      codeBox.after(ask);
+      codeBox.setAttribute("aria-invalid", "true");
+      codeBox.setAttribute("aria-describedby", ask.id);
+      codeBox.focus();
+    });
+    codeBox.addEventListener("change", save);
+    row.addEventListener("focusout", function (event) {
+      if (event.relatedTarget === directionBox || event.relatedTarget === codeBox) return;
+      if (codeBox.hasAttribute("aria-invalid") && document.hasFocus()) putBack();
+    });
+  }
+
   function bindEntriesGrid() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-name-entry]"), function (input) {
+      bindWordsBox(input, "name", "detail", window.DiyaGlEdits.changeDetail);
+    });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-reference-entry]"), function (input) {
+      bindWordsBox(input, "reference", "reference", window.DiyaGlEdits.changeReference);
+    });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-direction-entry]"), bindBankCode);
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-payment-entry]"), function (select) {
+      var entryNumber = select.getAttribute("data-payment-entry");
+      select.addEventListener("change", function () {
+        var method = select.value;
+        var words = method === "" ? "not paid yet" : "paid by " + select.options[select.selectedIndex].text.toLowerCase();
+        commit(
+          function () {
+            return window.DiyaGlEdits.changePayment(state.book, state.lines, entryNumber, method);
+          },
+          "mark " + entryNumber + " " + words,
+          "Marked " + entryNumber + " " + words + ".",
+        );
+      });
+    });
+
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-amount-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-amount-entry");
       var committed = input.getAttribute("data-stored");
@@ -4550,28 +5199,29 @@
       });
       input.addEventListener("input", function () {
         input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+        clearBoxProblem(input);
       });
       input.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
-          input.blur();
+          saveBox(input);
         }
         if (e.key === "Escape") {
           input.value = committed;
           input.setAttribute("data-dirty", "false");
+          clearBoxProblem(input);
         }
       });
       input.addEventListener("change", function () {
         var amount = parseAmount(input.value);
-        if (amount === null) {
+        if (amount !== null && Math.abs(amount - Number(committed)) < 1e-9) {
           input.value = committed;
           input.setAttribute("data-dirty", "false");
-          showToast("That is not an amount. The line is unchanged.");
           return;
         }
-        if (Math.abs(amount - Number(committed)) < 1e-9) {
-          input.value = committed;
-          input.setAttribute("data-dirty", "false");
+        var problem = amountProblem(input.value.trim());
+        if (problem) {
+          refuseInBox(input, problem);
           return;
         }
         input.setAttribute("data-dirty", "false");
@@ -4603,22 +5253,22 @@
         });
         control.addEventListener("input", function () {
           control.setAttribute("data-dirty", control.value === committed ? "false" : "true");
+          clearBoxProblem(control);
         });
         control.addEventListener("keydown", function (e) {
           if (e.key === "Enter") {
             e.preventDefault();
-            control.blur();
+            saveBox(control);
           }
           if (e.key === "Escape") {
             control.value = committed;
             control.setAttribute("data-dirty", "false");
+            clearBoxProblem(control);
           }
         });
       }
       control.addEventListener("change", function () {
-        var line = (state.lines || []).filter(function (one) {
-          return one.entryNumber === entryNumber;
-        })[0];
+        var line = lineByNumber(entryNumber);
         if (!line) return;
         var value;
         var newRate;
@@ -4629,13 +5279,13 @@
           })[0].taxRate;
         } else {
           value = parseAmount(control.value);
-          if (value === null) {
+          if (value !== null && Math.abs(value - Number(committed)) < 1e-9) {
             putBack();
-            showToast("That is not an amount. The line is unchanged.");
             return;
           }
-          if (Math.abs(value - Number(committed)) < 1e-9) {
-            putBack();
+          var problem = amountProblem(control.value.trim());
+          if (problem) {
+            refuseInBox(control, problem);
             return;
           }
         }
@@ -4651,7 +5301,9 @@
         var shown = isCode ? control.options[control.selectedIndex].text : fmtMoney(value);
         commit(
           function () {
-            return window.DiyaGlEdits.changeVat(state.book, state.lines, entryNumber, next);
+            var current = window.DiyaGlLineVat.changed(lineByNumber(entryNumber), box, value, newRate);
+            if (current.problem) throw new Error(current.problem);
+            return window.DiyaGlEdits.changeVat(state.book, state.lines, entryNumber, current);
           },
           "change " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown,
           "Changed " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown + ".",
@@ -4665,27 +5317,29 @@
       showStoredFormWhileEditing(input, fmtDate);
       input.addEventListener("input", function () {
         input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+        clearBoxProblem(input);
       });
       input.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
-          input.blur();
+          saveBox(input);
         }
         if (e.key === "Escape") {
           input.value = committed;
           input.setAttribute("data-dirty", "false");
+          clearBoxProblem(input);
         }
       });
       input.addEventListener("change", function () {
-        var newDate = parseEntryDate(input.value);
-        if (!newDate) {
-          input.value = committed;
-          input.setAttribute("data-dirty", "false");
-          showToast("That is not a date. The line is unchanged.");
-          return;
-        }
+        var newDate = parseEntryDate(input.value, SNAPSHOT.period);
         if (newDate === committed) {
           input.setAttribute("data-dirty", "false");
+          return;
+        }
+        var isCommittedInPeriod = committed >= SNAPSHOT.period.start && committed <= SNAPSHOT.period.end;
+        var problem = dateProblem(input.value.trim(), isCommittedInPeriod ? committed : SNAPSHOT.period.start);
+        if (problem) {
+          refuseInBox(input, problem.text, problem.offer);
           return;
         }
         input.setAttribute("data-dirty", "false");
@@ -4968,7 +5622,7 @@
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
           field.setAttribute("data-typed", "true");
-          clearProblem(field);
+          clearBoxProblem(field);
           if (takesVat) addDraft[journal].vatFilled = filledVatBoxes();
         });
       });
@@ -4977,37 +5631,8 @@
         return row.querySelector('[data-add-field="' + name + '"]');
       }
 
-      // A problem stands under the box it is about, and describes the box to a screen reader. offer
-      // is a { label, value } the person can take in one press.
       function showProblem(name, text, offer) {
-        var box = boxOf(name);
-        clearProblem(box);
-        var message = document.createElement("div");
-        message.className = "entry-add-problem";
-        message.id = "entry-add-problem-" + journal + "-" + name;
-        message.append(text);
-        if (offer) {
-          var take = document.createElement("button");
-          take.type = "button";
-          take.className = "entry-add-btn";
-          take.textContent = offer.label;
-          take.addEventListener("click", function () {
-            box.focus();
-            box.value = offer.value;
-            box.dispatchEvent(new Event("input", { bubbles: true }));
-          });
-          message.append(" ", take);
-        }
-        box.setAttribute("aria-invalid", "true");
-        box.setAttribute("aria-describedby", message.id);
-        (box.closest("label") || box).after(message);
-      }
-
-      function clearProblem(box) {
-        var message = document.getElementById(box.getAttribute("aria-describedby") || "");
-        if (message) message.remove();
-        box.removeAttribute("aria-invalid");
-        box.removeAttribute("aria-describedby");
+        showBoxProblem(boxOf(name), "entry-add-problem-" + journal + "-" + name, text, offer);
       }
 
       function typedIn(name) {
@@ -5017,28 +5642,16 @@
       // The date the line takes, or null once the box says what is wrong with it.
       function readDate() {
         var typed = typedIn("date");
-        var date = parseEntryDate(typed, SNAPSHOT.period);
-        if (!date) {
-          var example = "Type it as " + fmtDate(firstDayInPeriod(row.getAttribute("data-add-month"))) + ".";
-          showProblem("date", (typed === "" ? "This line needs a date. " : "“" + typed + "” is not a date. ") + example);
-          return null;
-        }
-        if (date >= SNAPSHOT.period.start && date <= SNAPSHOT.period.end) return date;
-        var inPeriod = sameDayInPeriod(date.slice(4), SNAPSHOT.period);
-        showProblem(
-          "date",
-          fmtDate(date) + " is outside this book's year, " + fmtDate(SNAPSHOT.period.start) + " to " + fmtDate(SNAPSHOT.period.end) + ".",
-          inPeriod ? { label: "Use " + fmtDate(inPeriod), value: fmtDate(inPeriod) } : null,
-        );
+        var problem = dateProblem(typed, firstDayInPeriod(row.getAttribute("data-add-month")));
+        if (!problem) return parseEntryDate(typed, SNAPSHOT.period);
+        showProblem("date", problem.text, problem.offer);
         return null;
       }
 
       function figureProblem(column, typed) {
         if (typed === "") return column.id === "amount" ? "This line needs an amount." : null;
-        var amount = parseAmount(typed);
-        if (amount === null) return "“" + typed + "” is not an amount.";
-        if (hasPartOfAPenny(amount)) return typed + " has part of a penny. Round it to the penny.";
-        return column.id === "amount" && amount === 0 ? "This line needs an amount other than nil." : null;
+        var isNil = column.id === "amount" && parseAmount(typed) === 0;
+        return amountProblem(typed) || (isNil ? "This line needs an amount other than nil." : null);
       }
 
       // Each figure of the row by its box's name, or null once a box says what is wrong.
@@ -5066,8 +5679,10 @@
         return vatFigures;
       }
 
+      var isAdding = false;
       function addLine() {
-        Array.prototype.forEach.call(row.querySelectorAll("[aria-invalid]"), clearProblem);
+        if (isAdding) return;
+        Array.prototype.forEach.call(row.querySelectorAll("[aria-invalid]"), clearBoxProblem);
         var date = readDate();
         var account = fieldValue("account");
         if (!account) showProblem("account", "This book's chart has no " + journal + " account.");
@@ -5078,21 +5693,22 @@
         var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "") : {};
         if (payRun.problem) showProblem(payRun.problemField, payRun.problem.trim());
         var staffed = null;
+        var employeeName, payslip;
         if (descriptor && descriptor.kind === "payroll") {
-          staffed = window.DiyaGlEntryForms.bookWithEmployee(state.book, typedIn("employee"), {
+          employeeName = typedIn("employee");
+          payslip = {
             account: account,
             date: date || SNAPSHOT.period.start,
             grossPay: figures ? figures.amount : 0,
             taxCode: (payRun.values || {}).taxCode,
             niCategory: (payRun.values || {}).niCategory,
-          });
+          };
+          staffed = window.DiyaGlEntryForms.bookWithEmployee(state.book, employeeName, payslip);
           if (staffed.problem) showProblem("employee", staffed.problem);
         }
         var wrong = row.querySelector("[aria-invalid]");
         if (wrong) {
-          wrong.focus();
-          // On a phone the table scrolls to the box, which can leave the start of its message out of view.
-          document.getElementById(wrong.getAttribute("aria-describedby")).scrollIntoView({ block: "nearest", inline: "nearest" });
+          focusWithProblem(wrong);
           return;
         }
         var amount = takesVat ? figures.gross : figures.amount;
@@ -5105,12 +5721,16 @@
           amount: amount,
         });
         if (takesVat && figures.stated) entry.taxAmount = figures.vat;
+        isAdding = true;
         state.focusAddJournal = journal;
         if (staffed) {
-          entry.employee = staffed.employeeID;
           commitBookAndLines(
             function () {
-              return window.DiyaGlEdits.addPayslip(staffed.book, state.lines, entry).then(function (next) {
+              // The changes that this one waited for can have added an employee.
+              var paid = window.DiyaGlEntryForms.bookWithEmployee(state.book, employeeName, payslip);
+              if (paid.problem) throw new Error(paid.problem);
+              entry.employee = paid.employeeID;
+              return window.DiyaGlEdits.addPayslip(paid.book, state.lines, entry).then(function (next) {
                 addDraft[journal] = { date: date, monthKey: entry.monthKey };
                 return next;
               });
@@ -5796,19 +6416,23 @@
 
   function bindGlobalControls() {
     els.undoBtn.addEventListener("click", undoLastEdit);
+    els.redoBtn.addEventListener("click", redoLastUndo);
 
-    // Ctrl+Z / Cmd+Z undoes the book, except while a field holds typing the
+    // Ctrl+Z / Cmd+Z undoes the book and Ctrl+Y / Shift+Cmd+Z redoes it, except while a field holds typing the
     // reader has not committed yet -- there the browser's own undo is what
     // they meant.
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "z" && e.key !== "Z") return;
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      var key = e.key.toLowerCase();
+      var isRedo = (key === "z" && e.shiftKey) || (key === "y" && e.ctrlKey && !e.shiftKey);
+      if (!isRedo && !(key === "z" && !e.shiftKey)) return;
       var activeEl = document.activeElement;
       if (activeEl && activeEl.getAttribute && activeEl.getAttribute("data-dirty") === "true") return;
       if (activeEl && (activeEl.tagName === "TEXTAREA" || activeEl.getAttribute("data-typed") === "true")) return;
       if (!state.loaded) return;
       e.preventDefault();
-      undoLastEdit();
+      if (isRedo) redoLastUndo();
+      else undoLastEdit();
     });
     els.sheetTabs.addEventListener("scroll", updateTabStripFades);
 
@@ -6607,6 +7231,16 @@
   // A plain message auto-dismisses after four seconds, as always. One
   // carrying an action (the drop-onto-a-loaded-book refusal) stays until
   // the reader clicks it, or the next showToast call replaces it.
+  // The toast can land on the box the reader is in, which then moves to the middle of the screen.
+  function keepFocusClearOfToast() {
+    var box = document.activeElement;
+    if (!box || !els.viewRoot.contains(box)) return;
+    var at = box.getBoundingClientRect();
+    var toast = els.toast.getBoundingClientRect();
+    var isCovered = at.bottom > toast.top && at.top < toast.bottom && at.right > toast.left && at.left < toast.right;
+    if (isCovered) box.scrollIntoView({ block: "center" });
+  }
+
   function showToast(message, action) {
     els.toast.innerHTML = "";
     var text = document.createElement("span");
@@ -6631,6 +7265,7 @@
       els.toast.appendChild(actionBtn);
     }
     els.toast.classList.add("is-visible");
+    keepFocusClearOfToast();
     window.clearTimeout(toastTimer);
     if (!action) {
       toastTimer = window.setTimeout(function () {
@@ -6749,6 +7384,7 @@
   window.DiyaGlPage = {
     setLines: setLines,
     undo: undoLastEdit,
+    redo: redoLastUndo,
     mount: mount,
     loadManifest: loadManifest,
     helpers: helpers,
