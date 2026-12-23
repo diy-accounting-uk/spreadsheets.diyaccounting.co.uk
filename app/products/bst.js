@@ -231,7 +231,7 @@ export function cellWrites(scenario, targetStartYear) {
         );
       }
       if (asset.date) {
-        const d = shiftDate(parseDate(asset.date));
+        const d = parseDate(asset.date);
         fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       }
       if (asset.description) fa[`C${row}`] = asset.description;

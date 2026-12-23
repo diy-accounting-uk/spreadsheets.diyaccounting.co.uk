@@ -95,12 +95,14 @@ export function cellWrites(scenario, targetStartYear = null) {
   // Every date this product writes (Sales, Purchases, Fixed Assets) is
   // translated by the same whole-tax-year offset, so a package generated
   // for a different year end still carries the fixture's dates onto its
-  // own year rather than leaking the scenario's original dates verbatim.
+  // own year rather than leaking the scenario's original dates verbatim. An
+  // asset held before the year keeps its own date.
   const scenarioStartYear = extractTaxYearStart(scenario);
   const startYear = targetStartYear || scenarioStartYear;
   const scenarioEpoch = Date.UTC(scenarioStartYear, 3, 6);
   const targetEpoch = Date.UTC(startYear, 3, 6);
   const dayOffsetMs = targetEpoch - scenarioEpoch;
+  const inPackageYear = (date) => new Date(parseDate(date).getTime() + dayOffsetMs);
 
   // Business Details. 'SE Short'!C13 reads C8 back as box 1, C22/F22 read
   // C17 for box 2, and O8 reads O5 for the UTR box -- C7 (the label row),
@@ -130,8 +132,7 @@ export function cellWrites(scenario, targetStartYear = null) {
 
     for (const [, transactions] of Object.entries(scenario.sales)) {
       for (const tx of transactions) {
-        const d = parseDate(tx.date);
-        const targetDate = new Date(d.getTime() + dayOffsetMs);
+        const targetDate = inPackageYear(tx.date);
         const serial = toExcelSerial(targetDate.getUTCFullYear(), targetDate.getUTCMonth() + 1, targetDate.getUTCDate());
 
         const cell = grid.days.get(serial);
@@ -204,8 +205,7 @@ export function cellWrites(scenario, targetStartYear = null) {
 
       let row = 5;
       for (const tx of transactions) {
-        const d = parseDate(tx.date);
-        const targetDate = new Date(d.getTime() + dayOffsetMs);
+        const targetDate = inPackageYear(tx.date);
         sheet[`A${row}`] = toExcelSerial(targetDate.getUTCFullYear(), targetDate.getUTCMonth() + 1, targetDate.getUTCDate());
         if (tx.supplier) sheet[`B${row}`] = tx.supplier;
         if (tx.reference) sheet[`C${row}`] = tx.reference;
@@ -245,7 +245,7 @@ export function cellWrites(scenario, targetStartYear = null) {
     let plantRow = FIXED_ASSET_PLANT_ROWS[0];
     for (const asset of assetAdditions) {
       const row = onCommercialBlock(asset) ? plantRow++ : vehicleRow++;
-      const d = parseDate(asset.date);
+      const d = inPackageYear(asset.date);
       fa[`A${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (asset.description) fa[`B${row}`] = asset.description;
       if (asset.reference) fa[`C${row}`] = asset.reference;
