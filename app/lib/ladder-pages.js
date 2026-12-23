@@ -18,7 +18,7 @@ import {
   guidesPage,
   manualVideo,
   walkthroughPage,
-  youtubeUrl,
+  watchUrl,
 } from "./help-page.js";
 import { HELP_URL } from "./package-builder.js";
 import { submitStepUrl } from "./submit-step.js";
@@ -214,7 +214,7 @@ export function unusualEntries(lines, between) {
       line.accountMainID,
       line.debitCreditCode,
       line["diya-gl:bankAccountID"],
-      line.lineItemComment.replace(/\d{4}-\d{2}(-\d{2})?/g, ""),
+      line.lineItemComment.replace(/\d{4}-\d{2}-\d{2}|\d{4}-\d{2}/g, ""),
     ].join("|");
   const monthsOf = new Map();
   const firstPay = new Map();
@@ -635,21 +635,21 @@ function filing({ step, returns, manualLink, videos }) {
   const { product, name } = step.info;
   const submit = (path, text) =>
     `<a href="${escapeHtml(submitStepUrl({ medium: "guide", campaign: `ladder-${step.step.toLowerCase()}`, path }))}">${text}</a>`;
-  const video = (youtubeId) => {
-    const found = videos.find((one) => one.youtubeId === youtubeId);
-    if (!found) throw new Error(`help-videos.json has no video ${youtubeId}, which the ${step.step} walkthrough links`);
-    return `<a href="${youtubeUrl(found.youtubeId)}">${escapeHtml(found.title)}</a>`;
+  const video = (id) => {
+    const found = videos.find((one) => one.id === id);
+    if (!found) throw new Error(`help-videos.json has no video ${id}, which the ${step.step} walkthrough links`);
+    return `<a href="${watchUrl(found.id)}">${escapeHtml(found.title)}</a>`;
   };
   const paragraphs = [];
   if (returns)
     paragraphs.push(
       `<h3>The VAT returns</h3>
-<p>DIY Accounting Submit reads the nine boxes from the workbooks and files each return with HMRC. Submit's guide: ${submit("vat-return-from-a-spreadsheet.html", "File a VAT return from a spreadsheet")}. The video: ${video(product === "ltd" ? "JP2YiRIN0p4" : "7UVVMSwuTyE")}. In the manual: ${manualLink(product === "ltd" ? "ltd-filing-vat" : "se-vat-filing")}.</p>`,
+<p>DIY Accounting Submit reads the nine boxes from the workbooks and files each return with HMRC. Submit's guide: ${submit("vat-return-from-a-spreadsheet.html", "File a VAT return from a spreadsheet")}. The video: ${video(product === "ltd" ? "vat-from-excel-company" : "vat-from-excel-self-employed")}. In the manual: ${manualLink(product === "ltd" ? "ltd-filing-vat" : "se-vat-filing")}.</p>`,
     );
   if (product === "ltd")
     paragraphs.push(
       `<h3>The accounts</h3>
-<p>Submit files the accounts with Companies House. Submit's guide: ${submit("small-company-accounts.html", "File small company accounts")}. The video: ${video("SfDGXi-mZx4")}. In the manual: ${manualLink("ltd-filing-accounts")}.</p>
+<p>Submit files the accounts with Companies House. Submit's guide: ${submit("small-company-accounts.html", "File small company accounts")}. The video: ${video("accounts-and-tax-from-excel-company")}. In the manual: ${manualLink("ltd-filing-accounts")}.</p>
 <h3>The Company Tax Return</h3>
 <p>Submit files the CT600 with HMRC, with the accounts and the tax computation. Submit's guide: ${submit("hmrc-company-tax-return-service-closed.html", "File a Company Tax Return")}. The same video shows it. In the manual: ${manualLink("ltd-filing-company-tax-return")}.</p>`,
     );
@@ -658,7 +658,7 @@ function filing({ step, returns, manualLink, videos }) {
     const quarterly = { bst: "bst-making-tax-digital", se: "se-making-tax-digital", taxi: "taxi-making-tax-digital" }[product];
     paragraphs.push(
       `<h3>The Self Assessment tax return</h3>
-<p>The tax return sheets print each figure beside its box of the self-employment pages. Type them into the return on HMRC's Self Assessment service: neither the workbook nor Submit sends it. In the manual: ${manualLink(taxReturn)}, and for quarterly updates, ${manualLink(quarterly)}. The video: ${video(manualVideo(videos, product).youtubeId)}.</p>`,
+<p>The tax return sheets print each figure beside its box of the self-employment pages. Type them into the return on HMRC's Self Assessment service: neither the workbook nor Submit sends it. In the manual: ${manualLink(taxReturn)}, and for quarterly updates, ${manualLink(quarterly)}. The video: ${video(manualVideo(videos, product).id)}.</p>`,
     );
   }
   paragraphs.push(

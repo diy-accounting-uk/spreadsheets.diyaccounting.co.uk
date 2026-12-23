@@ -88,14 +88,23 @@ describe("download page step by product", () => {
   });
 
   it.each([
-    ["Company", "QcUw4ohqQ_I", "File micro-entity accounts online with DIY Accounting Submit"],
-    ["SelfEmployed", "7UVVMSwuTyE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
-    ["TaxiDriver", "7UVVMSwuTyE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
-  ])("gives %s the Submit video of its filing, on the no-cookie host", (productId, youtubeId, title) => {
-    const step = stepFor(productId, "download");
-    expect(step.videoSrc).toBe(`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`);
-    expect(step.videoTitle).toBe(title);
-    expect(step.videoSrc).not.toMatch(/autoplay/);
+    ["Company", "file-micro-entity-accounts", "QcUw4ohqQ_I", "File micro-entity accounts online with DIY Accounting Submit"],
+    [
+      "SelfEmployed",
+      "vat-from-excel-self-employed",
+      "7UVVMSwuTyE",
+      "File a VAT return from an Excel spreadsheet with DIY Accounting Submit",
+    ],
+    ["TaxiDriver", "vat-from-excel-self-employed", "7UVVMSwuTyE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
+  ])("gives %s the Submit video of its filing, on the no-cookie host", (productId, id, youtubeId, title) => {
+    expect({ ...stepFor(productId, "download").video }).toEqual({ id, title });
+    const src = runInContext(`embedAddress(${read("guides/help-videos.json")}, ${JSON.stringify(id)})`, context);
+    expect(src).toBe(`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`);
+  });
+
+  it("has no player address for a video whose YouTube id the list does not hold", () => {
+    expect(() => runInContext(`embedAddress([{ id: "a" }], "a")`, context)).toThrow("has no YouTube id for a");
+    expect(() => runInContext(`embedAddress([], "b")`, context)).toThrow("has no YouTube id for b");
   });
 
   it("tags the after-donation version donate-thanks", () => {
@@ -140,8 +149,8 @@ describe("each product's guide after a download", () => {
   it.each(Object.entries(guides))("%s: the guide page, its first step and its video are the ones the site has", (productId, guide) => {
     expect(read(guide.page)).toContain(`id="${guide.firstStep.anchor}"`);
     const product = guide.page.replace(/^guides\/|\.html$/g, "");
-    expect(videos.filter((video) => video.product === product && /manual$/.test(video.title)).map((video) => video.youtubeId)).toEqual([
-      guide.youtubeId,
+    expect(videos.filter((video) => video.product === product && /manual$/.test(video.title)).map((video) => video.id)).toEqual([
+      guide.videoId,
     ]);
   });
 

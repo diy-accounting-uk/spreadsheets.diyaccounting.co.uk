@@ -200,7 +200,7 @@ describe("buildReadmeText", () => {
     linked: false,
     guides: ["User Guide.pdf"],
     manualUrl: `${HELP_URL}bst.html`,
-    videoUrl: "https://www.youtube.com/watch?v=abc",
+    videoUrl: "https://submit.diyaccounting.co.uk/watch/abc",
     example: { business: "Curdwell Cheese Shop", url: "https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l1.zip" },
   };
 

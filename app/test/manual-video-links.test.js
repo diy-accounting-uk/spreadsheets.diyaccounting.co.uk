@@ -5,23 +5,23 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { HELP_PRODUCTS, manualVideo, readVideos, youtubeUrl } from "../lib/help-page.js";
+import { HELP_PRODUCTS, manualVideo, readVideos, watchUrl } from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GUIDES_DIR = join(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides");
 const videos = readVideos(GUIDES_DIR);
 const MANUAL_IDS = {
-  bst: "R61DoW7r9vE",
-  se: "UquPuaZjw78",
-  ltd: "yjLk6bHKTII",
-  taxi: "gd7-XuT3PUg",
-  payslip: "K7iJlhuR1-o",
+  bst: "manual-basic-sole-trader",
+  se: "manual-self-employed",
+  ltd: "manual-company",
+  taxi: "manual-taxi-driver",
+  payslip: "manual-payslip",
 };
 
 describe("each built manual page links its own manual video", () => {
   it.each(HELP_PRODUCTS.map((info) => info.product))("%s.html links its manual video and no other product's", (product) => {
     const html = readFileSync(join(GUIDES_DIR, `${product}.html`), "utf8");
-    const watch = `<a href="${youtubeUrl(MANUAL_IDS[product])}">Video</a>`;
+    const watch = `<a href="${watchUrl(MANUAL_IDS[product])}">Video</a>`;
     expect(html).toContain(watch);
     expect(html.indexOf(watch)).toBeLessThan(html.indexOf("<h3 "));
     for (const [other, id] of Object.entries(MANUAL_IDS)) {
@@ -37,7 +37,7 @@ describe("each built manual page links its own manual video", () => {
 
 describe("manualVideo", () => {
   it("picks each product's manual from help-videos.json", () => {
-    for (const info of HELP_PRODUCTS) expect(manualVideo(videos, info.product).youtubeId).toBe(MANUAL_IDS[info.product]);
+    for (const info of HELP_PRODUCTS) expect(manualVideo(videos, info.product).id).toBe(MANUAL_IDS[info.product]);
   });
 
   it("tells the Company manual from the Company's other video by its title", () => {
@@ -51,7 +51,7 @@ describe("manualVideo", () => {
   });
 
   it("fails for a product with two manual videos", () => {
-    const twice = [...videos, { product: "se", title: "Self Employed manual", youtubeId: "duplicate00" }];
+    const twice = [...videos, { product: "se", title: "Self Employed manual", id: "manual-again" }];
     expect(() => manualVideo(twice, "se")).toThrow(/exactly one/);
   });
 });

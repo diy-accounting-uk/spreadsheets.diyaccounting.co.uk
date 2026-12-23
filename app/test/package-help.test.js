@@ -57,7 +57,7 @@ describe.each(newest)("the README of %s", (productName, folder) => {
     expect(text).toContain(`Manual on the web: ${help.manualUrl}`);
     expect(existsSync(join(PUBLIC_DIR, help.manualUrl.slice(SITE.length))), help.manualUrl).toBe(true);
     expect(text).toContain(`Video of the manual: ${help.videoUrl}`);
-    const video = videos.find((one) => help.videoUrl.endsWith(`=${one.youtubeId}`));
+    const video = videos.find((one) => help.videoUrl.endsWith(`/watch/${one.id}`));
     expect(video.title).toBe(`${productName.replace(/ 05$/, "")} manual`);
     expect(text).toContain(help.example.url);
     expect(examples).toContain(help.example.url);
@@ -69,7 +69,7 @@ describe.each(newest)("the README of %s", (productName, folder) => {
 });
 
 describe("a guide's first page", () => {
-  const addresses = { pageUrl: `${SITE}guides/bst.html`, videoUrl: "https://www.youtube.com/watch?v=abc" };
+  const addresses = { pageUrl: `${SITE}guides/bst.html`, videoUrl: "https://submit.diyaccounting.co.uk/watch/abc" };
 
   it("prints the web page's and the video's addresses under the title", () => {
     const [title, , pageLabel, page, videoLabel, video, , body] = withWebAddresses("# The Guide {#top}\n\nThe text.\n", addresses).split(

@@ -11,7 +11,7 @@ import { join } from "path";
 import { parse as parseTOML } from "smol-toml";
 
 import { packageNaming } from "./generator.js";
-import { HELP_PRODUCTS, manualVideo, readLadder, readVideos, youtubeUrl } from "./help-page.js";
+import { HELP_PRODUCTS, manualVideo, readLadder, readVideos, watchUrl } from "./help-page.js";
 import { HELP_URL } from "./package-builder.js";
 import { SITE_URL } from "./manual.js";
 
@@ -59,9 +59,7 @@ export function packageHelp(root, productName, date) {
     linked: product === "se" || product === "ltd",
     guides: [output.guide_filename, WALK_THROUGHS[product], output.payslip_guide_filename].filter(Boolean),
     manualUrl: manualUrl(product),
-    videoUrl: youtubeUrl(
-      manualVideo(readVideos(join(root, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides")), product).youtubeId,
-    ),
+    videoUrl: watchUrl(manualVideo(readVideos(join(root, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides")), product).id),
     example: { business: step.business, url: filledWorkbookUrl(step.key) },
   };
 }

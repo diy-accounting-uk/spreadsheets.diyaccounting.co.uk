@@ -4,8 +4,8 @@ product: ltd
 taxData: ltd
 docs: Company Accounts User Guide
 videos:
-  ltd-filing-vat: JP2YiRIN0p4
-  ltd-filing-accounts: SfDGXi-mZx4
+  ltd-filing-vat: vat-from-excel-company
+  ltd-filing-accounts: accounts-and-tax-from-excel-company
 ---
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -627,7 +627,7 @@ The workbooks prepare the figures. They send nothing to HMRC or Companies House.
 
 ![VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC](screenshots/vat-return.png)
 
-Where: `Vatreturns.xlsx`, tabs `VATQtr1` to `VATQtr5`. The video [File a company VAT return from an Excel spreadsheet](https://www.youtube.com/watch?v=JP2YiRIN0p4) shows each step.
+Where: `Vatreturns.xlsx`, tabs `VATQtr1` to `VATQtr5`. The video [File a company VAT return from an Excel spreadsheet](https://submit.diyaccounting.co.uk/watch/vat-from-excel-company) shows each step.
 
 Do:
 
@@ -665,7 +665,7 @@ Every company files accounts with Companies House each year, by nine months afte
 
 A company that has not traded files dormant company accounts: <https://submit.diyaccounting.co.uk/dormant-company-accounts.html>.
 
-The video [File company accounts and the CT600 from an Excel spreadsheet](https://www.youtube.com/watch?v=SfDGXi-mZx4) shows one filing from the package's zip file: the accounts go to Companies House, then the Company Tax Return goes to HMRC.
+The video [File company accounts and the CT600 from an Excel spreadsheet](https://submit.diyaccounting.co.uk/watch/accounts-and-tax-from-excel-company) shows one filing from the package's zip file: the accounts go to Companies House, then the Company Tax Return goes to HMRC.
 
 Submit takes the figures of `PubBalSht`, `PubP&L` and `PubNotes`.
 

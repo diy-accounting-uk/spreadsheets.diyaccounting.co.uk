@@ -13,7 +13,7 @@ import {
   helpPage,
   readHelpInputs,
   readVideos,
-  youtubeUrl,
+  watchUrl,
   downloadUrl,
   exampleWorkbookUrl,
   diyaGlBookUrl,
@@ -88,10 +88,10 @@ describe("the help page, guides/index.html", () => {
     for (const info of HELP_PRODUCTS) expect(hrefs.has(downloadUrl(info.catalogueId)), info.name).toBe(true);
   });
 
-  it("links every video that has a YouTube id", () => {
-    const published = readVideos(GUIDES_DIR).filter((video) => video.youtubeId);
+  it("links every video", () => {
+    const published = readVideos(GUIDES_DIR);
     expect(published.length).toBe(14);
-    for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
+    for (const video of published) expect(hrefs.has(watchUrl(video.id)), video.title).toBe(true);
   });
 
   it("holds the search field", () => {
@@ -125,7 +125,9 @@ describe("guides/help-videos.json", () => {
     for (const video of videos) expect(products.has(video.product), video.title).toBe(true);
   });
 
-  it("gives every video its YouTube id", () => {
-    for (const video of videos) expect(video.youtubeId, video.title).toMatch(/^[\w-]{11}$/);
+  it("names each video once by its id in Submit's list", () => {
+    const list = JSON.parse(readFileSync(join(ROOT, "app", "test", "fixtures", "submit-videos.json"), "utf8"));
+    for (const video of videos) expect(Object.keys(list), video.title).toContain(video.id);
+    expect(new Set(videos.map((video) => video.id)).size).toBe(videos.length);
   });
 });
