@@ -876,6 +876,18 @@ function allowedTiers() {
   return set;
 }
 
+// The runner flags for one part of a tier, from TEST_SCOPE_SHARD="<index>/<count>". A scoped run can
+// choose fewer files than there are parts, so an empty part passes.
+export function shardFlags(raw = process.env.TEST_SCOPE_SHARD) {
+  if (!raw) return { vitest: [], playwright: [] };
+  const [, index, count] = /^(\d+)\/(\d+)$/.exec(raw)?.map(Number) ?? [];
+  if (!index || index > count) throw new Error(`TEST_SCOPE_SHARD must be <index>/<count>, such as 1/4, not "${raw}"`);
+  return {
+    vitest: [`--shard=${index}/${count}`, "--passWithNoTests"],
+    playwright: [`--shard=${index}/${count}`, "--pass-with-no-tests"],
+  };
+}
+
 // ------------------------------------------------------------- execution
 
 function fmt(ms) {
@@ -1187,6 +1199,7 @@ async function main() {
 
   checkNoLiveConflictingProcesses();
 
+  const shard = shardFlags();
   const treeHash = workingTreeHash();
   const results = [];
   const delegatedTiers = [];
@@ -1254,7 +1267,7 @@ async function main() {
       ["diya-gl bundle", "node", ["scripts/build-diya-gl-bundle.mjs"]],
     ];
     if (unitFiles.length) {
-      steps.push(["unit", "npx", ["vitest", "run", "--project", "unit-tests", ...VITEST_REPORTERS, ...unitFiles]]);
+      steps.push(["unit", "npx", ["vitest", "run", "--project", "unit-tests", ...VITEST_REPORTERS, ...shard.vitest, ...unitFiles]]);
     } else {
       console.log("\n--- unit: no test file in the repo reaches this diff");
     }
@@ -1265,7 +1278,7 @@ async function main() {
 
   if (!gatesFailed && willRun("calc", chosenCalc.length > 0)) {
     const calc = await runSteps(
-      [["calc", "npx", ["vitest", "run", "--project", "unit-tests", ...VITEST_REPORTERS, ...chosenCalc]]],
+      [["calc", "npx", ["vitest", "run", "--project", "unit-tests", ...VITEST_REPORTERS, ...shard.vitest, ...chosenCalc]]],
       {},
       "calc",
     );
@@ -1283,7 +1296,7 @@ async function main() {
       ["provenance data", "node", ["scripts/build-provenance-data.mjs"]],
       ["diya-gl bundle", "node", ["scripts/build-diya-gl-bundle.mjs"]],
       ["runners", "node", ["scripts/build-runner.mjs"]],
-      ["browser", "npx", ["playwright", "test", "--project=browser-tests", "--reporter=line", ...chosenSpecs]],
+      ["browser", "npx", ["playwright", "test", "--project=browser-tests", "--reporter=line", ...shard.playwright, ...chosenSpecs]],
     ];
     const browser = await runSteps(steps, {}, "browser");
     results.push([tierLabel.browser, browser.code, browser.durationMs]);
@@ -1306,6 +1319,7 @@ async function main() {
   const failed = results.filter(([, code]) => code !== 0).map(([name]) => name);
   const partial = [];
   if (skipLibreOffice && results.some(([name]) => name.startsWith("calc("))) partial.push("libreoffice skipped");
+  if (process.env.TEST_SCOPE_SHARD) partial.push(`shard ${process.env.TEST_SCOPE_SHARD}`);
   if (delegatedTiers.length) partial.push(`tiers delegated: ${delegatedTiers.join(", ")}`);
 
   const verdict = failed.length ? "RED" : partial.length ? `PARTIAL (${partial.join("; ")})` : "GREEN";
