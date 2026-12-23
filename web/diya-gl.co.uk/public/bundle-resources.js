@@ -19,9 +19,27 @@
 //   assets/examples/<name>/bst/lines.jsonl
 //
 // Under Submit's /accounting/ both roots follow the prefix mode.js gives.
+//
+// The build's list of the site's files (build-stamp.js, which sw.js caches from) says which
+// tax years the assets hold, so firstYearOf reads it there.
 
 const SCHEMA_PREFIX = "schema/";
 const SITE_ROOT = globalThis.DiyaGlMode ? globalThis.DiyaGlMode.prefix : "";
+
+/**
+ * The calendar year in which the earliest tax or financial year the site holds data for starts.
+ * @param {"se"|"ltd"} regime
+ * @returns {Promise<number>}
+ */
+export async function firstYearOf(regime) {
+  const url = `${SITE_ROOT}/build-stamp.js`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot read the site's list of tax years: ${url} returned ${response.status}`);
+  const files = (await response.text()).matchAll(/assets\/data\/(se|ltd)-(\d{4})(?:-\d{4})?\.toml/g);
+  const years = [...files].filter((file) => file[1] === regime).map((file) => Number(file[2]));
+  if (years.length === 0) throw new Error(`${url} lists no ${regime} tax year`);
+  return Math.min(...years);
+}
 
 /**
  * @param {Object} [options]

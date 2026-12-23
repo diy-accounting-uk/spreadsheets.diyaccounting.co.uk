@@ -335,6 +335,59 @@ test.describe("the VAT quick entry", () => {
     await expect(page.locator("#empty-state-message")).toHaveText(/needs from= and to= dates/, { timeout: 30_000 });
   });
 
+  const TOO_EARLY = {
+    se: "This page covers VAT periods from the 2020 to 2021 tax year, which starts on 6 April 2020. Your period ends before that.",
+    ltd: "This page covers VAT periods from the financial year that starts on 1 April 2020. Your period ends before that.",
+  };
+  for (const product of ["se", "ltd"]) {
+    test(`${product}: a period before the site's first tax year names that year and points to filing from a spreadsheet`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      const refused = [];
+      page.on("response", (response) => {
+        if (response.status() >= 400) refused.push(response.url());
+      });
+      await submitWindows(page);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${baseUrl}/${product}.html?summary=vat&from=2017-04-01&to=2017-06-30`, { waitUntil: "domcontentloaded" });
+      const message = page.locator("#summary-too-early");
+      await expect(message.getByRole("alert")).toContainText(TOO_EARLY[product], { timeout: 30_000 });
+      await expect(message).toContainText("VAT period 1 April 2017 to 30 June 2017");
+      await expect(message).toContainText("File this period from the spreadsheet that holds your records for it.");
+      const link = message.getByRole("link", { name: "How to file a VAT return from a spreadsheet" });
+      const url = new URL(await link.getAttribute("href"));
+      expect(url.origin + url.pathname).toBe(`${SUBMIT_ORIGIN}/vat-return-from-a-spreadsheet.html`);
+      await expect(page.locator("#summary-business")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/403|cannot read/);
+      expect(refused.filter((address) => address.startsWith(baseUrl))).toEqual([]);
+
+      for (const colorScheme of ["light", "dark"]) {
+        await page.emulateMedia({ colorScheme });
+        for (const width of [1440, 390, 320]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.screenshot({
+            path: path.join(screenshotsDir, `diya-gl-summary-entry-too-early-${product}-${colorScheme}-${width}.png`),
+          });
+          const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+          expect(results.violations.map((v) => `${colorScheme} ${width}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(overflow, `${width} wide: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+        }
+      }
+    });
+  }
+
+  test("a quarter that ends in the site's first tax year opens the quick entry", async ({ page }) => {
+    await submitWindows(page);
+    const listRead = page.waitForResponse((response) => response.url() === `${baseUrl}/build-stamp.js`);
+    await page.goto(`${baseUrl}/se.html?summary=vat&from=2020-02-01&to=2020-04-30`, { waitUntil: "domcontentloaded" });
+    await listRead;
+    await startBook(page, "Marlow Joinery");
+    await enterFigures(page, { "uk-sales": ["1000.00", "200.00"] });
+    await expectPanel(page, { box1: 200, box2: 0, box3: 200, box4: 0, box5: 200, box6: 1000, box7: 0, box8: 0, box9: 0 });
+  });
+
   test("a figure that is not money says so and saves nothing", async ({ page }) => {
     await openQuickEntry(page);
     await startBook(page, "Marlow Joinery");

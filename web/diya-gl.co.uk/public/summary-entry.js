@@ -20,6 +20,8 @@
 // A book that comes with the address (#book=, from Submit's VAT form) opens on screen 2 with each
 // row's total read back from the period's summary lines; saving puts the new totals in their
 // place in the same book.
+// A period that ends before the first tax year the site holds data for gets a page that names
+// that year and points to filing from a spreadsheet, in place of the screens.
 
 (function (global) {
   "use strict";
@@ -107,6 +109,14 @@
     var year = Number(periodEnd.slice(0, 4));
     var monthDay = product === "se" ? "04-05" : "03-31";
     return periodEnd.slice(5) <= monthDay ? year + "-" + monthDay : year + 1 + "-" + monthDay;
+  }
+
+  // The first year the site covers: its first day, and its name in words. A tax year turns on
+  // 6 April and a company's financial year on 1 April (tax-year.js in app/lib).
+  function firstCoveredYear(product, year) {
+    return product === "ltd"
+      ? { start: year + "-04-01", words: "the financial year that starts on 1 April " + year }
+      : { start: year + "-04-06", words: "the " + year + " to " + (year + 1) + " tax year, which starts on 6 April " + year };
   }
 
   // A money field's text as pence, or NaN for text that is not an amount of money.
@@ -333,13 +343,35 @@
       errors: [],
       saving: false,
       openedError: null, // why the book the address carried cannot take the period
+      firstYear: null, // the first year the site covers, once the period is known to end before it
     };
     ROWS.forEach(function (row) {
       model.entries[row.id] = { net: "", vat: "" };
     });
     var root = null;
     var refresh = 0;
+    var periodChecked = checkPeriod();
     if (opened) model.openedError = openWithBook(opened);
+
+    // Resolves once the site's list of tax years has answered. A list that cannot be read stops
+    // nothing: the engine then says which file it could not read.
+    function checkPeriod() {
+      return import("./bundle-resources.js")
+        .then(function (resources) {
+          return resources.firstYearOf(product);
+        })
+        .then(
+          function (year) {
+            var first = firstCoveredYear(product, year);
+            if (period.to >= first.start) return;
+            model.firstYear = first;
+            rerender();
+          },
+          function (failure) {
+            console.error("summary-entry.js: " + failure.message);
+          },
+        );
+    }
 
     // Screen 2 for a book: the rows hold the period's summary lines, which saving replaces.
     // Returns why the book cannot take the period, or null.
@@ -378,6 +410,10 @@
 
     function render(into) {
       root = into;
+      if (model.firstYear) {
+        root.innerHTML = renderTooEarly();
+        return;
+      }
       if (model.screen === "business") root.innerHTML = renderBusiness();
       else root.innerHTML = renderFigures();
       bind();
@@ -412,6 +448,29 @@
         "</p>" +
         "<p class=\"summary-intro\">Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. The book is saved in this browser.</p>" +
         flat
+      );
+    }
+
+    // ---------------- a period before the site's first year ----------------
+
+    function renderTooEarly() {
+      var submitOrigin = global.DIYA_GL_CLOUD_CONFIG.submitOrigin;
+      return (
+        '<div class="summary-entry" id="summary-too-early">' +
+        '<h2 id="summary-heading" tabindex="-1">Your VAT return from your totals</h2>' +
+        '<p class="summary-period">VAT period ' +
+        esc(longDate(period.from)) +
+        " to " +
+        esc(longDate(period.to)) +
+        "</p>" +
+        '<div role="alert"><p>This page covers VAT periods from ' +
+        esc(model.firstYear.words) +
+        ". Your period ends before that.</p>" +
+        "<p>File this period from the spreadsheet that holds your records for it.</p></div>" +
+        '<p><a href="' +
+        esc(submitOrigin + "/vat-return-from-a-spreadsheet.html?utm_source=diya-gl&utm_medium=summary-entry&utm_campaign=" + product) +
+        '">How to file a VAT return from a spreadsheet</a></p>' +
+        "</div>"
       );
     }
 
@@ -1001,10 +1060,12 @@
       if (!model.base) return Promise.resolve();
       var mine = ++refresh;
       var built = currentLines();
-      return host
-        .loadEngine()
+      return periodChecked
+        .then(function () {
+          return model.firstYear ? null : host.loadEngine();
+        })
         .then(function (loaded) {
-          if (built.errors.length) return null;
+          if (!loaded || built.errors.length) return null;
           return loaded.engine.deriveVatReturn(model.base.book, model.base.lines.concat(built.lines), {
             periodEnd: period.to,
             periodStart: period.from,
