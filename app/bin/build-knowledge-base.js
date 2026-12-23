@@ -20,7 +20,9 @@ import { readFileSync, writeFileSync, readdirSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { buildKnowledgeBase, buildSearchIndex, renderKnowledgeBaseToml } from "../lib/knowledge-base.js";
-import { helpPageEntries, readManuals } from "../lib/help-page.js";
+import { helpPageEntries, readLadder, readManuals } from "../lib/help-page.js";
+import { walkthroughEntries } from "../lib/ladder-pages.js";
+import { stepReadme } from "./build-ladder-pages.js";
 import { COURSE_DIR, SIDECAR_FILE } from "../lib/course-pages.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -45,7 +47,7 @@ const manuals = readManuals(resolve(PUBLIC_DIR, "guides"));
 const index = buildSearchIndex({
   entries,
   manuals,
-  helpPages: helpPageEntries(manuals),
+  helpPages: [...helpPageEntries(manuals), ...walkthroughEntries(readLadder(ROOT), stepReadme)],
   course: JSON.parse(readFileSync(resolve(PUBLIC_DIR, COURSE_DIR, SIDECAR_FILE), "utf8")),
 });
 writeFileSync(INDEX_OUTPUT, JSON.stringify(index), "utf8");

@@ -91,7 +91,7 @@ export class XlsBookSourceError extends Error {
 /** One workbook out of a package, uploaded on its own. */
 export class PackagePartError extends Error {
   constructor(name, part) {
-    super(`${name ? `"${name}"` : "This file"} is ${part}; upload the package zip.`);
+    super(`${name ? `"${name}"` : "This file"} is ${part}. Put all the workbooks of the package in one .zip file and open that.`);
     this.name = "PackagePartError";
   }
 }

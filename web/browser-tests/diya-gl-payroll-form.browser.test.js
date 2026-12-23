@@ -226,7 +226,7 @@ test.describe("DIYA-GL payslip change form", () => {
     await expect(form.locator('[data-payslip-field="taxCode"]')).toHaveValue("1257L");
     await fillPayslip(form, { studentLoan: 35, incomeTax: 300.5, niCategory: "" });
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0021");
     expect(line).toMatchObject({
@@ -255,7 +255,7 @@ test.describe("DIYA-GL payslip change form", () => {
     const form = await openPayslipChange(page, "TXN-0021");
     await fillPayslip(form, { grossPay: 2700 });
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0021");
     expect(line["diya-gl:grossPay"]).toBe(2700);
@@ -285,7 +285,7 @@ test.describe("DIYA-GL payslip change form", () => {
     const form = await openPayslipChange(page, "TXN-0074");
     await fillPayslip(form, { studentLoan: 15 });
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0074.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Alice Johnson”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0074");
     expect(line["diya-gl:studentLoan"]).toBe(15);
@@ -311,7 +311,7 @@ test.describe("DIYA-GL payslip change form", () => {
 
     await select.selectOption(target.employeeID);
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0021");
     expect(line["diya-gl:employeeID"]).toBe(target.employeeID);

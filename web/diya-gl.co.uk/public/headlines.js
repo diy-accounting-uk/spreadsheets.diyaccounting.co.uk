@@ -349,7 +349,7 @@
       BAR_WIDTH +
       " " +
       BAR_ROW_H +
-      '" class="headline-bar-svg" role="img" aria-label="A horizontal bar, since the year cannot be split into positive slices">' +
+      '" class="headline-bar-svg" role="img" aria-label="The shares, as a bar">' +
       segments +
       "</svg>"
     );

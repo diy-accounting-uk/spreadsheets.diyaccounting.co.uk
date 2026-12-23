@@ -69,9 +69,23 @@ export const HELP_PRODUCTS = [
 ];
 
 const LADDER_DIR = join("examples", "cheese-shop");
+
+// What each ladder step adds to the one before it.
+const LADDER_ADDS = {
+  L1: "sales, purchases, stock and a van",
+  L2: "a bank account, a till and equipment",
+  L3: "VAT returns, with wine and kitchenware beside the zero-rated cheese",
+  L4: "an employee, payslips and PAYE",
+  L5: "a limited company, a director's salary, a director's loan and a dividend",
+  L6: "VAT returns for the company",
+  L7: "a second director, new equipment, a car and vans, accruals and prepayments",
+  L8: "takings and mileage on the Taxi Driver workbook, and the choice of mileage or actual costs",
+};
 const GETTING_STARTED = "-getting-started";
 
 const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const productInfo = (product) => {
   const info = HELP_PRODUCTS.find((one) => one.product === product);
@@ -121,7 +135,7 @@ export function readManuals(guidesDir) {
  * its product from book.toml and its key on the DIYA-GL product page from
  * scripts/example-books.json.
  * @param {string} root - the repository root
- * @returns {{step: string, title: string, business: string, info: object, key: string, page: string}[]}
+ * @returns {{step: string, title: string, adds: string, business: string, info: object, key: string, page: string}[]}
  */
 export function readLadder(root) {
   const examples = JSON.parse(readFileSync(join(root, "scripts", "example-books.json"), "utf8"));
@@ -141,9 +155,14 @@ export function readLadder(root) {
       if (!info) throw new Error(`${LADDER_DIR}/${folder} is a ${bookProduct} book, which no help product names`);
       const example = offered.find((one) => one.dir === "cheese-shop" && one.product === folder);
       if (!example) throw new Error(`scripts/example-books.json does not offer ${LADDER_DIR}/${folder}, so diya-gl.co.uk cannot open it`);
-      return { step: heading[1], title: heading[2], business, info, key: example.key, page: `${example.page}.html` };
+      const adds = LADDER_ADDS[heading[1]];
+      if (!adds) throw new Error(`help-page.js does not say what ladder step ${heading[1]} adds`);
+      return { step: heading[1], title: heading[2], adds, business, info, key: example.key, page: `${example.page}.html` };
     });
 }
+
+/** A ladder step's walkthrough page, from guides/. */
+export const walkthroughPage = ({ step }) => `ladder/${step.toLowerCase()}.html`;
 
 /** The videos of guides/help-videos.json. */
 export function readVideos(guidesDir) {
@@ -202,20 +221,21 @@ function ladderTable(ladder) {
   const rows = ladder.map(
     (step) => `            <tr id="ladder-${step.step.toLowerCase()}">
               <th scope="row">${escapeHtml(step.step)}</th>
-              <td>${escapeHtml(step.title.charAt(0).toUpperCase() + step.title.slice(1))}<br /><span class="help-business">${escapeHtml(step.business)}</span></td>
+              <td><a href="${walkthroughPage(step)}">${escapeHtml(capital(step.title))}</a><br /><span class="help-business">${escapeHtml(step.business)}</span></td>
+              <td>${escapeHtml(capital(step.adds))}</td>
               <td><a href="${exampleWorkbookUrl(step.key)}" aria-label="Filled workbook of ${escapeHtml(step.step)}, ${escapeHtml(step.title)}">Filled workbook</a></td>
               <td><a href="${diyaGlBookUrl(step.page, step.key)}" aria-label="Open the ${escapeHtml(step.step)} DIYA-GL book on diya-gl.co.uk">Open</a></td>
             </tr>`,
   );
-  return `<table class="help-ladder">
-          <caption>The cheese shop ladder: each step's workbook and its DIYA-GL book</caption>
+  return `<div class="table-scroll" role="region" aria-label="The cheese shop ladder's steps" tabindex="0"><table class="help-ladder">
+          <caption>The cheese shop ladder: each step's walkthrough, its workbook and its DIYA-GL book</caption>
           <thead>
-            <tr><th scope="col">Step</th><th scope="col">What it covers</th><th scope="col">Workbook</th><th scope="col">DIYA-GL book</th></tr>
+            <tr><th scope="col">Step</th><th scope="col">Walkthrough</th><th scope="col">What it adds</th><th scope="col">Workbook</th><th scope="col">DIYA-GL book</th></tr>
           </thead>
           <tbody>
 ${rows.join("\n")}
           </tbody>
-        </table>`;
+        </table></div>`;
 }
 
 // A manual's contents tree for the help page, without its contact chapter,
@@ -301,8 +321,7 @@ function jobItem(job) {
     job.walkThrough &&
       job.walkThrough.href !== job.href &&
       `<a href="../${job.walkThrough.href}">Walk-through step ${escapeHtml(job.walkThrough.title)}</a>`,
-    job.step &&
-      `<a href="../${HELP_PAGE}#ladder-${job.step.step.toLowerCase()}">Worked example ${job.step.step}: ${escapeHtml(job.step.title)}</a>`,
+    job.step && `<a href="../${walkthroughPage(job.step)}">Worked example ${job.step.step}: ${escapeHtml(job.step.title)}</a>`,
     job.video && `<a href="${youtubeUrl(job.video.youtubeId)}">Video: ${escapeHtml(job.video.title)}</a>`,
   ].filter(Boolean);
   const links = more.length ? `\n<ul>${more.map((one) => `<li>${one}</li>`).join("")}</ul>` : "";
@@ -334,7 +353,7 @@ export function productLandingPage(entry, { ladder, videos }) {
 ${steps
   .map(
     (step) =>
-      `            <li><a href="../${HELP_PAGE}#ladder-${step.step.toLowerCase()}">${step.step}: ${escapeHtml(step.title.charAt(0).toUpperCase() + step.title.slice(1))}</a>, ${escapeHtml(step.business)}: <a href="../${exampleWorkbookUrl(step.key)}" aria-label="Filled workbook of ${step.step}">filled workbook</a></li>`,
+      `            <li><a href="../${walkthroughPage(step)}">${step.step}: ${escapeHtml(capital(step.title))}</a>, ${escapeHtml(step.business)}: <a href="../${exampleWorkbookUrl(step.key)}" aria-label="Filled workbook of ${step.step}">filled workbook</a></li>`,
   )
   .join("\n")}
           </ul>
@@ -368,14 +387,17 @@ ${productJobs(entry, { ladder, videos }).map(jobItem).join("\n")}
   });
 }
 
-// One job with a link for each product that does it. Addresses are from guides/.
-function jobAcrossProducts(job, products) {
+// One job with a link for each product that does it, and for each its worked example when withExamples. Addresses are from guides/.
+function jobAcrossProducts(job, products, { withExamples = false } = {}) {
   const links = products
-    .flatMap(({ info, jobs }) => jobs.filter((one) => one.id === job.id).map((one) => ({ info, href: one.href })))
-    .map(
-      ({ info, href }) =>
-        `<li><a href="${href}" aria-label="${escapeHtml(`${job.title}: ${info.name}`)}">${escapeHtml(info.name)}</a></li>`,
-    );
+    .flatMap(({ info, jobs }) => jobs.filter((one) => one.id === job.id).map((one) => ({ info, href: one.href, step: one.step })))
+    .map(({ info, href, step }) => {
+      const example =
+        withExamples && step
+          ? `, <a href="${walkthroughPage(step)}" aria-label="${escapeHtml(`${job.title}: worked example ${step.step}`)}">example ${step.step}</a>`
+          : "";
+      return `<li><a href="${href}" aria-label="${escapeHtml(`${job.title}: ${info.name}`)}">${escapeHtml(info.name)}</a>${example}</li>`;
+    });
   return `<ul class="help-job-products">${links.join("")}</ul>`;
 }
 
@@ -419,7 +441,8 @@ export function helpPageEntries(manuals) {
 export function tasksPage(inputs) {
   const products = jobsByProduct(inputs);
   const rows = HELP_JOBS.map(
-    (job) => `            <div id="${job.id}"><dt>${escapeHtml(job.title)}</dt><dd>${jobAcrossProducts(job, products)}</dd></div>`,
+    (job) =>
+      `            <div id="${job.id}"><dt>${escapeHtml(job.title)}</dt><dd>${jobAcrossProducts(job, products, { withExamples: true })}</dd></div>`,
   );
   return guidesPage({
     title: "Every task in the spreadsheet manuals - DIY Accounting Spreadsheets",
@@ -434,7 +457,7 @@ export function tasksPage(inputs) {
     main: `
       <article class="manual">
         <h2>Every task</h2>
-        <p>Find the task, then select your product. The link opens the section of its manual that does the task.</p>
+        <p>Find the task, then select your product. The link opens the section of its manual that does the task. An example shows the task worked in the cheese shop's records.</p>
         <dl class="help-tasks">
 ${rows.join("\n")}
         </dl>
@@ -490,11 +513,20 @@ ${groups.join("\n")}
 
 /**
  * A page of guides/: the site's head, navigation and footer around its text.
- * @param {{title: string, description: string, pageUrl: string, trail: {name: string, href?: string, url: string}[], up: string, main: string}} page -
- *   trail is the breadcrumb below the home page, whose last entry is the page itself; up leads from the page to the site's root
+ * @param {{title: string, description: string, pageUrl: string, trail: {name: string, href?: string, url: string}[], up: string, main: string, scripts?: string[], source?: string}} page -
+ *   scripts are the page's own, from lib/; source says what writes the page and what to edit; trail is the breadcrumb below the home page, whose last entry is the page itself; up leads from the page to the site's root
  * @returns {string}
  */
-function guidesPage({ title, description, pageUrl, trail, up, main }) {
+export function guidesPage({
+  title,
+  description,
+  pageUrl,
+  trail,
+  up,
+  main,
+  scripts = [],
+  source = "app/bin/build-manuals.js through app/lib/help-page.js: edit the manuals, help-jobs.js, help-videos.json or the ladder",
+}) {
   const breadcrumbs = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -521,7 +553,7 @@ function guidesPage({ title, description, pageUrl, trail, up, main }) {
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-<!-- Written by app/bin/build-manuals.js through app/lib/help-page.js: edit the manuals, help-jobs.js, help-videos.json or the ladder, then build. -->
+<!-- Written by ${source}, then build. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -541,7 +573,7 @@ ${shareTags({ title, description })}
     <link rel="stylesheet" href="${up}spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="${up}lib/analytics.js"></script>
-    <script src="${up}lib/consent-banner.js"></script>
+    <script src="${up}lib/consent-banner.js"></script>${scripts.map((file) => `\n    <script src="${up}lib/${file}" defer></script>`).join("")}
   </head>
   <body>
     <a href="#mainContent" class="skip-link">Skip to main content</a>
@@ -615,7 +647,7 @@ export function helpPage(inputs) {
         ${coursesSection()}
         <section id="ladder" aria-labelledby="ladder-title">
           <h2 id="ladder-title">The cheese shop ladder</h2>
-          <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has its workbook, filled in for the whole year, to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
+          <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has a walkthrough with a picture of each entry, its workbook, filled in for the whole year, to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
         ${ladderTable(ladder)}
         </section>
         ${videosSection(manuals, published)}

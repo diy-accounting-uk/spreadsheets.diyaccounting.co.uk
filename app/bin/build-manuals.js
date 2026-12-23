@@ -51,6 +51,7 @@ import {
   unbrokenCellWords,
   pngSize,
   sizedImages,
+  fullSizeLinks,
   docsManifest,
 } from "../lib/manual.js";
 import {
@@ -143,7 +144,7 @@ function descriptionOf(body) {
 }
 
 // The screenshots the page shows move under guides/<product>/, beside the page.
-// Each picture carries its own size and loads lazily, each table scrolls in
+// Each picture carries its own size, loads lazily and opens at full size, each table scrolls in
 // its own box with its figures and codes kept whole, and two notes cited
 // together are separated by a comma.
 function pageFragment(path, product, epoch) {
@@ -153,7 +154,7 @@ function pageFragment(path, product, epoch) {
   mkdirSync(target, { recursive: true });
   for (const file of new Set(shown)) copyFileSync(join(dirname(path), "screenshots", file), join(target, file));
   const sizeOf = (src) => pngSize(readFileSync(join(GUIDES_DIR, src)));
-  return sizedImages(scrollableTables(unbrokenCellWords(separateTouchingFootnotes(fragment))), sizeOf);
+  return fullSizeLinks(sizedImages(scrollableTables(unbrokenCellWords(separateTouchingFootnotes(fragment))), sizeOf));
 }
 
 /** The manifest of public/docs/, with the documents the manual build writes marked built and linked to their pages. */

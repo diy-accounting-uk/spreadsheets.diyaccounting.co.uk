@@ -402,7 +402,7 @@
       '<tr class="lines-panel-row"><td colspan="3">' +
       global.DiyaGlFigureLines.panelHtml(helpers, {
         id: "trial-balance-lines",
-        heading: "Lines for " + detail.account + (detail.name ? " " + detail.name : "") + ", " + report.label,
+        heading: "Lines for " + [accountCode(detail.account), detail.name || detail.account].join(" ").trim() + ", " + report.label,
         columns: [
           { label: "Date" },
           { label: "Source" },
@@ -422,10 +422,16 @@
           (net < 0 ? helpers.fmtMoney(-net) : "") +
           "</td></tr>",
         closeAttr: "data-trial-balance-close",
-        closeLabel: "Close the lines for " + detail.account,
+        closeLabel: "Close the lines for " + (accountCode(detail.account) || detail.name),
       }) +
       "</td></tr>"
     );
+  }
+
+  // An account outside the chart, such as the tax charge, is known by its name alone. One that
+  // depreciates another shows the other's code.
+  function accountCode(account) {
+    return (/^\d+/.exec(String(account)) || [""])[0];
   }
 
   function renderTrialBalance(snap, state, helpers) {
@@ -441,9 +447,9 @@
           (open ? "true" : "false") +
           (open ? '" aria-controls="trial-balance-lines' : "") +
           '"><span class="trial-balance-code">' +
-          helpers.esc(row.account) +
+          helpers.esc(accountCode(row.account)) +
           '</span> <span class="trial-balance-name">' +
-          helpers.esc(row.name || "") +
+          helpers.esc(row.name || row.account) +
           '</span><span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
           trialBalanceSide(helpers, row.debit) +
           '</td><td class="num">' +

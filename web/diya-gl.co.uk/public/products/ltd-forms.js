@@ -445,10 +445,12 @@
   function sectionHtml(snap, helpers, form, section) {
     if (section.statements) {
       var book = snap.book;
-      var director = (book.directors && book.directors[0] && book.directors[0].name) || "the director";
+      var director = book.directors && book.directors[0] && book.directors[0].name;
       var text = section.statements
         .map(function (statement) {
-          var filled = statement.replace("{periodEnd}", helpers.fmtDate(snap.period.end)).replace("{directorName}", director);
+          var filled = statement
+            .replace("{periodEnd}", helpers.fmtDate(snap.period.end))
+            .replace("{directorName}, director", director ? director + ", director" : "a director");
           return '<p class="form-statement">' + helpers.esc(filled) + "</p>";
         })
         .join("");
@@ -553,10 +555,10 @@
     return (
       "<h2>Accounts</h2>" +
       renderForm(snap, helpers, layout.forms.accounts) +
-      '<p class="view-lede">A micro-entity files neither of the two below. The sheet produces both, so they render here for checking.</p>' +
+      '<p class="view-lede between-cards">A micro-entity files neither of the two below. The workbook makes both, so they are here for you to check.</p>' +
       sectionCardFromCellMap(snap, helpers, "Directors' Report", "Directors' report") +
       sectionCardFromCellMap(snap, helpers, "Fixed Asset Note", "Notes to the accounts") +
-      '<p class="view-lede">The FRS 105 form above files the aggregate lines only; the published balance sheet and P&L behind them, in full, render here for checking.</p>' +
+      '<p class="view-lede between-cards">The accounts above give the totals that a micro-entity files. The balance sheet and P&L behind them are here in full for you to check.</p>' +
       sectionCardFromCellMap(snap, helpers, "Published Balance Sheet", "Published balance sheet, in full") +
       sectionCardFromCellMap(snap, helpers, "Published P&L", "Published P&L, in full")
     );
@@ -569,7 +571,7 @@
     return (
       "<h2>Corporation tax</h2>" +
       renderForm(snap, helpers, layout.forms.computation) +
-      '<p class="view-lede">The HMRC computation above restates the working sheet in the prescribed format; the working sheet itself, in its own order, renders here for checking.</p>' +
+      '<p class="view-lede between-cards">The computation above is in HMRC\'s format. The working sheet behind it is here, in its own order, for you to check.</p>' +
       sectionCardFromCellMap(snap, helpers, "Corporation Tax working sheet", "Working sheet")
     );
   }
@@ -651,9 +653,9 @@
         missed.push(helpers.fmtDate(sheet[vat.coverage.endColumn + row]));
     }
     var notes =
-      "<p>The " +
+      "<p>These are the " +
       lines.length +
-      " quarters overlap the accounting year because the VAT quarters follow the company's VAT stagger, not its year end.</p>";
+      " quarters that hold a month of the accounting year, or follow it. HMRC sets when your VAT quarters end, so a quarter can start or end outside the year.</p>";
     if (missed.length > 0) {
       notes +=
         "<p>No return here covers the " +
@@ -662,9 +664,7 @@
         helpers.esc(missed.join(", ")) +
         ". That month sat on the previous return of the same cycle, which is why the quarters below fall short of the year's own VAT lines.</p>";
     }
-    return (
-      '<div class="panel-card"><h3>What the five returns cover</h3>' + notes + '<ul class="vat-coverage">' + lines.join("") + "</ul></div>"
-    );
+    return '<div class="panel-card"><h3>What the returns cover</h3>' + notes + '<ul class="vat-coverage">' + lines.join("") + "</ul></div>";
   }
 
   // A VAT quarter is three whole months ending on its period end, so it
@@ -923,6 +923,7 @@
     {
       sheet: "Directors&Secretary",
       title: "Directors and secretary",
+      none: "Your records name no director or secretary.",
       columns: [
         ["name", "Name", "text"],
         ["address", "Address", "text"],
@@ -935,6 +936,7 @@
     {
       sheet: "RegisterofMembers",
       title: "Register of members",
+      none: "Your records name no member.",
       columns: [
         ["name", "Name", "text"],
         ["shares", "Shares", "count"],
@@ -945,6 +947,7 @@
     {
       sheet: "DirectorsInterests",
       title: "Directors' interests",
+      none: "Your records hold no director's interest.",
       columns: [
         ["name", "Name", "text"],
         ["address", "Address", "text"],
@@ -956,6 +959,7 @@
     {
       sheet: "Charges&Debentures",
       title: "Charges and debentures",
+      none: "Your records hold no charge or debenture.",
       columns: [["valuation", "Valuation", "money"]],
       columnsFrom: "CHARGE_REGISTER_COLUMNS",
       rowsFrom: "CHARGE_REGISTER_ROWS",
@@ -970,7 +974,8 @@
     var body = rows
       .map(function (row) {
         var filled = register.columns.some(function (column) {
-          return !isBlank((snap.results[sheet] || {})[columns[column[0]] + row]);
+          var value = (snap.results[sheet] || {})[columns[column[0]] + row];
+          return !isBlank(value) && value !== 0;
         });
         if (!filled) return "";
         return (
@@ -995,7 +1000,7 @@
       '</h3><table class="register-table"><thead><tr>' +
       head +
       "</tr></thead><tbody>" +
-      body +
+      (body || '<tr><td colspan="' + register.columns.length + '">' + helpers.esc(register.none) + "</td></tr>") +
       "</tbody></table></div>"
     );
   }

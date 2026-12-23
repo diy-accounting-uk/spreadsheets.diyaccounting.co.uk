@@ -136,7 +136,7 @@ Do:
 5. Type the Corporation Tax reference from HMRC's CT603 notice in `OpenAccounts!O3`: 2345678901.
 6. Type the company's principal activity in `OpenAccounts!E8`.
 
-![Open Accounts -- enter corporate details and opening balance sheet](screenshots/open-accounts.png)
+![OpenAccounts tab in step L5: the company's name, number, telephone number, director, registered office, tax reference and principal activity](screenshots/open-accounts.png)
 
 Check: the company name shows at the top of `CorporationTax` and `CT600`.
 
@@ -155,6 +155,8 @@ Do, with the L5 figures:
 5. Type the director's loan account in `OpenAccounts!E30`, as a positive number when the company owes the director (68,199.56) and a negative number when the director owes the company.
 6. Type the share capital in `OpenAccounts!E33` (100) and the retained profit in `OpenAccounts!E34`.
 7. Type last year's profit and loss account in rows 43 to 84. The published accounts print it as the comparative year. L5 is the company's first year, so it leaves them empty.
+
+![OpenAccounts tab in step L5: the opening balance sheet, with the fixed assets by class, the two bank balances, the director's loan account and an accuracy check of 0.00](screenshots/open-accounts-balance-sheet.png)
 
 Check: `OpenAccounts!E37` reads 0. `OpenAccounts!B13`, `OpenAccounts!B18` and `OpenAccounts!B26` read 0 when the analysis in columns G to R adds up to column E.
 
@@ -244,7 +246,7 @@ Do: during the year, enter each sale and purchase in the month it is paid. At th
 
 Record every sale and other income on the month tab of `Sales.xlsx`, except bank interest, which goes on the bank tab.
 
-![Sales Apr sheet -- enter sales transactions with date, customer, code letter, and gross value](screenshots/sales-apr.png)
+![Sales Apr tab in step L5: five sales from row 5, each with its date, customer, reference, description, code letter A, value and the amount received](screenshots/sales-apr.png)
 
 Where: `Sales.xlsx`, the month's tab, one line a sale from row 5.
 
@@ -282,7 +284,7 @@ A sale paid later stays in column L, Sales Value not yet received, until its pay
 
 Record every purchase and expense on the month tab of `Purchases.xlsx`, except bank interest and charges, which go on the bank tab.
 
-![Purchases Apr sheet -- enter purchase transactions with date, supplier, code letter, and gross value](screenshots/purchases-apr.png)
+![Purchases Apr tab in step L6: five purchases from row 5, each with its date, supplier, reference, description, code letter, value, VAT and the amount paid. Only the wine carries VAT](screenshots/purchases-apr.png)
 
 Where: `Purchases.xlsx`, the month's tab, one line a purchase from row 5. Columns A to K are as on the sales tabs.
 
@@ -315,7 +317,7 @@ Every code is in the drop-down of column E, entertainment included. The Corporat
 
 Column AK, Contractors, takes the CIS tax a contractor deducted from your company's invoice, with the certificate number in column AL.
 
-Do, with L6's first lines on `Apr`: 03/04/26, Dan Okafor, DO-001, Week's deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 06/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.
+Do, with two of L6's lines on `Apr`: 03/04/26, Dan Okafor, DO-001, Week's deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 10/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.
 
 Check: `Apr!A1` of `Purchases.xlsx` reads 0.
 
@@ -331,7 +333,9 @@ Pay the claim from the bank, and enter the payment on the purchases tab under th
 
 ## Cash and bank {#ltd-cash-and-bank}
 
-![Current Account -- bank reconciliation with receipts and payments](screenshots/bank-current.png)
+![Current account, Apr tab in step L5: the opening balance of 62,673.56 and three receipts from row 6, before the statement's balance is typed in A3](screenshots/bank-current.png)
+
+![Current account, Apr tab in step L5: four payments from row 6, each with its date, payee, reference, code letter and amount](screenshots/bank-current-payments.png)
 
 Each of the four account workbooks has a tab a month. Receipts go on the left, from column A; payments on the right, from column S of the bank workbooks and column P of the cash workbook. One line a statement entry, from row 6.
 
@@ -343,6 +347,8 @@ Each of the four account workbooks has a tab a month. Receipts go on the left, f
 | A2 | The closing balance, worked out |
 | A3 | The balance on the bank statement at the month end |
 | A4 | The difference, worked out |
+
+![Current account, Apr tab in step L7: the closing balance and the statement's balance are both 13,647.84, so the difference is 0.00](screenshots/bank-reconciliation.png)
 
 Check: `Apr!A4` reads 0 and `Apr!B4` says the bank and the statement balance. For L5's current account the year opens at 62,673.56.
 
@@ -445,7 +451,7 @@ The CT600 sheet does not work out this tax: its box for it, `CT600!AJ149`, is em
 
 ## Fixed assets {#ltd-fixed-assets}
 
-![Fixed Assets Schedule -- asset categories with depreciation and capital allowances](screenshots/fixed-assets.png)
+![Schedule tab at the end of step L7: the assets owned at the start of the year and the four bought in it, each with its cost, its rate, the year's depreciation and its book value](screenshots/fixed-assets.png)
 
 ### Depreciation {#ltd-depreciation}
 
@@ -619,7 +625,7 @@ The workbooks prepare the figures. They send nothing to HMRC or Companies House.
 
 ### VAT returns by spreadsheet drop {#ltd-filing-vat}
 
-![VAT Return -- automated quarterly return from Sales and Purchases](screenshots/vat-return.png)
+![VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC](screenshots/vat-return.png)
 
 Where: `Vatreturns.xlsx`, tabs `VATQtr1` to `VATQtr5`. The video [File a company VAT return from an Excel spreadsheet](https://www.youtube.com/watch?v=JP2YiRIN0p4) shows each step.
 

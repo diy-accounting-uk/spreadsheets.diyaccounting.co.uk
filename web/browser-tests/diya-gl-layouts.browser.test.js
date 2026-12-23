@@ -481,6 +481,20 @@ test.describe("DIYA-GL page — a month's lines on a phone", () => {
         await presses.nth(index).focus();
         expect(await covered(), `line ${index}`).toBe(false);
       }
+      // A line that the scroll left under the toast comes clear of it when it takes the focus.
+      for (let index = 0; index < (await presses.count()); index++) {
+        await page.evaluate(() => {
+          document.activeElement.blur();
+          window.DiyaGlPage.helpers.showToast("Saved");
+        });
+        await settle(page);
+        await presses.nth(index).evaluate((line) => {
+          const toast = document.getElementById("toast").getBoundingClientRect();
+          window.scrollBy(0, line.getBoundingClientRect().bottom - (toast.top + 8));
+          line.focus();
+        });
+        expect(await covered(), `line ${index}, scrolled under the toast`).toBe(false);
+      }
     });
   }
 

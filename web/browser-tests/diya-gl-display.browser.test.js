@@ -206,7 +206,7 @@ test("the entry box being edited holds the stored form, and the book keeps it", 
 
   await amount.fill("1,300");
   await amount.press("Enter");
-  await expect(page.locator("#toast")).toContainText("Changed TXN-0016 to £1,300.00");
+  await expect(page.locator("#toast")).toContainText("Changed INV-1301 to £1,300.00");
   await expect(page.locator('[data-amount-entry="TXN-0016"]')).toHaveValue(/^(1300\.00|£1,300\.00)$/);
   await page.locator("#view-root h2").first().click();
   await expect(page.locator('[data-amount-entry="TXN-0016"]')).toHaveValue("£1,300.00");
@@ -216,7 +216,7 @@ test("the entry box being edited holds the stored form, and the book keeps it", 
   await expect(date).toHaveValue("01/04/2025");
   await date.fill("2 Apr 2025");
   await date.press("Enter");
-  await expect(page.locator("#toast")).toContainText("Changed TXN-0016's date to 2 Apr 2025");
+  await expect(page.locator("#toast")).toContainText("Changed INV-1301's date to 2 Apr 2025");
   await page.locator("#view-root h2").first().click();
   await expect(page.locator('[data-date-entry="TXN-0016"]')).toHaveValue("2 Apr 2025");
 

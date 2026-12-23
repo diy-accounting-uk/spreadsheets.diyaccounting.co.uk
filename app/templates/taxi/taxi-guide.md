@@ -59,7 +59,7 @@ The workbook file is named for the last day of its tax year. The 2026-27 package
 3. Go to the **Home** sheet. It links to each sheet you enter or read.
 4. Click a link to go to that sheet. Use the sheet tabs to reach **VitalTax**, **Wages Forecast** and **Admin**, which have no link on Home.
 
-![Home sheet: links to the sheets you use](screenshots/home.png)
+![Home sheet: links to the sheets you use, in the four groups Preparation, Taxi Receipts, Expenses and Results](screenshots/home.png)
 
 The Home sheet puts its links in four groups:
 
@@ -99,7 +99,7 @@ At the end of each month, work through this list. It names April's cells: every 
 
 The **Business Details** sheet holds the details that the SE Short sheet copies to the return.
 
-![Business Details sheet: enter your business information here](screenshots/business-details.png)
+![Business Details sheet of Okafor Courier: the name, the tax reference, the description of the business and the postcode](screenshots/business-details.png)
 
 | Cell | Enter | Return box |
 |------|-------|------------|
@@ -145,7 +145,7 @@ Each Purchases sheet prints rows 1 to 68. To print more rows, change the print a
 
 There are 12 Sales sheets, **SalesApr** to **SalesMar**. Each day of the tax year has its row, with its date already in column A. The days are in weeks, Monday to Sunday. The tax year runs from 6 April to 5 April.
 
-![SalesApr sheet: daily dates with weekly subtotals](screenshots/sales-apr.png)
+![SalesApr sheet of Okafor Courier: the first week, a row for each day with takings and miles on the Tuesday and the Friday, and the week's subtotal of 460.00](screenshots/sales-apr.png)
 
 ### Data Entry {#taxi-sales-entry}
 
@@ -183,7 +183,7 @@ Row 1 totals the month. The Profit & Loss sheet takes the month's takings (colum
 
 There are 12 Purchases sheets, **PurchasesApr** to **PurchasesMar**.
 
-![PurchasesApr sheet: enter expenses with date, supplier, expense code and amount](screenshots/purchases-apr.png)
+![PurchasesApr sheet of Okafor Courier: the van, its insurance, road tax, parking and diesel in late April, each with its date, supplier, reference, expense code and amount](screenshots/purchases-apr.png)
 
 ### Data Entry {#taxi-purchases-entry}
 
@@ -230,7 +230,7 @@ The rates sit in `Admin!G21` (the first 10,000 miles) and `Admin!G22` (each mile
 
 The accounts do not charge depreciation on a vehicle. Depreciation is not allowable for tax.[^REF193] The workbook claims capital allowances on the Fixed Assets sheet in its place.
 
-![Fixed Assets sheet: vehicles with their capital allowances](screenshots/fixed-assets.png)
+![Fixed Assets sheet of Okafor Courier: a used panel van bought on 20 April 2026 for 11,400.00, with an Annual Investment Allowance of 11,400.00 and nothing left to carry forward](screenshots/fixed-assets.png)
 
 ### Which Block a Vehicle Goes In {#taxi-which-block}
 
@@ -336,7 +336,7 @@ Keep entering both the running costs and the miles for the whole year. The compa
 
 ### Profit and Loss Account {#taxi-profit-and-loss}
 
-![Profit & Loss Acc sheet: the monthly profit and loss with the vehicle cost comparison](screenshots/profit-loss.png)
+![Profit & Loss Acc sheet of Okafor Courier: the year, April and March, from sales turnover of 23,800 to a net profit of 6,663](screenshots/profit-loss.png)
 
 The Profit & Loss sheet takes its figures from the Sales and Purchases sheets and the Fixed Assets sheet. It shows each month and the year:
 
@@ -351,7 +351,7 @@ The Profit & Loss sheet takes its figures from the Sales and Purchases sheets an
 | 23 | Net Profit/Loss |
 | 24 | Any Other Business Income |
 
-Example (`taxi-latest`): `Profit & Loss Acc!B5` 36,045, `Profit & Loss Acc!B10` 1,120, `Profit & Loss Acc!B23` 28,565.
+Example (Okafor Courier): `Profit & Loss Acc!B5` 23,800, `Profit & Loss Acc!B10` 11,400, `Profit & Loss Acc!B23` 6,663.
 
 Rows 27 to 33 are the Financial Health Check. Row 27 is the forecast profit. Enter the money you take out of the business each week in rows 28 to 31 of the month's column ("Drawings Week 1" to "Drawings Week 4", `Profit & Loss Acc!C28` to `Profit & Loss Acc!N31`). Row 33 (`Profit & Loss Acc!C33` for April) shows the forecast profit less the drawings and the tax: what is left in the business.
 
@@ -359,7 +359,7 @@ Rows 27 to 33 are the Financial Health Check. Row 27 is the forecast profit. Ent
 
 No entries. The VitalTax sheet puts the year's figures in quarters: Q1 is April to June. It is a summary for you to read. It does not send anything to HMRC ([Making Tax Digital](#taxi-making-tax-digital)).
 
-![VitalTax sheet: the year in quarters](screenshots/vital-tax.png)
+![VitalTax sheet of Okafor Courier: turnover of 23,800.00 and total allowable expenses of 17,137 for the year, with a column for each quarter](screenshots/vital-tax.png)
 
 | Row | Label | Takes |
 |-----|-------|-------|
@@ -377,20 +377,20 @@ The other expense rows take the Profit & Loss rows of their names. Bad debt, CIS
 
 No entries. The sheet works out the Income Tax and Class 4 National Insurance on the profit, at the rates on the Admin sheet for England, Wales and Northern Ireland.
 
-![Draft Tax calculation sheet: the Income Tax and National Insurance](screenshots/draft-tax.png)
+![Draft Tax calculation sheet of Okafor Courier: a profit of 6,663.00 is under the Personal Allowance of 12,570, so the Income Tax and the National Insurance are 0.00](screenshots/draft-tax.png)
 
-| Cell | Holds | Example (`taxi-latest`) |
-|------|-------|-------------------------|
-| `Draft Tax calculation!E5` | Profit from self-employment (SE Short box 31) | 29,065 |
-| `Draft Tax calculation!E6` | Personal Allowance, reduced above £100,000 | 12,570 |
-| `Draft Tax calculation!E8` | Tax at the basic rate | 3,299 |
-| `Draft Tax calculation!E9` | Tax at the higher rate | 0 |
-| `Draft Tax calculation!E10` | Tax at the additional rate | 0 |
-| `Draft Tax calculation!E14` | Class 4 at the main rate | 989.70 |
-| `Draft Tax calculation!E15` | Class 4 at the upper rate | 0 |
-| `Draft Tax calculation!E17` | Total Income Tax and National Insurance | 4,288.70 |
-| `Draft Tax calculation!E25` | First payment on account, 31 January | 2,144.35 |
-| `Draft Tax calculation!E26` | Second payment on account, 31 July | 2,144.35 |
+| Cell | Holds | Okafor Courier | The owner-driver |
+|------|-------|---------------:|-----------------:|
+| `Draft Tax calculation!E5` | Profit from self-employment (SE Short box 31) | 6,663 | 29,065 |
+| `Draft Tax calculation!E6` | Personal Allowance, reduced above £100,000 | 12,570 | 12,570 |
+| `Draft Tax calculation!E8` | Tax at the basic rate | 0 | 3,299 |
+| `Draft Tax calculation!E9` | Tax at the higher rate | 0 | 0 |
+| `Draft Tax calculation!E10` | Tax at the additional rate | 0 | 0 |
+| `Draft Tax calculation!E14` | Class 4 at the main rate | 0 | 989.70 |
+| `Draft Tax calculation!E15` | Class 4 at the upper rate | 0 | 0 |
+| `Draft Tax calculation!E17` | Total Income Tax and National Insurance | 0 | 4,288.70 |
+| `Draft Tax calculation!E25` | First payment on account, 31 January | 0 | 2,144.35 |
+| `Draft Tax calculation!E26` | Second payment on account, 31 July | 0 | 2,144.35 |
 
 Class 4 is 6% on profits between £12,570 and £50,270 and 2% above, for 2026 to 2027.[^REF360] The payments on account (`Draft Tax calculation!B20`) are each half of this year's bill, towards next year's. You do not make them when this year's bill is under £1,000.[^REF738] [The Year End](#taxi-year-end) gives the dates.
 
@@ -398,13 +398,15 @@ Class 4 is 6% on profits between £12,570 and £50,270 and 2% above, for 2026 to
 
 No entries. The Wages Forecast sheet takes the actual profit of each month that has entries, spreads the average over the months to come, and works out the tax and National Insurance on the forecast profit. The Profit & Loss sheet's Financial Health Check uses the forecast.
 
-![Wages Forecast sheet: the forecast year with its tax](screenshots/wages-forecast.png)
+![Wages Forecast sheet of Okafor Courier: the actual and the forecast profit of 6,663 for the year, the first six months, and a forecast tax and National Insurance of 0](screenshots/wages-forecast.png)
 
 ### SE Short: the Self-Employment Return {#taxi-se-short}
 
 No entries. The SE Short sheet lays out the boxes of the SA103S, the short self-employment pages of the Self Assessment return, with the box numbers of the form. Copy each figure to the same box when you file. `SE Short!G1` gives the online filing deadline.
 
-![SE Short sheet: the self-employment pages filled from the workbook](screenshots/se-short.png)
+![SE Short sheet of Okafor Courier, boxes 9 to 22: turnover of 23,800, total allowable expenses of 5,737 in box 20 alone, and a net profit of 18,063](screenshots/se-short.png)
+
+![SE Short sheet of Okafor Courier, boxes 23 to 32: an Annual Investment Allowance of 11,400 and total taxable profits of 6,663](screenshots/se-short-2.png)
 
 | Box | Cell | Holds |
 |-----|------|-------|
@@ -423,7 +425,7 @@ No entries. The SE Short sheet lays out the boxes of the SA103S, the short self-
 | 30 | `SE Short!O99` | Any other business income, from the Sales sheets' column F |
 | 31 | `SE Short!D106` | Total taxable profits from this business |
 
-Example (`taxi-latest`): box 9 36,045, box 20 6,360, box 21 29,685, box 28 28,565, box 30 500, box 31 29,065.
+Example (Okafor Courier): box 9 23,800, box 20 5,737, box 21 18,063, box 23 11,400, box 28 6,663, box 30 0, box 31 6,663.
 
 ## What the Messages Mean {#taxi-messages}
 

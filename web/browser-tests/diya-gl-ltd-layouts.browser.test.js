@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { waitForSettledToast } from "./settled-toast.js";
-import { openView, groupOf, pickByKeyboard } from "./diya-gl-views.js";
+import { openView, groupOf, pickByKeyboard, lineName } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -235,7 +235,7 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await page.keyboard.type(newAmount);
     await page.keyboard.press("Enter");
 
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
     await expect
       .poll(async () => (await totalExpenses.textContent()).trim(), { message: "Total Admin Expenses after the payroll edit" })
       .not.toBe(beforeText);

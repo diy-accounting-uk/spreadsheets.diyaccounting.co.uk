@@ -241,18 +241,21 @@ test("each item of the Summary's legends opens the lines of its slice", async ({
   await expect(page.locator(`${PANEL} tfoot tr.total td`)).toHaveText("£151,847.94");
 });
 
+const PANELS = [
+  ["ltd", "profit-loss", "Operating Profit"],
+  ["se", "vat", "Total VAT due"],
+  ["bst", "income-tax", "Total Income Tax"],
+  ["taxi", "profit-loss", "Vehicle costs"],
+  ["ltd", "summary", null],
+];
 for (const colorScheme of ["light", "dark"]) {
-  test(`an open panel passes axe and adds no sideways scroll at 1440, 390 and 320 wide, ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    for (const width of [1440, 390, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const [product, view, label] of [
-        ["ltd", "profit-loss", "Operating Profit"],
-        ["se", "vat", "Total VAT due"],
-        ["bst", "income-tax", "Total Income Tax"],
-        ["taxi", "profit-loss", "Vehicle costs"],
-        ["ltd", "summary", null],
-      ]) {
+  for (const [product, view, label] of PANELS) {
+    test(`${product} ${view}: an open panel passes axe and adds no sideways scroll at 1440, 390 and 320 wide, ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
         await openExample(page, product);
         await openView(page, view);
         const spillOf = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -261,13 +264,12 @@ for (const colorScheme of ["light", "dark"]) {
             .locator("#view-root .panel-card, #view-root .form-render, #view-root .headlines-strip")
             .evaluateAll((cards) => Math.max(...cards.map((card) => card.scrollWidth - card.clientWidth)));
         const before = [await spillOf(), await cardSpill()];
-        expect(before[0], `${product} ${view} at ${width}, closed`).toBeLessThanOrEqual(0);
+        expect(before[0], `${width} wide, closed`).toBeLessThanOrEqual(0);
         if (label) await figureButton(page, label).first().click();
         else await page.locator(".headline-legend-item").nth(1).click();
         await waitForRenderSettled(page);
         await waitForSettledToast(page);
-        const name = `${product} ${view} at ${width}`;
-        expect([await spillOf(), await cardSpill()], name).toEqual(before);
+        expect([await spillOf(), await cardSpill()], `${width} wide`).toEqual(before);
         // At the top of the page no row stands half under the sticky tabs, which axe reads as a small target.
         await page.evaluate(() => window.scrollTo(0, 0));
         const { violations } = await new AxeBuilder({ page })
@@ -276,9 +278,9 @@ for (const colorScheme of ["light", "dark"]) {
           .analyze();
         expect(
           violations.map((one) => `${one.id}: ${one.nodes[0].html}`),
-          name,
+          `${width} wide`,
         ).toEqual([]);
       }
-    }
-  });
+    });
+  }
 }

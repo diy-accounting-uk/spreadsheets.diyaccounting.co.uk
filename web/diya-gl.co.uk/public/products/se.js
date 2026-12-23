@@ -490,12 +490,19 @@
         pool: asset.capitalAllowancePool === "special" ? "special" : "main",
       };
     });
+    // A bought asset costs the business what it paid less the VAT it takes back, which on the
+    // Flat Rate Scheme is none for an asset under £2,000.
+    var vatIn = ctx.engine.vatInSheetOf(ctx.book, PRODUCT_ID);
     var additions = ctx.lines
       .filter(function (line) {
         return line.sourceJournalID === "purchases" && codeMaps(ctx).purchases[String(line.accountMainID)] === FIXED_ASSET_PURCHASE_CODE;
       })
       .map(function (line) {
-        return { description: line.detailComment || "Fixed asset", cost: line.amount, postingDate: line.postingDate };
+        return {
+          description: line.detailComment || "Fixed asset",
+          cost: line.amount - Math.abs(vatIn(line)),
+          postingDate: line.postingDate,
+        };
       });
     var agreements = (ctx.book.hpAgreements || []).map(function (agreement, index) {
       return {
@@ -1250,7 +1257,8 @@
     for (var i = 0; i < snap.months.length; i++) {
       if (snap.months[i].key === monthKey) return snap.months[i].label;
     }
-    return monthKey;
+    // A year to 5 April ends in a second April.
+    return new Date(monthKey + "-01").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
   }
 
   // The month tabs' own opening and closing balances. Each month's opening is
@@ -1758,7 +1766,11 @@
       body += "<tr>" + vatInterfaceRow(snap, helpers, productMod, row) + "</tr>";
     }
     return (
-      '<details class="vat-interface"><summary>The interface table behind these five returns</summary>' +
+      '<details class="vat-interface"><summary>' +
+      (snap.book.entityInformation["diya-gl:vatRegistered"] === true
+        ? "The interface table behind these five returns"
+        : "The workbook's own VAT table, with no VAT in it") +
+      "</summary>" +
       '<p class="view-lede">Read-only. Each return looks its boxes up against the row whose period it names.</p>' +
       scrollBox(
         helpers,

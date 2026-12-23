@@ -119,7 +119,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await expect(dateField).toHaveValue("1 Apr 2025");
     await dateField.fill("2025-05-01");
     await dateField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 1 May 2025");
+    await expect(page.locator("#toast")).toContainText("Changed “GitHub”'s date to 1 May 2025");
 
     // A purchase's date moving out of April drops April's own expenses (and
     // so raises April's profit) by exactly the amount that left it, and does
@@ -179,7 +179,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await expect(dateField).toHaveValue("01/04/2025");
     await dateField.fill("2025-05-01");
     await dateField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 1 May 2025");
+    await expect(page.locator("#toast")).toContainText("Changed “GitHub”'s date to 1 May 2025");
 
     await expect.poll(() => monthCell(page, "2025-04", "netProfit")).toBe(aprilProfitBefore + 45);
     await expect.poll(() => monthCell(page, "2025-05", "netProfit")).toBe(mayProfitBefore - 45);
@@ -203,7 +203,7 @@ test.describe("DIYA-GL page — entry account editing", () => {
     const accountSelect = page.locator('[data-account-entry="TXN-0018"]');
     await expect(accountSelect).toHaveValue("5501");
     await accountSelect.selectOption("5500");
-    await expect(page.locator("#toast")).toContainText("Changed TXN-0018's account to 5500");
+    await expect(page.locator("#toast")).toContainText("Changed “Microsoft”'s account to 5500");
 
     await expect.poll(() => monthCell(page, "2025-04", "generalAdmin")).toBe(generalAdminBefore - 30);
     await expect.poll(() => monthCell(page, "2025-04", "advertising")).toBe(advertisingBefore + 30);
@@ -228,7 +228,7 @@ test.describe("DIYA-GL page — entry account editing", () => {
     const generalAdminBefore = await monthCell(page, "2025-04", "generalAdmin");
 
     await page.locator('[data-account-entry="TXN-0019"]').selectOption("5500");
-    await expect(page.locator("#toast")).toContainText("Changed TXN-0019's account to 5500");
+    await expect(page.locator("#toast")).toContainText("Changed “Slack”'s account to 5500");
     await expect.poll(() => monthCell(page, "2025-04", "generalAdmin")).not.toBe(generalAdminBefore);
 
     await undo(page);

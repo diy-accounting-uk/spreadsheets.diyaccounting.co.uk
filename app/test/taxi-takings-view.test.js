@@ -109,7 +109,7 @@ describe("the takings view", () => {
     expect(april).toContain('<div class="takings-month" data-month="2025-04">');
     expect(april).toContain("days traded");
     expect(count(april, 'id="takings-note"')).toBe(1);
-    expect(april).toContain("The workbook carries one row per day; your fares stay in the book.");
+    expect(april).toContain("Open a week to add its fares. The workbook carries one row per day; your fares stay in the book.");
     expect(april).not.toContain("from Mon");
 
     const may = render(basic, MAY).html;
@@ -336,14 +336,14 @@ describe("the takings view", () => {
     expect(closed).toContain(`<tr class="fare-draft" data-day="${ONE_FARE_DAY}">`);
     expect(closed.indexOf('<tr class="fare-draft"')).toBeGreaterThan(closed.indexOf(`data-day="${ONE_FARE_DAY}" data-lines`));
     expect(closed).toContain(
-      'data-draft-field="amount" inputmode="decimal" placeholder="0.00" aria-label="Amount for the new fare" value="45"',
+      'data-draft-field="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount for the new fare" value="45"',
     );
     expect(closed).toContain('data-draft-field="detail" placeholder="Name" aria-label="Name for the new fare" value="Station run"');
     expect(closed).toContain(
       'data-draft-field="miles" inputmode="numeric" placeholder="Business miles" aria-label="Business miles (for the mileage claim)" title="Business miles (for the mileage claim)" aria-describedby="fare-draft-miles-hint" value="12"',
     );
     expect(closed).toContain(
-      '<p class="fare-draft-hint" id="fare-draft-miles-hint">This book claims actual costs; miles are kept for the record</p>',
+      '<p class="fare-draft-hint" id="fare-draft-miles-hint">This book claims actual costs at present. The miles show whether the mileage claim is larger.</p>',
     );
     expect(count(closed, "data-draft-commit")).toBe(1);
     expect(count(closed, "data-draft-cancel")).toBe(1);

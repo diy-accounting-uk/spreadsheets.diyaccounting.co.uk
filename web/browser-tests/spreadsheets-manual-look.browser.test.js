@@ -107,6 +107,37 @@ test("pictures that load late move the page by less than 0.1", async ({ page }) 
   expect(shift).toBeLessThan(0.1);
 });
 
+for (const width of [1440, 390]) {
+  test(`at ${width}, two pictures in a row stand apart, and a wide one opens at full size`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const manual of ["bst", "se", "taxi", "ltd"]) {
+      await page.goto(`${server.baseUrl}/guides/${manual}.html`, { waitUntil: "load" });
+      const pairs = await page
+        .locator("article.manual figure + figure")
+        .evaluateAll((figures) =>
+          figures.map((figure) =>
+            Math.round(figure.getBoundingClientRect().top - figure.previousElementSibling.getBoundingClientRect().bottom),
+          ),
+        );
+      expect(pairs.length, manual).toBeGreaterThan(0);
+      expect(
+        pairs.filter((gap) => gap < 16),
+        manual,
+      ).toEqual([]);
+    }
+    const link = page.locator("article.manual a.full-size").first();
+    const cue = link.locator(".full-size-cue");
+    await expect(link).toHaveAccessibleName(/^OpenAccounts tab.* Open this picture at full size$/);
+    const cueWidth = (await cue.boundingBox()).width;
+    if (width < 700) expect(cueWidth).toBeGreaterThan(100);
+    else expect(cueWidth).toBeLessThanOrEqual(1);
+    const shown = (await link.locator("img").boundingBox()).width;
+    await link.click();
+    await expect(page).toHaveURL(/guides\/ltd\/screenshots\/open-accounts\.png$/);
+    expect(await page.locator("img").evaluate((picture) => picture.naturalWidth)).toBeGreaterThan(shown * 2);
+  });
+}
+
 test("links are the brand colour on the home page, a manual and the knowledge base", async ({ page }) => {
   for (const [url, link] of [
     ["index.html", "main a:not(.btn-download):not(.btn)"],

@@ -109,6 +109,11 @@ body.diya-books {
 }
 
 /* Focus visibility, quality floor */
+/* Selected text takes the button's own pair of colours, which read in both schemes. */
+::selection {
+  background: var(--rule);
+  color: var(--on-rule);
+}
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -619,8 +624,15 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 1.05rem;
   color: var(--ink);
 }
+/* A sentence that stands between two cards, clear of both. */
+.view-lede.between-cards {
+  margin-top: 1rem;
+}
 .view-lede:empty {
   margin: 0;
+}
+#empty-state-message:not(:empty) {
+  margin-top: 1rem;
 }
 .start-choices {
   display: grid;
@@ -641,7 +653,7 @@ body[data-default-example] .sheet-tabs.hidden {
   background: var(--paper-raised);
 }
 .start-choice > h2,
-.start-choice > h4 {
+.start-choices .start-choice > h4 {
   margin: 0 0 0.6rem;
   font-size: 1.1rem;
   color: var(--ink);
@@ -652,6 +664,9 @@ body[data-default-example] .sheet-tabs.hidden {
   margin: 0.5rem 0;
   color: var(--ink-faint);
   font-size: 0.9rem;
+}
+.start-choice .upload-error {
+  color: var(--correction);
 }
 
 /* One filled button at a time: the form's own while it is open, else the kept
@@ -812,6 +827,15 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
+}
+/* The file input takes the focus, and its label is what a person sees. */
+.start-open {
+  position: relative;
+}
+#file-picker:focus-visible + .file-picker-label {
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
 }
 .file-picker-label:hover {
   background: var(--rule-dark);
@@ -1870,10 +1894,10 @@ html:has(.line-sheet, .paste-preview) {
    the sticky bars above it (--sticky-bars-h). */
 @media (max-width: 899px) and (orientation: portrait) {
   html {
-    scroll-padding-bottom: 6rem;
+    scroll-padding-bottom: 9rem;
   }
   .line-sheet {
-    scroll-padding: 5rem 0 6rem;
+    scroll-padding: 5rem 0 9rem;
   }
   body:has(.line-add) {
     padding-bottom: 5rem;
@@ -2445,6 +2469,10 @@ ul.checks-passing-list {
   border-bottom: 1px solid var(--rule);
   padding: 0.3rem 0.5rem;
 }
+/* A row's own heading carries the row's rule, so the line under a row is one line. */
+.register-table tbody th {
+  border-bottom-color: var(--rule-faint);
+}
 .register-table thead th:not(:first-child) {
   text-align: right;
 }
@@ -2609,6 +2637,15 @@ table.kv-table tr.total td {
   font-size: 0.72rem;
   color: var(--ink-faint);
   background: var(--paper);
+}
+
+/* The parts a form box adds together, under its label. */
+.box-parts {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--pencil);
+  margin-top: 0.15rem;
 }
 
 .form-row-label {

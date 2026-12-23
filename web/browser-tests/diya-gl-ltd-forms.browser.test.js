@@ -297,8 +297,8 @@ test.describe("DIYA-GL Ltd VAT returns view — VAT registration", () => {
       const printedStart = `1 ${months[start.getUTCMonth()]} ${start.getUTCFullYear()}`;
       expect(item).toBe(`Quarter ${index + 1}: ${printedStart} to ${ends[index]}.`);
     });
-    await expect(page.locator("#view-root .panel-card", { hasText: "What the five returns cover" })).toContainText(
-      "overlap the accounting year because the VAT quarters follow the company's VAT stagger",
+    await expect(page.locator("#view-root .panel-card", { hasText: "What the returns cover" })).toContainText(
+      "HMRC sets when your VAT quarters end, so a quarter can start or end outside the year.",
     );
   });
 });

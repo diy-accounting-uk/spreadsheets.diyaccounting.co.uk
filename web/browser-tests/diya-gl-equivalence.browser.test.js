@@ -369,7 +369,7 @@ function plValue(s2Map, cell) {
   return entry ? Number(entry.value) : 0;
 }
 
-// The value a "pl:" or "sum:" derived rule prints, read the same way
+// The value a "pl:", "sum:" or "deducted:" derived rule prints, read the same way
 // bst-forms.js's own resolveDerived reads it.
 function derivedValue(rule, s2Map) {
   if (rule.startsWith("pl:")) return plValue(s2Map, rule.slice(3));
@@ -378,6 +378,10 @@ function derivedValue(rule, s2Map) {
       .slice(4)
       .split(",")
       .reduce((sum, cell) => sum + plValue(s2Map, cell), 0);
+  }
+  if (rule.startsWith("deducted:")) {
+    const entry = s2Map.get(`cell/Income Tax!${rule.slice(9)}`);
+    return entry ? -Number(entry.value) : 0;
   }
   throw new Error(`bst.json: unknown derived rule "${rule}"`);
 }
@@ -442,6 +446,10 @@ test.describe("DIYA-GL page — the SA103S form prints the form (A9)", () => {
           return;
         }
         const expected = Math.round(derivedValue(box.derived, s2Map));
+        if (box.derived.startsWith("deducted:") && expected === 0) {
+          if (row.amount !== "") problems.push(`box ${box.box} has nothing deducted, yet prints "${row.amount}"`);
+          return;
+        }
         if (amountAsNumber(row.amount) !== expected) problems.push(`box ${box.box} prints "${row.amount}", expected ${expected}`);
         // "pl:" keys its own cell; "sum:" carries no top-level key, only its parts do.
         if (box.derived.startsWith("pl:")) {

@@ -417,8 +417,8 @@
 <li>Type the company’s principal activity in <code>OpenAccounts!E8</code>.</li>
 </ol>
 <figure>
-<img src="ltd/screenshots/open-accounts.png" alt="Open Accounts – enter corporate details and opening balance sheet" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Open Accounts – enter corporate details and opening balance sheet</figcaption>
+<a class="full-size" href="ltd/screenshots/open-accounts.png"><img src="ltd/screenshots/open-accounts.png" alt="OpenAccounts tab in step L5: the company’s name, number, telephone number, director, registered office, tax reference and principal activity" width="2450" height="268" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">OpenAccounts tab in step L5: the company’s name, number, telephone number, director, registered office, tax reference and principal activity</figcaption>
 </figure>
 <p>Check: the company name shows at the top of <code>CorporationTax</code> and <code>CT600</code>.</p>
 <h4 id="ltd-opening-balance-sheet">Opening balance sheet</h4>
@@ -434,6 +434,10 @@
 <li>Type the share capital in <code>OpenAccounts!E33</code> (100) and the retained profit in <code>OpenAccounts!E34</code>.</li>
 <li>Type last year’s profit and loss account in rows 43 to 84. The published accounts print it as the comparative year. L5 is the company’s first year, so it leaves them empty.</li>
 </ol>
+<figure>
+<a class="full-size" href="ltd/screenshots/open-accounts-balance-sheet.png"><img src="ltd/screenshots/open-accounts-balance-sheet.png" alt="OpenAccounts tab in step L5: the opening balance sheet, with the fixed assets by class, the two bank balances, the director’s loan account and an accuracy check of 0.00" width="2610" height="1012" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">OpenAccounts tab in step L5: the opening balance sheet, with the fixed assets by class, the two bank balances, the director’s loan account and an accuracy check of 0.00</figcaption>
+</figure>
 <p>Check: <code>OpenAccounts!E37</code> reads 0. <code>OpenAccounts!B13</code>, <code>OpenAccounts!B18</code> and <code>OpenAccounts!B26</code> read 0 when the analysis in columns G to R adds up to column E.</p>
 <p>When <code>OpenAccounts!E37</code> is not 0, the balance sheet does not balance: the figure is the difference to find.</p>
 <p><strong>From this year’s workbooks to next year’s.</strong> <a href="#ltd-next-year">Start Next Year’s Workbook</a> gives the closing cell behind each opening cell.</p>
@@ -520,8 +524,8 @@
 <h3 id="ltd-sales">Sales</h3>
 <p>Record every sale and other income on the month tab of <code>Sales.xlsx</code>, except bank interest, which goes on the bank tab.</p>
 <figure>
-<img src="ltd/screenshots/sales-apr.png" alt="Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value</figcaption>
+<a class="full-size" href="ltd/screenshots/sales-apr.png"><img src="ltd/screenshots/sales-apr.png" alt="Sales Apr tab in step L5: five sales from row 5, each with its date, customer, reference, description, code letter A, value and the amount received" width="2386" height="396" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Sales Apr tab in step L5: five sales from row 5, each with its date, customer, reference, description, code letter A, value and the amount received</figcaption>
 </figure>
 <p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, the month’s tab, one line a sale from row 5.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -623,8 +627,8 @@
 <h3 id="ltd-purchases">Purchases</h3>
 <p>Record every purchase and expense on the month tab of <code>Purchases.xlsx</code>, except bank interest and charges, which go on the bank tab.</p>
 <figure>
-<img src="ltd/screenshots/purchases-apr.png" alt="Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value</figcaption>
+<a class="full-size" href="ltd/screenshots/purchases-apr.png"><img src="ltd/screenshots/purchases-apr.png" alt="Purchases Apr tab in step L6: five purchases from row 5, each with its date, supplier, reference, description, code letter, value, VAT and the amount paid. Only the wine carries VAT" width="2744" height="392" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Purchases Apr tab in step L6: five purchases from row 5, each with its date, supplier, reference, description, code letter, value, VAT and the amount paid. Only the wine carries VAT</figcaption>
 </figure>
 <p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Purchases.xlsx</span>, the month’s tab, one line a purchase from row 5. Columns A to K are as on the sales tabs.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -727,7 +731,7 @@
 </table></div>
 <p>Every code is in the drop-down of column E, entertainment included. The Corporation Tax computation adds entertainment back to the profit, because it is not allowed for tax (<code>CorporationTax!K10</code>).</p>
 <p>Column AK, Contractors, takes the CIS tax a contractor deducted from your company’s invoice, with the certificate number in column AL.</p>
-<p>Do, with L6’s first lines on <code>Apr</code>: 03/04/26, Dan Okafor, DO-001, Week’s deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 06/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.</p>
+<p>Do, with two of L6’s lines on <code>Apr</code>: 03/04/26, Dan Okafor, DO-001, Week’s deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 10/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.</p>
 <p>Check: <code>Apr!A1</code> of <code>Purchases.xlsx</code> reads 0.</p>
 <p class="chapter-links"><a href="#ltd-expenses-claim-form">Next: Expenses claim form</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-expenses-claim-form">Expenses claim form</h3>
@@ -789,8 +793,12 @@
 <p class="chapter-links"><a href="#ltd-cash-and-bank">Next: Cash and bank</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-cash-and-bank">Cash and bank</h3>
 <figure>
-<img src="ltd/screenshots/bank-current.png" alt="Current Account – bank reconciliation with receipts and payments" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Current Account – bank reconciliation with receipts and payments</figcaption>
+<a class="full-size" href="ltd/screenshots/bank-current.png"><img src="ltd/screenshots/bank-current.png" alt="Current account, Apr tab in step L5: the opening balance of 62,673.56 and three receipts from row 6, before the statement’s balance is typed in A3" width="2472" height="396" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Current account, Apr tab in step L5: the opening balance of 62,673.56 and three receipts from row 6, before the statement’s balance is typed in A3</figcaption>
+</figure>
+<figure>
+<a class="full-size" href="ltd/screenshots/bank-current-payments.png"><img src="ltd/screenshots/bank-current-payments.png" alt="Current account, Apr tab in step L5: four payments from row 6, each with its date, payee, reference, code letter and amount" width="2628" height="436" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Current account, Apr tab in step L5: four payments from row 6, each with its date, payee, reference, code letter and amount</figcaption>
 </figure>
 <p>Each of the four account workbooks has a tab a month. Receipts go on the left, from column A; payments on the right, from column S of the bank workbooks and column P of the cash workbook. One line a statement entry, from row 6.</p>
 <h4 id="ltd-bank-reconciliation">Bank reconciliation</h4>
@@ -820,6 +828,10 @@
 </tr>
 </tbody>
 </table></div>
+<figure>
+<a class="full-size" href="ltd/screenshots/bank-reconciliation.png"><img src="ltd/screenshots/bank-reconciliation.png" alt="Current account, Apr tab in step L7: the closing balance and the statement’s balance are both 13,647.84, so the difference is 0.00" width="500" height="152" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Current account, Apr tab in step L7: the closing balance and the statement’s balance are both 13,647.84, so the difference is 0.00</figcaption>
+</figure>
 <p>Check: <code>Apr!A4</code> reads 0 and <code>Apr!B4</code> says the bank and the statement balance. For L5’s current account the year opens at 62,673.56.</p>
 <h4 id="ltd-bank-codes">Code letters</h4>
 <p>A transfer between the company’s own accounts takes the code of the other account: BB for the current account, BS for savings, BD for the credit card and BC for cash. Enter it on both accounts.</p>
@@ -1063,8 +1075,8 @@
 <p class="chapter-links"><a href="#ltd-fixed-assets">Next: Fixed assets</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-fixed-assets">Fixed assets</h3>
 <figure>
-<img src="ltd/screenshots/fixed-assets.png" alt="Fixed Assets Schedule – asset categories with depreciation and capital allowances" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Fixed Assets Schedule – asset categories with depreciation and capital allowances</figcaption>
+<a class="full-size" href="ltd/screenshots/fixed-assets.png"><img src="ltd/screenshots/fixed-assets.png" alt="Schedule tab at the end of step L7: the assets owned at the start of the year and the four bought in it, each with its cost, its rate, the year’s depreciation and its book value" width="2034" height="900" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Schedule tab at the end of step L7: the assets owned at the start of the year and the four bought in it, each with its cost, its rate, the year’s depreciation and its book value</figcaption>
 </figure>
 <h4 id="ltd-depreciation">Depreciation</h4>
 <p>Depreciation spreads an asset’s cost over its life in the accounts. The rates are the company’s accounting policy, not a tax rule, and the Corporation Tax computation adds depreciation back (<code>CorporationTax!K10</code>). The package uses these rates, on the reducing balance:</p>
@@ -1672,8 +1684,8 @@
 <p>The workbooks prepare the figures. They send nothing to HMRC or Companies House. DIY Accounting Submit files the VAT return, the accounts and the Company Tax Return from them<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a>.</p>
 <h4 id="ltd-filing-vat">VAT returns by spreadsheet drop</h4>
 <figure>
-<img src="ltd/screenshots/vat-return.png" alt="VAT Return – automated quarterly return from Sales and Purchases" width="1241" height="1754" loading="lazy" />
-<figcaption aria-hidden="true">VAT Return – automated quarterly return from Sales and Purchases</figcaption>
+<a class="full-size" href="ltd/screenshots/vat-return.png"><img src="ltd/screenshots/vat-return.png" alt="VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC" width="1310" height="992" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC</figcaption>
 </figure>
 <p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Vatreturns.xlsx</span>, tabs <code class="strip-tab">VATQtr1</code> to <code class="strip-tab">VATQtr5</code>. The video <a href="https://www.youtube.com/watch?v=JP2YiRIN0p4">File a company VAT return from an Excel spreadsheet</a> shows each step.</p>
 <p>Do:</p>

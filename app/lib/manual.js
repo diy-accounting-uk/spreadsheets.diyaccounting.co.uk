@@ -612,6 +612,23 @@ export function sizedImages(html, sizeOf) {
   });
 }
 
+// The width of a common phone's screen. A wider picture shrinks to fit it, and its small print with it.
+const PHONE_WIDTH = 390;
+
+/**
+ * Each picture wider than a phone as a link to its own file, which the browser
+ * opens at full size.
+ * @param {string} html - with each picture's size, as sizedImages gives it
+ * @returns {string}
+ */
+export function fullSizeLinks(html) {
+  return html.replace(/<img src="([^"]+)"[^>]*? width="(\d+)"[^>]*>/g, (picture, src, width) =>
+    Number(width) > PHONE_WIDTH
+      ? `<a class="full-size" href="${src}">${picture}<span class="full-size-cue">Open this picture at full size</span></a>`
+      : picture,
+  );
+}
+
 /** The sections of a manual its contents tree lists: every heading but the title and the Contents list itself. */
 const isListed = (section) => section.level > 1 && !(section.level === 2 && section.title === "Contents");
 

@@ -1518,6 +1518,34 @@ a.kb-result:focus-visible {
   max-width: 100%;
   height: auto;
 }
+.manual figure {
+  margin: 1rem 0 1.5rem;
+}
+.manual figcaption {
+  font-size: 0.9rem;
+  margin-top: 0.35rem;
+}
+.manual .full-size,
+.manual .full-size img {
+  display: block;
+}
+/* On a phone the words under the picture say that it opens. On a wider page a screen reader still hears them. */
+.manual .full-size-cue {
+  display: inline-block;
+  font-size: 0.9rem;
+  padding: 0.35rem 0;
+}
+@media (min-width: 701px) {
+  .manual .full-size-cue {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
 .manual .table-scroll {
   max-width: 100%;
   overflow-x: auto;
@@ -1771,6 +1799,75 @@ html:has(.manual-page) {
   }
 }
 
+/* A worked example's walkthrough (guides/ladder/<step>.html) */
+.ladder-walkthrough section {
+  border-top: 1px solid var(--color-border);
+  margin-top: 1.5rem;
+}
+.ladder-sheet {
+  border-bottom: 1px solid var(--color-border);
+}
+.ladder-sheet > summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.manual .ladder-sheet > summary h3 {
+  display: inline;
+  margin: 0;
+}
+/* A link to a sheet stops with the sheet's heading in view. */
+.ladder-entries {
+  scroll-margin-top: 4.5rem;
+}
+.manual .ladder-steps {
+  max-width: none;
+}
+.manual .ladder-steps > li {
+  margin-bottom: 1.75rem;
+}
+.manual .ladder-typed {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin: 0.5rem 0;
+  padding: 0.35rem 0.75rem;
+}
+.ladder-typed > div {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  padding: 0.15rem 0;
+}
+.ladder-typed dd {
+  margin: 0;
+}
+.ladder-picture {
+  display: inline-block;
+  max-width: 100%;
+}
+.ladder-picture img {
+  border: 1px solid var(--color-border);
+  display: block;
+}
+.ladder-months th[scope="row"] {
+  white-space: nowrap;
+}
+/* The headings wrap, so the table of a step with every sheet fits the column. */
+.manual .ladder-months thead th[style] {
+  white-space: normal;
+}
+/* On a narrow screen a wide picture keeps its size and scrolls sideways. */
+@media (max-width: 600px) {
+  .ladder-picture {
+    overflow-x: auto;
+  }
+  .manual .ladder-picture img {
+    max-width: none;
+  }
+}
+.ladder-contents > ul > li > ul {
+  columns: 2 16rem;
+}
+
 /* The help page (guides/index.html) */
 .help section {
   border-top: 1px solid #ccd6d6;
@@ -1786,6 +1883,15 @@ html:has(.manual-page) {
 }
 .help-ladder th[scope="row"] {
   white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .manual .help-ladder {
+    font-size: 0.9em;
+  }
+  .manual .help-ladder th,
+  .manual .help-ladder td {
+    padding: 0.3rem 0.25rem;
+  }
 }
 .manual .help-jobs {
   list-style: none;

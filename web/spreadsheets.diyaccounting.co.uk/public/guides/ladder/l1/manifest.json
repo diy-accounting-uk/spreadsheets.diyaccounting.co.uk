@@ -1,0 +1,1344 @@
+{
+  "step": "L1",
+  "layout": "BasicSoleTrader",
+  "package": "BasicSoleTrader.xlsx",
+  "pictures": [
+    {
+      "file": "first-businessDetails.webp",
+      "width": 2136,
+      "height": 602,
+      "period": "first",
+      "name": "businessDetails",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "Business Details",
+      "cells": {
+        "columns": "A:W",
+        "rows": "1:17"
+      },
+      "entries": [
+        {
+          "cell": "C5",
+          "heading": "Your name",
+          "typed": "Curdwell Cheese Shop"
+        },
+        {
+          "cell": "O5",
+          "heading": "Your unique taxpayer reference (UTR)",
+          "typed": "1234567890"
+        },
+        {
+          "cell": "C8",
+          "heading": "Description of business",
+          "typed": "Cheese, wine and kitchenware: a shop and deliveries to cafes"
+        },
+        {
+          "cell": "C17",
+          "heading": "Postcode of your business",
+          "typed": "BD24 9ZZ"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "first-openingStock.webp",
+      "width": 498,
+      "height": 270,
+      "period": "first",
+      "name": "openingStock",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesStock",
+      "cells": {
+        "columns": "B:D",
+        "rows": "2:7"
+      },
+      "entries": [
+        {
+          "cell": "D5",
+          "heading": "Physical Stock Value",
+          "typed": "4000"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C6",
+          "heading": "Cost of sales",
+          "value": 24130
+        }
+      ]
+    },
+    {
+      "file": "first-openingDebts.webp",
+      "width": 1004,
+      "height": 324,
+      "period": "first",
+      "name": "openingDebts",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "Debtors & Creditors",
+      "cells": {
+        "columns": "B:F",
+        "rows": "1:5,29"
+      },
+      "entries": [
+        {
+          "cell": "C3",
+          "heading": "Owed start year",
+          "typed": "300"
+        },
+        {
+          "cell": "F3",
+          "heading": "Owed start year",
+          "typed": "1800"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Debtors & Creditors",
+          "cell": "C29",
+          "heading": "Amount owed by customers",
+          "value": 940
+        },
+        {
+          "sheet": "Debtors & Creditors",
+          "cell": "F29",
+          "heading": "Amount owed to suppliers",
+          "value": 3840
+        }
+      ]
+    },
+    {
+      "file": "first-sales-01.webp",
+      "width": 1248,
+      "height": 250,
+      "period": "first",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4"
+      },
+      "entries": [
+        {
+          "cell": "A4",
+          "heading": "Sales Date",
+          "typed": "04/04/2026"
+        },
+        {
+          "cell": "B4",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C4",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-01"
+        },
+        {
+          "cell": "D4",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "F4",
+          "heading": "Gross Sales Value",
+          "typed": "1040"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 4320
+        }
+      ]
+    },
+    {
+      "file": "first-sales-02.webp",
+      "width": 1248,
+      "height": 290,
+      "period": "first",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Sales Date",
+          "typed": "11/04/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C5",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-02"
+        },
+        {
+          "cell": "D5",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Cash"
+        },
+        {
+          "cell": "F5",
+          "heading": "Gross Sales Value",
+          "typed": "1060"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 4320
+        }
+      ]
+    },
+    {
+      "file": "first-sales-03.webp",
+      "width": 1248,
+      "height": 330,
+      "period": "first",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Sales Date",
+          "typed": "18/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-03"
+        },
+        {
+          "cell": "D6",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "F6",
+          "heading": "Gross Sales Value",
+          "typed": "1130"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 4320
+        }
+      ]
+    },
+    {
+      "file": "first-sales-04.webp",
+      "width": 1248,
+      "height": 370,
+      "period": "first",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Sales Date",
+          "typed": "25/04/2026"
+        },
+        {
+          "cell": "B7",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C7",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-04"
+        },
+        {
+          "cell": "D7",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Cash"
+        },
+        {
+          "cell": "F7",
+          "heading": "Gross Sales Value",
+          "typed": "1090"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 4320
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-01.webp",
+      "width": 1748,
+      "height": 248,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "06/04/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier",
+          "typed": "Ostler Row Estates"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "OR-RENT-01"
+        },
+        {
+          "cell": "D5",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E5",
+          "heading": "Enter Expense Code Letter",
+          "typed": "p"
+        },
+        {
+          "cell": "G5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "850"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3383
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "M1",
+          "heading": "Premises Costs",
+          "value": 850
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-02.webp",
+      "width": 1748,
+      "height": 288,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Purchase Date",
+          "typed": "08/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Supplier",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "C6",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "BCW-4101"
+        },
+        {
+          "cell": "D6",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Expense Code Letter",
+          "typed": "s"
+        },
+        {
+          "cell": "G6",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "1980"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3383
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "J1",
+          "heading": "Stock Purchases",
+          "value": 1980
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-03.webp",
+      "width": 1748,
+      "height": 328,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Purchase Date",
+          "typed": "10/04/2026"
+        },
+        {
+          "cell": "B7",
+          "heading": "Supplier",
+          "typed": "Market Traders Mutual"
+        },
+        {
+          "cell": "C7",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "MTM-26-0410"
+        },
+        {
+          "cell": "D7",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "G7",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "420"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3383
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "V1",
+          "heading": "Other Expenses",
+          "value": 420
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-04.webp",
+      "width": 1748,
+      "height": 368,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Purchase Date",
+          "typed": "14/04/2026"
+        },
+        {
+          "cell": "B8",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C8",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-01"
+        },
+        {
+          "cell": "D8",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Expense Code Letter",
+          "typed": "m"
+        },
+        {
+          "cell": "G8",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "95"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3383
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "P1",
+          "heading": "Motor Expenses",
+          "value": 95
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-05.webp",
+      "width": 1748,
+      "height": 408,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Purchase Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B9",
+          "heading": "Supplier",
+          "typed": "Shop phone and card machine"
+        },
+        {
+          "cell": "C9",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PHONE-01"
+        },
+        {
+          "cell": "D9",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E9",
+          "heading": "Enter Expense Code Letter",
+          "typed": "g"
+        },
+        {
+          "cell": "G9",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "38"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3383
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "O1",
+          "heading": "Gen Admin Postage Tel & Stationery",
+          "value": 38
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-01.webp",
+      "width": 1248,
+      "height": 250,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4"
+      },
+      "entries": [
+        {
+          "cell": "A4",
+          "heading": "Sales Date",
+          "typed": "06/03/2027"
+        },
+        {
+          "cell": "B4",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C4",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-49"
+        },
+        {
+          "cell": "D4",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "F4",
+          "heading": "Gross Sales Value",
+          "typed": "1270"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 5410
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-02.webp",
+      "width": 1248,
+      "height": 290,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Sales Date",
+          "typed": "13/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C5",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-50"
+        },
+        {
+          "cell": "D5",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Cash"
+        },
+        {
+          "cell": "F5",
+          "heading": "Gross Sales Value",
+          "typed": "1180"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 5410
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-03.webp",
+      "width": 1248,
+      "height": 330,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Sales Date",
+          "typed": "19/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Customer Name",
+          "typed": "Lantern Tea Room"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice or reference",
+          "typed": "CCS-012"
+        },
+        {
+          "cell": "F6",
+          "heading": "Gross Sales Value",
+          "typed": "640"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 5410
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-04.webp",
+      "width": 1248,
+      "height": 370,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Sales Date",
+          "typed": "20/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C7",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-51"
+        },
+        {
+          "cell": "D7",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "F7",
+          "heading": "Gross Sales Value",
+          "typed": "1130"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 5410
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-05.webp",
+      "width": 1248,
+      "height": 410,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Sales Date",
+          "typed": "27/03/2027"
+        },
+        {
+          "cell": "B8",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C8",
+          "heading": "Sales Invoice or reference",
+          "typed": "TILL-52"
+        },
+        {
+          "cell": "D8",
+          "heading": "Receipt record Cash, Bank deposit, Dr Cr Card",
+          "typed": "Cash"
+        },
+        {
+          "cell": "F8",
+          "heading": "Gross Sales Value",
+          "typed": "1190"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "F1",
+          "heading": "Gross Sales Value",
+          "value": 5410
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-01.webp",
+      "width": 1748,
+      "height": 246,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "06/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier",
+          "typed": "Ostler Row Estates"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "OR-RENT-12"
+        },
+        {
+          "cell": "D5",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E5",
+          "heading": "Enter Expense Code Letter",
+          "typed": "p"
+        },
+        {
+          "cell": "G5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "850"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3023
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "M1",
+          "heading": "Premises Costs",
+          "value": 850
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-02.webp",
+      "width": 1748,
+      "height": 286,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Purchase Date",
+          "typed": "08/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Supplier",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "C6",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "BCW-4112"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Expense Code Letter",
+          "typed": "s"
+        },
+        {
+          "cell": "G6",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "2040"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3023
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "J1",
+          "heading": "Stock Purchases",
+          "value": 2040
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-03.webp",
+      "width": 1748,
+      "height": 326,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Purchase Date",
+          "typed": "14/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C7",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-12"
+        },
+        {
+          "cell": "D7",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Expense Code Letter",
+          "typed": "m"
+        },
+        {
+          "cell": "G7",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "95"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3023
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "P1",
+          "heading": "Motor Expenses",
+          "value": 95
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-04.webp",
+      "width": 1748,
+      "height": 366,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Purchase Date",
+          "typed": "20/03/2027"
+        },
+        {
+          "cell": "B8",
+          "heading": "Supplier",
+          "typed": "Shop phone and card machine"
+        },
+        {
+          "cell": "C8",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PHONE-12"
+        },
+        {
+          "cell": "D8",
+          "heading": "Payment method Enter cash, cheque no., DD, credit card",
+          "typed": "Bank"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Expense Code Letter",
+          "typed": "g"
+        },
+        {
+          "cell": "G8",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "38"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3023
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "O1",
+          "heading": "Gen Admin Postage Tel & Stationery",
+          "value": 38
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-closingStock.webp",
+      "width": 498,
+      "height": 308,
+      "period": "yearEnd",
+      "name": "closingStock",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "PurchasesStock",
+      "cells": {
+        "columns": "B:D",
+        "rows": "2,25:30"
+      },
+      "entries": [
+        {
+          "cell": "D30",
+          "heading": "Physical Stock Value",
+          "typed": "5200"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C6",
+          "heading": "Cost of sales",
+          "value": 24130
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-closingDebts.webp",
+      "width": 1004,
+      "height": 404,
+      "period": "yearEnd",
+      "name": "closingDebts",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "Debtors & Creditors",
+      "cells": {
+        "columns": "B:F",
+        "rows": "1:3,25:29"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Debtors & Creditors",
+          "cell": "C27",
+          "heading": "Sales not yet received",
+          "value": 640
+        },
+        {
+          "sheet": "Debtors & Creditors",
+          "cell": "F27",
+          "heading": "Purchases still to be paid",
+          "value": 2040
+        },
+        {
+          "sheet": "Debtors & Creditors",
+          "cell": "C29",
+          "heading": "Amount owed by customers",
+          "value": 940
+        },
+        {
+          "sheet": "Debtors & Creditors",
+          "cell": "F29",
+          "heading": "Amount owed to suppliers",
+          "value": 3840
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-capitalAllowances.webp",
+      "width": 1938,
+      "height": 396,
+      "period": "yearEnd",
+      "name": "capitalAllowances",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "Fixed Assets",
+      "cells": {
+        "columns": "B:M",
+        "rows": "1:4,59,102:103,108:110"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Fixed Assets",
+          "cell": "E110",
+          "heading": "NEW FIXED ASSETS Bought AFTER",
+          "value": 7500
+        },
+        {
+          "sheet": "Fixed Assets",
+          "cell": "K110",
+          "heading": "NEW FIXED ASSETS Bought AFTER",
+          "value": 7500
+        }
+      ]
+    },
+    {
+      "file": "results-profitAndLoss.webp",
+      "width": 890,
+      "height": 1266,
+      "period": "results",
+      "name": "profitAndLoss",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "Profit & Loss Acc",
+      "cells": {
+        "columns": "A:D,O",
+        "rows": "1:35"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C4",
+          "heading": "Sales Turnover",
+          "value": 63000
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C6",
+          "heading": "Cost of sales",
+          "value": 24130
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C9",
+          "heading": "Gross Profit",
+          "value": 38870
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C22",
+          "heading": "Total Expenses",
+          "value": 12773
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C24",
+          "heading": "Net Profit/Loss",
+          "value": 26097
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C26",
+          "heading": "Less Capital Allowances",
+          "value": 7500
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C28",
+          "heading": "NET TAXABLE PROFIT",
+          "value": 18597
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "C35",
+          "heading": "Net Income after Tax",
+          "value": 17029.98,
+          "shown": 17030
+        }
+      ]
+    },
+    {
+      "file": "results-incomeTax.webp",
+      "width": 1206,
+      "height": 1102,
+      "period": "results",
+      "name": "incomeTax",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "Income Tax",
+      "cells": {
+        "columns": "B:F",
+        "rows": "2:27"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Income Tax",
+          "cell": "E5",
+          "heading": "Profit from Self employment",
+          "value": 18597
+        },
+        {
+          "sheet": "Income Tax",
+          "cell": "E11",
+          "heading": "Income Tax payable",
+          "value": 1205.4
+        },
+        {
+          "sheet": "Income Tax",
+          "cell": "E15",
+          "heading": "Class 4 NI Contribution Lower - Upper profits",
+          "value": 361.62
+        },
+        {
+          "sheet": "Income Tax",
+          "cell": "E18",
+          "heading": "TOTAL Income Tax & NI Liability",
+          "value": 1567.02
+        },
+        {
+          "sheet": "Income Tax",
+          "cell": "E26",
+          "heading": "50% Payable",
+          "value": 783.51
+        },
+        {
+          "sheet": "Income Tax",
+          "cell": "E27",
+          "heading": "50% Payable",
+          "value": 783.51
+        }
+      ]
+    },
+    {
+      "file": "results-taxReturnIncome.webp",
+      "width": 1912,
+      "height": 1494,
+      "period": "results",
+      "name": "taxReturnIncome",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SE Short",
+      "cells": {
+        "columns": "A:W",
+        "rows": "33:71"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "SE Short",
+          "cell": "D38",
+          "heading": "Your turnover - the takings, fees, sales or money earned",
+          "value": 63000
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "O64",
+          "heading": "Total allowable expenses - total of boxes 11 to 19",
+          "value": 36903
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "D71",
+          "heading": "Net profit - if your business income is more than your",
+          "value": 26097
+        }
+      ]
+    },
+    {
+      "file": "results-taxReturnProfit.webp",
+      "width": 1912,
+      "height": 1360,
+      "period": "results",
+      "name": "taxReturnProfit",
+      "workbook": "BasicSoleTrader.xlsx",
+      "sheet": "SE Short",
+      "cells": {
+        "columns": "A:W",
+        "rows": "73:106"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "SE Short",
+          "cell": "D80",
+          "heading": "Annual Investment Allowance",
+          "value": 7500
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "D99",
+          "heading": "Net business profit for tax purposes (if box 21 + box 26 +",
+          "value": 18597
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "D106",
+          "heading": "Total taxable profits from this business",
+          "value": 18597
+        }
+      ]
+    }
+  ]
+}

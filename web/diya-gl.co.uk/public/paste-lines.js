@@ -126,7 +126,9 @@
       return standing === null ? { problem: "There is no " + column.head.toLowerCase() + "." } : { value: standing };
     }
     var choice = choiceOf(column.id === "vatCode" ? readers.vatWords(text) : text, options);
-    return choice ? { value: choice.value } : { problem: "“" + text + "” is not a choice of " + column.head.toLowerCase() + " here." };
+    return choice
+      ? { value: choice.value }
+      : { problem: "“" + text + "” is not a choice of " + column.head.toLowerCase().replace(/\bvat\b/g, "VAT") + " here." };
   }
 
   /**
@@ -201,10 +203,10 @@
         : "The columns are taken in the order of the grid: " +
             columns
               .map(function (column) {
-                return column.head.toLowerCase();
+                return column.head.toLowerCase().replace(/\bvat\b/g, "VAT");
               })
               .join(", ") +
-            ".",
+            ". To leave a column out, copy the headings with the rows: the columns are then matched by them.",
     );
     if (planned.unused.length) said.push("Not used: " + planned.unused.join(", ") + ".");
     return (

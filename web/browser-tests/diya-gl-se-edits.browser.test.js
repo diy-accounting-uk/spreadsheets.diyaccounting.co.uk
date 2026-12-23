@@ -30,7 +30,7 @@ import { applyNamedEdit, parseFigure } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { changeLineAmount } from "../../app/lib/diya-gl-edits.js";
 import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
-import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -259,7 +259,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await openView(page, "bank");
     await expect.poll(() => cellValue(page, "cell/Bank.xlsx!Mar!A2")).toBe(closingBefore + delta);
@@ -340,7 +340,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await openView(page, "payroll");
     await expect.poll(() => cellValue(page, "cell/Financialaccounts.xlsx!Wagesinterface!C4")).toBe(wagesBefore + delta);
@@ -368,7 +368,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     const afterEdit = await downloadDiyaGlReport(page);
     expect(afterEdit).not.toBe(before);
@@ -557,7 +557,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect(select).toHaveValue("1200");
 
     await select.selectOption("1220");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber + "'s account to 1220");
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)) + "'s account to 1220");
 
     const line = await page.evaluate(
       (entryNumber) => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.entryNumber === entryNumber),
@@ -1088,7 +1088,7 @@ async function editAmountBy(page, monthKey, journal, entryNumber, delta) {
   const was = Number((await field.inputValue()).replace(/[£,]/g, ""));
   await field.fill(String(was + delta));
   await field.press("Enter");
-  await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+  await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 }
 
 test.describe("DIYA-GL Self Employed page — E3: an uploaded package's lines are edited one at a time", () => {

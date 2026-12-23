@@ -321,7 +321,7 @@ test.describe("DIYA-GL Company books page — refusals (E4)", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Financialaccounts.xlsx" is the hub workbook of a multi-file Company package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a multi-file Company package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });

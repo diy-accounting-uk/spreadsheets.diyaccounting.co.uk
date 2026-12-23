@@ -204,7 +204,7 @@ test.describe("DIYA-GL Taxi books page — a fare's name and miles commit throug
     expect(await detailInput.inputValue()).toBe("Daily fares");
     await detailInput.fill("Airport transfer");
     await detailInput.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Renamed TXN-0046.");
+    await expect(page.locator("#toast")).toContainText("Renamed “Daily fares”.");
     expect(await page.locator('[data-detail-entry="TXN-0046"]').inputValue()).toBe("Airport transfer");
     expect(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-detail-entry"))).toBe("TXN-0046");
 
@@ -249,7 +249,9 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await page.locator('[data-add-fare="2025-06-11"]').click();
     const miles = page.getByRole("textbox", { name: "Business miles (for the mileage claim)" });
     await expect(miles).toBeVisible();
-    await expect(page.locator(".fare-draft-hint")).toHaveText("This book claims actual costs; miles are kept for the record");
+    await expect(page.locator(".fare-draft-hint")).toHaveText(
+      "This book claims actual costs at present. The miles show whether the mileage claim is larger.",
+    );
     await expect(miles).toHaveAttribute("aria-describedby", "fare-draft-miles-hint");
     await page.locator("[data-draft-cancel]").click();
 

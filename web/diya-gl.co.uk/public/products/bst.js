@@ -558,11 +558,11 @@
       return (
         '<div class="panel-card"><h3>' +
         title +
-        "</h3>" +
-        helpers.kvRows(rows) +
-        '<p class="caps-label">' +
+        '</h3><p class="caps-label">' +
         helpers.esc(side.monthlyLabel) +
-        ", month by month</p></div>"
+        ", month by month</p>" +
+        helpers.kvRows(rows) +
+        "</div>"
       );
     }
     return (
@@ -965,7 +965,7 @@
     newBook: {
       fields: [
         { id: "new-book-name", name: "businessName", label: "Business name", type: "text", required: "Enter a business name." },
-        { id: "new-book-year-end", name: "yearEnd", label: "Year end", type: "date", required: "Enter a real year-end date." },
+        { id: "new-book-year-end", name: "yearEnd", label: "Year end (5 April)", type: "date", required: "Enter a real year-end date." },
       ],
       build: buildNewBook,
       label: function (values) {

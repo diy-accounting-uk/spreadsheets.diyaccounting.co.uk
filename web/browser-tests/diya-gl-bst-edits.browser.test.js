@@ -29,7 +29,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
-import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -243,9 +243,10 @@ test.describe("DIYA-GL page — in-place edits", () => {
     const firstRow = page.locator('.entries-table[data-journal="sales"] tbody tr.entry-row').first();
     const removedAmount = Number((await firstRow.locator(".entry-amount-input").inputValue()).replace(/[£,]/g, ""));
     const removedEntry = await firstRow.getAttribute("data-entry");
+    const removedName = await lineName(page, removedEntry);
 
     await removeRow(firstRow);
-    await expect(page.locator("#toast")).toContainText("Removed " + removedEntry);
+    await expect(page.locator("#toast")).toContainText("Removed " + removedName);
 
     // A posted line is reversed: it stays, and its credit note takes the amount back out.
     await expectYearTotal(page, "sales", salesBefore - removedAmount);
@@ -436,8 +437,9 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     const entryNumber = await firstRow.getAttribute("data-entry");
     const removedAmount = Number((await firstRow.locator(".entry-amount-input").inputValue()).replace(/[£,]/g, ""));
 
+    const removedName = await lineName(page, entryNumber);
     await removeRow(firstRow, "Invoice raised twice");
-    await expect(page.locator("#toast")).toContainText("Removed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Removed " + removedName);
 
     await expectYearTotal(page, "sales", salesBefore - removedAmount);
     expect(await monthCell(page, "2025-04", "sales")).toBe(aprilSalesBefore - removedAmount);

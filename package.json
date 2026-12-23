@@ -41,6 +41,7 @@
     "build:article-steps": "node app/bin/build-article-steps.js",
     "build:references": "node app/bin/build-references.js",
     "build:manuals": "node app/bin/build-manuals.js",
+    "build:ladder-pages": "node app/bin/build-ladder-pages.js",
     "build:course-pages": "node app/bin/build-course-pages.js",
     "build:redirects": "node scripts/build-spreadsheets-redirects.cjs --site spreadsheets && node scripts/build-spreadsheets-redirects.cjs --site diya-gl",
     "build:donate-page": "node scripts/build-donate-page.mjs",

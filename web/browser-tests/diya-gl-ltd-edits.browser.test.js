@@ -41,7 +41,7 @@ import { addSaleLine, addPurchaseLine, addBankLine } from "../../app/lib/diya-gl
 import { changePayrollLine } from "../../app/lib/diya-gl-edits-ltd.js";
 import { bankLayout, BANK_ACCOUNT_FILES } from "../../app/lib/ltd-layout.js";
 import { LTD_WARNINGS } from "../../app/lib/book-checks/ltd.js";
-import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -409,7 +409,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const currentAccountBefore = await reportValue(page, EJ22_CURRENT_ACCOUNT);
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await expect.poll(() => reportValue(page, EJ22_CURRENT_ACCOUNT)).toBe(currentAccountBefore + delta);
     await allChecksPassExcept(page, ["Published balance sheet: trade debtors = closing debtors"]);
@@ -441,7 +441,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const currentAccountBefore = await reportValue(page, EJ22_CURRENT_ACCOUNT);
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await expect.poll(() => reportValue(page, EJ22_CURRENT_ACCOUNT)).toBe(currentAccountBefore - delta);
     await allChecksPass(page);
@@ -520,7 +520,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     const afterEdit = await downloadDiyaGlReport(page);
     expect(afterEdit).not.toBe(before);
@@ -955,7 +955,7 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     await row.locator('[data-delete-entry="NEW-0001"]').click();
     await row.locator('[data-delete-reason="NEW-0001"]').fill("Entered twice");
     await row.locator('[data-delete-confirm="NEW-0001"]').click();
-    await expect(page.locator("#toast")).toContainText("Removed NEW-0001.");
+    await expect(page.locator("#toast")).toContainText("Removed “Extra Product A licence”.");
 
     const original = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
     const reversal = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001-R1"]');

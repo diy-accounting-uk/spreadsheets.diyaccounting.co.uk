@@ -501,10 +501,7 @@
         });
       })
       .join("");
-    return (
-      rows +
-      '<p class="computation-note">Each payment is half of last year&#39;s liability, which is what the sheet&#39;s E24 copies from E17.</p>'
-    );
+    return rows + '<p class="computation-note">Each payment is half of the tax for this year.</p>';
   }
 
   function renderComputation(snapshot, state, helpers) {
@@ -528,7 +525,7 @@
       '<p class="view-lede">Follows HMRC&#39;s SA110 working sheet, top to bottom.</p>' +
       form.render(
         "Tax computation",
-        "This section an indication and for your information only",
+        "This is an indication, for your information only",
         form.section("Income", wholeRow(cells.profit, "Profit from self-employment (SA103S box 31)", "D1", computation.profit)) +
           form.section(
             "Allowances",
@@ -617,7 +614,7 @@
       .join("");
     return (
       "<h2>Quarterly</h2>" +
-      '<p class="view-lede">The shape a cumulative period summary takes.</p>' +
+      '<p class="view-lede">Each quarter&#39;s totals, for the quarterly updates of Making Tax Digital for Income Tax.</p>' +
       '<div class="quarterly-scroll"><table class="quarterly-table"><thead><tr><th>Quarter</th>' +
       head +
       "</tr></thead><tbody>" +

@@ -251,7 +251,7 @@ test.describe("DIYA-GL page — every way in", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });

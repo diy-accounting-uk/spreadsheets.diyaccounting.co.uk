@@ -56,10 +56,10 @@
   var DAY_GRID_COLUMNS = 5;
   var WEEK_STRIP_COLUMNS = 7;
 
-  var TAKINGS_NOTE = "The workbook carries one row per day; your fares stay in the book.";
+  var TAKINGS_NOTE = "Open a week to add its fares. The workbook carries one row per day; your fares stay in the book.";
   var MILES_MESSAGE = "Miles must be a whole number.";
   var DRAFT_MILES_LABEL = "Business miles (for the mileage claim)";
-  var ACTUAL_COST_MILES_HINT = "This book claims actual costs; miles are kept for the record";
+  var ACTUAL_COST_MILES_HINT = "This book claims actual costs at present. The miles show whether the mileage claim is larger.";
 
   function snapshot() {
     return global.DIYA_GL_SNAPSHOT;
@@ -660,7 +660,7 @@
   function draftFields(draft, helpers) {
     var noun = draft.kind === "fare" ? "fare" : CAPTIONS[draft.kind].noun;
     var fields =
-      '<input class="entry-amount-input" data-draft-field="amount" inputmode="decimal" placeholder="0.00" aria-label="Amount for the new ' +
+      '<input class="entry-amount-input" data-draft-field="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount for the new ' +
       noun +
       '" value="' +
       helpers.esc(draft.amount || "") +

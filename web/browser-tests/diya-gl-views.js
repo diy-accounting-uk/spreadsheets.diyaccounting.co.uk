@@ -93,3 +93,12 @@ export async function openedBy(page, press) {
   await expect.poll(() => page.evaluate(() => window.__opened.length), { timeout: 30_000 }).toBe(before + 1);
   return page.evaluate(() => window.__opened[window.__opened.length - 1]);
 }
+
+// The name a message gives a line: its reference, or else its detail in quotes.
+export function lineName(page, entryNumber) {
+  return page.evaluate((number) => {
+    const line = window.DIYA_GL_SNAPSHOT.lines.find((candidate) => candidate.entryNumber === number);
+    const detail = `“${line.detailComment}”`;
+    return line.sourceJournalID === "payroll" ? detail : line.documentReference || detail;
+  }, entryNumber);
+}

@@ -56,7 +56,7 @@ function onceForEachLine(answer) {
 // The VAT the sheet takes in a line, by the marks the writers follow
 // (lineVatMarks), which take the Flat Rate Scheme's percentage on the line's
 // own day for a business on it.
-function vatOf(book, product) {
+export function vatInSheetOf(book, product) {
   // The two single-file products enter every sale and purchase with its VAT in it.
   if (product === "bst" || product === "taxi" || book.entityInformation?.["diya-gl:vatRegistered"] !== true) return () => 0;
   const scheme = flatRateSchemeOf(book);
@@ -103,7 +103,7 @@ function bankOrJournalDebit(line) {
 
 // The ways a figure can be made of its lines, the plainest first.
 function measuresFor(book, product) {
-  const vatIn = onceForEachLine(vatOf(book, product));
+  const vatIn = onceForEachLine(vatInSheetOf(book, product));
   const profit = profitOf(book, product, vatIn);
   const journal = (id, amount) => (line) => (line.sourceJournalID === id ? amount(line) : 0);
   return [

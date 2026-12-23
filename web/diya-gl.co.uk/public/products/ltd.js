@@ -558,12 +558,19 @@
         writtenDownValue: cost - dep,
       };
     });
+    // A bought asset costs the business what it paid less the VAT it takes back, which on the
+    // Flat Rate Scheme is none for an asset under £2,000.
+    var vatIn = ctx.engine.vatInSheetOf(ctx.book, PRODUCT_ID);
     var additions = ctx.lines
       .filter(function (line) {
         return line.sourceJournalID === "purchases" && codeMaps(ctx).purchases[String(line.accountMainID)] === FIXED_ASSET_PURCHASE_CODE;
       })
       .map(function (line) {
-        return { description: line.detailComment || "Fixed asset", cost: line.amount, postingDate: line.postingDate };
+        return {
+          description: line.detailComment || "Fixed asset",
+          cost: line.amount - Math.abs(vatIn(line)),
+          postingDate: line.postingDate,
+        };
       });
     var agreements = (ctx.book.hpAgreements || []).map(function (agreement, index) {
       return {

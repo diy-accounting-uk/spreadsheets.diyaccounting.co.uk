@@ -71,7 +71,7 @@ Keep the nine workbooks together in one folder. Do not open a workbook from insi
 
 The month tabs run from April to March. The rates of the tax year sit on the `Admin` tab of Financialaccounts.xlsx.
 
-![Business Details: enter your business information for the self-employment pages](screenshots/business-details.png)
+![Business Details tab of the Curdwell Cheese Shop: its name, the description of the business, the first line of its address and its postcode](screenshots/business-details.png)
 
 ### How the Workbooks Link {#se-workbook-links}
 
@@ -202,7 +202,7 @@ If you replaced a formula by mistake, copy the same cell from the next month's t
 
 Record every sale and every other business income, except bank interest, on the Sales workbook. Enter a credit note or a bad debt written off as a negative amount.
 
-![Sales Apr tab: enter sales with date, customer, code letter and gross value](screenshots/sales-apr.png)
+![Sales Apr tab in step L2: five sales from row 5, each with its date, customer, reference, description, code letter A and value, and a check total of 0.00](screenshots/sales-apr.png)
 
 ### Record a Sale {#se-sales-entry}
 
@@ -275,7 +275,7 @@ At the year end, copy the rows of each month that are still unpaid to tab `Closi
 
 Record every business expense, except bank interest and bank charges, on the Purchases workbook. Enter a credit note as a negative amount.
 
-![Purchases Apr tab: enter purchases with date, supplier, code letter and gross value](screenshots/purchases-apr.png)
+![Purchases Apr tab in step L2: five purchases from row 5, each with its date, supplier, reference, description, code letter and value, and a check total of 0.00](screenshots/purchases-apr.png)
 
 ### Record a Purchase {#se-purchases-entry}
 
@@ -480,7 +480,7 @@ Check: `Profit & Loss Account!B14`, purchases after stock adjustment, is the pur
 
 A fixed asset is an item the business keeps and uses for more than one year, not for resale: a till, a computer, a van.
 
-![Fixed Assets Schedule: asset blocks with depreciation and capital allowances](screenshots/fixed-assets.png)
+![Schedule tab at the end of step L2: the van owned at the start of the year, and the till and the computer bought on 2 June 2026, each with its cost, its rate, the year's depreciation and its book value](screenshots/fixed-assets.png)
 
 ### Depreciation Rates {#se-depreciation-rates}
 
@@ -640,7 +640,7 @@ The job: read the nine boxes for a quarter.
 
 Where: Vat.xlsx, tabs `VATQtr1` to `VATQtr5`, one for each possible quarter of the year. There are five so that quarters which do not start in April are covered.
 
-![VAT Return: quarterly return built from the Sales and Purchases totals](screenshots/vat-return.png)
+![VATQtr1 tab in step L3, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC](screenshots/vat-return.png)
 
 Do:
 
@@ -806,9 +806,11 @@ A negative figure on row 45 means that your drawings and tax take more than the 
 
 Tabs `SE Short` and `SE Full` lay out the self-employment pages of the Self Assessment return, short and full, from the accounts. Copy the figures to your return online.[^REF361] They are password protected and need no entries.
 
-![SE Full: the self-employment pages with turnover and expenses](screenshots/se-full.png)
+![SE Full tab in step L4, boxes 15 to 27 and 32 to 42: turnover of 130,460, with the cost of goods, subcontractors, wages, travel, premises and office costs each in its own box](screenshots/se-full-income.png)
 
-![SE Full: the tax adjustments with capital allowances and the taxable profit](screenshots/se-full-tax.png)
+![SE Full tab in step L4, boxes 28 to 31 and 43 to 48: total expenses of 105,298, disallowable expenses of 2,292 and a net profit of 25,163](screenshots/se-full.png)
+
+![SE Full tab in step L4, boxes 60 to 64: additions to net profit of 2,292 and a net business profit for tax purposes of 27,455](screenshots/se-full-tax.png)
 
 Tab `VitalTax` gives the quarterly totals of income and expenses. See [What VitalTax Gives](#se-mtd-vitaltax).
 

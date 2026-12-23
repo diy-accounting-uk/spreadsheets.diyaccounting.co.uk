@@ -137,14 +137,6 @@ table.quarterly-table td {
   margin-left: 0.4rem;
 }
 
-.box-parts {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--pencil);
-  margin-top: 0.15rem;
-}
-
 .class2-sentence {
   flex: none;
   max-width: 22rem;

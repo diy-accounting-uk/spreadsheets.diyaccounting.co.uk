@@ -151,12 +151,17 @@ describe("every CELL_MAP SE Short row is named by exactly one box", () => {
 describe("every derived rule", () => {
   const derived = boxes.filter((box) => box.derived).map((box) => box.derived);
 
-  it("is a Profit & Loss pattern", () => {
+  it("is a Profit & Loss pattern, or a deduction the tax sheet holds", () => {
     expect(derived.length).toBeGreaterThan(0);
     for (const rule of derived) {
-      const known = /^pl:C\d+$/.test(rule) || /^sum:C\d+(,C\d+)+$/.test(rule);
-      expect(known, `derived rule "${rule}" is not a P&L pattern`).toBe(true);
+      const known = /^pl:C\d+$/.test(rule) || /^sum:C\d+(,C\d+)+$/.test(rule) || /^deducted:E\d+$/.test(rule);
+      expect(known, `derived rule "${rule}" is not a known pattern`).toBe(true);
     }
+  });
+
+  it("takes box 38 from the CIS the tax sheet deducts", () => {
+    expect(boxes.find((box) => box.box === "38").derived).toBe("deducted:E12");
+    expect(bstSource).toContain('[TAX_SHEET, "E12", "Less: CIS Deducted"');
   });
 
   it("names only Profit & Loss Account cells CELL_MAP carries", () => {

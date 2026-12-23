@@ -57,7 +57,8 @@ if (existsSync(RECONCILIATION_DIR)) {
 
 // The pages of a folder the build writes: the course's unit pages and index
 // (app/bin/build-course-pages.js), the help page, the manuals and the product
-// landing pages (app/bin/build-manuals.js).
+// landing pages (app/bin/build-manuals.js), and the ladder's walkthroughs
+// (app/bin/build-ladder-pages.js).
 const htmlPagesIn = (dir) =>
   existsSync(dir)
     ? readdirSync(dir)
@@ -69,6 +70,7 @@ const GUIDES_DIR = resolve(PUBLIC_DIR, "guides");
 const guidePages = [
   ...htmlPagesIn(GUIDES_DIR),
   ...HELP_PRODUCTS.map(({ product }) => landingPage(product)).filter((page) => existsSync(resolve(GUIDES_DIR, page))),
+  ...htmlPagesIn(resolve(GUIDES_DIR, "ladder")).map((page) => `ladder/${page}`),
 ];
 
 const BUILD_DATE = new Date().toISOString().slice(0, 10);

@@ -227,7 +227,7 @@ test.describe("DIYA-GL page — Self Employed refusals (E4)", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });
@@ -240,7 +240,7 @@ test.describe("DIYA-GL page — Self Employed refusals (E4)", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Payslips.xlsx" is the payslips workbook of a package, or of the Payslip package; upload the package zip.',
+      '"Payslips.xlsx" is the payslips workbook of a package, or of the Payslip package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });

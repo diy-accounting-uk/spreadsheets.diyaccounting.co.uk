@@ -196,6 +196,12 @@
 
 .trial-balance-picker select {
   max-width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
   font: inherit;
 }
 

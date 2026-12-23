@@ -134,9 +134,7 @@ function vehicleNotOnRegisterWarning(ctx) {
     label: "Every vehicle bought is on the Fixed Assets register",
     result: warn ? "warn" : "pass",
     actual: offenders.length,
-    consequence: warn
-      ? "A vehicle bought but not entered on the Fixed Assets register earns no capital allowance, and PurchasesMar!T2 has nothing to schedule against it."
-      : null,
+    consequence: warn ? "A vehicle bought but not entered on the Fixed Assets register earns no capital allowance." : null,
     offenders: offenders.map(offenderOf),
   };
   if (warn) result.helper = { id: "book-taxi-vehicle-register", label: "Register these vehicles", kind: "book" };

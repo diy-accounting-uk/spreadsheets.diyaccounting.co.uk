@@ -17,6 +17,7 @@ import {
   downloadUrl,
   exampleWorkbookUrl,
   diyaGlBookUrl,
+  walkthroughPage,
 } from "../lib/help-page.js";
 import { searchField } from "../lib/knowledge-base.js";
 
@@ -74,6 +75,9 @@ describe("the help page, guides/index.html", () => {
     for (const step of inputs.ladder) {
       expect(hrefs.has(exampleWorkbookUrl(step.key)), `${step.step} filled workbook`).toBe(true);
       expect(hrefs.has(diyaGlBookUrl(step.page, step.key)), `${step.step} DIYA-GL book`).toBe(true);
+      expect(hrefs.has(walkthroughPage(step)), `${step.step} walkthrough`).toBe(true);
+      const row = committed.slice(committed.indexOf(`<tr id="ladder-${step.step.toLowerCase()}">`)).split("</tr>")[0];
+      expect(row.toLowerCase(), `${step.step} says what it adds`).toContain(`<td>${step.adds.toLowerCase()}</td>`);
       expect(step.key).toBe(`cheese-shop-${step.step.toLowerCase()}`);
     }
   });

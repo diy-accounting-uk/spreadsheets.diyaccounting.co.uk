@@ -345,8 +345,30 @@
     }
     active = manifest;
     state.startKind = manifest.id;
+    showStylesheetOf(manifest);
     render();
     return Promise.resolve(manifest);
+  }
+
+  // One product's style sheet at a time: each styles the same class names its own way. The sheet
+  // in use stays until the new one has loaded.
+  function showStylesheetOf(manifest) {
+    var links = Array.prototype.filter.call(document.querySelectorAll('link[rel="stylesheet"]'), function (link) {
+      return /^(bst|se|taxi|ltd)\.css$/.test(link.getAttribute("href"));
+    });
+    var own = links.find(function (link) {
+      return link.getAttribute("href") === manifest.stylesheet;
+    });
+    if (!own) return;
+    own.disabled = false;
+    function showOwnAlone() {
+      if (active !== manifest) return;
+      links.forEach(function (link) {
+        link.disabled = link !== own;
+      });
+    }
+    if (own.sheet) showOwnAlone();
+    else own.addEventListener("load", showOwnAlone);
   }
 
   // The scripts each manifest's views call, in load order. A product's own page lists them.
@@ -1510,6 +1532,8 @@
     }
 
     var view = viewById(state.view) || viewById("year");
+    // A change on a form redraws the view under the person who made it.
+    var heldId = els.viewRoot.contains(document.activeElement) ? document.activeElement.id : "";
     els.viewRoot.innerHTML =
       renderReturnBand() +
       renderSummaryBookBand() +
@@ -1526,6 +1550,8 @@
     bindViewInteractions(view);
     if (view.shared === "summary") mountHeadlinesStrip();
     restoreEditFocus();
+    var held = heldId && document.activeElement === document.body ? document.getElementById(heldId) : null;
+    if (held) held.focus({ preventScroll: true });
   }
 
   // A card whose table is wider than itself scrolls sideways; a keyboard
@@ -2310,8 +2336,8 @@
       ' id="start-open-heading" tabindex="-1">Open a file</h' +
       level +
       ">" +
+      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="sr-only" />' +
       '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
-      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="hidden" />' +
       '<p class="drop-hint" id="drop-hint">' +
       DROP_HINT_RESTING +
       "</p>" +
@@ -2787,14 +2813,25 @@
     errorEl.classList.add("hidden");
     errorEl.textContent = "";
 
+    state.newBookDraft = newBookDraft();
     var label = manifest.newBook.label(values);
     loadThrough("Creating a new book for " + label + "…", Promise.resolve({ productId: manifest.id }), function () {
       return window.DiyaGlLoader.createNewBook(values, manifest);
     }).then(function (snapshot) {
-      if (!snapshot) return;
+      if (!snapshot) return showNewBookFailure();
       sendBookLoadedEvent(manifest.id, "new");
       showToast("Started a new book for " + label + ".");
     });
+  }
+
+  // Why the book was not created, beside the form's own fields: on a phone the page's own message
+  // is off the top of the screen.
+  function showNewBookFailure() {
+    var errorEl = document.getElementById("new-book-error");
+    if (!errorEl) return;
+    errorEl.textContent = document.getElementById("empty-state-message").textContent;
+    errorEl.classList.remove("hidden");
+    showEmptyStateMessage("", false);
   }
 
   // Opens one book kept in this browser: read back by its id, loaded through
@@ -3221,6 +3258,19 @@
   // (calculator and checks both), and the page re-renders. A helper's whole
   // plan is one call, so it is one undo step and one history event.
 
+  // A message with each entry number in it replaced by the reference or the detail that the grid
+  // shows for that line: the grid does not show the number.
+  function namingLines(message, lines) {
+    return message.replace(/\b[A-Z]+-\d{4,}\b/g, function (number) {
+      var line = lines.find(function (candidate) {
+        return candidate.entryNumber === number;
+      });
+      if (!line) return number;
+      var detail = line.detailComment ? "“" + line.detailComment + "”" : "the line of " + fmtDate(line.postingDate);
+      return line.sourceJournalID === "payroll" ? detail : line.documentReference || detail;
+    });
+  }
+
   // A change made while another is being worked out waits for it: the edit
   // reads state.lines when it runs, so it builds on the change before it.
   function commit(edit, undoLabel, toastMessage, toastAction, reason) {
@@ -3248,11 +3298,11 @@
         return window.DiyaGlLoader.recalculate(recorded.book, recorded.lines, state.context);
       })
       .then(function (snapshot) {
-        window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, namingLines(undoLabel, previousLines));
         window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
         settleCommit();
-        if (toastMessage) showToast(toastMessage, toastAction);
+        if (toastMessage) showToast(namingLines(toastMessage, previousLines), toastAction);
       })
       .catch(function (error) {
         settleCommit();
@@ -3344,7 +3394,7 @@
         return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
       })
       .then(function (snapshot) {
-        window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, namingLines(undoLabel, previousLines));
         window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
         settleCommit();
@@ -3379,11 +3429,11 @@
         return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
       })
       .then(function (snapshot) {
-        window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, namingLines(undoLabel, previousLines));
         window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
         settleCommit();
-        showToast(toastMessage);
+        showToast(namingLines(toastMessage, previousLines));
       })
       .catch(function (error) {
         settleCommit();
@@ -4018,7 +4068,11 @@
         '<button type="button" class="btn entries-toggle" id="entries-toggle" aria-expanded="' +
         (open ? "true" : "false") +
         '">' +
-        (open ? "Hide entries" : "Show entries — " + lineCount + " lines") +
+        (open
+          ? "Hide entries"
+          : "Show entries — " +
+            window.DiyaGlPasteLines.linesWord(lineCount) +
+            (gridJournals().length === 1 ? " in " + esc(gridJournals()[0].label) : "")) +
         "</button>";
       entriesHtml = open ? renderEntriesTables(entries, monthKey) : "";
     } else {
@@ -4268,7 +4322,7 @@
             '</span><span class="line-press-name">' +
             esc(r.label || account) +
             '<span class="line-found-more">' +
-            esc([line.journal.label, account, r.detail].filter(Boolean).join(", ")) +
+            esc([line.journal.label, account === line.journal.label ? "" : account, r.detail].filter(Boolean).join(", ")) +
             '</span></span><span class="line-press-amount">' +
             fmtMoney(r.reverses ? -r.amount : r.amount) +
             "</span></button></li>"
@@ -6442,7 +6496,11 @@
             });
           },
           "add a " + journal + " entry of " + fmtMoney(amount),
-          "Added a " + journal + " entry of " + fmtMoney(amount) + ".",
+          "Added a " +
+            journal +
+            " entry of " +
+            fmtMoney(amount) +
+            (date.slice(0, 7) === row.getAttribute("data-add-month") ? "." : ", dated " + fmtDate(date) + "."),
         );
       }
 

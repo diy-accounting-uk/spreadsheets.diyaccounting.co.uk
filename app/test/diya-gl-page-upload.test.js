@@ -89,7 +89,7 @@ describe("the set books/xlsx-cells.js opens is a workbook set the engine reads",
 
     await expect(sniffProduct(set, HUB_FILE)).rejects.toThrow(PackagePartError);
     await expect(sniffProduct(set, HUB_FILE)).rejects.toThrow(
-      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package. Put all the workbooks of the package in one .zip file and open that.',
     );
   }, 60000);
 });

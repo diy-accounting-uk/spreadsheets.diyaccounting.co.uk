@@ -9,7 +9,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
-import { readHelpInputs, readVideos, youtubeUrl, exampleWorkbookUrl, diyaGlBookUrl } from "../../app/lib/help-page.js";
+import { readHelpInputs, readVideos, youtubeUrl, exampleWorkbookUrl, diyaGlBookUrl, walkthroughPage } from "../../app/lib/help-page.js";
 import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
@@ -55,6 +55,7 @@ for (const width of [1440, 390]) {
     }
     for (const step of ladder) {
       const row = page.locator(`#ladder-${step.step.toLowerCase()}`);
+      await expect(row.locator(`a[href="${walkthroughPage(step)}"]`)).toHaveCount(1);
       await expect(row.locator(`a[href="${exampleWorkbookUrl(step.key)}"]`)).toHaveText("Filled workbook");
       await expect(row.locator(`a[href="${diyaGlBookUrl(step.page, step.key)}"]`)).toHaveCount(1);
     }
