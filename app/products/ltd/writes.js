@@ -526,7 +526,18 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     const day = timing === "opening" ? new Date(Date.UTC(year, month, 0)) : new Date(Date.UTC(year, month + 12, 0));
     return toExcelSerial(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
   };
-  const writeLedger = (writes, sheetName, entries, nameField, timing) => {
+  // What the bank books as received or paid in the year against an invoice
+  // brought forward. The sheet counts the days a row with F - K not nil stays
+  // unpaid, so an opening invoice settled in the year states its settlement.
+  const settledInYear = (entry, direction, code) => {
+    if (!entry.invoice) return 0;
+    const settled = Object.values(scenario.bank || {})
+      .flat()
+      .filter((tx) => tx.reference === entry.invoice && tx.direction === direction && tx.code === code)
+      .reduce((total, tx) => total + tx.amount, 0);
+    return Math.min(Math.round(settled * 100) / 100, entry.amount);
+  };
+  const writeLedger = (writes, sheetName, entries, nameField, timing, settlement) => {
     if (!entries) return;
     if (!writes[sheetName]) writes[sheetName] = {};
     const sheet = writes[sheetName];
@@ -537,11 +548,16 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       sheet[`B${row}`] = entry[nameField];
       if (entry.invoice) sheet[`C${row}`] = entry.invoice;
       sheet[`F${row}`] = entry.amount;
+      const settled = settlement ? settledInYear(entry, settlement.direction, settlement.code) : 0;
+      if (settled > 0) sheet[`${RECEIVED_COLUMN}${row}`] = settled;
     });
   };
-  writeLedger(salesWrites, "OpeningDebtors", scenario.opening_debtors, "customer", "opening");
+  writeLedger(salesWrites, "OpeningDebtors", scenario.opening_debtors, "customer", "opening", { direction: "in", code: "DR" });
   writeLedger(salesWrites, "ClosingDebtors", scenario.closing_debtors, "customer", "closing");
-  writeLedger(purchasesWrites, "OpeningCreditors", scenario.opening_creditors, "supplier", "opening");
+  writeLedger(purchasesWrites, "OpeningCreditors", scenario.opening_creditors, "supplier", "opening", {
+    direction: "out",
+    code: "CR",
+  });
   writeLedger(purchasesWrites, "ClosingCreditors", scenario.closing_creditors, "supplier", "closing");
 
   // Stock (Financialaccounts.xlsx Stock sheet). The opening figure reaches the

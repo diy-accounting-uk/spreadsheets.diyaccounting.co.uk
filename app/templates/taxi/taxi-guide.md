@@ -496,7 +496,7 @@ The workbook serves a self-employed delivery or courier driver who uses one vehi
 | Taxi Receipts, Gross takings including tips (Sales column E) | Your delivery fees: one line for each invoice, on the day of the invoice |
 | Customer Name (Sales column C) | The customer you invoice |
 | Rental due | Rent another driver pays you for your vehicle. Leave it blank if nobody rents it. |
-| Purpose-built taxi T (Fixed Assets column R) | T on the row of your van when you claim capital allowances on it |
+| Purpose-built taxi or van T (Fixed Assets column R) | T on the row of your van when you claim capital allowances on it |
 | Council Taxi Licence Costs (code L) | An operator's licence fee, if you hold one, and your accountant |
 | Road tax and insurance (code T) | Hire and reward insurance and goods in transit insurance too |
 

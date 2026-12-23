@@ -249,4 +249,14 @@ describe("each rule catches the fault it is written for", () => {
       'definedNames: xl/workbook.xml: defined name Stray refers to sheet "No Such Sheet", which the workbook does not have',
     ]);
   });
+
+  it("definedNames: a defined name that states no formula", async () => {
+    const { hub } = await cleanHub();
+    await edit(hub, "xl/workbook.xml", (xml) =>
+      xml.replace("</definedNames>", '<definedName name="_xlfn_SUMIFS"></definedName></definedNames>'),
+    );
+    expect(await workbookProblems(hub, { rules: ["definedNames"] })).toEqual([
+      "definedNames: xl/workbook.xml: defined name _xlfn_SUMIFS states no formula",
+    ]);
+  });
 });

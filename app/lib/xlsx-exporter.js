@@ -2044,7 +2044,7 @@ export async function extractMetadata(xlsxBuffer, product) {
 
   const entityCells = ENTITY_CELLS[product];
   return {
-    organizationIdentifier: readCellValue(xml, entityCells.organizationIdentifier, sharedStrings) || "",
+    organizationIdentifier: organizationIdentifierAt(xml, sharedStrings, product) || "",
     organizationDescription: readCellValue(xml, entityCells.organizationDescription, sharedStrings) || "",
   };
 }
@@ -2155,12 +2155,13 @@ const ENTITY_CELLS = {
     taxRegistrationNumber: "O5",
   },
   // The SA103F front page runs label then entry down column C: C5 the
-  // taxpayer's name, C17 the trade, C25 the first line of the business
+  // taxpayer's name, C12 the business name (blank for a trade in the
+  // taxpayer's own name), C17 the trade, C25 the first line of the business
   // address and C30 its postcode.
   se: {
     file: "Financialaccounts.xlsx",
     sheet: "Business Details",
-    organizationIdentifier: "C5",
+    organizationIdentifier: "C12",
     organizationDescription: "C17",
     organizationAddressLine: "C25",
     organizationPostcode: "C30",
@@ -2181,6 +2182,15 @@ const ENTITY_CELLS = {
     "taxRegistrationNumber": "O3",
   },
 };
+
+// "Business name - unless it is in your own name": a Self Employed workbook
+// with box 1 blank trades under the name in C5.
+const SE_TRADER_NAME_CELL = "C5";
+
+function organizationIdentifierAt(xml, sharedStrings, product) {
+  const name = textAt(xml, ENTITY_CELLS[product].organizationIdentifier, sharedStrings);
+  return name === undefined && product === "se" ? textAt(xml, SE_TRADER_NAME_CELL, sharedStrings) : name;
+}
 
 // The customer-facing invoice's letterhead, on Salesinvoice.xlsx's own
 // Business Details sheet: A8 heads the telephone number and A11 the VAT
@@ -3167,6 +3177,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       if (field === "file" || field === "sheet") continue;
       assign(entityInformation, field, textAt(entitySheet.xml, cell, entitySheet.sharedStrings));
     }
+    assign(entityInformation, "organizationIdentifier", organizationIdentifierAt(entitySheet.xml, entitySheet.sharedStrings, product));
   }
 
   const salesZip = multiFile ? await openWorkbook(set, "Sales.xlsx") : hubZip;

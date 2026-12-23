@@ -196,7 +196,7 @@ describe("the delivery and courier driver section", () => {
 
   it("maps the workbook's taxi labels for a delivery driver and keeps them", () => {
     expect(delivery).toContain("| Rental due |");
-    expect(delivery).toContain("| Purpose-built taxi T (Fixed Assets column R) |");
+    expect(delivery).toContain("| Purpose-built taxi or van T (Fixed Assets column R) |");
     expect(delivery).toMatch(/goods in transit insurance/);
   });
 

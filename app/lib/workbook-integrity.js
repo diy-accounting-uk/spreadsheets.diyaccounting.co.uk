@@ -207,7 +207,10 @@ export async function externalLinkSheetProblems(zip, siblings = new Map()) {
   return problems;
 }
 
-/** Each defined name's sheet references name a sheet of the workbook. */
+/**
+ * Each defined name states a formula, and its sheet references name a sheet of
+ * the workbook. Excel does not open a workbook that holds a name with none.
+ */
 export async function definedNameProblems(zip) {
   const xml = await text(zip, WORKBOOK);
   if (!xml) return [];
@@ -216,6 +219,7 @@ export async function definedNameProblems(zip) {
   for (const match of xml.matchAll(/<definedName\s([^>]*)>([\s\S]*?)<\/definedName>/g)) {
     const name = attr(`<x ${match[1]}>`, "name");
     const formula = decodeXmlEntities(match[2]);
+    if (formula.trim() === "") problems.push(`${WORKBOOK}: defined name ${name} states no formula`);
     for (const reference of formula.matchAll(/(?:'((?:[^']|'')+)'|(\[\d+\])?([A-Za-z_][\w.]*))!/g)) {
       if (reference[2]) continue;
       const sheet = reference[1] !== undefined ? reference[1].replace(/''/g, "'") : reference[3];

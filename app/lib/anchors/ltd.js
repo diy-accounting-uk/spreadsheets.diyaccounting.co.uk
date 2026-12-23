@@ -417,8 +417,9 @@ const VAT_RATE_CELL = "G2";
 
 // Both journals also keep an opening and a closing ledger sheet, one entry a
 // row from row 5: date, counterparty, invoice and the amount including VAT in
-// A/B/C/F, the column F1 totals (see writeLedger() in the Company writer).
-const LEDGER_COLUMNS = ["A", "B", "C", "F"];
+// A/B/C/F, the column F1 totals, and what the bank settled of an opening entry
+// in K (see writeLedger() in the Company writer).
+const LEDGER_COLUMNS = ["A", "B", "C", "F", "K"];
 const LEDGER_LAST_ROW = 54;
 
 function isSalesInputCell(sheet, monthTabs, cellRef) {

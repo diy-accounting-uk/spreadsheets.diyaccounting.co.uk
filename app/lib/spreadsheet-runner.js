@@ -230,6 +230,20 @@ async function recalculateWorkbook(xlsxBuffer, cellWrites, destination) {
   }
 }
 
+// LibreOffice leaves an empty defined name, _xlfn_SUMIFS, in a workbook whose
+// formulas use a function newer than the xls format it recalculates through.
+// Excel does not open a workbook with such a name, so a saved copy drops it.
+async function saveRecalculated(from, to) {
+  if (!from.endsWith(".xlsx")) return cpSync(from, to);
+  const zip = await JSZip.loadAsync(readFileSync(from));
+  const part = zip.file("xl/workbook.xml");
+  const xml = await part.async("string");
+  const named = xml.replace(/<definedName\b[^>]*(?:\/>|>\s*<\/definedName>)/g, "");
+  if (named === xml) return cpSync(from, to);
+  zip.file("xl/workbook.xml", named, { date: part.date, createFolders: false });
+  writeFileSync(to, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } }));
+}
+
 export async function runSpreadsheet(xlsxBuffer, cellWrites, cellReads, options = {}) {
   const material = { kind: "single-file", workbook: bufferDigest(xlsxBuffer), writes: cellWrites };
   const handle = await withRecalculatedFiles(material, CACHE_WORKBOOK, (destination) =>
@@ -241,7 +255,7 @@ export async function runSpreadsheet(xlsxBuffer, cellWrites, cellReads, options 
 
     if (options.saveRecalculatedTo) {
       mkdirSync(dirname(options.saveRecalculatedTo), { recursive: true });
-      cpSync(recalcPath, options.saveRecalculatedTo);
+      await saveRecalculated(recalcPath, options.saveRecalculatedTo);
     }
 
     return await readWorkbookCells(recalcPath, cellReads, (sheetName) => `Sheet "${sheetName}" not found in recalculated workbook`);
@@ -733,7 +747,7 @@ export async function runMultiFileSpreadsheet(fileBuffers, fileWrites, cellReads
     if (options.saveRecalculatedTo) {
       mkdirSync(options.saveRecalculatedTo, { recursive: true });
       for (const filename of Object.keys(fileBuffers)) {
-        cpSync(resolve(handle.dir, filename), resolve(options.saveRecalculatedTo, filename));
+        await saveRecalculated(resolve(handle.dir, filename), resolve(options.saveRecalculatedTo, filename));
       }
     }
     return await readPackageResults(handle.dir, cellReads, readFile, options.additionalReads);

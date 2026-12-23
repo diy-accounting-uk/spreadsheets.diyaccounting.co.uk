@@ -51,7 +51,7 @@ describe("the Taxi Driver template", () => {
     expect(await valueOf("Admin", "D6")).toBe("Special rate writing down allowance");
     expect(await valueOf("Admin", "G6")).toBe(0.06);
     expect(await formulaOf("Fixed Assets", "R4")).toBe("Admin!G$6");
-    expect(await valueOf("Fixed Assets", "R2")).toBe("Special rate car S, purpose-built taxi T");
+    expect(await valueOf("Fixed Assets", "R2")).toBe("Special rate car S, purpose-built taxi or van T");
     for (const row of [18, 22, 26, 30]) {
       expect(await formulaOf("Fixed Assets", `J${row}`)).toBe(`IF(H${row}>0,H${row}*IF(R${row}="S",R$4,J$4)*(1-F${row})," ")`);
     }
