@@ -13,10 +13,10 @@ Affiliate programs offer an excellent opportunity to make money online with two 
     Placing a link on your website while essential is not nearly enough. Add real content, quality content either provided by the affiliate program website or search the internet, article sites being an exceptional resource. Add high quality content to your affiliate program website. In addition to directly relevant content and a link to the affiliate program website add a second link direct to that affiliate program website sign up page. Focus the content to encourage visitors to click through to the affiliate program. Stimulate visitor interest, pose the question and provide the answer in a link through to the affiliate program website. The Affiliate Program website is where you earn your commission and where you want the visitor to go.
     **Optimise Affiliate Program Content Page**
     Use Meta tags to optimise the affiliate program page for search engines:
-    <title>Content Specific maximum 80 characters, preferably 70</title>
-    <meta name="description" content="Use your keywords to write description and keep below 250 characters, preferably 150">
-    <meta name="Keywords" content="Choose 5 - 10 keywords that will get your site on the first 10 organic search pages">
-    <meta name="Robots" content="All">
+    `<title>Content Specific maximum 80 characters, preferably 70</title>`
+    `<meta name="description" content="Use your keywords to write description and keep below 250 characters, preferably 150">`
+    `<meta name="Keywords" content="Choose 5 - 10 keywords that will get your site on the first 10 organic search pages">`
+    `<meta name="Robots" content="All">`
     Meta tags can be checked and improved at www.submitexpress.co.uk for free
     Choosing the highest volume search terms is tremendously beneficial if your affiliate program content page has a high page rank. Be realistic, if your affiliate program page has a lower page rank choose less popular keywords to increase your chance of being searched. Use a free optimisation site to ensure title; description; keywords and relevancy score 100%. After optimisation submit the affiliate program webpage with the two tier affiliate program links using a free submission service to get the affiliate program page indexed and listed.
     If your website as a site map add the affiliate program page to that map for indexing

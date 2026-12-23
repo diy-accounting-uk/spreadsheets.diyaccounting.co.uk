@@ -134,9 +134,7 @@ test("the help page's field and its suggested searches open the results", async 
 });
 
 for (const colorScheme of ["light", "dark"]) {
-  test(`the search, the help page's field and the articles pass axe at 1440, 390 and 320 wide in the ${colorScheme} scheme`, async ({
-    page,
-  }) => {
+  test(`the search, the help page and the articles pass axe at 1440, 390 and 320 wide in the ${colorScheme} scheme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     for (const address of [
       "knowledge-base.html?find=VAT%20return",
@@ -157,3 +155,36 @@ for (const colorScheme of ["light", "dark"]) {
     }
   });
 }
+
+// Articles whose Markdown source holds each kind of markup, by the words that find them.
+for (const [words, title, tag] of [
+  ["directors loans dividends", "How Do I Process Directors Loans & Dividends?", "code"],
+  ["where does a car go", "Where does a car go in the fixed assets workbook?", "h3"],
+  ["linked workbooks blank figures", "Why do my linked workbooks show blank figures?", "img"],
+]) {
+  test(`"${title}" opens on the knowledge base page with its markup rendered`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await search(page, words);
+    const article = page.locator(results).filter({ hasText: title }).first();
+    await article.locator(".kb-question").click();
+    const answer = article.locator(".kb-answer");
+    await expect(answer).toHaveAttribute("data-loaded", "true");
+    await expect(answer.locator(tag).first()).toBeVisible();
+    expect(await answer.innerText()).not.toMatch(/`|\*\*|^#|!\[/m);
+    for (const image of await answer.locator("img").all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((one) => one.naturalWidth)).toBeGreaterThan(0);
+      const [picture, card] = [await image.boundingBox(), await article.boundingBox()];
+      expect(picture.x + picture.width).toBeLessThanOrEqual(card.x + card.width);
+    }
+  });
+}
+
+test("a link in an opened article goes to the article it names", async ({ page }) => {
+  await search(page, "getting started company limited package");
+  const article = page.locator(results).filter({ hasText: "Getting Started with the Company Limited Package" });
+  await article.locator(".kb-question").click();
+  await article.locator(".kb-answer").getByRole("link", { name: "What can DIY Accounting Submit file for me?" }).click();
+  await expect(page).toHaveURL(/\/articles\/what-can-diy-accounting-submit-file-for-me\.html$/);
+  await expect(page.locator("article.kb-article h2")).toHaveText("What can DIY Accounting Submit file for me?");
+});

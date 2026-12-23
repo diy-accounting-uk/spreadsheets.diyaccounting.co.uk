@@ -269,6 +269,9 @@ class KnowledgeBasePage {
             if (title) title.remove();
             const badge = article.querySelector(".kb-category-badge");
             if (badge) badge.remove();
+            for (const link of article.querySelectorAll("a[href]")) link.setAttribute("href", self.articleLink(link.getAttribute("href")));
+            for (const image of article.querySelectorAll("img[src]"))
+              image.setAttribute("src", self.articleLink(image.getAttribute("src")));
             const content = article.innerHTML;
             self.loadedArticles[id] = { content: content, html: true };
             answerEl.innerHTML = content;
@@ -309,8 +312,17 @@ class KnowledgeBasePage {
     return str.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  // An article's links are relative to articles/, one folder below this page.
+  articleLink(address) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(address)) return address;
+    return address.startsWith("../") ? address.slice(3) : "articles/" + address;
+  }
+
   renderMarkdown(text) {
-    const lines = text.trim().split("\n");
+    const lines = text
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .trim()
+      .split("\n");
     const result = [];
     let inList = false;
     let listType = null;
@@ -361,6 +373,14 @@ class KnowledgeBasePage {
         continue;
       }
 
+      // The article's title is the button above it, so its own headings start at h3
+      const heading = line.trim().match(/^(#{2,4})\s+(.+)$/);
+      if (heading) {
+        const level = heading[1].length + 1;
+        result.push("<h" + level + ">" + this.renderInline(heading[2]) + "</h" + level + ">");
+        continue;
+      }
+
       // Regular paragraph
       if (!inList) {
         result.push("<p>" + this.renderInline(line.trim()) + "</p>");
@@ -374,34 +394,27 @@ class KnowledgeBasePage {
     return result.join("\n");
   }
 
+  // Code is kept as it is written; everything else can hold bold, italic, images and links.
   renderInline(text) {
-    // Bold text: **text**
-    let result = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return text
+      .replace(/</g, "&lt;")
+      .split(/(`[^`]+`)/)
+      .map((part) => (/^`[^`]+`$/.test(part) ? "<code>" + part.slice(1, -1) + "</code>" : this.renderEmphasisAndLinks(part)))
+      .join("");
+  }
 
-    // Italic text: *text*
-    result = result.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-
-    // Markdown links: [text](url)
-    let output = "";
-    let i = 0;
-    while (i < result.length) {
-      if (result[i] === "[") {
-        const closeBracket = result.indexOf("]", i + 1);
-        if (closeBracket !== -1 && result[closeBracket + 1] === "(") {
-          const closeParen = result.indexOf(")", closeBracket + 2);
-          if (closeParen !== -1) {
-            const linkText = result.slice(i + 1, closeBracket);
-            const url = result.slice(closeBracket + 2, closeParen);
-            output += '<a href="' + url + '" target="_blank" rel="noopener">' + linkText + "</a>";
-            i = closeParen + 1;
-            continue;
-          }
-        }
-      }
-      output += result[i];
-      i++;
-    }
-    return output;
+  renderEmphasisAndLinks(text) {
+    return text
+      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, address) => {
+        return '<img src="' + this.escapeAttr(this.articleLink(address)) + '" alt="' + this.escapeAttr(alt) + '" loading="lazy" />';
+      })
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, address) => {
+        const link = this.articleLink(address);
+        const elsewhere = link === address ? ' target="_blank" rel="noopener"' : "";
+        return '<a href="' + this.escapeAttr(link) + '"' + elsewhere + ">" + label + "</a>";
+      })
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
   }
 }
 

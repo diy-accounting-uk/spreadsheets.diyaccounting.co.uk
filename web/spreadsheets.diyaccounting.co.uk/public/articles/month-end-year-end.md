@@ -10,11 +10,11 @@ Your company's year end is its accounting reference date. Companies House shows 
 
 **Choose the package for that date**
 
-There is a Company package for each month end. Its name carries the year end, for example "GB Accounts Company 2027-03-31 (Mar27)". [Download the package](download.html?product=Company) for your company's year end, and a new one for each year, because the months, the dates and the tax rates change.
+There is a Company package for each month end. Its name carries the year end, for example "GB Accounts Company 2027-03-31 (Mar27)". [Download the package](../download.html?product=Company) for your company's year end, and a new one for each year, because the months, the dates and the tax rates change.
 
 **The first year**
 
-A new company's year end is the last day of the month in which the anniversary of its incorporation falls. The first accounts usually cover more than 12 months, because they start on the day the company was set up. A Corporation Tax accounting period cannot be longer than 12 months, so a company may have to file two Company Tax Returns for its first accounts. [Accounting Period Over 12 Months](articles/accounting-period-over12-months.html) explains how to split the records.
+A new company's year end is the last day of the month in which the anniversary of its incorporation falls. The first accounts usually cover more than 12 months, because they start on the day the company was set up. A Corporation Tax accounting period cannot be longer than 12 months, so a company may have to file two Company Tax Returns for its first accounts. [Accounting Period Over 12 Months](accounting-period-over12-months.html) explains how to split the records.
 
 **Change the year end**
 

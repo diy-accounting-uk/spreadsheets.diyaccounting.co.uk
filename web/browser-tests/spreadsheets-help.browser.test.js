@@ -7,6 +7,7 @@
 // Screenshots at each width go to target/help-page/.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { readHelpInputs, readVideos, youtubeUrl, downloadUrl, diyaGlBookUrl } from "../../app/lib/help-page.js";
 import { startStaticServer } from "./serve.js";
@@ -104,3 +105,25 @@ test("the task index leads from a task to the section of the chosen product", as
   await expect(page).toHaveURL(/\/guides\/taxi\.html#taxi-fixed-assets$/);
   await expect(page.locator("#taxi-fixed-assets")).toBeInViewport();
 });
+
+for (const colorScheme of ["light", "dark"]) {
+  test(`the whole help page passes axe at 1440, 390 and 320 wide in the ${colorScheme} scheme, with its lists closed and open`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
+      for (const lists of ["closed", "open"]) {
+        if (lists === "open") {
+          await page.locator("details").evaluateAll((all) => all.forEach((one) => (one.open = true)));
+        }
+        const found = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+        const faults = found.violations.map((v) => `${width} ${lists}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`);
+        expect(faults).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${width} ${lists}: the page does not scroll sideways`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}

@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
 This article tells you how to start a year in the Company Accounts package.
 
-The package is a set of linked Excel workbooks. It also opens in LibreOffice Calc. The [Company Accounts User Guide](guides/ltd.html) is a web page, and a PDF of it is in the package folder.
+The package is a set of linked Excel workbooks. It also opens in LibreOffice Calc. The [Company Accounts User Guide](../guides/ltd.html) is a web page, and a PDF of it is in the package folder.
 
 **Before you enter the year**
 
@@ -18,4 +18,4 @@ Enter each sale, purchase and bank transaction. Review the results in Financiala
 
 **At the year end**
 
-The company files its accounts with Companies House within 9 months of its financial year end. DIY Accounting Submit files the accounts, the confirmation statement and the Company Tax Return (CT600). [What can DIY Accounting Submit file for me?](articles/what-can-diy-accounting-submit-file-for-me.html) lists each filing.
+The company files its accounts with Companies House within 9 months of its financial year end. DIY Accounting Submit files the accounts, the confirmation statement and the Company Tax Return (CT600). [What can DIY Accounting Submit file for me?](what-can-diy-accounting-submit-file-for-me.html) lists each filing.

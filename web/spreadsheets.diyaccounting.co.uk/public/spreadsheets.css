@@ -1331,6 +1331,11 @@ a.kb-result:focus-visible {
   border-top: 1px solid #eee;
 }
 
+.kb-answer img {
+  max-width: 100%;
+  height: auto;
+}
+
 .kb-answer p {
   margin-bottom: 0.6em;
 }
