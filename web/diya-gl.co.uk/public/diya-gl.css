@@ -1422,8 +1422,10 @@ td.entry-actions:has(.entry-delete-ask) {
 .entry-add-row select:focus {
   border-color: var(--rule);
 }
-.entry-add-row [aria-invalid="true"] {
+/* A wrong box keeps the error's edge while it has the focus, in the add row and in a saved line. */
+table.entries-table :is(input, select)[aria-invalid="true"] {
   border-color: var(--correction);
+  outline-color: var(--correction);
 }
 .entry-add-row .entry-add-figure {
   font-family: var(--font-mono);
@@ -1447,6 +1449,19 @@ td.entry-actions:has(.entry-delete-ask) {
   white-space: normal;
   color: var(--ink);
 }
+.entry-add-problem::before {
+  content: "!" / "";
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--correction);
+  color: var(--paper-raised);
+  font-weight: 700;
+  line-height: 1.1rem;
+  text-align: center;
+}
 .entry-amount .entry-add-problem {
   margin-left: calc(100% - min(20rem, 75vw));
   text-align: right;
@@ -1454,9 +1469,6 @@ td.entry-actions:has(.entry-delete-ask) {
 /* The message has the blank part of its row to itself. */
 .entry-row:has(.entry-add-problem) td {
   vertical-align: top;
-}
-.entry-row [aria-invalid="true"] {
-  border-color: var(--correction);
 }
 .entry-add-payrun-group .entry-add-problem {
   width: 100%;

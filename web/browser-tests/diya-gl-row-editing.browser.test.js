@@ -754,6 +754,37 @@ test.describe("DIYA-GL page — correcting a whole line", () => {
     await expect(page.locator(".entry-add-problem")).toHaveCount(0);
   });
 
+  test("a wrong box has the error's edge with and without the focus, in the add row and in a saved line", async ({ page }) => {
+    await openEntries(page, "bst", "bst-scenario-basic", "sales");
+    const entryNumber = await aSavedLine(page, "sales");
+    const edge = (box) => box.evaluate((element) => getComputedStyle(element).borderTopColor);
+    const error = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = "var(--correction)";
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    });
+    for (const box of [addBox(page, "amount"), savedBox(page, "amount", entryNumber)]) {
+      expect(await edge(box)).not.toBe(error);
+      await box.fill("ten");
+      await box.press("Enter");
+      await expect(box).toHaveAttribute("aria-invalid", "true");
+      await expect(box).toBeFocused();
+      expect(await edge(box)).toBe(error);
+      await page.evaluate(() => document.activeElement.blur());
+      await expect(box).toHaveAttribute("aria-invalid", "true");
+      expect(await edge(box)).toBe(error);
+      const icon = await page
+        .locator(".entry-add-problem")
+        .first()
+        .evaluate((message) => getComputedStyle(message, "::before").backgroundColor);
+      expect(icon).toBe(error);
+      await box.focus();
+      await box.fill("5");
+    }
+  });
+
   test("a new direction asks for its code, and leaving without one puts the line back", async ({ page }) => {
     await openEntries(page, "ltd", "ltd-scenario-full", "bank");
     const entryNumber = await aSavedLine(page, "bank");
