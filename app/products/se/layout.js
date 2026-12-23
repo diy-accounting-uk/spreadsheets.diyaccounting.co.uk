@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { REVERSE_CHARGE_VAT_COLUMNS } from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS } from "../../lib/scenario-loader.js";
 
 // ── Scenario cell writes ───────────────────────────────────────────────────
@@ -76,7 +77,15 @@ export const SE_VAT_LAYOUT = {
 // vat column's formula is replaced with nil for a zero-rated or exempt entry.
 export const STRADDLING_SALES_COLUMNS = { date: "A", name: "B", invoice: "C", amount: "E", vat: "F" };
 
-export const STRADDLING_PURCHASES_COLUMNS = { date: "A", name: "B", invoice: "C", description: "E", amount: "G", vat: "H" };
+export const STRADDLING_PURCHASES_COLUMNS = {
+  date: "A",
+  name: "B",
+  invoice: "C",
+  description: "E",
+  amount: "G",
+  vat: "H",
+  reverseChargeVat: REVERSE_CHARGE_VAT_COLUMNS.se.straddling,
+};
 
 // The StockControl physical-count cells for the two ends of the accounting
 // year -- row 6 is the opening count and row 30 the count at the year end.

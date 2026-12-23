@@ -48,9 +48,9 @@ const TAX_DATA = parseTOML(readFileSync(resolve(APP_DIR, "data", "se-2025-2026.t
 // cannot quietly empty itself: a check that stops being raised fails here
 // rather than passing by absence.
 const FIXTURES = [
-  { name: "se-scenario-advanced", checkCount: 933 },
-  { name: "se-brickwork-pro-vat", checkCount: 852 },
-  { name: "se-brickwork-pro-nonvat", checkCount: 841 },
+  { name: "se-scenario-advanced", checkCount: 943 },
+  { name: "se-brickwork-pro-vat", checkCount: 862 },
+  { name: "se-brickwork-pro-nonvat", checkCount: 851 },
 ];
 
 function loadFixture(name) {
@@ -524,6 +524,8 @@ describe("Self Employed engine: the read scope", () => {
         "Vat.xlsx!Vatinterface!K5",
         "Vat.xlsx!Vatinterface!O4",
         "Vat.xlsx!Vatinterface!O5",
+        "Vat.xlsx!Vatinterface!Q4",
+        "Vat.xlsx!Vatinterface!Q5",
         // The tax code column: the three employees on the payroll each carry
         // a code, so only the two rows no employee sits on keep the
         // placeholder space the template ships there.

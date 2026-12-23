@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { REVERSE_CHARGE_VAT_COLUMNS } from "../../lib/product-sheets/vat-rate.js";
 import { mainWritingDownPercentForYearEnd } from "../../lib/tax/capital-allowances.js";
 
 // ── Scenario cell writes ───────────────────────────────────────────────────
@@ -315,3 +316,4 @@ export const ADMIN_VAT_RATE_CELLS = ["M19", "M21"];
 // VAT and net from the gross figure in the amount column; the vat column's
 // formula is replaced with nil for a zero-rated or exempt entry.
 export const STRADDLING_COLUMNS = { date: "A", name: "B", invoice: "C", description: "D", amount: "F", vat: "G" };
+export const STRADDLING_PURCHASES_COLUMNS = { ...STRADDLING_COLUMNS, reverseChargeVat: REVERSE_CHARGE_VAT_COLUMNS.ltd.straddling };

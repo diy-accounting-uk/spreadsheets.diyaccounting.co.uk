@@ -232,6 +232,8 @@ A company whose VAT taxable turnover, before VAT, is expected to be £150,000 or
 
 Do: type the flat rate percentage in `Apr!G4` of `Sales.xlsx`, on the first month tab. The other months follow, and `Purchases.xlsx` stops taking input VAT.
 
+Services the company buys from outside the UK under the reverse charge stay outside the scheme: the company accounts for the VAT on them itself, in boxes 1 and 4[^REF820]. Enter the purchase at the price the supplier charged. In column AM of the same row of `Purchases.xlsx`, enter the VAT on it at its UK rate, most often 20% of the price. The VAT return adds that VAT to box 1 and box 4, and the purchase to box 7. Leave column AM blank for every other purchase, and when the company is not on the scheme.
+
 The scheme still lets a company reclaim the VAT on a single capital purchase of £2,000 or more including VAT[^REF084]. The workbook has no place for that claim: add it to box 4 of the VAT return yourself.
 
 ### VAT cash accounting {#ltd-vat-cash-accounting}

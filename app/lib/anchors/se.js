@@ -17,6 +17,7 @@
 // app/lib/payslips-layout.js's payroll layout) rather than restated here --
 // a column moves in one place only.
 
+import { REVERSE_CHARGE_VAT_COLUMNS } from "../product-sheets/vat-rate.js";
 import { ACCOUNT_ID_COLUMN } from "../xlsx-exporter.js";
 import {
   BANK_LAYOUTS,
@@ -288,7 +289,19 @@ const VAT_RATE_CELL = "H2";
 // H is a row's VAT, a formula the writer replaces with nil for a zero-rated
 // or exempt line.
 const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "W", ACCOUNT_ID_COLUMN];
-const PURCHASES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "AD", ACCOUNT_ID_COLUMN];
+const PURCHASES_MONTH_TAB_COLUMNS = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "AD",
+  REVERSE_CHARGE_VAT_COLUMNS.se.journal,
+  ACCOUNT_ID_COLUMN,
+];
 // Sales and Purchases both keep an opening and a closing ledger sheet, one
 // entry a row from row 5, counterparty/invoice/amount in B/C/G -- the same
 // fifty rows (5 to 54) as xlsx-exporter.js's own LEDGER_ENTRY_ROWS, restated

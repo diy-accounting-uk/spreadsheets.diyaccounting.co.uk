@@ -44,7 +44,7 @@ import {
   VATINTERFACE_FIRST_ROW,
   VATINTERFACE_LAST_ROW,
 } from "../tax/vat.js";
-import { transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
+import { REVERSE_CHARGE_VAT_COLUMNS, transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
@@ -205,8 +205,8 @@ function addEntry(entries, key, record) {
  * `gross` for the three row totals, `byCode` and `cis`.
  */
 function journalMonth(transactions, rate, analysisColumns, defaultCode, entries) {
-  const totals = { gross: 0, vat: 0, net: 0, vatBearingNet: 0, byCode: {}, cis: 0 };
-  if (entries) Object.assign(entries, { gross: new Set(), vatBearing: new Set(), byCode: {}, cis: new Set() });
+  const totals = { gross: 0, vat: 0, net: 0, vatBearingNet: 0, reverseChargeVat: 0, byCode: {}, cis: 0 };
+  if (entries) Object.assign(entries, { gross: new Set(), vatBearing: new Set(), reverseCharged: new Set(), byCode: {}, cis: new Set() });
   for (const tx of transactions || []) {
     // A mileage-log row states miles where a bought purchase states an
     // amount, and the sheet prices those miles itself. Its own figure never
@@ -216,7 +216,11 @@ function journalMonth(transactions, rate, analysisColumns, defaultCode, entries)
     totals.gross += tx.amount;
     totals.vat += vat;
     totals.net += net;
-    if (vat !== 0) {
+    if (tx.reverse_charge_vat !== undefined) {
+      totals.reverseChargeVat += tx.reverse_charge_vat;
+      addEntry(entries, "reverseCharged", tx);
+    }
+    if (vat !== 0 || tx.reverse_charge_vat !== undefined) {
       totals.vatBearingNet += net;
       addEntry(entries, "vatBearing", tx);
     }
@@ -1858,6 +1862,7 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       J1: purchases.vatBearingNet,
       H2: purchasesRatePercent,
       AD1: purchases.cis,
+      [`${REVERSE_CHARGE_VAT_COLUMNS.se.journal}1`]: purchases.reverseChargeVat,
       C2: mileage[index].miles,
       G2: mileage[index].claim,
       A2: mileage[index].claimToDate,
@@ -2170,6 +2175,7 @@ function attributeSeResults(attribution, context) {
     for (const cell of ["G1", "H1", "I1"]) a.set(PURCHASES, cell, purchases.gross);
     a.set(PURCHASES, "J1", purchases.vatBearing);
     a.set(PURCHASES, "AD1", purchases.cis);
+    a.set(PURCHASES, `${REVERSE_CHARGE_VAT_COLUMNS.se.journal}1`, purchases.reverseCharged);
     a.set(PURCHASES, "C2", milesToDate[index]);
     a.set(PURCHASES, "G2", claimEntries[index]);
     a.set(PURCHASES, "A2", milesToDate[index]);
@@ -2191,14 +2197,23 @@ function attributeSeResults(attribution, context) {
     for (const column of ["H", "J"]) a.set(VI, `${column}${row}`, purchases);
     const vatBearing = period
       ? straddling(
-          (scenario.vat_straddling_purchases || []).filter((entry) => splitVat(entry.amount, transactionVatRate(entry, rate)).vat !== 0),
+          (scenario.vat_straddling_purchases || []).filter(
+            (entry) => entry.reverse_charge_vat !== undefined || splitVat(entry.amount, transactionVatRate(entry, rate)).vat !== 0,
+          ),
           period,
         )
       : purchasesEntries[monthIndex]?.vatBearing;
     a.set(VI, `N${row}`, vatBearing);
+    const reverseCharged = period
+      ? straddling(
+          (scenario.vat_straddling_purchases || []).filter((entry) => entry.reverse_charge_vat !== undefined),
+          period,
+        )
+      : purchasesEntries[monthIndex]?.reverseCharged;
+    a.set(VI, `P${row}`, reverseCharged);
   }
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
-    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J", O: "N" })) {
+    for (const [column, from] of Object.entries({ E: "D", G: "F", I: "H", K: "J", O: "N", Q: "P" })) {
       a.set(VI, `${column}${row}`, a.cells(VI, `${from}${row - 2}`, `${from}${row - 1}`, `${from}${row}`));
     }
   }
@@ -2206,10 +2221,11 @@ function attributeSeResults(attribution, context) {
     const QTR = `Vat.xlsx!VATQtr${index + 1}`;
     const row = vatinterfaceRowFor(vatinterface, periodEnd);
     if (row === null) return;
-    a.set(QTR, "G9", a.get(VI, `G${row}`));
-    a.set(QTR, "G13", a.get(VI, `G${row}`));
-    a.set(QTR, "G15", a.get(VI, `K${row}`));
-    a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`));
+    const reverseCharged = (vatinterface[row].M || 0) > 0 ? a.get(VI, `Q${row}`) : none();
+    a.set(QTR, "G9", a.get(VI, `G${row}`), reverseCharged);
+    a.set(QTR, "G13", a.get(VI, `G${row}`), reverseCharged);
+    a.set(QTR, "G15", a.get(VI, `K${row}`), reverseCharged);
+    a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`), reverseCharged);
     a.set(QTR, "G21", a.get(VI, `E${row}`), (vatinterface[row].M || 0) > 0 ? a.get(VI, `G${row}`) : none());
     a.set(QTR, "G23", a.get(VI, `${(vatinterface[row].M || 0) > 0 ? "O" : "I"}${row}`));
   });

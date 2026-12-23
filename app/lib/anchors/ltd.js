@@ -21,6 +21,7 @@
 // app/lib/payslips-layout.js's payroll layout) rather than restated here --
 // a column moves in one place only.
 
+import { REVERSE_CHARGE_VAT_COLUMNS } from "../product-sheets/vat-rate.js";
 import { validateAnchors, AnchorError } from "./run.js";
 import { buildSheetMap } from "../spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../xlsx-exporter.js";
@@ -29,6 +30,7 @@ import { SALES_ANALYSIS_COLUMNS, PURCHASE_ANALYSIS_COLUMNS } from "../calculator
 import {
   STRADDLING_PERIOD_ROWS,
   STRADDLING_COLUMNS,
+  STRADDLING_PURCHASES_COLUMNS,
   STOCK_MATERIALS_PERCENT_CELL,
   STOCK_FINAL_COUNT_CELL,
   STOCK_SELLING_PRICE_CELL,
@@ -411,6 +413,8 @@ export async function validateLtdAnchors(set) {
 const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", ACCOUNT_ID_COLUMN];
 const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
+// The VAT on a reverse charge purchase of a business on the Flat Rate Scheme.
+const PURCHASES_REVERSE_CHARGE_COLUMN = REVERSE_CHARGE_VAT_COLUMNS.ltd.journal;
 // The first Sales month tab's own VAT-rate cell, turned off for a business
 // that is not VAT-registered.
 const VAT_RATE_CELL = "G2";
@@ -445,7 +449,7 @@ function isPurchasesInputCell(sheet, monthTabs, cellRef) {
   const ref = parseCellRef(cellRef);
   if (!ref) return false;
   if (JOURNAL_COLUMNS.includes(ref.col)) return inRange(ref.row, 5, 300);
-  if (ref.col === PURCHASES_CIS_COLUMN) return inRange(ref.row, 5, 300);
+  if (ref.col === PURCHASES_CIS_COLUMN || ref.col === PURCHASES_REVERSE_CHARGE_COLUMN) return inRange(ref.row, 5, 300);
   return false;
 }
 
@@ -464,14 +468,15 @@ function isBankInputCell(file, sheet, monthTabs, cellRef) {
 
 // The ten straddling VAT entry sheets, one row from row 5, in the columns
 // STRADDLING_COLUMNS names (A, B, C, D, F and the nil VAT in G -- E carries
-// no field the writer fills).
+// no field the writer fills); a purchase sheet also takes the reverse charge
+// VAT in J.
 const STRADDLING_SHEETS = new Set(Object.keys(STRADDLING_PERIOD_ROWS).flatMap((period) => [`S${period}`, `P${period}`]));
-const STRADDLING_WRITTEN_COLUMNS = Object.values(STRADDLING_COLUMNS);
+const STRADDLING_WRITTEN_COLUMNS = { S: Object.values(STRADDLING_COLUMNS), P: Object.values(STRADDLING_PURCHASES_COLUMNS) };
 
 function isVatReturnsInputCell(sheet, cellRef) {
   if (!STRADDLING_SHEETS.has(sheet)) return false;
   const ref = parseCellRef(cellRef);
-  return !!ref && STRADDLING_WRITTEN_COLUMNS.includes(ref.col) && inRange(ref.row, 5, 300);
+  return !!ref && STRADDLING_WRITTEN_COLUMNS[sheet[0]].includes(ref.col) && inRange(ref.row, 5, 300);
 }
 
 // The Employee sheet's business-address box and, per employee block, the

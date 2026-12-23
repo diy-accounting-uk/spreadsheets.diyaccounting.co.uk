@@ -3,7 +3,7 @@
 
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { checkSalesinvoice } from "../../../lib/product-sheets/salesinvoice.js";
-import { netOfVat, transactionVatRate, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate, vatFlatRateFor, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { PROFIT_BRIDGE_CHECK, categoryNettingCheckName } from "../../../lib/report-generator.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { checkForecastTaxAndNi } from "../../../lib/tax/income-tax.js";
@@ -67,13 +67,15 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // The rate cell itself, month by month on both journals. A non-registered
   // scenario writes 0 into April's Sales tab and nothing else; every other
   // month has to arrive at the same rate down the template's own chain of
-  // references, so a month that broke away from it shows up here.
+  // references, so a month that broke away from it shows up here. The
+  // Purchases cells read nil on the Flat Rate Scheme.
+  const ratePercentOf = { "Sales.xlsx": rate * 100, "Purchases.xlsx": vatFlatRateFor(expected) === undefined ? rate * 100 : 0 };
   for (const tab of Object.values(MONTH_SHEETS)) {
     for (const journal of ["Sales.xlsx", "Purchases.xlsx"]) {
       const month = results[`${journal}!${tab}`];
       if (month) {
         const read = month[VAT_RATE_CELL];
-        check(`${journal} ${tab}: VAT rate charged (${VAT_RATE_CELL})`, typeof read === "number" ? read : 0, rate * 100, 0);
+        check(`${journal} ${tab}: VAT rate charged (${VAT_RATE_CELL})`, typeof read === "number" ? read : 0, ratePercentOf[journal], 0);
       }
     }
   }

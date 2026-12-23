@@ -60,6 +60,7 @@ export {
   SCHEDULE_ASSET_CLASSES,
   SCHEDULE_OWN_RATE_COLUMN,
   STRADDLING_COLUMNS,
+  STRADDLING_PURCHASES_COLUMNS,
 } from "./ltd/layout.js";
 export { TAX_SHEET, CELL_MAP, HEADLINES } from "./ltd/cell-map.js";
 

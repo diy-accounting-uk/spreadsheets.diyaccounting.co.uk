@@ -4518,6 +4518,11 @@
       "value": "0"
     },
     {
+      "key": "cell/Purchases.xlsx!Apr!AF1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Purchases.xlsx!Apr!C2",
       "unit": "count",
       "value": "85"
@@ -4559,6 +4564,11 @@
     },
     {
       "key": "cell/Purchases.xlsx!Aug!AD1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Purchases.xlsx!Aug!AF1",
       "unit": "money",
       "value": "0"
     },
@@ -4613,6 +4623,11 @@
       "value": "0"
     },
     {
+      "key": "cell/Purchases.xlsx!Dec!AF1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Purchases.xlsx!Dec!C2",
       "unit": "count",
       "value": "1080"
@@ -4654,6 +4669,11 @@
     },
     {
       "key": "cell/Purchases.xlsx!Feb!AD1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Purchases.xlsx!Feb!AF1",
       "unit": "money",
       "value": "0"
     },
@@ -4703,6 +4723,11 @@
       "value": "0"
     },
     {
+      "key": "cell/Purchases.xlsx!Jan!AF1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Purchases.xlsx!Jan!C2",
       "unit": "count",
       "value": "1165"
@@ -4744,6 +4769,11 @@
     },
     {
       "key": "cell/Purchases.xlsx!Jul!AD1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Purchases.xlsx!Jul!AF1",
       "unit": "money",
       "value": "0"
     },
@@ -4793,6 +4823,11 @@
       "value": "1000"
     },
     {
+      "key": "cell/Purchases.xlsx!Jun!AF1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Purchases.xlsx!Jun!C2",
       "unit": "count",
       "value": "405"
@@ -4834,6 +4869,11 @@
     },
     {
       "key": "cell/Purchases.xlsx!Mar!AD1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Purchases.xlsx!Mar!AF1",
       "unit": "money",
       "value": "0"
     },
@@ -4883,6 +4923,11 @@
       "value": "0"
     },
     {
+      "key": "cell/Purchases.xlsx!May!AF1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Purchases.xlsx!May!C2",
       "unit": "count",
       "value": "205"
@@ -4928,6 +4973,11 @@
       "value": "600"
     },
     {
+      "key": "cell/Purchases.xlsx!Nov!AF1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
       "key": "cell/Purchases.xlsx!Nov!C2",
       "unit": "count",
       "value": "970"
@@ -4969,6 +5019,11 @@
     },
     {
       "key": "cell/Purchases.xlsx!Oct!AD1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Purchases.xlsx!Oct!AF1",
       "unit": "money",
       "value": "0"
     },
@@ -5019,6 +5074,11 @@
     },
     {
       "key": "cell/Purchases.xlsx!Sep!AD1",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Purchases.xlsx!Sep!AF1",
       "unit": "money",
       "value": "0"
     },
@@ -6686,6 +6746,166 @@
       "key": "cell/Vat.xlsx!Vatinterface!O9",
       "unit": "money",
       "value": "33272.5"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P18",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P20",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P4",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P5",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!P9",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q10",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q11",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q12",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q13",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q14",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q15",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q16",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q17",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q18",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q19",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q20",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q6",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q7",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q8",
+      "unit": "money",
+      "value": "0"
+    },
+    {
+      "key": "cell/Vat.xlsx!Vatinterface!Q9",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "check/Accounting profit to tax profit bridge closes to zero",
@@ -13298,6 +13518,86 @@
       "value": "pass",
       "expected": "5753.5",
       "actual": "5753.5",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O11: quarter capital goods and reverse charge purchases = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "22549.1666666667",
+      "actual": "22549.1666666667",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O14: quarter capital goods and reverse charge purchases = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "49035",
+      "actual": "49035",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O17: quarter capital goods and reverse charge purchases = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "10421.6666666667",
+      "actual": "10421.6666666667",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O20: quarter capital goods and reverse charge purchases = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O8: quarter capital goods and reverse charge purchases = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "28767.5",
+      "actual": "28767.5",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface Q11: quarter reverse charge VAT = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface Q14: quarter reverse charge VAT = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface Q17: quarter reverse charge VAT = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface Q20: quarter reverse charge VAT = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface Q8: quarter reverse charge VAT = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
       "tolerance": "1"
     },
     {

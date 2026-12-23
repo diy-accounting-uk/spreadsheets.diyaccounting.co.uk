@@ -46,6 +46,7 @@ import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
+import { REVERSE_CHARGE_VAT_COLUMNS } from "./product-sheets/vat-rate.js";
 
 // The column the writer parks a row's own accountMainID in and the exporter
 // reads back. Several accounts share one code letter -- SE sends 5501, 5301,
@@ -722,6 +723,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   // SE Full!D231 both read Mar!X1); the Ltd sheet keeps no such running
   // total, and its trial balance reads each month's V1 directly.
   const purchasesCisColumn = product === "ltd" ? "AK" : "AD";
+  const reverseChargeColumn = REVERSE_CHARGE_VAT_COLUMNS[product].journal;
   const salesCisColumn = product === "ltd" ? "V" : "W";
   // SE's Sales sheet gives D to the day's business miles (see the codeCol
   // comment above). A sales row's miles sit beside a real sale rather than
@@ -894,6 +896,14 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
       if (!claimsMileage) markNilVat(line, xml, row, purchasesStrings);
+      // The column states the VAT the business accounts for on a reverse
+      // charge purchase, whose price carries none.
+      const reverseChargeVat = numberAt(xml, `${reverseChargeColumn}${row}`, purchasesStrings);
+      if (reverseChargeVat !== undefined && line.amount !== 0) {
+        line.taxCode = "RC";
+        line.taxRate = Math.round((reverseChargeVat / line.amount) * 10000) / 10000;
+        line.taxAmount = Math.abs(reverseChargeVat);
+      }
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Purchases.xlsx");
     }

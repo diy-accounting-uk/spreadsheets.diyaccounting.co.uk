@@ -1002,11 +1002,14 @@ const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
  * percentage of its amount as stated VAT; any other sale takes the marker
  * (flat_rate_percent). A capital goods purchase keeps its own VAT, stated so
  * the writer sets it over the nil rate; a reverse charge purchase carries
- * none; any other purchase takes the nil rate the marker gives the Purchases
- * sheets (flat_rate_purchase).
+ * none in its price, and the VAT the business accounts for on it goes in the
+ * sheet's own column (reverse_charge_vat; VAT Notice 733 paragraph 6.4), unless
+ * a diya-gl:vatTreatment sends it to boxes the column does not reach; any
+ * other purchase takes the nil rate the marker gives the Purchases sheets
+ * (flat_rate_purchase).
  * @param {Object} line
  * @param {{percent: number, purchaseCodeMap?: Object, straddling?: boolean}} flatRate
- * @returns {{vat_exempt?: true, stated_vat?: number, flat_rate_percent?: number, flat_rate_purchase?: true}}
+ * @returns {{vat_exempt?: true, stated_vat?: number, reverse_charge_vat?: number, flat_rate_percent?: number, flat_rate_purchase?: true}}
  */
 function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = false }) {
   const sign = line.documentType === "credit-note" ? -1 : 1;
@@ -1015,7 +1018,12 @@ function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = fa
     if (straddling) return { stated_vat: (sign * line.amount * percent) / 100 };
     return { flat_rate_percent: percent };
   }
-  if (line.taxCode === "RC") return { vat_exempt: true };
+  if (line.taxCode === "RC") {
+    if (line["diya-gl:vatTreatment"] !== undefined) return { vat_exempt: true };
+    const vat =
+      typeof line.taxAmount === "number" ? line.taxAmount : line.amount * (typeof line.taxRate === "number" ? line.taxRate : VAT_RATE);
+    return { vat_exempt: true, reverse_charge_vat: sign * vat };
+  }
   if (purchaseCodeMap[line.accountMainID] === "fa" && Math.abs(line.amount) >= FLAT_RATE_CAPITAL_GOODS_THRESHOLD) {
     const marks = lineVatMarks(line);
     if (marks.vat_exempt || marks.stated_vat !== undefined) return marks;

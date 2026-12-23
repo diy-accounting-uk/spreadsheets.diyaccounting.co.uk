@@ -134,3 +134,18 @@ publisher = "GOV.UK / HMRC"
 extract = "Because they do not count as cars you can claim annual investment allowance and some first year allowances on: motorcycles - apart from those bought on or before 6 April 2009; lorries, vans and trucks."
 accessed = "2026-12-14"
 authority = "primary"
+
+[[reference]]
+id = "REF820"
+claim = "Under the Flat Rate Scheme, reverse charge services bought from outside the UK are dealt with outside the scheme and recorded in boxes 1 and 4 of the VAT return"
+category = "vat-flat-rate"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-FRS-NOTICE733"
+url = "https://www.gov.uk/guidance/flat-rate-scheme-for-small-businesses-vat-notice-733--2"
+title = "Flat Rate Scheme for small businesses (VAT Notice 733)"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Purchases services from outside the UK to which the reverse charge applies: These supplies should be dealt with outside of the Flat Rate Scheme. Exclude them from your flat rate turnover but record them in boxes 1 and 4 of your VAT return, as you would under normal accounting."
+accessed = "2026-12-23"
+authority = "primary"

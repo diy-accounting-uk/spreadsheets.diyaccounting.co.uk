@@ -632,6 +632,8 @@ Do: type the flat rate percentage for your trade in `Apr!H4`, for example 8.5.
 
 Check: column H of each sale shows the gross sale times the flat rate. The Purchases H2 cells show 0, so no input VAT is taken off a purchase. The VAT return shows "FLAT RATE SCHEME APPLIED" and box 6 includes the VAT.
 
+Services you buy from outside the UK under the reverse charge stay outside the scheme: you account for the VAT on them yourself, in boxes 1 and 4.[^REF820] Enter the purchase at the price the supplier charged. In column AF of the same Purchases row, enter the VAT on it at its UK rate, most often 20% of the price. The VAT return adds that VAT to box 1 and box 4, and the purchase to box 7. Leave column AF blank for every other purchase, and when you are not on the scheme.
+
 The rule: a business can join the scheme when it expects its VAT taxable turnover in the next 12 months to be £150,000 or less, excluding VAT.[^REF012] The rate depends on the trade.[^REF085] A business on the scheme reclaims no VAT on purchases, except on some capital assets over £2,000.[^REF269][^REF084]
 
 ### Read a VAT Return {#se-vat-return}

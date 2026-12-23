@@ -15,7 +15,14 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import {
+  REVERSE_CHARGE_VAT_COLUMNS,
+  VAT_RATE,
+  netOfVat,
+  vatFlatRateFor,
+  vatRateFor,
+  writtenVatCell,
+} from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -183,6 +190,9 @@ export function composeWrites(scenario, targetStartYear) {
         // Written after G and before the account column, because a write can
         // only run left to right (see the Schedule writer below).
         if (tx.cis_deduction) sheet[`AD${row}`] = tx.cis_deduction;
+        // Under the Flat Rate Scheme the VAT return takes a reverse charge
+        // purchase from this column: its VAT to boxes 1 and 4, its amount to 7.
+        if (tx.reverse_charge_vat !== undefined) sheet[`${REVERSE_CHARGE_VAT_COLUMNS.se.journal}${row}`] = tx.reverse_charge_vat;
         if (tx.account) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = tx.account;
         row++;
       }

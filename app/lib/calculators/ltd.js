@@ -25,7 +25,7 @@
 
 import { toExcelSerial } from "../spreadsheet-runner.js";
 import { vatDueDateSerial } from "../generator.js";
-import { transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
+import { REVERSE_CHARGE_VAT_COLUMNS, transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
 import {
   BANK_ACCOUNT_FILES,
   BANK_LAYOUTS,
@@ -535,14 +535,28 @@ function journalMonthTotals(transactions, rate, analysisColumns, defaultCode, ci
   return totals;
 }
 
-// The net of a Purchases month tab's rows that carry VAT (the tab's I1): on the
-// Flat Rate Scheme only the capital goods do, and box 7 takes them alone.
+const REVERSE_CHARGE_VAT_CELL = `${REVERSE_CHARGE_VAT_COLUMNS.ltd.journal}1`;
+
+const isReverseCharged = (transaction) => transaction.reverse_charge_vat !== undefined;
+
+// A Purchases month tab's reverse charge VAT, which boxes 1 and 4 take on the
+// Flat Rate Scheme.
+function reverseChargeVat(transactions, entries) {
+  const charged = transactions.filter(isReverseCharged);
+  if (entries) entries[REVERSE_CHARGE_VAT_CELL] = new Set();
+  for (const transaction of charged) addEntry(entries, REVERSE_CHARGE_VAT_CELL, transaction);
+  return sum(charged.map((transaction) => transaction.reverse_charge_vat));
+}
+
+// The net of a Purchases month tab's rows that carry VAT or a reverse charge
+// (the tab's I1): on the Flat Rate Scheme only the capital goods and the
+// reverse charge purchases do, and box 7 takes them alone.
 function vatBearingNet(transactions, rate, entries) {
   if (entries) entries.I1 = new Set();
   let total = 0;
   for (const transaction of transactions) {
     const vat = sheetVat(transaction.amount, transactionVatRate(transaction, rate));
-    if (vat === 0) continue;
+    if (vat === 0 && !isReverseCharged(transaction)) continue;
     total += transaction.amount - vat;
     addEntry(entries, "I1", transaction);
   }
@@ -1078,6 +1092,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
       purchaseEntries?.[tab],
     );
     purchaseMonths[tab].I1 = vatBearingNet(purchasesByTab[tab], purchasesRate, purchaseEntries?.[tab]);
+    purchaseMonths[tab][REVERSE_CHARGE_VAT_CELL] = reverseChargeVat(purchasesByTab[tab], purchaseEntries?.[tab]);
     results[`Sales.xlsx!${tab}`] = {
       G1: salesMonths[tab].G1,
       G2: salesMonths[tab].G2,
@@ -1094,6 +1109,7 @@ function computeLtd(book, bookLines, taxData, scenario, attribution) {
       R1: purchaseMonths[tab].R1,
       S1: purchaseMonths[tab].S1,
       AI1: purchaseMonths[tab].AI1,
+      [REVERSE_CHARGE_VAT_CELL]: purchaseMonths[tab][REVERSE_CHARGE_VAT_CELL],
     };
     link(`Sales.xlsx!${tab}`, linkOnlyCells(salesMonths[tab], results[`Sales.xlsx!${tab}`]));
     link(`Purchases.xlsx!${tab}`, linkOnlyCells(purchaseMonths[tab], results[`Purchases.xlsx!${tab}`]));
@@ -2960,6 +2976,7 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
       purchasesNet: tab ? purchaseMonths[tab].H1 : straddling.purchasesNet,
       purchasesVat: tab ? purchaseMonths[tab].G1 : straddling.purchasesVat,
       purchasesVatBearingNet: tab ? purchaseMonths[tab].I1 : straddling.purchasesVatBearingNet,
+      reverseChargeVat: tab ? purchaseMonths[tab][REVERSE_CHARGE_VAT_CELL] : straddling.reverseChargeVat,
     });
   }
 
@@ -2976,19 +2993,23 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
     sheet[`J${entry.row}`] = entry.purchasesVat;
     sheet[`M${entry.row}`] = flatRateMarker;
     sheet[`N${entry.row}`] = entry.purchasesVatBearingNet;
+    sheet[`P${entry.row}`] = entry.reverseChargeVat;
     if (entry.row < VATINTERFACE_FIRST_MONTH_ROW) continue;
     sheet[`E${entry.row}`] = rolling(entry.row, "salesNet");
     sheet[`G${entry.row}`] = rolling(entry.row, "salesVat");
     sheet[`I${entry.row}`] = rolling(entry.row, "purchasesNet");
     sheet[`K${entry.row}`] = rolling(entry.row, "purchasesVat");
     sheet[`O${entry.row}`] = rolling(entry.row, "purchasesVatBearingNet");
+    sheet[`Q${entry.row}`] = rolling(entry.row, "reverseChargeVat");
   }
 
   const results = { "Vatreturns.xlsx!Vatinterface": sheet };
   for (let quarter = 1; quarter <= 5; quarter++) {
     const row = VATINTERFACE_FIRST_MONTH_ROW - 1 + quarter * 3;
-    const outputVat = sheet[`G${row}`] || 0;
-    const inputVat = sheet[`K${row}`] || 0;
+    // On the scheme a reverse charge purchase's VAT goes in boxes 1 and 4 (VAT Notice 733 paragraph 6.4).
+    const reverseCharge = (flatRateMarker > 0 && sheet[`Q${row}`]) || 0;
+    const outputVat = (sheet[`G${row}`] || 0) + reverseCharge;
+    const inputVat = (sheet[`K${row}`] || 0) + reverseCharge;
     results[`Vatreturns.xlsx!VATQtr${quarter}`] = {
       G5: byRow[row].end,
       G7: byRow[row].due,
@@ -2996,8 +3017,8 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
       G13: outputVat,
       G15: inputVat,
       G17: outputVat - inputVat,
-      G21: (sheet[`E${row}`] || 0) + (flatRateMarker > 0 ? outputVat : 0),
-      // On the scheme box 7 holds only the purchases that carry VAT, the capital goods (VAT Notice 700/12 section 4.1).
+      G21: (sheet[`E${row}`] || 0) + (flatRateMarker > 0 ? sheet[`G${row}`] || 0 : 0),
+      // On the scheme box 7 holds only the capital goods and the reverse charge purchases (VAT Notice 700/12 section 4.1).
       G23: sheet[`${flatRateMarker > 0 ? "O" : "I"}${row}`] || 0,
     };
   }
@@ -3005,7 +3026,7 @@ function buildVatReturns(salesMonths, purchaseMonths, period, scenario, rate) {
 }
 
 function straddlingTotals(scenario, row, rate) {
-  const totals = { salesNet: 0, salesVat: 0, purchasesNet: 0, purchasesVat: 0, purchasesVatBearingNet: 0 };
+  const totals = { salesNet: 0, salesVat: 0, purchasesNet: 0, purchasesVat: 0, purchasesVatBearingNet: 0, reverseChargeVat: 0 };
   const period = Object.entries(STRADDLING_PERIOD_ROWS).find(([, entryRow]) => entryRow === row)?.[0];
   if (!period) return totals;
   for (const entry of scenario.vat_straddling_sales || []) {
@@ -3020,7 +3041,8 @@ function straddlingTotals(scenario, row, rate) {
     const vat = sheetVat(entry.amount, entryRate);
     totals.purchasesVat += vat;
     totals.purchasesNet += sheetNet(entry.amount, entryRate);
-    if (vat !== 0) totals.purchasesVatBearingNet += sheetNet(entry.amount, entryRate);
+    if (vat !== 0 || isReverseCharged(entry)) totals.purchasesVatBearingNet += sheetNet(entry.amount, entryRate);
+    totals.reverseChargeVat += entry.reverse_charge_vat ?? 0;
   }
   return totals;
 }
@@ -3620,13 +3642,18 @@ function attributeLtdResults(attribution, context) {
       N: tab
         ? purchaseEntries[tab].I1
         : straddlingEntries(
-            (scenario.vat_straddling_purchases || []).filter((entry) => sheetVat(entry.amount, transactionVatRate(entry, rate)) !== 0),
+            (scenario.vat_straddling_purchases || []).filter(
+              (entry) => isReverseCharged(entry) || sheetVat(entry.amount, transactionVatRate(entry, rate)) !== 0,
+            ),
             row,
           ),
+      P: tab
+        ? purchaseEntries[tab][REVERSE_CHARGE_VAT_CELL]
+        : straddlingEntries((scenario.vat_straddling_purchases || []).filter(isReverseCharged), row),
     };
-    for (const column of ["D", "F", "H", "J", "N"]) a.set(VI, `${column}${row}`, vatRows[row][column]);
+    for (const column of ["D", "F", "H", "J", "N", "P"]) a.set(VI, `${column}${row}`, vatRows[row][column]);
   }
-  const rollingColumns = { E: "D", G: "F", I: "H", K: "J", O: "N" };
+  const rollingColumns = { E: "D", G: "F", I: "H", K: "J", O: "N", Q: "P" };
   for (let row = VATINTERFACE_FIRST_MONTH_ROW; row <= VATINTERFACE_LAST_ROW; row++) {
     for (const [column, from] of Object.entries(rollingColumns)) {
       a.set(VI, `${column}${row}`, ...[row - 2, row - 1, row].map((index) => vatRows[index]?.[from]));
@@ -3635,10 +3662,11 @@ function attributeLtdResults(attribution, context) {
   for (let quarter = 1; quarter <= 5; quarter++) {
     const row = VATINTERFACE_FIRST_MONTH_ROW - 1 + quarter * 3;
     const QTR = `Vatreturns.xlsx!VATQtr${quarter}`;
-    a.set(QTR, "G9", a.get(VI, `G${row}`));
-    a.set(QTR, "G13", a.get(VI, `G${row}`));
-    a.set(QTR, "G15", a.get(VI, `K${row}`));
-    a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`));
+    const reverseCharged = (vatFlatRateFor(scenario) ?? 0) > 0 ? a.get(VI, `Q${row}`) : none();
+    a.set(QTR, "G9", a.get(VI, `G${row}`), reverseCharged);
+    a.set(QTR, "G13", a.get(VI, `G${row}`), reverseCharged);
+    a.set(QTR, "G15", a.get(VI, `K${row}`), reverseCharged);
+    a.set(QTR, "G17", a.cells(VI, `G${row}`, `K${row}`), reverseCharged);
     a.set(QTR, "G21", a.get(VI, `E${row}`), (vatFlatRateFor(scenario) ?? 0) > 0 ? a.get(VI, `G${row}`) : none());
     a.set(QTR, "G23", a.get(VI, `${(vatFlatRateFor(scenario) ?? 0) > 0 ? "O" : "I"}${row}`));
   }

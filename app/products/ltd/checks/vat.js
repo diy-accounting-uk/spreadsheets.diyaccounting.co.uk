@@ -2,12 +2,13 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { checkVatChain } from "../../../lib/product-sheets/vat-chain.js";
-import { netOfVat, transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
+import { REVERSE_CHARGE_VAT_COLUMNS, netOfVat, transactionVatRate, vatFlatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { VAT_RATE_CELL } from "../layout.js";
 import { LTD_VAT_LAYOUT, fiscalMonthTabs } from "../reads.js";
 
 export function checkVat(ctx) {
   const { check, expected, num, rate, results } = ctx;
+  const onFlatRate = vatFlatRateFor(expected) !== undefined;
 
   // VAT chain: Sales/Purchases month VAT totals must flow through the
   // Vatinterface external links into the VATQtr boxes. The month totals are
@@ -21,8 +22,14 @@ export function checkVat(ctx) {
     const annualInputVat = purchasesMonthKeys.reduce((s, k) => s + (results[k].G1 || 0), 0);
     const sumBox = (cell) => [1, 2, 3, 4].reduce((s, n) => s + (vatQtr(n)?.[cell] || 0), 0);
 
-    check("VAT: Q1-Q4 box 1 = Sales VAT", sumBox("G9"), annualOutputVat);
-    check("VAT: Q1-Q4 box 4 = Purchases VAT", sumBox("G15"), annualInputVat);
+    // On the Flat Rate Scheme boxes 1 and 4 also take the VAT the business
+    // accounts for on its reverse charge purchases.
+    const reverseChargeVat = onFlatRate
+      ? purchasesMonthKeys.reduce((s, k) => s + (results[k][`${REVERSE_CHARGE_VAT_COLUMNS.ltd.journal}1`] || 0), 0)
+      : 0;
+    const andReverseCharge = onFlatRate ? " and reverse charge VAT" : "";
+    check(`VAT: Q1-Q4 box 1 = Sales VAT${andReverseCharge}`, sumBox("G9"), annualOutputVat + reverseChargeVat);
+    check(`VAT: Q1-Q4 box 4 = Purchases VAT${andReverseCharge}`, sumBox("G15"), annualInputVat + reverseChargeVat);
     for (const n of [1, 2, 3, 4]) {
       const q = vatQtr(n);
       if (q) check(`VAT Q${n}: box 5 = box 3 - box 4`, q.G17 || 0, (q.G13 || 0) - (q.G15 || 0));
@@ -50,11 +57,13 @@ export function checkVat(ctx) {
   // The rate cell itself, month by month on both journals. A non-registered
   // scenario writes 0 into the first Sales month and nothing else; every
   // other month has to arrive at the same rate down the template's own chain
-  // of references, so a month that broke away from it shows up here.
+  // of references, so a month that broke away from it shows up here. The
+  // Purchases cells read nil on the Flat Rate Scheme.
+  const ratePercentOf = { "Sales.xlsx": rate * 100, "Purchases.xlsx": onFlatRate ? 0 : rate * 100 };
   fiscalMonthTabs(results).forEach((tab) => {
     for (const journal of ["Sales.xlsx", "Purchases.xlsx"]) {
       const month = results[`${journal}!${tab}`];
-      if (month) check(`${journal} ${tab}: VAT rate charged (${VAT_RATE_CELL})`, num(month[VAT_RATE_CELL]), rate * 100, 0);
+      if (month) check(`${journal} ${tab}: VAT rate charged (${VAT_RATE_CELL})`, num(month[VAT_RATE_CELL]), ratePercentOf[journal], 0);
     }
   });
 

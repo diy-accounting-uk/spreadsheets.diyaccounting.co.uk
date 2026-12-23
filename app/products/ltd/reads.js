@@ -21,6 +21,7 @@ import {
 import { excelSerialToUtcDate } from "../../lib/product-sheets/serial-dates.js";
 import { mainWritingDownPercentForYearEnd } from "../../lib/tax/capital-allowances.js";
 import { VATINTERFACE_ROWS } from "../../lib/product-sheets/vat-chain.js";
+import { REVERSE_CHARGE_VAT_COLUMNS } from "../../lib/product-sheets/vat-rate.js";
 import { CELL_MAP, TAX_SHEET } from "./cell-map.js";
 import {
   CHARGE_REGISTER_ROWS,
@@ -432,7 +433,13 @@ export function multiFileOptions(yearEndMonth) {
   const purchasesMonthReads = {};
   for (const tab of tabNames) {
     salesMonthReads[tab] = ["G1", VAT_RATE_CELL, ...Object.values(SALES_MONTH_TOTAL_CELLS)];
-    purchasesMonthReads[tab] = ["G1", "I1", VAT_RATE_CELL, ...Object.values(PURCHASES_MONTH_TOTAL_CELLS)];
+    purchasesMonthReads[tab] = [
+      "G1",
+      "I1",
+      VAT_RATE_CELL,
+      `${REVERSE_CHARGE_VAT_COLUMNS.ltd.journal}1`,
+      ...Object.values(PURCHASES_MONTH_TOTAL_CELLS),
+    ];
   }
   const vatQtrReads = {};
   for (let q = 1; q <= 5; q++) {
@@ -444,7 +451,7 @@ export function multiFileOptions(yearEndMonth) {
   // quarter total.
   const vatinterfaceCells = [];
   for (let row = VATINTERFACE_ROWS.first; row <= VATINTERFACE_ROWS.last; row++) {
-    for (const col of ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M", "N", "O"]) vatinterfaceCells.push(`${col}${row}`);
+    for (const col of ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M", "N", "O", "P", "Q"]) vatinterfaceCells.push(`${col}${row}`);
   }
   vatQtrReads.Vatinterface = vatinterfaceCells;
 
