@@ -255,6 +255,7 @@
       "diya-gl:bankCode": entry.code,
       "diya-gl:bankAccountID": String(entry.account),
     };
+    if (entry.documentReference && entry.documentReference.trim()) line.documentReference = entry.documentReference.trim();
     return entered(api, api.addBankLine, book, lines, { line: line });
   }
 

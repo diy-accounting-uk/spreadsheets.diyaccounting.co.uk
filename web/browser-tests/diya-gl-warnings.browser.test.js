@@ -145,13 +145,29 @@ async function downloadBookChecksJson(page) {
   return JSON.parse(await zip.file("bookchecks.json").async("string"));
 }
 
+// Puts a purchase in the book as a loaded file would: the add row refuses a date outside the year
+// and part of a penny, and a file can still carry either.
+async function loadPurchase(page, line) {
+  await page.evaluate(async (loaded) => {
+    const purchase = { sourceJournalID: "purchases", documentType: "invoice", ...loaded };
+    await window.DiyaGlPage.setLines(window.DIYA_GL_SNAPSHOT.lines.concat([purchase]), "test: a line from a file");
+  }, line);
+  await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
+}
+
 test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   test("an entry dated outside the period flips book-dates-in-period alone", async ({ page }) => {
     await openBook(page, /bst-scenario-basic/);
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
-    await addEntry(page, "purchases", { date: "2024-05-10", account: "5500", detail: "Last year's advertising", amount: 500 });
+    await loadPurchase(page, {
+      entryNumber: "FILE-0001",
+      postingDate: "2024-05-10",
+      accountMainID: "5500",
+      detailComment: "Last year's advertising",
+      amount: 500,
+    });
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-dates-in-period"]);
@@ -225,7 +241,13 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     const engineBefore = await engineFailingSet(page);
     expect(engineBefore).toEqual([]);
 
-    await addEntry(page, "purchases", { date: "2025-04-19", account: "5001", detail: "Sub-contractor part-invoice", amount: 100.006 });
+    await loadPurchase(page, {
+      entryNumber: "FILE-0001",
+      postingDate: "2025-04-19",
+      accountMainID: "5001",
+      detailComment: "Sub-contractor part-invoice",
+      amount: 100.006,
+    });
 
     const after = await bookCheckStates(page);
     expect(flippedIds(before, after)).toEqual(["book-amounts-whole-pence"]);

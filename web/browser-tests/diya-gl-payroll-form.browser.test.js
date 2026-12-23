@@ -187,7 +187,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
     await fill(row, { account: "5101", employee: "EMP002", taxMonth: 13, amount: 1000 });
     await row.locator("[data-add-entry]").click();
 
-    await expect(page.locator("#toast")).toContainText("Tax month is a whole number from 1 to 12");
+    await expect(row.locator('[data-add-field="taxMonth"]')).toHaveAccessibleDescription(/Tax month is a whole number from 1 to 12/);
     expect(await lineCount(page)).toBe(before);
   });
 });

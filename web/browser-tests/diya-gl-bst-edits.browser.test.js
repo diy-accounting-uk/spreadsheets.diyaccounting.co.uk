@@ -114,6 +114,16 @@ async function addEntry(page, journal, { date, account, detail, amount, paidBy }
   await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="amount"]`)).toHaveValue("");
 }
 
+// Puts a purchase in the book as a loaded file would: the add row refuses a date outside the year
+// and part of a penny, and a file can still carry either.
+async function loadPurchase(page, line) {
+  await page.evaluate(async (loaded) => {
+    const purchase = { sourceJournalID: "purchases", documentType: "invoice", ...loaded };
+    await window.DiyaGlPage.setLines(window.DIYA_GL_SNAPSHOT.lines.concat([purchase]), "test: a line from a file");
+  }, line);
+  await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
+}
+
 // The × opens a reason field in the row; the reason is typed and Remove
 // commits it.
 async function removeRow(row, reason = "Entered in error") {
@@ -452,12 +462,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       documentType: "invoice",
       detailComment: "Third of a bill",
     };
-    await addEntry(page, "purchases", {
-      date: craftedLine.postingDate,
-      account: craftedLine.accountMainID,
-      detail: craftedLine.detailComment,
-      amount: craftedLine.amount,
-    });
+    await loadPurchase(page, craftedLine);
 
     const check = await bookCheck(page, "book-amounts-whole-pence");
     await expect(check).toHaveClass(/fail/);
@@ -678,7 +683,13 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await openAprilEntries(page);
 
     const profitBefore = await yearTotal(page, "netProfit");
-    await addEntry(page, "purchases", { date: "2024-05-10", account: "5500", detail: "Last year's advertising", amount: 500 });
+    await loadPurchase(page, {
+      entryNumber: "FILE-0001",
+      postingDate: "2024-05-10",
+      accountMainID: "5500",
+      detailComment: "Last year's advertising",
+      amount: 500,
+    });
 
     const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
@@ -772,7 +783,13 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await openBook(page);
     await openAprilEntries(page);
 
-    await addEntry(page, "purchases", { date: "2025-04-19", account: "5500", detail: "Third of a bill", amount: 100.005 });
+    await loadPurchase(page, {
+      entryNumber: "FILE-0001",
+      postingDate: "2025-04-19",
+      accountMainID: "5500",
+      detailComment: "Third of a bill",
+      amount: 100.005,
+    });
 
     const check = await bookCheck(page, "book-amounts-whole-pence");
     await expect(check).toHaveClass(/fail/);

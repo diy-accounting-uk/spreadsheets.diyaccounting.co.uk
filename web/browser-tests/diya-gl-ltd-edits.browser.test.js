@@ -1058,7 +1058,6 @@ test.describe("DIYA-GL Ltd page — a second payslip for one employee in a month
       date: "2025-04-28",
       account: "5101",
       employee: "EMP002",
-      detail: "Apr overtime",
       amount: 500,
     });
     await expect(page.locator("#toast")).toContainText("£500.00");

@@ -367,7 +367,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
     }));
   }
 
-  test("entries-columns sizes by journal count: one journal takes the row, two share it", async ({ page }) => {
+  test("every journal takes the whole row, one or two of them", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const se = await entriesColumnsGeometry(page, "se.html", "se-scenario-advanced");
     expect(se.children, "SE shows one of its five journals at a time").toBe(1);
@@ -375,7 +375,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
 
     const bst = await entriesColumnsGeometry(page, "bst.html", "bst-scenario-basic");
     expect(bst.children, "BST's two journals both show").toBe(2);
-    expect(bst.tracks, "two journals share the row").toBe(2);
+    expect(bst.tracks, "each journal takes the whole row").toBe(1);
   });
 
   test.describe("coarse pointer", () => {

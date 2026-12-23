@@ -126,6 +126,16 @@
       taxRate: typeof line.taxRate === "number" ? line.taxRate : null,
       taxAmount: typeof line.taxAmount === "number" ? line.taxAmount : null,
       creditNote: line.documentType === "credit-note",
+      // The values of the columns a journal's manifest names, by its add field.
+      own: {
+        paymentMethod: line.paymentMethod,
+        direction: line.debitCreditCode,
+        code: line["diya-gl:bankCode"],
+        employee: line["diya-gl:employeeID"],
+        incomeTax: line["diya-gl:incomeTax"],
+        employeeNI: line["diya-gl:employeeNI"],
+        employerNI: line["diya-gl:employerNI"],
+      },
       posted: posted,
       addressable: addressable,
       reverses: line["diya-gl:reversesEntry"] || null,

@@ -88,6 +88,8 @@
     committing: false,
     focusEntry: null,
     focusField: null,
+    // The journal whose add row takes the focus once the line just added is drawn.
+    focusAddJournal: null,
     // One bag per view id, created on first use and emptied on every load.
     views: {},
     // The format of this session's first download: the donation line shows
@@ -1542,6 +1544,12 @@
     "vat-gross": "data-vat-gross-entry",
   };
   function restoreEditFocus() {
+    if (state.focusAddJournal) {
+      var next = els.viewRoot.querySelector('[data-add-journal="' + state.focusAddJournal + '"] [data-add-field="date"]');
+      state.focusAddJournal = null;
+      if (next) next.focus();
+      return;
+    }
     if (!state.focusEntry) return;
     var attr =
       (active.focusFieldAttr && active.focusFieldAttr[state.focusField]) || FOCUS_FIELD_ATTR[state.focusField] || FOCUS_FIELD_ATTR.amount;
@@ -3505,25 +3513,26 @@
     function table(journal) {
       return (
         '<table class="entries-table' +
-        (vatLineColumns(journal.id) ? " is-vat" : "") +
+        (entryColumns(journal.id).length > 6 ? " is-wide" : "") +
         '" data-journal="' +
         esc(journal.id) +
         '"><caption>' +
         esc(journal.label) +
         "</caption><thead><tr>" +
-        (vatLineColumns(journal.id)
-          ? "<th>Date</th><th>Account</th><th>Reference</th><th>Detail</th><th>VAT code</th>" +
-            '<th class="entry-figure-head">Net</th><th class="entry-figure-head">VAT</th><th class="entry-figure-head">Gross</th>'
-          : "<th>Date</th><th>Account</th><th>Detail</th><th>Amount</th>") +
-        '<th><span class="sr-only">Remove</span></th></tr></thead><tbody>' +
+        entryColumns(journal.id)
+          .map(function (column) {
+            return '<th class="entry-col-' + column.id + (column.figure ? " entry-figure-head" : "") + '">' + esc(column.head) + "</th>";
+          })
+          .join("") +
+        '<th class="entry-col-actions"><span class="sr-only">Add or remove</span></th></tr></thead><tbody>' +
         entries[journal.id]
           .map(function (r) {
             return entryRow(r, journal.id);
           })
           .join("") +
-        "</tbody><tfoot>" +
+        "</tbody>" +
         addEntryRow(journal.id, monthKey) +
-        "</tfoot></table>"
+        "</table>"
       );
     }
     var switchHtml = "";
@@ -3557,6 +3566,41 @@
       "</div>" +
       '<p class="entries-note">Change an amount or remove a line and the whole book recalculates. Ctrl+Z (⌘Z) undoes the last change.</p>'
     );
+  }
+
+  // The columns of one journal's grid, in order: its heading, its saved lines and its add row all
+  // read this list. A figure column stands at the right. A column with a field is one of the
+  // journal's own, which its manifest names.
+  function entryColumns(journal) {
+    var descriptor = (journalById(journal) || {}).add || {};
+    var fields = descriptor.fields || [];
+    function own(isFigure) {
+      return fields
+        .filter(function (field) {
+          return (field.type === "number") === isFigure;
+        })
+        .map(function (field) {
+          return { id: field.id, head: field.label, field: field, figure: isFigure };
+        });
+    }
+    var date = { id: "date", head: "Date" };
+    var account = { id: "account", head: "Account" };
+    var reference = { id: "documentReference", head: "Reference" };
+    var detail = { id: "detail", head: "Detail" };
+    if (descriptor.kind === "payroll") {
+      return [date, account].concat(own(false), [{ id: "amount", head: "Gross pay", figure: true }], own(true));
+    }
+    var amount = { id: "amount", head: "Amount", figure: true };
+    if (descriptor.kind === "bank") return [date, account].concat(own(false), [reference, detail, amount]);
+    var figures = vatLineColumns(journal)
+      ? [
+          { id: "vatCode", head: "VAT code" },
+          { id: "net", head: "Net", figure: true },
+          { id: "vat", head: "VAT", figure: true },
+          { id: "gross", head: "Gross", figure: true },
+        ]
+      : [amount];
+    return [date, account, reference, detail].concat(own(false), figures);
   }
 
   // The name of the account a code posts to, from the book's own chart. A
@@ -3666,29 +3710,31 @@
     return Number(real.slice(8, 10)) + " " + SHORT_MONTHS[Number(real.slice(5, 7)) - 1] + " " + real.slice(0, 4);
   }
 
-  // A date typed into an entry's box: 2026-04-05, 5 Apr 2026 or 05/04/2026.
-  function parseEntryDate(text) {
+  // A date as a person types it: 2026-04-05, 5 Apr 2026, 05/04/2026, 5-4-26 or 5.4.26. period is the
+  // { start, end } a date with no year falls in; without one, a date with no year is not read.
+  function parseEntryDate(text, period) {
     var value = String(text || "").trim();
     if (parseRealDate(value)) return value;
-    var named = /^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})$/.exec(value);
-    var numeric = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-    var day;
-    var month;
-    var year;
-    if (named) {
-      var monthName = named[2].charAt(0).toUpperCase() + named[2].slice(1, 3).toLowerCase();
-      day = named[1];
-      month = SHORT_MONTHS.indexOf(monthName) + 1;
-      year = named[3];
-    } else if (numeric) {
-      day = numeric[1];
-      month = Number(numeric[2]);
-      year = numeric[3];
-    } else {
-      return null;
-    }
+    var named = /^(\d{1,2})[\s-]*([A-Za-z]{3})[A-Za-z]*(?:[\s-]+(\d{4}|\d{2}))?$/.exec(value);
+    var numeric = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?$/.exec(value);
+    var read = named || numeric;
+    if (!read) return null;
+    var month = named
+      ? SHORT_MONTHS.indexOf(named[2].charAt(0).toUpperCase() + named[2].slice(1, 3).toLowerCase()) + 1
+      : Number(numeric[2]);
     if (month < 1) return null;
-    return parseRealDate(year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"));
+    var monthAndDay = "-" + String(month).padStart(2, "0") + "-" + read[1].padStart(2, "0");
+    if (read[3]) return parseRealDate((read[3].length === 2 ? "20" : "") + read[3] + monthAndDay);
+    return period ? sameDayInPeriod(monthAndDay, period) || parseRealDate(period.start.slice(0, 4) + monthAndDay) : null;
+  }
+
+  // "-04-13" in the year that puts it inside the period, or null when no year does.
+  function sameDayInPeriod(monthAndDay, period) {
+    for (var year = Number(period.start.slice(0, 4)); year <= Number(period.end.slice(0, 4)); year++) {
+      var date = parseRealDate(year + monthAndDay);
+      if (date && date >= period.start && date <= period.end) return date;
+    }
+    return null;
   }
 
   // A sale or purchase in a VAT-registered book shows and takes its VAT code, net, VAT and gross.
@@ -3702,119 +3748,114 @@
   }
 
   function entryRow(r, journal) {
-    if (vatLineColumns(journal)) return entryVatRow(r, journal);
-    var detail = r.detail ? r.label + " — " + r.detail : r.label;
+    var isPair = r.reverses || r.reversedBy;
     return (
       '<tr class="entry-row' +
       (r.posted ? "" : " is-unposted") +
-      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
+      (isPair ? " is-reversal-pair" : "") +
       '" data-entry="' +
       esc(r.entryNumber) +
       '">' +
-      entryDateCell(r) +
-      entryAccountCell(r, journal) +
-      '<td><span class="entry-detail" title="' +
-      esc(detail) +
-      '">' +
-      esc(detail) +
-      "</span>" +
-      entryReversalMark(r) +
-      "</td>" +
-      entryAmountCell(r) +
+      entryColumns(journal)
+        .map(function (column) {
+          return entryCell(r, journal, column);
+        })
+        .join("") +
+      entryActionsCell(r) +
       "</tr>" +
-      (r.addressable && !r.reverses && !r.reversedBy && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
+      (r.addressable && !isPair && isPayrollJournal(journal) ? payslipChangeRow(r, journal) : "")
     );
   }
 
-  function entryVatRow(r, journal) {
+  function entryCell(r, journal, column) {
+    if (column.id === "date") return entryDateCell(r);
+    if (column.id === "account") return entryAccountCell(r, journal);
+    if (column.id === "documentReference") return entryTextCell("entry-reference", r.detail);
+    if (column.id === "detail") return entryTextCell("entry-detail", r.label, entryReversalMark(r));
+    if (column.id === "vatCode") return entryVatCodeCell(r);
+    if (column.id === "amount") return entryAmountCell(r);
+    if (column.field) return entryOwnCell(r, journal, column);
+    return entryVatFigureCell(r, column);
+  }
+
+  function entryTextCell(className, text, mark) {
+    return '<td><span class="' + className + '" title="' + esc(text) + '">' + esc(text) + "</span>" + (mark || "") + "</td>";
+  }
+
+  // A column the journal's manifest names: the line's own value, in the words its add row uses.
+  function entryOwnCell(r, journal, column) {
+    var value = r.own[column.id];
+    if (column.figure) return '<td class="entry-amount">' + fmtMoney(Number(value) || 0) + "</td>";
+    if (column.id === "employee") return entryTextCell("entry-detail", r.label, entryReversalMark(r));
+    var descriptor = (journalById(journal) || {}).add || {};
+    var options = column.field.options || (descriptor.codes ? descriptor.codes(SNAPSHOT, r.account, r.own.direction) : []);
+    var chosen = options.filter(function (option) {
+      return option.value === (value || "");
+    })[0];
+    return entryTextCell("entry-own", chosen ? chosen.label : value || "");
+  }
+
+  function entryVatEditable(r, figures) {
+    return r.addressable && !r.reverses && !r.reversedBy && !figures.reverseCharge;
+  }
+
+  function entryVatFigureCell(r, column) {
     var figures = window.DiyaGlLineVat.figuresOf(r);
-    var editable = r.addressable && !r.reverses && !r.reversedBy && !figures.reverseCharge;
-    var sign = r.reverses ? -1 : 1;
-    function figureCell(box, label) {
-      var value = figures[box];
-      if (!editable) return '<td class="entry-amount" data-vat-figure="' + box + '">' + fmtMoney(sign * value) + "</td>";
-      return (
-        '<td class="entry-amount"><input class="entry-amount-input entry-vat-control" inputmode="decimal" data-vat-box="' +
-        box +
-        '" data-vat-' +
-        box +
-        '-entry="' +
-        esc(r.entryNumber) +
-        '" data-stored="' +
-        value.toFixed(2) +
-        '" aria-label="' +
-        esc(label + " for entry " + r.entryNumber) +
-        '" value="' +
-        esc(fmtMoney(value)) +
-        '" /></td>'
-      );
+    var value = figures[column.id];
+    if (!entryVatEditable(r, figures)) {
+      return '<td class="entry-amount" data-vat-figure="' + column.id + '">' + fmtMoney((r.reverses ? -1 : 1) * value) + "</td>";
     }
+    return (
+      '<td class="entry-amount"><input class="entry-amount-input entry-vat-control" inputmode="decimal" data-vat-box="' +
+      column.id +
+      '" data-vat-' +
+      column.id +
+      '-entry="' +
+      esc(r.entryNumber) +
+      '" data-stored="' +
+      value.toFixed(2) +
+      '" aria-label="' +
+      esc(column.head + " for entry " + r.entryNumber) +
+      '" value="' +
+      esc(fmtMoney(value)) +
+      '" /></td>'
+    );
+  }
+
+  function entryVatCodeCell(r) {
+    var figures = window.DiyaGlLineVat.figuresOf(r);
     var choices = window.DiyaGlEdits.vatChoices;
     var known = choices.some(function (choice) {
       return choice.value === figures.code;
     });
-    var codeCell =
-      editable && known
-        ? '<td><select class="entry-vat-select entry-vat-control" data-vat-box="code" data-vat-code-entry="' +
-          esc(r.entryNumber) +
-          '" aria-label="VAT code for entry ' +
-          esc(r.entryNumber) +
-          '">' +
-          choices
-            .map(function (choice) {
-              return (
-                '<option value="' +
-                esc(choice.value) +
-                '"' +
-                (choice.value === figures.code ? " selected" : "") +
-                ">" +
-                esc(choice.label) +
-                "</option>"
-              );
-            })
-            .join("") +
-          "</select></td>"
-        : '<td data-vat-figure="code">' + esc(figures.reverseCharge ? "Reverse charge" : figures.code) + "</td>";
-    var actions;
-    if (r.reverses || r.reversedBy) actions = '<td class="entry-actions"></td>';
-    else if (!r.addressable)
-      actions =
-        '<td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>';
-    else
-      actions =
-        '<td class="entry-actions"><button type="button" class="entry-delete" data-delete-entry="' +
-        esc(r.entryNumber) +
-        '" title="Remove this entry" aria-label="Remove entry ' +
-        esc(r.entryNumber) +
-        '">&times;</button></td>';
+    if (!entryVatEditable(r, figures) || !known) {
+      return '<td data-vat-figure="code">' + esc(figures.reverseCharge ? "Reverse charge" : figures.code) + "</td>";
+    }
     return (
-      '<tr class="entry-row' +
-      (r.posted ? "" : " is-unposted") +
-      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
-      '" data-entry="' +
+      '<td><select class="entry-vat-select entry-vat-control" data-vat-box="code" data-vat-code-entry="' +
+      esc(r.entryNumber) +
+      '" aria-label="VAT code for entry ' +
       esc(r.entryNumber) +
       '">' +
-      entryDateCell(r) +
-      entryAccountCell(r, journal) +
-      '<td><span class="entry-detail entry-reference" title="' +
-      esc(r.detail) +
-      '">' +
-      esc(r.detail) +
-      "</span></td>" +
-      '<td><span class="entry-detail" title="' +
-      esc(r.label) +
-      '">' +
-      esc(r.label) +
-      "</span>" +
-      entryReversalMark(r) +
-      "</td>" +
-      codeCell +
-      figureCell("net", "Net") +
-      figureCell("vat", "VAT") +
-      figureCell("gross", "Gross") +
-      actions +
-      "</tr>"
+      optionsHtml(choices, figures.code) +
+      "</select></td>"
     );
+  }
+
+  function optionsHtml(options, chosen) {
+    return options
+      .map(function (option) {
+        return (
+          '<option value="' +
+          esc(option.value) +
+          '"' +
+          (String(option.value) === String(chosen) ? " selected" : "") +
+          ">" +
+          esc(option.label) +
+          "</option>"
+        );
+      })
+      .join("");
   }
 
   function entryReversalMark(r) {
@@ -3830,19 +3871,12 @@
 
   // A line the edit functions cannot name on its own -- no entry number, or
   // one it shares with another line -- shows its figure and no controls,
-  // rather than offering an edit that would move two lines at once.
+  // rather than offering an edit that would move two lines at once. A line
+  // and the line that reverses it net to nothing only as they stand, so
+  // neither takes an edit. The reversal shows its amount signed.
   function entryAmountCell(r) {
-    // A line and the line that reverses it net to nothing only as they
-    // stand, so neither takes an edit. The reversal shows its amount signed.
-    if (r.reverses || r.reversedBy) {
-      return '<td class="entry-amount">' + fmtMoney(r.reverses ? -r.amount : r.amount) + '</td><td class="entry-actions"></td>';
-    }
-    if (!r.addressable) {
-      return (
-        '<td class="entry-amount">' +
-        fmtMoney(r.amount) +
-        '</td><td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>'
-      );
+    if (r.reverses || r.reversedBy || !r.addressable) {
+      return '<td class="entry-amount">' + fmtMoney(r.reverses ? -r.amount : r.amount) + "</td>";
     }
     return (
       '<td class="entry-amount">' +
@@ -3854,8 +3888,17 @@
       esc(r.entryNumber) +
       '" value="' +
       esc(fmtMoney(r.amount)) +
-      '" /></td><td class="entry-actions">' +
-      '<button type="button" class="entry-delete" data-delete-entry="' +
+      '" /></td>'
+    );
+  }
+
+  function entryActionsCell(r) {
+    if (r.reverses || r.reversedBy) return '<td class="entry-actions"></td>';
+    if (!r.addressable) {
+      return '<td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>';
+    }
+    return (
+      '<td class="entry-actions"><button type="button" class="entry-delete" data-delete-entry="' +
       esc(r.entryNumber) +
       '" title="Remove this entry" aria-label="Remove entry ' +
       esc(r.entryNumber) +
@@ -3930,10 +3973,12 @@
     var values = {};
     var blanks = [];
     var problem = null;
+    var problemField = null;
     window.DiyaGlEdits.payRunFields.forEach(function (group) {
       group.fields.forEach(function (field) {
         var raw = rawOf(field.id).trim();
         if (problem) return;
+        problemField = field.id;
         if (raw === "") {
           blanks.push(field.id);
           return;
@@ -3962,7 +4007,7 @@
         }
       });
     });
-    return { values: values, blanks: blanks, problem: problem };
+    return { values: values, blanks: blanks, problem: problem, problemField: problem ? problemField : null };
   }
 
   // A payslip's own figures, changed in place under its row: gross pay, tax
@@ -4000,7 +4045,7 @@
     return values;
   }
 
-  function payslipChangeRow(r) {
+  function payslipChangeRow(r, journal) {
     var line = payslipLine(r.entryNumber);
     if (!line || line.sourceJournalID !== "payroll") return "";
     var values = payslipValues(line);
@@ -4032,7 +4077,9 @@
     return (
       '<tr class="entry-payslip-row" data-payslip-entry="' +
       esc(r.entryNumber) +
-      '"><td colspan="5"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
+      '"><td colspan="' +
+      (entryColumns(journal).length + 1) +
+      '"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
       esc(r.entryNumber) +
       "</summary>" +
       '<div class="entry-add-payrun-groups"><fieldset class="entry-add-payrun-group"><legend>Pay</legend>' +
@@ -4051,232 +4098,129 @@
   function addEntryRow(journal, monthKey) {
     var draft = yearState().addDraft[journal] || {};
     var descriptor = (journalById(journal) || {}).add || null;
-    var extraFields = (descriptor && descriptor.fields) || [];
+    var columns = entryColumns(journal);
     var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
+    // The next line keeps the last date. Another month starts on its own first day.
+    var date = (draft.monthKey === monthKey && draft.date) || firstDayInPeriod(monthKey);
 
-    function fieldLabel(label) {
-      return label + " for the new " + journal + " entry";
+    function attributes(column) {
+      return (
+        ' data-add-field="' +
+        column.id +
+        '" aria-label="' +
+        esc((ADD_BOX_WORDS[column.id] || column.head) + " for the new " + journal + " entry") +
+        '"'
+      );
     }
 
-    var accountOptions = accounts
-      .map(function (account) {
-        return (
-          '<option value="' +
-          esc(account.code) +
-          '"' +
-          (draft.account === account.code ? " selected" : "") +
-          ">" +
-          esc(account.code + " — " + account.description) +
-          "</option>"
-        );
-      })
-      .join("");
+    function select(column, options, chosen, className) {
+      return (
+        '<select class="' +
+        (className || "entry-add-" + column.id) +
+        '"' +
+        attributes(column) +
+        ">" +
+        optionsHtml(options, chosen) +
+        "</select>"
+      );
+    }
+
+    function textBox(column, className, value, more) {
+      return '<input type="text" class="' + className + '"' + attributes(column) + (more || "") + ' value="' + esc(value) + '" />';
+    }
 
     // A field's own static options where it names them (the direction's
     // Receipt/Payment), otherwise the descriptor's own codes -- the code
     // letter and the employee picker both come off the snapshot this way.
     function optionsFor(field) {
       if (field.options) return field.options;
-      if (!descriptor || !descriptor.codes) return [];
-      var account = draft.account || (accounts[0] && accounts[0].code);
-      var direction = draft.direction || "D";
-      return descriptor.codes(SNAPSHOT, account, direction) || [];
+      if (!descriptor.codes) return [];
+      return descriptor.codes(SNAPSHOT, draft.account || (accounts[0] && accounts[0].code), draft.direction || "D") || [];
     }
 
-    function extraFieldHtml(field) {
-      var label = fieldLabel(field.label);
-      if (field.type === "number") {
-        var value =
-          draft[field.id] === undefined || draft[field.id] === null || draft[field.id] === ""
-            ? field.default !== undefined
-              ? field.default
-              : ""
-            : draft[field.id];
-        return (
-          '<input class="entry-add-' +
-          field.id +
-          '" data-add-field="' +
-          field.id +
-          '" inputmode="decimal" placeholder="0.00" value="' +
-          esc(value) +
-          '" aria-label="' +
-          esc(label) +
-          '" />'
-        );
-      }
-      var fieldOptions = optionsFor(field)
-        .map(function (item) {
-          var opt = item && typeof item === "object" ? item : { value: item, label: item };
-          return (
-            '<option value="' +
-            esc(opt.value) +
-            '"' +
-            (draft[field.id] === opt.value ? " selected" : "") +
-            ">" +
-            esc(opt.label) +
-            "</option>"
-          );
-        })
-        .join("");
-      return (
-        '<select class="entry-add-' +
-        field.id +
-        '" data-add-field="' +
-        field.id +
-        '" aria-label="' +
-        esc(label) +
-        '">' +
-        fieldOptions +
-        "</select>"
+    // A box the person left alone in a VAT line holds the figure the page worked out.
+    var filled = String(draft.vatFilled || "").split(",");
+    function figureBox(column) {
+      var value = draft[column.id];
+      if ((value === undefined || value === null || value === "") && column.field && column.field.default !== undefined)
+        value = column.field.default;
+      var isFilled = filled.indexOf(column.id) >= 0;
+      return textBox(
+        column,
+        "entry-add-figure" + (column.id === "amount" ? " entry-add-amount" : ""),
+        value === undefined || value === null ? "" : value,
+        ' inputmode="decimal" placeholder="0.00"' + (isFilled ? ' data-filled="true"' : ""),
       );
     }
 
-    // A sale or purchase in a VAT-registered book carries its VAT code and
-    // rate; Standard 20% is the default.
-    function vatSelectHtml() {
-      if (!vatLineColumns(journal)) return "";
-      var current = draft.vatCode || "S";
-      return (
-        '<select class="entry-add-vat" data-add-field="vatCode" aria-label="' +
-        esc(fieldLabel("VAT code")) +
-        '">' +
-        window.DiyaGlEdits.vatChoices
-          .map(function (choice) {
-            return (
-              '<option value="' +
-              esc(choice.value) +
-              '"' +
-              (choice.value === current ? " selected" : "") +
-              ">" +
-              esc(choice.label) +
-              "</option>"
-            );
-          })
-          .join("") +
-        "</select>"
+    function box(column) {
+      if (column.id === "date") return textBox(column, "entry-add-date", fmtDate(date), ' data-stored="' + esc(date) + '"');
+      if (column.id === "account") {
+        var options = accounts.map(function (account) {
+          return { value: account.code, label: account.code + " — " + account.description };
+        });
+        return select(column, options, draft.account);
+      }
+      if (column.id === "vatCode") return select(column, window.DiyaGlEdits.vatChoices, draft.vatCode || "S", "entry-add-vat");
+      if (column.figure) return figureBox(column);
+      if (column.field) return select(column, optionsFor(column.field), draft[column.id]);
+      return textBox(
+        column,
+        "entry-add-" + (column.id === "detail" ? "detail" : "reference"),
+        draft[column.id] || "",
+        ' autocomplete="off"',
       );
     }
 
     // A payslip's further pay-run figures, folded away under the row so the
-    // three figures most payslips need stay in line with the others. It
-    // opens already when the draft holds one of them.
-    function payRunHtml() {
+    // figures most payslips need stay in line with the others. It opens
+    // already when the draft holds one of them.
+    function payRunRow() {
       if (!descriptor || descriptor.kind !== "payroll") return "";
-      var groups = window.DiyaGlEdits.payRunFields;
-      var anyDrafted = groups.some(function (group) {
+      var anyDrafted = window.DiyaGlEdits.payRunFields.some(function (group) {
         return group.fields.some(function (field) {
           return draft[field.id] !== undefined && draft[field.id] !== "";
         });
       });
       return (
-        '<details class="entry-add-payrun"' +
+        '<tr><td colspan="' +
+        (columns.length + 1) +
+        '"><details class="entry-add-payrun"' +
         (anyDrafted ? " open" : "") +
         "><summary>More pay-run figures</summary>" +
         payRunGroupsHtml(draft, "data-add-field") +
-        "</details>"
+        "</details></td></tr>"
       );
     }
 
-    // In a VAT-registered book a sale or purchase is added under the grid's own columns: the invoice's
-    // net, VAT and gross each stand under their heading, as wide as the figures above them.
-    if (vatLineColumns(journal)) {
-      var filled = String(draft.vatFilled || "").split(",");
-      var vatFigureInput = function (box, label) {
-        return (
-          '<td class="entry-amount"><input class="entry-add-figure" data-add-field="' +
-          box +
-          '" inputmode="decimal" placeholder="0.00"' +
-          (filled.indexOf(box) >= 0 ? ' data-filled="true"' : "") +
-          ' value="' +
-          esc(draft[box] || "") +
-          '" aria-label="' +
-          esc(fieldLabel(label)) +
-          '" /></td>'
-        );
-      };
-      return (
-        '<tr class="entry-add-row is-vat" data-add-journal="' +
-        esc(journal) +
-        '"><td><input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
-        esc(draft.date || monthKey + "-01") +
-        '" value="' +
-        esc(fmtDate(draft.date || monthKey + "-01")) +
-        '" aria-label="' +
-        esc(fieldLabel("Date")) +
-        '" /></td><td><select class="entry-add-account" data-add-field="account" aria-label="' +
-        esc(fieldLabel("Account")) +
-        '">' +
-        accountOptions +
-        '</select></td><td><input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice no." value="' +
-        esc(draft.documentReference || "") +
-        '" aria-label="' +
-        esc(fieldLabel("Invoice or receipt reference")) +
-        '" /></td><td><input class="entry-add-detail" data-add-field="detail" placeholder="Detail" value="' +
-        esc(draft.detail || "") +
-        '" aria-label="' +
-        esc(fieldLabel("Detail")) +
-        '" />' +
-        extraFields.map(extraFieldHtml).join("") +
-        "</td><td>" +
-        vatSelectHtml() +
-        "</td>" +
-        vatFigureInput("net", "Net") +
-        vatFigureInput("vat", "VAT") +
-        vatFigureInput("gross", "Gross") +
-        '<td class="entry-actions"><button type="button" class="entry-add-btn" data-add-entry="' +
-        esc(journal) +
-        '" title="Add this ' +
-        esc(journal) +
-        ' entry">Add</button></td></tr>'
-      );
-    }
-
-    // One full-width cell rather than a row of the grid's own columns: the
-    // form's controls are wider than the figures above them, and letting
-    // them set the column widths would spread the ledger out.
     return (
-      '<tr class="entry-add-row" data-add-journal="' +
+      '<tfoot class="entry-add-row" data-add-journal="' +
       esc(journal) +
-      '"><td colspan="5"><div class="entry-add-form">' +
-      '<input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
-      esc(draft.date || monthKey + "-01") +
-      '" value="' +
-      esc(fmtDate(draft.date || monthKey + "-01")) +
-      '" aria-label="' +
-      esc(fieldLabel("Date")) +
-      '" />' +
-      '<select class="entry-add-account" data-add-field="account" aria-label="' +
-      esc(fieldLabel("Account")) +
-      '">' +
-      accountOptions +
-      "</select>" +
-      extraFields.map(extraFieldHtml).join("") +
-      vatSelectHtml() +
-      (journal === "sales" || journal === "purchases"
-        ? '<input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice or receipt no." value="' +
-          esc(draft.documentReference || "") +
-          '" aria-label="' +
-          esc(fieldLabel("Invoice or receipt reference")) +
-          '" />'
-        : "") +
-      '<input class="entry-add-detail" data-add-field="detail" placeholder="Detail" value="' +
-      esc(draft.detail || "") +
-      '" aria-label="' +
-      esc(fieldLabel("Detail")) +
-      '" />' +
-      '<input class="entry-add-amount" data-add-field="amount" inputmode="decimal" placeholder="0.00" value="' +
-      esc(draft.amount || "") +
-      '" aria-label="' +
-      esc(fieldLabel("Amount")) +
-      '" />' +
-      '<button type="button" class="entry-add-btn" data-add-entry="' +
+      '" data-add-month="' +
+      esc(monthKey) +
+      '"><tr>' +
+      columns
+        .map(function (column) {
+          return "<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>";
+        })
+        .join("") +
+      '<td class="entry-actions"><button type="button" class="entry-add-btn" data-add-entry="' +
       esc(journal) +
       '" title="Add this ' +
       esc(journal) +
-      ' entry">Add</button>' +
-      payRunHtml() +
-      "</div></td></tr>"
+      ' entry">Add</button></td></tr>' +
+      payRunRow() +
+      "</tfoot>"
     );
+  }
+
+  // An add box's name where its column's heading alone is not one.
+  var ADD_BOX_WORDS = { documentReference: "Invoice or receipt reference" };
+
+  // The month's first day that is inside the book's year.
+  function firstDayInPeriod(monthKey) {
+    var first = monthKey + "-01";
+    return first < SNAPSHOT.period.start ? SNAPSHOT.period.start : first;
   }
 
   // The phone's own year table: a card a month, opening in place to the
@@ -4433,6 +4377,10 @@
     if (cleaned === "" || !/^-?\d*(\.\d*)?$/.test(cleaned)) return null;
     var value = Number(cleaned);
     return isFinite(value) ? value : null;
+  }
+
+  function hasPartOfAPenny(amount) {
+    return Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6;
   }
 
   // An entry's box shows its figure the way the page prints it; while the
@@ -4770,6 +4718,7 @@
         Array.prototype.forEach.call(row.querySelectorAll("[data-add-field]"), function (field) {
           values[field.getAttribute("data-add-field")] = addFieldValue(field);
         });
+        values.monthKey = row.getAttribute("data-add-month");
         return values;
       }
 
@@ -4800,7 +4749,7 @@
       var addDate = row.querySelector('[data-add-field="date"]');
       if (addDate) {
         addDate.addEventListener("input", function () {
-          var typed = parseEntryDate(addDate.value);
+          var typed = parseEntryDate(addDate.value, SNAPSHOT.period);
           if (typed) addDate.setAttribute("data-stored", typed);
           addDate.setAttribute("data-dirty", typed ? "false" : "true");
         });
@@ -4875,80 +4824,151 @@
           if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
+          field.setAttribute("data-typed", "true");
+          clearProblem(field);
           if (takesVat) addDraft[journal].vatFilled = filledVatBoxes();
         });
       });
 
-      row.querySelector("[data-add-entry]").addEventListener("click", function () {
-        var vatFigures = takesVat ? addRowVatFigures() : null;
-        if (vatFigures && vatFigures.problem) {
-          showToast(vatFigures.problem + " The line is not added.");
-          return;
+      function boxOf(name) {
+        return row.querySelector('[data-add-field="' + name + '"]');
+      }
+
+      // A problem stands under the box it is about, and describes the box to a screen reader. offer
+      // is a { label, value } the person can take in one press.
+      function showProblem(name, text, offer) {
+        var box = boxOf(name);
+        clearProblem(box);
+        var message = document.createElement("div");
+        message.className = "entry-add-problem";
+        message.id = "entry-add-problem-" + journal + "-" + name;
+        message.append(text);
+        if (offer) {
+          var take = document.createElement("button");
+          take.type = "button";
+          take.className = "entry-add-btn";
+          take.textContent = offer.label;
+          take.addEventListener("click", function () {
+            box.focus();
+            box.value = offer.value;
+            box.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          message.append(" ", take);
         }
-        var amount = vatFigures ? vatFigures.gross : parseAmount(fieldValue("amount"));
-        var date = fieldValue("date");
-        var account = fieldValue("account");
-        if (amount === null || amount === 0) {
-          showToast("Give the new entry an amount first.");
-          return;
-        }
+        box.setAttribute("aria-invalid", "true");
+        box.setAttribute("aria-describedby", message.id);
+        (box.closest("label") || box).after(message);
+      }
+
+      function clearProblem(box) {
+        var message = document.getElementById(box.getAttribute("aria-describedby") || "");
+        if (message) message.remove();
+        box.removeAttribute("aria-invalid");
+        box.removeAttribute("aria-describedby");
+      }
+
+      function typedIn(name) {
+        return boxOf(name).value.trim();
+      }
+
+      // The date the line takes, or null once the box says what is wrong with it.
+      function readDate() {
+        var typed = typedIn("date");
+        var date = parseEntryDate(typed, SNAPSHOT.period);
         if (!date) {
-          showToast("Give the new entry a date first.");
-          return;
+          var example = "Type it as " + fmtDate(firstDayInPeriod(row.getAttribute("data-add-month"))) + ".";
+          showProblem("date", (typed === "" ? "This line needs a date. " : "“" + typed + "” is not a date. ") + example);
+          return null;
         }
-        if (!account) {
-          showToast("This book's chart carries no " + journal + " account to post to.");
-          return;
-        }
-        if (
-          dynamicFields.some(function (field) {
-            return !fieldValue(field.id);
-          })
-        ) {
-          showToast("This book carries no option to post the new entry's " + dynamicFields[0].label.toLowerCase() + " to.");
-          return;
-        }
-        var invalidNumber = false;
-        var numbers = {};
-        extraFields.forEach(function (field) {
-          if (field.type !== "number") return;
-          var raw = fieldValue(field.id);
-          if (raw === "") {
-            numbers[field.id] = field.default !== undefined ? field.default : 0;
-            return;
+        if (date >= SNAPSHOT.period.start && date <= SNAPSHOT.period.end) return date;
+        var inPeriod = sameDayInPeriod(date.slice(4), SNAPSHOT.period);
+        showProblem(
+          "date",
+          fmtDate(date) + " is outside this book's year, " + fmtDate(SNAPSHOT.period.start) + " to " + fmtDate(SNAPSHOT.period.end) + ".",
+          inPeriod ? { label: "Use " + fmtDate(inPeriod), value: fmtDate(inPeriod) } : null,
+        );
+        return null;
+      }
+
+      function figureProblem(column, typed) {
+        if (typed === "") return column.id === "amount" ? "This line needs an amount." : null;
+        var amount = parseAmount(typed);
+        if (amount === null) return "“" + typed + "” is not an amount.";
+        if (hasPartOfAPenny(amount)) return typed + " has part of a penny. Round it to the penny.";
+        return column.id === "amount" && amount === 0 ? "This line needs an amount other than nil." : null;
+      }
+
+      // Each figure of the row by its box's name, or null once a box says what is wrong.
+      function readFigures() {
+        var figures = {};
+        var wrong = false;
+        entryColumns(journal).forEach(function (column) {
+          if (!column.figure) return;
+          var typed = typedIn(column.id);
+          var problem = figureProblem(column, typed);
+          if (problem) {
+            wrong = true;
+            showProblem(column.id, problem);
           }
-          var parsed = parseAmount(raw);
-          if (parsed === null) invalidNumber = true;
-          else numbers[field.id] = parsed;
+          figures[column.id] = parseAmount(typed) || 0;
         });
-        if (invalidNumber) {
-          showToast("That is not an amount. The line is unchanged.");
+        if (wrong) return null;
+        if (!takesVat) return figures;
+        var vatFigures = addRowVatFigures();
+        if (!vatFigures.problem && vatFigures.gross === 0) vatFigures = { problem: "This line needs an amount other than nil." };
+        if (vatFigures.problem) {
+          showProblem(/ carries no VAT\./.test(vatFigures.problem) ? "vat" : "gross", vatFigures.problem);
+          return null;
+        }
+        return vatFigures;
+      }
+
+      function addLine() {
+        Array.prototype.forEach.call(row.querySelectorAll("[aria-invalid]"), clearProblem);
+        var date = readDate();
+        var account = fieldValue("account");
+        if (!account) showProblem("account", "This book's chart has no " + journal + " account.");
+        dynamicFields.forEach(function (field) {
+          if (!fieldValue(field.id)) showProblem(field.id, "This book has no " + field.label.toLowerCase() + " to choose.");
+        });
+        var figures = readFigures();
+        var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "") : {};
+        if (payRun.problem) showProblem(payRun.problemField, payRun.problem.trim());
+        var wrong = row.querySelector("[aria-invalid]");
+        if (wrong) {
+          wrong.focus();
+          // On a phone the table scrolls to the box, which can leave the start of its message out of view.
+          document.getElementById(wrong.getAttribute("aria-describedby")).scrollIntoView({ block: "nearest", inline: "nearest" });
           return;
         }
-        var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "The line is not added.") : {};
-        if (payRun.problem) {
-          showToast(payRun.problem);
-          return;
-        }
-        var entry = readDraft();
-        Object.keys(numbers).forEach(function (id) {
-          entry[id] = numbers[id];
+        var amount = takesVat ? figures.gross : figures.amount;
+        var entry = Object.assign(readDraft(), takesVat ? {} : figures, {
+          payRun: payRun.values,
+          kind: descriptor ? descriptor.kind : undefined,
+          journal: journal,
+          date: date,
+          account: account,
+          amount: amount,
         });
-        entry.payRun = payRun.values;
-        entry.kind = descriptor ? descriptor.kind : undefined;
-        entry.journal = journal;
-        entry.date = date;
-        entry.account = account;
-        entry.amount = amount;
-        if (vatFigures && vatFigures.stated) entry.taxAmount = vatFigures.vat;
-        addDraft[journal] = null;
+        if (takesVat && figures.stated) entry.taxAmount = figures.vat;
+        state.focusAddJournal = journal;
         commit(
           function () {
-            return window.DiyaGlEdits.addEntry(state.book, state.lines, entry);
+            return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
+              addDraft[journal] = { date: date, monthKey: entry.monthKey };
+              return lines;
+            });
           },
           "add a " + journal + " entry of " + fmtMoney(amount),
           "Added a " + journal + " entry of " + fmtMoney(amount) + ".",
         );
+      }
+
+      row.querySelector("[data-add-entry]").addEventListener("click", addLine);
+      row.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" || !event.target.hasAttribute("data-add-field")) return;
+        event.preventDefault();
+        addLine();
       });
     });
   }
@@ -5602,8 +5622,7 @@
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
       var activeEl = document.activeElement;
       if (activeEl && activeEl.getAttribute && activeEl.getAttribute("data-dirty") === "true") return;
-      if (activeEl && (activeEl.tagName === "TEXTAREA" || (activeEl.tagName === "INPUT" && activeEl.hasAttribute("data-add-field"))))
-        return;
+      if (activeEl && (activeEl.tagName === "TEXTAREA" || activeEl.getAttribute("data-typed") === "true")) return;
       if (!state.loaded) return;
       e.preventDefault();
       undoLastEdit();

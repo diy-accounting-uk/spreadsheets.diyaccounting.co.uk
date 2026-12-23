@@ -10,6 +10,7 @@
 // leaves the totals exactly where they were.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { checksTab, yearTab } from "./diya-gl-views.js";
@@ -295,4 +296,263 @@ test.describe("DIYA-GL page — year table default columns", () => {
     await expect(page.locator("#all-categories-toggle")).toBeChecked();
     await expect(page.locator(".year-table > thead > tr > th:visible")).toHaveCount(16);
   });
+});
+
+// ── The add row ─────────────────────────────────────────────────────────
+
+const addBox = (page, name, journal = "sales") => page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="${name}"]`);
+const lineCount = (page) => page.evaluate(() => window.DiyaGlPage.currentBook().lines.length);
+const lastLine = (page) => page.evaluate(() => window.DiyaGlPage.currentBook().lines.at(-1));
+
+// Opens an example at its first month with the entries showing, and one journal of several.
+async function openEntries(page, product, example, journal) {
+  await page.setViewportSize(DESKTOP_LANDSCAPE);
+  await page.goto(`${baseUrl}/${product}.html?example=${example}`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".year-table-scroll")).toBeVisible({ timeout: 30_000 });
+  const toggle = page.locator("#entries-toggle");
+  if ((await toggle.innerText()).includes("Show entries")) await toggle.click();
+  const switchTo = page.locator(`[data-journal-switch="${journal}"]`);
+  if (await switchTo.count()) await switchTo.click();
+  await expect(page.locator(`.entries-table[data-journal="${journal}"]`)).toBeVisible();
+}
+
+test.describe("DIYA-GL page — the add row", () => {
+  test("five sales go in with the keyboard alone, and the focus is on the next line's date after each", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const before = await lineCount(page);
+    const date = addBox(page, "date");
+    await date.focus();
+    const typed = [
+      ["13/4/25", "2025-04-13", "Acme", "100.10"],
+      ["13-4-2025", "2025-04-13", "Bell", "200"],
+      ["14 Apr", "2025-04-14", "Crane", "300.30"],
+      ["", "2025-04-14", "Dunn", "400"],
+      ["5 May 2025", "2025-05-05", "Ellis", "500.55"],
+    ];
+    for (const [index, [text, iso, name, amount]] of typed.entries()) {
+      // An empty text keeps the date that the line before left in the box.
+      if (text) await page.keyboard.type(text);
+      await page.keyboard.press("Tab");
+      await expect(addBox(page, "account")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(`INV-${index}`);
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(name);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(addBox(page, "amount")).toBeFocused();
+      await page.keyboard.type(amount);
+      await page.keyboard.press("Enter");
+
+      await expect.poll(() => lineCount(page)).toBe(before + index + 1);
+      expect(await lastLine(page)).toMatchObject({
+        postingDate: iso,
+        detailComment: name,
+        documentReference: `INV-${index}`,
+        amount: Number(amount),
+      });
+      await expect(date).toBeFocused();
+      await expect(date).toHaveValue(iso);
+      for (const box of ["documentReference", "detail", "amount"]) await expect(addBox(page, box)).toHaveValue("");
+    }
+  });
+
+  test("Enter adds the line from every box, a choice among them", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    for (const box of ["date", "account", "documentReference", "detail", "paymentMethod", "amount"]) {
+      const before = await lineCount(page);
+      await addBox(page, "amount").fill("12.50");
+      await addBox(page, box).press("Enter");
+      await expect.poll(() => lineCount(page), box).toBe(before + 1);
+      await expect(addBox(page, "date")).toBeFocused();
+    }
+  });
+
+  test("Ctrl+Z on the untouched next line takes back the line just added, and leaves typing to the browser", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const before = await lineCount(page);
+    await addBox(page, "amount").fill("12.50");
+    await addBox(page, "amount").press("Enter");
+    await expect.poll(() => lineCount(page)).toBe(before + 1);
+    await addBox(page, "detail").pressSequentially("Acme");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(addBox(page, "detail")).toHaveValue("");
+    expect(await lineCount(page)).toBe(before + 1);
+    await addBox(page, "date").focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => lineCount(page)).toBe(before);
+  });
+
+  test("the first date is the month's first day inside the book's year, and another month starts on its own", async ({ page }) => {
+    await openEntries(page, "taxi", "taxi-scenario-basic", "purchases");
+    await expect(addBox(page, "date", "purchases")).toHaveValue("6 Apr 2025");
+    await page.locator('.year-row[data-month="2025-05"]').click();
+    await page.locator("#entries-toggle").click();
+    await expect(addBox(page, "date", "purchases")).toHaveValue("1 May 2025");
+  });
+
+  const wrongDate = "is not a date. Type it as 1 Apr 2025.";
+  for (const [text, box, typed, message] of [
+    ["a word for a date", "date", "rubbish", `“rubbish” ${wrongDate}`],
+    ["a day the month does not have", "date", "31/04/2025", `“31/04/2025” ${wrongDate}`],
+    ["no date", "date", "", "This line needs a date. Type it as 1 Apr 2025."],
+    ["no amount", "amount", "", "This line needs an amount."],
+    ["an amount of nil", "amount", "0", "This line needs an amount other than nil."],
+    ["a word for an amount", "amount", "ten", "“ten” is not an amount."],
+    ["part of a penny", "amount", "12.345", "12.345 has part of a penny. Round it to the penny."],
+  ]) {
+    test(`${text} is told under its box, and the line is not added`, async ({ page }) => {
+      await openBook(page);
+      await openAprilEntries(page);
+      const before = await lineCount(page);
+      await addBox(page, "detail").fill("Acme");
+      await addBox(page, "amount").fill("75");
+      await addBox(page, box).fill(typed);
+      await addBox(page, box).press("Enter");
+
+      const wrong = addBox(page, box);
+      await expect(wrong).toHaveAttribute("aria-invalid", "true");
+      await expect(wrong).toHaveAccessibleDescription(message);
+      await expect(wrong).toBeFocused();
+      const [boxAt, messageAt] = await Promise.all([wrong.boundingBox(), page.locator(".entry-add-problem").boundingBox()]);
+      expect(messageAt.y).toBeGreaterThanOrEqual(boxAt.y + boxAt.height);
+      expect(await lineCount(page)).toBe(before);
+      await expect(addBox(page, "detail")).toHaveValue("Acme");
+
+      await wrong.fill(box === "date" ? "2 Apr" : "80");
+      await expect(page.locator(".entry-add-problem")).toHaveCount(0);
+      await expect(wrong).not.toHaveAttribute("aria-invalid");
+      await wrong.press("Enter");
+      await expect.poll(() => lineCount(page)).toBe(before + 1);
+    });
+  }
+
+  test("a date outside the year says so and offers the same day in the right year", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const before = await lineCount(page);
+    await addBox(page, "amount").fill("77");
+    await addBox(page, "date").fill("10 May 2027");
+    await page.locator('[data-add-entry="sales"]').click();
+    const date = addBox(page, "date");
+    await expect(date).toHaveAccessibleDescription(/^10 May 2027 is outside this book's year, 1 Apr 2025 to 31 Mar 2026\./);
+    expect(await lineCount(page)).toBe(before);
+
+    await page.getByRole("button", { name: "Use 10 May 2025" }).click();
+    await expect(date).toBeFocused();
+    await expect(page.locator(".entry-add-problem")).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => lineCount(page)).toBe(before + 1);
+    expect(await lastLine(page)).toMatchObject({ postingDate: "2025-05-10", amount: 77 });
+  });
+
+  test("the bank row has a column for each part, on the add row and on a saved line", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "bank");
+    const table = page.locator('.entries-table[data-journal="bank"]');
+    expect((await table.locator("thead th").allTextContents()).slice(0, 7)).toEqual([
+      "Date",
+      "Account",
+      "Direction",
+      "Code",
+      "Reference",
+      "Detail",
+      "Amount",
+    ]);
+    await addBox(page, "direction", "bank").selectOption("C");
+    await addBox(page, "code", "bank").selectOption("B");
+    await addBox(page, "documentReference", "bank").fill("BNK-9");
+    await addBox(page, "detail", "bank").fill("Card fee");
+    await addBox(page, "amount", "bank").fill("4.20");
+    await addBox(page, "amount", "bank").press("Enter");
+    await expect(addBox(page, "date", "bank")).toBeFocused();
+    const line = await lastLine(page);
+    expect(line).toMatchObject({ "debitCreditCode": "C", "diya-gl:bankCode": "B", "documentReference": "BNK-9", "amount": 4.2 });
+    const cells = await table.locator(`tr[data-entry="${line.entryNumber}"] td`).allTextContents();
+    expect(cells.slice(2, 6)).toEqual(["Payment", "B — Bank charges paid", "BNK-9", "Card fee"]);
+  });
+
+  test("the payroll row has a column for each figure, and a wrong one is told under its box", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "payroll");
+    const before = await lineCount(page);
+    await addBox(page, "amount", "payroll").fill("1000");
+    await addBox(page, "incomeTax", "payroll").fill("12.345");
+    await addBox(page, "incomeTax", "payroll").press("Enter");
+    await expect(addBox(page, "incomeTax", "payroll")).toHaveAccessibleDescription("12.345 has part of a penny. Round it to the penny.");
+    await addBox(page, "incomeTax", "payroll").fill("12.34");
+    await page.locator(".entry-add-row .entry-add-payrun summary").click();
+    await addBox(page, "studentLoan", "payroll").fill("lots");
+    await addBox(page, "studentLoan", "payroll").press("Enter");
+    await expect(addBox(page, "studentLoan", "payroll")).toHaveAccessibleDescription(/is not an amount of nil or more\.$/);
+    expect(await lineCount(page)).toBe(before);
+    await addBox(page, "studentLoan", "payroll").fill("9");
+    await addBox(page, "studentLoan", "payroll").press("Enter");
+    await expect.poll(() => lineCount(page)).toBe(before + 1);
+    expect(await lastLine(page)).toMatchObject({ "diya-gl:grossPay": 1000, "diya-gl:incomeTax": 12.34, "diya-gl:studentLoan": 9 });
+    await expect(addBox(page, "date", "payroll")).toBeFocused();
+  });
+
+  test("on a phone a wrong figure's whole message and its box's focus ring are in view", async ({ page }) => {
+    for (const [journal, name] of [
+      ["bank", "amount"],
+      ["payroll", "incomeTax"],
+    ]) {
+      await openEntries(page, "ltd", "ltd-scenario-full", journal);
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect(page.locator(".month-cards").first()).toBeVisible();
+      const box = addBox(page, name, journal);
+      if (journal === "payroll") await addBox(page, "amount", journal).fill("100");
+      await box.fill("12.345");
+      await box.press("Enter");
+      await expect(box).toBeFocused();
+      const [message, focused, table] = await box.evaluate((input) => {
+        const sides = (rect) => ({ left: rect.left, right: rect.right });
+        let scroller = input.parentElement;
+        while (!/auto|scroll/.test(getComputedStyle(scroller).overflowX)) scroller = scroller.parentElement;
+        const problem = document.getElementById(input.getAttribute("aria-describedby"));
+        return [problem, input, scroller].map((element) => sides(element.getBoundingClientRect()));
+      });
+      expect(message.left, `${journal}: the message starts in view`).toBeGreaterThanOrEqual(table.left);
+      expect(message.right, `${journal}: the message ends in view`).toBeLessThanOrEqual(table.right);
+      expect(focused.left - 5, `${journal}: the ring's left side`).toBeGreaterThanOrEqual(table.left);
+      expect(focused.right + 5, `${journal}: the ring's right side`).toBeLessThanOrEqual(table.right);
+    }
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`the grid and its messages pass axe at 1440, 390 and 320 wide in the ${colorScheme} scheme`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.emulateMedia({ colorScheme });
+      for (const [product, example, journal] of [
+        ["bst", "bst-scenario-basic", "sales"],
+        ["ltd", "ltd-scenario-full", "bank"],
+        ["ltd", "ltd-scenario-full", "payroll"],
+        ["ltd", "ltd-scenario-full", "sales"],
+      ]) {
+        await openEntries(page, product, example, journal);
+        await expect(page.locator("#toast")).not.toHaveClass(/is-visible/, { timeout: 15_000 });
+        for (const width of [1440, 390, 320]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expect(page.locator(`.entries-table[data-journal="${journal}"]`)).toBeVisible();
+          await addBox(page, "date", journal).fill("10 May 2030");
+          await page.locator(`[data-add-entry="${journal}"]`).click();
+          await expect(page.locator(".entry-add-problem").first()).toBeVisible();
+          // Axe counts a control that the scroll position leaves under the page's sticky bar as covered.
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+          const { violations } = await new AxeBuilder({ page })
+            .include(".entries-table")
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+            .analyze();
+          expect(
+            violations.map((violation) => `${violation.id} ${violation.nodes[0].target}`),
+            `${product} ${journal} at ${width}`,
+          ).toEqual([]);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
+      }
+    });
+  }
 });

@@ -259,7 +259,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
     await page.locator('[data-journal-switch="payroll"]').click();
     const payrollAdd = page.locator('.entries-table[data-journal="payroll"] .entry-add-row');
-    for (const field of ["date", "account", "employee", "incomeTax", "employeeNI", "employerNI", "detail", "amount"]) {
+    for (const field of ["date", "account", "employee", "incomeTax", "employeeNI", "employerNI", "amount"]) {
       await expect(payrollAdd.locator(`[data-add-field="${field}"]`), field).toHaveCount(1);
     }
     // The book's own employee register carries three employees.

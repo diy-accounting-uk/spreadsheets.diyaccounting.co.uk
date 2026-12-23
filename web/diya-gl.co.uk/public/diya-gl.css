@@ -1082,41 +1082,46 @@ tfoot.year-totals th {
   min-width: 0;
   max-width: 100%;
 }
-/* Two journals share the row only where each keeps its least width. */
-@media (min-width: 75rem) {
-  .entries-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-/* A single journal takes the whole width rather than half of a pair --
-   sized by count, so a product with one journal never needs its own
-   override. */
-.entries-columns:has(> :only-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* Fixed layout, so a long account name or detail can never widen the grid
    past the month panel it is pinned inside. */
 table.entries-table {
   width: 100%;
-  /* The fixed date, amount and remove columns take 16.5rem; the rest leaves
-     the account and the detail room for their headers and a few words. */
-  min-width: 34rem;
+  /* The fixed columns take 30rem and the account a fifth; the rest leaves the
+     detail at least 7rem. */
+  min-width: 46rem;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.82rem;
 }
-table.entries-table th:nth-child(1) {
-  width: 8rem;
+.entry-col-date {
+  width: 7.5rem;
 }
-table.entries-table th:nth-child(2) {
-  width: 30%;
+.entry-col-account {
+  width: 20%;
 }
-table.entries-table th:nth-child(4) {
+.entry-col-documentReference,
+.entry-col-direction,
+.entry-col-paymentMethod {
+  width: 6.75rem;
+}
+.entry-col-code {
+  width: 18%;
+}
+.entry-col-vatCode {
+  width: 7.5rem;
+}
+.entry-col-actions {
+  width: 3.25rem;
+}
+table.entries-table th.entry-figure-head {
   width: 6.5rem;
+  text-align: right;
 }
-table.entries-table th:nth-child(5) {
-  width: 2rem;
+/* A VAT-registered book's sales and purchases, the bank and the payroll carry
+   more columns; the table scrolls sideways in its place rather than squeezing
+   the account and the detail. */
+table.entries-table.is-wide {
+  min-width: 66rem;
 }
 table.entries-table caption {
   text-align: left;
@@ -1164,7 +1169,9 @@ table.entries-table td.entry-amount {
   color: var(--hint);
 }
 /* One line, cut with an ellipsis; the whole detail is on the row's title. */
-.entry-detail {
+.entry-detail,
+.entry-reference,
+.entry-own {
   display: block;
   max-width: 100%;
   overflow: hidden;
@@ -1278,6 +1285,8 @@ td.entry-actions {
   font-size: 0.95rem;
   line-height: 1;
   padding: 0.1rem 0.3rem;
+  min-width: 24px;
+  min-height: 24px;
 }
 .entry-delete:hover,
 .entry-delete:focus {
@@ -1368,15 +1377,14 @@ td.entry-actions:has(.entry-delete-ask) {
   border-top: 1px solid var(--rule);
   border-bottom: none;
   padding-top: 0.4rem;
+  vertical-align: top;
 }
-.entry-add-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
+.entry-add-row tr + tr td {
+  border-top: none;
 }
-.entry-add-form input,
-.entry-add-form select {
+.entry-add-row input,
+.entry-add-row select {
+  scroll-margin-inline: 8px; /* the table scrolls far enough to show the whole focus ring */
   font: inherit;
   font-size: 0.75rem;
   color: inherit;
@@ -1384,27 +1392,47 @@ td.entry-actions:has(.entry-delete-ask) {
   border: 2px solid var(--field-border);
   border-radius: 4px;
   padding: 0.15rem 0.25rem;
+  min-height: 1.75rem;
+  width: 100%;
   min-width: 0;
 }
-.entry-add-form input:focus,
-.entry-add-form select:focus {
+.entry-add-row input:focus,
+.entry-add-row select:focus {
   border-color: var(--rule);
 }
-.entry-add-form .entry-add-account {
-  flex: 1 1 8rem;
+.entry-add-row [aria-invalid="true"] {
+  border-color: var(--correction);
 }
-.entry-add-form .entry-add-reference {
-  flex: 1 1 7rem;
-}
-.entry-add-form .entry-add-detail {
-  flex: 2 1 8rem;
-}
-.entry-add-form .entry-add-amount {
-  flex: 0 0 5rem;
+.entry-add-row .entry-add-figure {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* A figure the page worked out from the two typed beside it. */
+.entry-add-row .entry-add-figure[data-filled="true"] {
+  border-style: dashed;
+}
+/* A problem starts under its box and runs over the blank part of the row
+   beside it: to the right of a date, to the left of a figure. */
+.entry-add-problem {
+  scroll-margin-inline: 8px;
+  width: min(20rem, 75vw);
+  margin-top: 0.25rem;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  color: var(--ink);
+}
+.entry-amount .entry-add-problem {
+  margin-left: calc(100% - min(20rem, 75vw));
+  text-align: right;
+}
+.entry-add-payrun-group .entry-add-problem {
+  width: 100%;
+}
+
 /* A VAT-registered book's month: sales and purchases as net, VAT and gross, under the summary. */
 .month-vat-figures {
   margin: 0.4rem 0 0.6rem;
@@ -1426,42 +1454,6 @@ td.entry-actions:has(.entry-delete-ask) {
   font-weight: 400;
 }
 
-/* A VAT-registered book's sales and purchases: a VAT code and the invoice's net, VAT and gross in
-   place of one amount. Each figure column is as wide as its figures; the table scrolls sideways in
-   its column rather than squeezing the account and the detail. */
-table.entries-table.is-vat {
-  /* The fixed columns take 43.75rem and the account 20%; the rest leaves the detail at least 7rem. */
-  min-width: 64rem;
-}
-table.entries-table.is-vat th:nth-child(2) {
-  width: 20%;
-}
-table.entries-table.is-vat th:nth-child(3) {
-  width: 6.5rem;
-}
-table.entries-table.is-vat th:nth-child(4) {
-  width: auto;
-}
-table.entries-table.is-vat th:nth-child(5) {
-  width: 7.5rem;
-}
-table.entries-table.is-vat th:nth-child(6),
-table.entries-table.is-vat th:nth-child(7),
-table.entries-table.is-vat th:nth-child(8) {
-  width: 6.25rem;
-}
-table.entries-table.is-vat th:nth-child(9) {
-  width: 3rem;
-}
-table.entries-table th.entry-figure-head {
-  text-align: right;
-}
-/* With the VAT columns a journal needs the month's whole width. */
-@media (min-width: 75rem) {
-  .entries-columns:has(table.is-vat) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .entry-vat-select {
   display: block;
   min-height: 24px;
@@ -1479,38 +1471,6 @@ table.entries-table th.entry-figure-head {
   border-color: var(--rule-faint);
   background: var(--paper-raised);
 }
-.entry-add-row.is-vat td {
-  vertical-align: middle;
-}
-.entry-add-row.is-vat input,
-.entry-add-row.is-vat select {
-  font: inherit;
-  font-size: 0.75rem;
-  color: inherit;
-  background: var(--paper-raised);
-  border: 2px solid var(--field-border);
-  border-radius: 4px;
-  padding: 0.15rem 0.25rem;
-  width: 100%;
-  min-width: 0;
-}
-.entry-add-row.is-vat input:focus,
-.entry-add-row.is-vat select:focus {
-  border-color: var(--rule);
-}
-.entry-add-row.is-vat .entry-add-figure {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-/* A figure the page worked out from the two typed beside it. */
-.entry-add-row.is-vat .entry-add-figure[data-filled="true"] {
-  border-style: dashed;
-}
-.entry-add-row.is-vat .entry-add-detail + * {
-  margin-top: 0.2rem;
-}
-
 /* Small text, so the stronger step of the brand colour. */
 .entry-add-btn {
   border: 1px solid var(--rule);

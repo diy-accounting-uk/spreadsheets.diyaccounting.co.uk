@@ -84,14 +84,14 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
       "Net",
       "VAT",
       "Gross",
-      "Remove",
+      "Add or remove",
     ]);
     const line = table.locator("tbody tr.entry-row").first();
     await expect(line.locator("[data-vat-code-entry]")).toHaveValue("S");
     await expect(line.locator("[data-vat-net-entry]")).toHaveValue("£767.00");
     await expect(line.locator("[data-vat-vat-entry]")).toHaveValue("£344.00");
     await expect(line.locator("[data-vat-gross-entry]")).toHaveValue("£1,111.00");
-    const add = table.locator("tr.entry-add-row");
+    const add = table.locator(".entry-add-row");
     for (const name of ["VAT", "Net", "Gross"]) {
       await expect(add.getByLabel(`${name} for the new sales entry`, { exact: true })).toBeVisible();
     }
@@ -100,7 +100,7 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
   test("a line added from a gross and a VAT keeps the VAT as typed, and box 1 reads it", async ({ page }) => {
     await openQuickEntryBook(page);
     const table = await openDecemberSales(page);
-    const add = table.locator("tr.entry-add-row");
+    const add = table.locator(".entry-add-row");
     await add.getByLabel("Detail for the new sales entry").fill("Fitted wardrobes");
     await add.getByLabel("Gross for the new sales entry").fill("1111.00");
     await add.getByLabel("VAT for the new sales entry", { exact: true }).fill("344.00");
@@ -120,7 +120,7 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
   test("a gross alone takes the code's rate for the VAT; a net alone too", async ({ page }) => {
     await openQuickEntryBook(page);
     const table = await openDecemberSales(page);
-    const add = table.locator("tr.entry-add-row");
+    const add = table.locator(".entry-add-row");
     const net = add.getByLabel("Net for the new sales entry");
     const vat = add.getByLabel("VAT for the new sales entry", { exact: true });
     const gross = add.getByLabel("Gross for the new sales entry");
@@ -175,12 +175,12 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
   test("a VAT on a line that does not fit its gross is refused, and the line is unchanged", async ({ page }) => {
     await openQuickEntryBook(page);
     const table = await openDecemberSales(page);
-    const add = table.locator("tr.entry-add-row");
+    const add = table.locator(".entry-add-row");
     await add.getByLabel("VAT code for the new sales entry").selectOption("E");
     await add.getByLabel("Gross for the new sales entry").fill("100.00");
     await add.getByLabel("VAT for the new sales entry", { exact: true }).fill("20.00");
     await add.getByRole("button", { name: "Add" }).click();
-    await expect(page.locator("#toast")).toContainText("A E line carries no VAT. Leave the VAT at 0.00. The line is not added.");
+    await expect(add.locator('[data-add-field="vat"]')).toHaveAccessibleDescription("A E line carries no VAT. Leave the VAT at 0.00.");
     await expect(table.locator("tbody tr.entry-row")).toHaveCount(1);
   });
 
@@ -190,9 +190,9 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
     const month = await page.locator(".year-row").first().getAttribute("data-month");
     const table = await openMonthSales(page, month);
-    await expect(table.locator("thead th")).toHaveText(["Date", "Account", "Detail", "Amount", "Remove"]);
+    await expect(table.locator("thead th")).toHaveText(["Date", "Account", "Reference", "Detail", "Amount", "Add or remove"]);
     await expect(table.locator("[data-vat-gross-entry]")).toHaveCount(0);
-    await expect(table.locator("tr.entry-add-row [data-add-field='amount']")).toHaveCount(1);
+    await expect(table.locator(".entry-add-row [data-add-field='amount']")).toHaveCount(1);
   });
 });
 
@@ -228,7 +228,7 @@ test.describe("a VAT-registered book's month", () => {
     await openQuickEntryBook(page);
     await openDecemberSales(page);
     await page.locator('.journal-switch-btn[data-journal-switch="purchases"]').click();
-    const add = page.locator('table.entries-table[data-journal="purchases"] tr.entry-add-row');
+    const add = page.locator('table.entries-table[data-journal="purchases"] .entry-add-row');
     await add.getByLabel("Detail for the new purchases entry").fill("Timber");
     await add.getByLabel("Gross for the new purchases entry").fill("120.00");
     await add.getByRole("button", { name: "Add" }).click();
