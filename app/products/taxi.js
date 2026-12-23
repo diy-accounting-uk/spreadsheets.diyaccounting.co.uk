@@ -43,6 +43,13 @@ const round2 = (v) => Math.round(v * 100) / 100;
 const FIXED_ASSET_VEHICLE_ROWS = [47, 48, 49, 50, 51];
 const FIXED_ASSET_PLANT_ROWS = [36, 37, 38, 39, 40, 41, 42, 43];
 
+// The same two blocks for what the driver held when the year began: the
+// "Fixed Assets incl Commercial vehicles bought before" rows and the cars
+// bought before, which run on into a second block. Column H takes the written
+// down value, and both claim the main rate on it.
+const EXISTING_COMMERCIAL_ROWS = [7, 8, 9, 10, 11, 12, 13, 14];
+const EXISTING_CAR_ROWS = [18, 19, 20, 21, 22, 26, 27, 28, 29, 30];
+
 // ── Date-to-row mapping for pre-filled Sales sheets ────────────────────────
 
 // Every day of the tax year mapped to its row on the month's Sales sheet,
@@ -244,6 +251,31 @@ export function cellWrites(scenario, targetStartYear = null) {
       if (asset.reference) fa[`C${row}`] = asset.reference;
       fa[`D${row}`] = asset.cost;
       if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
+      if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
+      else if (asset.special_rate) fa[`R${row}`] = "S";
+    }
+  }
+
+  if (scenario.opening_fixed_assets) {
+    if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
+    const fa = writes["Fixed Assets"];
+    let commercial = 0;
+    let cars = 0;
+    for (const asset of scenario.opening_fixed_assets) {
+      const row = onCommercialBlock(asset) ? EXISTING_COMMERCIAL_ROWS[commercial++] : EXISTING_CAR_ROWS[cars++];
+      if (row === undefined) {
+        throw new Error(
+          `The Fixed Assets sheet holds ${EXISTING_COMMERCIAL_ROWS.length} commercial vehicles and ${EXISTING_CAR_ROWS.length} cars bought before the year, and the book holds more`,
+        );
+      }
+      if (asset.date) {
+        const d = parseDate(asset.date);
+        fa[`A${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      }
+      if (asset.description) fa[`B${row}`] = asset.description;
+      fa[`D${row}`] = asset.cost;
+      if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
+      if (asset.tax_wdv !== undefined) fa[`H${row}`] = asset.tax_wdv;
       if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
       else if (asset.special_rate) fa[`R${row}`] = "S";
     }

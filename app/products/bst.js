@@ -50,6 +50,28 @@ const FIXED_ASSET_PLANT_ROWS = [67, 68, 69, 70, 71];
 const FIXED_ASSET_CAR_ROWS = [97, 98, 99, 100, 101];
 const FIXED_ASSET_VAN_ROWS = [103, 104, 105, 106, 107];
 
+// The sheet's EXISTING FIXED ASSETS section, one block for each kind of
+// asset, for what the business held when the year began. Column I takes the
+// written down value and every block but Land & Property claims the main rate
+// on it (L50 = IF(I50>0,I50*L$4," ")). The cars have two blocks, headed for
+// the cost limit an older year set.
+const EXISTING_ASSET_ROWS = {
+  land: [8, 9, 10],
+  plant: [14, 15, 16, 17, 18],
+  fixtures: [22, 23, 24, 25, 26],
+  computer: [30, 31, 32, 33, 34],
+  car: [44, 45, 46, 47, 48, 38, 39, 40, 41, 42],
+  van: [50, 51, 52, 53, 54],
+};
+
+// A motor vehicle the book does not call a car goes with the vans, whose rows
+// claim as the plant row it was bought on did.
+function existingAssetBlock(asset) {
+  if (asset.car) return "car";
+  if (asset.van || asset.category === "motor") return "van";
+  return asset.category;
+}
+
 // What a transaction contributes to its month's outstanding figure. The sheet
 // carries a row's value into the outstanding column only while nothing is
 // recorded against it in the payment column (Sales H4 = IF(F4<>0, IF(D4>0,
@@ -176,9 +198,7 @@ export function cellWrites(scenario, targetStartYear) {
   // rows (97-101) instead, which claim the main writing down rate in L and no
   // AIA, less the private use share in G. A stated van goes on the Motor
   // Vehicles - Vans & Lorries rows (103-107), which claim the AIA as the plant
-  // rows do. The "EXISTING" (opening) block's
-  // non-vehicle categories carry no such formula in this template, so an
-  // opening-balance asset there would give zero capital-allowance signal.
+  // rows do.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
   if (assetAdditions.length > 0) {
     if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
@@ -194,6 +214,30 @@ export function cellWrites(scenario, targetStartYear) {
       if (asset.reference) fa[`D${row}`] = asset.reference;
       fa[`E${row}`] = asset.cost;
       if (asset.car && asset.private_use !== undefined) fa[`G${row}`] = asset.private_use;
+    }
+  }
+
+  if (scenario.opening_fixed_assets) {
+    if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
+    const fa = writes["Fixed Assets"];
+    const seated = {};
+    for (const asset of scenario.opening_fixed_assets) {
+      const block = existingAssetBlock(asset);
+      seated[block] = (seated[block] || 0) + 1;
+      const row = EXISTING_ASSET_ROWS[block][seated[block] - 1];
+      if (row === undefined) {
+        throw new Error(
+          `The Fixed Assets sheet's existing ${block} block holds ${EXISTING_ASSET_ROWS[block].length} assets, and the book holds more`,
+        );
+      }
+      if (asset.date) {
+        const d = shiftDate(parseDate(asset.date));
+        fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      }
+      if (asset.description) fa[`C${row}`] = asset.description;
+      fa[`E${row}`] = asset.cost;
+      if (block === "car" && asset.private_use !== undefined) fa[`G${row}`] = asset.private_use;
+      if (asset.tax_wdv !== undefined) fa[`I${row}`] = asset.tax_wdv;
     }
   }
 

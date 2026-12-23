@@ -337,8 +337,8 @@ describe("roll_forward on the sole trader products", () => {
     const rolled = await callTool("roll_forward", example("brickwork-pro/bst-nonvat"));
     expect(rolled.lines).toEqual([]);
     expect(rolled.rollChecks).toEqual([
-      { key: "section/debtors-creditors/owed-by-customers-at-start-of-year", expected: 6600, actual: 6600, result: "pass" },
-      { key: "section/debtors-creditors/owed-to-suppliers-at-start-of-year", expected: 19510, actual: 19510, result: "pass" },
+      { key: "section/debtors-creditors/owed-by-customers-at-start-of-year", expected: 6700, actual: 6700, result: "pass" },
+      { key: "section/debtors-creditors/owed-to-suppliers-at-start-of-year", expected: 1510, actual: 1510, result: "pass" },
       { key: "section/stock/opening-stock", expected: 2500, actual: 2500, result: "pass" },
       { key: "fixedAssets.taxWrittenDownValue", expected: 0, actual: 0, result: "pass" },
     ]);

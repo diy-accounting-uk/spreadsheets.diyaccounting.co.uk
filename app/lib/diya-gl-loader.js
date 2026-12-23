@@ -875,6 +875,35 @@ export function diyaGlToScenario(book, bookLines, product) {
     if (openingFixedAssets.length > 0) scenario.opening_fixed_assets = openingFixedAssets;
   }
 
+  // The single-file products' Fixed Assets sheet has a section for the assets
+  // held when the year began. Theirs is a register of cost and tax written
+  // down value alone, and a class is optional on it.
+  if (product === "bst" || product === "taxi") {
+    const day = (date) => (date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? "").slice(0, 10));
+    const boughtInYear = new Set(purchaseLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+    const held = (book.fixedAssets || []).filter(
+      (asset) =>
+        !boughtInYear.has(asset.assetID) &&
+        (asset.acquiredDate
+          ? day(asset.acquiredDate) < day(book.documentInfo?.periodCoveredStart)
+          : asset.taxWrittenDownValue !== undefined),
+    );
+    if (held.length > 0) {
+      scenario.opening_fixed_assets = held.map((asset) => {
+        const opening = { category: ASSET_CLASS_TO_CATEGORY[asset.class] ?? "plant", description: asset.description, cost: asset.cost };
+        if (asset.acquiredDate) opening.date = day(asset.acquiredDate);
+        if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
+        if (asset.car) opening.car = true;
+        if (asset.van) opening.van = true;
+        if (asset.purposeBuiltTaxi) opening.purpose_built_taxi = true;
+        if (asset.capitalAllowancePool === "special") opening.special_rate = true;
+        if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+        BOOK_ASSET_OF.set(opening, asset);
+        return opening;
+      });
+    }
+  }
+
   // The lease register (Fixedassets.xlsx Leases, Ltd only), each lease on the
   // balance sheet or off it as leaseOnBalanceSheet decides.
   if (product === "ltd" && book.leases?.length > 0) {

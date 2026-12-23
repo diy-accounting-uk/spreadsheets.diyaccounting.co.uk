@@ -1256,6 +1256,7 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
     { assetClass: "fixturesFittings", accountMainID: "0020", rows: [22, 23, 24, 25, 26] },
     { assetClass: "computerTechnology", accountMainID: "0030", rows: [30, 31, 32, 33, 34] },
     { assetClass: "motorVehicles", accountMainID: "0040", rows: [38, 39, 40, 41, 42] },
+    { assetClass: "motorVehicles", accountMainID: "0040", van: true, rows: [50, 51, 52, 53, 54] },
   ],
   ltd: [
     { assetClass: "landBuildings", rows: [8, 9, 10] },
@@ -1298,7 +1299,8 @@ const SCHEDULE_SINGLE_ASSET_POOL_MARKER = { column: "AD", value: "P" };
 const SCHEDULE_PRIVATE_USE_COLUMN = "M";
 
 // The single-file products keep one Fixed Assets sheet inside the workbook
-// and their writers fill only its in-year addition blocks: BST the Plant &
+// and their writers fill its existing blocks with the assets held when the
+// year began and its in-year addition blocks: BST the Plant &
 // Machinery "NEW FIXED ASSETS Bought AFTER" rows, the Cars rows and the Vans & Lorries rows, Taxi the
 // "Cars bought in the year" rows and the plant block above them. Taxi's
 // column F is the private use share on every row, and column R holds S on a
@@ -1315,6 +1317,15 @@ const SINGLE_FILE_ASSET_BLOCKS = {
     rows: [67, 68, 69, 70, 71],
     carRows: [97, 98, 99, 100, 101],
     vanRows: [103, 104, 105, 106, 107],
+    existing: [
+      { rows: [8, 9, 10], stated: { class: "landBuildings" } },
+      { rows: [14, 15, 16, 17, 18], stated: { class: "plantMachinery" } },
+      { rows: [22, 23, 24, 25, 26], stated: { class: "fixturesFittings" } },
+      { rows: [30, 31, 32, 33, 34], stated: { class: "computerTechnology" } },
+      { rows: [44, 45, 46, 47, 48, 38, 39, 40, 41, 42], stated: { car: true } },
+      { rows: [50, 51, 52, 53, 54], stated: { class: "motorVehicles", van: true } },
+    ],
+    writtenDownValue: "I",
     privateUse: "G",
     acquiredDate: "B",
     description: "C",
@@ -1326,6 +1337,11 @@ const SINGLE_FILE_ASSET_BLOCKS = {
     sheet: "Fixed Assets",
     rows: [47, 48, 49, 50, 51],
     purposeBuiltTaxiRows: [36, 37, 38, 39, 40, 41, 42, 43],
+    existing: [
+      { rows: [7, 8, 9, 10, 11, 12, 13, 14], stated: { purposeBuiltTaxi: true } },
+      { rows: [18, 19, 20, 21, 22, 26, 27, 28, 29, 30], stated: {} },
+    ],
+    writtenDownValue: "H",
     privateUseEveryRow: "F",
     specialRateMarker: "R",
     acquiredDate: "A",
@@ -1343,7 +1359,9 @@ async function scheduleSheet(set) {
 
 /**
  * The fixed asset register a single-file product's Fixed Assets sheet
- * carries: one entry per filled row of its in-year addition block.
+ * carries: one entry per filled row of its existing blocks, with the written
+ * down value brought forward, then one per filled row of its in-year addition
+ * blocks.
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - bst or taxi
  */
@@ -1357,15 +1375,22 @@ async function singleFileAssetRegisterFrom(set, product) {
 
   const assets = [];
   const rows = [
+    ...layout.existing.flatMap(({ rows: held, stated }) => held.map((row) => ({ row, ...stated, existing: stated }))),
     ...layout.rows.map((row) => ({ row })),
     ...(layout.carRows || []).map((row) => ({ row, car: true })),
     ...(layout.vanRows || []).map((row) => ({ row, van: true })),
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
-  for (const { row, car, van, purposeBuiltTaxi } of rows) {
+  for (const { row, car, van, purposeBuiltTaxi, existing } of rows) {
     const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
     if (cost === undefined || cost === 0) continue;
     const asset = { cost };
+    if (existing) {
+      if (existing.class) asset.class = existing.class;
+      // 0 is a statement: the allowances have taken the whole cost.
+      const writtenDownValue = numberAt(xml, `${layout.writtenDownValue}${row}`, sharedStrings);
+      if (writtenDownValue !== undefined) asset.taxWrittenDownValue = writtenDownValue;
+    }
     if (car) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
@@ -1405,9 +1430,9 @@ async function singleFileAssetRegisterFrom(set, product) {
 async function fixedAssetRegisterFrom(set, product) {
   const blocks = SCHEDULE_EXISTING_ASSET_ROWS[product];
   if (!blocks) {
-    // The single-file products have no asset classes and no opening block:
-    // their register is the in-year additions their own Fixed Assets sheet
-    // records, numbered the same way as the Schedule's below.
+    // The single-file products keep the assets held at the start and the
+    // in-year additions on one Fixed Assets sheet, numbered the same way as
+    // the Schedule's below.
     const singleFile = await singleFileAssetRegisterFrom(set, product);
     return singleFile.map((asset, index) => ({ assetID: `FA-${String(index + 1).padStart(4, "0")}`, ...asset }));
   }
@@ -1416,12 +1441,13 @@ async function fixedAssetRegisterFrom(set, product) {
   const { xml, sharedStrings } = sheet;
 
   const assets = [];
-  for (const { assetClass, car, rows } of blocks) {
+  for (const { assetClass, car, van, rows } of blocks) {
     for (const row of rows) {
       const cost = numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.cost}${row}`, sharedStrings);
       if (cost === undefined || cost === 0) continue;
       const asset = { class: assetClass, cost };
       if (car) asset.car = true;
+      if (van) asset.van = true;
       if (textAt(xml, `${SCHEDULE_SPECIAL_RATE_POOL_MARKER.column}${row}`, sharedStrings) === SCHEDULE_SPECIAL_RATE_POOL_MARKER.value) {
         asset.capitalAllowancePool = "special";
       }
