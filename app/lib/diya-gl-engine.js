@@ -122,6 +122,7 @@ export {
 export { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 
 // The checks and the report shape.
+export { unitOfCheck } from "./check-units.js";
 export {
   reportSections,
   checkCompliance,

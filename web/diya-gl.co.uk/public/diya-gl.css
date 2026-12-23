@@ -932,6 +932,31 @@ tr.year-adjustments th {
 tr.year-adjustments td {
   border-top: 1px solid var(--rule);
 }
+.outside-year-words {
+  display: block;
+  margin: 0.15rem 0 0;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--pencil);
+}
+.outside-year-link {
+  display: inline-block;
+  min-height: 1.75rem;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.entries-note.rounding-note {
+  max-width: 44rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
 tfoot.year-totals td,
 tfoot.year-totals th {
   background: var(--tint);

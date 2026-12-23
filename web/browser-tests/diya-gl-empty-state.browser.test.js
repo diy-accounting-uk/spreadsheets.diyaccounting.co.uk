@@ -105,7 +105,7 @@ test.describe("DIYA-GL page — new-book form", () => {
     // Twelve month rows, the year totals row reading zero -- an empty book
     // renders honestly, not as a blank page.
     await expect(page.locator(".year-table tbody tr.year-row")).toHaveCount(12);
-    await expect(page.locator(".year-totals td").first()).toContainText("£0.00");
+    await expect(page.locator(".year-totals td").first()).toHaveText("£0");
 
     // No as-read layer to compare against, so no drift is possible, and
     // every check on a book with no lines to fail passes.

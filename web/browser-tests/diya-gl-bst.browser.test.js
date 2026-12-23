@@ -212,7 +212,7 @@ test.describe("DIYA-GL page — loaded views", () => {
 
     const totals = page.locator("tfoot.year-totals td").first();
     await expect(totals).toBeVisible();
-    await expect(page.locator("tfoot.year-totals")).toContainText("£409,180.00");
+    await expect(page.locator("tfoot.year-totals")).toContainText("£409,180");
   });
 
   test("a month expands to its summary, then to its entries, one at a time", async ({ page }) => {
@@ -426,7 +426,7 @@ test.describe("DIYA-GL page — the rung: upload, drift, breakability", () => {
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
-    await expect(page.locator(".kv-table")).toContainText("£7,735.00"); // Motor Expenses, plain, no correction
+    await expect(page.locator(".kv-table")).toContainText("£7,735"); // Motor Expenses, plain, no correction
   });
 
   test("a hand-corrupted cached value shows exactly that cell's drift, nothing else", async ({ page }) => {

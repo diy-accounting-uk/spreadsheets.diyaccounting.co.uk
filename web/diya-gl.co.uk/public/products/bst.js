@@ -111,6 +111,18 @@
       source: "Gross profit less total expenses after their adjustments, rounded to whole pounds (" + BST_PL_SHEET + "!C24)",
     },
   ];
+  // The year's P&L cells that hold whole pounds: each is a ROUND(..., 0), and
+  // C22 adds up cells that are. C26 to C28 and C32 to C35 keep their pence.
+  var WHOLE_POUNDS = {
+    sheet: BST_PL_SHEET,
+    cells: ["C4", "C6", "C7", "C9"].concat(
+      ["C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22"],
+      ["C24", "C30"],
+    ),
+    note: "The workbook rounds the year's sales and costs to whole pounds, so a cost of £24.99 shows as £25. The Year view shows each month with its pence.",
+    yearNote: "The Year total is in whole pounds, as the workbook rounds it. The months show the pence.",
+    summaryNote: "The year's sales and costs are in whole pounds, as the workbook rounds them.",
+  };
   var EXPENSE_KEYS = [
     "employeeCosts",
     "premisesCosts",
@@ -167,9 +179,10 @@
   // a figure derived from the book's lines, so they never read as drift.
   var DRIFT_EXCLUDED_SECTIONS = {};
   DRIFT_EXCLUDED_SECTIONS[ADMIN_SECTION] = 1;
-  // The four Admin cells whose CELL_MAP unit misdescribes how they print:
-  // the mileage limits are miles, the mileage rates are pence.
-  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence" };
+  // The Admin cells whose CELL_MAP unit misdescribes how they print: the
+  // mileage limits are miles, the mileage rates are pence, and Class 2 is an
+  // amount a week.
+  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence", L17: "weekly" };
   var UNIT_FORMATS = { money: "currency", rate: "rate", count: "number" };
 
   // The Income Tax sheet's cells, named once so the snapshot and the form
@@ -476,9 +489,16 @@
           total: true,
         };
       }
-      return { label: label, value: row.value || 0, rKeyAttr: helpers.rkFor(row.sheet, row.cell), total: !!meta.total };
+      return {
+        label: label,
+        value: row.value || 0,
+        rKeyAttr: helpers.rkFor(row.sheet, row.cell),
+        total: !!meta.total,
+        sheet: row.sheet,
+        cell: row.cell,
+      };
     });
-    return "<h2>P&amp;L</h2>" + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
+    return "<h2>P&amp;L</h2>" + helpers.wholePoundsNote() + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
   }
 
   function renderStock(snap, state, helpers) {
@@ -742,7 +762,9 @@
         type: "date",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
-      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting)) +
+      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
+        hint: helpers.basisOfAccountingHint(bd.basisOfAccounting),
+      }) +
       helpers.readOnlyField("VAT registered", bd.vatRegistered ? "Yes" : "No") +
       "</div>"
     );
@@ -760,9 +782,11 @@
           ? helpers.fmtRate(r.value)
           : r.format === "pence"
             ? helpers.fmtPence(r.value)
-            : r.format === "number"
-              ? r.value.toLocaleString("en-GB")
-              : helpers.fmtMoney(r.value);
+            : r.format === "weekly"
+              ? helpers.fmtMoney(r.value) + " a week"
+              : r.format === "number"
+                ? r.value.toLocaleString("en-GB")
+                : helpers.fmtMoney(r.value);
       return { label: r.label, ref: r.sheet + "!" + r.cell, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
     });
     return (
@@ -880,8 +904,10 @@
       categories: categories,
       classify: classify,
       derive: derive,
+      deriveOutside: derive,
       closeYear: closeYear,
     },
+    wholePounds: WHOLE_POUNDS,
     yearTable: {
       adjustments: BST_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "totalExpenses", "netProfit"],

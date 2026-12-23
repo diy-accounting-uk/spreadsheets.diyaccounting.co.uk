@@ -60,6 +60,7 @@ export default defineConfig({
         "**/diya-gl-embedded.browser.test.js",
         "**/diya-gl-save-to-submit.browser.test.js",
         "**/diya-gl-read-only-fields.browser.test.js",
+        "**/diya-gl-figure-units.browser.test.js",
         "**/diya-gl-filing-link.browser.test.js",
         "**/diya-gl-se.browser.test.js",
         "**/diya-gl-month-lines.browser.test.js",

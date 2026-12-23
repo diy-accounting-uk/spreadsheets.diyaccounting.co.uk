@@ -86,6 +86,30 @@
     taxiAdjustment("netProfit", "B23", "Gross profit less running costs after their adjustments, rounded down to whole pounds"),
     taxiAdjustment("otherIncome", "B24", "Other income rounded down to whole pounds"),
   ];
+  // The year's P&L cells that hold whole pounds: each is a ROUND, ROUNDUP or
+  // ROUNDDOWN to 0 places. B10, the capital allowances, keeps its pence.
+  var WHOLE_POUNDS = {
+    sheet: TAXI_PL_SHEET,
+    cells: ["J1", "B5", "B6", "B7", "B8", "B9"].concat([
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B15",
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21",
+      "B22",
+      "B23",
+      "B24",
+    ]),
+    note: "The workbook rounds the year's takings down and its costs up to whole pounds, so a cost of £24.10 shows as £25. The Year view shows each month with its pence.",
+    yearNote: "The Year total is in whole pounds, as the workbook rounds it. The months show the pence.",
+    summaryNote: "The year's takings and costs are in whole pounds, as the workbook rounds them.",
+  };
   // Taxi code letter (the value TAXI_PURCHASE_CODE_MAP gives a purchase
   // code) to snapshot key.
   var LETTER_KEYS = {
@@ -193,9 +217,10 @@
   // not a figure derived from the book's lines, so they never read as drift.
   var DRIFT_EXCLUDED_SECTIONS = {};
   DRIFT_EXCLUDED_SECTIONS[ADMIN_SECTION] = 1;
-  // The four Admin cells whose CELL_MAP unit misdescribes how they print:
-  // the mileage limits are miles, the mileage rates are pence.
-  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence" };
+  // The Admin cells whose CELL_MAP unit misdescribes how they print: the
+  // mileage limits are miles, the mileage rates are pence, and Class 2 is an
+  // amount a week.
+  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence", L16: "weekly" };
   var UNIT_FORMATS = { money: "currency", rate: "rate", count: "number" };
 
   // The view modules this manifest renders through, as products/<file>.js
@@ -480,6 +505,12 @@
     row.capitalAllowances = 0;
     row.mileageAllowance = 0;
     return row;
+  }
+
+  // A sales line the grid has no day for. A purchase always has a month.
+  function deriveOutside(row) {
+    row.grossProfit = row.sales;
+    row.netProfit = row.sales;
   }
 
   // "2025-05" is the May tab, which is MONTH_LABELS' second entry: the tabs
@@ -870,7 +901,9 @@
         type: "date",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
-      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting)) +
+      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
+        hint: helpers.basisOfAccountingHint(bd.basisOfAccounting),
+      }) +
       helpers.readOnlyField("VAT registered", bd.vatRegistered ? "Yes" : "No") +
       "</div>"
     );
@@ -887,9 +920,11 @@
           ? helpers.fmtRate(r.value)
           : r.format === "pence"
             ? helpers.fmtPence(r.value)
-            : r.format === "number"
-              ? r.value.toLocaleString("en-GB")
-              : helpers.fmtMoney(r.value);
+            : r.format === "weekly"
+              ? helpers.fmtMoney(r.value) + " a week"
+              : r.format === "number"
+                ? r.value.toLocaleString("en-GB")
+                : helpers.fmtMoney(r.value);
       return { label: r.label, ref: r.sheet + "!" + r.cell, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
     });
     return (
@@ -1026,7 +1061,9 @@
       categories: categories,
       classify: classify,
       derive: derive,
+      deriveOutside: deriveOutside,
     },
+    wholePounds: WHOLE_POUNDS,
     yearTable: {
       adjustments: TAXI_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "otherIncome", "costOfSales", "totalExpenses", "netProfit"],

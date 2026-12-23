@@ -399,7 +399,10 @@ export function applyNamedEdit(bookDir, edit, product = "bst", taxData) {
  * @returns {{value: number, unit: "money"|"rate"|"count"|"text"}}
  */
 export function parseFigure(text) {
-  const trimmed = String(text ?? "").trim();
+  // An amount paid by the week says so after its figure.
+  const trimmed = String(text ?? "")
+    .trim()
+    .replace(/ a week$/, "");
 
   const percent = /^(-?[\d,]+(?:\.\d+)?)%$/.exec(trimmed);
   if (percent) return { value: Number(percent[1].replace(/,/g, "")) / 100, unit: "rate" };

@@ -325,10 +325,10 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     },
   };
 
-  // Monthly sales columns
+  // Monthly sales columns: the sheet rounds the year's C4 and not its months.
   for (const month of MONTH_ORDER) {
     const col = BST_MONTH_COLS[month];
-    results["Profit & Loss Acc"][`${col}4`] = Math.round(monthlySales[month]);
+    results["Profit & Loss Acc"][`${col}4`] = monthlySales[month];
   }
 
   // Business details (from book.toml or scenario)

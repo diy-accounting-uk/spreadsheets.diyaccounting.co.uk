@@ -459,6 +459,8 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
 
   // P&L monthly columns (rows 5, 12, 22 and 24 — the four rows VitalTax's
   // quarterly re-sum and the Wages Forecast both read a month at a time).
+  // The sheet rounds the year's column B and not the months: 'Profit & Loss
+  // Acc'!C5 = SalesApr!$E$1 and C22 = SUM(C14:C21).
   const monthlyCapitalAllowance = capitalAllowancesCharged / 12;
   for (const month of MONTH_ORDER) {
     const col = MONTH_COLS[month];
@@ -466,10 +468,10 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
     const monthVehicleCosts = (codes.d || 0) + (codes.h || 0) + (codes.r || 0) + (codes.t || 0);
     const monthGenExpenses =
       (codes.e || 0) + (codes.p || 0) + (codes.g || 0) + (codes.a || 0) + (codes.l || 0) + (codes.i || 0) + (codes.b || 0) + (codes.o || 0);
-    results["Profit & Loss Acc"][`${col}5`] = Math.floor(monthlySales[month]);
+    results["Profit & Loss Acc"][`${col}5`] = monthlySales[month];
     const monthCostOfSales = takesMileageRoute ? monthlyMileageClaim[month] : monthVehicleCosts + monthlyCapitalAllowance;
     results["Profit & Loss Acc"][`${col}12`] = Math.round(monthCostOfSales * 100) / 100;
-    results["Profit & Loss Acc"][`${col}22`] = Math.ceil(monthGenExpenses);
+    results["Profit & Loss Acc"][`${col}22`] = monthGenExpenses;
     // The sheet's own monthly other-income cell reads SalesXxx!$F$1 straight
     // through with no ROUND wrapping it, unlike B24's own floor -- verified
     // against the template: 'Profit & Loss Acc'!C24 = SalesApr!$F$1.

@@ -58,7 +58,7 @@ async function needingAttention(page) {
 // The last money figure in a cell's text, whether the key sits on the figure
 // or on the row that holds it.
 function money(text) {
-  const figures = String(text).match(/-?[\d,]+\.\d{2}/g) || [];
+  const figures = String(text).match(/-?[\d,]*\d(?:\.\d{2})?/g) || [];
   return Number(figures[figures.length - 1].replace(/,/g, ""));
 }
 

@@ -111,7 +111,7 @@
       '</span><span class="figure-value"' +
       keyed(snapshot, helpers, figure.sheet, figure.cell) +
       ">" +
-      helpers.esc(figure.count ? count(value) : helpers.fmtMoney(value)) +
+      helpers.esc(figure.count ? count(value) : helpers.fmtCell(figure.sheet, figure.cell, value)) +
       "</span></div>"
     );
   }
@@ -196,7 +196,12 @@
     var rows = "";
     snapshot.categories.forEach(function (category) {
       var row = byCell[category.cell];
-      var valueHtml = "<td" + keyed(snapshot, helpers, category.sheet, category.cell) + ">" + helpers.fmtMoney(row.value || 0) + "</td>";
+      var valueHtml =
+        "<td" +
+        keyed(snapshot, helpers, category.sheet, category.cell) +
+        ">" +
+        helpers.fmtCell(category.sheet, category.cell, row.value || 0) +
+        "</td>";
       if (category.cell === BELOW_THE_LINE_CELL) {
         rows += '<tr class="below-the-line"><td colspan="2">Below the line</td></tr>';
       }
@@ -259,7 +264,11 @@
 
   function renderProfitLoss(snapshot, state, helpers) {
     return (
-      "<h2>P&amp;L</h2>" + renderComparison(snapshot, helpers) + renderStatement(snapshot, helpers) + renderHealthCheck(snapshot, helpers)
+      "<h2>P&amp;L</h2>" +
+      helpers.wholePoundsNote() +
+      renderComparison(snapshot, helpers) +
+      renderStatement(snapshot, helpers) +
+      renderHealthCheck(snapshot, helpers)
     );
   }
 

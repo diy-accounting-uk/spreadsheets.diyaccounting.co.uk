@@ -5,8 +5,8 @@
   "yearEnd": "2027-03-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.120+231bc619",
-    "taxDataHash": "fb3a73120dfc",
+    "engineVersion": "1.2.121+0f916a0a9",
+    "taxDataHash": "bfa84443050b",
     "templateHash": "a3f75feeb4c1",
     "templateScorecard": "819 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
@@ -49,7 +49,7 @@
     },
     {
       "key": "cell/Admin!L17",
-      "unit": "rate",
+      "unit": "money",
       "value": "3.65"
     },
     {
@@ -1502,7 +1502,7 @@
     {
       "key": "section/admin-generator-injected/ni-class-2-rate",
       "label": "NI Class 2 Rate",
-      "unit": "rate",
+      "unit": "money",
       "value": "3.65",
       "source": "cell/Admin!L17"
     },

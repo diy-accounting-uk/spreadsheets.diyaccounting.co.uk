@@ -1100,6 +1100,25 @@
   function fmtWhole(n) {
     return moneyWholeFmt.format(Math.round(n));
   }
+  // Whether the workbook rounds a cell to whole pounds, by the manifest's list.
+  function roundsToWholePounds(sheet, cell) {
+    var rule = active.wholePounds;
+    return !!rule && rule.sheet === sheet && rule.cells.indexOf(cell) !== -1;
+  }
+  // A figure in the unit its cell holds: no pence where the workbook rounds it
+  // away. A cell typed over with pence still shows them.
+  function fmtCell(sheet, cell, n) {
+    return roundsToWholePounds(sheet, cell) && Number.isInteger(n) ? fmtWhole(n) : fmtMoney(n);
+  }
+  // The Summary's figures come with no cell. Where the workbook rounds the
+  // year's figures, one in whole pounds prints with no pence.
+  function fmtSummaryMoney(n) {
+    return active.wholePounds && Number.isInteger(n) ? fmtWhole(n) : fmtMoney(n);
+  }
+  function wholePoundsNote(words) {
+    if (!active.wholePounds) return "";
+    return '<p class="entries-note rounding-note">' + esc(words || active.wholePounds.note) + "</p>";
+  }
   /* Inside a form-amount-box the pound sign is the box's own prefix cell,
      so the figure renders bare. */
   function fmtBoxMoney(n) {
@@ -1117,6 +1136,42 @@
   }
   function fmtPence(n) {
     return Math.round(n * 100) + "p";
+  }
+  function fmtPercent(n) {
+    return n.toLocaleString("en-GB", { maximumFractionDigits: 4 }) + "%";
+  }
+  function fmtLength(n, one, many) {
+    return n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);
+  }
+  // One side of an engine check, in the unit the check compares. A cell of
+  // wording shows its words.
+  var CHECK_FORMATS = {
+    money: fmtMoney,
+    date: fmtDate,
+    days: function (n) {
+      return fmtLength(n, "day", "days");
+    },
+    months: function (n) {
+      return fmtLength(n, "month", "months");
+    },
+    miles: function (n) {
+      return fmtLength(n, "mile", "miles");
+    },
+    rate: function (n) {
+      return fmtPercent(n * 100);
+    },
+    percent: fmtPercent,
+    pence: function (n) {
+      return fmtPence(n) + " a mile";
+    },
+    weekly: function (n) {
+      return fmtMoney(n) + " a week";
+    },
+    number: String,
+  };
+  function fmtCheckValue(value, unit) {
+    if (typeof value === "number") return CHECK_FORMATS[unit](value);
+    return value === null || value === undefined || String(value).trim() === "" ? "blank" : String(value);
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -1207,9 +1262,10 @@
   function pencilCorrection(computed, asRead, opts) {
     opts = opts || {};
     var rKeyAttr = opts.rKeyAttr || "";
+    var format = opts.format || fmtMoney;
     var drift = Math.round((computed - asRead) * 100) / 100;
     if (Math.abs(drift) < 0.005) {
-      return '<span class="mono num"' + rKeyAttr + ">" + esc(fmtMoney(computed)) + "</span>";
+      return '<span class="mono num"' + rKeyAttr + ">" + esc(format(computed)) + "</span>";
     }
     var sign = drift > 0 ? "+" : "−";
     var driftAbs = Math.abs(drift).toFixed(2);
@@ -1222,10 +1278,10 @@
       '<span class="computed-value"' +
       rKeyAttr +
       ">" +
-      esc(fmtMoney(computed)) +
+      esc(format(computed)) +
       "</span>" +
       '<span class="as-read">' +
-      esc(fmtMoney(asRead)) +
+      esc(format(asRead)) +
       "</span>" +
       '<span class="drift-amount">' +
       sign +
@@ -1296,6 +1352,7 @@
       state: driftEntry.state,
       leaf: driftEntry.leaf,
       rKeyAttr: opts.rKeyAttr,
+      format: fmtCell.bind(null, driftEntry.sheet, driftEntry.cell),
     });
   }
 
@@ -1451,7 +1508,7 @@
       headlinesFromReport: function (report) {
         return window.DiyaGlLoader.headlinesFor(report, SNAPSHOT.context);
       },
-      formatMoney: fmtMoney,
+      formatMoney: fmtSummaryMoney,
     });
   }
 
@@ -2766,13 +2823,20 @@
   // through the year. A product whose module declares no headlines says so.
   function renderSummary() {
     if (!SNAPSHOT.context.productMod.HEADLINES) return "<h2>Summary</h2><p>This book has no summary figures.</p>";
-    return '<h2>Summary</h2><div id="headlines-strip-mount"></div>';
+    var rounding = active.wholePounds ? wholePoundsNote(active.wholePounds.summaryNote) : "";
+    return "<h2>Summary</h2>" + rounding + '<div id="headlines-strip-mount"></div>';
   }
 
   // ============================== year table + drill ==============================
 
   function renderYear() {
-    return "<h2>Year</h2>" + renderYearSummarySticky() + renderYearTableScroll() + renderMonthCards();
+    return (
+      "<h2>Year</h2>" +
+      (active.wholePounds ? wholePoundsNote(active.wholePounds.yearNote) : "") +
+      renderYearSummarySticky() +
+      renderYearTableScroll() +
+      renderMonthCards()
+    );
   }
 
   function renderYearSummarySticky() {
@@ -2781,7 +2845,13 @@
       '<div class="year-summary-sticky" id="year-summary-sticky">' +
       active.yearTable.sticky
         .map(function (pair) {
-          return '<div class="ys-row"><span>' + esc(pair[0]) + '</span><span class="ys-value">' + fmtMoney(a[pair[1]]) + "</span></div>";
+          return (
+            '<div class="ys-row"><span>' +
+            esc(pair[0]) +
+            '</span><span class="ys-value">' +
+            fmtYear({ key: pair[1] }, a[pair[1]]) +
+            "</span></div>"
+          );
         })
         .join("") +
       "</div>"
@@ -2824,6 +2894,18 @@
     return c.from.reduce(function (sum, key) {
       return sum + row[key];
     }, 0);
+  }
+
+  // A year figure for one column, in the unit its cell holds. A composite is in
+  // whole pounds when every cell it adds up is.
+  function fmtYear(c, value) {
+    var whole = (c.from || [c.key]).every(function (key) {
+      var category = SNAPSHOT.categories.filter(function (each) {
+        return each.key === key;
+      })[0];
+      return !!category && roundsToWholePounds(category.sheet, category.cell);
+    });
+    return whole && Number.isInteger(value) ? fmtWhole(value) : fmtMoney(value);
   }
 
   // The month row's cell for one column, keyed when the sheet carries a cell
@@ -2903,7 +2985,7 @@
       cats
         .map(function (c) {
           var attr = c.from ? "" : rkFor(c.sheet, c.cell);
-          return '<td class="' + yearColClass(c) + '"' + attr + ">" + fmtMoney(yearColValue(c, a)) + "</td>";
+          return '<td class="' + yearColClass(c) + '"' + attr + ">" + fmtYear(c, yearColValue(c, a)) + "</td>";
         })
         .join("") +
       "</tr>";
@@ -2919,11 +3001,100 @@
       head +
       "</thead><tbody>" +
       rows +
+      renderOutsideYearRow(cats) +
       renderYearAdjustmentsRow(cats) +
       '</tbody><tfoot class="year-totals">' +
       totals +
       "</tfoot></table></div>"
     );
+  }
+
+  // The lines no month row holds because their date is outside the year. Where
+  // the year's figures count them, their row carries the amounts; elsewhere it
+  // says the total leaves them out. A VAT-registered book may hold the months
+  // beside its year for its VAT returns, so there the check says which are wrong.
+  function outsideYearCount() {
+    if (SNAPSHOT.outsideYear.counted) return SNAPSHOT.outsideYear.count;
+    var check = bookCheckById("book-dates-in-period");
+    return check && check.result !== "pass" ? check.offenders.length : 0;
+  }
+
+  function outsideYearWords() {
+    var count = outsideYearCount();
+    var one = count === 1;
+    var total = SNAPSHOT.outsideYear.counted ? (one ? "counts it" : "counts them") : one ? "leaves it out" : "leaves them out";
+    return count + (one ? " entry" : " entries") + ". The Year total " + total + ".";
+  }
+
+  function outsideYearLinkHtml() {
+    return '<button type="button" class="outside-year-link" data-show-check="book-dates-in-period">See the check</button>';
+  }
+
+  function renderOutsideYearRow(cats) {
+    var outside = SNAPSHOT.outsideYear;
+    if (!outsideYearCount()) return "";
+    return (
+      '<tr class="year-adjustments outside-year"><th>Dated outside the year<span class="outside-year-words">' +
+      esc(outsideYearWords()) +
+      "</span>" +
+      outsideYearLinkHtml() +
+      "</th>" +
+      cats
+        .map(function (c) {
+          return (
+            '<td class="' +
+            yearColClass(c) +
+            '">' +
+            (outside.counted
+              ? fmtMoney(yearColValue(c, outside.row))
+              : '<span aria-hidden="true">–</span><span class="visually-hidden">Not counted</span>') +
+            "</td>"
+          );
+        })
+        .join("") +
+      "</tr>"
+    );
+  }
+
+  function renderOutsideYearCard(card) {
+    var outside = SNAPSHOT.outsideYear;
+    if (!outsideYearCount()) return "";
+    return (
+      '<div class="month-card year-adjustments-card outside-year"><div class="month-card-head"><span class="month-name">Dated outside the year</span>' +
+      (outside.counted ? '<span class="mono">' + fmtMoney(outside.row[card.headline]) + "</span>" : "") +
+      '</div><p class="outside-year-words">' +
+      esc(outsideYearWords()) +
+      "</p>" +
+      outsideYearLinkHtml() +
+      "</div>"
+    );
+  }
+
+  // What the Year total takes from outside the months: the row it counts, or nil.
+  function countedOutsideYear() {
+    var outside = SNAPSHOT.outsideYear;
+    if (outside.counted) return outside.row;
+    var nil = {};
+    Object.keys(outside.row).forEach(function (key) {
+      nil[key] = 0;
+    });
+    return nil;
+  }
+
+  function bindOutsideYear() {
+    els.viewRoot.querySelectorAll("[data-show-check]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var id = button.getAttribute("data-show-check");
+        state.view = "checks";
+        render();
+        scrollViewToTop();
+        var row = els.viewRoot.querySelector('[data-book-check="' + id + '"]');
+        if (!row) return;
+        row.setAttribute("tabindex", "-1");
+        row.focus();
+        row.scrollIntoView({ block: "center" });
+      });
+    });
   }
 
   // What the workbook adds for the year alone, after the last month: the
@@ -2932,9 +3103,12 @@
   function yearAdjustment(c) {
     // A bookkeeping column, with no workbook cell for its year, has nothing to add.
     if (!c.from && !c.cell) return 0;
-    var months = SNAPSHOT.months.reduce(function (sum, m) {
-      return sum + yearColValue(c, SNAPSHOT.monthly[m.key]);
-    }, 0);
+    var months = SNAPSHOT.months.reduce(
+      function (sum, m) {
+        return sum + yearColValue(c, SNAPSHOT.monthly[m.key]);
+      },
+      yearColValue(c, countedOutsideYear()),
+    );
     var difference = Math.round((yearColValue(c, SNAPSHOT.annual) - months) * 100) / 100;
     return Math.abs(difference) < 0.005 ? 0 : difference;
   }
@@ -3955,6 +4129,7 @@
           );
         })
         .join("") +
+      renderOutsideYearCard(card) +
       renderAdjustmentsCard(card) +
       "</div>"
     );
@@ -4049,6 +4224,7 @@
         render();
       });
     });
+    bindOutsideYear();
     bindEntriesGrid();
     if (active.yearTable.bindMonthDetail) active.yearTable.bindMonthDetail(els.viewRoot, state, helpers);
   }
@@ -4766,10 +4942,17 @@
     return BASIS_OF_ACCOUNTING_TEXT[basis] || basis;
   }
 
+  // No figure reads the basis: an invoice counts from its own date, paid or not.
+  function basisOfAccountingHint(basis) {
+    if (basis !== "cash") return "";
+    return "The figures count every invoice from its date, including one marked “Not paid yet”.";
+  }
+
   // Each read-only field's input takes its own id, so its label names it.
   var readOnlyFieldCount = 0;
 
-  function readOnlyField(label, value) {
+  function readOnlyField(label, value, opts) {
+    var hint = (opts && opts.hint) || "";
     if (value === undefined || value === null) value = "";
     readOnlyFieldCount += 1;
     var id = "read-only-field-" + readOnlyFieldCount;
@@ -4778,9 +4961,13 @@
       id +
       '">' +
       esc(label) +
-      '</label><input id="' +
+      "</label>" +
+      (hint ? '<span class="field-hint" id="' + id + '-hint">' + esc(hint) + "</span>" : "") +
+      '<input id="' +
       id +
-      '" value="' +
+      '"' +
+      (hint ? ' aria-describedby="' + id + '-hint"' : "") +
+      ' value="' +
       esc(value) +
       '" readonly /></div>'
     );
@@ -4803,7 +4990,7 @@
             "</td><td" +
             (row.rKeyAttr || "") +
             ">" +
-            (row.text !== undefined ? row.text : fmtMoney(row.value)) +
+            (row.text !== undefined ? row.text : row.cell ? fmtCell(row.sheet, row.cell, row.value) : fmtMoney(row.value)) +
             "</td></tr>"
           );
         })
@@ -4867,9 +5054,9 @@
             esc((d.file ? d.file + " " : "") + d.sheet + "!" + d.cell) +
             (d.label ? '<br/><span class="drift-cell-label">' + esc(d.label) + "</span>" : "") +
             '</td><td class="num">' +
-            fmtMoney(d.asRead) +
+            fmtCell(d.sheet, d.cell, d.asRead) +
             '</td><td class="num">' +
-            fmtMoney(d.computed) +
+            fmtCell(d.sheet, d.cell, d.computed) +
             "</td></tr>"
           );
         })
@@ -4914,7 +5101,9 @@
       '<span class="check-label">' +
       esc(withPrintedDates(c.label)) +
       '</span><br/><span class="check-figures">' +
-      (c.result === "pass" ? "matches" : "expected " + fmtMoney(c.expected) + " · actual " + fmtMoney(c.actual)) +
+      (c.result === "pass"
+        ? "matches"
+        : esc("expected " + fmtCheckValue(c.expected, c.unit) + " · actual " + fmtCheckValue(c.actual, c.unit))) +
       "</span></span></li>"
     );
   }
@@ -6102,6 +6291,8 @@
     cellKey: cellKey,
     sectionKey: sectionKey,
     fmtMoney: fmtMoney,
+    fmtCell: fmtCell,
+    wholePoundsNote: wholePoundsNote,
     fmtDate: fmtDate,
     showStoredFormWhileEditing: showStoredFormWhileEditing,
     fmtWhole: fmtWhole,
@@ -6121,6 +6312,7 @@
     field: field,
     readOnlyField: readOnlyField,
     basisOfAccountingText: basisOfAccountingText,
+    basisOfAccountingHint: basisOfAccountingHint,
     flatRateFields: flatRateFields,
     kvRows: kvRows,
     sectionRows: sectionRows,

@@ -369,7 +369,7 @@ describe("groupTakings lays the fares out as the Sales sheet holds them", () => 
     const results = calculated("basic-taxi-driver").results["Profit & Loss Acc"];
     for (const month of Object.values(takings.months)) {
       const col = manifest.yearTable.monthlyCell(month.label, taxi, "sales")[1].replace(/[0-9]/g, "");
-      expect(Math.floor(month.takings + month.rental), `${month.key} takings`).toBe(results[`${col}5`]);
+      expect(month.takings + month.rental, `${month.key} takings`).toBeCloseTo(results[`${col}5`], 2);
       expect(month.otherIncome, `${month.key} other income`).toBeCloseTo(results[`${col}24`], 2);
     }
   });
