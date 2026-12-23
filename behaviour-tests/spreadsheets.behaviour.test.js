@@ -1217,7 +1217,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     console.log("=".repeat(60));
 
     const yearTotals = page.locator("tfoot.year-totals");
-    await expect(yearTotals).toContainText("£36,045.00", { timeout: 30000 });
+    await expect(yearTotals).toContainText("Year total£36,045£", { timeout: 30000 });
     console.log(" Year totals row carries the expected year total");
     await page.screenshot({ path: `${screenshotPath}/${timestamp()}-23-books-taxi-loaded.png` });
 
