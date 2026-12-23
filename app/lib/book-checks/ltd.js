@@ -207,7 +207,7 @@ export const LTD_CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry, and it still lands on the month tab of the same calendar month, so it is counted in a year it does not belong to."
+        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry: no month lists it, and the year's totals still count it."
       );
     },
     buildHelper: function (ctx, offenders) {

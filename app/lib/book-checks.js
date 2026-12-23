@@ -158,7 +158,7 @@ const CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " still lands on the month tab of the same calendar month, so it is counted in a year it does not belong to."
+        " is in no month of the year, so no month lists it, and the year's totals still count it."
       );
     },
     buildHelper: function (ctx, offenders) {
@@ -535,9 +535,15 @@ function negativeAmountWarning(ctx) {
 }
 
 function emptyMonthWarning(ctx) {
-  const dated = ctx.lines.map(function (line) {
-    return line.postingDate;
-  });
+  // A date outside the year is the period check's to name. Counted here, one
+  // wrong year would report every month up to it as empty.
+  const dated = ctx.lines
+    .map(function (line) {
+      return line.postingDate;
+    })
+    .filter(function (date) {
+      return date >= ctx.period.start && date <= ctx.period.end;
+    });
   if (dated.length === 0) {
     return {
       id: "book-empty-month",

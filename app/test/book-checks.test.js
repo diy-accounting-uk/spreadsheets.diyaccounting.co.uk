@@ -12,6 +12,8 @@ import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { runBookChecks, bookChecksJson, previewHelper, applyHelper } from "../lib/book-checks.js";
+import { buildFileReportDocument } from "../bin/export.js";
+import { productModule } from "../lib/products.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
@@ -429,6 +431,57 @@ describe("each rule is breakable by one crafted change, and only that rule flips
     const emptyMonth = resultFor(results, "book-empty-month");
     expect(emptyMonth.actual).toBe(1);
     expect(emptyMonth.offenders).toEqual([{ month: "2025-07" }]);
+  });
+
+  it("book-empty-month: a line dated 2031 leaves it to the period check, and hides no month that is empty", () => {
+    const wrongYear = {
+      entryNumber: "BREAK-YEAR",
+      sourceJournalID: "sales",
+      postingDate: "2031-06-15",
+      accountMainID: "4000",
+      amount: 60,
+      documentReference: "INV-BREAK-YEAR",
+      detailComment: "Typed the wrong year",
+    };
+    const fixture = baseline();
+    fixture.lines.push(wrongYear);
+    assertOnlyThisRuleFlips(fixture, "book-dates-in-period", "fail");
+    expect(resultFor(runBookChecks(fixture).results, "book-dates-in-period").offenders.map((line) => line.postingDate)).toEqual([
+      "2031-06-15",
+    ]);
+
+    fixture.lines.find((line) => line.entryNumber === "BASE-04").postingDate = "2025-04-20";
+    expect(resultFor(runBookChecks(fixture).results, "book-empty-month").offenders).toEqual([{ month: "2025-07" }]);
+  });
+});
+
+describe("what the period check says a line outside the year does", () => {
+  it.each([
+    ["bst", "brickwork-pro/bst-nonvat", "cell/Profit & Loss Acc!C4"],
+    ["se", "brickwork-pro/se-nonvat", "cell/Financialaccounts.xlsx!Profit & Loss Account!B9"],
+    ["taxi", "sp-sixty-driving/taxi", "cell/Profit & Loss Acc!B5"],
+    ["ltd", "brickwork-pro/ltd-nonvat", "cell/Financialaccounts.xlsx!CT600!AK66"],
+  ])("%s: the year's totals still count it, as the check says", (product, example, turnoverKey) => {
+    const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", example));
+    const sale = lines.find((line) => line.sourceJournalID === "sales" && line.postingDate.slice(5, 7) === "06");
+    const outside = lines.map((line) => (line === sale ? { ...line, postingDate: "2031" + line.postingDate.slice(4) } : line));
+    const turnover = (bookLines) =>
+      Number(
+        buildFileReportDocument(book, bookLines, product, productModule(product)).values.find((value) => value.key === turnoverKey).value,
+      );
+
+    expect(turnover(lines) - turnover(lines.filter((line) => line !== sale))).toBe(sale.amount);
+    expect(turnover(outside)).toBe(turnover(lines));
+
+    const { results } = runBookChecks({ book, lines: outside });
+    expect(resultFor(results, "book-dates-in-period").consequence).toMatch(
+      /^An entry dated outside \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} is in no month of the year, so no month lists it, and the year's totals still count it\.$/,
+    );
+    if (product === "ltd") {
+      expect(resultFor(results, "book-ltd-straddling-line-has-vat-period").consequence).toMatch(
+        /no month lists it, and the year's totals still count it\.$/,
+      );
+    }
   });
 });
 
