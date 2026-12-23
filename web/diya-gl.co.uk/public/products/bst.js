@@ -861,10 +861,6 @@
     page: "bst.html",
     stylesheet: "bst.css",
     multiFile: false,
-    emptyState: {
-      intro:
-        "Open a Basic Sole Trader workbook as an editable DIYA-GL book in your browser. Nothing is uploaded; the file never leaves your machine.",
-    },
     views: [
       { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },

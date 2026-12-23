@@ -64,7 +64,7 @@ test.describe("the DIYA-GL runner — opened from disk, no server", () => {
     // from the calculated report rather than a hand-typed cell -- a real
     // number, not a placeholder or a blank field.
     await page.locator('.tab-btn[data-view="summary"]').click();
-    await expect(page.locator(".headlines-strip")).toContainText("£409,180.00");
+    await expect(page.locator(".headlines-strip")).toContainText("£409,180");
 
     download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
 

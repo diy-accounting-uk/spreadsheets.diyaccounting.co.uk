@@ -55,10 +55,16 @@
     view: "year",
     openMonth: null,
     newBookFormOpen: false,
-    companyBookOpen: false,
+    // What the new-book form holds while the kind of business changes: values by field name.
+    newBookDraft: {},
     companyBookStart: null,
-    // The product whose examples the start page lists; null is the page's own.
-    startProduct: null,
+    // The kind of business chosen on the start page: a product id, or null where the page asks.
+    // It gives the new-book form its fields and the examples their list.
+    startKind: null,
+    // Set while a link opens a book: that book adds no step to the history.
+    openingFromLink: false,
+    // Set when the next book shown was opened from the start page, which keeps a step of its own.
+    startPageStep: false,
     startOfflineOpen: false,
     // The books kept in this browser, latest first, as autosave.js's listBooks gives them.
     savedBooks: [],
@@ -156,6 +162,10 @@
     if (!manifest)
       throw new Error("body[data-product] names " + JSON.stringify(productId) + ", and no products/" + productId + ".js is loaded.");
     mount(manifest).then(function () {
+      if (document.body.hasAttribute("data-ask-kind")) {
+        state.startKind = null;
+        render();
+      }
       var deepLink = parseDeepLinkParams();
       state.returnTo = deepLink.returnTo;
       if (mode.embedded) bootEmbedded(deepLink);
@@ -170,6 +180,8 @@
   // arrival shows no offer, and a plain arrival shows it on the start
   // page.
   function bootLink(deepLink) {
+    var namesBook = deepLink.open !== null || deepLink.book !== null || deepLink.bookUrl || deepLink.example;
+    state.openingFromLink = !deepLink.summary && !!(namesBook || (deepLink.company && deepLink.company.yearEnd));
     if (deepLink.summary) {
       bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
     } else if (deepLink.open !== null) {
@@ -305,37 +317,59 @@
       return Promise.reject(error);
     }
     active = manifest;
+    state.startKind = manifest.id;
     render();
     return Promise.resolve(manifest);
   }
 
-  // The manifest for a product id: the one already on the page, else the
-  // script products/<id>.js and its stylesheet <id>.css appended to the
-  // document, resolving once the global appears. This is how a workbook of
-  // another product dropped on this page mounts that product's views, and
-  // how a saved book of another product continues.
-  function loadManifest(id) {
-    if (window.DiyaGlProducts && window.DiyaGlProducts[id]) return Promise.resolve(window.DiyaGlProducts[id]);
+  // The scripts each manifest's views call, in load order. A product's own page lists them.
+  var MANIFEST_SCRIPTS = {
+    bst: ["products/bst-forms.js"],
+    se: ["products/se-forms.js"],
+    taxi: ["products/taxi-views.js", "products/taxi-takings.js", "products/taxi-forms.js"],
+    ltd: ["products/ltd-ledger.js", "products/ltd-forms.js", "filing-link.js", "lib/company-register.js", "company-book.js"],
+  };
+
+  function loadScript(src) {
+    if (document.querySelector('script[src="' + src + '"]')) return Promise.resolve();
     return new Promise(function (resolve, reject) {
-      var src = "products/" + id + ".js";
       var script = document.createElement("script");
       script.src = src;
       script.addEventListener("load", function () {
-        var manifest = window.DiyaGlProducts && window.DiyaGlProducts[id];
-        if (manifest) {
-          var link = document.createElement("link");
-          link.rel = "stylesheet";
-          link.href = manifest.stylesheet || id + ".css";
-          document.head.appendChild(link);
-          resolve(manifest);
-        } else {
-          reject(new Error(src + " did not define DiyaGlProducts." + id));
-        }
+        resolve();
       });
       script.addEventListener("error", function () {
-        reject(new Error(src + " did not define DiyaGlProducts." + id));
+        script.remove();
+        reject(new Error(src + " did not load."));
       });
       document.head.appendChild(script);
+    });
+  }
+
+  // The manifest for a product id: the one already on the page, else the
+  // script products/<id>.js, the scripts its views call and its stylesheet
+  // <id>.css appended to the document. This is how a kind of business chosen
+  // on another page's start page, a workbook of another product dropped here
+  // and a saved book of another product mount that product's views.
+  function loadManifest(id) {
+    if (window.DiyaGlProducts && window.DiyaGlProducts[id]) return Promise.resolve(window.DiyaGlProducts[id]);
+    var src = "products/" + id + ".js";
+    return loadScript(src).then(function () {
+      var manifest = window.DiyaGlProducts && window.DiyaGlProducts[id];
+      if (!manifest) throw new Error(src + " did not define DiyaGlProducts." + id);
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = manifest.stylesheet || id + ".css";
+      document.head.appendChild(link);
+      return (MANIFEST_SCRIPTS[id] || [])
+        .reduce(function (loading, sibling) {
+          return loading.then(function () {
+            return loadScript(sibling);
+          });
+        }, Promise.resolve())
+        .then(function () {
+          return manifest;
+        });
     });
   }
 
@@ -390,7 +424,7 @@
   function parseDeepLinkParams() {
     var params = new URLSearchParams(window.location.search);
     return {
-      step: window.history.state,
+      step: window.history.state && window.history.state.loadKey ? window.history.state : null,
       book: bookFragmentData(),
       bookUrl: params.get("book"),
       example: params.get("example") || null,
@@ -550,6 +584,7 @@
           clearDownloadFromQuery();
           return;
         }
+        state.openingFromLink = false;
         if (!mode.embedded) setQuery({ open: null, product: null });
         state.openMissing = { bookId: bookId, product: deepLink.product };
         render();
@@ -678,16 +713,15 @@
   function bootNewBookLink(newBook) {
     clearNewBookFromQuery();
     state.newBookFormOpen = true;
+    state.newBookDraft = { yearEnd: newBook.yearEnd || "" };
     render();
-    active.newBook.fields.forEach(function (field) {
-      if (field.type === "date" && newBook.yearEnd) document.getElementById(field.id).value = newBook.yearEnd;
-    });
-    document.getElementById(active.newBook.fields[0].id).focus();
+    focusNewBook();
   }
 
   function bootFromCompanyLink(deepLink) {
     clearNewBookFromQuery();
-    state.companyBookOpen = true;
+    state.newBookFormOpen = true;
+    state.startKind = active.id;
     state.companyBookStart = deepLink.company;
     render();
   }
@@ -695,6 +729,7 @@
   function bootFromBookUrl(deepLink) {
     var checked = window.DiyaGlLinkHosts.checkBookUrl(deepLink.bookUrl);
     if (!checked.ok) {
+      state.openingFromLink = false;
       clearBookUrlFromQuery();
       showEmptyStateMessage(checked.message, true);
       return;
@@ -716,8 +751,24 @@
     });
   }
 
+  function examplesOf(productId) {
+    return (window.DiyaGlExamples && window.DiyaGlExamples[productId]) || [];
+  }
+
   function getExamples() {
-    return (window.DiyaGlExamples && window.DiyaGlExamples[active.id]) || [];
+    return examplesOf(active.id);
+  }
+
+  // The product an example id belongs to, the page's own first, or null.
+  function productOfExample(key) {
+    var products = [active.id].concat(Object.keys(window.DiyaGlExamples || {}));
+    return (
+      products.filter(function (id) {
+        return examplesOf(id).some(function (example) {
+          return example.key === key;
+        });
+      })[0] || null
+    );
   }
 
   function exampleKeys() {
@@ -727,7 +778,9 @@
   }
 
   function bootFromDeepLink(deepLink) {
-    if (exampleKeys().indexOf(deepLink.example) === -1) {
+    var productId = productOfExample(deepLink.example);
+    if (!productId) {
+      state.openingFromLink = false;
       showEmptyStateMessage(
         'Unknown example "' +
           deepLink.example +
@@ -740,7 +793,7 @@
       );
       return;
     }
-    loadExample(deepLink.example, { skipAutosave: true }).then(function (snapshot) {
+    loadExample(deepLink.example, productId, { skipAutosave: true }).then(function (snapshot) {
       if (snapshot) applyDeepLinkViewAndMonth(deepLink, snapshot);
     });
   }
@@ -797,18 +850,28 @@
 
   // Keeps the address current with the open book, the view and the open month,
   // so the address bar is a link the reader can copy and a reload comes back
-  // to. A change of view or open month adds a step to the history; anything
-  // else changes the step the reader is on.
+  // to. A change of view or open month adds a step to the history, and so does
+  // a book opened from the start page; anything else changes the step the
+  // reader is on.
   function syncDeepLinkUrl() {
     var search = searchForOpenBook();
     var address = window.location.pathname + search + window.location.hash;
     var shown = window.history.state;
     var step = { loadKey: state.loadKey, view: state.view, month: state.openMonth, entriesOpen: yearState().entriesOpen };
     var sameBook = !!shown && shown.loadKey === step.loadKey;
-    if (sameBook && (shown.view !== step.view || shown.month !== step.month)) window.history.pushState(step, "", address);
+    if (state.startPageStep) {
+      state.startPageStep = false;
+      markStartPageStep();
+      window.history.pushState(step, "", address);
+    } else if (sameBook && (shown.view !== step.view || shown.month !== step.month)) window.history.pushState(step, "", address);
     else if (!sameBook || shown.entriesOpen !== step.entriesOpen || search !== window.location.search)
       window.history.replaceState(step, "", address);
     state.drawnSearch = window.location.search;
+  }
+
+  // The start page's own step, told apart from one that a link to a place in the page adds.
+  function markStartPageStep() {
+    window.history.replaceState({ startPage: true }, "", window.location.href);
   }
 
   // Back and Forward. A step of the open book shows its view and month again. A step of another
@@ -817,7 +880,8 @@
     if (state.summaryEntry) return;
     var link = parseDeepLinkParams();
     var step = link.step;
-    if (state.loaded && !step && window.location.search === state.drawnSearch) {
+    var isStartPage = !!window.history.state && !!window.history.state.startPage;
+    if (state.loaded && !step && !isStartPage && window.location.search === state.drawnSearch) {
       // A link to a place in this page adds a step of its own, at the same view.
       syncDeepLinkUrl();
       return;
@@ -825,7 +889,7 @@
     document.querySelectorAll("#submit-handoff, #record-filing").forEach(function (dialog) {
       dialog.remove();
     });
-    if (state.loaded && isStepOfOpenBook(link)) {
+    if (state.loaded && !isStartPage && isStepOfOpenBook(link)) {
       state.view = viewById(link.view) ? link.view : "year";
       state.openMonth = link.month;
       if (step) {
@@ -836,7 +900,7 @@
       render();
       return;
     }
-    if (link.open !== null || link.example) window.location.reload();
+    if (!isStartPage && (link.open !== null || link.example)) window.location.reload();
     else if (state.loaded) closeCurrentBook();
   }
 
@@ -1640,12 +1704,14 @@
   // The manifest's example books, loadable without a file. A reader picks a
   // business, not a fixture id, so the name leads and the id follows in
   // small text.
-  function exampleButton(example) {
+  function exampleButton(example, productId, kindTitle) {
     return (
       '<button type="button" class="btn example-btn" data-example="' +
       esc(example.key) +
+      '" data-example-product="' +
+      esc(productId) +
       '"><span class="example-name">' +
-      esc(example.name) +
+      esc((kindTitle ? kindTitle + ": " : "") + example.name) +
       '</span><span class="example-id">' +
       esc(example.key) +
       " — " +
@@ -1654,76 +1720,78 @@
     );
   }
 
-  // The four products, each with its own page. A page mounts one product's
-  // manifest, so an example of another product is a link to that product's
-  // page, which loads it there.
-  var START_PRODUCTS = [
-    { id: "ltd", title: "Limited Company", page: "ltd.html" },
-    { id: "se", title: "Self Employed", page: "se.html" },
-    { id: "bst", title: "Basic Sole Trader", page: "bst.html" },
-    { id: "taxi", title: "Taxi Driver", page: "taxi.html" },
+  // The kinds of business, in the order the start page asks. Each is one product.
+  var BUSINESS_KINDS = [
+    { id: "bst", title: "Sole trader", holds: "Basic Sole Trader: sales and costs" },
+    { id: "se", title: "Sole trader with bank and VAT", holds: "Self Employed: sales, purchases, bank, VAT and payroll" },
+    { id: "taxi", title: "Taxi driver", holds: "Taxi Driver: fares, miles and vehicle costs" },
+    { id: "ltd", title: "Limited company", holds: "Limited Company: accounts, VAT, payroll and Corporation Tax" },
   ];
 
-  function startProducts() {
-    var own = START_PRODUCTS.filter(function (product) {
-      return product.id === active.id;
+  // An offline runner carries one product, and no cloud-config.js, so it asks for no kind.
+  function offersEveryKind() {
+    return !!window.DIYA_GL_CLOUD_CONFIG;
+  }
+
+  // The manifest of the kind chosen, or null while the page asks. chooseKind loads it first.
+  function startManifest() {
+    if (state.startKind === active.id) return active;
+    return (state.startKind && window.DiyaGlProducts[state.startKind]) || null;
+  }
+
+  function chooseKind(id) {
+    return loadManifest(id).then(
+      function () {
+        state.newBookDraft = newBookDraft();
+        state.startKind = id;
+        render();
+      },
+      function (error) {
+        showEmptyStateMessage(error.message, true);
+      },
+    );
+  }
+
+  // Without a kind chosen the list holds one example of each.
+  function startExamples() {
+    if (state.startKind === null) {
+      return BUSINESS_KINDS.map(function (kind) {
+        return { productId: kind.id, kindTitle: kind.title, example: examplesOf(kind.id)[0] };
+      });
+    }
+    return examplesOf(state.startKind).map(function (example) {
+      return { productId: state.startKind, example: example };
     });
-    return own.concat(
-      START_PRODUCTS.filter(function (product) {
-        return product.id !== active.id;
-      }),
-    );
   }
 
-  function exampleLink(product, example) {
-    return (
-      '<a class="btn example-btn" href="' +
-      esc(product.page + "?example=" + encodeURIComponent(example.key)) +
-      '"><span class="example-name">' +
-      esc(example.name) +
-      '</span><span class="example-id">' +
-      esc(example.key) +
-      " — " +
-      esc(example.note) +
-      "</span></a>"
-    );
-  }
-
-  // level: the heading's level, 2 on the start page and 4 inside the Book
-  // tab's "Open another book".
   function renderStartExamples(level) {
     var tag = "h" + level;
-    var shownId = state.startProduct || active.id;
-    var shown = START_PRODUCTS.filter(function (product) {
-      return product.id === shownId;
-    })[0];
-    var examples = (window.DiyaGlExamples && window.DiyaGlExamples[shown.id]) || [];
     return (
-      '<section class="start-examples" aria-labelledby="start-examples-heading">' +
+      '<section class="start-choice start-examples" aria-labelledby="start-examples-heading">' +
       "<" +
       tag +
-      ' id="start-examples-heading">Examples</' +
+      ' id="start-examples-heading">Look at an example</' +
       tag +
       ">" +
-      '<div class="product-switch" role="group" aria-label="Product">' +
-      startProducts()
-        .map(function (product) {
-          return (
-            '<button type="button" class="btn product-switch-btn" data-start-product="' +
-            esc(product.id) +
-            '" aria-pressed="' +
-            (product.id === shownId ? "true" : "false") +
-            '">' +
-            esc(product.title) +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div>" +
+      (offersEveryKind()
+        ? '<div class="product-switch" role="group" aria-label="Kind of business for the examples">' +
+          BUSINESS_KINDS.map(function (kind) {
+            return (
+              '<button type="button" class="btn product-switch-btn" data-start-product="' +
+              kind.id +
+              '" aria-pressed="' +
+              (kind.id === state.startKind ? "true" : "false") +
+              '">' +
+              esc(kind.title) +
+              "</button>"
+            );
+          }).join("") +
+          "</div>"
+        : "") +
       '<div class="example-list">' +
-      examples
-        .map(function (example) {
-          return shown.id === active.id ? exampleButton(example) : exampleLink(shown, example);
+      startExamples()
+        .map(function (shown) {
+          return exampleButton(shown.example, shown.productId, shown.kindTitle);
         })
         .join("") +
       "</div>" +
@@ -1816,55 +1884,175 @@
   function renderEmptyState() {
     return (
       '<div class="empty-state">' +
-      '<section class="start-open" aria-labelledby="start-open-heading">' +
-      '<h2 id="start-open-heading" tabindex="-1">Open a book</h2>' +
-      renderOpenMissing() +
-      "<p>" +
-      esc(active.emptyState.intro) +
+      '<div class="start-top">' +
+      '<p class="start-lede">Keep the records of a small UK business in your browser. DIYA-GL works out the accounts and the tax' +
+      (mode.embedded ? "." : ", and nothing is uploaded.") +
       "</p>" +
+      renderOpenMissing() +
       (mode.embedded
         ? '<p class="all-books"><a href="' +
           esc(window.DiyaGlSubmitHandoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin)) +
           '">See all your DIYA-GL books</a></p>'
         : "") +
+      '<div id="saved-books-slot">' +
       renderSavedBooks() +
-      renderOpenControls() +
+      "</div>" +
+      "</div>" +
+      renderStartChoices(2) +
+      '<div class="start-more">' +
       renderStartKept(false) +
       renderStartOffline() +
-      "</section>" +
-      renderStartExamples(2) +
+      "</div>" +
       "</div>"
     );
   }
-  // "Start a new book": the manifest's own short form -- a business name and
-  // a year end for a sole trader -- that builds an empty but valid book and
-  // loads it into the same state path an upload or example uses.
-  function renderNewBookForm() {
+
+  // The three ways to a book: a file, a new book, an example. level: their headings' level, 2 on
+  // the start page and 4 inside the Book tab's "Open another book".
+  function renderStartChoices(level) {
+    return (
+      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
+      '<div class="start-choices">' +
+      renderStartOpen(level) +
+      renderStartNew(level) +
+      renderStartExamples(level) +
+      "</div>"
+    );
+  }
+
+  function renderStartOpen(level) {
+    return (
+      '<section class="start-choice start-open" aria-labelledby="start-open-heading">' +
+      "<h" +
+      level +
+      ' id="start-open-heading" tabindex="-1">Open a file</h' +
+      level +
+      ">" +
+      '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
+      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="hidden" />' +
+      '<p class="drop-hint" id="drop-hint">' +
+      DROP_HINT_RESTING +
+      "</p>" +
+      "</section>"
+    );
+  }
+
+  // The kind of business first, then that kind's own fields. A company's first field is the
+  // look-up at Companies House, which fills in the rest.
+  function renderStartNew(level) {
+    var manifest = state.newBookFormOpen ? startManifest() : null;
+    return (
+      '<section class="start-choice start-new" aria-labelledby="start-new-heading">' +
+      "<h" +
+      level +
+      ' id="start-new-heading">New book</h' +
+      level +
+      ">" +
+      "<p>One DIYA-GL book holds one business's records for a year.</p>" +
+      '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
+      (state.newBookFormOpen ? "true" : "false") +
+      '">Start a new book</button>' +
+      (state.newBookFormOpen && offersEveryKind() ? renderKindChoice() : "") +
+      (manifest ? renderCompanyLookUp(manifest) + renderNewBookForm(manifest) : "") +
+      "</section>"
+    );
+  }
+
+  function renderKindChoice() {
+    return (
+      '<fieldset class="kind-choice"><legend>What kind of business is it?</legend>' +
+      BUSINESS_KINDS.map(function (kind) {
+        return (
+          '<label class="kind-option"><input type="radio" name="business-kind" value="' +
+          kind.id +
+          '"' +
+          (kind.id === state.startKind ? " checked" : "") +
+          ' /><span class="kind-title">' +
+          esc(kind.title) +
+          '</span><span class="kind-holds">' +
+          esc(kind.holds) +
+          "</span></label>"
+        );
+      }).join("") +
+      "</fieldset>"
+    );
+  }
+
+  function looksUpCompanies(manifest) {
+    return !!manifest.newBookFromCompany && offersEveryKind();
+  }
+
+  function renderCompanyLookUp(manifest) {
+    if (!looksUpCompanies(manifest)) return "";
+    return '<div id="company-book" class="company-book"></div><p class="new-book-or">Or type the details:</p>';
+  }
+
+  // The manifest's own short form -- a business name and a year end for a
+  // sole trader -- that builds an empty but valid book and loads it into the
+  // same state path an upload or example uses.
+  function renderNewBookForm(manifest) {
     return (
       '<form id="new-book-form" class="new-book-form" novalidate>' +
-      active.newBook.fields.map(renderNewBookField).join("") +
+      manifest.newBook.fields.map(renderNewBookField).join("") +
       '<p id="new-book-error" class="upload-error hidden" role="alert"></p>' +
       '<div class="new-book-form-actions">' +
       '<button type="submit" class="btn btn-primary">Create book</button>' +
       '<button type="button" class="btn" id="new-book-cancel">Cancel</button>' +
       "</div>" +
-      (active.newBook.fromCompaniesHouse && window.DIYA_GL_CLOUD_CONFIG
-        ? renderFromCompaniesHouseLine(active.newBook.fromCompaniesHouse)
-        : "") +
       "</form>"
     );
   }
 
-  // Submit's own page for a company's books. The offline runner carries no
-  // cloud-config.js, so it has no Submit origin and draws no line.
-  function renderFromCompaniesHouseLine(submitPath) {
-    var href =
-      window.DIYA_GL_CLOUD_CONFIG.submitOrigin +
-      "/" +
-      submitPath +
-      "?utm_source=diya-gl&utm_medium=new-book-form&utm_campaign=" +
-      active.id;
-    return '<p class="new-book-from-companies-house"><a href="' + esc(href) + '">Start from what Companies House holds</a></p>';
+  // What the form holds now, by field name, for the next kind's form.
+  function newBookDraft() {
+    var manifest = startManifest();
+    var draft = Object.assign({}, state.newBookDraft);
+    if (!manifest) return draft;
+    manifest.newBook.fields.forEach(function (field) {
+      var input = document.getElementById(field.id);
+      if (input) draft[field.name] = field.type === "checkbox" ? input.checked : input.value;
+    });
+    return draft;
+  }
+
+  // The first thing to answer: the kind, else the company look-up, else the kind's first field.
+  function focusNewBook() {
+    var manifest = startManifest();
+    var first = !manifest
+      ? document.querySelector('[name="business-kind"]')
+      : document.getElementById(looksUpCompanies(manifest) ? "company-book-query" : manifest.newBook.fields[0].id);
+    if (first) first.focus();
+  }
+
+  function lastDayOfMonth(iso) {
+    return new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  }
+
+  // A package that runs in whole months has no place for a year that ends inside one, so the
+  // form says so beside the box and offers the end of that month.
+  function bindWholeMonths(field) {
+    var input = document.getElementById(field.id);
+    var advice = document.getElementById(field.id + "-advice");
+    function show() {
+      var yearEnd = parseRealDate(input.value);
+      var monthEnd = yearEnd && lastDayOfMonth(yearEnd);
+      advice.replaceChildren();
+      if (!yearEnd || yearEnd === monthEnd) return;
+      var words = document.createElement("span");
+      words.textContent = field.wholeMonths + " A year that ends on " + fmtDate(yearEnd) + " does not fit it.";
+      var use = document.createElement("button");
+      use.type = "button";
+      use.className = "btn";
+      use.textContent = "Use " + fmtDate(monthEnd);
+      use.addEventListener("click", function () {
+        input.value = monthEnd;
+        show();
+        input.focus();
+      });
+      advice.append(words, use);
+    }
+    input.addEventListener("input", show);
+    show();
   }
 
   function renderNewBookField(field) {
@@ -1876,7 +2064,9 @@
         esc(field.id) +
         '" name="' +
         esc(field.name) +
-        '" /> ' +
+        '"' +
+        (state.newBookDraft[field.name] ? " checked" : "") +
+        " /> " +
         esc(field.label) +
         "</label></div>"
       );
@@ -1896,7 +2086,12 @@
       esc(field.name) +
       '"' +
       (field.type === "text" ? ' autocomplete="off"' : "") +
-      " /></div>"
+      (field.wholeMonths ? ' aria-describedby="' + esc(field.id) + '-advice"' : "") +
+      ' value="' +
+      esc(state.newBookDraft[field.name] || "") +
+      '" />' +
+      (field.wholeMonths ? '<div class="new-book-advice" id="' + esc(field.id) + '-advice" role="status"></div>' : "") +
+      "</div>"
     );
   }
 
@@ -1908,14 +2103,14 @@
     if (savesToSubmit() && state.savedBooks.length === 1) {
       return (
         '<section class="saved-books" aria-labelledby="saved-books-heading">' +
-        '<h3 id="saved-books-heading">Your book in this browser</h3>' +
+        '<h2 id="saved-books-heading">Your book in this browser</h2>' +
         renderSavedBook(state.savedBooks[0], "div") +
         "</section>"
       );
     }
     return (
       '<section class="saved-books" aria-labelledby="saved-books-heading">' +
-      '<h3 id="saved-books-heading">Your books in this browser</h3>' +
+      '<h2 id="saved-books-heading">Your books in this browser</h2>' +
       '<ul class="saved-books-list">' +
       state.savedBooks
         .map(function (saved) {
@@ -1973,15 +2168,9 @@
   // Redraws the list of saved books on the start page without redrawing the
   // rest of it, so a form being filled in keeps its text and a refused file its message.
   function renderSavedBooksInPlace() {
-    var open = document.querySelector(".start-open");
-    if (!open) return;
-    var current = open.querySelector(".saved-books");
-    var holder = document.createElement("div");
-    holder.innerHTML = renderSavedBooks();
-    var next = holder.firstElementChild;
-    if (current && next) current.replaceWith(next);
-    else if (current) current.remove();
-    else if (next) (open.querySelector(".all-books") || open.querySelector("p")).after(next);
+    var slot = document.getElementById("saved-books-slot");
+    if (!slot) return;
+    slot.innerHTML = renderSavedBooks();
     bindSavedBooks();
   }
 
@@ -2073,15 +2262,6 @@
       loadFromAnySource(file);
     });
 
-    var companyBookButton = document.getElementById("company-book-btn");
-    if (companyBookButton) {
-      companyBookButton.addEventListener("click", function () {
-        state.companyBookOpen = !state.companyBookOpen;
-        state.companyBookStart = null;
-        if (state.companyBookOpen) state.newBookFormOpen = false;
-        render();
-      });
-    }
     var companyBookRoot = document.getElementById("company-book");
     if (companyBookRoot) {
       var start = state.companyBookStart;
@@ -2090,22 +2270,37 @@
     }
 
     document.getElementById("new-book-btn").addEventListener("click", function () {
+      state.newBookDraft = newBookDraft();
       state.newBookFormOpen = !state.newBookFormOpen;
-      if (state.newBookFormOpen) state.companyBookOpen = false;
       render();
-      var firstField = active.newBook.fields[0] && document.getElementById(active.newBook.fields[0].id);
-      if (firstField) firstField.focus();
+      if (state.newBookFormOpen) focusNewBook();
+      else document.getElementById("new-book-btn").focus();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[name="business-kind"]'), function (radio) {
+      radio.addEventListener("change", function () {
+        chooseKind(radio.value).then(function () {
+          var chosen = document.querySelector('[name="business-kind"]:checked');
+          if (chosen) chosen.focus();
+        });
+      });
     });
 
     var newBookForm = document.getElementById("new-book-form");
     if (newBookForm) {
+      startManifest()
+        .newBook.fields.filter(function (field) {
+          return field.wholeMonths;
+        })
+        .forEach(bindWholeMonths);
       newBookForm.addEventListener("submit", function (e) {
         e.preventDefault();
         handleCreateNewBook();
       });
       document.getElementById("new-book-cancel").addEventListener("click", function () {
         state.newBookFormOpen = false;
+        state.newBookDraft = {};
         render();
+        document.getElementById("new-book-btn").focus();
       });
     }
 
@@ -2115,7 +2310,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-example]"), function (btn) {
       btn.addEventListener("click", function () {
         if (btn.disabled) return;
-        loadExample(btn.getAttribute("data-example"));
+        loadExample(btn.getAttribute("data-example"), btn.getAttribute("data-example-product"));
       });
     });
   }
@@ -2123,10 +2318,10 @@
   function bindStartPage() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-start-product]"), function (btn) {
       btn.addEventListener("click", function () {
-        state.startProduct = btn.getAttribute("data-start-product");
-        render();
-        var pressed = document.querySelector('[data-start-product="' + state.startProduct + '"]');
-        if (pressed) pressed.focus();
+        chooseKind(btn.getAttribute("data-start-product")).then(function () {
+          var pressed = document.querySelector('.product-switch-btn[aria-pressed="true"]');
+          if (pressed) pressed.focus();
+        });
       });
     });
 
@@ -2182,10 +2377,11 @@
   // The form's values by field name, each field's own required message
   // applied and a date field held to a real calendar date.
   function handleCreateNewBook() {
+    var manifest = startManifest();
     var errorEl = document.getElementById("new-book-error");
     var values = {};
     var errors = [];
-    active.newBook.fields.forEach(function (field) {
+    manifest.newBook.fields.forEach(function (field) {
       var input = document.getElementById(field.id);
       if (field.type === "checkbox") {
         values[field.name] = !!input.checked;
@@ -2209,13 +2405,11 @@
     errorEl.classList.add("hidden");
     errorEl.textContent = "";
 
-    var label = active.newBook.label(values);
-    var manifest = active;
+    var label = manifest.newBook.label(values);
     loadThrough("Creating a new book for " + label + "…", Promise.resolve({ productId: manifest.id }), function () {
       return window.DiyaGlLoader.createNewBook(values, manifest);
     }).then(function (snapshot) {
       if (!snapshot) return;
-      state.newBookFormOpen = false;
       sendBookLoadedEvent(manifest.id, "new");
       showToast("Started a new book for " + label + ".");
     });
@@ -2316,24 +2510,24 @@
         return snapshot;
       })
       .catch(function (error) {
+        state.openingFromLink = false;
         setPickerBusy(false);
         showEmptyStateMessage(error && error.message ? error.message : String(error), true);
         return null;
       });
   }
 
-  function loadExample(exampleKey, opts) {
-    var manifest = active;
+  function loadExample(exampleKey, productId, opts) {
     return loadThrough(
       "Loading " + exampleKey + "…",
-      Promise.resolve({ productId: manifest.id }),
+      Promise.resolve({ productId: productId }),
       function (sniffed, mounted) {
         return window.DiyaGlLoader.loadExample(exampleKey, mounted);
       },
       opts,
     ).then(function (snapshot) {
       if (snapshot) {
-        sendBookLoadedEvent(manifest.id, "example");
+        sendBookLoadedEvent(productId, "example");
         showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (example)");
       }
       return snapshot;
@@ -2509,11 +2703,10 @@
   // "New": back to the screen that offers a file, a fresh book, the books
   // kept in this browser and the examples.
   function startNewBook() {
-    window.history.replaceState(null, "", window.location.href);
+    markStartPageStep();
     setQuery({ example: null, open: null, product: null, view: null, month: null });
     closeCurrentBook();
-    var heading = document.querySelector(".empty-state h2");
-    if (heading) heading.focus();
+    document.getElementById("start-open-heading").focus();
   }
 
   function applySnapshot(snapshot, opts) {
@@ -2533,6 +2726,10 @@
   // applySnapshot writes records whether the book is edited.
   function applyLoadedSnapshot(snapshot, opts) {
     state.openMissing = null;
+    state.startPageStep = !state.loaded && !state.openingFromLink && !state.summaryEntry;
+    state.openingFromLink = false;
+    state.newBookFormOpen = false;
+    state.newBookDraft = {};
     var sameBook = !!(state.bookId && opts && opts.bookId === state.bookId);
     if (!sameBook) state.loadKey = window.DiyaGlAutosave.newBookId();
     window.DiyaGlEdits.undo.clear();
@@ -5563,8 +5760,7 @@
         : "") +
       '<section class="book-open" aria-labelledby="book-open-heading">' +
       '<h3 id="book-open-heading">Open another book</h3>' +
-      renderOpenControls() +
-      renderStartExamples(4) +
+      renderStartChoices(4) +
       "</section>" +
       renderStartOffline() +
       "</div>"
@@ -5598,34 +5794,6 @@
     bindDonationLine();
     bindEmptyState();
     mountAccount();
-  }
-
-  // The start page's way in: a file, a new book, a book from a company.
-  function renderOpenControls() {
-    return (
-      '<div class="empty-state-actions">' +
-      '<div class="picker-row">' +
-      '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
-      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="hidden" />' +
-      "</div>" +
-      '<p class="drop-hint" id="drop-hint">' +
-      DROP_HINT_RESTING +
-      "</p>" +
-      "</div>" +
-      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
-      '<div class="start-new">' +
-      '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
-      (state.newBookFormOpen ? "true" : "false") +
-      '">Start a new book</button>' +
-      (active.newBookFromCompany
-        ? '<button type="button" class="btn" id="company-book-btn" aria-expanded="' +
-          (state.companyBookOpen ? "true" : "false") +
-          '">New book from a company</button>'
-        : "") +
-      "</div>" +
-      (state.newBookFormOpen ? renderNewBookForm() : "") +
-      (active.newBookFromCompany && state.companyBookOpen ? '<div id="company-book" class="company-book"></div>' : "")
-    );
   }
 
   // The book travels with the figures (submit-handoff.js): the id it is kept under in this

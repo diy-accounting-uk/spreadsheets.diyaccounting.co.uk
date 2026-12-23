@@ -63,30 +63,80 @@ test.describe("DIYA-GL page — one decision on the card", () => {
     await expect(page.locator(".empty-state #drop-hint")).toContainText("drop");
   });
 
-  test("a product page lists its own examples first, and the other products' as links to their pages", async ({ page }) => {
+  test("while the new-book form is open, or a book is kept here, that button is the filled one", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    const filled = () =>
+      page
+        .locator(".empty-state button:visible, .empty-state label.file-picker-label")
+        .evaluateAll((controls) =>
+          controls
+            .filter((el) => getComputedStyle(el).backgroundColor === getComputedStyle(el).borderTopColor)
+            .map((el) => el.textContent.trim()),
+        );
+    await expect.poll(filled).toEqual(["Choose a file"]);
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await expect.poll(filled).toEqual(["Create book"]);
+    await page.locator("#new-book-name").fill("Acorn Trading");
+    await page.locator("#new-book-year-end").fill("2026-03-31");
+    await page.getByRole("button", { name: "Create book" }).click();
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.length))).toBe(1);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".saved-book")).toBeVisible();
+    await expect.poll(filled).toEqual(["Open"]);
+  });
+
+  test("a product page has its kind of business chosen, and another kind's examples open in the page", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    expect(await page.locator("[data-start-product]").evaluateAll((buttons) => buttons.map((b) => b.dataset.startProduct))).toEqual([
-      "bst",
-      "ltd",
-      "se",
-      "taxi",
+    const kinds = page.locator("[data-start-product]");
+    expect(await kinds.evaluateAll((buttons) => buttons.map((b) => [b.dataset.startProduct, b.getAttribute("aria-pressed")]))).toEqual([
+      ["bst", "true"],
+      ["se", "false"],
+      ["taxi", "false"],
+      ["ltd", "false"],
     ]);
-    const bstKeys = await page.evaluate(() => window.DiyaGlExamples.bst.map((example) => example.key));
-    expect(await page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example))).toEqual(
-      bstKeys,
-    );
+    const keys = (product) => page.evaluate((id) => window.DiyaGlExamples[id].map((example) => example.key), product);
+    const shown = () => page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example));
+    expect(await shown()).toEqual(await keys("bst"));
 
     await page.locator('[data-start-product="taxi"]').click();
-    const taxiKeys = await page.evaluate(() => window.DiyaGlExamples.taxi.map((example) => example.key));
-    expect(await page.locator(".example-list a").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(
-      taxiKeys.map((key) => `taxi.html?example=${key}`),
-    );
+    await expect(page.locator('[data-start-product="taxi"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-start-product="taxi"]')).toBeFocused();
+    expect(await shown()).toEqual(await keys("taxi"));
+    await page.locator('[data-example="taxi-scenario-basic"]').click();
+    await expect(page.locator("#app-title")).toContainText("Basic Taxi Driver", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="forecast"]')).toBeVisible();
+
+    // The address names an example of another kind than the page's, and a reload opens it.
+    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator('.tab-btn[data-view="sa103s"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    await expect(page.locator("#app-title")).toContainText("Basic Taxi Driver");
   });
 });
 
 test.describe("DIYA-GL page — new-book form", () => {
+  test("the kind of business is the page's own, and what was typed stays when the kind changes", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await expect(page.getByRole("radio", { name: /^Sole trader Basic/ })).toBeChecked();
+    await expect(page.locator("#new-book-name")).toBeFocused();
+    await expect(page.locator("#new-book-vat")).toHaveCount(0);
+    await page.locator("#new-book-name").fill("Acorn Trading");
+    await page.locator("#new-book-year-end").fill("2026-04-05");
+
+    await page.getByRole("radio", { name: /^Sole trader with bank and VAT/ }).check();
+    await expect(page.locator("#new-book-vat")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Sole trader with bank and VAT/ })).toBeFocused();
+    await expect(page.locator("#new-book-name")).toHaveValue("Acorn Trading");
+    await expect(page.locator("#new-book-year-end")).toHaveValue("2026-04-05");
+    await expect(page.locator('[data-start-product="se"]')).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("the form creates and renders an empty, honest book", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
@@ -415,7 +465,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
+    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a file");
     await expect(page.locator(".saved-books")).toHaveCount(0);
 
     await page.getByRole("button", { name: /bst-sp-sixty/ }).click();

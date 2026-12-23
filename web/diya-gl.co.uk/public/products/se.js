@@ -1879,10 +1879,6 @@
     submitActivities: ["vat", "itsa-quarterly", "itsa-annual"],
     vatQuickEntry: true,
     hub: HUB_FILE,
-    emptyState: {
-      intro:
-        "Open a Self Employed package as an editable DIYA-GL book in your browser. Nothing is uploaded; the files never leave your machine.",
-    },
     views: [
       { id: "year", label: "Year", sheets: "Sales, Purchases, Bank, Cash, Payslips Apr–Mar", shared: "year" },
       { id: "bank", label: "Bank book", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },

@@ -335,6 +335,65 @@ test.describe("DIYA-GL page — Back, Forward and reload", () => {
     expect(new URL(page.url()).search).toBe("");
   });
 
+  const ways = {
+    "a new book": async (page) => {
+      await page.getByRole("button", { name: "Start a new book" }).click();
+      await page.locator("#new-book-name").fill("Acorn Trading");
+      await page.locator("#new-book-year-end").fill("2026-03-31");
+      await page.getByRole("button", { name: "Create book" }).click();
+      return "Acorn Trading";
+    },
+    "a file": async (page) => {
+      const dir = path.join(process.cwd(), "examples/precision-code-ltd/bst");
+      const zip = new JSZip();
+      for (const name of ["book.toml", "lines.jsonl"]) zip.file(name, fs.readFileSync(path.join(dir, name)));
+      const buffer = await zip.generateAsync({ type: "nodebuffer" });
+      await page.locator("#file-picker").setInputFiles({ name: "book.zip", mimeType: "application/zip", buffer });
+      return "Precision Code Trading";
+    },
+    "an example": async (page) => {
+      await page.locator('[data-example="bst-sp-sixty"]').click();
+      return "SP Sixty Driving";
+    },
+    "the kept book": async (page) => {
+      await page.getByRole("button", { name: "Open Acorn Trading" }).click();
+      return "Acorn Trading";
+    },
+  };
+  for (const [way, open] of Object.entries(ways)) {
+    test(`${way} opened from the start page: Back returns there from its first view, and Forward opens it again`, async ({ page }) => {
+      if (way === "the kept book") await saveOwnBook(page);
+      await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+      const name = await open(page);
+      await expect(page.locator("#app-title")).toContainText(name, { timeout: 30_000 });
+      if (way !== "an example") await expect.poll(() => keptNames(page)).toEqual([name]);
+      await showView(page, "profit-loss");
+      await page.goBack();
+      await expect(shownTab(page)).toHaveAttribute("data-view", "year");
+
+      await page.goBack();
+      await expect(page.locator(".empty-state")).toBeVisible();
+      expect(new URL(page.url()).search).toBe("");
+      await page.goForward();
+      await expect(page.locator("#app-title")).toContainText(name, { timeout: 30_000 });
+      await expect(shownTab(page)).toHaveAttribute("data-view", "year");
+      await page.goForward();
+      await expect(shownTab(page)).toHaveAttribute("data-view", "profit-loss");
+    });
+  }
+
+  test("a book opened by a link adds no start page step", async ({ page }) => {
+    await saveOwnBook(page);
+    const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
+    for (const search of [`?open=${bookId}`, "?example=bst-sp-sixty", `#book=${encodedExample("precision-code-ltd/bst")}`]) {
+      await page.goto("about:blank");
+      const before = await page.evaluate(() => window.history.length);
+      await page.goto(bstUrl(search), { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".year-row").first()).toBeAttached({ timeout: 30_000 });
+      expect(await page.evaluate(() => window.history.length), search).toBe(before + 1);
+    }
+  });
+
   test("a book from a shared link steps through its views at its own address", async ({ page }) => {
     await page.goto(bstUrl(`#book=${encodedExample("precision-code-ltd/bst")}`), { waitUntil: "domcontentloaded" });
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });

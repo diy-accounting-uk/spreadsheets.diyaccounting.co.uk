@@ -1471,9 +1471,10 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const title = await page.title();
     console.log(` Page title: "${title}"`);
 
-    await expect(page.getByRole("heading", { name: "Open a book" })).toBeVisible({ timeout: 30000 });
-    console.log(` Start page shows "Open a book"`);
+    await expect(page.getByRole("heading", { name: "Open a file" })).toBeVisible({ timeout: 30000 });
+    console.log(` Start page shows "Open a file"`);
 
+    await page.locator('[data-start-product="ltd"]').click();
     await page.locator('.example-list [data-example="ltd-brickwork-pro-vat"]').click();
 
     const yearTotals = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();

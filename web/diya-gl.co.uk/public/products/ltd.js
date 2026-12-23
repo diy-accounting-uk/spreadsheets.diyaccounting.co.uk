@@ -762,10 +762,6 @@
       return global.DiyaGlLtdForms.vatQuarterEnds(snap);
     },
     hub: HUB_FILE,
-    emptyState: {
-      intro:
-        "Open a Limited Company package as an editable DIYA-GL book in your browser. Nothing is uploaded; the files never leave your machine.",
-    },
     views: [
       {
         id: "year",
@@ -979,15 +975,20 @@
     newBook: {
       fields: [
         { id: "new-book-name", name: "businessName", label: "Company name", type: "text", required: "Enter a company name." },
-        { id: "new-book-year-end", name: "yearEnd", label: "Year end", type: "date", required: "Enter a real year-end date." },
+        {
+          id: "new-book-year-end",
+          name: "yearEnd",
+          label: "Year end",
+          type: "date",
+          required: "Enter a real year-end date.",
+          wholeMonths: "The Limited Company package runs in whole months.",
+        },
         { id: "new-book-vat", name: "vatRegistered", label: "VAT registered", type: "checkbox" },
       ],
       build: buildNewBook,
       label: function (values) {
         return values.businessName;
       },
-      // Submit's company page, which starts the book from the last filed accounts.
-      fromCompaniesHouse: "companies-house/companySearch.html",
     },
     upload: {
       validate: validateUpload,

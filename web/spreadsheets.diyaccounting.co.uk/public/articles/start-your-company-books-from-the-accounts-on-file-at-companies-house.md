@@ -26,7 +26,7 @@ Download the Company Accounts workbooks for the new year end. Enter the closing 
 
 
 **In the DIYA-GL app**
-Open the [Limited Company page of the DIYA-GL app](https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1) and sign in to DIY Accounting Submit. Choose New book from a company. Type the company name or number, choose the company, then choose a period whose accounts are not yet filed. The app builds the book from what Companies House holds: the company name, the period, and the opening figures of the last filed accounts. The book stays in your browser.
+Open the [Limited Company page of the DIYA-GL app](https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1) and sign in to DIY Accounting Submit. The form for a new book opens. Type the company name or number in its first box and press Find company, choose the company, then choose a period whose accounts are not yet filed. The app builds the book from what Companies House holds: the company name, the period, and the opening figures of the last filed accounts. The book stays in your browser.
 
 
 **Starting company books with DIY Accounting Submit**

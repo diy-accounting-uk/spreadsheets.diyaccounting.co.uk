@@ -444,53 +444,122 @@ body[data-default-example] .sheet-tabs.hidden {
 
 /* ============================== Empty state ============================= */
 
-/* The start page: opening a book on the left, the examples on the right;
-   one column under 900px, the opening part first. */
+/* The start page: what the site is and the kept book, then the three ways to a
+   book as cards, side by side from 1000px. */
 .empty-state {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0.5rem 0 1rem;
 }
-@media (min-width: 900px) {
-  .empty-state {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2.5rem;
-    padding-top: 1.5rem;
+.start-lede {
+  max-width: 44rem;
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+.view-lede:empty {
+  margin: 0;
+}
+.start-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+@media (min-width: 1000px) {
+  .start-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.empty-state h2 {
-  margin-top: 0;
+.start-choice {
+  padding: 1rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
 }
-.empty-state p {
+.start-choice > h2,
+.start-choice > h4 {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.start-choice p {
+  margin: 0.5rem 0;
   color: var(--ink-faint);
   font-size: 0.9rem;
 }
-.empty-state-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.75rem;
+
+/* One filled button at a time: the form's own while it is open, else the kept
+   book's, else the file picker. */
+.start-choices:has(.new-book-form) .file-picker-label,
+.empty-state:has(.saved-book) .file-picker-label,
+.empty-state:has(.new-book-form) .saved-book .btn-primary {
+  background: var(--paper-raised);
+  color: var(--rule-dark);
 }
-.picker-row {
-  display: flex;
+.start-choices:has(.new-book-form) .file-picker-label:hover,
+.empty-state:has(.saved-book) .file-picker-label:hover,
+.empty-state:has(.new-book-form) .saved-book .btn-primary:hover {
+  background: var(--tint);
+}
+
+.kind-choice {
+  display: grid;
   gap: 0.5rem;
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.kind-choice legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 700;
+}
+.kind-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
   align-items: center;
-  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hint);
+  border-radius: var(--radius);
+  cursor: pointer;
 }
-.start-new {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
+.kind-option:has(:checked) {
+  border-color: var(--rule);
+  background: var(--tint);
 }
+.kind-option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--rule);
+}
+.kind-title {
+  font-weight: 600;
+}
+.kind-holds {
+  grid-column: 2;
+  font-size: 0.85rem;
+  color: var(--hint);
+}
+.new-book-advice:not(:empty) {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+}
+
 .start-kept {
   margin-top: 1.5rem;
 }
-.start-kept h3,
-.start-examples h2 {
+.start-kept h3 {
   font-size: 1rem;
   color: var(--ink);
   text-transform: none;
@@ -555,9 +624,13 @@ body[data-default-example] .sheet-tabs.hidden {
   font-size: 0.85rem;
 }
 .product-switch-btn[aria-pressed="true"] {
-  background: var(--rule);
-  border-color: var(--rule);
-  color: var(--on-rule);
+  background: var(--tint);
+  color: var(--ink);
+  font-weight: 700;
+}
+.product-switch-btn[aria-pressed="false"] {
+  border-color: var(--hint);
+  color: var(--ink);
 }
 /* Buttons follow the site's .btn-download shapes: 2px teal border, white
    surface, semibold; the primary fills teal. 44px minimum tap target per the
@@ -646,22 +719,12 @@ body[data-default-example] .sheet-tabs.hidden {
 .new-book-form {
   text-align: left;
   margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--rule-faint);
 }
 .new-book-form-actions {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
-.new-book-from-companies-house {
-  margin: 0.75rem 0 0;
-}
-.new-book-from-companies-house a {
-  color: var(--rule);
-  font-weight: 600;
-}
-
 /* The new book from a company: a search box, the matches, then the periods of the chosen
    company. The matches and periods are buttons in a list, the same shape as the example list. */
 .company-book {
@@ -672,11 +735,12 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 .company-book-search {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: flex-end;
 }
 .company-book-search .editable-field {
-  flex: 1;
+  flex: 1 1 11rem;
   margin: 0;
 }
 .company-book-status {
@@ -723,7 +787,7 @@ body[data-default-example] .sheet-tabs.hidden {
   border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--tint);
 }
-.saved-books h3 {
+.saved-books h2 {
   margin: 0 0 0.4rem;
   font-size: 1rem;
   color: var(--ink);

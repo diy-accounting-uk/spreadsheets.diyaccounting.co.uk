@@ -3,7 +3,7 @@
 
 // web/browser-tests/diya-gl-ltd-company-book.browser.test.js
 //
-// "New book from a company" on the Company books page, with the public deadlines and register
+// The company look-up, the first field of a Company's new book, with the public deadlines and register
 // routes of DIY Accounting Submit stubbed: the lookup, the book for the chosen period, each case
 // of the register's answer, each failed call, and the link that starts the action.
 
@@ -113,7 +113,7 @@ async function openCompanyPage(page, search = "", siteUrl = baseUrl) {
 // Opens the action, finds the company and chooses its first unfiled period.
 async function chooseFirstPeriod(page, siteUrl) {
   await openCompanyPage(page, "", siteUrl);
-  await page.getByRole("button", { name: "New book from a company" }).click();
+  await page.getByRole("button", { name: "Start a new book" }).click();
   await page.locator("#company-book-query").fill("diy accounting");
   await page.getByRole("button", { name: "Find company" }).click();
   await expect(page.getByRole("list", { name: "Matching companies" })).toBeVisible();
@@ -129,7 +129,7 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
       return route.fulfill(json(ixbrlAnswer));
     });
     await openCompanyPage(page);
-    await page.getByRole("button", { name: "New book from a company" }).click();
+    await page.getByRole("button", { name: "Start a new book" }).click();
     await page.locator("#company-book-query").fill("diy accounting");
     await page.getByRole("button", { name: "Find company" }).click();
     await page.getByRole("button", { name: /06846849/ }).click();
@@ -227,7 +227,6 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
       await expect(page.locator("#company-book-status")).toContainText(message);
       await expect(page.locator("#app-title")).not.toContainText("DIY ACCOUNTING LIMITED");
       await expect(page.getByRole("button", { name: "Find company" })).toBeEnabled();
-      await page.getByRole("button", { name: "Start a new book" }).click();
       await expect(page.locator("#new-book-form")).toBeVisible();
     });
   }
@@ -241,7 +240,7 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
   test("a failed lookup shows a message beside the action", async ({ page }) => {
     await page.route(deadlinesUrl, (route) => route.fulfill(json({ message: "busy" }, 429)));
     await openCompanyPage(page);
-    await page.getByRole("button", { name: "New book from a company" }).click();
+    await page.getByRole("button", { name: "Start a new book" }).click();
     await page.locator("#company-book-query").fill("diy accounting");
     await page.getByRole("button", { name: "Find company" }).click();
     await expect(page.locator("#company-book-status")).toContainText("Companies House is busy.");
@@ -277,35 +276,50 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
   });
 });
 
-test.describe("DIYA-GL Company page — the new book form points at Submit's company page", () => {
-  const LINK_PATH = "/companies-house/companySearch.html?utm_source=diya-gl&utm_medium=new-book-form&utm_campaign=ltd";
-
-  test("the form carries one line, Start from what Companies House holds, linking Submit's company page", async ({ page }) => {
+test.describe("DIYA-GL Company page — one way in for a company", () => {
+  test("the look-up is the first field, takes the focus, and no second route to Companies House is offered", async ({ page }) => {
     await openCompanyPage(page);
     await page.getByRole("button", { name: "Start a new book" }).click();
-    const form = page.locator("#new-book-form");
-    const link = form.getByRole("link", { name: "Start from what Companies House holds" });
-    await expect(link).toHaveCount(1);
-    await expect(link).toHaveAttribute("href", `https://submit.diyaccounting.co.uk${LINK_PATH}`);
+    const query = page.getByRole("textbox", { name: "Company name or number" });
+    await expect(query).toBeFocused();
+    const boxes = await page.locator('.start-new input:not([type="radio"])').evaluateAll((inputs) => inputs.map((input) => input.id));
+    expect(boxes).toEqual(["company-book-query", "new-book-name", "new-book-year-end", "new-book-vat"]);
+    await expect(page.getByRole("button", { name: "New book from a company" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Companies House/ })).toHaveCount(0);
   });
 
-  test("the link follows the configured Submit origin", async ({ page }) => {
-    await page.addInitScript(() => {
-      window.DIYA_GL_SUBMIT_TEST_ORIGIN = "https://ci-submit.example";
-    });
+  test("a year end inside a month says that the package runs in whole months, and offers the month end", async ({ page }) => {
     await openCompanyPage(page);
     await page.getByRole("button", { name: "Start a new book" }).click();
-    await expect(page.getByRole("link", { name: "Start from what Companies House holds" })).toHaveAttribute(
-      "href",
-      `https://ci-submit.example${LINK_PATH}`,
-    );
+    const yearEnd = page.locator("#new-book-year-end");
+    const advice = page.locator("#new-book-year-end-advice");
+    await yearEnd.fill("2026-04-05");
+    await expect(advice).toContainText("The Limited Company package runs in whole months. A year that ends on 5 Apr 2026 does not fit it.");
+    await expect(yearEnd).toHaveAccessibleDescription(/runs in whole months/);
+    await advice.getByRole("button", { name: "Use 30 Apr 2026" }).click();
+    await expect(yearEnd).toHaveValue("2026-04-30");
+    await expect(yearEnd).toBeFocused();
+    await expect(advice).toBeEmpty();
+
+    await yearEnd.fill("2028-02-28");
+    await expect(advice.getByRole("button", { name: "Use 29 Feb 2028" })).toBeVisible();
+    await yearEnd.fill("2028-02-29");
+    await expect(advice).toBeEmpty();
+
+    await page.locator("#new-book-name").fill("Alder Joinery Ltd");
+    await yearEnd.fill("2026-04-30");
+    await page.getByRole("button", { name: "Create book" }).click();
+    await expect(page.locator("#app-title")).toContainText("Alder Joinery Ltd", { timeout: 30_000 });
+    expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.checks.filter((check) => check.result !== "pass"))).toEqual([]);
   });
 
-  test("a sole trader's new book form carries no such line", async ({ page }) => {
+  test("a sole trader's form has no look-up and takes any year end", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1100 });
     await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Start a new book" }).click();
     await expect(page.locator("#new-book-form")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start from what Companies House holds" })).toHaveCount(0);
+    await expect(page.locator("#company-book-query")).toHaveCount(0);
+    await page.locator("#new-book-year-end").fill("2026-04-05");
+    await expect(page.locator(".new-book-advice")).toHaveCount(0);
   });
 });
