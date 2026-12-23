@@ -113,7 +113,7 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
     await expect(added.locator("[data-vat-vat-entry]")).toHaveValue("£344.00");
     await expect(added.locator("[data-vat-gross-entry]")).toHaveValue("£1,111.00");
 
-    await expect(await vatBox(page, BOX_1)).toHaveText("688");
+    await expect(await vatBox(page, BOX_1)).toHaveText("688.00");
     await expect(await vatBox(page, BOX_6)).toHaveText("1,534");
   });
 
@@ -148,7 +148,7 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
     await expect(line.locator("[data-vat-gross-entry]")).toHaveValue("£1,111.00");
     // The box keeps the focus after the commit, so it holds the stored form.
     await expect(line.locator("[data-vat-vat-entry]")).toHaveValue("200.00");
-    await expect(await vatBox(page, BOX_1)).toHaveText("200");
+    await expect(await vatBox(page, BOX_1)).toHaveText("200.00");
 
     // The book the page keeps carries the VAT as typed on the line.
     await page.locator('.tab-btn[data-view="book"]').click();

@@ -675,12 +675,13 @@
       vatDateRow(snap, helpers, vat, quarter, vat.period.dueCell, "Payment due by");
     var rows = vat.boxes
       .map(function (box) {
+        var words = snap.context.engine.vatReturnBox(box.box);
         var row = {
           box: box.box,
-          label: flatRate > 0 && box.labelWhenFlatRate ? box.labelWhenFlatRate : box.label,
-          format: box.format,
+          label: words.label,
+          format: words.wholePounds ? "whole" : "pence",
           total: box.total,
-          note: box.note,
+          note: flatRate > 0 && box.noteWhenFlatRate ? box.noteWhenFlatRate : box.note,
           empty: box.empty,
           rule: box.rule,
           cell: box.cell ? vatRef(vat, quarter, box.cell) : undefined,

@@ -125,12 +125,6 @@
   content: none;
 }
 
-.form-row-note {
-  margin: 0 0 0.5rem;
-  font-size: 0.78rem;
-  color: var(--hint);
-}
-
 .form-statement {
   margin: 0 0 0.5rem;
   font-size: 0.86rem;

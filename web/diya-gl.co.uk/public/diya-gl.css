@@ -2050,6 +2050,10 @@ table.kv-table tr.total td {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* A box with no figure keeps the height of one line. */
+.form-amount-box:empty::after {
+  content: "\200b";
+}
 .form-amount-box::before {
   content: "\00a3";
   position: absolute;
@@ -2077,6 +2081,12 @@ table.kv-table tr.total td {
 
 .whole-pounds-note {
   font-size: 0.68rem;
+  color: var(--hint);
+}
+
+.form-row-note {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
   color: var(--hint);
 }
 

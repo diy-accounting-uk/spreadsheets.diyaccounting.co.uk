@@ -12,13 +12,13 @@ import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { deriveVatReturn } from "../lib/derivations/vat-return.js";
+import { deriveVatReturn, vatReturnBox } from "../lib/derivations/index.js";
 import { recordFiling } from "../lib/diya-gl-filings.js";
 import "../../web/diya-gl.co.uk/public/filing-link.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const link = globalThis.DiyaGlFilingLink;
-const engine = { deriveVatReturn };
+const engine = { deriveVatReturn, vatReturnBox };
 
 const BOXES = { box1: 100, box2: 0, box3: 100, box4: 40, box5: 60, box6: 500, box7: 200, box8: 0, box9: 0 };
 const VAT_FILING = {
@@ -94,8 +94,8 @@ describe("a VAT filing against the book", () => {
     expect(await link.differencesFromBook(engine, book, lines, filing)).toEqual({
       error: null,
       differences: [
-        { box: "box1", label: "Box 1, VAT due on sales", filed: boxes.box1 + 10, derived: boxes.box1 },
-        { box: "box3", label: "Box 3, total VAT due", filed: boxes.box3 + 10, derived: boxes.box3 },
+        { box: "box1", label: "VAT due in the period on sales and other outputs", filed: boxes.box1 + 10, derived: boxes.box1 },
+        { box: "box3", label: "Total VAT due", filed: boxes.box3 + 10, derived: boxes.box3 },
       ],
     });
   });

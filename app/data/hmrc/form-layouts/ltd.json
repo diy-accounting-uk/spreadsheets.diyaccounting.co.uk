@@ -689,14 +689,10 @@
       "boxes": [
         {
           "box": 1,
-          "label": "VAT due in this period on sales and other outputs",
-          "cell": "G9",
-          "format": "pence"
+          "cell": "G9"
         },
         {
           "box": 2,
-          "label": "VAT due in this period on acquisitions from Northern Ireland from EU member states",
-          "format": "pence",
           "rule": {
             "op": "fixed",
             "value": 0,
@@ -706,48 +702,34 @@
         },
         {
           "box": 3,
-          "label": "Total VAT due",
           "cell": "G13",
-          "format": "pence",
           "total": true
         },
         {
           "box": 4,
-          "label": "VAT reclaimed on purchases and other inputs",
-          "cell": "G15",
-          "format": "pence"
+          "cell": "G15"
         },
         {
           "box": 5,
-          "label": "Net VAT to pay or reclaim",
           "cell": "G17",
-          "format": "pence",
           "total": true
         },
         {
           "box": 6,
-          "label": "Total value of sales excluding VAT",
-          "labelWhenFlatRate": "Total value of sales including VAT",
-          "cell": "G21",
-          "format": "whole"
+          "noteWhenFlatRate": "On the Flat Rate Scheme, box 6 is your turnover including VAT.",
+          "cell": "G21"
         },
         {
           "box": 7,
-          "label": "Total value of purchases excluding VAT",
-          "cell": "G23",
-          "format": "whole"
+          "cell": "G23"
         },
         {
           "box": 8,
-          "label": "Total value of dispatches of goods to Northern Ireland",
-          "format": "whole",
           "empty": true,
           "note": "The sheet leaves boxes 8 and 9 blank."
         },
         {
           "box": 9,
-          "label": "Total value of acquisitions of goods from Northern Ireland",
-          "format": "whole",
           "empty": true,
           "note": "The sheet leaves boxes 8 and 9 blank."
         }

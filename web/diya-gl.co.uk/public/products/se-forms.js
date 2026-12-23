@@ -103,6 +103,13 @@
     return { amount: formatFn(value), rKeyAttr: keyAttrFor(helpers, ref) };
   }
 
+  // A VAT box's figure as every screen prints it; the box draws the pound sign itself.
+  function vatAmount(ctx, helpers, box, ref) {
+    return resolveBox(ctx, helpers, ref, function (value) {
+      return ctx.context.engine.formatVatBox(box, value).replace("£", "");
+    });
+  }
+
   function wholeAmount(ctx, helpers, ref) {
     return resolveBox(ctx, helpers, ref, helpers.fmtBoxWhole);
   }
@@ -285,25 +292,18 @@
       dateRow(snap, helpers, v, quarter, v.period, "Period ending") + dateRow(snap, helpers, v, quarter, v.paymentDue, "Payment due by");
     var rows = v.boxes
       .map(function (box) {
-        if (!box.cell) {
-          return form.row({
+        var words = snap.context.engine.vatReturnBox(box.box);
+        var resolved = vatAmount(snap, helpers, box.box, box.cell ? vatRef(v, quarter, box.cell) : null);
+        return (
+          form.row({
             box: box.box,
-            label: box.label + (box.note ? " (" + box.note + ")" : ""),
-            amount: "",
-            rKeyAttr: "",
+            label: words.label,
+            amount: resolved.amount,
+            rKeyAttr: resolved.rKeyAttr,
             total: !!box.total,
-            wholePounds: true,
-          });
-        }
-        var resolved = wholeAmount(snap, helpers, vatRef(v, quarter, box.cell));
-        return form.row({
-          box: box.box,
-          label: box.label,
-          amount: resolved.amount,
-          rKeyAttr: resolved.rKeyAttr,
-          total: !!box.total,
-          wholePounds: true,
-        });
+            wholePounds: words.wholePounds,
+          }) + (box.note ? '<p class="form-row-note">' + helpers.esc(box.note) + "</p>" : "")
+        );
       })
       .join("");
     var periodEnd = rawValue(snap, vatRef(v, quarter, v.period));

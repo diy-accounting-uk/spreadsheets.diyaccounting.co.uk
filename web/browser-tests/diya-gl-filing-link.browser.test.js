@@ -11,7 +11,7 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
-import { deriveVatReturn } from "../../app/lib/derivations/vat-return.js";
+import { deriveVatReturn, formatVatBox } from "../../app/lib/derivations/index.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const EXAMPLE = "ltd-brickwork-pro-vat";
@@ -82,8 +82,9 @@ test.describe("DIYA-GL Ltd page: recording a filing", () => {
     const list = page.locator("#record-filing-difference-list");
     await expect(list).toBeVisible({ timeout: 30_000 });
     await expect(list.locator("li")).toHaveCount(2);
-    await expect(list.locator('li[data-box="box1"]')).toContainText("Box 1, VAT due on sales: filed");
-    await expect(list.locator('li[data-box="box1"]')).toContainText("your records give");
+    await expect(list.locator('li[data-box="box1"]')).toHaveText(
+      `1 VAT due in the period on sales and other outputs: filed ${formatVatBox(1, derivedBoxes.box1 + 10)}, your records give ${formatVatBox(1, derivedBoxes.box1)}`,
+    );
     expect(await recordedFilings(page)).toEqual([]);
   });
 

@@ -350,5 +350,12 @@ export {
 } from "./app-resources.js";
 
 // The filing figures a book answers, and the engine build that derived them, for the page's handoff to Submit.
-export { deriveVatReturn, deriveItsaQuarterlyUpdate, deriveItsaAnnualSubmission } from "./derivations/index.js";
+export {
+  deriveVatReturn,
+  deriveItsaQuarterlyUpdate,
+  deriveItsaAnnualSubmission,
+  VAT_RETURN_BOXES,
+  vatReturnBox,
+  formatVatBox,
+} from "./derivations/index.js";
 export { PROVENANCE_DATA } from "./provenance-data.js";

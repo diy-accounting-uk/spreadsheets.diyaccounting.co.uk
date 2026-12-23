@@ -25,17 +25,6 @@
     ct600: "Company Tax Return",
   };
   var VAT_BOXES = ["box1", "box2", "box3", "box4", "box5", "box6", "box7", "box8", "box9"];
-  var VAT_BOX_LABELS = {
-    box1: "Box 1, VAT due on sales",
-    box2: "Box 2, VAT due on acquisitions",
-    box3: "Box 3, total VAT due",
-    box4: "Box 4, VAT reclaimed on purchases",
-    box5: "Box 5, net VAT to pay or reclaim",
-    box6: "Box 6, total sales excluding VAT",
-    box7: "Box 7, total purchases excluding VAT",
-    box8: "Box 8, goods supplied to the EU",
-    box9: "Box 9, acquisitions from the EU",
-  };
 
   function encodeBase64Url(text) {
     var bytes = new TextEncoder().encode(text);
@@ -140,7 +129,7 @@
     var differences = VAT_BOXES.filter(function (box) {
       return Math.abs(derived.boxes[box] - filing.figures[box]) >= 0.005;
     }).map(function (box) {
-      return { box: box, label: VAT_BOX_LABELS[box], filed: filing.figures[box], derived: derived.boxes[box] };
+      return { box: box, label: engine.vatReturnBox(box).label, filed: filing.figures[box], derived: derived.boxes[box] };
     });
     return { error: null, differences: differences };
   }
@@ -149,7 +138,6 @@
     FRAGMENT_KEY: FRAGMENT_KEY,
     KINDS: KINDS,
     VAT_BOXES: VAT_BOXES,
-    VAT_BOX_LABELS: VAT_BOX_LABELS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
     fragmentData: fragmentData,
     decodeFiling: decodeFiling,

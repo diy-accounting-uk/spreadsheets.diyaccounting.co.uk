@@ -6165,6 +6165,13 @@
       "Recording a filing in your DIYA-GL book locks the entries it covers, so the figures filed stay the figures your records hold. A correction is then a reversal dated in a period still open.",
     ).style.cssText = "margin:0;font-size:0.9rem;";
 
+    var vatBoxes = SNAPSHOT.context.engine;
+    function addBoxLabel(parent, name) {
+      var words = vatBoxes.vatReturnBox(name);
+      add(parent, "span", String(words.box), { class: "box-chip" });
+      parent.appendChild(document.createTextNode(" " + words.label));
+    }
+
     var fields = {};
     function field(label, id, type) {
       var row = add(box, "label", "", { for: id });
@@ -6180,7 +6187,7 @@
     var boxRows = [];
     if (fromLink) {
       summary = add(box, "dl", "", { id: "record-filing-summary" });
-      summary.style.cssText = "margin:0;display:grid;grid-template-columns:auto 1fr;gap:0.2rem 0.75rem;font-size:0.9rem;";
+      summary.style.cssText = "margin:0;display:grid;grid-template-columns:3fr 2fr;gap:0.35rem 0.75rem;font-size:0.9rem;";
       var shown = [
         ["Filing", link.KINDS[fromLink.kind]],
         ["Period", fmtDate(fromLink.periodStart) + " to " + fmtDate(fromLink.periodEnd)],
@@ -6188,12 +6195,20 @@
       ];
       if (fromLink.reference) shown.push(["Reference", fromLink.reference]);
       Object.keys(fromLink.figures || {}).forEach(function (name) {
-        shown.push([link.VAT_BOX_LABELS[name] || name, fmtMoney(fromLink.figures[name])]);
+        if (fromLink.kind !== "vat") shown.push([name, fmtMoney(fromLink.figures[name])]);
       });
       shown.forEach(function (pair) {
         add(summary, "dt", pair[0]);
         add(summary, "dd", pair[1]).style.margin = "0";
       });
+      if (fromLink.kind === "vat" && fromLink.figures) {
+        link.VAT_BOXES.forEach(function (name) {
+          var term = add(summary, "dt", "");
+          term.style.cssText = "display:flex;gap:0.5rem;align-items:baseline;";
+          addBoxLabel(term, name);
+          add(summary, "dd", vatBoxes.formatVatBox(name, fromLink.figures[name])).style.margin = "0";
+        });
+      }
     } else {
       var kind = field("Filing", "record-filing-kind", "select");
       Object.keys(link.KINDS).forEach(function (value) {
@@ -6204,8 +6219,13 @@
       field("Filed on", "record-filing-filed-date", "date");
       field("Reference", "record-filing-reference", "text");
       link.VAT_BOXES.forEach(function (name) {
-        var input = field(link.VAT_BOX_LABELS[name], "record-filing-" + name, "number");
-        input.step = "0.01";
+        var input = field("", "record-filing-" + name, "number");
+        var words = input.previousSibling;
+        addBoxLabel(words, name);
+        words.style.cssText = "flex:1 1 12rem;display:flex;gap:0.5rem;align-items:baseline;";
+        input.style.cssText = "flex:0 1 9rem;min-width:0;";
+        input.parentNode.style.flexWrap = "wrap";
+        input.step = vatBoxes.vatReturnBox(name).wholePounds ? "1" : "0.01";
         boxInputs[name] = input;
         boxRows.push(input.parentNode);
       });
@@ -6275,11 +6295,15 @@
           var list = add(differences, "ul", "", { id: "record-filing-difference-list" });
           list.style.cssText = "margin:0.25rem 0 0;padding-left:1.1rem;";
           compared.differences.forEach(function (difference) {
-            add(
-              list,
-              "li",
-              difference.label + ": filed " + fmtMoney(difference.filed) + ", your records give " + fmtMoney(difference.derived),
-              { "data-box": difference.box },
+            var item = add(list, "li", "", { "data-box": difference.box });
+            addBoxLabel(item, difference.box);
+            item.appendChild(
+              document.createTextNode(
+                ": filed " +
+                  vatBoxes.formatVatBox(difference.box, difference.filed) +
+                  ", your records give " +
+                  vatBoxes.formatVatBox(difference.box, difference.derived),
+              ),
             );
           });
         });

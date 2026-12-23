@@ -174,10 +174,9 @@ async function collectRenderedFigures(page, view, running, keysByView) {
       raw: el.getAttribute("data-r-key"),
       text: el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" ? el.value : el.textContent,
       className: el.className,
-      // Every SE form box prints whole pounds (se-forms.js formats each one
-      // through fmtBoxWhole), so a figure inside one compares at the
-      // precision the box itself declares.
-      wholePounds: el.classList.contains("form-amount-box"),
+      // An SE form box prints whole pounds, except the VAT return's boxes 1
+      // to 5, which print pence.
+      wholePounds: el.classList.contains("form-amount-box") && !/!VATQtr\d!G(9|11|13|15|17)( |$)/.test(el.getAttribute("data-r-key")),
     }));
   });
   for (const { raw, text, className, wholePounds } of found) {

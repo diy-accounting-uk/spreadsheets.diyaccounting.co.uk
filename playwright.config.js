@@ -57,6 +57,7 @@ export default defineConfig({
         "**/diya-gl-shell.browser.test.js",
         "**/diya-gl-submit-handoff.browser.test.js",
         "**/diya-gl-submit-styles.browser.test.js",
+        "**/diya-gl-vat-boxes.browser.test.js",
         "**/diya-gl-summary-entry.browser.test.js",
         "**/diya-gl-vat-return-way-back.browser.test.js",
         "**/diya-gl-book-travels.browser.test.js",

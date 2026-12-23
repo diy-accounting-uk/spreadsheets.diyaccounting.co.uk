@@ -42,19 +42,6 @@
     ltd: { "uk-sales": "4000", "eu-sales": "4001", "uk-costs": "5000", "eu-costs": "5000" },
   };
 
-  var BOXES = [
-    { box: 1, label: "VAT due on sales and other outputs" },
-    { box: 2, label: "VAT due on acquisitions from EU member states" },
-    { box: 3, label: "Total VAT due" },
-    { box: 4, label: "VAT reclaimed on purchases and other inputs" },
-    { box: 5, label: "Net VAT to pay to HMRC or reclaim" },
-    { box: 6, label: "Total value of sales, excluding VAT" },
-    { box: 7, label: "Total value of purchases, excluding VAT" },
-    { box: 8, label: "Total value of goods supplied to EU member states, excluding VAT" },
-    { box: 9, label: "Total value of acquisitions from EU member states, excluding VAT" },
-  ];
-  var WHOLE_POUND_BOXES = { 6: 1, 7: 1, 8: 1, 9: 1 };
-
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   function esc(s) {
@@ -340,6 +327,7 @@
       place: { trade: "gb", euCosts: "goods" },
       boxes: null,
       boxesError: null,
+      engine: null,
       errors: [],
       saving: false,
       openedError: null, // why the book the address carried cannot take the period
@@ -866,13 +854,12 @@
 
     function renderBoxesBody(boxes) {
       if (model.boxesError) return '<p class="summary-boxes-error">' + esc(model.boxesError) + "</p>";
+      if (!model.engine) return '<p class="summary-boxes-lede">Working out the boxes…</p>';
       var entity = model.base ? model.base.book.entityInformation : {};
       var flatRate = entity["diya-gl:vatFlatRateScheme"] === true;
       return (
         '<dl class="summary-box-list">' +
-        BOXES.map(function (b) {
-          var value = boxes ? boxes["box" + b.box] : 0;
-          var shown = WHOLE_POUND_BOXES[b.box] ? value.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : money(value);
+        model.engine.VAT_RETURN_BOXES.map(function (b) {
           return (
             '<div class="summary-box' +
             (b.box === 5 ? " summary-box-net" : "") +
@@ -882,8 +869,8 @@
             b.box +
             "</span> " +
             esc(b.label) +
-            '</dt><dd class="summary-box-amount">£' +
-            esc(shown) +
+            '</dt><dd class="summary-box-amount">' +
+            esc(model.engine.formatVatBox(b.box, boxes ? boxes[b.name] : 0)) +
             "</dd>" +
             (flatRate && b.box === 7 ? '<dd class="summary-box-note">' + esc(FLAT_RATE_BOX7_NOTE) + "</dd>" : "") +
             "</div>"
@@ -1065,7 +1052,9 @@
           return model.firstYear ? null : host.loadEngine();
         })
         .then(function (loaded) {
-          if (!loaded || built.errors.length) return null;
+          if (!loaded) return null;
+          model.engine = loaded.engine;
+          if (built.errors.length) return null;
           return loaded.engine.deriveVatReturn(model.base.book, model.base.lines.concat(built.lines), {
             periodEnd: period.to,
             periodStart: period.from,

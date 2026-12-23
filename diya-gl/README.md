@@ -252,6 +252,13 @@ const answer = await deriveVatReturn(book, lines, { periodStart: "2025-07-01", p
 console.log(answer.hmrc); // { vatDueSales, vatDueAcquisitions, totalVatDue, ..., totalAcquisitionsExVAT }
 ```
 
+### `VAT_RETURN_BOXES`, `vatReturnBox(box)`, `formatVatBox(box, value)`
+
+The nine boxes as `{ box, name, label, wholePounds }`: the number, the key in `boxes`, the words
+beside the number, and whether the box takes whole pounds. `vatReturnBox` finds one by its number
+or key. `formatVatBox` prints a figure with a pound sign and commas, with pence for boxes 1 to 5
+(£3,690.00) and none for boxes 6 to 9 (£21,092).
+
 ### `deriveItsaQuarterlyUpdate(book, lines, { periodEndDate?, quarterlyPeriodType?, taxYear? })`
 
 One period of HMRC's Self Employment Business API from a Self Employed, Basic Sole Trader or Taxi
