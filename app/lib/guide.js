@@ -19,6 +19,8 @@ import JSZip from "jszip";
 
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "./generator.js";
 import { plannedPackageFolders } from "./package-plan.js";
+import { manualUrl, withWebAddresses } from "./package-help.js";
+import { manualVideo, readVideos, youtubeUrl } from "./help-page.js";
 import { isManual, parseManual, expandManual, packageTaxYears, loadReferences } from "./manual.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -79,7 +81,7 @@ export function manualSource(markdownPath, { packageFolders } = {}) {
 // Run pandoc on a guide from the markdown's own directory, so relative image
 // paths (screenshots/home.png) resolve. A manual's expanded source is written
 // beside it for the run and removed after.
-function runPandoc(markdownPath, args, sourceDateEpoch) {
+function runPandoc(markdownPath, args, sourceDateEpoch, printed = (markdown) => markdown) {
   if (!existsSync(markdownPath)) {
     throw new Error(`Markdown file not found: ${markdownPath}`);
   }
@@ -88,7 +90,7 @@ function runPandoc(markdownPath, args, sourceDateEpoch) {
   const epoch = sourceDateEpoch ?? Math.floor(statSync(absMd).mtimeMs / 1000);
   const { manual, markdown } = manualSource(absMd);
   const input = manual ? resolve(mdDir, `.${basename(absMd, ".md")}.expanded.md`) : absMd;
-  if (manual) writeFileSync(input, markdown);
+  if (manual) writeFileSync(input, printed(markdown, manual.meta));
   try {
     // The front matter is dropped from the expanded source, so its title
     // reaches the document's own properties as pagetitle, which sets them
@@ -106,8 +108,15 @@ function runPandoc(markdownPath, args, sourceDateEpoch) {
   }
 }
 
+// A PDF is read away from the site, so its first page prints the web page's and the video's addresses.
+const printedAddresses = (markdown, meta) =>
+  withWebAddresses(markdown, {
+    pageUrl: manualUrl(meta.page || meta.product),
+    videoUrl: youtubeUrl(manualVideo(readVideos(resolve(PUBLIC_DIR, "guides")), meta.product).youtubeId),
+  });
+
 export async function generatePdf(markdownPath, outputPath, sourceDateEpoch) {
-  runPandoc(markdownPath, (input) => pandocArguments(input, resolve(outputPath)), sourceDateEpoch);
+  runPandoc(markdownPath, (input) => pandocArguments(input, resolve(outputPath)), sourceDateEpoch, printedAddresses);
 }
 
 const xmlText = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

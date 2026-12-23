@@ -11,7 +11,7 @@ videos: {}
 
 The Basic Sole Trader workbook keeps the accounts of a self-employed business for one tax year, 6 April to 5 April. You enter two lists: sales on the twelve sales sheets and purchases on the twelve purchase sheets. The workbook works out the monthly profit and loss account, the money owed to and by the business, the capital allowances, the figures for the self-employment (short) pages of the tax return, and an estimate of the Income Tax and Class 4 National Insurance on the profit.
 
-A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the companion document "Basic Sole Trader - Getting Started". Each section below gives the job, the sheet and cells, what to type, the cell that shows it worked, and the rule with its source.
+A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the companion guide [Basic Sole Trader - Getting Started](https://spreadsheets.diyaccounting.co.uk/guides/bst-getting-started.html). The package holds it as a PDF. Each section below gives the job, the sheet and cells, what to type, the cell that shows it worked, and the rule with its source.
 
 ## Contents {#bst-contents}
 
@@ -39,7 +39,7 @@ A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the 
 2. Choose Basic Sole Trader and the tax year, then download the zip file.
 3. Save the zip file in your Documents folder.
 4. Right click the zip file and choose Extract All.
-5. Open the extracted folder. It holds the workbook and this guide. The workbook's name carries the last day of the tax year: `Financialaccountsto050427.xlsx` is the 2026-27 workbook, which ends on 5 April 2027.
+5. Open the extracted folder. It holds the workbook, this guide and the Getting Started guide. The workbook's name carries the last day of the tax year: `Financialaccountsto050427.xlsx` is the 2026-27 workbook, which ends on 5 April 2027.
 
 ### Open the Workbook {#bst-open-the-spreadsheet}
 

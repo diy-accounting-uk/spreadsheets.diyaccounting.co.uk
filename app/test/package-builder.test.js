@@ -3,7 +3,7 @@
 
 import { describe, it, expect, afterEach } from "vitest";
 import { execFileSync } from "child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, cpSync, readFileSync } from "fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync, cpSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -180,6 +180,12 @@ describe("licenceNameFromText", () => {
     expect(licenceNameFromText("   GNU Affero General Public License   \nmore text")).toBe("GNU Affero General Public License");
   });
 
+  it("leaves out the heading mark of a licence written as Markdown", () => {
+    expect(licenceNameFromText("# PolyForm Internal Use License 1.0.0\n\n<https://polyformproject.org>")).toBe(
+      "PolyForm Internal Use License 1.0.0",
+    );
+  });
+
   it("returns an empty string for blank text", () => {
     expect(licenceNameFromText("\n\n\n")).toBe("");
   });
@@ -188,15 +194,25 @@ describe("licenceNameFromText", () => {
 // ── buildReadmeText ────────────────────────────────────────────────────────
 
 describe("buildReadmeText", () => {
+  const help = {
+    firstWorkbook: "Accounts.xlsx",
+    firstSheet: "Home",
+    linked: false,
+    guides: ["User Guide.pdf"],
+    manualUrl: `${HELP_URL}bst.html`,
+    videoUrl: "https://www.youtube.com/watch?v=abc",
+    example: { business: "Curdwell Cheese Shop", url: "https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l1.zip" },
+  };
+
   it("names the product, the year and the licence", () => {
-    const text = buildReadmeText("Basic Sole Trader", "2025-04-05", "PolyForm Internal Use License 1.0.0");
+    const text = buildReadmeText("Basic Sole Trader", "2025-04-05", "PolyForm Internal Use License 1.0.0", help);
     expect(text).toContain("Basic Sole Trader");
     expect(text).toContain("April 2025");
     expect(text).toContain("Licence: PolyForm Internal Use License 1.0.0");
   });
 
   it("states the permitted use and carries the copyright, source and download lines", () => {
-    const text = buildReadmeText("Company", "2026-03-31", "PolyForm Internal Use License 1.0.0");
+    const text = buildReadmeText("Company", "2026-03-31", "PolyForm Internal Use License 1.0.0", help);
     expect(text).toContain("your clients' accounts if you are an accountant");
     expect(text).toContain("Do not redistribute this package");
     expect(text).toContain("under another name");
@@ -205,8 +221,14 @@ describe("buildReadmeText", () => {
     expect(text).toContain(DOWNLOAD_URL);
   });
 
+  it("tells a person with linked workbooks to keep them together", () => {
+    const together = "Extract every file to one folder first.";
+    expect(buildReadmeText("Company", "2026-03-31", "PolyForm", { ...help, linked: true })).toContain(together);
+    expect(buildReadmeText("Company", "2026-03-31", "PolyForm", help)).not.toContain(together);
+  });
+
   it("links the help page", () => {
-    expect(buildReadmeText("Taxi Driver", "2026-04-05", "PolyForm Internal Use License 1.0.0")).toContain(`Help: ${HELP_URL}`);
+    expect(buildReadmeText("Taxi Driver", "2026-04-05", "PolyForm Internal Use License 1.0.0", help)).toContain(`Help: ${HELP_URL}`);
     expect(HELP_URL).toBe("https://spreadsheets.diyaccounting.co.uk/guides/");
   });
 });
@@ -267,8 +289,8 @@ describe("generateCatalogue", () => {
 // ── build-packages.js: LICENCE.txt and README.txt land in the built zip ────
 //
 // Runs the real script against a throwaway tree standing in for this repo
-// (only build-packages.js, package-builder.js, a root LICENSE and one
-// synthetic package), the way archive-packages.test.js already does for
+// (build-packages.js and app/lib, links to the data that the README reads, a
+// root LICENSE and one synthetic package), the way archive-packages.test.js already does for
 // archive-packages.js, so the real packages/ and LICENSE are never read.
 
 describe("build-packages.js package docs", () => {
@@ -283,9 +305,21 @@ describe("build-packages.js package docs", () => {
     tempDirs.push(root);
     mkdirSync(join(root, "app", "bin"), { recursive: true });
     mkdirSync(join(root, "app", "lib"), { recursive: true });
-    mkdirSync(join(root, "web", "spreadsheets.diyaccounting.co.uk", "public"), { recursive: true });
+    const publicDir = join("web", "spreadsheets.diyaccounting.co.uk", "public");
+    mkdirSync(join(root, publicDir), { recursive: true });
     cpSync(join(REAL_ROOT, "app", "bin", "build-packages.js"), join(root, "app", "bin", "build-packages.js"));
-    cpSync(join(REAL_ROOT, "app", "lib", "package-builder.js"), join(root, "app", "lib", "package-builder.js"));
+    cpSync(join(REAL_ROOT, "app", "lib"), join(root, "app", "lib"), { recursive: true });
+    const read = [
+      "app/data",
+      "app/products",
+      "app/templates",
+      "examples",
+      "scripts",
+      "node_modules",
+      `${publicDir}/guides`,
+      `${publicDir}/docs`,
+    ];
+    for (const folder of read) symlinkSync(join(REAL_ROOT, folder), join(root, folder));
     writeFileSync(join(root, "LICENSE"), licenseText);
     const pkgName = "GB Accounts Basic Sole Trader 2025-04-05 (Apr25) Excel 2007";
     const pkgDir = join(root, "packages", pkgName);
@@ -305,12 +339,14 @@ describe("build-packages.js package docs", () => {
     const listing = execFileSync("unzip", ["-l", zipPath], { encoding: "utf8" });
     expect(listing).toContain("LICENCE.txt");
     expect(listing).toContain("README.txt");
+    expect(listing).toContain("Basic Sole Trader - Getting Started.pdf");
 
     const licenceOut = execFileSync("unzip", ["-p", zipPath, "LICENCE.txt"], { encoding: "utf8" });
     expect(licenceOut).toBe(licenseText);
 
     const readmeOut = execFileSync("unzip", ["-p", zipPath, "README.txt"], { encoding: "utf8" });
     expect(readmeOut).toContain("Basic Sole Trader");
+    expect(readmeOut).toContain("Open first: Financialaccountsto050425.xlsx, sheet Home");
     expect(readmeOut).toContain("Licence: Test Licence 1.0.0");
     expect(readmeOut).toContain(COPYRIGHT_LINE);
     expect(readmeOut).toContain(SOURCE_URL);

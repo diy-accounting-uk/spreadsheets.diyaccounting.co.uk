@@ -23,7 +23,7 @@ const PACKAGES_DIR = join(ROOT, "packages");
 const TEMPLATES_DIR = join(APP_DIR, "templates");
 
 // build-packages.js writes these into each folder before it zips it; git does not hold them.
-const WRITTEN_BY_BUILD = new Set(["LICENCE.txt", "README.txt"]);
+const WRITTEN_BY_BUILD = new Set(["LICENCE.txt", "README.txt", "Basic Sole Trader - Getting Started.pdf"]);
 
 const sharedMeta = parseTOML(readFileSync(join(TEMPLATES_DIR, "meta.toml"), "utf8"));
 
