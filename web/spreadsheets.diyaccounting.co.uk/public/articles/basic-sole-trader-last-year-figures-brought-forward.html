@@ -4,18 +4,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Basic Sole Trader Last Year Figures Brought Forward - DIY Accounting Spreadsheets</title>
+    <title>How do I bring last year's figures into the Basic Sole Trader workbook? - DIY Accounting Spreadsheets</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="This article explains how you record last year's figures in this current year's Basic Sole Trader package"
+      content="Copy last year's closing stock, unpaid sales and purchases, losses and fixed assets into this year's Basic Sole Trader workbook, cell by cell."
     />
     <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
     <link rel="icon" type="image/x-icon" href="../favicon.ico" />
-    <meta property="og:title" content="Basic Sole Trader Last Year Figures Brought Forward - DIY Accounting Spreadsheets" />
+    <meta
+      property="og:title"
+      content="How do I bring last year's figures into the Basic Sole Trader workbook? - DIY Accounting Spreadsheets"
+    />
     <meta
       property="og:description"
-      content="This article explains how you record last year's figures in this current year's Basic Sole Trader package"
+      content="Copy last year's closing stock, unpaid sales and purchases, losses and fixed assets into this year's Basic Sole Trader workbook, cell by cell."
     />
     <link
       rel="canonical"
@@ -54,17 +57,62 @@
       </nav>
       <article class="kb-article">
         <span class="kb-category-badge">Sole Trader</span>
-        <h2>Basic Sole Trader Last Year Figures Brought Forward</h2>
-        <p>This article explains how you record last year's figures in this current year's Basic Sole Trader package</p>
+        <h2>How do I bring last year's figures into the Basic Sole Trader workbook?</h2>
+        <p>Open last year's and this year's Basic Sole Trader workbooks side by side. Four kinds of figure move from one to the other.</p>
+        <ol>
+          <li>
+            <strong>Stock.</strong> On <code>PurchasesStock</code>, enter last year's closing stock (<code>D30</code>) as this year's
+            opening stock (<code>D5</code>).
+          </li>
+          <li>
+            <strong>Money owed.</strong> On <code>Debtors &amp; Creditors</code>, enter the total that customers still owe you from last
+            year in <code>C3</code>, and the total that you still owe suppliers in <code>F3</code>.
+          </li>
+          <li>
+            <strong>Losses.</strong> On <code>Business Details</code>, enter the loss carried forward from last year (<code>O34</code>) in
+            this year's <code>D29</code>.
+          </li>
+          <li>
+            <strong>Fixed assets.</strong> On <code>Fixed Assets</code>, give each asset that you still own a row in the first section,
+            "Existing fixed assets". That includes the assets in last year's "New fixed assets" section.
+          </li>
+        </ol>
+        <h3>What to enter for each asset</h3>
+        <ul>
+          <li>
+            Copy the date bought, the description, the purchase reference and the original cost (columns <code>B</code> to <code>E</code>).
+          </li>
+          <li>For a vehicle that you also use privately, copy the private use share (column <code>G</code>).</li>
+          <li>
+            Enter last year's closing written down value (column <code>M</code>) as this year's opening value (column <code>I</code>).
+          </li>
+        </ul>
         <p>
-          To record last year's figures in this year's package, do the following: Your Losses carried from last year's Business Details >
-          O34 would be copied to this year's Business Details > D29 In Fixed Assets, the date purchased, description and original cost would
-          be copied over. Where entries has been in the New Fixed Assets section last ear they would be in the Existing Fixed Assets section
-          this year. Once the basic data is in there the closing Written Down Tax Value from last year (values in column M) is copied to the
-          opening Written Down Tax Value (column I). For most small businesses you'll have used the full Annual Investment Allowance to
-          claim the full value of everything except vehicles in the year of purchase against tax. This means your opening Written Down Tax
-          Value is likely to be zero for most assets.
+          When last year's allowance covered the whole cost of an asset, its written down value is 0.
+          <span class="ref" data-ref="REF110"
+            >Cars do not qualify for the Annual Investment Allowance<sup><a href="../references.html#REF110">[1]</a></sup></span
+          >, so a car usually still has a value to bring forward.
         </p>
+        <h3>Check the figures</h3>
+        <ul>
+          <li><code>Fixed Assets!I57</code> equals the total of last year's column <code>M</code> for the assets you still own.</li>
+          <li>When a customer pays an amount from last year, do not enter it on this year's sales sheet. It is last year's sale.</li>
+        </ul>
+        <!-- guide-links:start -->
+        <section class="guide-links" aria-label="In the guide">
+          <h3>In the guide</h3>
+          <ul>
+            <li><a href="../guides/bst.html#bst-year-end">The Year End</a> (Basic Sole Trader guide)</li>
+            <li>
+              <a href="../guides/bst.html#bst-opening-debtors-and-creditors">Money Owed at the Start of the Year</a> (Basic Sole Trader
+              guide)
+            </li>
+            <li><a href="../guides/bst.html#bst-opening-fixed-assets">Fixed Assets</a> (Basic Sole Trader guide)</li>
+            <li><a href="../guides/bst-getting-started.html#bst-start-next-year">The Next Year</a> (Basic Sole Trader guide)</li>
+          </ul>
+        </section>
+        <!-- guide-links:end -->
+        <p class="citation-check-date">Citations checked: <time datetime="2026-12-23">23 December 2026</time></p>
         <!-- submit-step:start -->
         <section class="submit-step" aria-label="File with HMRC and Companies House">
           <h3>File with HMRC and Companies House</h3>
@@ -101,8 +149,8 @@
       {
         "@context": "https://schema.org",
         "@type": "Article",
-        "headline": "Basic Sole Trader Last Year Figures Brought Forward",
-        "description": "This article explains how you record last year's figures in this current year's Basic Sole Trader package",
+        "headline": "How do I bring last year's figures into the Basic Sole Trader workbook?",
+        "description": "Copy last year's closing stock, unpaid sales and purchases, losses and fixed assets into this year's Basic Sole Trader workbook, cell by cell.",
         "url": "https://spreadsheets.diyaccounting.co.uk/articles/basic-sole-trader-last-year-figures-brought-forward.html",
         "author": {
           "@type": "Organization",
@@ -112,7 +160,15 @@
           "@type": "Organization",
           "name": "DIY Accounting Limited",
           "url": "https://diyaccounting.co.uk"
-        }
+        },
+        "citation": [
+          {
+            "@type": "CreativeWork",
+            "name": "Claim capital allowances",
+            "url": "https://www.gov.uk/capital-allowances",
+            "publisher": { "@type": "Organization", "name": "GOV.UK / HM Revenue & Customs" }
+          }
+        ]
       }
     </script>
     <script type="application/ld+json">
@@ -135,7 +191,7 @@
           {
             "@type": "ListItem",
             "position": 3,
-            "name": "Basic Sole Trader Last Year Figures Brought Forward",
+            "name": "How do I bring last year's figures into the Basic Sole Trader workbook?",
             "item": "https://spreadsheets.diyaccounting.co.uk/articles/basic-sole-trader-last-year-figures-brought-forward.html"
           }
         ]

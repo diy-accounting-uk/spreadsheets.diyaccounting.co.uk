@@ -14,6 +14,7 @@ import { COURSE_LESSONS, COURSE_UNITS } from "./diya-gl-course-definitions.js";
 import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName } from "./course-pages.js";
 import { HELP_URL } from "./package-builder.js";
 import { HELP_JOBS } from "./help-jobs.js";
+import { searchField } from "./knowledge-base.js";
 
 export const HELP_PAGE = "index.html";
 export const TASKS_PAGE = "tasks.html";
@@ -379,6 +380,35 @@ const jobsByProduct = ({ manuals, ladder, videos }) =>
   manuals.map((entry) => ({ info: entry.info, jobs: productJobs(entry, { ladder, videos }) }));
 
 /**
+ * The landing pages and the task index as entries of the search index: what
+ * each is called, and the jobs that a reader can find it by.
+ * @param {{info: object}[]} manuals - from readManuals
+ * @returns {{id: string, title: string, description: string, product: string, within: string, url: string, text: string}[]}
+ */
+export function helpPageEntries(manuals) {
+  const jobsText = (jobs) => `${jobs.map((job) => job.title).join(". ")}.`;
+  const landings = manuals.map(({ info }) => ({
+    id: `help-${info.product}`,
+    title: `${info.name} help`,
+    description: `Every job in the ${info.name} spreadsheet, with its guide section, its worked example and its video.`,
+    product: info.name,
+    within: "",
+    url: `guides/${landingPage(info.product)}`,
+    text: jobsText(HELP_JOBS.filter((job) => job.sections[info.product])),
+  }));
+  const tasks = {
+    id: "help-tasks",
+    title: "Every task",
+    description: "Find a task, such as the VAT return or the year end, and open the section of your product's manual that does it.",
+    product: "",
+    within: "",
+    url: `guides/${TASKS_PAGE}`,
+    text: jobsText(HELP_JOBS),
+  };
+  return [...landings, tasks];
+}
+
+/**
  * The task index, guides/tasks.html: every job, with each product's section for it.
  * @param {{manuals: object[], ladder: object[], videos: object[]}} inputs
  * @returns {string}
@@ -572,8 +602,8 @@ export function helpPage(inputs) {
         <h1>Help</h1>
         <p>Help with your records: what each job needs, the manual for each spreadsheet, the videos, and the cheese shop's worked examples as workbooks and as DIYA-GL books. A DIYA-GL book is your records in the form the DIYA-GL pages on diya-gl.co.uk read and check.</p>
         <section id="search" aria-labelledby="search-title">
-          <h2 id="search-title">Search the knowledge base</h2>
-          <p><a href="../knowledge-base.html">Search the knowledge base</a> for articles on bookkeeping, VAT, payroll and tax.</p>
+          <h2 id="search-title">Search</h2>
+          ${searchField()}
         </section>
         ${mainJobs(inputs)}
         ${productCards(manuals)}

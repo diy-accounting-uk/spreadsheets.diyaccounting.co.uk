@@ -1278,6 +1278,7 @@ async function main() {
       ["packages", "node", ["app/bin/build-packages.js", "--years", "2"]],
       ["product pages", "node", ["app/bin/build-product-pages.js"]],
       ["sitemaps", "node", ["app/bin/build-sitemaps.js"]],
+      ["knowledge base", "node", ["app/bin/build-knowledge-base.js"]],
       ["donate page", "node", ["scripts/build-donate-page.mjs"]],
       ["provenance data", "node", ["scripts/build-provenance-data.mjs"]],
       ["diya-gl bundle", "node", ["scripts/build-diya-gl-bundle.mjs"]],

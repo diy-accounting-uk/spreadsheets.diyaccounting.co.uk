@@ -17,6 +17,7 @@ import {
   downloadUrl,
   diyaGlBookUrl,
 } from "../lib/help-page.js";
+import { searchField } from "../lib/knowledge-base.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GUIDES_DIR = join(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides");
@@ -82,8 +83,8 @@ describe("the help page, guides/index.html", () => {
     for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
   });
 
-  it("links the knowledge base search", () => {
-    expect(hrefs.has("../knowledge-base.html")).toBe(true);
+  it("holds the search field", () => {
+    expect(committed).toContain(searchField());
   });
 
   it("says your records, never your books", () => {

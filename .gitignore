@@ -49,6 +49,7 @@ web/diya-gl.co.uk/public/llms-full.txt
 # Product pages built from catalogue.toml by app/bin/build-product-pages.js
 web/spreadsheets.diyaccounting.co.uk/public/products/
 web/spreadsheets.diyaccounting.co.uk/public/knowledge-base.toml
+web/spreadsheets.diyaccounting.co.uk/public/search-index.json
 # Merged citation records built by app/bin/build-references.js
 web/spreadsheets.diyaccounting.co.uk/public/references.toml
 

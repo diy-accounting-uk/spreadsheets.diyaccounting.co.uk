@@ -43,7 +43,7 @@ keywords = ["Turnover", "net profit", "gross profit", "management accounts", "fi
 [[article]]
 id = "month-end-year-end"
 priority = 8
-keywords = ["month end year end"]
+keywords = ["month end", "year end", "accounting reference date", "Companies House"]
 
 [[article]]
 id = "directors-loansand-dividends"
@@ -128,7 +128,7 @@ keywords = ["self assessment tax return", "self employed", "tax return", "tax re
 [[article]]
 id = "basic-sole-trader-last-year-figures-brought-forward"
 priority = 26
-keywords = ["last year", "brought forward", "carried forward"]
+keywords = ["last year", "next year", "brought forward", "carried forward", "opening balances"]
 
 [[article]]
 id = "self-employed-single-entry-bookkeeping-system"

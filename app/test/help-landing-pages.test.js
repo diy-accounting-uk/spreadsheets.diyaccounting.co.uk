@@ -15,6 +15,7 @@ import {
   HELP_PAGE,
   HELP_PRODUCTS,
   TASKS_PAGE,
+  helpPageEntries,
   landingPage,
   productJobs,
   productLandingPage,
@@ -113,6 +114,16 @@ describe("the jobs", () => {
   });
 });
 
+describe("the search entries of these pages", () => {
+  it("are one for each landing page and one for the task index, each opening a page of the site", () => {
+    const entries = helpPageEntries(inputs.manuals);
+    expect(entries.map((entry) => entry.url)).toEqual([...PRODUCTS.map(landingPage), TASKS_PAGE].map((page) => `guides/${page}`));
+    for (const entry of entries) expect(existsSync(join(GUIDES, "..", entry.url)), entry.url).toBe(true);
+    expect(entries.find((entry) => entry.id === "help-ltd").text).toContain("Keep the director's loan account");
+    expect(entries.find((entry) => entry.id === "help-bst").text).not.toContain("Do the VAT return");
+  });
+});
+
 describe("the task index", () => {
   it("lists every job with every product that does it", () => {
     const html = read(TASKS_PAGE);
@@ -126,6 +137,12 @@ describe("the task index", () => {
 
 describe("the help page", () => {
   const html = read(HELP_PAGE);
+
+  it("holds one search field, and no other link to the knowledge base above the footer", () => {
+    expect(html.match(/role="search"/g)).toHaveLength(1);
+    const text = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    expect(text).not.toContain('href="../knowledge-base.html"');
+  });
 
   it("puts the search and the jobs first, then the products, courses, ladder, videos and contents", () => {
     expect([...html.matchAll(/<section id="([^"]+)"/g)].map((match) => match[1])).toEqual([

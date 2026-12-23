@@ -4,8 +4,9 @@
 /**
  * Knowledge Base Page Controller
  *
- * Loads articles from TOML, handles search, accordion display,
- * and category filtering.
+ * Loads the search index, handles search, accordion display of articles,
+ * links to guide sections and lessons, and category filtering. The search
+ * sits in the address (?q=), so a link can open one and Back returns to it.
  */
 
 class KnowledgeBasePage {
@@ -24,52 +25,53 @@ class KnowledgeBasePage {
 
   async init() {
     try {
-      const response = await fetch("knowledge-base.toml");
+      const response = await fetch("search-index.json");
       if (!response.ok) {
         throw new Error("Failed to load knowledge base: " + response.status);
       }
-      const tomlText = await response.text();
-      const data = window.TomlParser.parse(tomlText);
-      this.kbSearch = new window.KBSearch(data.article);
+      this.kbSearch = new window.KBSearch(await response.json());
 
       // Populate category filter
       this.populateCategories();
 
-      // Initial render
-      this.render(this.kbSearch.search(""));
+      const asked = new URLSearchParams(window.location.search).get("q");
+      if (asked && !this.searchInput.value) this.searchInput.value = asked;
+      this.showResults();
     } catch (error) {
       console.error("Error loading knowledge base:", error);
       this.articleList.innerHTML = '<div class="no-results"><p>Unable to load knowledge base. Please refresh the page.</p></div>';
       return;
     }
 
-    // Search input handler
-    const handleSearch = window.debounce(
-      function (e) {
-        const query = e.target.value;
-        const category = this.categoryFilter ? this.categoryFilter.value : "";
-        const results = this.kbSearch.search(query, category || undefined);
-        this.render(results);
-        this.updateHint(query, results.length);
-      }.bind(this),
-      150,
+    this.searchInput.addEventListener(
+      "input",
+      window.debounce(
+        function () {
+          this.recordSearch();
+          this.showResults();
+        }.bind(this),
+        150,
+      ),
     );
 
-    this.searchInput.addEventListener("input", handleSearch);
+    if (this.categoryFilter) this.categoryFilter.addEventListener("change", this.showResults.bind(this));
+  }
 
-    // Category filter handler
-    if (this.categoryFilter) {
-      this.categoryFilter.addEventListener(
-        "change",
-        function () {
-          const query = this.searchInput.value;
-          const category = this.categoryFilter.value;
-          const results = this.kbSearch.search(query, category || undefined);
-          this.render(results);
-          this.updateHint(query, results.length);
-        }.bind(this),
-      );
-    }
+  showResults() {
+    const query = this.searchInput.value;
+    const category = this.categoryFilter ? this.categoryFilter.value : "";
+    const results = this.kbSearch.search(query, category || undefined);
+    this.openArticleId = null;
+    this.render(results);
+    this.updateHint(query, results.length);
+  }
+
+  recordSearch() {
+    const address = new URL(window.location.href);
+    const query = this.searchInput.value.trim();
+    if (query) address.searchParams.set("q", query);
+    else address.searchParams.delete("q");
+    window.history.replaceState(null, "", address);
   }
 
   populateCategories() {
@@ -87,9 +89,10 @@ class KnowledgeBasePage {
   updateHint(query, count) {
     if (!this.searchHint) return;
     if (!query.trim()) {
-      this.searchHint.textContent = "Showing featured articles";
+      this.searchHint.textContent =
+        this.categoryFilter && this.categoryFilter.value ? "Showing " + count + " in this category" : "Showing featured articles";
     } else if (count === 0) {
-      this.searchHint.textContent = "No matching articles \u2014 try different keywords";
+      this.searchHint.textContent = "No results. Try different words.";
     } else {
       this.searchHint.textContent = count + " result" + (count === 1 ? "" : "s");
     }
@@ -99,8 +102,8 @@ class KnowledgeBasePage {
     if (articles.length === 0) {
       this.articleList.innerHTML =
         '<div class="no-results">' +
-        "<p>No articles match your search.</p>" +
-        '<p>Try different keywords, or <button class="link-button" id="clear-search">view all articles</button></p>' +
+        "<p>No guide, course or article matches your search.</p>" +
+        '<p>Try different words, or <button class="link-button" id="clear-search">show the featured articles</button></p>' +
         "</div>";
       const clearBtn = document.getElementById("clear-search");
       if (clearBtn) {
@@ -109,8 +112,9 @@ class KnowledgeBasePage {
           function () {
             this.searchInput.value = "";
             if (this.categoryFilter) this.categoryFilter.value = "";
-            this.render(this.kbSearch.search(""));
-            this.updateHint("", this.kbSearch.search("").length);
+            this.recordSearch();
+            this.showResults();
+            this.searchInput.focus();
           }.bind(this),
         );
       }
@@ -120,6 +124,10 @@ class KnowledgeBasePage {
     let html = "";
     for (let i = 0; i < articles.length; i++) {
       const article = articles[i];
+      if (article.type !== "article") {
+        html += this.renderLink(article);
+        continue;
+      }
       html += '<div class="kb-item" data-id="' + this.escapeAttr(article.id) + '">';
       html +=
         '<button class="kb-question" aria-expanded="false">' +
@@ -127,7 +135,8 @@ class KnowledgeBasePage {
         this.formatCategory(article.category) +
         "</span>" +
         '<span class="kb-question-text">' +
-        this.escapeHtml(article.question) +
+        this.escapeHtml(article.title) +
+        this.renderSource(article, "Article") +
         "</span>" +
         '<svg class="kb-chevron" viewBox="0 0 24 24" aria-hidden="true">' +
         '<path d="M6 9l6 6 6-6"/>' +
@@ -148,6 +157,48 @@ class KnowledgeBasePage {
     for (let j = 0; j < buttons.length; j++) {
       buttons[j].addEventListener("click", this.toggleArticle.bind(this));
     }
+  }
+
+  // A guide section or a lesson opens on its own page.
+  renderLink(entry) {
+    const kind = entry.type === "guide" ? "Guide" : "Course";
+    return (
+      '<div class="kb-item">' +
+      '<a class="kb-result" href="' +
+      this.escapeAttr(entry.url) +
+      '"><span class="kb-category-badge">' +
+      kind +
+      '</span><span class="kb-question-text">' +
+      '<span class="kb-result-title">' +
+      this.escapeHtml(entry.title) +
+      "</span>" +
+      this.renderSource(entry, kind) +
+      (entry.description ? '<span class="kb-result-description">' + this.escapeHtml(entry.description) + "</span>" : "") +
+      "</span></a></div>"
+    );
+  }
+
+  // What the result is, for which product, and the chapter that holds it.
+  renderSource(entry, kind) {
+    const what = entry.product ? kind + " for " + entry.product : kind;
+    return '<span class="kb-result-source">' + this.escapeHtml(entry.within ? what + ": " + entry.within : what) + "</span>";
+  }
+
+  // The links that the article's own page holds; its Markdown source does not carry them.
+  renderGuideLinks(id) {
+    const entry = this.kbSearch.featured.find((article) => article.id === id);
+    if (!entry || entry.guides.length === 0) return "";
+    const items = entry.guides.map(
+      (guide) =>
+        '<li><a href="' +
+        this.escapeAttr(guide.url) +
+        '">' +
+        this.escapeHtml(guide.title) +
+        "</a> (" +
+        this.escapeHtml(guide.product) +
+        " guide)</li>",
+    );
+    return '<section class="guide-links" aria-label="In the guide"><h3>In the guide</h3><ul>' + items.join("") + "</ul></section>";
   }
 
   toggleArticle(event) {
@@ -181,7 +232,7 @@ class KnowledgeBasePage {
     if (this.loadedArticles[id]) {
       answerEl.innerHTML = this.loadedArticles[id].html
         ? this.loadedArticles[id].content
-        : this.renderMarkdown(this.loadedArticles[id].content);
+        : this.renderMarkdown(this.loadedArticles[id].content) + this.renderGuideLinks(id);
       answerEl.dataset.loaded = "true";
       return;
     }
@@ -198,7 +249,7 @@ class KnowledgeBasePage {
       })
       .then(function (markdown) {
         self.loadedArticles[id] = { content: markdown, html: false };
-        answerEl.innerHTML = self.renderMarkdown(markdown);
+        answerEl.innerHTML = self.renderMarkdown(markdown) + self.renderGuideLinks(id);
         answerEl.dataset.loaded = "true";
       })
       .catch(function () {
@@ -242,6 +293,8 @@ class KnowledgeBasePage {
       "financial-planning": "Financial Planning",
       "tax": "Tax",
       "general": "General",
+      "guide": "Guides",
+      "course": "Courses",
     };
     return labels[cat] || cat;
   }

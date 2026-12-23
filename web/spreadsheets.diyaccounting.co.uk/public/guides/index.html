@@ -43,8 +43,15 @@
         <h1>Help</h1>
         <p>Help with your records: what each job needs, the manual for each spreadsheet, the videos, and the cheese shop's worked examples as workbooks and as DIYA-GL books. A DIYA-GL book is your records in the form the DIYA-GL pages on diya-gl.co.uk read and check.</p>
         <section id="search" aria-labelledby="search-title">
-          <h2 id="search-title">Search the knowledge base</h2>
-          <p><a href="../knowledge-base.html">Search the knowledge base</a> for articles on bookkeeping, VAT, payroll and tax.</p>
+          <h2 id="search-title">Search</h2>
+          <form class="kb-search-container" role="search" action="../knowledge-base.html" method="get">
+            <label for="help-search">Search the guides, the courses and the articles</label>
+            <div class="kb-search-row">
+              <input type="search" id="help-search" name="q" autocomplete="off" />
+              <button type="submit" class="btn-download">Search</button>
+            </div>
+            <p class="search-suggestions">Suggested searches: <a href="../knowledge-base.html?q=opening%20balances">opening balances</a>, <a href="../knowledge-base.html?q=VAT%20return">VAT return</a>, <a href="../knowledge-base.html?q=next%20year">next year</a></p>
+          </form>
         </section>
         <section id="jobs" aria-labelledby="jobs-title">
           <h2 id="jobs-title">What do you want to do?</h2>
