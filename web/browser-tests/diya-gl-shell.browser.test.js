@@ -250,7 +250,9 @@ test.describe("DIYA-GL books shell — the Book tab holds the book's own actions
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading Ltd");
 
     // The link would fetch the example, and the screen is no longer it.
-    expect(new URL(page.url()).search).toBe("");
+    const changed = new URL(page.url()).searchParams;
+    expect(changed.has("example")).toBe(false);
+    expect(changed.get("open")).toBe(await page.evaluate(() => window.DiyaGlPage.bookId));
 
     await undo(page);
     await expect(page.locator("#app-title")).not.toContainText("Ltd");

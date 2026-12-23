@@ -63,6 +63,10 @@ function encodedExample(dir) {
   }).fragment;
 }
 
+function keptNames(page) {
+  return page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.name)));
+}
+
 // Keeps one book of the reader's own in this browser: a new book saves at once.
 async function saveOwnBook(page) {
   await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
@@ -71,6 +75,7 @@ async function saveOwnBook(page) {
   await page.locator("#new-book-year-end").fill("2026-03-31");
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+  await expect.poll(() => keptNames(page)).toEqual(["Acorn Trading"]);
 }
 
 async function expectOnlyOwnBookListed(page) {
@@ -177,7 +182,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await expect.poll(() => new URL(page.url()).search).toContain("example=bst-scenario-basic");
   });
 
-  test("an uploaded or new book never gets an example id written into the URL", async ({ page }) => {
+  test("a new book is named in the address by its own id, never by an example's", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
@@ -189,7 +194,156 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
+    const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
+    expect(new URL(page.url()).search).toBe(`?open=${bookId}&view=profit-loss&month=2025-04`);
+  });
+});
+
+test.describe("DIYA-GL page — Back, Forward and reload", () => {
+  const shownTab = (page) => page.locator('.tab-btn[aria-current="page"]');
+  const showView = async (page, view) => {
+    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await expect(shownTab(page)).toHaveAttribute("data-view", view);
+  };
+  const openMonths = (page) => page.locator('.year-row[aria-expanded="true"]').evaluateAll((rows) => rows.map((row) => row.dataset.month));
+  const openExample = async (page) => {
+    await page.goto(bstUrl("?example=bst-scenario-basic"), { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-row").first()).toBeAttached({ timeout: 30_000 });
+  };
+  const renameBook = async (page, name) => {
+    await showView(page, "business-details");
+    const field = page.locator('[data-book-field="organizationIdentifier"]');
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(page.locator("#app-title")).toContainText(name);
+    await expect.poll(() => keptNames(page)).toEqual([name]);
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+  });
+
+  test("Back from the third view goes to the second and then the first, and Forward returns", async ({ page }) => {
+    await openExample(page);
+    await showView(page, "profit-loss");
+    await showView(page, "stock");
+
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "profit-loss");
+    expect(new URL(page.url()).searchParams.get("view")).toBe("profit-loss");
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "year");
+    await page.goForward();
+    await page.goForward();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "stock");
+    await expect(page.locator("#app-title")).toContainText("Stock");
+  });
+
+  test("opening and closing a month are steps, and showing a month's entries is not", async ({ page }) => {
+    await openExample(page);
+    expect(await openMonths(page)).toEqual(["2025-04"]);
+    await page.locator('.year-row[data-month="2025-06"]').click();
+    await expect.poll(() => openMonths(page)).toEqual(["2025-06"]);
+    await page.locator("#entries-toggle").click();
+    await expect(page.locator("#entries-toggle")).toContainText("Hide entries");
+    await page.locator('.year-row[data-month="2025-06"]').click();
+    await expect.poll(() => openMonths(page)).toEqual([]);
+
+    await page.goBack();
+    await expect.poll(() => openMonths(page)).toEqual(["2025-06"]);
+    await expect(page.locator("#entries-toggle")).toContainText("Hide entries");
+    await page.goBack();
+    await expect.poll(() => openMonths(page)).toEqual(["2025-04"]);
+  });
+
+  test("on a phone, opening a month's card is a step", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(bstUrl("?example=bst-scenario-basic"), { waitUntil: "domcontentloaded" });
+    const openCards = () =>
+      page
+        .locator('.month-card-head[aria-expanded="true"]')
+        .evaluateAll((heads) => heads.map((head) => head.closest(".month-card").dataset.monthCard));
+    await expect.poll(openCards, { timeout: 30_000 }).toEqual(["2025-04"]);
+    await page.locator('[data-month-card="2025-06"] > .month-card-head').click();
+    await expect.poll(openCards).toEqual(["2025-06"]);
+    await page.goBack();
+    await expect.poll(openCards).toEqual(["2025-04"]);
+  });
+
+  test("a reload of an edited book of the reader's own opens the same view, and Back still works", async ({ page }) => {
+    await saveOwnBook(page);
+    await renameBook(page, "Acorn Trading Partners");
+    await showView(page, "profit-loss");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading Partners", { timeout: 30_000 });
+    await expect(shownTab(page)).toHaveAttribute("data-view", "profit-loss");
+    await expect(page.locator(".saved-books")).toHaveCount(0);
+
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "business-details");
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading Partners");
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "year");
+  });
+
+  test("a reload with every month closed opens no month", async ({ page }) => {
+    await saveOwnBook(page);
+    await page.locator('.year-row[data-month="2025-04"]').click();
+    await expect.poll(() => openMonths(page)).toEqual([]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-row").first()).toBeAttached({ timeout: 30_000 });
+    expect(await openMonths(page)).toEqual([]);
+  });
+
+  test("Back past a change to an example keeps the change, also after a reload", async ({ page }) => {
+    await openExample(page);
+    await renameBook(page, "Precision Code Changed");
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "year");
+    await expect(page.locator("#app-title")).toContainText("Precision Code Changed");
+    expect(new URL(page.url()).searchParams.has("example")).toBe(false);
+
+    await page.goForward();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("Precision Code Changed", { timeout: 30_000 });
+    await expect(shownTab(page)).toHaveAttribute("data-view", "business-details");
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "year");
+    await expect(page.locator("#app-title")).toContainText("Precision Code Changed");
+  });
+
+  test("closing a book leaves the start page at a bare address, and Back opens the book again", async ({ page }) => {
+    await saveOwnBook(page);
+    await showView(page, "profit-loss");
+    await showView(page, "book");
+    // A file dropped on an open book offers to close it.
+    await page.evaluate(() => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(["x"], "book.zip"));
+      document.body.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+    });
+    await page.locator("#toast").getByRole("button", { name: "Close this book" }).click();
+    await expect(page.locator(".empty-state")).toBeVisible();
     expect(new URL(page.url()).search).toBe("");
+
+    await page.goBack();
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+    await expect(shownTab(page)).toHaveAttribute("data-view", "profit-loss");
+    await page.goForward();
+    await expect(page.locator(".empty-state")).toBeVisible();
+    expect(new URL(page.url()).search).toBe("");
+  });
+
+  test("a book from a shared link steps through its views at its own address", async ({ page }) => {
+    await page.goto(bstUrl(`#book=${encodedExample("precision-code-ltd/bst")}`), { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading", { timeout: 30_000 });
+    await showView(page, "profit-loss");
+    await showView(page, "stock");
+    expect(new URL(page.url()).search).toBe("");
+    await page.goBack();
+    await expect(shownTab(page)).toHaveAttribute("data-view", "profit-loss");
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
   });
 });
 

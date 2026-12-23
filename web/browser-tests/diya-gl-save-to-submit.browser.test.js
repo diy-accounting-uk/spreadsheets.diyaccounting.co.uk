@@ -146,7 +146,8 @@ test.describe("saving a book from diya-gl.co.uk", () => {
       expect(new URL(page.url()).origin).not.toBe(submitOrigin);
       if (signedIn) await expect(opened.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 60_000 });
       else await expect(opened.locator("#signedOutPanel")).toBeVisible({ timeout: 60_000 });
-      expect(opened.url()).toBe(`${submitOrigin}/accounting/se.html?open=${sent.bookId}`);
+      const shownAt = signedIn ? "&view=year&month=2025-04" : "";
+      await expect(opened).toHaveURL(`${submitOrigin}/accounting/se.html?open=${sent.bookId}${shownAt}`);
       const kept = await opened.evaluate((bookId) => window.DiyaGlAutosave.loadBook(bookId), sent.bookId);
       const details = (lines) => lines.map((line) => [line.entryNumber, line.detailComment]).sort();
       expect(details(kept.lines)).toEqual(details(JSON.parse(json).lines));

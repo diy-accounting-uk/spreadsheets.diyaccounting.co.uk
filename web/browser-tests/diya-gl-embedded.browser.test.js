@@ -108,14 +108,14 @@ test.describe("a book that arrives in a link", () => {
     await signInThroughThePanel(page);
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
     expect((await downloading).suggestedFilename()).toMatch(/\.zip$/);
-    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}`);
+    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
   });
 
   test("signed in: it opens, stays the address's book through a reload, and keeps a change", async ({ page }) => {
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
-    expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}`);
+    expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
     await page.locator('.tab-btn[data-view="business-details"]').click();
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await name.fill("Marlow Brickwork");
@@ -125,6 +125,7 @@ test.describe("a book that arrives in a link", () => {
       .toEqual([[BOOK_ID, "Marlow Brickwork"]]);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("Marlow Brickwork", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="business-details"]')).toHaveAttribute("aria-current", "page");
   });
 
   test("signed out on the quick entry's address: the totals open from the kept book after the sign-in", async ({ page }) => {
@@ -189,7 +190,7 @@ test.describe("the addresses under /accounting/", () => {
     const saved = await JSZip.loadAsync(fs.readFileSync(await (await downloading).path()));
     expect(Object.keys(saved.files)).toEqual(expect.arrayContaining(["book.toml", "lines.jsonl", "report.json"]));
     expect(asked).toEqual([[`${server.baseUrl}/api/v1/books/${BOOK_ID}/versions/latest`, `Bearer ${idToken}`]]);
-    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}`);
+    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
   });
 
   test("?open= for a book held nowhere says so and links all the person's books", async ({ page }) => {
@@ -211,7 +212,7 @@ test.describe("the addresses under /accounting/", () => {
     await page.getByRole("button", { name: "Create book" }).click();
     await expect(title(page)).toContainText("Hartley Kitchens", { timeout: 30_000 });
     const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
-    expect(address(page)).toBe(`/accounting/se.html?open=${bookId}`);
+    expect(address(page)).toBe(`/accounting/se.html?open=${bookId}&view=year&month=2026-04`);
   });
 
   test("the pages keep several books, and Submit's own page lists them through autosave.js alone", async ({ page }) => {

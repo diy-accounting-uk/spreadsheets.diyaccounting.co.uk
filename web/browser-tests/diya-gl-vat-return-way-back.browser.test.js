@@ -204,7 +204,7 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
     await expect(page.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
     const back = page.getByRole("button", { name: "Back to your VAT return for 1 April to 30 June 2026" });
     await expect(back).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`\\?return=vat&${PERIOD}$`));
+    await expect(page).toHaveURL(new RegExp(`\\?open=${first.bookId}&return=vat&${PERIOD}&view=year&month=`));
     await back.click();
     await expect(page.locator("#return-band-message")).toContainText("Check the figures, then press the button again.", {
       timeout: 30_000,

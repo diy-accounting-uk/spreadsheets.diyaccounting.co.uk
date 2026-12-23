@@ -126,7 +126,7 @@ test.describe("DIYA-GL PWA under Submit's /accounting/", () => {
     expect(await page.evaluate(() => navigator.serviceWorker.ready.then((registration) => registration.scope))).toBe(
       `${server.accountingUrl}/`,
     );
-    expect(new URL(page.url()).search).toBe(`?open=${BOOK_ID}`);
+    expect(new URL(page.url()).search).toBe(`?open=${BOOK_ID}&view=year&month=2025-04`);
     // Submit's sheet is what makes its header narrower than the page.
     const headerWidth = () => page.evaluate(() => document.querySelector(".submit-header").getBoundingClientRect().width);
     const headerWidthOnline = await headerWidth();

@@ -192,12 +192,12 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     expect(Object.keys(sent.figures)).toHaveLength(7);
   });
 
-  test("?open=<bookId> opens the book kept under that id, and leaves the address", async ({ page }) => {
+  test("?open=<bookId> opens the book kept under that id, and stays in the address", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery", 1200) }, "Marlow Joinery");
     await page.goto(`${baseUrl}/se.html?open=${BOOK_ID}`, { waitUntil: "domcontentloaded" });
     await expect(page.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
-    expect(new URL(page.url()).searchParams.has("open")).toBe(false);
+    expect(new URL(page.url()).searchParams.get("open")).toBe(BOOK_ID);
     expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
   });
 

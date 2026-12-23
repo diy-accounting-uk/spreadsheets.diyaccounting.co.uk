@@ -104,7 +104,7 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-scenario-full");
   });
 
-  test("an uploaded or new book never gets an example id written into the URL", async ({ page }) => {
+  test("a new book is named in the address by its own id, never by an example's", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(ltdUrl(), { waitUntil: "domcontentloaded" });
 
@@ -116,7 +116,8 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
 
     await page.locator('.tab-btn[data-view="profit-loss"]').click();
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
-    expect(new URL(page.url()).search).toBe("");
+    const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
+    expect(new URL(page.url()).search).toBe(`?open=${bookId}&view=profit-loss&month=2025-04`);
   });
 });
 

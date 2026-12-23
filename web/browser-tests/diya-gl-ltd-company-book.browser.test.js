@@ -272,7 +272,7 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     await openCompanyPage(page, "?new=1&company=06846849&yearEnd=2026-03-31", embedded.accountingUrl);
     await expect(page.locator("#app-title")).toContainText("DIY ACCOUNTING LIMITED", { timeout: BUILD_TIMEOUT });
     const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
-    expect(page.url()).toBe(`${embedded.accountingUrl}/ltd.html?open=${bookId}`);
+    expect(page.url()).toBe(`${embedded.accountingUrl}/ltd.html?open=${bookId}&view=year&month=2025-04`);
     await embedded.close();
   });
 });

@@ -64,6 +64,10 @@
     savedBooks: [],
     // The id the live book is kept under in this browser; null until its first save.
     bookId: null,
+    // Names the open book in each step of the history, whatever its address says.
+    loadKey: null,
+    // The query of the address the open book was last drawn at.
+    drawnSearch: null,
     // Set when an opened saved book was already changed before this
     // session picked it up; isEdited() adds what this session has done.
     editedAtLoad: false,
@@ -145,6 +149,7 @@
 
     bindGlobalControls();
     window.DiyaGlAutosave.onOtherTabChange(onOtherTabChange);
+    window.addEventListener("popstate", onHistoryStep);
 
     var productId = document.body.dataset.product;
     var manifest = window.DiyaGlProducts && window.DiyaGlProducts[productId];
@@ -259,7 +264,8 @@
     var query = params.toString();
     var next = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
     if (next !== window.location.pathname + window.location.search + window.location.hash) {
-      window.history.replaceState(null, "", next);
+      window.history.replaceState(window.history.state, "", next);
+      state.drawnSearch = window.location.search;
     }
   }
 
@@ -379,10 +385,12 @@
   // ?download=package or ?download=book beside ?open= starts that download of the book.
   // Unknown view/month values are ignored; an unknown example shows the
   // start page with a message naming the ids the manifest knows.
+  // step is the history step this address belongs to, which a reload keeps.
 
   function parseDeepLinkParams() {
     var params = new URLSearchParams(window.location.search);
     return {
+      step: window.history.state,
       book: bookFragmentData(),
       bookUrl: params.get("book"),
       example: params.get("example") || null,
@@ -411,7 +419,7 @@
     if (!params.has(BOOK_FRAGMENT_KEY)) return;
     params.delete(BOOK_FRAGMENT_KEY);
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
 
   // base64url of deflate-raw of UTF-8 JSON: Submit's { bookId, product,
@@ -469,11 +477,7 @@
   var LINK_DOWNLOADS = { package: "package", book: "diya-gl-zip" };
 
   function clearDownloadFromQuery() {
-    var params = new URLSearchParams(window.location.search);
-    if (!params.has("download")) return;
-    params.delete("download");
-    var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    setQuery({ download: null });
   }
 
   // A link from Submit carries { bookId, product, book }: the book is kept in this browser under
@@ -521,11 +525,10 @@
 
   // ?open=<bookId>: the book kept in this browser under that id; under Submit's /accounting/, else
   // the copy Submit's pages keep in this browser, else the one the account keeps (cloud.js). When
-  // none holds it the start page says so. Embedded, the address goes on naming the open book, so
-  // a reload or a sign-in returns to it.
+  // none holds it the start page says so. The address goes on naming the open book, so a reload or
+  // a sign-in returns to it.
   function bootFromOpenLink(deepLink) {
     var bookId = deepLink.open;
-    if (!mode.embedded) clearOpenFromQuery();
     var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
     var valid = pattern.test(bookId);
     var local = valid ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
@@ -547,6 +550,7 @@
           clearDownloadFromQuery();
           return;
         }
+        if (!mode.embedded) setQuery({ open: null, product: null });
         state.openMissing = { bookId: bookId, product: deepLink.product };
         render();
         var notice = document.getElementById("open-missing-heading");
@@ -578,10 +582,6 @@
           return null;
         },
       );
-  }
-
-  function clearOpenFromQuery() {
-    setQuery({ open: null, product: null });
   }
 
   // The same book under Submit's /accounting/, which also looks in Submit's own store and in the
@@ -633,7 +633,7 @@
     if (!params.has("book")) return;
     params.delete("book");
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
   }
 
   // A diya-gl zip, a diya-gl JSON file or { toml, lines } JSON. The sniffer
@@ -750,68 +750,100 @@
     return COUNT_WORDS[n] || String(n);
   }
 
-  // Applied once the example has loaded: a valid view id lands on that view,
+  // Applied once the book has loaded: a valid view id lands on that view,
   // a valid month key opens that month (with its entries) in the year view
   // applyLoadedSnapshot already put the reader on by default. Neither
-  // overrides the other -- a reader can ask for both.
+  // overrides the other -- a reader can ask for both. A reload comes back to
+  // the step it left, so a month that was closed stays closed.
   function applyDeepLinkViewAndMonth(deepLink, snapshot) {
-    var changed = false;
-    if (deepLink.view && viewById(deepLink.view)) {
-      state.view = deepLink.view;
-      changed = true;
+    var step = deepLink.step;
+    state.loadKey = step ? step.loadKey : window.DiyaGlAutosave.newBookId();
+    if (deepLink.view && viewById(deepLink.view)) state.view = deepLink.view;
+    var monthKnown = snapshot.months.some(function (m) {
+      return m.key === deepLink.month;
+    });
+    if (monthKnown || step) {
+      state.openMonth = monthKnown ? deepLink.month : null;
+      yearState().entriesOpen = step ? step.entriesOpen : true;
     }
-    if (
-      deepLink.month &&
-      snapshot.months.some(function (m) {
-        return m.key === deepLink.month;
-      })
-    ) {
-      state.openMonth = deepLink.month;
-      yearState().entriesOpen = true;
-      changed = true;
-    }
-    if (changed) {
-      render();
-      scrollViewToTop();
-    }
+    render();
+    scrollViewToTop();
   }
 
-  // Keeps the URL current with the loaded example, the view and the open
-  // month, so the reader's own address bar is a link they can copy back
-  // out -- replaceState only, never a history entry per click. An uploaded
-  // or freshly-created book carries no example id and the URL is left as
-  // the reader navigated it.
-  function syncDeepLinkUrl() {
-    if (mode.embedded && state.loaded && state.bookId) setQuery({ open: state.bookId, example: null, month: null });
-    if (!state.loaded || !SNAPSHOT.source || SNAPSHOT.source.kind !== "example") return;
-    // A changed book is no longer the example the link would fetch, so the
-    // address bar stops offering it. An undo back to the example brings it
-    // back.
-    if (isEdited()) {
-      clearDeepLinkUrl();
-      return;
+  function showsUnchangedExample() {
+    return !!SNAPSHOT.source && SNAPSHOT.source.kind === "example" && !isEdited();
+  }
+
+  // The query that opens what the page shows. An unchanged example is named by
+  // its example id and a book of the reader's own by its book id. A book from
+  // a shared link has no id until it is changed, so its address stays as it is.
+  function searchForOpenBook() {
+    var params = new URLSearchParams(window.location.search);
+    if (showsUnchangedExample()) {
+      params = new URLSearchParams();
+      params.set("example", SNAPSHOT.source.label);
+    } else if (state.bookId) {
+      params.delete("example");
+      params.delete("product");
+      params.set("open", state.bookId);
+    } else {
+      return window.location.search;
     }
-    var params = new URLSearchParams();
-    params.set("example", SNAPSHOT.source.label);
     params.set("view", state.view);
     if (state.openMonth) params.set("month", state.openMonth);
-    var next = window.location.pathname + "?" + params.toString() + window.location.hash;
-    var current = window.location.pathname + window.location.search + window.location.hash;
-    if (next !== current) window.history.replaceState(null, "", next);
+    else params.delete("month");
+    return "?" + params.toString();
   }
 
-  // The reader has left the example the URL names, so the address bar stops
-  // claiming it. Any other parameter the reader arrived with is kept.
-  function clearDeepLinkUrl() {
-    var params = new URLSearchParams(window.location.search);
-    ["example", "view", "month"].forEach(function (key) {
-      params.delete(key);
-    });
-    var query = params.toString();
-    var next = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
-    if (next !== window.location.pathname + window.location.search + window.location.hash) {
-      window.history.replaceState(null, "", next);
+  // Keeps the address current with the open book, the view and the open month,
+  // so the address bar is a link the reader can copy and a reload comes back
+  // to. A change of view or open month adds a step to the history; anything
+  // else changes the step the reader is on.
+  function syncDeepLinkUrl() {
+    var search = searchForOpenBook();
+    var address = window.location.pathname + search + window.location.hash;
+    var shown = window.history.state;
+    var step = { loadKey: state.loadKey, view: state.view, month: state.openMonth, entriesOpen: yearState().entriesOpen };
+    var sameBook = !!shown && shown.loadKey === step.loadKey;
+    if (sameBook && (shown.view !== step.view || shown.month !== step.month)) window.history.pushState(step, "", address);
+    else if (!sameBook || shown.entriesOpen !== step.entriesOpen || search !== window.location.search)
+      window.history.replaceState(step, "", address);
+    state.drawnSearch = window.location.search;
+  }
+
+  // Back and Forward. A step of the open book shows its view and month again. A step of another
+  // book opens it the way its address does on arrival, and a step with no book is the start page.
+  function onHistoryStep() {
+    if (state.summaryEntry) return;
+    var link = parseDeepLinkParams();
+    var step = link.step;
+    if (state.loaded && !step && window.location.search === state.drawnSearch) {
+      // A link to a place in this page adds a step of its own, at the same view.
+      syncDeepLinkUrl();
+      return;
     }
+    document.querySelectorAll("#submit-handoff, #record-filing").forEach(function (dialog) {
+      dialog.remove();
+    });
+    if (state.loaded && isStepOfOpenBook(link)) {
+      state.view = viewById(link.view) ? link.view : "year";
+      state.openMonth = link.month;
+      if (step) {
+        state.view = step.view;
+        state.openMonth = step.month;
+        yearState().entriesOpen = step.entriesOpen;
+      }
+      render();
+      return;
+    }
+    if (link.open !== null || link.example) window.location.reload();
+    else if (state.loaded) closeCurrentBook();
+  }
+
+  function isStepOfOpenBook(link) {
+    if (link.step && link.step.loadKey === state.loadKey) return true;
+    if (link.open !== null) return link.open === state.bookId;
+    return !!link.example && showsUnchangedExample() && link.example === SNAPSHOT.source.label;
   }
 
   // ============================== the VAT quick entry ==============================
@@ -980,7 +1012,7 @@
       params.delete(key);
     });
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
   }
 
   // A book opened from Submit's VAT form (?return=vat&from=&to=): a band at the top whose button
@@ -1275,6 +1307,8 @@
       return;
     }
     document.body.classList.toggle("is-loaded", state.loaded);
+    // Ahead of the tabs, whose links are built from the address.
+    if (state.loaded) syncDeepLinkUrl();
     renderTopbarTitle();
     renderSheetTabs();
     renderUndoControls();
@@ -1293,7 +1327,6 @@
     bindViewInteractions(view);
     if (view.shared === "summary") mountHeadlinesStrip();
     restoreEditFocus();
-    syncDeepLinkUrl();
   }
 
   // A card whose table is wider than itself scrolls sideways; a keyboard
@@ -2419,8 +2452,8 @@
   // "New": back to the screen that offers a file, a fresh book, the books
   // kept in this browser and the examples.
   function startNewBook() {
-    clearDeepLinkUrl();
-    if (mode.embedded) clearOpenFromQuery();
+    window.history.replaceState(null, "", window.location.href);
+    setQuery({ example: null, open: null, product: null, view: null, month: null });
     closeCurrentBook();
     var heading = document.querySelector(".empty-state h2");
     if (heading) heading.focus();
@@ -2443,6 +2476,8 @@
   // applySnapshot writes records whether the book is edited.
   function applyLoadedSnapshot(snapshot, opts) {
     state.openMissing = null;
+    var sameBook = !!(state.bookId && opts && opts.bookId === state.bookId);
+    if (!sameBook) state.loadKey = window.DiyaGlAutosave.newBookId();
     window.DiyaGlEdits.undo.clear();
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
     state.bookId = (opts && opts.bookId) || null;
@@ -5669,7 +5704,7 @@
     if (!params.has(window.DiyaGlFilingLink.FRAGMENT_KEY)) return;
     params.delete(window.DiyaGlFilingLink.FRAGMENT_KEY);
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
 
   // Once a book is open: a filing in the link is shown for the customer to record or decline.
