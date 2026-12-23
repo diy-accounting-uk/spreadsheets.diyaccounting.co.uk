@@ -521,6 +521,30 @@ test.describe("DIYA-GL page — the add row", () => {
     }
   });
 
+  test("on a phone a wrong figure's box and message stand clear of the year totals' bar, from above and from below", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "bank");
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(page.locator(".month-cards").first()).toBeVisible();
+    const box = addBox(page, "amount", "bank");
+    for (const [from, top] of [
+      ["behind the bars", 60],
+      ["at the foot of the screen", 875],
+    ]) {
+      await box.fill("12.345");
+      await box.evaluate((input, at) => window.scrollBy(0, input.getBoundingClientRect().top - at), top);
+      await page.keyboard.press("Enter");
+      await expect(box).toBeFocused();
+      const seen = await box.evaluate((input) => ({
+        bars: document.querySelector(".year-summary-sticky").getBoundingClientRect().bottom,
+        box: input.getBoundingClientRect().top,
+        message: document.getElementById(input.getAttribute("aria-describedby")).getBoundingClientRect().bottom,
+        screen: window.innerHeight,
+      }));
+      expect(seen.box - 5, `${from}: the box and its ring`).toBeGreaterThanOrEqual(seen.bars);
+      expect(seen.message, `${from}: the message`).toBeLessThanOrEqual(seen.screen);
+    }
+  });
+
   for (const colorScheme of ["light", "dark"]) {
     test(`the grid and its messages pass axe at 1440, 390 and 320 wide in the ${colorScheme} scheme`, async ({ page }) => {
       test.setTimeout(180_000);

@@ -52,6 +52,7 @@ export default defineConfig({
         "**/diya-gl-render-coverage.browser.test.js",
         "**/diya-gl-equivalence.browser.test.js",
         "**/diya-gl-layouts.browser.test.js",
+        "**/diya-gl-targets.browser.test.js",
         "**/diya-gl-headlines.browser.test.js",
         "**/diya-gl-formats.browser.test.js",
         "**/diya-gl-shell.browser.test.js",

@@ -249,11 +249,8 @@
   background: var(--paper);
 }
 
-/* The heading takes focus when the lines open; the margin keeps it clear of
-   the sticky topbar and tab strip when it scrolls into view. */
 .trial-balance-lines h3 {
   margin: 0 0 0.5rem;
-  scroll-margin-top: calc(var(--topbar-h) + var(--tabstrip-h) + 0.5rem);
 }
 
 .trial-balance-lines .btn {

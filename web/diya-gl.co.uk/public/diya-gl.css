@@ -56,6 +56,7 @@
   --radius-lg: var(--radius-card);
   --topbar-h: 3.25rem;
   --tabstrip-h: 2.5rem;
+  --sticky-bars-h: calc(var(--topbar-h) + var(--tabstrip-h) + 0.5rem);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1415,7 +1416,7 @@ td.entry-actions:has(.entry-delete-ask) {
 /* A problem starts under its box and runs over the blank part of the row
    beside it: to the right of a date, to the left of a figure. */
 .entry-add-problem {
-  scroll-margin-inline: 8px;
+  scroll-margin: 2.75rem 8px 8px; /* its box, above it, scrolls into view with it */
   width: min(20rem, 75vw);
   margin-top: 0.25rem;
   font-family: var(--font-ui);
@@ -2821,8 +2822,35 @@ table.kv-table tr.total td {
 .app-footer p {
   margin: 0.25rem 0;
 }
+.app-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+/* Each link is a target at least 24px high, the licence link inside its sentence included. */
 .app-footer a {
+  display: inline-block;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
   color: var(--rule-dark);
+}
+/* The browser scrolls a focused control clear of the sticky bars. */
+html {
+  scroll-padding-top: var(--sticky-bars-h);
+}
+/* On a phone the year totals are a third sticky bar. */
+@media (max-width: 899px) and (orientation: portrait) {
+  html:has(.year-summary-sticky) {
+    --year-summary-h: 4.25rem;
+    --sticky-bars-h: calc(var(--topbar-h) + var(--tabstrip-h) + var(--year-summary-h) + 0.5rem);
+  }
+  .year-summary-sticky {
+    min-height: var(--year-summary-h);
+  }
 }
 .form-file-action {
   margin: 0.9rem 0 0;
