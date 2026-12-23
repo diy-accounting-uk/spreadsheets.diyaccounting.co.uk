@@ -19,7 +19,7 @@ import { changeLinePostingDate, changeLineAccount, changeLineAmount, addSaleLine
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
 import { SE_PRODUCT_RULES } from "./book-checks/se.js";
-import { isStraddlingLine, signedAmount } from "./scenario-extractor.js";
+import { isOpeningBalanceLine, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { payeByTaxMonth } from "./paye-report.js";
 import { describeFiling, openRevisionsOf } from "./diya-gl-filings.js";
@@ -1244,76 +1244,259 @@ export function applyBookHelper({ book, lines }, checkId) {
 }
 
 // ============================== the settlement helpers ==============================
-// A bank entry and the invoice behind it are two halves of one transaction,
-// and a book carrying one half without the other is a book with a hole in
-// it. These four suggestions name each hole and fill it through a named
-// edit: a receipt from a debtor with no sale behind it becomes a sale, a
-// payment to a creditor with no purchase becomes a purchase, and a sale or
-// purchase that never reached the bank gets the entry that banks it.
+// Money through the bank pays invoices, and the two seldom come one for one:
+// a customer pays two invoices together, pays one in parts, or pays what it
+// owed before the year began, and a bookkeeper banks a month's receipts as
+// one line. These suggestions set the money against what was owed on its
+// date, and name what is left over: the part of a receipt no sale accounts
+// for becomes a sale, the part of a payment no purchase accounts for becomes
+// a purchase, and the part of an invoice still unpaid at the end gets the
+// bank entry that pays it. Each is filled through a named edit.
 //
 // Nothing here reads a product's sheets. DR and CR are the codes every
 // package's bank book analyses money in from a debtor and money out to a
 // creditor under, and every account comes from the book's own chart, so the
-// same four suggestions run over a sole trader's book and a company's.
+// same suggestions run over a sole trader's book and a company's.
 
 const RECEIPT_BANK_CODE = "DR";
 const PAYMENT_BANK_CODE = "CR";
 const CURRENT_ACCOUNT = "1200";
 const SETTLEMENT_ENTRY_PREFIX = "SET-";
 
-function counterpartyOf(line) {
-  return String(line.detailComment || "")
+const toPence = (amount) => Math.round((Number(amount) || 0) * 100);
+
+function nameKeyOf(name) {
+  return String(name || "")
     .trim()
     .toLowerCase();
 }
 
-// Two halves match when they name the same counterparty and come to the
-// same amount to the penny.
+function counterpartyOf(line) {
+  return nameKeyOf(line.detailComment);
+}
+
+// An invoice and a bank line pair off when they name the same counterparty
+// and come to the same amount to the penny.
 function settlementKey(line) {
   return counterpartyOf(line) + "|" + round2(line.amount).toFixed(2);
 }
 
-// The left-hand lines with no right-hand line left to pair off against.
-// Two receipts of the same amount from the same customer need two sales to
-// settle them, not one, so this draws down a count rather than asking
-// whether a match exists at all.
-function unpaired(left, right) {
-  const spare = new Map();
-  for (const line of right) {
-    const key = settlementKey(line);
-    spare.set(key, (spare.get(key) || 0) + 1);
+function byPostingDate(a, b) {
+  const dateA = isoDate(a.postingDate);
+  const dateB = isoDate(b.postingDate);
+  return dateA < dateB ? -1 : dateA > dateB ? 1 : byEntryNumber(a, b);
+}
+
+// Pair bank lines with invoices, one to one, and return what is left of
+// each. Two receipts of the same amount from one customer need two sales.
+// Of several equal invoices a payment takes the latest dated on or before
+// it, so the money for March's bill pays March's, and failing that the first
+// one after it.
+function pairOff(payments, invoices) {
+  const open = new Map();
+  for (const invoice of invoices.slice().sort(byPostingDate)) {
+    const key = settlementKey(invoice);
+    if (!open.has(key)) open.set(key, []);
+    open.get(key).push(invoice);
   }
-  const rest = [];
-  for (const line of left) {
-    const key = settlementKey(line);
-    const available = spare.get(key) || 0;
-    if (available > 0) {
-      spare.set(key, available - 1);
+  const loosePayments = new Set(payments);
+  const looseInvoices = new Set(invoices);
+  for (const payment of payments.slice().sort(byPostingDate)) {
+    const equal = open.get(settlementKey(payment)) || [];
+    if (equal.length === 0) continue;
+    const before = equal.filter((invoice) => isoDate(invoice.postingDate) <= isoDate(payment.postingDate)).length;
+    const [invoice] = equal.splice(Math.max(0, before - 1), 1);
+    loosePayments.delete(payment);
+    looseInvoices.delete(invoice);
+  }
+  return { loosePayments: loosePayments, looseInvoices: looseInvoices };
+}
+
+// The two sides money settles: what customers owe the business, and what the
+// business owes its suppliers. moneySide is the bank side that pays an
+// invoice; the other side is a refund.
+const CUSTOMERS = {
+  journal: "sales",
+  bankCode: RECEIPT_BANK_CODE,
+  moneySide: "D",
+  register: "debtors",
+  openingAccount: "1300",
+  openingKey: "tradeDebtors",
+  openingSide: "D",
+};
+const SUPPLIERS = {
+  journal: "purchases",
+  bankCode: PAYMENT_BANK_CODE,
+  moneySide: "C",
+  register: "creditors",
+  openingAccount: "2100",
+  openingKey: "tradeCreditors",
+  openingSide: "C",
+};
+
+function bankEntries(lines, side) {
+  return lines.filter(function (line) {
+    return line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === side.bankCode && isPosted(line);
+  });
+}
+
+// The invoices and credit notes a journal holds for the year the bank
+// journal covers. A straddling invoice is returned on a VAT period outside
+// that year and is banked in a book this one does not hold, so it neither
+// needs a settlement of its own nor takes up a bank line another invoice is
+// waiting for.
+function tradeEntries(lines, side) {
+  return lines.filter(function (line) {
+    return line.sourceJournalID === side.journal && isPosted(line) && !isStraddlingLine(line);
+  });
+}
+
+// What was owed when the year began, in pence: by name where the book's
+// debtors or creditors list it, and the rest of the opening balance sheet's
+// figure as "unlisted", owed by nobody the book names.
+function openingOwed(ctx, side) {
+  const byName = new Map();
+  let listed = 0;
+  for (const entry of (ctx.book && ctx.book[side.register]) || []) {
+    if (entry.timing !== "opening") continue;
+    const key = nameKeyOf(entry.counterparty);
+    byName.set(key, (byName.get(key) || 0) + toPence(entry.amount));
+    listed += toPence(entry.amount);
+  }
+  const journal = ctx.lines.filter(function (line) {
+    return isOpeningBalanceLine(line) && isPosted(line) && String(line.accountMainID) === side.openingAccount;
+  });
+  const balances = (ctx.book && ctx.book.openingBalances) || {};
+  const onBalanceSheet = journal.length
+    ? journal.reduce(function (total, line) {
+        return total + (line.debitCreditCode === side.openingSide ? 1 : -1) * toPence(line.amount);
+      }, 0)
+    : toPence(balances[side.openingKey]);
+  return { byName: byName, unlisted: Math.max(0, onBalanceSheet - listed) };
+}
+
+// The invoices left unpaid at the end, newest first: money settles the
+// oldest invoice first, so what is still owed is made up from the newest
+// back, the oldest of them in part. No customer is left owing more than its
+// own payments leave.
+function unpaidInvoices(invoices, owedByName, owedInAll) {
+  const left = new Map(owedByName);
+  const unpaid = new Map();
+  let leftInAll = owedInAll;
+  for (const line of invoices.slice().reverse()) {
+    const key = counterpartyOf(line);
+    const amount = Math.min(owedOn(line), left.get(key) || 0, leftInAll);
+    if (amount <= 0) continue;
+    unpaid.set(line, amount);
+    left.set(key, left.get(key) - amount);
+    leftInAll -= amount;
+  }
+  return unpaid;
+}
+
+// What an invoice asks the bank for, in pence: its amount less the tax a
+// contractor deducts from it before paying.
+function owedOn(line) {
+  return toPence(line.amount) - toPence(line["diya-gl:cisDeduction"]);
+}
+
+// Set one side's money against what it was owed, in date order.
+//
+// Bank lines and invoices that name the same counterparty and amount pair
+// off first, whatever their dates, so a deposit banked before its invoice
+// finds it. Each bank line left is then measured against what was owed on
+// its date: by that counterparty when the book's invoices or opening list
+// name it, and by everybody when they do not, because a line such as
+// "Various customers" pays invoices it does not name. A sale this helper
+// made copies its name from the bank line, so it is no evidence that the
+// name is a customer's.
+//
+// Money over on its date can be paid ahead of the invoice. A customer's own
+// later invoices take up its deposit. A name that banks line after line and
+// is on no invoice is a batch of customers, and a month's batch banked on the
+// 28th holds the sales of the 29th, so whatever is still owed at the end
+// takes that up. A single line from a name the book does not know gets no
+// such allowance: other customers' later invoices do not explain it.
+//
+// Returns two maps in pence: the bank lines carrying more than was owed,
+// with the part that is over, and the invoices still unpaid, with the part
+// that is unpaid.
+function settleSide(ctx, side) {
+  const trades = tradeEntries(ctx.lines, side);
+  const isInvoice = (line) => line.documentType !== "credit-note" && toPence(line.amount) > 0;
+  const bank = bankEntries(ctx.lines, side);
+  const isPayment = (line) => line.debitCreditCode === side.moneySide;
+
+  const { loosePayments, looseInvoices } = pairOff(bank.filter(isPayment), trades.filter(isInvoice));
+
+  const opening = openingOwed(ctx, side);
+  const owedByName = new Map(opening.byName);
+  let unlisted = opening.unlisted;
+  let owedInAll = unlisted;
+  for (const amount of opening.byName.values()) owedInAll += amount;
+
+  const named = new Set(opening.byName.keys());
+  for (const line of trades) {
+    if (!String(line.entryNumber || "").startsWith(SETTLEMENT_ENTRY_PREFIX)) named.add(counterpartyOf(line));
+  }
+
+  const linesByPayer = new Map();
+  for (const line of bank.filter(isPayment)) linesByPayer.set(counterpartyOf(line), (linesByPayer.get(counterpartyOf(line)) || 0) + 1);
+
+  const events = trades
+    .filter((line) => !isInvoice(line) || looseInvoices.has(line))
+    .map((line) => ({ line: line, rank: 0 }))
+    .concat(bank.filter((line) => !isPayment(line) || loosePayments.has(line)).map((line) => ({ line: line, rank: 1 })))
+    .sort(function (a, b) {
+      const dateA = isoDate(a.line.postingDate);
+      const dateB = isoDate(b.line.postingDate);
+      return dateA < dateB ? -1 : dateA > dateB ? 1 : a.rank - b.rank;
+    });
+
+  const over = new Map();
+  const invoices = [];
+  for (const { line, rank } of events) {
+    const key = counterpartyOf(line);
+    if (rank === 0 || !isPayment(line)) {
+      // An invoice or a refund raises what is owed, a credit note lowers it.
+      const change = rank === 1 ? toPence(line.amount) : isInvoice(line) ? owedOn(line) : toPence(signedAmount(line));
+      owedByName.set(key, (owedByName.get(key) || 0) + change);
+      owedInAll += change;
+      if (rank === 0 && isInvoice(line)) invoices.push(line);
       continue;
     }
-    rest.push(line);
+    const amount = toPence(line.amount);
+    if (!named.has(key)) {
+      const paid = Math.min(amount, Math.max(0, owedInAll));
+      owedInAll -= paid;
+      if (amount > paid) over.set(line, amount - paid);
+      continue;
+    }
+    const own = Math.max(0, owedByName.get(key) || 0);
+    const paid = Math.min(amount, own + unlisted, Math.max(0, owedInAll));
+    const fromOwn = Math.min(paid, own);
+    owedByName.set(key, (owedByName.get(key) || 0) - fromOwn);
+    unlisted -= paid - fromOwn;
+    owedInAll -= paid;
+    if (amount > paid) over.set(line, amount - paid);
   }
-  return rest;
-}
 
-function bankEntries(lines, bankCode, side) {
-  return lines.filter(function (line) {
-    return line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === bankCode && line.debitCreditCode === side;
-  });
-}
-
-// The invoices a journal holds for the year the bank journal covers. A
-// straddling invoice is returned on a VAT period outside that year and is
-// banked in a book this one does not hold, so it neither needs a settlement
-// of its own nor takes up a bank line another invoice is waiting for.
-// A credit note runs the other way from an invoice: its money goes back out
-// as a refund (DR on a payment, CR on a receipt), or it is offset or written
-// off and never reaches the bank. It neither wants a receipt or a payment
-// the way an invoice does nor takes up one an invoice is waiting for.
-function invoiceEntries(lines, journal) {
-  return lines.filter(function (line) {
-    return line.sourceJournalID === journal && line.documentType !== "credit-note" && !isStraddlingLine(line);
-  });
+  const paidAhead = Array.from(over.keys());
+  for (const line of paidAhead.filter((line) => named.has(counterpartyOf(line)))) {
+    const key = counterpartyOf(line);
+    const own = Math.max(0, owedByName.get(key) || 0);
+    const taken = Math.min(over.get(line), own, Math.max(0, owedInAll));
+    owedByName.set(key, (owedByName.get(key) || 0) - taken);
+    owedInAll -= taken;
+    over.set(line, over.get(line) - taken);
+  }
+  for (const line of paidAhead.filter((line) => !named.has(counterpartyOf(line)) && linesByPayer.get(counterpartyOf(line)) > 1)) {
+    const taken = Math.min(over.get(line), Math.max(0, owedInAll));
+    owedInAll -= taken;
+    over.set(line, over.get(line) - taken);
+  }
+  for (const line of paidAhead) if (over.get(line) === 0) over.delete(line);
+  return { over: over, unpaid: unpaidInvoices(invoices, owedByName, owedInAll) };
 }
 
 // The bank account a settlement's new entry is banked through: the current
@@ -1351,14 +1534,14 @@ function nextSettlementEntryNumber(lines) {
   return SETTLEMENT_ENTRY_PREFIX + String(highest + 1).padStart(4, "0");
 }
 
-function tradeLine(ctx, journal, source, account, entryNumber) {
+function tradeLine(ctx, journal, source, amount, account, entryNumber) {
   const treatment = taxTreatmentOf(ctx.lines, journal);
   return {
     entryNumber: entryNumber,
     sourceJournalID: journal,
     postingDate: source.postingDate,
     accountMainID: account.code,
-    amount: source.amount,
+    amount: amount,
     documentType: "invoice",
     documentReference: entryNumber,
     detailComment: source.detailComment || "",
@@ -1368,14 +1551,14 @@ function tradeLine(ctx, journal, source, account, entryNumber) {
   };
 }
 
-function bankLineFor(journal, source, account, entryNumber) {
+function bankLineFor(journal, source, amount, account, entryNumber) {
   const receipt = journal === "sales";
   return {
     "entryNumber": entryNumber,
     "sourceJournalID": "bank",
     "postingDate": source.postingDate,
     "accountMainID": account.code,
-    "amount": source.amount,
+    "amount": amount,
     "debitCreditCode": receipt ? "D" : "C",
     "documentType": "bank-statement",
     "documentReference": entryNumber,
@@ -1391,33 +1574,31 @@ function bankLineFor(journal, source, account, entryNumber) {
 const SETTLEMENT_KINDS = [
   {
     kind: "sale-from-receipt",
-    title: "Make a sale from this receipt",
+    title: "Create a sale",
     actionLabel: "Add the sale",
     what: "sale",
-    sources: function (ctx) {
-      return unpaired(bankEntries(ctx.lines, RECEIPT_BANK_CODE, "D"), invoiceEntries(ctx.lines, "sales"));
-    },
+    side: CUSTOMERS,
+    amounts: "over",
     account: function (ctx) {
       return ctx.chart.sales[0] || null;
     },
-    build: function (ctx, source, account, entryNumber) {
-      return tradeLine(ctx, "sales", source, account, entryNumber);
+    build: function (ctx, source, amount, account, entryNumber) {
+      return tradeLine(ctx, "sales", source, amount, account, entryNumber);
     },
     edit: addSaleLine,
   },
   {
     kind: "purchase-from-payment",
-    title: "Make a purchase from this payment",
+    title: "Create a purchase",
     actionLabel: "Add the purchase",
     what: "purchase",
-    sources: function (ctx) {
-      return unpaired(bankEntries(ctx.lines, PAYMENT_BANK_CODE, "C"), invoiceEntries(ctx.lines, "purchases"));
-    },
+    side: SUPPLIERS,
+    amounts: "over",
     account: function (ctx) {
       return repostAccount(ctx, "purchases");
     },
-    build: function (ctx, source, account, entryNumber) {
-      return tradeLine(ctx, "purchases", source, account, entryNumber);
+    build: function (ctx, source, amount, account, entryNumber) {
+      return tradeLine(ctx, "purchases", source, amount, account, entryNumber);
     },
     edit: addPurchaseLine,
   },
@@ -1426,12 +1607,11 @@ const SETTLEMENT_KINDS = [
     title: "Record the receipt for this sale",
     actionLabel: "Add the receipt",
     what: "receipt",
-    sources: function (ctx) {
-      return unpaired(invoiceEntries(ctx.lines, "sales"), bankEntries(ctx.lines, RECEIPT_BANK_CODE, "D"));
-    },
+    side: CUSTOMERS,
+    amounts: "unpaid",
     account: settlementBankAccount,
-    build: function (ctx, source, account, entryNumber) {
-      return bankLineFor("sales", source, account, entryNumber);
+    build: function (ctx, source, amount, account, entryNumber) {
+      return bankLineFor("sales", source, amount, account, entryNumber);
     },
     edit: addBankLine,
   },
@@ -1440,12 +1620,11 @@ const SETTLEMENT_KINDS = [
     title: "Record the payment for this purchase",
     actionLabel: "Add the payment",
     what: "payment",
-    sources: function (ctx) {
-      return unpaired(invoiceEntries(ctx.lines, "purchases"), bankEntries(ctx.lines, PAYMENT_BANK_CODE, "C"));
-    },
+    side: SUPPLIERS,
+    amounts: "unpaid",
     account: settlementBankAccount,
-    build: function (ctx, source, account, entryNumber) {
-      return bankLineFor("purchases", source, account, entryNumber);
+    build: function (ctx, source, amount, account, entryNumber) {
+      return bankLineFor("purchases", source, amount, account, entryNumber);
     },
     edit: addBankLine,
   },
@@ -1455,7 +1634,7 @@ function settlementIdOf(kind, source) {
   return kind + ":" + source.entryNumber;
 }
 
-function suggestionOf(spec, ctx, source, account) {
+function suggestionOf({ spec, source, amount, account }) {
   return {
     id: settlementIdOf(spec.kind, source),
     kind: spec.kind,
@@ -1466,7 +1645,8 @@ function suggestionOf(spec, ctx, source, account) {
       {
         what: spec.what,
         becomes: account.code + " — " + account.description,
-        amount: source.amount,
+        amount: amount,
+        of: round2(source.amount),
         postingDate: source.postingDate,
         counterparty: source.detailComment || "",
       },
@@ -1474,43 +1654,48 @@ function suggestionOf(spec, ctx, source, account) {
   };
 }
 
-// Every unsettled half, paired with the account its other half would post
-// to. A suggestion names the line it is built from, so a line the book left
-// unnumbered is not one this can offer: there would be no way to ask for it
-// back by id.
+// Every bank line with money over and every invoice with money still owed,
+// with the account its new entry would post to. A suggestion names the line
+// it is built from, so a line the book left unnumbered is not one this can
+// offer: there would be no way to ask for it back by id. A book that keeps
+// no bank journal banks nothing, so its invoices are not called unpaid.
 function settlementsOf(ctx) {
+  const settled = new Map([CUSTOMERS, SUPPLIERS].map((side) => [side, settleSide(ctx, side)]));
   const found = [];
   for (const spec of SETTLEMENT_KINDS) {
     const account = spec.account(ctx);
     if (!account) continue;
-    for (const source of spec.sources(ctx)) {
+    const amounts = settled.get(spec.side)[spec.amounts];
+    for (const source of Array.from(amounts.keys()).sort(byPostingDate)) {
       if (!source.entryNumber) continue;
-      found.push({ spec: spec, source: source, account: account });
+      found.push({ spec: spec, source: source, amount: amounts.get(source) / 100, account: account });
     }
   }
   return found;
 }
 
 /**
- * The settlements a book is missing: for every bank receipt or payment with
- * no invoice behind it, and every invoice that never reached the bank, one
- * suggestion naming what applying it would add.
+ * The settlements a book is missing: one suggestion for every bank receipt or
+ * payment that carries more than was owed on its date, and one for every
+ * invoice still unpaid at the end, each naming what applying it would add. A
+ * change's amount is what the new entry carries; its "of" is the whole amount
+ * of the bank line or invoice behind it.
  * @param {{book: Object, lines: Array}} args
  * @returns {Array<{id: string, kind: string, entryNumber: string, title: string, actionLabel: string, changes: Array}>}
  */
 export function settlementSuggestions({ book, lines }) {
   const ctx = contextOf(book, lines);
   return settlementsOf(ctx).map(function (settlement) {
-    return suggestionOf(settlement.spec, ctx, settlement.source, settlement.account);
+    return suggestionOf(settlement);
   });
 }
 
 /**
  * Apply one settlement suggestion, by the id settlementSuggestions gave it,
- * through the named edit that adds its missing half.
+ * through the named edit that adds the entry it names.
  * @param {{book: Object, lines: Array}} args
  * @param {string} id - a suggestion's own id, "<kind>:<entryNumber>"
- * @returns {Array} a new lines array with the missing half added
+ * @returns {Array} a new lines array with the entry added
  */
 export function applySettlement({ book, lines }, id) {
   const ctx = contextOf(book, lines);
@@ -1519,6 +1704,6 @@ export function applySettlement({ book, lines }, id) {
   });
   if (!settlement) throw new Error('No settlement called "' + id + '"');
   const entryNumber = nextSettlementEntryNumber(lines);
-  const line = settlement.spec.build(ctx, settlement.source, settlement.account, entryNumber);
+  const line = settlement.spec.build(ctx, settlement.source, settlement.amount, settlement.account, entryNumber);
   return settlement.spec.edit(book, lines, { line: line });
 }

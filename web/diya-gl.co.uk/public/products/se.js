@@ -1348,20 +1348,40 @@
 
   var SETTLEMENTS_SHOWN = 8;
 
-  // Every half of a settlement the book is missing: a banked receipt with no
-  // sale behind it, a payment with no purchase, an invoice that never
-  // reached the bank. Applying one adds the missing line as a single
-  // undoable step.
-  function renderSettlements(snap, helpers, view) {
-    var settlements = snap.bank.settlements;
-    if (!settlements.length) {
-      return '<div class="panel-card"><h3>Settlements</h3><p class="entries-note">Every sale and purchase in this book has its bank line, and every bank line has its invoice.</p></div>';
-    }
+  // What each kind of suggestion says about the bank line or invoice behind
+  // it: the money that carries more than was owed, and the invoice with
+  // money still to come or go.
+  var SETTLEMENT_WORDS = {
+    "sale-from-receipt": { party: " from ", over: true },
+    "purchase-from-payment": { party: " to ", over: true },
+    "receipt-for-sale": { party: " to " },
+    "payment-for-purchase": { party: " from " },
+  };
+
+  function settlementSentence(settlement, helpers) {
+    var words = SETTLEMENT_WORDS[settlement.kind];
+    var change = settlement.changes[0];
+    var party = change.counterparty ? words.party + change.counterparty : "";
+    var on = " on " + helpers.fmtDate(change.postingDate);
+    var part = change.amount < change.of ? helpers.fmtMoney(change.amount) + " of the " : "";
+    var whole = helpers.fmtMoney(change.of);
+    if (words.over) return part + whole + party + on + (part ? " is more than was owed" : " has no invoice");
+    return part + whole + " invoice" + party + on + " is unpaid";
+  }
+
+  function settlementAdded(change, helpers) {
+    return (
+      "Added a " + change.what + " of " + helpers.fmtMoney(change.amount) + (change.counterparty ? " for " + change.counterparty : "") + "."
+    );
+  }
+
+  function settlementList(settlements, helpers, view) {
     var shown = settlements.slice(0, SETTLEMENTS_SHOWN);
     var items = shown
       .map(function (settlement) {
         var open = view.settlement === settlement.id;
         var change = settlement.changes[0];
+        var sentence = settlementSentence(settlement, helpers);
         var controls = open
           ? '<ul class="helper-changes"><li>' +
             helpers.esc(change.what) +
@@ -1381,16 +1401,16 @@
             '<button type="button" class="btn" data-settlement-cancel="' +
             helpers.esc(settlement.id) +
             '">Cancel</button></div>'
-          : '<button type="button" class="btn" data-settlement-preview="' + helpers.esc(settlement.id) + '">Preview</button>';
+          : '<button type="button" class="btn" data-settlement-preview="' +
+            helpers.esc(settlement.id) +
+            '" aria-label="' +
+            helpers.esc("Preview: " + settlement.title + ", " + sentence) +
+            '">Preview</button>';
         return (
           '<li class="settlement"><p class="settlement-title">' +
           helpers.esc(settlement.title) +
           '</p><p class="settlement-meta">' +
-          helpers.esc(settlement.entryNumber) +
-          " · " +
-          helpers.esc(change.counterparty) +
-          " · " +
-          helpers.fmtMoney(change.amount) +
+          helpers.esc(sentence) +
           "</p>" +
           controls +
           "</li>"
@@ -1398,15 +1418,38 @@
       })
       .join("");
     return (
-      '<div class="panel-card"><h3>Settlements</h3>' +
-      '<p class="view-lede">' +
-      settlements.length +
-      (settlements.length === 1 ? " half is missing its other side." : " halves are missing their other side.") +
-      "</p>" +
       '<ul class="settlement-list">' +
       items +
       "</ul>" +
-      (settlements.length > shown.length ? '<p class="entries-note">and ' + (settlements.length - shown.length) + " more</p>" : "") +
+      (settlements.length > shown.length ? '<p class="entries-note">and ' + (settlements.length - shown.length) + " more</p>" : "")
+    );
+  }
+
+  // Two cards: the money in or out that is more than the invoices and
+  // opening balances it could pay, and the invoices no money has paid yet.
+  // Applying a suggestion adds its entry as a single undoable step.
+  function renderSettlements(snap, helpers, view) {
+    var over = [];
+    var unpaid = [];
+    snap.bank.settlements.forEach(function (settlement) {
+      (SETTLEMENT_WORDS[settlement.kind].over ? over : unpaid).push(settlement);
+    });
+    return (
+      '<div class="panel-card"><h3>Payments to match</h3>' +
+      (over.length
+        ? '<p class="view-lede">' +
+          (over.length === 1 ? "1 receipt or payment is" : over.length + " receipts and payments are") +
+          " more than your invoices and opening balances account for.</p>" +
+          settlementList(over, helpers, view)
+        : '<p class="entries-note">Your invoices and opening balances account for every receipt and payment.</p>') +
+      "</div>" +
+      '<div class="panel-card"><h3>Invoices still unpaid</h3>' +
+      (unpaid.length
+        ? '<p class="view-lede">' +
+          (unpaid.length === 1 ? "1 invoice has" : unpaid.length + " invoices have") +
+          " money still to come in or go out.</p>" +
+          settlementList(unpaid, helpers, view)
+        : '<p class="entries-note">Every invoice in your records is paid.</p>') +
       "</div>"
     );
   }
@@ -1439,13 +1482,16 @@
         var engine = snap.context.engine;
         var book = snap.book;
         var lines = snap.lines;
+        var change = snap.bank.settlements.filter(function (settlement) {
+          return settlement.id === id;
+        })[0].changes[0];
         view.settlement = null;
         helpers.commit(
           function () {
             return engine.applySettlement({ book: book, lines: lines }, id);
           },
-          "settle " + id,
-          "Added the missing half of " + id + ".",
+          "add a " + change.what + " of " + helpers.fmtMoney(change.amount),
+          settlementAdded(change, helpers),
         );
       });
     });

@@ -1,22 +1,26 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
-// settlement-helpers.test.js -- the four settlement suggestions over the
-// Self Employed BrickWork Pro book: a bank receipt with no sale behind it,
-// a bank payment with no purchase, and a sale or purchase that never
-// reached the bank. Each is applied through a named edit, and the effect is
-// read off the recalculated report rather than off the suggestion that
-// asked for it.
+// settlement-helpers.test.js -- the four settlement suggestions: a bank
+// receipt that carries more than its customer owed, a bank payment that
+// carries more than the supplier was owed, and a sale or a purchase still
+// unpaid at the end. The rule is proved over every example book and over
+// small crafted ones; each suggestion is then applied to the Self Employed
+// BrickWork Pro book through a named edit, and the effect is read off the
+// recalculated report rather than off the suggestion that asked for it.
 //
 // No LibreOffice: this is the JS engine's own D-to-R loop, the same one
 // export.js --file runs.
 
 import { describe, it, expect } from "vitest";
-import { resolve, dirname } from "path";
+import { readdirSync, statSync } from "fs";
+import { resolve, dirname, relative } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { settlementSuggestions, applySettlement, runBookChecks } from "../lib/book-checks.js";
-import { addBankLine, changeLineAmount } from "../lib/diya-gl-edits.js";
+import { addBankLine, addPurchaseLine, addSaleLine, changeLineAmount } from "../lib/diya-gl-edits.js";
+import { trialBalance } from "../lib/book-queries.js";
+import { isStraddlingLine, signedAmount } from "../lib/scenario-extractor.js";
 import { buildFileReportDocument } from "../bin/export.js";
 import { productModule } from "../lib/products.js";
 import { createMethods } from "../lib/mcp/server.js";
@@ -34,6 +38,11 @@ const BANK_CLOSING = "cell/Bank.xlsx!Mar!A2";
 function brickworkNonVat() {
   const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "brickwork-pro", "se-nonvat"));
   return { book, lines, taxData: extractTaxDataFromBook(book, "se") };
+}
+
+function brickworkAcmePaidUp() {
+  const { book, lines, taxData } = brickworkNonVat();
+  return { book, lines: withAcmePaidUp(book, lines), taxData };
 }
 
 function reportOf(book, lines) {
@@ -71,9 +80,33 @@ function verdictsOf(results) {
   return results.map((result) => [result.id, result.result]);
 }
 
-// A bank receipt from a customer the book has no invoice for. Its
-// counterparty and amount match nothing already in the book, so it can only
-// pair with a sale someone adds.
+// Acme Builders is a customer that owes nothing: one invoice, paid in full.
+// So is it a supplier the business owes nothing. Money that then moves
+// under that name is money no invoice accounts for.
+function withAcmePaidUp(book, lines) {
+  const invoice = {
+    postingDate: "2025-05-01",
+    documentType: "invoice",
+    detailComment: "Acme Builders",
+    taxCode: "NA",
+    taxRate: 0,
+    amount: 300,
+  };
+  const steps = [
+    (all) => addSaleLine(book, all, { line: { ...invoice, entryNumber: "TEST-SALE-0", sourceJournalID: "sales", accountMainID: "4000" } }),
+    (all) =>
+      addBankLine(book, all, { line: unexplainedReceipt({ entryNumber: "TEST-RECEIPT-0", postingDate: "2025-05-20", amount: 300 }) }),
+    (all) =>
+      addPurchaseLine(book, all, {
+        line: { ...invoice, entryNumber: "TEST-PURCHASE-0", sourceJournalID: "purchases", accountMainID: "5000" },
+      }),
+    (all) =>
+      addBankLine(book, all, { line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-0", postingDate: "2025-05-20", amount: 300 }) }),
+  ];
+  return steps.reduce((all, step) => step(all), lines);
+}
+
+// A bank receipt from Acme Builders, which owes nothing.
 function unexplainedReceipt(overrides = {}) {
   return {
     "entryNumber": "TEST-RECEIPT-1",
@@ -114,27 +147,303 @@ function unexplainedPayment(overrides = {}) {
   };
 }
 
-// ============================== what the book is missing ==============================
+// ============================== every example book ==============================
 
-describe("the settlements the BrickWork Pro sole trader book is missing", () => {
-  it("banks a month at a time, so no half of any transaction is settled by another", () => {
-    const { book, lines } = brickworkNonVat();
-    const suggestions = settlementSuggestions({ book, lines });
+const EXAMPLES_DIR = resolve(REPO_ROOT, "examples");
 
-    expect(countByKind(suggestions)).toEqual({
-      "sale-from-receipt": 12,
-      "purchase-from-payment": 12,
-      "receipt-for-sale": 25,
-      "payment-for-purchase": 58,
-    });
-    expect(suggestions).toHaveLength(107);
-    // Every sale and every purchase in the book is unsettled, and so is
-    // every receipt and payment: the twelve monthly bankings each cover a
-    // month of invoices, which no single invoice can match.
-    expect(countByKind(suggestions)["receipt-for-sale"]).toBe(journalCount(lines, "sales"));
-    expect(countByKind(suggestions)["payment-for-purchase"]).toBe(journalCount(lines, "purchases"));
+function bookDirs(dir) {
+  const names = readdirSync(dir);
+  const below = names.map((name) => resolve(dir, name)).filter((path) => statSync(path).isDirectory());
+  return (names.includes("book.toml") ? [dir] : []).concat(below.flatMap(bookDirs));
+}
+
+const pence = (value) => Math.round(value * 100);
+const sumPence = (items, amountOf) => items.reduce((total, item) => total + pence(amountOf(item)), 0);
+const listed = (register, timing) =>
+  sumPence(
+    (register || []).filter((entry) => entry.timing === timing),
+    (entry) => entry.amount,
+  );
+
+// What customers owe at the end by the book's own account of it: the
+// opening debtors and the year's sales, less the tax contractors deducted
+// and what the bank received.
+function debtorsByControlAccount(book, lines) {
+  const sales = lines.filter((line) => line.sourceJournalID === "sales" && !isStraddlingLine(line));
+  const banked = lines.filter((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "DR");
+  return (
+    listed(book.debtors, "opening") +
+    sumPence(sales, (line) => signedAmount(line) - (line["diya-gl:cisDeduction"] || 0)) -
+    sumPence(banked, (line) => (line.debitCreditCode === "D" ? line.amount : -line.amount))
+  );
+}
+
+const bankedExamples = bookDirs(EXAMPLES_DIR)
+  .map((dir) => ({ name: relative(EXAMPLES_DIR, dir), ...loadDiyaGlData(dir) }))
+  .filter(({ lines }) => lines.some((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "DR"));
+
+describe("the example books, whose sales and purchases are all in the book", () => {
+  it("covers the books that bank their receipts, sole traders and companies", () => {
+    expect(bankedExamples.length).toBeGreaterThanOrEqual(16);
+    expect(new Set(bankedExamples.map(({ book }) => book.entityInformation["diya-gl:product"]))).toEqual(
+      new Set(["SelfEmployed", "Company"]),
+    );
   });
 
+  it.each(bankedExamples.map((example) => [example.name, example]))(
+    "%s is offered no new sale and no new purchase",
+    (_name, { book, lines }) => {
+      // The premise: the closing debtors the book lists are the debtors its
+      // entries leave, so no receipt is without its sale.
+      expect(debtorsByControlAccount(book, lines)).toBe(listed(book.debtors, "closing"));
+      if (book.entityInformation["diya-gl:product"] === "Company") {
+        const row = trialBalance(book, lines).accounts.find((account) => account.account === "1300");
+        expect(pence(row.debit - row.credit)).toBe(listed(book.debtors, "closing"));
+      }
+
+      const counts = countByKind(settlementSuggestions({ book, lines }));
+      expect(counts["sale-from-receipt"]).toBeUndefined();
+      expect(counts["purchase-from-payment"]).toBeUndefined();
+    },
+  );
+
+  it.each(bankedExamples.map((example) => [example.name, example]))(
+    "%s is left with the unpaid sales its closing debtors total",
+    (_name, { book, lines }) => {
+      const unpaid = settlementSuggestions({ book, lines }).filter((suggestion) => suggestion.kind === "receipt-for-sale");
+      expect(sumPence(unpaid, (suggestion) => suggestion.changes[0].amount)).toBe(listed(book.debtors, "closing"));
+    },
+  );
+
+  it("names BrickWork Pro's unpaid sales and purchases as the book's own closing lists do", () => {
+    const { book, lines } = brickworkNonVat();
+    const suggestions = settlementSuggestions({ book, lines });
+    const unpaid = (kind) =>
+      suggestions
+        .filter((suggestion) => suggestion.kind === kind)
+        .map(({ changes: [change] }) => [change.counterparty, change.amount])
+        .sort();
+    const closing = (register) =>
+      register
+        .filter((entry) => entry.timing === "closing")
+        .map((entry) => [entry.counterparty, entry.amount])
+        .sort();
+
+    expect(unpaid("receipt-for-sale")).toEqual(closing(book.debtors));
+    expect(unpaid("payment-for-purchase")).toEqual(closing(book.creditors));
+  });
+});
+
+// ============================== what a receipt can pay ==============================
+
+// A book with one bank account and nothing in it but what a case gives.
+function smallBook({ debtors = [], creditors = [], openingBalances } = {}) {
+  return {
+    entityInformation: { "diya-gl:product": "SelfEmployed" },
+    documentInfo: { periodCoveredStart: "2025-04-06", periodCoveredEnd: "2026-04-05" },
+    accounts: {
+      sales: { 4000: { accountMainDescription: "Sales" } },
+      purchases: { 5002: { accountMainDescription: "Other costs" } },
+      bank: { 1200: { accountMainDescription: "Current account" } },
+    },
+    debtors,
+    creditors,
+    ...(openingBalances ? { openingBalances } : {}),
+  };
+}
+
+let nextEntry = 0;
+function trade(journal, postingDate, detailComment, amount, overrides = {}) {
+  nextEntry += 1;
+  return {
+    entryNumber: `T-${nextEntry}`,
+    sourceJournalID: journal,
+    postingDate,
+    accountMainID: journal === "sales" ? "4000" : "5002",
+    amount,
+    documentType: "invoice",
+    detailComment,
+    taxCode: "OS",
+    taxRate: 0,
+    ...overrides,
+  };
+}
+const receipt = (postingDate, detailComment, amount, overrides) =>
+  unexplainedReceipt({ entryNumber: `R-${(nextEntry += 1)}`, postingDate, detailComment, amount, ...overrides });
+const payment = (postingDate, detailComment, amount, overrides) =>
+  unexplainedPayment({ entryNumber: `P-${(nextEntry += 1)}`, postingDate, detailComment, amount, ...overrides });
+
+const offers = (book, lines) =>
+  settlementSuggestions({ book, lines }).map(({ kind, changes: [change] }) => [kind, change.counterparty, change.amount]);
+
+describe("what a receipt can pay before it needs a sale", () => {
+  it("pays two invoices of one customer", () => {
+    const lines = [
+      trade("sales", "2025-05-01", "Hill", 700),
+      trade("sales", "2025-05-08", "Hill", 500),
+      receipt("2025-05-20", "Hill", 1200),
+    ];
+    expect(offers(smallBook(), lines)).toEqual([]);
+  });
+
+  it("pays part of an invoice, which stays unpaid by the rest", () => {
+    const lines = [trade("sales", "2025-05-01", "Hill", 700), receipt("2025-05-20", "Hill", 200)];
+    expect(offers(smallBook(), lines)).toEqual([["receipt-for-sale", "Hill", 500]]);
+  });
+
+  it("pays what the customer owed before the year began", () => {
+    const book = smallBook({ debtors: [{ counterparty: "Hill", amount: 350, timing: "opening" }] });
+    expect(offers(book, [receipt("2025-04-20", "Hill", 350)])).toEqual([]);
+    expect(offers(book, [receipt("2025-04-20", "Hill", 400)])).toEqual([["sale-from-receipt", "Hill", 50]]);
+  });
+
+  it("pays an opening balance the book gives as one figure and lists by nobody", () => {
+    const book = smallBook({ openingBalances: { tradeDebtors: 900 } });
+    expect(offers(book, [receipt("2025-04-20", "Hill", 900)])).toEqual([]);
+    expect(offers(book, [receipt("2025-04-20", "Hill", 1000)])).toEqual([["sale-from-receipt", "Hill", 100]]);
+  });
+
+  it("offers a sale for the part over, when the customer owed less", () => {
+    const lines = [trade("sales", "2025-05-01", "Hill", 700), receipt("2025-05-20", "Hill", 1000)];
+    const [suggestion] = settlementSuggestions({ book: smallBook(), lines });
+    expect(suggestion).toMatchObject({ kind: "sale-from-receipt", changes: [{ amount: 300, of: 1000 }] });
+  });
+
+  it("does not let one customer's debt explain another customer's money", () => {
+    const lines = [
+      trade("sales", "2025-05-01", "Hill", 700),
+      trade("sales", "2025-05-01", "Dale", 60),
+      receipt("2025-05-02", "Dale", 60),
+      receipt("2025-05-20", "Dale", 400),
+    ];
+    expect(offers(smallBook(), lines)).toEqual([
+      ["sale-from-receipt", "Dale", 400],
+      ["receipt-for-sale", "Hill", 700],
+    ]);
+  });
+
+  it("sets a receipt that names no customer against what everybody owed", () => {
+    const lines = [
+      trade("sales", "2025-05-01", "Hill", 700),
+      trade("sales", "2025-05-02", "Dale", 300),
+      receipt("2025-05-20", "Various customers", 1100),
+    ];
+    expect(offers(smallBook(), lines)).toEqual([["sale-from-receipt", "Various customers", 100]]);
+  });
+
+  it("offers a sale for one receipt from a name the book does not know, whoever is invoiced later", () => {
+    const lines = [receipt("2025-05-20", "Glen", 480), trade("sales", "2025-05-22", "Hill", 900)];
+    expect(offers(smallBook(), lines)).toEqual([
+      ["sale-from-receipt", "Glen", 480],
+      ["receipt-for-sale", "Hill", 900],
+    ]);
+  });
+
+  it("holds a month's batch banked before the month ends against the month's last sales", () => {
+    const lines = [
+      trade("sales", "2025-05-10", "Shop takings", 800),
+      receipt("2025-05-28", "Customers", 1000),
+      trade("sales", "2025-05-31", "Shop takings", 200),
+      trade("sales", "2025-06-10", "Shop takings", 900),
+      receipt("2025-06-28", "Customers", 800),
+    ];
+    expect(offers(smallBook(), lines)).toEqual([["receipt-for-sale", "Shop takings", 100]]);
+  });
+
+  it("pays the nearest of several equal invoices, so the one still unpaid is the one nobody paid", () => {
+    const lines = [
+      trade("sales", "2025-05-01", "Hill", 300),
+      trade("sales", "2025-06-01", "Hill", 300),
+      trade("sales", "2025-07-01", "Hill", 300),
+      receipt("2025-05-03", "Hill", 300),
+      receipt("2025-07-03", "Hill", 300),
+    ];
+    const suggestions = settlementSuggestions({ book: smallBook(), lines });
+    expect(suggestions.map((suggestion) => [suggestion.kind, suggestion.changes[0].postingDate])).toEqual([
+      ["receipt-for-sale", "2025-06-01"],
+    ]);
+  });
+
+  it("holds a deposit against the same customer's later invoice", () => {
+    const lines = [receipt("2025-05-20", "Hill", 250), trade("sales", "2025-06-20", "Hill", 1000), receipt("2025-07-01", "Hill", 750)];
+    expect(offers(smallBook(), lines)).toEqual([]);
+  });
+
+  it("takes a credit note off what the customer owes, and puts a refund back", () => {
+    const credited = [
+      trade("sales", "2025-05-01", "Hill", 700),
+      trade("sales", "2025-05-10", "Hill", 100, { documentType: "credit-note" }),
+      receipt("2025-05-20", "Hill", 700),
+    ];
+    expect(offers(smallBook(), credited.slice(0, 1).concat(credited.slice(2)))).toEqual([]);
+    expect(offers(smallBook(), credited.slice(0, 2).concat(receipt("2025-05-20", "Hill", 650)))).toEqual([
+      ["sale-from-receipt", "Hill", 50],
+    ]);
+    const refund = receipt("2025-05-25", "Hill", 100, { debitCreditCode: "C" });
+    expect(offers(smallBook(), credited.concat(refund))).toEqual([]);
+  });
+
+  it("asks for no more of an invoice than the contractor pays after deducting tax", () => {
+    const lines = [trade("sales", "2025-05-01", "Hill", 1000, { "diya-gl:cisDeduction": 200 }), receipt("2025-05-20", "Hill", 800)];
+    expect(offers(smallBook(), lines)).toEqual([]);
+  });
+
+  it("leaves a proposed bank line out until somebody accepts it", () => {
+    expect(offers(smallBook(), [receipt("2025-05-20", "Hill", 480, { postingStatus: "proposed" })])).toEqual([]);
+  });
+
+  it("runs the same way over payments and purchases", () => {
+    const book = smallBook({ creditors: [{ counterparty: "Quarry", amount: 90, timing: "opening" }] });
+    const lines = [
+      trade("purchases", "2025-05-01", "Quarry", 700),
+      trade("purchases", "2025-05-08", "Quarry", 500),
+      payment("2025-05-20", "Quarry", 1290),
+    ];
+    expect(offers(book, lines)).toEqual([]);
+    expect(offers(book, lines.concat(payment("2025-06-20", "Quarry", 75)))).toEqual([["purchase-from-payment", "Quarry", 75]]);
+  });
+});
+
+describe("applying a suggestion for part of a receipt", () => {
+  it("adds a sale of the part over, once, whoever the receipt names", () => {
+    for (const payer of ["Hill", "Various customers"]) {
+      const book = smallBook();
+      const lines = [
+        trade("sales", "2025-05-01", "Hill", 700),
+        receipt("2025-05-20", payer, 1000),
+        trade("sales", "2025-06-01", "Dale", 500),
+        receipt("2025-06-20", payer === "Hill" ? "Dale" : payer, 500),
+      ];
+      const [suggestion] = settlementSuggestions({ book, lines });
+      expect(suggestion.changes[0].amount, payer).toBe(300);
+      const settled = applySettlement({ book, lines }, suggestion.id);
+      expect(settled.at(-1)).toMatchObject({ sourceJournalID: "sales", amount: 300, detailComment: payer });
+      expect(offers(book, settled), payer).toEqual([]);
+    }
+  });
+});
+
+describe("applying each suggestion an example book makes", () => {
+  it.each(bankedExamples.map((example) => [example.name, example]))(
+    "%s: takes that suggestion away and asks for nothing new",
+    (_name, { book, lines }) => {
+      const before = settlementSuggestions({ book, lines });
+      const total = (kind, suggestions) =>
+        sumPence(
+          suggestions.filter((suggestion) => suggestion.kind === kind),
+          (suggestion) => suggestion.changes[0].amount,
+        );
+      for (const suggestion of before.slice(0, 4).concat(before.slice(-4))) {
+        const after = settlementSuggestions({ book, lines: applySettlement({ book, lines }, suggestion.id) });
+        expect(after.map((other) => other.id)).not.toContain(suggestion.id);
+        expect(total(suggestion.kind, after)).toBe(total(suggestion.kind, before) - pence(suggestion.changes[0].amount));
+        expect(after.filter((other) => /^(sale|purchase)-from-/.test(other.kind))).toEqual([]);
+      }
+    },
+  );
+});
+
+describe("the ids and the accounts", () => {
   it("gives every suggestion an id its own kind and entry number make stable", () => {
     const { book, lines } = brickworkNonVat();
     const suggestions = settlementSuggestions({ book, lines });
@@ -144,6 +453,11 @@ describe("the settlements the BrickWork Pro sole trader book is missing", () => 
       expect(suggestion.changes).toHaveLength(1);
     }
     expect(new Set(suggestions.map((suggestion) => suggestion.id)).size).toBe(suggestions.length);
+  });
+
+  it("lists each kind in date order, whatever order the lines came in", () => {
+    const lines = [receipt("2025-07-01", "Glen", 20), receipt("2025-05-01", "Moor", 10), receipt("2025-06-01", "Fell", 30)];
+    expect(offers(smallBook(), lines).map(([, payer]) => payer)).toEqual(["Moor", "Fell", "Glen"]);
   });
 
   it("offers a book with no bank account in its chart nothing to bank through", () => {
@@ -157,7 +471,7 @@ describe("the settlements the BrickWork Pro sole trader book is missing", () => 
 
 describe("making a sale from a receipt", () => {
   it("suggests exactly one sale, naming the receipt that has none", () => {
-    const { book, lines } = brickworkNonVat();
+    const { book, lines } = brickworkAcmePaidUp();
     const before = settlementSuggestions({ book, lines });
     const withReceipt = addBankLine(book, lines, { line: unexplainedReceipt() });
 
@@ -169,13 +483,14 @@ describe("making a sale from a receipt", () => {
       id: "sale-from-receipt:TEST-RECEIPT-1",
       kind: "sale-from-receipt",
       entryNumber: "TEST-RECEIPT-1",
-      title: "Make a sale from this receipt",
+      title: "Create a sale",
       actionLabel: "Add the sale",
       changes: [
         {
           what: "sale",
           becomes: "4000 — Building work",
           amount: 480,
+          of: 480,
           postingDate: "2025-06-15",
           counterparty: "Acme Builders",
         },
@@ -184,7 +499,7 @@ describe("making a sale from a receipt", () => {
   });
 
   it("applying it adds one sales line, takes the suggestion away, and leaves every book check where it was", () => {
-    const { book, lines, taxData } = brickworkNonVat();
+    const { book, lines, taxData } = brickworkAcmePaidUp();
     const withReceipt = addBankLine(book, lines, { line: unexplainedReceipt() });
     const wereFailing = verdictsOf(runBookChecks({ book, lines: withReceipt, taxData }).results);
 
@@ -209,20 +524,21 @@ describe("making a sale from a receipt", () => {
     expect(verdictsOf(runBookChecks({ book, lines: settled, taxData }).results)).toEqual(wereFailing);
   });
 
-  it("wants the sale again once the receipt is a penny away from it", () => {
-    const { book, lines } = brickworkNonVat();
+  it("offers only the penny over once the receipt is a penny more than the sale", () => {
+    const { book, lines } = brickworkAcmePaidUp();
     const withReceipt = addBankLine(book, lines, { line: unexplainedReceipt() });
     const settled = applySettlement({ book, lines: withReceipt }, "sale-from-receipt:TEST-RECEIPT-1");
 
     const shifted = changeLineAmount(book, settled, { entryNumber: "TEST-RECEIPT-1", newAmount: 480.01 });
 
-    const ids = settlementSuggestions({ book, lines: shifted }).map((suggestion) => suggestion.id);
-    expect(ids).toContain("sale-from-receipt:TEST-RECEIPT-1");
-    expect(ids).toContain("receipt-for-sale:SET-0001");
+    const suggestions = settlementSuggestions({ book, lines: shifted });
+    const again = suggestions.find((suggestion) => suggestion.id === "sale-from-receipt:TEST-RECEIPT-1");
+    expect(again.changes[0]).toMatchObject({ amount: 0.01, of: 480.01 });
+    expect(suggestions.map((suggestion) => suggestion.id)).not.toContain("receipt-for-sale:SET-0001");
   });
 
   it("moves turnover and profit by the receipt's amount and leaves the bank alone", () => {
-    const { book, lines } = brickworkNonVat();
+    const { book, lines } = brickworkAcmePaidUp();
     const withReceipt = addBankLine(book, lines, { line: unexplainedReceipt() });
     const before = reportOf(book, withReceipt);
 
@@ -239,7 +555,7 @@ describe("making a sale from a receipt", () => {
 
 describe("making a purchase from a payment", () => {
   it("suggests exactly one purchase, naming the payment that has none", () => {
-    const { book, lines } = brickworkNonVat();
+    const { book, lines } = brickworkAcmePaidUp();
     const before = settlementSuggestions({ book, lines });
     const withPayment = addBankLine(book, lines, { line: unexplainedPayment() });
 
@@ -251,13 +567,14 @@ describe("making a purchase from a payment", () => {
       id: "purchase-from-payment:TEST-PAYMENT-1",
       kind: "purchase-from-payment",
       entryNumber: "TEST-PAYMENT-1",
-      title: "Make a purchase from this payment",
+      title: "Create a purchase",
       actionLabel: "Add the purchase",
       changes: [
         {
           what: "purchase",
           becomes: "5000 — Building materials",
           amount: 480,
+          of: 480,
           postingDate: "2025-06-16",
           counterparty: "Acme Builders",
         },
@@ -266,7 +583,7 @@ describe("making a purchase from a payment", () => {
   });
 
   it("applying it adds one purchases line and takes the suggestion away", () => {
-    const { book, lines, taxData } = brickworkNonVat();
+    const { book, lines, taxData } = brickworkAcmePaidUp();
     const withPayment = addBankLine(book, lines, { line: unexplainedPayment() });
     const wereFailing = verdictsOf(runBookChecks({ book, lines: withPayment, taxData }).results);
 
@@ -287,7 +604,7 @@ describe("making a purchase from a payment", () => {
   });
 
   it("moves materials up and profit down by the payment's amount, leaving turnover alone", () => {
-    const { book, lines } = brickworkNonVat();
+    const { book, lines } = brickworkAcmePaidUp();
     const withPayment = addBankLine(book, lines, { line: unexplainedPayment() });
     const before = reportOf(book, withPayment);
 
@@ -305,13 +622,14 @@ describe("making a purchase from a payment", () => {
 
 describe("the purchase-from-payment repost account on the SE advanced book", () => {
   function advancedBook() {
-    return loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "advanced"));
+    const { book, lines } = loadDiyaGlData(resolve(REPO_ROOT, "examples", "precision-code-ltd", "advanced"));
+    return { book, lines: withAcmePaidUp(book, lines) };
   }
 
   it("prefers 5002 for a payment with no invoice behind it", () => {
     const { book, lines } = advancedBook();
     const withPayment = addBankLine(book, lines, {
-      line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-SE-1", detailComment: "T32 Fixture Supplier", amount: 333.03 }),
+      line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-SE-1", amount: 333.03 }),
     });
 
     const suggestion = settlementSuggestions({ book, lines: withPayment }).find(
@@ -325,7 +643,7 @@ describe("the purchase-from-payment repost account on the SE advanced book", () 
     const { book, lines } = advancedBook();
     delete book.accounts.purchases["5002"];
     const withPayment = addBankLine(book, lines, {
-      line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-SE-2", detailComment: "T32 Fixture Supplier Two", amount: 244.02 }),
+      line: unexplainedPayment({ entryNumber: "TEST-PAYMENT-SE-2", amount: 244.02 }),
     });
 
     const suggestion = settlementSuggestions({ book, lines: withPayment }).find(
@@ -336,20 +654,21 @@ describe("the purchase-from-payment repost account on the SE advanced book", () 
   });
 });
 
-// ============================== an invoice that never reached the bank ==============================
+// ============================== an invoice still unpaid ==============================
 
-describe("recording the bank entry an invoice never got", () => {
+describe("recording the money that pays an unpaid invoice", () => {
   it("suggests the receipt for a sale, and banking it moves the closing balance and nothing on the profit and loss", () => {
     const { book, lines } = brickworkNonVat();
-    const sale = lines.find((line) => line.entryNumber === "TXN-0014");
+    const sale = lines.find((line) => line.entryNumber === "TXN-0157");
     const before = reportOf(book, lines);
 
-    const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "receipt-for-sale:TXN-0014");
+    const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "receipt-for-sale:TXN-0157");
     expect(suggestion.title).toBe("Record the receipt for this sale");
     expect(suggestion.changes[0]).toEqual({
       what: "receipt",
       becomes: "1200 — Current account",
       amount: sale.amount,
+      of: sale.amount,
       postingDate: sale.postingDate,
       counterparty: sale.detailComment,
     });
@@ -371,10 +690,10 @@ describe("recording the bank entry an invoice never got", () => {
 
   it("suggests the payment for a purchase, and paying it takes the closing balance down", () => {
     const { book, lines } = brickworkNonVat();
-    const purchase = lines.find((line) => line.entryNumber === "TXN-0009");
+    const purchase = lines.find((line) => line.entryNumber === "TXN-0155");
     const before = reportOf(book, lines);
 
-    const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "payment-for-purchase:TXN-0009");
+    const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "payment-for-purchase:TXN-0155");
     expect(suggestion.title).toBe("Record the payment for this purchase");
     expect(suggestion.changes[0].what).toBe("payment");
 
@@ -393,8 +712,8 @@ describe("recording the bank entry an invoice never got", () => {
 
   it("numbers a second settlement one past the first", () => {
     const { book, lines } = brickworkNonVat();
-    const once = applySettlement({ book, lines }, "receipt-for-sale:TXN-0014");
-    const twice = applySettlement({ book, lines: once }, "payment-for-purchase:TXN-0009");
+    const once = applySettlement({ book, lines }, "receipt-for-sale:TXN-0157");
+    const twice = applySettlement({ book, lines: once }, "payment-for-purchase:TXN-0155");
 
     expect(once[once.length - 1].entryNumber).toBe("SET-0001");
     expect(twice[twice.length - 1].entryNumber).toBe("SET-0002");

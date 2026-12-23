@@ -968,7 +968,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a sale of £480.00 for Acme Builders.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -988,7 +988,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a purchase of £320.00 for Timber Merchants Ltd.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -1008,7 +1008,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a receipt of £900.00 for Riverside Homes.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -1028,7 +1028,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a payment of £275.00 for Cement Supplies Ltd.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);

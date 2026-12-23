@@ -252,18 +252,18 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await page.keyboard.press("Enter");
     await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-current", "page");
 
-    // Stop 7: a settlement's own helper -- Preview reveals the missing half
-    // it would add.
+    // Stop 7: a settlement's own helper -- Preview reveals the entry it
+    // would add.
     await tabTo(page, "[data-settlement-preview]");
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-settlement-apply]").first()).toBeVisible();
 
-    // Stop 8: Apply, which commits the missing half.
+    // Stop 8: Apply, which commits that entry.
     await tabTo(page, "[data-settlement-apply]");
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Added the missing half");
+    await expect(page.locator("#toast")).toContainText(/Added a (sale|purchase|receipt|payment) of £[\d,.]+ for /);
 
     // Stop 9: the Book tab, reached backward from the view, opens
     // on the downloads.

@@ -574,7 +574,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
 
     // Apply is the one undoable step.
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a sale of £480.00 for Acme Builders.");
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);

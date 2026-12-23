@@ -285,7 +285,7 @@ test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
     await tabTo(page, `[data-settlement-apply="${settlementId}"]`);
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + settlementId);
+    await expect(page.locator("#toast")).toContainText(/Added a (sale|purchase|receipt|payment) of £[\d,.]+ for /);
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${settlementId}"]`)).toHaveCount(0);
 
