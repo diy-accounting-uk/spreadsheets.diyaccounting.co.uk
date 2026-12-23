@@ -14,19 +14,19 @@ var SUBMIT_STEPS_BY_PRODUCT = {
     text:
       "DIY Accounting Submit files micro-entity and small company accounts and confirmation statements to Companies House. " + PRICE_LINE,
     campaign: "company",
-    video: { youtubeId: "QcUw4ohqQ_I", title: "File micro-entity accounts online with DIY Accounting Submit" },
+    video: { id: "file-micro-entity-accounts", title: "File micro-entity accounts online with DIY Accounting Submit" },
   },
   SelfEmployed: {
     heading: "File this return with HMRC",
     text: "If your business is VAT registered, DIY Accounting Submit is HMRC recognised and files your VAT return. " + PRICE_LINE,
     campaign: "self-employed",
-    video: { youtubeId: "7UVVMSwuTyE", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
+    video: { id: "vat-from-excel-self-employed", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
   },
   TaxiDriver: {
     heading: "File this return with HMRC",
     text: "If your business is VAT registered, DIY Accounting Submit is HMRC recognised and files your VAT return. " + PRICE_LINE,
     campaign: "taxi-driver",
-    video: { youtubeId: "7UVVMSwuTyE", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
+    video: { id: "vat-from-excel-self-employed", title: "File a VAT return from an Excel spreadsheet with DIY Accounting Submit" },
   },
 };
 
@@ -48,13 +48,39 @@ function submitStepForProduct(productId, medium) {
       encodeURIComponent(medium) +
       "&utm_campaign=" +
       encodeURIComponent(step.campaign),
-    videoSrc: SUBMIT_VIDEO_EMBED_BASE + encodeURIComponent(step.video.youtubeId) + "?rel=0",
-    videoTitle: step.video.title,
+    video: step.video,
   };
 }
 
+// The one list of the site's videos holds the YouTube id of each that a page plays in place.
+var SITE_VIDEOS = "guides/help-videos.json";
+var siteVideos = null;
+
+function loadSiteVideos() {
+  siteVideos =
+    siteVideos ||
+    fetch(SITE_VIDEOS).then(function (response) {
+      if (!response.ok) throw new Error(SITE_VIDEOS + " answered " + response.status);
+      return response.json();
+    });
+  return siteVideos;
+}
+
+// The player's address of a video, from the list.
+function embedAddress(videos, id) {
+  var video = videos.find(function (one) {
+    return one.id === id;
+  });
+  if (!video || !video.youtubeId) throw new Error(SITE_VIDEOS + " has no YouTube id for " + id);
+  return SUBMIT_VIDEO_EMBED_BASE + encodeURIComponent(video.youtubeId) + "?rel=0";
+}
+
 // Show the step's video after its link, made once per section and kept in step with the product.
-function renderSubmitVideo(section, step) {
+async function renderSubmitVideo(section, video) {
+  section.dataset.video = video.id;
+  var src = embedAddress(await loadSiteVideos(), video.id);
+  // The reader can have picked another product while the list was on its way.
+  if (section.dataset.video !== video.id) return;
   var frame = section.querySelector("iframe.submit-step-video");
   if (!frame) {
     frame = document.createElement("iframe");
@@ -64,8 +90,8 @@ function renderSubmitVideo(section, step) {
     frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
     section.appendChild(frame);
   }
-  frame.setAttribute("title", step.videoTitle);
-  if (frame.getAttribute("src") !== step.videoSrc) frame.setAttribute("src", step.videoSrc);
+  frame.setAttribute("title", video.title);
+  if (frame.getAttribute("src") !== src) frame.setAttribute("src", src);
 }
 
 // Fill one step section from its step, or hide the section when there is none.
@@ -75,6 +101,7 @@ function renderSubmitStep(section, step) {
     // A hidden frame keeps playing its sound, so the video goes with the step.
     var frame = section.querySelector("iframe.submit-step-video");
     if (frame) frame.remove();
+    delete section.dataset.video;
     section.classList.add("hidden");
     return;
   }
@@ -84,17 +111,20 @@ function renderSubmitStep(section, step) {
   var link = section.querySelector("a");
   link.textContent = step.linkText;
   link.setAttribute("href", step.href);
-  renderSubmitVideo(section, step);
+  renderSubmitVideo(section, step.video);
   section.classList.remove("hidden");
 }
 
-// Each product's guide: its web page and video, what its zip holds, the workbook to open first
+// The permanent address of a video, which opens the current recording.
+var WATCH_ADDRESS = "https://submit.diyaccounting.co.uk/watch/";
+
+// Each product's guide: its web page and its video's id in Submit's list, what its zip holds, the workbook to open first
 // and the first thing the guide has the reader do there.
 var GUIDES_BY_PRODUCT = {
   BasicSoleTrader: {
     name: "Basic Sole Trader",
     page: "guides/bst.html",
-    youtubeId: "R61DoW7r9vE",
+    videoId: "manual-basic-sole-trader",
     workbooks: 1,
     holds: "one workbook and its user guide",
     openFirst: "the workbook, whose name starts with Financialaccounts",
@@ -103,7 +133,7 @@ var GUIDES_BY_PRODUCT = {
   SelfEmployed: {
     name: "Self Employed",
     page: "guides/se.html",
-    youtubeId: "UquPuaZjw78",
+    videoId: "manual-self-employed",
     workbooks: 9,
     holds: "nine workbooks, the Self Employed user guide and the Payslip user guide",
     openFirst: "Financialaccounts.xlsx",
@@ -112,7 +142,7 @@ var GUIDES_BY_PRODUCT = {
   Company: {
     name: "Company",
     page: "guides/ltd.html",
-    youtubeId: "yjLk6bHKTII",
+    videoId: "manual-company",
     workbooks: 13,
     holds: "13 workbooks, a dividend voucher, the Company Accounts user guide and the Payslip user guide",
     openFirst: "Financialaccounts.xlsx",
@@ -121,7 +151,7 @@ var GUIDES_BY_PRODUCT = {
   TaxiDriver: {
     name: "Taxi Driver",
     page: "guides/taxi.html",
-    youtubeId: "gd7-XuT3PUg",
+    videoId: "manual-taxi-driver",
     workbooks: 1,
     holds: "one workbook and its user guide",
     openFirst: "the workbook, whose name starts with Financialaccounts",
@@ -130,7 +160,7 @@ var GUIDES_BY_PRODUCT = {
   Payslip05: {
     name: "Payslip",
     page: "guides/payslip.html",
-    youtubeId: "K7iJlhuR1-o",
+    videoId: "manual-payslip",
     workbooks: 1,
     holds: "one workbook and its user guide",
     openFirst: "Payslips.xlsx",
@@ -154,7 +184,7 @@ function renderGuideLine(line, productId) {
   line.append(
     guideLink(guide.page, "Read the " + guide.name + " guide"),
     " \u00b7 ",
-    guideLink("https://www.youtube.com/watch?v=" + encodeURIComponent(guide.youtubeId), "Watch the video"),
+    guideLink(WATCH_ADDRESS + guide.videoId, "Watch the video"),
   );
 }
 

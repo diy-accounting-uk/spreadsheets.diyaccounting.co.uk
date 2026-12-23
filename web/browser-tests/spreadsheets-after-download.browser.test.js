@@ -18,7 +18,7 @@ const PRODUCTS = [
     id: "BasicSoleTrader",
     guide: "Basic Sole Trader",
     page: "guides/bst.html",
-    video: "R61DoW7r9vE",
+    video: "manual-basic-sole-trader",
     holds: "one workbook",
     first: "Financialaccounts",
     step: "bst-business-details",
@@ -28,7 +28,7 @@ const PRODUCTS = [
     id: "SelfEmployed",
     guide: "Self Employed",
     page: "guides/se.html",
-    video: "UquPuaZjw78",
+    video: "manual-self-employed",
     holds: "nine workbooks",
     first: "Financialaccounts.xlsx",
     step: "se-business-details",
@@ -38,7 +38,7 @@ const PRODUCTS = [
     id: "Company",
     guide: "Company",
     page: "guides/ltd.html",
-    video: "yjLk6bHKTII",
+    video: "manual-company",
     holds: "13 workbooks",
     first: "Financialaccounts.xlsx",
     step: "ltd-corporate-details",
@@ -48,7 +48,7 @@ const PRODUCTS = [
     id: "TaxiDriver",
     guide: "Taxi Driver",
     page: "guides/taxi.html",
-    video: "gd7-XuT3PUg",
+    video: "manual-taxi-driver",
     holds: "one workbook",
     first: "Financialaccounts",
     step: "taxi-business-details",
@@ -58,7 +58,7 @@ const PRODUCTS = [
     id: "Payslip05",
     guide: "Payslip",
     page: "guides/payslip.html",
-    video: "K7iJlhuR1-o",
+    video: "manual-payslip",
     holds: "one workbook",
     first: "Payslips.xlsx",
     step: "payslip-business-details",
@@ -114,7 +114,7 @@ async function expectGuideLine(line, product) {
   await expect(line.getByRole("link", { name: /^Read the/ })).toHaveAttribute("href", product.page);
   await expect(line.getByRole("link", { name: "Watch the video" })).toHaveAttribute(
     "href",
-    `https://www.youtube.com/watch?v=${product.video}`,
+    `https://submit.diyaccounting.co.uk/watch/${product.video}`,
   );
 }
 

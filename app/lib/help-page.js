@@ -99,7 +99,8 @@ const pageNameOf = (url) => new URL(url).pathname.split("/").pop();
 export const landingPage = (product) => `${product}/index.html`;
 export const landingUrl = (product) => `${HELP_URL}${product}/`;
 
-export const youtubeUrl = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+/** The permanent address of a video by its id in Submit's list: it opens the current recording. */
+export const watchUrl = (id) => `https://submit.diyaccounting.co.uk/watch/${encodeURIComponent(id)}`;
 export const downloadUrl = (catalogueId) => `../download.html?product=${encodeURIComponent(catalogueId)}`;
 /** A ladder step's filled workbook, from guides/. The deploy puts the zips there, outside zips/, so none counts as a package download. */
 export const exampleWorkbookUrl = (key) => `../examples/${encodeURIComponent(key)}.zip`;
@@ -164,9 +165,12 @@ export function readLadder(root) {
 /** A ladder step's walkthrough page, from guides/. */
 export const walkthroughPage = ({ step }) => `ladder/${step.toLowerCase()}.html`;
 
-/** The videos of guides/help-videos.json. */
+// An entry's id is the video's id in Submit's list. It has a youtubeId only
+// when the download page plays it in place, and listed is false when it does
+// nothing else.
+/** The videos of guides/help-videos.json that the pages link. */
 export function readVideos(guidesDir) {
-  return JSON.parse(readFileSync(join(guidesDir, VIDEOS_FILE), "utf8"));
+  return JSON.parse(readFileSync(join(guidesDir, VIDEOS_FILE), "utf8")).filter((video) => video.listed !== false);
 }
 
 /**
@@ -174,13 +178,13 @@ export function readVideos(guidesDir) {
  * product, the one titled "<product name> manual". A product can have other
  * videos (the Company's Companies House walk-through), so the title is what
  * tells the manual's own video apart.
- * @param {{product: string, title: string, youtubeId: string}[]} videos
+ * @param {{id: string, product: string, title: string}[]} videos
  * @param {string} product
- * @returns {{product: string, title: string, youtubeId: string}}
+ * @returns {{id: string, product: string, title: string}}
  */
 export function manualVideo(videos, product) {
   const info = productInfo(product);
-  const own = videos.filter((video) => video.product === product && video.youtubeId);
+  const own = videos.filter((video) => video.product === product);
   const manual = own.filter((video) => video.title === `${info.name} manual`);
   if (manual.length !== 1) {
     throw new Error(
@@ -197,7 +201,7 @@ export function readHelpInputs(root, guidesDir) {
 
 function videoList(videos) {
   return `<ul class="help-videos">
-${videos.map((video) => `          <li><a href="${youtubeUrl(video.youtubeId)}">${escapeHtml(video.title)}</a></li>`).join("\n")}
+${videos.map((video) => `          <li><a href="${watchUrl(video.id)}">${escapeHtml(video.title)}</a></li>`).join("\n")}
         </ul>`;
 }
 
@@ -309,7 +313,7 @@ export function productJobs({ info, manual, gettingStarted }, { ladder, videos }
         href: anchor ? link(manual, anchor) : link(gettingStarted, stepAnchor),
         walkThrough: walk ? { href: link(gettingStarted, stepAnchor), title: walk.title } : null,
         step: exampleStep(sections, ladder),
-        video: videos.find((video) => shown.includes(video.youtubeId)) || null,
+        video: videos.find((video) => shown.includes(video.id)) || null,
       },
     ];
   });
@@ -322,7 +326,7 @@ function jobItem(job) {
       job.walkThrough.href !== job.href &&
       `<a href="../${job.walkThrough.href}">Walk-through step ${escapeHtml(job.walkThrough.title)}</a>`,
     job.step && `<a href="../${walkthroughPage(job.step)}">Worked example ${job.step.step}: ${escapeHtml(job.step.title)}</a>`,
-    job.video && `<a href="${youtubeUrl(job.video.youtubeId)}">Video: ${escapeHtml(job.video.title)}</a>`,
+    job.video && `<a href="${watchUrl(job.video.id)}">Video: ${escapeHtml(job.video.title)}</a>`,
   ].filter(Boolean);
   const links = more.length ? `\n<ul>${more.map((one) => `<li>${one}</li>`).join("")}</ul>` : "";
   return `<li><a class="help-job" href="../${job.href}">${escapeHtml(job.title)}</a>${links}</li>`;
@@ -337,7 +341,7 @@ function jobItem(job) {
 export function productLandingPage(entry, { ladder, videos }) {
   const { info, manual, gettingStarted } = entry;
   const name = escapeHtml(info.name);
-  const own = videos.filter((video) => video.product === info.product && video.youtubeId);
+  const own = videos.filter((video) => video.product === info.product);
   const steps = ladder.filter((step) => step.info.product === info.product);
   const links = [
     `<a href="../${pageNameOf(manual.url)}">The ${name} manual</a>`,
@@ -621,12 +625,11 @@ ${main.replace(/^\n/, "")}
 /**
  * The help page, in the order a reader needs it: the search, the jobs, the
  * products, the courses, the worked examples, the videos and every section.
- * @param {{manuals: object[], ladder: object[], videos: {product: string, title: string, youtubeId: string}[]}} inputs
+ * @param {{manuals: object[], ladder: object[], videos: {id: string, product: string, title: string}[]}} inputs
  * @returns {string}
  */
 export function helpPage(inputs) {
   const { manuals, ladder } = inputs;
-  const published = inputs.videos.filter((video) => video.youtubeId);
   return guidesPage({
     title: "Help: manuals, examples and videos - DIY Accounting Spreadsheets",
     description:
@@ -650,7 +653,7 @@ export function helpPage(inputs) {
           <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has a walkthrough with a picture of each entry, its workbook, filled in for the whole year, to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
         ${ladderTable(ladder)}
         </section>
-        ${videosSection(manuals, published)}
+        ${videosSection(manuals, inputs.videos)}
         ${contentsSection(manuals)}
       </article>`,
   });

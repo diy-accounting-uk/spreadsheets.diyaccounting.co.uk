@@ -9,13 +9,13 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
-import { readHelpInputs, readVideos, youtubeUrl, exampleWorkbookUrl, diyaGlBookUrl, walkthroughPage } from "../../app/lib/help-page.js";
+import { readHelpInputs, readVideos, watchUrl, exampleWorkbookUrl, diyaGlBookUrl, walkthroughPage } from "../../app/lib/help-page.js";
 import { startStaticServer } from "./serve.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const guidesDir = path.join(publicDir, "guides");
 const { manuals, ladder } = readHelpInputs(process.cwd(), guidesDir);
-const published = readVideos(guidesDir).filter((video) => video.youtubeId);
+const published = readVideos(guidesDir);
 
 let server;
 test.beforeAll(async () => {
@@ -59,7 +59,9 @@ for (const width of [1440, 390]) {
       await expect(row.locator(`a[href="${exampleWorkbookUrl(step.key)}"]`)).toHaveText("Filled workbook");
       await expect(row.locator(`a[href="${diyaGlBookUrl(step.page, step.key)}"]`)).toHaveCount(1);
     }
-    for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
+    // The site tags each link to Submit with where the visit came from.
+    const addresses = new Set([...hrefs].map((href) => href.split("?")[0]));
+    for (const video of published) expect(addresses.has(watchUrl(video.id)), video.title).toBe(true);
     await expect(page.locator('article.help form[action="../knowledge-base.html"] input[name="find"]')).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

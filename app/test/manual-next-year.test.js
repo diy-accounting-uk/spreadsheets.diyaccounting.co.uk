@@ -365,13 +365,13 @@ describe("filing from a spreadsheet", () => {
   const videos = JSON.parse(readFileSync(resolve(PUBLIC_DIR, "guides", "help-videos.json"), "utf8"));
 
   it.each([
-    ["Self Employed VAT return", se, "se-vat-filing", "7UVVMSwuTyE"],
-    ["Company VAT return", ltd, "ltd-filing-vat", "JP2YiRIN0p4"],
-    ["Company accounts", ltd, "ltd-filing-accounts", "SfDGXi-mZx4"],
+    ["Self Employed VAT return", se, "se-vat-filing", "vat-from-excel-self-employed"],
+    ["Company VAT return", ltd, "ltd-filing-vat", "vat-from-excel-company"],
+    ["Company accounts", ltd, "ltd-filing-accounts", "accounts-and-tax-from-excel-company"],
   ])("links the %s video from its section, its sidecar record and the help page", (_name, manual, id, video) => {
-    expect(sectionOf(manual, id)).toContain(`https://www.youtube.com/watch?v=${video}`);
+    expect(sectionOf(manual, id)).toContain(`https://submit.diyaccounting.co.uk/watch/${video}`);
     expect(manual.meta.videos[id]).toBe(video);
-    expect(videos.filter((one) => one.youtubeId === video).map((one) => one.product)).toEqual([manual.meta.product]);
+    expect(videos.filter((one) => one.id === video).map((one) => one.product)).toEqual([manual.meta.product]);
   });
 
   it.each([

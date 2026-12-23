@@ -20,7 +20,7 @@ import JSZip from "jszip";
 import { PACKAGE_AUTHOR, PACKAGE_RIGHTS } from "./generator.js";
 import { plannedPackageFolders } from "./package-plan.js";
 import { manualUrl, withWebAddresses } from "./package-help.js";
-import { manualVideo, readVideos, youtubeUrl } from "./help-page.js";
+import { manualVideo, readVideos, watchUrl } from "./help-page.js";
 import { isManual, parseManual, expandManual, packageTaxYears, loadReferences } from "./manual.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -112,7 +112,7 @@ function runPandoc(markdownPath, args, sourceDateEpoch, printed = (markdown) => 
 const printedAddresses = (markdown, meta) =>
   withWebAddresses(markdown, {
     pageUrl: manualUrl(meta.page || meta.product),
-    videoUrl: youtubeUrl(manualVideo(readVideos(resolve(PUBLIC_DIR, "guides")), meta.product).youtubeId),
+    videoUrl: watchUrl(manualVideo(readVideos(resolve(PUBLIC_DIR, "guides")), meta.product).id),
   });
 
 export async function generatePdf(markdownPath, outputPath, sourceDateEpoch) {

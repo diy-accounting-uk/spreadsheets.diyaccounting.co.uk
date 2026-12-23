@@ -21,7 +21,7 @@ import {
   productLandingPage,
   readHelpInputs,
   tasksPage,
-  youtubeUrl,
+  watchUrl,
 } from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -101,12 +101,12 @@ describe("the jobs", () => {
 
   it("show the filing videos beside the job they film", () => {
     for (const [product, id, video] of [
-      ["se", "vat-return", "7UVVMSwuTyE"],
-      ["ltd", "vat-return", "JP2YiRIN0p4"],
-      ["ltd", "company-accounts", "SfDGXi-mZx4"],
+      ["se", "vat-return", "vat-from-excel-self-employed"],
+      ["ltd", "vat-return", "vat-from-excel-company"],
+      ["ltd", "company-accounts", "accounts-and-tax-from-excel-company"],
     ]) {
-      expect(jobsOf(product).find((job) => job.id === id).video.youtubeId).toBe(video);
-      expect(read(landingPage(product))).toContain(`<a href="${youtubeUrl(video)}">Video: `);
+      expect(jobsOf(product).find((job) => job.id === id).video.id).toBe(video);
+      expect(read(landingPage(product))).toContain(`<a href="${watchUrl(video)}">Video: `);
     }
   });
 

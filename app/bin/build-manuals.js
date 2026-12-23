@@ -68,7 +68,7 @@ import {
   readManuals,
   readVideos,
   tasksPage,
-  youtubeUrl,
+  watchUrl,
 } from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -205,7 +205,7 @@ export async function main(argv = process.argv.slice(2)) {
       links: [
         { text: "PDF", href: `../docs/${encodeURIComponent(downloads[0].filename)}` },
         { text: "Word file", href: `../docs/${encodeURIComponent(downloads[1].filename)}` },
-        ...(ownVideo ? [{ text: "Video", href: youtubeUrl(ownVideo.youtubeId) }] : []),
+        ...(ownVideo ? [{ text: "Video", href: watchUrl(ownVideo.id) }] : []),
         { text: `Download the ${info.name} package`, href: downloadUrl(info.catalogueId) },
       ],
     });

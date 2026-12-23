@@ -4,7 +4,7 @@ product: se
 taxData: se
 docs: Self Employed User Guide
 videos:
-  se-vat-filing: 7UVVMSwuTyE
+  se-vat-filing: vat-from-excel-self-employed
 ---
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -669,7 +669,7 @@ The job: send the nine boxes to HMRC.
 
 The rule: a VAT-registered business files its return through software that is compatible with Making Tax Digital, and keeps its VAT records digitally.[^REF074][^REF075] Spreadsheets need bridging software to reach HMRC.[^REF077] The workbook does not send anything to HMRC.
 
-DIY Accounting Submit reads the nine boxes from your workbooks and files the return. The video [File a VAT return from an Excel spreadsheet, self employed](https://www.youtube.com/watch?v=7UVVMSwuTyE) shows each step.
+DIY Accounting Submit reads the nine boxes from your workbooks and files the return. The video [File a VAT return from an Excel spreadsheet, self employed](https://submit.diyaccounting.co.uk/watch/vat-from-excel-self-employed) shows each step.
 
 1. On Vat.xlsx, select the quarter's last day in `VATQtr1!G5`, as in [Read a VAT Return](#se-vat-return). Save and close every workbook.
 2. Zip the package folder, so that one zip file holds all nine workbooks.
