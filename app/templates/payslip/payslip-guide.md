@@ -51,7 +51,7 @@ You work out the tax, the National Insurance and any statutory pay with payroll 
 
 ## The worked example {#payslip-worked-example}
 
-This guide uses the Curdwell Cheese Shop, a made-up business. Its DIYA-GL books are in `examples/cheese-shop/` in the source repository. The figures come from HMRC's rates and thresholds for 2026 to 2027.
+This guide uses the Curdwell Cheese Shop, a made-up business. Two downloads hold its payroll, each in `Payslips.xlsx`: [the filled workbooks of L4](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l4.zip) and [the filled workbooks of L7](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l7.zip). The same steps open on diya-gl.co.uk as DIYA-GL books: [L4](https://diya-gl.co.uk/se.html?example=cheese-shop-l4) and [L7](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l7). The figures come from HMRC's rates and thresholds for 2026 to 2027.
 
 Step L4, Self Employed with an employee. Rosa Curdwell runs the shop as a sole trader. Megan Lowther starts as a shop assistant on 8 June 2026. She is paid monthly on tax code 1257L:
 

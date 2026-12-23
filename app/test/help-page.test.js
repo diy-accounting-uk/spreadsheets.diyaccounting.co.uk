@@ -15,6 +15,7 @@ import {
   readVideos,
   youtubeUrl,
   downloadUrl,
+  exampleWorkbookUrl,
   diyaGlBookUrl,
 } from "../lib/help-page.js";
 import { searchField } from "../lib/knowledge-base.js";
@@ -58,7 +59,7 @@ describe("the help page, guides/index.html", () => {
     expect(hrefs.has("bst-getting-started.html")).toBe(true);
   });
 
-  it("gives each of the 8 ladder steps a workbook download and a DIYA-GL book on diya-gl.co.uk", () => {
+  it("gives each of the 8 ladder steps its filled workbook and a DIYA-GL book on diya-gl.co.uk", () => {
     expect(inputs.ladder.map((step) => step.step)).toEqual(["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"]);
     expect(inputs.ladder.map((step) => step.page)).toEqual([
       "bst.html",
@@ -71,10 +72,16 @@ describe("the help page, guides/index.html", () => {
       "taxi.html",
     ]);
     for (const step of inputs.ladder) {
-      expect(hrefs.has(downloadUrl(step.info.catalogueId)), `${step.step} download`).toBe(true);
+      expect(hrefs.has(exampleWorkbookUrl(step.key)), `${step.step} filled workbook`).toBe(true);
       expect(hrefs.has(diyaGlBookUrl(step.page, step.key)), `${step.step} DIYA-GL book`).toBe(true);
       expect(step.key).toBe(`cheese-shop-${step.step.toLowerCase()}`);
     }
+  });
+
+  it("keeps the blank package of each product in its card, and none in the ladder", () => {
+    const ladder = committed.slice(committed.indexOf('<section id="ladder"'), committed.indexOf('<section id="videos"'));
+    expect(ladder).not.toContain("download.html");
+    for (const info of HELP_PRODUCTS) expect(hrefs.has(downloadUrl(info.catalogueId)), info.name).toBe(true);
   });
 
   it("links every video that has a YouTube id", () => {

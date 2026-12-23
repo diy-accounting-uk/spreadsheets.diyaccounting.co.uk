@@ -87,6 +87,8 @@ export const landingUrl = (product) => `${HELP_URL}${product}/`;
 
 export const youtubeUrl = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
 export const downloadUrl = (catalogueId) => `../download.html?product=${encodeURIComponent(catalogueId)}`;
+/** A ladder step's filled workbook, from guides/. The deploy puts the zips there, outside zips/, so none counts as a package download. */
+export const exampleWorkbookUrl = (key) => `../examples/${encodeURIComponent(key)}.zip`;
 export const diyaGlBookUrl = (page, key) => `${DIYA_GL_URL}/${page}?example=${encodeURIComponent(key)}`;
 
 /**
@@ -201,7 +203,7 @@ function ladderTable(ladder) {
     (step) => `            <tr id="ladder-${step.step.toLowerCase()}">
               <th scope="row">${escapeHtml(step.step)}</th>
               <td>${escapeHtml(step.title.charAt(0).toUpperCase() + step.title.slice(1))}<br /><span class="help-business">${escapeHtml(step.business)}</span></td>
-              <td><a href="${downloadUrl(step.info.catalogueId)}" aria-label="Download the ${escapeHtml(step.info.name)} workbook for ${escapeHtml(step.step)}">Download</a></td>
+              <td><a href="${exampleWorkbookUrl(step.key)}" aria-label="Filled workbook of ${escapeHtml(step.step)}, ${escapeHtml(step.title)}">Filled workbook</a></td>
               <td><a href="${diyaGlBookUrl(step.page, step.key)}" aria-label="Open the ${escapeHtml(step.step)} DIYA-GL book on diya-gl.co.uk">Open</a></td>
             </tr>`,
   );
@@ -332,7 +334,7 @@ export function productLandingPage(entry, { ladder, videos }) {
 ${steps
   .map(
     (step) =>
-      `            <li><a href="../${HELP_PAGE}#ladder-${step.step.toLowerCase()}">${step.step}: ${escapeHtml(step.title.charAt(0).toUpperCase() + step.title.slice(1))}</a>, ${escapeHtml(step.business)}</li>`,
+      `            <li><a href="../${HELP_PAGE}#ladder-${step.step.toLowerCase()}">${step.step}: ${escapeHtml(step.title.charAt(0).toUpperCase() + step.title.slice(1))}</a>, ${escapeHtml(step.business)}: <a href="../${exampleWorkbookUrl(step.key)}" aria-label="Filled workbook of ${step.step}">filled workbook</a></li>`,
   )
   .join("\n")}
           </ul>
@@ -462,6 +464,7 @@ function productCards(manuals) {
               <h3><a href="${landingPage(info.product)}">${escapeHtml(info.name)}</a></h3>
               <p>${escapeHtml(info.suits)}</p>
               <p><a href="${pageNameOf(manual.url)}" aria-label="The ${escapeHtml(info.name)} manual">Manual</a></p>
+              <p><a href="${downloadUrl(info.catalogueId)}" aria-label="Blank package for ${escapeHtml(info.name)}">Blank package</a></p>
             </li>`,
   );
   return `<section id="products" aria-labelledby="products-title">
@@ -612,7 +615,7 @@ export function helpPage(inputs) {
         ${coursesSection()}
         <section id="ladder" aria-labelledby="ladder-title">
           <h2 id="ladder-title">The cheese shop ladder</h2>
-          <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has the workbook to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
+          <p>One business, the Curdwell Cheese Shop, worked through ${ladder.length} steps from a first year as a sole trader to a company with VAT and a payroll. Each step has its workbook, filled in for the whole year, to download and a DIYA-GL book that opens on diya-gl.co.uk.</p>
         ${ladderTable(ladder)}
         </section>
         ${videosSection(manuals, published)}

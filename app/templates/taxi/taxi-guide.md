@@ -19,7 +19,7 @@ You enter your records in 3 lists:
 
 The workbook then makes a monthly profit and loss account, compares the mileage rates with the actual costs of your vehicle, works out a draft of your Income Tax and National Insurance, and fills a copy of the self-employment pages of the Self Assessment return (SA103S).
 
-The examples in this guide come from the `examples/` folder of the source: the workbook `taxi-latest`, written from the DIYA-GL book `basic-taxi-driver` of an owner-driver taxi, and the DIYA-GL book `cheese-shop/l8` of Okafor Courier, a van driver who delivers for a cheese shop. Both businesses are made up.
+The examples in this guide come from two made-up businesses. One is an owner-driver's taxi, which opens as a DIYA-GL book on [diya-gl.co.uk](https://diya-gl.co.uk/taxi.html?example=taxi-scenario-basic). The other is Okafor Courier, a van driver who delivers for a cheese shop: download [the filled workbook of Okafor Courier](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l8.zip).
 
 ## Contents {#taxi-contents}
 
@@ -572,7 +572,7 @@ Answers of "no" point towards employment. Self-employment indicators include no 
 
 ### Worked Example: Okafor Courier {#taxi-okafor-courier}
 
-Dan Okafor trades as Okafor Courier. He delivers the orders of Curdwell Cheese Ltd in his own van and drives a weekly collection round for Dalesway Dairy. The DIYA-GL book is `examples/cheese-shop/l8` in the source. Its README holds each line.
+Dan Okafor trades as Okafor Courier. He delivers the orders of Curdwell Cheese Ltd in his own van and drives a weekly collection round for Dalesway Dairy. Download [the filled workbook of the year](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l8.zip), with a README of the figures to expect, or open [Okafor Courier on diya-gl.co.uk](https://diya-gl.co.uk/taxi.html?example=cheese-shop-l8).
 
 | Step | Sheet and cell | Enter |
 |------------|----------|------------------|

@@ -48,7 +48,13 @@ The examples in this guide follow Curdwell Cheese Ltd, a cheese shop in Settle t
 | L6 | Registers for VAT. Sells zero-rated cheese and standard-rated wine and kitchenware. | 117,140 | 24,372.20 | 4,653.52 |
 | L7 | Takes on a second director and a shop assistant, fits out the shop, buys a van and a car, sells the old van, and closes with year-end journals. | 179,500 | 16,518 | 1,401.82 |
 
-Each step is a DIYA-GL book in the source repository, `examples/cheese-shop/l5`, `l6` and `l7`, with a README that lists every expected figure. Each step opens on the closing figures of the step before. Write a step's workbooks from its DIYA-GL book with the command its README gives, then open them beside this guide.
+Each step opens on the closing figures of the step before. Download a step's workbooks, filled in for the whole year, and open them beside this guide. The README in each download lists the figures to expect. The same step opens as a DIYA-GL book on diya-gl.co.uk:
+
+| Step | Workbooks | DIYA-GL book |
+|---|---|---|
+| L5 | [Filled workbooks of L5](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l5.zip) | [L5 on diya-gl.co.uk](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l5) |
+| L6 | [Filled workbooks of L6](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l6.zip) | [L6 on diya-gl.co.uk](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l6) |
+| L7 | [Filled workbooks of L7](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l7.zip) | [L7 on diya-gl.co.uk](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l7) |
 
 ## Before you start {#ltd-before-you-start}
 

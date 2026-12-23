@@ -30,6 +30,7 @@
     "hmrc-rate-urls": "node scripts/hmrc-rate-urls.cjs",
     "update-tax-data": "scripts/update-tax-data.sh",
     "build:packages": "node app/bin/build-packages.js",
+    "build:example-workbooks": "node app/bin/build-example-workbooks.js",
     "build:diya-gl-spec": "node app/bin/build-diya-gl-spec.js",
     "build:product-pages": "node app/bin/build-product-pages.js",
     "build:sitemaps": "node app/bin/build-sitemaps.js",

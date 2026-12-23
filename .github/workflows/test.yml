@@ -688,6 +688,11 @@ jobs:
       - name: Symlink zips into public directory
         run: ln -sfn ../../../target/zips web/spreadsheets.diyaccounting.co.uk/public/zips
 
+      - name: Build the filled example workbooks and symlink them into the public directory
+        run: |
+          npm run build:example-workbooks
+          ln -sfn ../../../target/examples web/spreadsheets.diyaccounting.co.uk/public/examples
+
       - name: Start local server
         run: |
           nohup npx http-server web/spreadsheets.diyaccounting.co.uk/public -p 3000 > /tmp/http-server.log 2>&1 &

@@ -109,13 +109,19 @@ At the end of each month, work through this list. It names April's cells: every 
 
 The Curdwell Cheese Shop is a made-up business. Rosa Curdwell sells cheese, wine and kitchenware from a shop and delivers to cafes. Three steps of its year show the Self Employed workbook:
 
-| Step | What it adds | DIYA-GL book |
-|------|--------------|--------------|
-| L2 | Bank and cash, stock, monthly invoices to the Lantern Tea Room, a till and a computer under the Annual Investment Allowance, a self-employed delivery driver | `examples/cheese-shop/l2` |
-| L3 | VAT registration: cheese is zero-rated, wine and kitchenware are standard-rated, four quarterly VAT returns | `examples/cheese-shop/l3` |
-| L4 | A shop assistant on the payroll from 8 June 2026, the Employment Allowance, PAYE paid on the 22nd | `examples/cheese-shop/l4` |
+| Step | What it adds |
+|------|--------------|
+| L2 | Bank and cash, stock, monthly invoices to the Lantern Tea Room, a till and a computer under the Annual Investment Allowance, a self-employed delivery driver |
+| L3 | VAT registration: cheese is zero-rated, wine and kitchenware are standard-rated, four quarterly VAT returns |
+| L4 | A shop assistant on the payroll from 8 June 2026, the Employment Allowance, PAYE paid on the 22nd |
 
-Each step's accounts run from 1 April 2026 to 31 March 2027, the 2026-27 tax year. Each step is a DIYA-GL book: a `book.toml` with the business and its opening balances, a `lines.jsonl` with every transaction, and a `README.md` with the expected figures. The package workbooks are written from the DIYA-GL book with `node app/bin/write-workbook.js`, as each README shows. The source of the package is at https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk.
+Each step's accounts run from 1 April 2026 to 31 March 2027, the 2026-27 tax year. Each download holds the step's workbooks, filled in for the whole year, and a README with the figures to expect. Open them beside this guide. The same step opens as a DIYA-GL book on diya-gl.co.uk:
+
+| Step | Workbooks | DIYA-GL book |
+|------|-----------|--------------|
+| L2 | [Filled workbooks of L2](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l2.zip) | [L2 on diya-gl.co.uk](https://diya-gl.co.uk/se.html?example=cheese-shop-l2) |
+| L3 | [Filled workbooks of L3](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l3.zip) | [L3 on diya-gl.co.uk](https://diya-gl.co.uk/se.html?example=cheese-shop-l3) |
+| L4 | [Filled workbooks of L4](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l4.zip) | [L4 on diya-gl.co.uk](https://diya-gl.co.uk/se.html?example=cheese-shop-l4) |
 
 The year-end figures of each step:
 

@@ -46,6 +46,15 @@ describe("the built pages", () => {
     const html = read(page);
     for (const [, href] of html.matchAll(/ href="([^"]+)"/g)) {
       if (/^https?:|^mailto:/.test(href)) continue;
+      // The deploy writes these zips; app/test/example-workbooks.test.js reads each one.
+      const example = href.match(/^(?:\.\.\/)+examples\/(.+)\.zip$/);
+      if (example) {
+        expect(
+          inputs.ladder.map((step) => step.key),
+          href,
+        ).toContain(example[1]);
+        continue;
+      }
       const [path, id] = href.split("#");
       const target = path ? resolve(dirname(join(GUIDES, page)), decodeURIComponent(path.split("?")[0])) : join(GUIDES, page);
       expect(existsSync(target), href).toBe(true);

@@ -7,9 +7,14 @@ import { test } from "./helpers/playwrightTestWithout.js";
 import { expect } from "@playwright/test";
 import { addOnPageLogging, timestamp } from "./helpers/behaviour-helpers.js";
 import fs from "node:fs";
+import JSZip from "jszip";
 import { s2 } from "../web/browser-tests/r-sources.js";
 import { canonicalForUnit } from "../app/lib/canonical-report-value.js";
 import { headlinesFromReport } from "../app/lib/headlines.js";
+import { loadDiyaGlData } from "../app/lib/diya-gl-loader.js";
+import { productOf } from "../app/lib/product-workbook.js";
+import { productModule } from "../app/lib/products.js";
+import { buildSheetMap, loadSharedStrings, readCellValue } from "../app/lib/xlsx-parts.js";
 import { HEADLINES as SE_HEADLINES } from "../app/products/se.js";
 import { HEADLINES as LTD_HEADLINES } from "../app/products/ltd.js";
 
@@ -440,6 +445,34 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     console.log("\n" + "=".repeat(60));
     console.log("TEST COMPLETE - Zip download verified");
     console.log("=".repeat(60));
+  });
+
+  // The deploy writes the zips to /examples/. A local server serves them from the link that
+  // test.yml makes in the document root.
+  test("the help page's eight filled workbooks download, each with its step's turnover", async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.goto(`${spreadsheetsBaseUrl}/guides/index.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    for (const step of ["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"]) {
+      const link = page.locator(`#ladder-${step}`).getByText("Filled workbook", { exact: true });
+      const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+      expect(new URL(download.url()).pathname).toBe(`/examples/cheese-shop-${step}.zip`);
+
+      const zip = await JSZip.loadAsync(fs.readFileSync(await download.path()));
+      const bookDir = `examples/cheese-shop/${step}`;
+      const product = productOf(loadDiyaGlData(bookDir).book);
+      const turnoverKey = productModule(product).HEADLINES.turnover.key;
+      const expected = Number(s2(bookDir, `cheese-shop-${step}`, product).get(turnoverKey).value);
+
+      const place = turnoverKey.replace(/^cell\//, "").split("!");
+      const cell = place.pop();
+      const sheet = place.pop();
+      const names = Object.keys(zip.files).filter((name) => name.endsWith(place.length ? `/${place[0]}` : ".xlsx"));
+      expect(names, step).toHaveLength(1);
+      const workbook = await JSZip.loadAsync(await zip.file(names[0]).async("uint8array"));
+      const xml = await workbook.file((await buildSheetMap(workbook)).get(sheet)).async("string");
+      expect(Number(readCellValue(xml, cell, await loadSharedStrings(workbook))), `${step} turnover`).toBe(expected);
+      console.log(` ${step}: ${names[0]} holds turnover ${expected}`);
+    }
   });
 
   test("Donate page loads with Stripe and PayPal donation options", async ({ page }) => {

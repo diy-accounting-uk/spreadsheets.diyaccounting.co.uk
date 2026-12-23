@@ -85,6 +85,8 @@ target/zips/
 
 # Symlink for local dev (points to target/zips/)
 web/spreadsheets.diyaccounting.co.uk/public/zips
+# The same for target/examples/, the ladder's filled workbooks
+web/spreadsheets.diyaccounting.co.uk/public/examples
 
 # Test output and reports
 web/spreadsheets.diyaccounting.co.uk/public/tests/
