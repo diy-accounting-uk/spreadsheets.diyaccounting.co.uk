@@ -29,7 +29,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -76,10 +76,10 @@ async function monthCell(page, monthKey, column) {
   return parseMoney(await row.locator("td").nth(COLUMNS[column]).innerText());
 }
 
-async function openBook(page, example = /bst-scenario-basic/) {
+async function openBook(page, example = "bst-scenario-basic") {
   await page.setViewportSize(DESKTOP_LANDSCAPE);
   await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example }).click();
+  await page.locator(`[data-example="${example}"]`).click();
   await expect(page.locator(".year-table-scroll")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -672,7 +672,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     // Every passing check is still there, behind a disclosure that says how
     // many there are rather than printing them all.
     const engineSummary = (await checksTab(page)).locator(".checks-list .checks-passing summary");
-    await expect(engineSummary).toHaveText(/^\d+ engine checks pass$/);
+    await expect(engineSummary).toHaveText(/^\d+ checks of the figures pass$/);
     await expect((await checksTab(page)).locator(".checks-list .checks-passing .check-item.pass").first()).toBeHidden();
     await engineSummary.click();
     await expect((await checksTab(page)).locator(".checks-list .checks-passing .check-item.pass").first()).toBeVisible();
@@ -715,7 +715,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-helper-preview.png"), fullPage: false });
 
     await check.locator("[data-helper-apply]").click();
-    await expect(page.locator("#toast")).toContainText("applied");
+    await expect(page.locator("#toast")).toHaveText("Move these entries into the period — applied.");
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
     await allChecksPass(page);
 
@@ -837,11 +837,11 @@ test.describe("DIYA-GL page — drift after an edit", () => {
     // Now the calculated side has moved away from the cached workbook
     // values, and every annotation says so rather than reading as a
     // reconciliation finding.
-    await page.locator('.tab-btn[data-view="income-tax"]').click();
+    await openView(page, "income-tax");
     const corrections = page.locator(".pencil-correction");
     await expect(corrections.first()).toBeVisible();
     await expect(corrections.first().locator(".drift-tag")).toHaveText("recalculated");
-    await expect((await checksTab(page)).locator(".drift-summary")).toContainText("recalculated");
+    await expect((await checksTab(page)).locator(".drift-summary")).toContainText("figures have changed since the workbook was read.");
 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-edit-recalculated.png"), fullPage: false });
   });

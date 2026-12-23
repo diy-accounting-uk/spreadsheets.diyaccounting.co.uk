@@ -16,7 +16,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, openView } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -44,7 +44,7 @@ async function waitForLoaded(page) {
 async function openBook(page, example, viewport) {
   await page.setViewportSize(viewport || { width: 1440, height: 900 });
   await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example }).click();
+  await page.locator(`[data-example="${example}"]`).click();
   await waitForLoaded(page);
 }
 
@@ -100,7 +100,7 @@ async function lineCount(page) {
 
 test.describe("DIYA-GL Taxi books page — undo after a fare edit", () => {
   test("undo restores the day's sum and the book's line count, by button and by keyboard", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
 
@@ -157,7 +157,7 @@ async function openDayCard(page, date) {
 
 test.describe("DIYA-GL Taxi books page — mobile portrait takings cards", () => {
   test("week cards open to day cards, and an edit inside a fare card moves the month card's Takings figure", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/, { width: 390, height: 844 });
+    await openBook(page, "taxi-scenario-basic", { width: 390, height: 844 });
 
     await openMonthCard(page, "2025-04");
     const aprilCard = page.locator('[data-month-card="2025-04"]');
@@ -196,7 +196,7 @@ test.describe("DIYA-GL Taxi books page — a fare's name and miles commit throug
   test("a typed name commits through changeLineDetail and a typed mileage through changeLineQuantity, with focus returned to the field", async ({
     page,
   }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
 
@@ -238,7 +238,7 @@ async function checksNeedingAttention(page) {
 
 test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle route", () => {
   test("on a book that claims actual costs, a fare added with miles says so and raises no warning", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await expect((await checksTab(page)).locator('[data-book-check="book-taxi-fare-miles"] .check-label')).toHaveText(
       "Fare days need no miles: this book's P&L claims actual costs",
     );
@@ -262,14 +262,14 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
 
     // 10 miles at the 45p approved rate is a £4.50 mileage allowance, which
     // this book compares against its running costs and does not claim.
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     const allowance = page.locator('#view-root .comparison-figure[data-figure="allowance"]');
     await expect(allowance.locator(".caps-label")).toHaveText("Mileage allowance (not claimed)");
     await expect(allowance.locator(".figure-value")).toHaveText("£4.50");
   });
 
   test("on a book that claims the mileage allowance, a fare added without miles raises the warning", async ({ page }) => {
-    await openBook(page, /taxi-scenario-sp-sixty/);
+    await openBook(page, "taxi-scenario-sp-sixty");
     const fareMiles = (await checksTab(page)).locator('[data-book-check="book-taxi-fare-miles"]');
     await expect(fareMiles).toHaveClass(/pass/);
 
@@ -289,5 +289,48 @@ test.describe("DIYA-GL Taxi books page — a new fare's miles follow the vehicle
     await expect(fareMiles.locator(".check-label")).toHaveText("Every fare day carrying miles elsewhere carries its own");
     await expect(fareMiles.locator(".check-offenders li")).toHaveCount(1);
     await expect(fareMiles.locator(".check-offenders li").first()).toContainText("9 Apr 2025");
+  });
+});
+
+// ── a line in a filed period ───────────────────────────────────────────
+
+test.describe("DIYA-GL Taxi books page — fares in a filed period", () => {
+  async function fileTheYear(page) {
+    await page.evaluate(async () => {
+      const engine = await import("./engine/diya-gl-engine.js");
+      const { book, lines } = window.DiyaGlPage.currentBook();
+      const year = { periodStart: "2025-04-06", periodEnd: "2026-04-05" };
+      const filing = { kind: "accounts", ...year, filedDate: "2026-05-01", reference: "A-1" };
+      await window.DiyaGlPage.helpers.commitBook(engine.recordFiling(book, lines, filing), "record a filing");
+    });
+  }
+
+  test("the day grid prints a filed fare as words, with no boxes", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${taxiUrl()}?example=taxi-scenario-basic`, { waitUntil: "domcontentloaded" });
+    await waitForLoaded(page);
+    await fileTheYear(page);
+    await openMonth(page, "2025-06");
+    await openWeek(page, "2025-06-09");
+    const day = page.locator('tr.day-row[data-day="2025-06-11"]');
+    await expect(day.locator("input")).toHaveCount(0);
+    await expect(day.locator("[data-delete-entry]")).toHaveCount(0);
+    await expect(day.locator("[data-standing-mark]")).toHaveText("In a filed period");
+    await expect(day).toContainText("£200.00");
+  });
+
+  test("a filed fare card prints its date, name, miles and amount, with no boxes", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${taxiUrl()}?example=taxi-scenario-basic`, { waitUntil: "domcontentloaded" });
+    await waitForLoaded(page);
+    await fileTheYear(page);
+    await openMonthCard(page, "2025-04");
+    await openWeekCard(page, "2025-04-07");
+    await openDayCard(page, "2025-04-08");
+    const card = page.locator('.fare-card[data-entry="TXN-0004"]');
+    await expect(card).toContainText("8 Apr 2025");
+    await expect(card).toContainText("£220.00");
+    await expect(card).toContainText("In a filed period");
+    await expect(card.locator("input, button")).toHaveCount(0);
   });
 });

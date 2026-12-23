@@ -635,6 +635,18 @@ function addEmployeePlan(ctx, offenders) {
   };
 }
 
+// The first day of the first month in the year that a name is paid. The
+// Payslips workbook leaves an employee's lines blank in every month when the
+// employee has no start date.
+function firstMonthPaid(ctx, name) {
+  const dates = payrollLines(ctx.lines)
+    .filter((line) => nameOf(line.detailComment) === name)
+    .map((line) => line.postingDate)
+    .sort();
+  const inPeriod = dates.filter((date) => date >= ctx.period.start && date <= ctx.period.end);
+  return monthKeyOf(inPeriod[0] || dates[0]) + "-01";
+}
+
 function addEmployeeApply(ctx, offenders) {
   const existing = declaredEmployees(ctx.book);
   const first = nextEmployeeNumber(existing);
@@ -646,6 +658,7 @@ function addEmployeeApply(ctx, offenders) {
       payFrequency: "monthly",
       taxCode: "",
       niCategory: "A",
+      startDate: firstMonthPaid(ctx, nameOf(line.detailComment)),
       isDirector: false,
     };
   });

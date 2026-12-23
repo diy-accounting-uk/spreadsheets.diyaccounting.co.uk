@@ -14,7 +14,7 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
-import { captureOpenedWindows, downloadFromBookTab, openedBy } from "./diya-gl-views.js";
+import { captureOpenedWindows, downloadFromBookTab, openedBy, openView } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -52,7 +52,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function loadExample(page) {
-  await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+  await page.locator('[data-example="bst-scenario-basic"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
@@ -100,7 +100,7 @@ test.describe("DIYA-GL page — measurement", () => {
     await loadExample(page);
     expect(await gaEvents(page, "donation_prompt")).toEqual([]);
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     await openedBy(page, () => page.getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click());
     await expect.poll(() => gaEvents(page, "donation_prompt")).toEqual([{ prompt: "save", action: "shown" }]);
 

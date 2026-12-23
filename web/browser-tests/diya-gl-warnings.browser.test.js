@@ -20,7 +20,7 @@ import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { parseFigure } from "./r-sources.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 
@@ -46,7 +46,7 @@ test.afterAll(async () => {
 async function openBook(page, example) {
   await page.setViewportSize(DESKTOP_LANDSCAPE);
   await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example }).click();
+  await page.locator(`[data-example="${example}"]`).click();
   await expect(page.locator(".year-table-scroll")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -157,7 +157,7 @@ async function loadPurchase(page, line) {
 
 test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   test("an entry dated outside the period flips book-dates-in-period alone", async ({ page }) => {
-    await openBook(page, /bst-scenario-basic/);
+    await openBook(page, "bst-scenario-basic");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
@@ -183,8 +183,41 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/fail/);
   });
 
+  test("a line in a failed check opens its month and puts the focus on the box at fault", async ({ page }) => {
+    await openBook(page, "bst-scenario-basic");
+    await page.evaluate(async () => {
+      const outside = (entryNumber, postingDate, accountMainID, amount) => ({
+        entryNumber,
+        sourceJournalID: "purchases",
+        postingDate,
+        accountMainID,
+        amount,
+        documentType: "invoice",
+        detailComment: "Imported line",
+      });
+      const lines = window.DIYA_GL_SNAPSHOT.lines.concat([
+        outside("IMPORT-0001", "2025-08-18", "5999", 700),
+        outside("IMPORT-0002", "2025-10-18", "5500", 12.345),
+        outside("IMPORT-0003", "2024-05-10", "5500", 500),
+      ]);
+      await window.DiyaGlPage.setLines(lines, "test: import three lines");
+    });
+    for (const [check, entry, month, attribute] of [
+      ["book-accounts-in-chart", "IMPORT-0001", "2025-08", "data-account-entry"],
+      ["book-amounts-whole-pence", "IMPORT-0002", "2025-10", "data-amount-entry"],
+    ]) {
+      await (await bookCheck(page, check)).locator(`[data-offender-entry="${entry}"]`).click();
+      await expect(page.locator(`.year-row[data-month="${month}"]`)).toHaveAttribute("aria-expanded", "true");
+      await expect(page.locator(`[${attribute}="${entry}"]`)).toBeFocused();
+    }
+    // A line dated outside the year has no month to open, so its text is no button.
+    const dated = await bookCheck(page, "book-dates-in-period");
+    await expect(dated.locator(".check-offenders li")).toContainText("10 May 2024");
+    await expect(dated.locator("[data-offender-entry]")).toHaveCount(0);
+  });
+
   test("an entry posted outside the chart flips book-accounts-in-chart alone", async ({ page }) => {
-    await openBook(page, /bst-scenario-basic/);
+    await openBook(page, "bst-scenario-basic");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
@@ -235,7 +268,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   // stay failed after the helper runs -- also verified in Node. Only undo,
   // which removes the line outright, brings them back to pass.
   test("an amount finer than a penny flips book-amounts-whole-pence and splits SA103S from the P&L", async ({ page }) => {
-    await openBook(page, /bst-scenario-basic/);
+    await openBook(page, "bst-scenario-basic");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
     const engineBefore = await engineFailingSet(page);
@@ -285,13 +318,13 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   });
 
   test("a sale that lifts turnover over the VAT threshold flips book-vat-threshold alone", async ({ page }) => {
-    await openBook(page, /bst-brickwork-pro-nonvat/);
+    await openBook(page, "bst-brickwork-pro-nonvat");
     const salesBefore = await page.locator("tfoot.year-totals td").nth(0).innerText();
 
-    await page.locator('.tab-btn[data-view="admin"]').click();
+    await openView(page, "admin");
     const thresholdText = await page.locator('[data-r-key*="cell/Admin!F26"]').innerText();
     const threshold = parseFigure(thresholdText).value;
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     await openAprilEntries(page);
 
     const before = await bookCheckStates(page);
@@ -315,7 +348,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   });
 
   test("an identical second entry flips book-duplicate-entries alone", async ({ page }) => {
-    await openBook(page, /bst-brickwork-pro-nonvat/);
+    await openBook(page, "bst-brickwork-pro-nonvat");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
@@ -331,7 +364,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   });
 
   test("an entry with no detail flips book-empty-detail alone", async ({ page }) => {
-    await openBook(page, /bst-brickwork-pro-nonvat/);
+    await openBook(page, "bst-brickwork-pro-nonvat");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
@@ -343,7 +376,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   });
 
   test("a sale added on the page without a reference flips book-missing-document-reference alone", async ({ page }) => {
-    await openBook(page, /bst-brickwork-pro-nonvat/);
+    await openBook(page, "bst-brickwork-pro-nonvat");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
@@ -355,7 +388,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   });
 
   test("a sale added on the page with a reference flips nothing", async ({ page }) => {
-    await openBook(page, /bst-brickwork-pro-nonvat/);
+    await openBook(page, "bst-brickwork-pro-nonvat");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
     await openAprilEntries(page);
@@ -376,7 +409,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   });
 
   test("a negative amount flips book-negative-amount alone", async ({ page }) => {
-    await openBook(page, /bst-brickwork-pro-nonvat/);
+    await openBook(page, "bst-brickwork-pro-nonvat");
     await openAprilEntries(page);
     const before = await bookCheckStates(page);
 
@@ -399,7 +432,7 @@ test.describe("DIYA-GL page — E2: deliberate warnings and failures", () => {
   // Node (see the probe alongside this task's report) across a spread of
   // edited quantities, none of which split the two figures apart.
   test("an edited mileage quantity moves the claim but leaves both mileage checks passing", async ({ page }) => {
-    await openBook(page, /bst-sp-sixty/);
+    await openBook(page, "bst-sp-sixty");
     const before = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.report.values.find((v) => v.key === "cell/PurchasesMar!C1").value);
 
     await page.evaluate(async () => {

@@ -13,6 +13,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
+import { openView } from "./diya-gl-views.js";
 
 const SPREADSHEETS_DIR = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const DIYA_GL_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -142,7 +143,7 @@ test.describe("the addresses sent to the analytics services", () => {
     const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
     await expect.poll(() => new URL(page.url()).search).toContain(`open=${bookId}`);
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect.poll(() => searchesOf(measurement.googleHits, "page_view"), { timeout: 15_000 }).toContain("?view=profit-loss");
     await page.goBack();
     await expect.poll(() => searchesOf(measurement.googleHits, "page_view").at(-1), { timeout: 15_000 }).toBe("?view=year");

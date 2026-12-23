@@ -15,7 +15,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const DESKTOP_LANDSCAPE = { width: 1440, height: 900 };
@@ -41,7 +41,7 @@ async function openExample(page, product, key) {
 
 async function openPayrollEntries(page, monthKey) {
   await yearTab(page);
-  await page.locator('.tab-btn[data-view="year"]').click();
+  await openView(page, "year");
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
   const toggle = page.locator("#entries-toggle");

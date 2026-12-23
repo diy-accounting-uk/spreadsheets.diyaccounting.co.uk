@@ -545,7 +545,7 @@ export function vatReturnFromResults(book, lines, taxData, results, { periodEnd,
   const expectedStart = firstOfMonthsBefore(wantedEnd, MONTHS_IN_QUARTER - 1);
   if (periodStart && isoDate(periodStart) !== expectedStart) {
     throw new Error(
-      `The book answers three-month periods ending on a month end; ${isoDate(periodStart)} to ${wantedEnd} is not one, the quarter ending ${wantedEnd} starts ${expectedStart}`,
+      `DIYA-GL works out VAT periods of three whole months, and ${dayInWords(isoDate(periodStart))} to ${dayInWords(wantedEnd)} is not one. The quarter that ends on ${dayInWords(wantedEnd)} starts on ${dayInWords(expectedStart)}.`,
     );
   }
 

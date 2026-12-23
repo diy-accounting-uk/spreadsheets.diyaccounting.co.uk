@@ -9,8 +9,9 @@
 const SUBMIT_ORIGIN = "https://submit.diyaccounting.co.uk/";
 
 export const SUBMIT_STEP_HEADING = "File with HMRC and Companies House";
-export const SUBMIT_STEP_TEXT =
-  "DIY Accounting Submit is HMRC recognised. It files VAT returns, and company accounts and confirmation statements to Companies House. £9.99 a year (£0.99 a month), with a free day pass to try it.";
+/** The price of Submit's Resident VAT bundle, and of its Resident Ltd bundle. */
+export const SUBMIT_PRICE = Object.freeze({ year: "£9.99", month: "£0.99" });
+export const SUBMIT_STEP_TEXT = `DIY Accounting Submit is HMRC recognised. It files VAT returns, and company accounts and confirmation statements to Companies House. ${SUBMIT_PRICE.year} a year (${SUBMIT_PRICE.month} a month), with a free day pass to try it.`;
 export const SUBMIT_STEP_LINK_TEXT = "File with DIY Accounting Submit";
 
 const ARTICLE_STEP_START = "<!-- submit-step:start -->";

@@ -244,19 +244,6 @@
   transform: rotate(90deg);
 }
 
-.trial-balance-lines-row > td {
-  padding: 0.5rem 0 0.75rem 1rem;
-  background: var(--paper);
-}
-
-.trial-balance-lines h3 {
-  margin: 0 0 0.5rem;
-}
-
-.trial-balance-lines .btn {
-  margin-top: 0.5rem;
-}
-
 #trial-balance-apart ul {
   margin: 0.25rem 0 0;
   padding-left: 1.1rem;

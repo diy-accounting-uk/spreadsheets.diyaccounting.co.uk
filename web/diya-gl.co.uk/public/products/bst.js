@@ -36,7 +36,7 @@
   // the P&L view rules off as totals.
   var PL_KEYS = {
     C4: { key: "sales" },
-    C6: { key: "costOfSales", label: "Cost of Sales" },
+    C6: { key: "costOfSales", label: "Cost of sales" },
     C7: { key: "directCosts" },
     C9: { key: "grossProfit", total: true },
     C11: { key: "employeeCosts" },
@@ -119,7 +119,7 @@
       ["C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22"],
       ["C24", "C30"],
     ),
-    note: "The workbook rounds the year's sales and costs to whole pounds, so a cost of £24.99 shows as £25. The Year view shows each month with its pence.",
+    note: "The workbook rounds the year's sales and costs to whole pounds, so a cost of £24.99 shows as £25. Months and entries shows each month with its pence.",
     yearNote: "The Year total is in whole pounds, as the workbook rounds it. The months show the pence.",
     summaryNote: "The year's sales and costs are in whole pounds, as the workbook rounds them.",
   };
@@ -208,7 +208,7 @@
   // ============================== CELL_MAP readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function columnOf(cell) {
@@ -377,8 +377,7 @@
 
   // "Apr sales not yet received" -> "Sales not yet received"
   function monthlyCaption(label) {
-    var rest = plainLabel(label).replace(/^\S+\s+/, "");
-    return rest.charAt(0).toUpperCase() + rest.slice(1);
+    return plainLabel(String(label).replace(/^\S+\s+/, ""));
   }
 
   // The fixed-asset additions list. Examples carry the full register on
@@ -567,7 +566,7 @@
       );
     }
     return (
-      "<h2>Debtors/Creditors</h2>" +
+      "<h2>Debtors and creditors</h2>" +
       '<div class="panel-grid">' +
       ledger("Debtors", snap.debtors) +
       ledger("Creditors", snap.creditors) +
@@ -624,10 +623,10 @@
       '<div class="panel-card"><h3>Capital allowances</h3>' +
       helpers.kvRows([
         allowance("Annual Investment Allowance", "aia"),
-        allowance("Writing Down Allowance", "wda"),
-        allowance("Written Down Tax Value", "writtenDownValue"),
+        allowance("Writing down allowance", "wda"),
+        allowance("Written down tax value", "writtenDownValue"),
         allowance("Disposals", "disposals"),
-        allowance("Balancing Charge", "balancingCharge"),
+        allowance("Balancing charge", "balancingCharge"),
       ]) +
       "</div>"
     );
@@ -761,7 +760,7 @@
             }),
         ) +
         form.row({
-          label: "Total Tax + NI",
+          label: "Total tax + NI",
           amount: helpers.fmtBoxMoney(t.totalTaxAndNi),
           rKeyAttr: key(INCOME_TAX_CELLS.totalTaxAndNi),
           total: true,
@@ -790,9 +789,10 @@
       "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityFields +
-      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date" }) +
+      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date", periodEdge: "start" }) +
       helpers.field("Year end", "periodCoveredEnd", bd.periodCoveredEnd, {
         type: "date",
+        periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
       helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
@@ -895,10 +895,10 @@
     stylesheet: "bst.css",
     multiFile: false,
     views: [
-      { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
+      { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
       { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock, bind: bindStock },
-      { id: "debtors-creditors", label: "Debtors/Creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
+      { id: "debtors-creditors", label: "Debtors and creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
       { id: "fixed-assets", label: "Fixed assets", sheets: "Fixed Assets", render: renderFixedAssets },
       {
         id: "income-tax",
@@ -941,17 +941,17 @@
       adjustments: BST_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "totalExpenses", "netProfit"],
       alwaysHidden: ["costOfSales", "directCosts", "grossProfit"],
-      composite: [{ key: "costOfSalesComposite", label: "Cost of Sales", from: ["costOfSales", "directCosts"] }],
+      composite: [{ key: "costOfSalesComposite", label: "Cost of sales", from: ["costOfSales", "directCosts"] }],
       monthlyCell: monthlyCell,
       summary: [
-        ["Sales Turnover", "sales", true],
-        ["Gross Profit", "grossProfit"],
-        ["Total Expenses", "totalExpenses"],
-        ["Net Profit", "netProfit"],
+        ["Sales turnover", "sales", true],
+        ["Gross profit", "grossProfit"],
+        ["Total expenses", "totalExpenses"],
+        ["Net profit", "netProfit"],
       ],
       sticky: [
-        ["Sales Turnover", "sales"],
-        ["Net Profit", "netProfit"],
+        ["Sales turnover", "sales"],
+        ["Net profit", "netProfit"],
       ],
       card: {
         headline: "netProfit",

@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { contrastUnderPointer } from "./button-contrast.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -52,7 +53,7 @@ async function expectBookLoaded(page, name) {
 // its business's name.
 async function seedSavedBook(page) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /ltd-scenario-full/ }).click();
+  await page.locator('[data-example="ltd-scenario-full"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
   const april = page.locator('.year-row[data-month$="-04"]');
   if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
@@ -229,7 +230,7 @@ test.describe("DIYA-GL homepage — a new book asks for the kind of business fir
       const views = await page.locator(".tab-btn").evaluateAll((tabs) => tabs.map((tab) => tab.dataset.view));
       for (const tab of kind.tabs) expect(views).toContain(tab);
       for (const view of views) {
-        await page.locator(`.tab-btn[data-view="${view}"]`).click();
+        await openView(page, view);
         await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
         await expect(page.locator("#view-root h2").first()).toBeVisible();
       }
@@ -365,7 +366,7 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     expect(manifestRequests).toBe(0);
 
     await offline.locator("summary").click();
-    await expect(offline.locator("summary")).toHaveText("Use it offline (four runner files, engine v9.8.7)");
+    await expect(offline.locator("summary")).toHaveText("Use it offline (one file for each kind of business, version 9.8.7)");
     await expect(offline.locator('a[data-product="bst"]')).toHaveText("Basic Sole Trader (5.0 MB)");
     await expect(offline.locator('a[data-product="ltd"]')).toHaveText("Limited Company (8.0 MB)");
     expect(manifestRequests).toBe(1);

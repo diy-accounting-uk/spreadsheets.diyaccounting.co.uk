@@ -20,7 +20,7 @@ import { signInToSubmit } from "./submit-session.js";
 import { s1, s2, s2ForPackage, s3, s3YearEnd, canonical, parseFigure, SCENARIOS } from "./r-sources.js";
 import { provenanceStamps, provenanceHeader } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/render-unrepresentable/bst.json"), "utf-8"));
@@ -95,12 +95,12 @@ async function openEveryMonth(page, running) {
 async function sweepPage(page, exampleButton) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: exampleButton }).click();
+  await page.locator(`[data-example="${exampleButton}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
   const running = new Map();
   for (const view of VIEWS) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await collectRenderedFigures(page, running);
     if (view === "year") await openEveryMonth(page, running);
   }
@@ -304,7 +304,7 @@ test.describe("DIYA-GL page — no drift on a true upload (A7)", () => {
     const drift = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.drift.map((d) => d.id));
     expect(drift).toEqual(["Profit & Loss Acc!C15"]);
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator(".pencil-correction")).toHaveCount(1);
     await expect(page.locator('.pencil-correction .computed-value[data-r-key*="Profit & Loss Acc!C15"]')).toHaveCount(1);
   });
@@ -320,13 +320,13 @@ test.describe("DIYA-GL page — no drift on a true upload (A7)", () => {
     const drift = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.drift.map((d) => d.id));
     expect(drift).toEqual(["Debtors & Creditors!C29"]);
 
-    await page.locator('.tab-btn[data-view="debtors-creditors"]').click();
+    await openView(page, "debtors-creditors");
     await expect(page.locator(".pencil-correction")).toHaveCount(1);
     await expect(page.locator('.pencil-correction .computed-value[data-r-key*="Debtors & Creditors!C29"]')).toHaveCount(1);
     await expect(page.locator(".pencil-correction .as-read")).toContainText("123,456");
 
     // Nothing else picked one up: the computed side never reads that cell.
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
   });
 });
@@ -348,7 +348,7 @@ const GATED_BOXES = new Set(["16", "17", "18", "19"]);
 // A form row's own three facts: the box number on its chip, whether the
 // amount box carries a report key, and what it prints.
 async function sa103sRows(page) {
-  await page.locator('.tab-btn[data-view="sa103s"]').click();
+  await openView(page, "sa103s");
   await expect(page.locator("#view-root .form-render").first()).toBeAttached({ timeout: 30_000 });
   return page.locator("#view-root .form-row").evaluateAll((rows) =>
     rows.map((row) => {
@@ -402,7 +402,7 @@ test.describe("DIYA-GL page — the SA103S form prints the form (A9)", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: basic.button }).click();
+    await page.locator(`[data-example="${basic.button}"]`).click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     const rows = await sa103sRows(page);
@@ -476,7 +476,7 @@ test.describe("DIYA-GL page — the browser bundle stamps the same as the CLI", 
   test("the diya-gl zip's book.toml and report.json carry Node's own provenance stamps", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     const bytes = await triggerSaveDownload(page, "DIYA-GL book (.zip)");

@@ -25,7 +25,7 @@ import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -73,7 +73,7 @@ async function waitForLoaded(page) {
 async function openBasicBook(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: basicScenario().button }).click();
+  await page.locator(`[data-example="${basicScenario().button}"]`).click();
   await waitForLoaded(page);
 }
 
@@ -175,12 +175,12 @@ async function openEveryMonth(page, running) {
 async function sweepPage(page, exampleButton) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: exampleButton }).click();
+  await page.locator(`[data-example="${exampleButton}"]`).click();
   await waitForLoaded(page);
 
   const running = new Map();
   for (const view of VIEWS) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await collectRenderedFigures(page, running);
     if (view === "year") await openEveryMonth(page, running);
   }
@@ -475,7 +475,7 @@ test.describe("DIYA-GL Taxi books page — no drift on a true upload (A7)", () =
 
     // profit-loss carries the pre-existing Wages Forecast!C30 mark only --
     // D5 itself never renders there.
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator(".pencil-correction")).toHaveCount(1);
     await expect(page.locator('.pencil-correction .computed-value[data-r-key*="Profit & Loss Acc!D5"]')).toHaveCount(0);
   });
@@ -491,13 +491,13 @@ test.describe("DIYA-GL Taxi books page — no drift on a true upload (A7)", () =
     const drift = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.drift.map((d) => d.id));
     expect(drift.slice().sort()).toEqual([...KNOWN_STALE_DRIFT_IDS, "Fixed Assets!K1"].sort());
 
-    await page.locator('.tab-btn[data-view="fixed-assets"]').click();
+    await openView(page, "fixed-assets");
     await expect(page.locator('.pencil-correction .computed-value[data-r-key*="Fixed Assets!K1"]')).toHaveCount(1);
     await expect(page.locator(".pencil-correction .as-read")).toContainText("123,456");
 
     // profit-loss still carries only the pre-existing Wages Forecast!C30
     // mark -- nothing new: the computed side never reads Fixed Assets!K1.
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator(".pencil-correction")).toHaveCount(1);
     await expect(page.locator('.pencil-correction .computed-value[data-r-key*="Fixed Assets!K1"]')).toHaveCount(0);
   });

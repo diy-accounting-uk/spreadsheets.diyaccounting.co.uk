@@ -17,6 +17,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { waitForSettledToast } from "./settled-toast.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -65,7 +66,7 @@ async function openTrialBalance(page, viewport = { width: 1440, height: 900 }) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
   await dropFile(page, await diyaGlZipOf(LTD_FULL_DIR), "precision-code-ltd-full.zip");
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-  await page.locator('.tab-btn[data-view="trial-balance"]').click();
+  await openView(page, "trial-balance");
   await expect(page.locator("#trial-balance-table")).toBeVisible();
 }
 

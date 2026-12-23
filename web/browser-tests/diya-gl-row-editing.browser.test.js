@@ -66,7 +66,7 @@ async function monthCell(page, monthKey, column) {
 async function openBook(page) {
   await page.setViewportSize(DESKTOP_LANDSCAPE);
   await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+  await page.locator('[data-example="bst-scenario-basic"]').click();
   await expect(page.locator(".year-table-scroll")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -176,7 +176,7 @@ test.describe("DIYA-GL page — entry date editing", () => {
     await expect(dateField).toBeFocused();
     // The focused box holds the stored form; Enter commits the new date and
     // the row re-renders under May.
-    await expect(dateField).toHaveValue("2025-04-01");
+    await expect(dateField).toHaveValue("01/04/2025");
     await dateField.fill("2025-05-01");
     await dateField.press("Enter");
     await expect(page.locator("#toast")).toContainText("Changed TXN-0020's date to 1 May 2025");
@@ -251,7 +251,7 @@ test.describe("DIYA-GL page — year table default columns", () => {
     // position and Cost of Sales renders last of the five default columns.
     const visibleHeaders = page.locator(".year-table > thead > tr > th:visible");
     await expect(visibleHeaders).toHaveCount(5);
-    await expect(visibleHeaders).toContainText(["Month", "Sales Turnover", "Total Expenses", "Net Profit", "Cost of Sales"]);
+    await expect(visibleHeaders).toContainText(["Month", "Sales turnover", "Total expenses", "Net profit", "Cost of sales"]);
 
     // The columns it stands in for still carry their own r-key, present in
     // the DOM though display:none hides them.
@@ -350,7 +350,7 @@ test.describe("DIYA-GL page — the add row", () => {
         amount: Number(amount),
       });
       await expect(date).toBeFocused();
-      await expect(date).toHaveValue(iso);
+      await expect(date).toHaveValue(iso.split("-").reverse().join("/"));
       for (const box of ["documentReference", "detail", "amount"]) await expect(addBox(page, box)).toHaveValue("");
     }
   });
@@ -469,7 +469,7 @@ test.describe("DIYA-GL page — the add row", () => {
     expect(line).toMatchObject({ "debitCreditCode": "C", "diya-gl:bankCode": "B", "documentReference": "BNK-9", "amount": 4.2 });
     const saved = (box) => table.locator(`[data-${box}-entry="${line.entryNumber}"]`);
     await expect(saved("direction").locator("option:checked")).toHaveText("Payment");
-    await expect(saved("code").locator("option:checked")).toHaveText("B — Bank charges paid");
+    await expect(saved("code").locator("option:checked")).toHaveText("Bank charges paid (B)");
     await expect(saved("reference")).toHaveValue("BNK-9");
     await expect(saved("name")).toHaveValue("Card fee");
   });
@@ -840,6 +840,50 @@ test.describe("DIYA-GL page — correcting a whole line", () => {
     expect(await lineOf(page, entryNumber)).toMatchObject({ amount: 600, taxAmount: 90, detailComment: "Quick & Co" });
   });
 
+  test("changes to the book's details made while a line is worked out all land, in order", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const entryNumber = await aSavedLine(page, "sales");
+    await page.evaluate(async (number) => {
+      const { helpers, currentBook } = window.DiyaGlPage;
+      const { book } = currentBook();
+      const withDetail = (key, value) => ({ ...book, entityInformation: { ...book.entityInformation, [key]: value } });
+      const name = document.querySelector(`[data-name-entry="${number}"]`);
+      name.value = "Named first";
+      name.dispatchEvent(new Event("change"));
+      await Promise.all([
+        helpers.commitBook(withDetail("organizationTown", "Leeds"), "change Town"),
+        helpers.commitBook(withDetail("organizationPostcode", "LS1 1AA"), "change Postcode"),
+      ]);
+    }, entryNumber);
+    expect(await undoDepth(page)).toBe(3);
+    expect((await lineOf(page, entryNumber)).detailComment).toBe("Named first");
+    const entity = () => page.evaluate(() => window.DiyaGlPage.currentBook().book.entityInformation);
+    expect(await entity()).toMatchObject({ organizationTown: "Leeds", organizationPostcode: "LS1 1AA" });
+    await undo(page);
+    expect((await entity()).organizationPostcode).not.toBe("LS1 1AA");
+    expect((await entity()).organizationTown).toBe("Leeds");
+  });
+
+  test("an amount of a million and more shows whole in every figure box", async ({ page }) => {
+    for (const [product, example, journal, box] of [
+      ["bst", "bst-scenario-basic", "sales", "amount"],
+      ["ltd", "ltd-scenario-full", "sales", "vat-gross"],
+      ["ltd", "ltd-scenario-full", "bank", "amount"],
+    ]) {
+      await openEntries(page, product, example, journal);
+      const entryNumber = await aSavedLine(page, journal);
+      await savedBox(page, box, entryNumber).fill("1234567.89");
+      await savedBox(page, box, entryNumber).press("Tab");
+      await expect(savedBox(page, box, entryNumber)).toHaveValue("£1,234,567.89");
+      await expect.poll(() => undoDepth(page)).toBe(1);
+      const cut = await page
+        .locator(`.entries-table[data-journal="${journal}"] .entry-amount-input`)
+        .evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.value));
+      expect(cut, `${product} ${journal}`).toEqual([]);
+    }
+  });
+
   test("the keys undo and redo, and a new change ends the redo", async ({ page }) => {
     await openBook(page);
     await openAprilEntries(page);
@@ -864,6 +908,13 @@ test.describe("DIYA-GL page — correcting a whole line", () => {
     await savedBox(page, "name", entryNumber).press("Enter");
     await expect.poll(name).toBe("Bell");
     await expect(page.locator("#redo-btn")).toBeHidden();
+  });
+
+  test("a company's opening bank balance names its code in words", async ({ page }) => {
+    await openEntries(page, "ltd", "ltd-scenario-full", "bank");
+    const opening = page.locator('.entries-table[data-journal="bank"] tr.entry-row').filter({ hasText: "Opening balance (BC)" });
+    expect(await opening.count()).toBeGreaterThan(0);
+    await expect(opening.first().locator("[data-code-entry], [data-direction-entry]")).toHaveCount(0);
   });
 
   test("a line in a filed period shows its words and no boxes, says why, and refuses a change", async ({ page }) => {

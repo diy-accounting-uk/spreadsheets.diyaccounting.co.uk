@@ -14,6 +14,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { openView as openTab, groupOf, pickByKeyboard } from "./diya-gl-views.js";
 import { waitForSettledToast } from "./settled-toast.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -77,9 +78,7 @@ async function openLoadedBook(page, viewport) {
 }
 
 async function openView(page, viewId) {
-  const tab = page.locator(`.tab-btn[data-view="${viewId}"]`);
-  await tab.click();
-  await expect(tab).toHaveAttribute("aria-current", "page");
+  await openTab(page, viewId);
   await settle(page);
 }
 
@@ -270,9 +269,9 @@ test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
 
     // A settlement helper: back to the bank book's tab, then the first
     // preview, then its apply control.
-    await tabTo(page, '.tab-btn[data-view="bank"]', { backward: true });
+    await tabTo(page, groupOf("bank"), { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await page.keyboard.press("Enter");
+    await pickByKeyboard(page, '.tab-btn[data-view="bank"]');
     await expect(page.locator(".settlement-list")).toBeAttached();
 
     await tabTo(page, "[data-settlement-preview]");
@@ -291,9 +290,9 @@ test.describe("DIYA-GL Self Employed page — keyboard-only run", () => {
 
     // Book: the tab, reached backward from the view, opens on the three
     // downloads.
-    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
+    await tabTo(page, groupOf("book"), { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await page.keyboard.press("Enter");
+    await pickByKeyboard(page, '.tab-btn[data-view="book"]');
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",

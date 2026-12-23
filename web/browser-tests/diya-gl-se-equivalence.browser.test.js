@@ -33,7 +33,7 @@ import { parse as parseTOML } from "smol-toml";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -204,7 +204,7 @@ async function sweepPage(page, example) {
   const running = new Map();
   const keysByView = new Map(viewIds.map((view) => [view, new Set()]));
   for (const view of viewIds) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
     await collectRenderedFigures(page, view, running, keysByView);
     if (view === "year") await openEveryMonth(page, running, keysByView);
@@ -615,14 +615,14 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     await uploadPackage(page, await seLatestZipBytes({ "Fixedassets.xlsx": bentSchedule }), "se-latest-bent-schedule.zip");
 
     const marked = page.locator('#view-root .form-row:has([data-r-key*="cell/Financialaccounts.xlsx!SE Short!O80"]) .pencil-correction');
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     await expect(marked).toHaveCount(1);
 
-    await page.locator('.tab-btn[data-view="payroll"]').click();
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "payroll");
+    await openView(page, "sa103s");
     await expect(marked, "the mark is re-applied on every render, not stamped in once").toHaveCount(1);
 
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     const month = page.locator(".year-row").last();
     if ((await month.getAttribute("aria-expanded")) !== "true") await month.click();
     const entriesToggle = page.locator("#entries-toggle");
@@ -634,7 +634,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     await amountField.blur();
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.edited), { timeout: 30_000 }).toBe(true);
 
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     await expect(marked, "an edit moves the calculated side, it does not clear the marks").toHaveCount(1);
 
     const afterEdit = await driftFromPage(page);
@@ -663,7 +663,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     // change what any other figure reads.
     expect(after.filter((entry) => entry.state === "drift")).toEqual(before);
 
-    await page.locator('.tab-btn[data-view="payroll"]').click();
+    await openView(page, "payroll");
     const warning = page.locator("#view-root .pencil-correction.is-stale");
     await expect(warning).toHaveCount(1);
     await expect(warning.locator(".drift-tag.is-stale")).toHaveText("the hub was saved before this leaf changed");
@@ -676,7 +676,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
 // A form row's own three facts: the box number on its chip, whether the
 // amount box carries a report key, and what it prints.
 async function formRows(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
+  await openView(page, viewId);
   await expect(page.locator("#view-root .form-render").first()).toBeAttached({ timeout: 30_000 });
   return page.locator("#view-root .form-row").evaluateAll((rows) =>
     rows.map((row) => {

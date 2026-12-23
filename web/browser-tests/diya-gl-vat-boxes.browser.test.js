@@ -130,7 +130,7 @@ for (const colorScheme of ["light", "dark"]) {
           await expect(page.locator("#record-filing-difference-list li").first()).toBeVisible({ timeout: 30_000 });
         } else {
           await openView(page, "book");
-          await page.getByRole("button", { name: "Record a filing made elsewhere" }).click();
+          await page.getByRole("button", { name: "Mark as filed" }).click();
           await expect(page.getByLabel(VAT_RETURN_BOXES[7].label)).toBeVisible();
         }
         await waitForRenderSettled(page);

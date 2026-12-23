@@ -97,6 +97,9 @@ for (const [product, { view, vatFile, details }] of Object.entries(PRODUCTS)) {
     await openView(page, view);
     expect(await figure(page, `${vatFile}!VATQtr2!G9`)).toBe(225);
     expect(await figure(page, `${vatFile}!VATQtr2!G21`)).toBe(1800);
+    await page.locator(`#view-root [data-r-key*="${vatFile}!VATQtr2!G9"] .figure-btn`).click();
+    await expect(page.locator("#figure-lines tbody td.num")).toHaveText(["£150.00", "£75.00"]);
+    await expect(page.locator("#figure-lines tfoot tr.total td")).toHaveText("£225.00");
   });
 
   test(`a ${product} package whose percentage changes uses each month's, and its details say so`, async ({ page }) => {
@@ -123,6 +126,16 @@ for (const [product, { view, vatFile, details }] of Object.entries(PRODUCTS)) {
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(violations.map((one) => one.id)).toEqual([]);
+
+    // The other way to a VAT return: the dialog says the same, and has nothing to send.
+    await openView(page, "book");
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+    const dialog = page.getByRole("dialog", { name: /VAT return/ });
+    await expect(dialog).toContainText("its flat rate percentage is missing or is not one that HMRC sets");
+    await expect(dialog).not.toContainText("diya-gl:");
+    await expect(dialog.getByRole("button")).toHaveText(["Cancel"]);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
     await openView(page, details);
     await page.locator("#book-flat-rate-percent").fill("12.5");
     await page.locator("#book-flat-rate-percent").press("Enter");

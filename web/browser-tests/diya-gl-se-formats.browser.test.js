@@ -24,7 +24,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { SCENARIOS_SE } from "./r-sources.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -267,17 +267,14 @@ test.describe("DIYA-GL page — Self Employed downloads (E5)", () => {
   test("both downloads are well-formed", async ({ page }) => {
     await openAdvancedExample(page);
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     expect(await page.locator("#view-root .book-downloads").getByRole("button").allInnerTexts()).toEqual([
       "DIYA-GL book (.zip)",
       "JSON (.json)",
       "Spreadsheet package (.zip)",
     ]);
-    expect(await page.locator("#view-root .book-submit").getByRole("button").allInnerTexts()).toEqual([
-      "File with DIY Accounting Submit: VAT return",
-      "File with DIY Accounting Submit: Income Tax quarterly update",
-      "File with DIY Accounting Submit: Income Tax annual submission",
-    ]);
+    await expect(page.locator("#view-root .book-submit")).toContainText("This is a sample, so it cannot be filed.");
+    await expect(page.locator("#view-root .book-submit").getByRole("button")).toHaveCount(0);
 
     const diyaGlZip = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const diyaGl = await JSZip.loadAsync(diyaGlZip.bytes);

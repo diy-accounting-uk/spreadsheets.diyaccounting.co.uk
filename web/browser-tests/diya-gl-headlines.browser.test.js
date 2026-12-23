@@ -471,6 +471,25 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
     expect(scaleLeft).toBeCloseTo(await scroller.evaluate((el) => el.getBoundingClientRect().left), 0);
   });
 
+  test("the costs and the cumulative profit keep their words at 12 pixels and long names whole, at 320 and at 1440 wide", async ({
+    page,
+  }) => {
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await mountStrip(page, snapshotFromReport(realReport));
+      const words = page.locator(
+        '[data-chart="costs"] li > span:not(.headline-cost-track), [data-chart="cumulative"] .headline-chart-value',
+      );
+      const sizes = await words.evaluateAll((spans) => spans.map((span) => getComputedStyle(span).fontSize));
+      expect(new Set(sizes), `${width} wide`).toEqual(new Set(["12px"]));
+      const names = await page.locator(".headline-cost-name").allTextContents();
+      expect(names).toEqual(await page.locator('[data-pie-table="outgoings"] tbody th').allTextContents());
+      const cut = await words.evaluateAll((spans) => spans.filter((span) => span.scrollWidth > span.clientWidth + 1).length);
+      expect(cut, `${width} wide`).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
+
   test("the month chart keeps its height and its label size at every width", async ({ page }) => {
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });

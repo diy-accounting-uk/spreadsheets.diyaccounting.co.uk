@@ -22,7 +22,13 @@ const productPages = Object.keys(PRODUCT_CONTENT).map((id) => {
   const product = { id, name: id, description: "unused" };
   return [productPagePath(product), () => buildProductPageHtml(product)];
 });
+const DIYA_GL_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
+const diyaGlPages = ["index.html", "bst.html", "se.html", "taxi.html", "ltd.html"].map((file) => [
+  `diya-gl.co.uk/${file}`,
+  () => fs.readFileSync(path.join(DIYA_GL_DIR, file), "utf8"),
+]);
 const pages = [
+  ...diyaGlPages,
   ...committedPages,
   ...productPages,
   ["donate.template.html", () => fs.readFileSync(path.join(SITE_DIR, "donate.template.html"), "utf8")],
@@ -35,7 +41,7 @@ function readMetaTags(html) {
   }));
 }
 
-describe("Share tags on every page of the spreadsheets site", () => {
+describe("Share tags on every page of the spreadsheets site and of diya-gl.co.uk", () => {
   it("reads the home page, the articles, the guides, the courses and the reconciliation pages", () => {
     const files = committedPages.map(([file]) => file);
     expect(files).toContain("index.html");

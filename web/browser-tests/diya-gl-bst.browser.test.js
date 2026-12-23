@@ -51,10 +51,10 @@ function bstUrl() {
   return `${baseUrl}/bst.html`;
 }
 
-async function openLoadedBook(page, viewport, exampleName = /bst-scenario-basic/) {
+async function openLoadedBook(page, viewport, exampleName = "bst-scenario-basic") {
   await page.setViewportSize(viewport);
   await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: exampleName }).click();
+  await page.locator(`[data-example="${exampleName}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
@@ -65,7 +65,7 @@ async function openLoadedBook(page, viewport, exampleName = /bst-scenario-basic/
 // The Year view opens on its own heading, with no headlines strip above it,
 // and the view spans the page: no rail beside it.
 async function expectYearViewAtTop(page, viewport) {
-  await expect(page.locator("#view-root > h2").first()).toHaveText("Year");
+  await expect(page.locator("#view-root > h2").first()).toHaveText("Months and entries");
   await expect(page.locator("#view-root .headlines-strip")).toHaveCount(0);
   const viewWidth = await page.locator("#view-root").evaluate((el) => el.getBoundingClientRect().width);
   expect(viewWidth, "the view spans the page").toBeGreaterThanOrEqual(viewport.width - 20);
@@ -143,9 +143,9 @@ test.describe("DIYA-GL page — empty state", () => {
     await expect(page.locator(".empty-state h2").first()).toHaveText("Open a file");
     await expect(page.locator('label[for="file-picker"]')).toBeVisible();
     await expect(page.getByRole("button", { name: "Start a new book" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeEnabled();
-    await expect(page.getByRole("button", { name: /bst-brickwork-pro-nonvat/ })).toBeEnabled();
-    await expect(page.getByRole("button", { name: /bst-sp-sixty/ })).toBeEnabled();
+    await expect(page.locator('[data-example="bst-scenario-basic"]')).toBeEnabled();
+    await expect(page.locator('[data-example="bst-brickwork-pro-nonvat"]')).toBeEnabled();
+    await expect(page.locator('[data-example="bst-sp-sixty"]')).toBeEnabled();
 
     // The view tabs are not shown before a book is loaded.
     await expect(page.locator("#sheet-tabs")).toHaveClass(/hidden/);
@@ -171,7 +171,7 @@ test.describe("DIYA-GL page — empty state", () => {
 
     const basic = page.locator('[data-example="bst-scenario-basic"]');
     await expect(basic.locator(".example-name")).toHaveText("Precision Code Trading");
-    await expect(basic.locator(".example-id")).toContainText("bst-scenario-basic");
+    await expect(basic.locator(".example-note")).toHaveText("a full year's records; turnover over the VAT threshold");
 
     await basic.click();
     await expect(page.locator("#toast")).toHaveText("Loaded Precision Code Trading (example)");
@@ -184,10 +184,10 @@ test.describe("DIYA-GL page — empty state", () => {
   });
 
   test("the other two example books load live, not just bst-scenario-basic", async ({ page }) => {
-    await openLoadedBook(page, VIEWPORTS["desktop-landscape"], /bst-brickwork-pro-nonvat/);
+    await openLoadedBook(page, VIEWPORTS["desktop-landscape"], "bst-brickwork-pro-nonvat");
     await expect(page.locator("#app-title")).toContainText("BrickWork");
 
-    await openLoadedBook(page, VIEWPORTS["desktop-landscape"], /bst-sp-sixty/);
+    await openLoadedBook(page, VIEWPORTS["desktop-landscape"], "bst-sp-sixty");
     await expect(page.locator(".year-table tbody tr.year-row")).toHaveCount(12);
   });
 
@@ -241,7 +241,7 @@ test.describe("DIYA-GL page — loaded views", () => {
   test("SA103S and Income Tax tax-form renders show box-number chips and no HMRC branding", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
 
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     await expect(page.locator(".form-render .form-name")).toHaveText(/SA103S/);
     await expect(page.locator(".box-chip").first()).toBeVisible();
     await expect(page.locator(".whole-pounds-note").first()).toHaveText("whole pounds");
@@ -249,7 +249,7 @@ test.describe("DIYA-GL page — loaded views", () => {
     expect(sa103sHtml.toLowerCase()).not.toContain("gov.uk");
     expect(sa103sHtml.toLowerCase()).not.toContain("hmrc logo");
 
-    await page.locator('.tab-btn[data-view="income-tax"]').click();
+    await openView(page, "income-tax");
     await expect(page.locator(".form-render .form-name")).toHaveText(/Income Tax/);
     await expect(page.locator(".form-row.total-row").first()).toBeVisible();
 
@@ -260,7 +260,7 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the Income Tax view takes CIS off the tax, not out of National Insurance", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="income-tax"]').click();
+    await openView(page, "income-tax");
 
     const niSection = page.locator(".form-section", { hasText: "National Insurance" });
     await expect(niSection).not.toContainText("CIS");
@@ -272,7 +272,7 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the Income Tax view carries the profit bridge, and its computed tax profit equals the sheet's own cell", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="income-tax"]').click();
+    await openView(page, "income-tax");
 
     const bridgeCard = page.locator(".panel-card", { hasText: "Accounting profit to tax profit bridge" });
     await expect(bridgeCard).toBeVisible();
@@ -297,17 +297,17 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the P&L carries the tax lines the sheet prints below Taxable Profit", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
 
     for (const key of ["C30", "C32", "C33", "C35"]) {
       await expect(page.locator(`[data-r-key*="Profit & Loss Acc!${key}"]`)).toHaveCount(1);
     }
-    await expect(page.locator(".kv-table")).toContainText("Net Income After Tax");
+    await expect(page.locator(".kv-table")).toContainText("Net income after tax");
   });
 
   test("the business name is editable, moves the header, and undo puts it back", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await openView(page, "business-details");
 
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await expect(name).toHaveValue("Precision Code Trading");
@@ -325,7 +325,7 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the topbar controls carry a visible label at desktop widths and a name everywhere", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await openView(page, "business-details");
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await name.fill("Precision Code Trading Ltd");
     await name.press("Enter");
@@ -341,7 +341,7 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the Fixed Assets view prints a register, one row an asset", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="fixed-assets"]').click();
+    await openView(page, "fixed-assets");
 
     const register = page.locator(".register-table");
     await expect(register).toBeVisible();
@@ -358,7 +358,7 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the Debtors & Creditors view renders the sheet the template ships", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="debtors-creditors"]').click();
+    await openView(page, "debtors-creditors");
 
     // One opening figure a side, then a row per month, then the column total
     // -- no customer or supplier named, because the sheet names none.
@@ -382,14 +382,13 @@ test.describe("DIYA-GL page — loaded views", () => {
     // A passing check says it matches; only a failure is worth two figures.
     const passing = checks.locator(".checks-list .check-item.pass").first();
     await expect(passing.locator(".check-figures")).toHaveText("matches");
-    await expect(checks.locator(".drift-summary")).toContainText(
-      /checks? pass(es)?\. .* needs? attention\. .* cells? differs? from the workbook\./,
-    );
+    // A book that came from no workbook has no figures of one to compare.
+    await expect(checks.locator(".drift-summary")).toHaveText(/^\s*\d+ checks? pass(es)?\.\s+\d+ needs? attention\.\s*$/);
   });
 
   test("the Admin view names the tax year, not the file the rates came from", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="admin"]').click();
+    await openView(page, "admin");
     const provenance = page.locator(".rate-provenance");
     await expect(provenance).toContainText("tax year");
     await expect(provenance).not.toContainText("app/data");
@@ -397,11 +396,11 @@ test.describe("DIYA-GL page — loaded views", () => {
 
   test("the Admin view carries the NI Class 2 Small Profits Threshold, keyed to Admin!N17", async ({ page }) => {
     await openLoadedBook(page, VIEWPORTS["desktop-landscape"]);
-    await page.locator('.tab-btn[data-view="admin"]').click();
+    await openView(page, "admin");
 
     const cell = page.locator('[data-r-key*="cell/Admin!N17"]');
     await expect(cell).toHaveCount(1);
-    await expect(page.locator(".kv-table")).toContainText("NI Class 2 Small Profits Threshold");
+    await expect(page.locator(".kv-table")).toContainText("NI Class 2 small profits threshold");
 
     const report = s2("examples/precision-code-ltd/bst");
     const threshold = report.get("cell/Admin!N17");
@@ -424,7 +423,7 @@ test.describe("DIYA-GL page — the rung: upload, drift, breakability", () => {
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
     await expect(page.locator(".kv-table")).toContainText("£7,735"); // Motor Expenses, plain, no correction
   });
@@ -437,7 +436,7 @@ test.describe("DIYA-GL page — the rung: upload, drift, breakability", () => {
     // The corrupted cell's own view carries the pencil correction: the
     // computed figure in ink, the workbook's (corrupted) cached figure struck
     // through beneath it, signed drift beside it.
-    await page.locator('.tab-btn[data-view="income-tax"]').click();
+    await openView(page, "income-tax");
     const correction = page.locator(".form-row-margin .pencil-correction");
     await expect(correction).toHaveCount(1);
     await expect(correction.locator(".as-read")).toContainText("99,999");
@@ -447,9 +446,9 @@ test.describe("DIYA-GL page — the rung: upload, drift, breakability", () => {
     // Nothing else on the P&L or SA103S views picked up a correction: the
     // computed side never reads the workbook's cells at all, so corrupting
     // one cached value moves only its own comparison.
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     await expect(page.locator(".pencil-correction")).toHaveCount(0);
   });
 });

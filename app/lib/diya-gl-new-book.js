@@ -110,7 +110,7 @@ export const NEW_BOOK_CHARTS = {
       5400: { accountMainDescription: "Repairs & Maintenance" },
       5401: { accountMainDescription: "Consumables" },
       5500: { accountMainDescription: "Advertising" },
-      5501: { accountMainDescription: "Telephone, Postage & Stationery" },
+      5501: { accountMainDescription: "General Admin (Telephone, Postage & Stationery)" },
       5502: { "accountMainDescription": "Business entertainment", "diya-gl:column": "AJ" },
       5600: { accountMainDescription: "Travel & Hotel" },
       5601: { accountMainDescription: "Motor Vehicle" },

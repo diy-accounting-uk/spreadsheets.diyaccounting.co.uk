@@ -8,8 +8,8 @@
 // receives; Submit's widgets/books-import.js and lib/auth-url-builder.js read it and validate it.
 // The JSON is { kind, sourceFileName, packageVersion, period, figures, route? }, and a sample book's
 // "diya-gl:sample" table under that key, which Submit reads to refuse the filing; the handoff
-// object can also carry a notice for the reader, which stays on the page and never enters the
-// fragment:
+// object can also carry a notice for the reader and a VAT return's box 5, which stay on the page
+// and never enter the fragment:
 //   kind "vat"             period { periodStart, periodEnd }
 //                          figures the seven VAT box ids
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
@@ -97,6 +97,12 @@
     return first + " to " + end[2] + " " + MONTHS[end[1] - 1] + " " + end[0];
   }
 
+  // "30 June 2025"
+  function dateInWords(iso) {
+    var parts = iso.split("-").map(Number);
+    return parts[2] + " " + MONTHS[parts[1] - 1] + " " + parts[0];
+  }
+
   function encodeBase64Url(text) {
     return bytesToBase64Url(new TextEncoder().encode(text));
   }
@@ -157,13 +163,16 @@
     if (kind === "vat") {
       if (!vatQuarters || vatQuarters.length === 0) return null;
       return vatQuarters.map(function (quarter) {
-        return { value: quarter.periodEnd, label: "Quarter " + quarter.quarter + ", period ending " + quarter.periodEnd };
+        return { value: quarter.periodEnd, label: "Quarter " + quarter.quarter + ", to " + dateInWords(quarter.periodEnd) };
       });
     }
     if (kind === "itsa-quarterly") {
       var quarterly = await engine.deriveItsaQuarterlyUpdate(book, lines, { resources: resources });
       return quarterly.periods.map(function (period) {
-        return { value: period.periodDates.periodEndDate, label: "Period ending " + period.periodDates.periodEndDate };
+        return {
+          value: period.periodDates.periodEndDate,
+          label: periodInWords(period.periodDates.periodStartDate, period.periodDates.periodEndDate),
+        };
       });
     }
     var annual = await engine.deriveItsaAnnualSubmission(book, lines, { resources: resources });
@@ -186,6 +195,7 @@
       var built = Object.assign(head, {
         period: { periodStart: vat.periodStart, periodEnd: vat.periodEnd },
         figures: numbersOnly(boxes, "the VAT figure"),
+        box5: vat.boxes.box5,
       });
       if (vat.workbookDifference) built.notice = vat.workbookDifference;
       return built;
@@ -285,5 +295,6 @@
     submitUrl: submitUrl,
     returnFromParams: returnFromParams,
     periodInWords: periodInWords,
+    dateInWords: dateInWords,
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -711,25 +711,13 @@
     return entity["diya-gl:vatRegistered"] === true;
   }
 
-  // A return at the standard rate would be wrong for a business on the Flat
-  // Rate Scheme, so a book that states no percentage shows no boxes.
-  function flatRateUnstated(book) {
-    var entity = (book && book.entityInformation) || {};
-    var stated = typeof entity["diya-gl:vatFlatRatePercent"] === "number" || (entity["diya-gl:vatFlatRatePeriods"] || []).length > 0;
-    return entity["diya-gl:vatFlatRateScheme"] === true && !stated;
-  }
-
   function renderVatReturns(snap, state, helpers) {
     if (!layout) return loadingPanel("VAT returns");
     if (!isVatRegistered(snap.book)) {
       return "<h2>VAT returns</h2>" + '<p class="vat-not-registered">This company is not VAT registered, so it makes no VAT return.</p>';
     }
-    if (flatRateUnstated(snap.book)) {
-      return (
-        "<h2>VAT returns</h2>" +
-        '<p class="vat-not-registered" data-flat-rate-unstated>This company uses the VAT Flat Rate Scheme, and its flat rate percentage is missing or is not one that HMRC sets. Enter the percentage in Business details to see the VAT returns.</p>'
-      );
-    }
+    var refusal = helpers.form.flatRateRefusal(snap.book);
+    if (refusal) return '<h2>VAT returns</h2><p class="vat-not-registered" data-flat-rate-unstated>' + helpers.esc(refusal) + "</p>";
     var vat = layout.forms.vat;
     var quarterRows = {};
     vat.quarters.forEach(function (quarter) {

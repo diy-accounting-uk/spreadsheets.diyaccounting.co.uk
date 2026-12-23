@@ -110,6 +110,50 @@
     return new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).toISOString().slice(0, 10);
   }
 
+  function isoAfter(iso, years, days) {
+    var date = new Date(iso + "T00:00:00Z");
+    return new Date(Date.UTC(date.getUTCFullYear() + years, date.getUTCMonth(), date.getUTCDate() + days)).toISOString().slice(0, 10);
+  }
+
+  // The last day of the twelve months from a day, and the first day of the twelve months to one.
+  function yearFrom(start) {
+    return isoAfter(start, 1, -1);
+  }
+  function yearTo(end) {
+    var next = isoAfter(end, 0, 1);
+    return isoAfter(next, -1, 0);
+  }
+
+  function endBeforeStart(period, value, shown) {
+    return (
+      "A year that ends on " +
+      shown(value) +
+      " ends before it starts, on " +
+      shown(period.start) +
+      ". For an earlier year, change the period start. Your records are unchanged."
+    );
+  }
+  function startAfterEnd(period, value, shown) {
+    return (
+      "A year that starts on " +
+      shown(value) +
+      " starts after it ends, on " +
+      shown(period.end) +
+      ". For a later year, change the year end. Your records are unchanged."
+    );
+  }
+
+  // The accounting period after one of its two dates changes. The year is twelve months at most, so
+  // the other date moves when the change would make it longer. A date past the other is refused.
+  function accountingPeriod(period, edge, value, shown) {
+    if (edge === "end") {
+      if (value < period.start) return { problem: endBeforeStart(period, value, shown) };
+      return { start: value <= yearFrom(period.start) ? period.start : yearTo(value), end: value };
+    }
+    if (value > period.end) return { problem: startAfterEnd(period, value, shown) };
+    return { start: value, end: period.end <= yearFrom(value) ? period.end : yearFrom(value) };
+  }
+
   /**
    * A company's period with one end changed. The Limited Company workbooks hold twelve whole
    * months, so a year end that leaves more, or none, moves the start to the twelve months before it.
@@ -125,19 +169,18 @@
       if (value !== lastDayOfMonth(value)) {
         return { problem: "The year runs in whole months, and " + shown(value) + " does not end one." + unchanged };
       }
+      if (value < period.start) return { problem: endBeforeStart(period, value, shown) };
       var months = monthNumber(value) - monthNumber(period.start) + 1;
-      if (months >= 1 && months <= 12) return { start: period.start, end: value };
+      if (months <= 12) return { start: period.start, end: value };
       var first = new Date(Date.UTC(Number(value.slice(0, 4)) - 1, Number(value.slice(5, 7)), 1));
       return { start: first.toISOString().slice(0, 10), end: value };
     }
     if (value.slice(8) !== "01") {
       return { problem: "The year runs in whole months, and " + shown(value) + " does not start one." + unchanged };
     }
+    if (value > period.end) return { problem: startAfterEnd(period, value, shown) };
     var span = monthNumber(period.end) - monthNumber(value) + 1;
-    if (span < 1 || span > 12) {
-      return { problem: "The year is twelve months at most, up to " + shown(period.end) + ". Change the year end first." + unchanged };
-    }
-    return { start: value, end: period.end };
+    return { start: value, end: span <= 12 ? period.end : yearFrom(value) };
   }
 
   /**
@@ -228,6 +271,7 @@
     employeeBox: employeeBox,
     wayIn: wayIn,
     wholeMonthPeriod: wholeMonthPeriod,
+    accountingPeriod: accountingPeriod,
     stockField: stockField,
     bindStockFields: bindStockFields,
   };

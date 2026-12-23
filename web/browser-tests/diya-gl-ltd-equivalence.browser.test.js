@@ -26,6 +26,7 @@ import { s1, s2ForPackage, s3, s3YearEnd, canonical, parseFigure, SCENARIOS_LTD 
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { externalLinks, HUB_FILE } from "../../app/lib/link-caches.js";
 import { waitForRenderSettled } from "./render-settled.js";
+import { openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -188,7 +189,7 @@ async function sweepPage(page, example) {
 
   const running = new Map();
   for (const view of viewIds) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
     await collectRenderedFigures(page, running);
     if (view === "year") await openEveryMonth(page, running);

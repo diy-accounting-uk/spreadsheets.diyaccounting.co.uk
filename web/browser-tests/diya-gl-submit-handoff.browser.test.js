@@ -10,7 +10,10 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { openedBy, readSaveLink } from "./diya-gl-views.js";
+import AxeBuilder from "@axe-core/playwright";
+import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { writeBookJson } from "../../app/lib/diya-gl-engine.js";
+import { openedBy, readSaveLink, openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
@@ -28,6 +31,23 @@ test.afterAll(async () => {
   await closeServer();
 });
 
+// An example's records in a file of the customer's own, which is what a business files from.
+const OWN_BOOKS = {
+  "se-brickwork-pro-vat": "examples/brickwork-pro/se-vat",
+  "ltd-brickwork-pro-vat": "examples/brickwork-pro/ltd-vat",
+  "ltd-brickwork-pro-nonvat": "examples/brickwork-pro/ltd-nonvat",
+  "ltd-scenario-full": "examples/precision-code-ltd/full",
+};
+
+function ownBook(example) {
+  const { book, lines } = loadDiyaGlData(path.join(process.cwd(), OWN_BOOKS[example]));
+  return { name: "own-book.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(book, lines)) };
+}
+
+async function openOwnBook(page, product, example) {
+  await openFile(page, ownBook(example), product);
+}
+
 async function openBook(page, product, example) {
   await page.addInitScript((origin) => {
     window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
@@ -43,7 +63,7 @@ async function openBook(page, product, example) {
 }
 
 async function openBookTab(page) {
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
   await expect(page.locator("#view-root .book-submit, #view-root .book-downloads").first()).toBeVisible();
 }
 
@@ -66,7 +86,7 @@ const BOX_FIELDS = {
 };
 
 async function viewQuarterBoxes(page, quarter) {
-  await page.locator('.tab-btn[data-view="vat-returns"]').click();
+  await openView(page, "vat-returns");
   const form = page.locator(".form-render").filter({ has: page.locator(".form-name", { hasText: new RegExp(`^Quarter ${quarter}\\b`) }) });
   await expect(form).toHaveCount(1, { timeout: 30_000 });
   const rows = await form.locator(".form-row").evaluateAll((rowEls) =>
@@ -92,7 +112,7 @@ async function quarterOneFragment(page) {
   await openBookTab(page);
   await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
   const period = page.locator("#submit-handoff-period");
-  await expect(period.locator("option").first()).toHaveText(/^Quarter 1, period ending \d{4}-\d{2}-\d{2}$/, { timeout: 30_000 });
+  await expect(period.locator("option").first()).toHaveText(/^Quarter 1, to \d{1,2} [A-Z][a-z]+ \d{4}$/, { timeout: 30_000 });
   await period.selectOption({ index: 0 });
   await page.locator("#submit-handoff-go").click();
   await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
@@ -111,11 +131,16 @@ function decodeFragment(url) {
 
 test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   test("a self employed book offers the quarterly update and opens Submit's period page with the figures", async ({ page }) => {
-    await openBook(page, "se", "se-brickwork-pro-vat");
+    await openOwnBook(page, "se", "se-brickwork-pro-vat");
     await openBookTab(page);
+    expect(await page.locator(".book-submit").getByRole("button").allInnerTexts()).toEqual([
+      "File with DIY Accounting Submit: VAT return",
+      "File with DIY Accounting Submit: Income Tax quarterly update",
+      "File with DIY Accounting Submit: Income Tax annual submission",
+    ]);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: Income Tax quarterly update" }).click();
     await expect(page.locator("#submit-handoff")).toBeVisible();
-    await expect(page.locator("#submit-handoff-kind")).toHaveValue("itsa-quarterly");
+    await expect(page.getByRole("dialog", { name: "File your Income Tax quarterly update" })).toBeVisible();
     await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0);
@@ -135,21 +160,21 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   });
 
   test("a VAT registered company book offers its five VAT quarters, and another period end", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
     await openBookTab(page);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     const options = page.locator("#submit-handoff-period option");
     await expect(options).toHaveCount(6, { timeout: 30_000 });
     const labels = await options.allInnerTexts();
-    expect(labels.slice(0, 5).map((label) => label.replace(/\d{4}-\d{2}-\d{2}$/, "<date>"))).toEqual(
-      [1, 2, 3, 4, 5].map((quarter) => `Quarter ${quarter}, period ending <date>`),
+    expect(labels.slice(0, 5).map((label) => label.replace(/\d{1,2} [A-Z][a-z]+ \d{4}$/, "<date>"))).toEqual(
+      [1, 2, 3, 4, 5].map((quarter) => `Quarter ${quarter}, to <date>`),
     );
     expect(labels[5]).toBe("Another period end");
     await expect(page.locator("#submit-handoff-period-date")).toBeHidden();
   });
 
   test("Quarter 1's fragment carries the VAT returns view's Quarter 1 boxes, and still does after an edit", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
     const before = await viewQuarterBoxes(page, 1);
     const sentBefore = await quarterOneFragment(page);
     expect(sentBefore.figures).toEqual(before);
@@ -170,7 +195,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   });
 
   test("a VAT registered company book offers a VAT return for a period end date", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
     await openBookTab(page);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     await chooseAnotherPeriodEnd(page);
@@ -192,21 +217,18 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   test("a VAT return whose boxes follow the lines' tax codes says how they differ from the workbook before it opens Submit", async ({
     page,
   }) => {
-    await openBook(page, "ltd", "ltd-scenario-full");
+    await openOwnBook(page, "ltd", "ltd-scenario-full");
     await openBookTab(page);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
     await chooseAnotherPeriodEnd(page);
-    await page.locator("#submit-handoff-period-date").fill("2025-09-30");
-    await page.locator("#submit-handoff-go").click();
+    await page.locator("#submit-handoff-period-date").fill("30 September 2025");
     await expect(page.locator("#submit-handoff-message")).toContainText("follow each line's tax code", { timeout: 30_000 });
     await expect(page.locator("#submit-handoff-message")).toContainText("(workbook £");
     await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures");
     expect(await page.evaluate(() => window.__opened)).toHaveLength(0);
 
-    await page.locator("#submit-handoff-period-date").fill("2025-12-31");
-    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit");
-    await page.locator("#submit-handoff-go").click();
-    await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures", { timeout: 30_000 });
+    await page.locator("#submit-handoff-period-date").fill("31/12/2025");
+    await expect(page.locator("#submit-handoff-summary")).toContainText("1 October to 31 December 2025", { timeout: 30_000 });
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
 
@@ -214,15 +236,15 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(opened).toHaveLength(1);
     const sent = decodeFragment(opened[0]);
     expect(sent.period.periodEnd).toBe("2025-12-31");
-    // An unchanged example is not kept in this browser, so it has no bookId, and its book is larger than the link carries.
-    expect(Object.keys(sent).sort()).toEqual(["figures", "kind", "packageVersion", "period", "product", "sourceFileName"]);
+    // The book is larger than the link carries, so its id goes and the book stays.
+    expect(Object.keys(sent).sort()).toEqual(["bookId", "figures", "kind", "packageVersion", "period", "product", "sourceFileName"]);
     expect(sent.product).toBe("ltd");
     expect(Object.keys(sent.figures)).toHaveLength(7);
   });
 
   test("the VAT view of a VAT registered company book files a quarter with its figures and a tagged link", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
-    await page.locator('.tab-btn[data-view="vat-returns"]').click();
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openView(page, "vat-returns");
     const action = page.getByRole("link", { name: "File this VAT return" }).first();
     await expect(action).toBeVisible();
     await expect(action).toHaveAttribute(
@@ -233,8 +255,16 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(periodEnd).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     await action.click();
-    await expect(page.locator("#submit-handoff-kind")).toHaveValue("vat");
-    await expect(page.locator("#submit-handoff-period")).toHaveValue(periodEnd);
+    const dialog = page.getByRole("dialog", { name: "File your VAT return" });
+    await expect(dialog.locator("select, input")).toHaveCount(0);
+    const box5 = await page.locator('.form-render .form-row:has(.box-chip:text-is("5")) .form-amount-box').first().innerText();
+    await expect(dialog.locator("#submit-handoff-summary dd")).toHaveText(["1 April to 30 June 2025", `£${box5}`], { timeout: 30_000 });
+    await expect(dialog).toContainText("They go to Submit's form inside it, with your entries when they fit");
+    await expect(dialog).toContainText("Resident VAT, £9.99 a year or £0.99 a month, or the free day pass.");
+    await expect(dialog.getByRole("link", { name: "See the bundles and their prices" })).toHaveAttribute(
+      "href",
+      `${SUBMIT_ORIGIN}/bundles.html`,
+    );
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
 
@@ -249,8 +279,8 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   });
 
   test("the VAT view of a book that is not VAT registered says it makes no VAT return and offers no filing", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-nonvat");
-    await page.locator('.tab-btn[data-view="vat-returns"]').click();
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-nonvat");
+    await openView(page, "vat-returns");
     await expect(page.locator("#view-root .vat-not-registered")).toHaveText(
       "This company is not VAT registered, so it makes no VAT return.",
     );
@@ -258,7 +288,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   });
 
   test("a company book that is not VAT registered offers no filing", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-nonvat");
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-nonvat");
     await openBookTab(page);
     await expect(page.locator("[data-submit-kind]")).toHaveCount(0);
   });
@@ -270,9 +300,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
   });
 });
 
-// A sample book's diya-gl:sample table goes to Submit, which refuses to file from it; an ordinary
-// book sends no such key. The sample is opened from a diya-gl JSON file the way a customer opens
-// one, edited, saved as a DIYA-GL book and opened again.
+// A sample is an example the page loads, or a file with a diya-gl:sample table, such as this one.
 async function marlowSampleJson() {
   const engine = await import("../../app/lib/diya-gl-engine.js");
   const { parse } = await import("smol-toml");
@@ -282,7 +310,7 @@ async function marlowSampleJson() {
   return Buffer.from(engine.writeBookJson(book, lines));
 }
 
-async function openFile(page, file) {
+async function openFile(page, file, product = "ltd") {
   await page.addInitScript((origin) => {
     window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin;
     window.__opened = [];
@@ -292,37 +320,68 @@ async function openFile(page, file) {
     };
   }, SUBMIT_ORIGIN);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
   await page.locator("#file-picker").setInputFiles(file);
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
-test.describe("DIYA-GL books: a sample book's marker in the hand-off to Submit", () => {
-  const MARKER = { scenario: "marlow-joinery", asOf: "2026-09-30" };
+test.describe("DIYA-GL books: a sample is not filed", () => {
+  const SENTENCE = "This is a sample, so it cannot be filed.";
 
-  test("the Marlow Joinery sample sends diya-gl:sample, after an edit, and after a save and a reopen", async ({ page, browser }) => {
-    await openFile(page, { name: "marlow-joinery-diya-gl.json", mimeType: "application/json", buffer: await marlowSampleJson() });
-    expect((await quarterOneFragment(page))["diya-gl:sample"]).toEqual(MARKER);
+  async function expectNoFiling(page) {
+    await openView(page, "vat-returns");
+    await expect(page.locator(".form-file-action")).toHaveText(Array(5).fill(SENTENCE), { timeout: 30_000 });
+    await openBookTab(page);
+    await expect(page.locator(".book-submit")).toContainText(SENTENCE);
+    await expect(page.locator("[data-submit-kind], [data-submit-vat-period-end]")).toHaveCount(0);
+  }
 
+  test("an example says so in place of the button, and still does after an edit", async ({ page }) => {
+    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await expectNoFiling(page);
     await page.evaluate(async () => {
       const { lines } = window.DiyaGlPage.currentBook();
       const sale = lines.find((line) => line.sourceJournalID === "sales");
-      const added = Object.assign({}, sale, { entryNumber: sale.entryNumber + "-X", detailComment: "Another sale" });
-      await window.DiyaGlPage.setLines(lines.concat([added]), "add a sale");
+      await window.DiyaGlPage.setLines(lines.concat([{ ...sale, entryNumber: "X-1" }]), "add a sale");
     });
-    expect((await quarterOneFragment(page))["diya-gl:sample"]).toEqual(MARKER);
+    await expectNoFiling(page);
+  });
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+  test("a file marked diya-gl:sample says so, and keeps its marker when it is saved", async ({ page }) => {
+    await openFile(page, { name: "marlow-joinery-diya-gl.json", mimeType: "application/json", buffer: await marlowSampleJson() });
+    await expectNoFiling(page);
     const link = await openedBy(page, () => page.getByRole("button", { name: "Save on DIY Accounting Submit" }).click());
-    const saved = Buffer.from(JSON.stringify(readSaveLink(link).carried.book), "utf8");
-    const reopened = await browser.newPage();
-    await openFile(reopened, { name: "marlow-joinery.json", mimeType: "application/json", buffer: saved });
-    expect((await quarterOneFragment(reopened))["diya-gl:sample"]).toEqual(MARKER);
-    await reopened.close();
+    expect(readSaveLink(link).carried.book.book["diya-gl:sample"]).toEqual({ scenario: "marlow-joinery", asOf: "2026-09-30" });
   });
 
   test("an ordinary company book sends no diya-gl:sample key", async ({ page }) => {
-    await openBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
     expect(Object.keys(await quarterOneFragment(page))).not.toContain("diya-gl:sample");
   });
 });
+
+for (const colorScheme of ["light", "dark"]) {
+  test(`the filing dialog passes axe, fits, and has 44 pixel controls at 1440, 390 and 320 wide, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await openOwnBook(page, "ltd", "ltd-scenario-full");
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await openBookTab(page);
+      await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+      const dialog = page.locator("#submit-handoff");
+      await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
+      for (const control of await dialog.locator("button, select, input").all()) {
+        if (await control.isVisible()) expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+      const { violations } = await new AxeBuilder({ page })
+        .include("#submit-handoff")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(violations.map((one) => `${one.id}: ${one.nodes[0].html}`)).toEqual([]);
+      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(page.locator('[data-submit-kind="vat"]')).toBeFocused();
+    }
+  });
+}

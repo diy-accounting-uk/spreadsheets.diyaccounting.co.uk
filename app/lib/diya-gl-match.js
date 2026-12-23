@@ -21,6 +21,7 @@
 
 import { filingsOf } from "./diya-gl-filings.js";
 import { subcontractorPaymentFigures } from "./cis-report.js";
+import { isPosted } from "./posting-status.js";
 
 export const MATCH_FIELD = "diya-gl:settlesEntry";
 export const MATCH_RULES_FIELD = "diya-gl:matchRules";
@@ -227,16 +228,32 @@ const bankText = (line) => `${line.detailComment || ""} ${line.lineItemComment |
 const bankDescription = (line) => `${line.detailComment || ""} ${line.lineItemComment || ""}`;
 const dayOf = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
 
-// How strongly one open thing fits a bank line, with the reasons.
+// Whether a reference stands in the bank's text as a word of its own: INV-1
+// is not in "INV-12", and a reference of one or two characters says nothing.
+function namesReference(text, reference) {
+  const wanted = String(reference || "").toLowerCase();
+  if (wanted.length < 3) return false;
+  for (let at = text.indexOf(wanted); at !== -1; at = text.indexOf(wanted, at + 1)) {
+    const isFree = (character) => character === undefined || !/[a-z0-9]/.test(character);
+    if (isFree(text[at - 1]) && isFree(text[at + wanted.length])) return true;
+  }
+  return false;
+}
+
+// How strongly one open thing fits a bank line, with the reasons, and what
+// ties it to the line beside the amount: its reference, its whole name, or
+// the amount alone.
 function fit(bankLine, candidate, bankWords, bankLower) {
   const reasons = [];
   let score = 0;
+  let evidence = "amount";
 
   const name = candidate.name;
   const words = nameWords(name);
   const shared = [...words].filter((word) => bankWords.has(word));
   if (words.size > 0 && shared.length === words.size) {
     score += 30;
+    evidence = "name";
     reasons.push(`The name ${name} is on the bank line.`);
   } else if (shared.length > 0) {
     score += 15;
@@ -244,8 +261,9 @@ function fit(bankLine, candidate, bankWords, bankLower) {
   }
 
   const reference = candidate.line?.documentReference;
-  if (reference && bankLower.includes(reference.toLowerCase())) {
+  if (namesReference(bankLower, reference)) {
     score += 40;
+    evidence = "reference";
     reasons.push(`The reference ${reference} is on the bank line.`);
   }
 
@@ -257,8 +275,31 @@ function fit(bankLine, candidate, bankWords, bankLower) {
   } else {
     reasons.push(`Paid ${-days} day${days === -1 ? "" : "s"} before the ${what}.`);
   }
-  return { score, reasons, days };
+  return { score, reasons, days, evidence };
 }
+
+const CASH_ACCOUNT = "1220";
+const EVIDENCE = ["amount", "name", "reference"];
+
+// A bank line that names the same thing for the same amount and says nothing
+// of what it settles: the person may have entered the payment without a match.
+function unmatchedPayment(lines, bankLine, candidate, target) {
+  const payment = lines.find(
+    (line) =>
+      line !== bankLine &&
+      line.sourceJournalID === "bank" &&
+      isPosted(line) &&
+      line[MATCH_FIELD] === undefined &&
+      directionOf(line) === candidate.direction &&
+      pence(line.amount) === target &&
+      line.postingDate >= candidate.postingDate &&
+      fit(line, candidate, nameWords(bankText(line)), bankText(line).toLowerCase()).evidence !== "amount",
+  );
+  return payment?.entryNumber;
+}
+
+// The evidence several entries share: the weakest one's.
+const weakerEvidence = (group) => EVIDENCE[Math.min(...group.map((one) => EVIDENCE.indexOf(one.evidence)))];
 
 /**
  * Rank what a bank line can settle, best first: the open things its money
@@ -266,12 +307,17 @@ function fit(bankLine, candidate, bankWords, bankLower) {
  * amount is the bank line's amount; two with the same name whose open
  * amounts add up to it; or the payslips of one payroll day whose PAYE and
  * National Insurance add up to it. Each carries a score and the reasons, one
- * plain sentence each.
+ * plain sentence each. `evidence` says what ties it to the line beside the amount:
+ * the settled line's "reference" or the whole "name" in the bank's text, or
+ * the "amount" alone. `paidBy` is a bank line without a match that may have
+ * paid it already. `ready` is true for the one suggestion the text names:
+ * a caller may offer that one as the answer. Any other is a question that
+ * the person answers by itself, because many customers owe one amount.
  * @param {Object} book - parsed book.toml, for its filed VAT returns and its rules (read by matchingRules)
  * @param {Array} lines - the book's lines.jsonl entries
  * @param {string} entryNumber - the bank line's entryNumber
  * @param {{limit?: number}} [options]
- * @returns {{entryNumber: string, suggestions: Array<{entries: Array<{entryNumber?: string, vatReturn?: string, amount: number}>, score: number, reasons: string[]}>, rules: Array}}
+ * @returns {{entryNumber: string, suggestions: Array<{entries: Array<{entryNumber?: string, vatReturn?: string, amount: number}>, score: number, evidence: "reference"|"name"|"amount", ready: boolean, paidBy?: string, reasons: string[]}>, rules: Array}}
  */
 export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LIMIT } = {}) {
   const bankLine = lines.find((line) => line.entryNumber === entryNumber);
@@ -286,6 +332,8 @@ export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LI
   const bankLower = bankText(bankLine).toLowerCase();
   const candidates = openEntries(lines, { except: entryNumber, book }).filter((one) => {
     if (one.direction !== direction || !one.postingDate) return false;
+    // What was paid in cash is settled, unless the line is on the cash account.
+    if (one.line?.paymentMethod === "cash" && bankLine["diya-gl:bankAccountID"] !== CASH_ACCOUNT) return false;
     const days = (bankDay - dayOf(one.postingDate)) / DAY_MS;
     return days <= DAYS_BEFORE_PAYMENT && days >= -DAYS_AFTER_PAYMENT;
   });
@@ -294,9 +342,12 @@ export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LI
   const suggestions = [];
   for (const one of fitted) {
     if (one.candidate.openPence !== target) continue;
+    const paidBy = one.evidence === "amount" ? undefined : unmatchedPayment(lines, bankLine, one.candidate, target);
     suggestions.push({
       entries: [entryOf(one.candidate, target)],
+      ...(paidBy && { paidBy }),
       score: 50 + one.score,
+      evidence: one.evidence,
       reasons: [`The amount, ${pounds(target)}, is what the ${one.candidate.what} has open.`, ...one.reasons],
       days: Math.abs(one.days),
     });
@@ -315,6 +366,7 @@ export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LI
         suggestions.push({
           entries: [a, b].map((one) => entryOf(one.candidate, one.candidate.openPence)),
           score: 40 + Math.min(a.score, b.score),
+          evidence: weakerEvidence([a, b]),
           reasons: [
             `The amount, ${pounds(target)}, is what ${labelOf(a.candidate)} and ${labelOf(b.candidate)} have open together.`,
             ...a.reasons.filter((reason) => !reason.startsWith("Paid")),
@@ -335,6 +387,7 @@ export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LI
     suggestions.push({
       entries: group.map((one) => entryOf(one.candidate, one.candidate.openPence)),
       score: 50 + Math.min(...group.map((one) => one.score)),
+      evidence: weakerEvidence(group),
       reasons: [
         `The amount, ${pounds(target)}, is the PAYE and National Insurance the ${group.length} payslips of ${day} have open.`,
         ...group[0].reasons,
@@ -343,6 +396,14 @@ export function suggestMatches(book, lines, entryNumber, { limit = SUGGESTION_LI
     });
   }
   suggestions.sort((x, y) => y.score - x.score || x.days - y.days || entryKey(x.entries[0]).localeCompare(entryKey(y.entries[0])));
+  // One that the bank's text names stands ready, unless the text fits
+  // another as well: two invoices of one amount to one customer.
+  const named = suggestions.filter((one) => one.evidence === "name").length;
+  const referenced = suggestions.filter((one) => one.evidence === "reference").length;
+  for (const one of suggestions) {
+    one.ready =
+      !one.paidBy && (one.evidence === "reference" ? referenced === 1 : one.evidence === "name" && referenced === 0 && named === 1);
+  }
   return {
     entryNumber,
     suggestions: suggestions.slice(0, limit).map(({ days, ...suggestion }) => suggestion),

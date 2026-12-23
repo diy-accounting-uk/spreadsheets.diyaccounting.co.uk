@@ -173,7 +173,7 @@ describe("a period the site cannot work out", () => {
 
   it("takes every quarter that ends on a month end inside the years the site covers", () => {
     expect(refusal("se", "2020-02-01", "2020-04-30")).toBeNull();
-    expect(refusal("se", "2024-01-01", "2024-02-29")).toBeNull();
+    expect(refusal("se", "2023-12-01", "2024-02-29")).toBeNull();
     expect(refusal("se", "2028-01-01", "2028-03-31")).toBeNull();
     expect(refusal("ltd", "2028-01-01", "2028-03-31")).toBeNull();
     expect(refusal("se", "2035-01-01", "2035-03-31", null)).toBeNull();
@@ -187,11 +187,24 @@ describe("a period the site cannot work out", () => {
         { from: "2026-04-01", to: "2026-06-30" },
         { from: "2026-05-01", to: "2026-07-31" },
       ],
+      own: "If your VAT period does end on 6 July 2026",
     });
     expect(refusal("se", "2027-10-07", "2028-01-06").quarters).toEqual([
       { from: "2027-10-01", to: "2027-12-31" },
       { from: "2027-11-01", to: "2028-01-31" },
     ]);
+  });
+
+  it("offers the quarter that ends the same day for a period that is not three months", () => {
+    expect(refusal("se", "2026-04-02", "2026-06-30")).toEqual({
+      id: "summary-not-three-months",
+      reason: "This page works out VAT periods of three whole months, and 2 April 2026 to 30 June 2026 is not one.",
+      quarters: [{ from: "2026-04-01", to: "2026-06-30" }],
+      own: "If your VAT period does run from 2 April 2026 to 30 June 2026",
+    });
+    for (const from of ["2026-06-01", "2026-03-01", "2025-07-01"]) {
+      expect(refusal("ltd", from, "2026-06-30").quarters).toEqual([{ from: "2026-04-01", to: "2026-06-30" }]);
+    }
   });
 
   it("offers no quarter that the site has no rates for", () => {

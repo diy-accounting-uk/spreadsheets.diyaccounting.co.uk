@@ -67,7 +67,7 @@ for (const width of WIDTHS) {
     const labels = page.locator("#view-root table.kv-table td:first-child");
     await expect(labels.filter({ hasText: "Corporation Tax small profits rate, financial year 2025" })).toHaveCount(1);
     await expect(labels.filter({ hasText: "Plant & Machinery" }).locator(".cell-ref")).toHaveText("Admin!G16");
-    await expect(labels.filter({ hasText: "Standard Vat Rate" }).locator(".cell-ref")).toHaveText("Admin!M19");
+    await expect(labels.filter({ hasText: "Standard VAT rate" }).locator(".cell-ref")).toHaveText("Admin!M19");
     const bareReferences = await labels.evaluateAll((cells) =>
       cells.map((cell) => cell.firstChild && cell.firstChild.textContent.trim()).filter((text) => /^Admin!/.test(text)),
     );
@@ -213,7 +213,7 @@ test("the entry box being edited holds the stored form, and the book keeps it", 
 
   const date = page.locator('[data-date-entry="TXN-0016"]');
   await date.focus();
-  await expect(date).toHaveValue("2025-04-01");
+  await expect(date).toHaveValue("01/04/2025");
   await date.fill("2 Apr 2025");
   await date.press("Enter");
   await expect(page.locator("#toast")).toContainText("Changed TXN-0016's date to 2 Apr 2025");

@@ -15,6 +15,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
+import { openView } from "./diya-gl-views.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
@@ -70,7 +71,7 @@ const openLines = (page) => page.evaluate(() => window.DiyaGlPage.currentBook()?
 const keptLines = (page) => page.evaluate(async (id) => (await window.DiyaGlAutosave.loadBook(id))?.lines.length ?? null, BOOK_ID);
 
 async function saveToAccount(page) {
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
   await page.locator("#book-account").getByRole("button", { name: "Save to my account", exact: true }).click();
   await expect(page.locator("#toast")).toContainText("Saved to your account as version", { timeout: 30_000 });
 }

@@ -33,6 +33,7 @@ import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
+import { shareTags } from "../lib/share-tags.js";
 import { LIBRARY_URL, SPEC_URL } from "../lib/library-site.js";
 import { buildLibrarySitemapXml } from "../lib/sitemap-builder.js";
 
@@ -766,7 +767,9 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         A bank statement comes into a book through the package's <code>importStatement</code> function: a bank's CSV export (with a
         preset for each of the common UK banks, and header detection for the rest) or the same columns in an Excel workbook, OFX, QIF,
         camt.053 or MT940, or a PDF statement's text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
-        its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. Each new
+        its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. What only the person can say comes back in
+        <code>questions</code>, and nothing is added until each is answered: a line close to one of the book's
+        (<code>possiblyInBook</code>), or a file whose dates read day first and month first alike (<code>dateOrder</code>). Each new
         line is a proposed bank line until the person answers it, with a suggested match to the sale or purchase it settles.
         Each import, accepted or refused, leaves an entry in the book's <code>diya-gl:importLog</code>: the file's SHA-256 digest,
         its rows, the dates it covers and the balance check, and the earlier import it repeats when the same file is read again.
@@ -832,6 +835,7 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title: PAGE_TITLE, description: PAGE_DESCRIPTION })}
     <link rel="canonical" href="${CANONICAL_URL}" />
     <script src="theme.js"></script>
     <link rel="stylesheet" href="diya-gl.css" />

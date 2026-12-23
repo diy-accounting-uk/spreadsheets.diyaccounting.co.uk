@@ -12,7 +12,7 @@
 import { test, expect } from "@playwright/test";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
-import { captureOpenedWindows } from "./diya-gl-views.js";
+import { captureOpenedWindows, openView } from "./diya-gl-views.js";
 import zlib from "node:zlib";
 import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
@@ -125,7 +125,7 @@ test("a book filed from the quick entry and saved to the account opens from its 
 
 // Saves the open book to the account from the Book tab.
 async function saveOpenBook(page) {
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
   await page.locator("#book-account").getByRole("button", { name: "Save to my account", exact: true }).click();
   await expect(page.locator("#toast")).toContainText("Saved to your account as version 1.", { timeout: 30_000 });
 }

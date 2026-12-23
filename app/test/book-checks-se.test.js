@@ -540,6 +540,7 @@ describe("the add-the-employee helper", () => {
       payFrequency: "monthly",
       taxCode: "",
       niCategory: "A",
+      startDate: "2025-07-01",
       isDirector: false,
     });
 
@@ -554,6 +555,17 @@ describe("the add-the-employee helper", () => {
     ]);
 
     expect(applyBookHelper(fixture, "book-payslip-names-employee").employees).toHaveLength(2);
+  });
+
+  it("starts the employee on the first day of the first month of the year they are paid in", () => {
+    const fixture = unnamedPayslipFixture();
+    const payslip = fixture.lines[fixture.lines.length - 1];
+    fixture.lines = fixture.lines.concat([
+      { ...payslip, entryNumber: "BREAK-PAYSLIP-2", postingDate: "2025-05-28" },
+      { ...payslip, entryNumber: "BREAK-PAYSLIP-3", postingDate: "2021-05-28" },
+    ]);
+
+    expect(applyBookHelper(fixture, "book-payslip-names-employee").employees[1].startDate).toBe("2025-05-01");
   });
 
   it("returns null for a passing check and throws for an unknown id", () => {

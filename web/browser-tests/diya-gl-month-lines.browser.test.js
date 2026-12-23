@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -35,7 +36,7 @@ async function openMonth(page, example, month) {
 }
 
 async function openIncomeTax(page) {
-  await page.locator('[data-view="income-tax"]').first().click();
+  await openView(page, "income-tax");
   await expect(page.locator("#view-root")).toContainText("Total Income Tax", { timeout: 30_000 });
 }
 

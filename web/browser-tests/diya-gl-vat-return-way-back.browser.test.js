@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { startStaticServer } from "./serve.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "target/screenshots/vat-return-way-back");
@@ -88,7 +89,7 @@ async function enterFigures(page, figures) {
 async function saveBook(page) {
   await page.getByRole("button", { name: "Save the book" }).click();
   await expect(page.locator("#summary-heading")).toHaveText("Saved in this browser", { timeout: 30_000 });
-  await expect(page.locator("#book-autosaved-at")).toHaveText(/^Saved in this browser on /, { timeout: 30_000 });
+  await expect(page.locator("#save-status")).toHaveText(/^Saved in this browser \d\d:\d\d$/, { timeout: 30_000 });
   await expect(page.locator(".summary-download-note")).toHaveText("DIY Accounting Submit makes the download, after you sign in.");
 }
 
@@ -200,7 +201,7 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
     const back = page.getByRole("button", { name: "Back to your VAT return for 1 April to 30 June 2026" });
     await expect(back).toBeVisible();
     await expect(page.locator(".return-band")).toContainText("Submit gets the figures from this book as it is now.");
-    await page.locator('.tab-btn[data-view="checks"]').click();
+    await openView(page, "checks");
     await expect(back).toBeVisible();
     // The lines are not all standard rated, so the first press names how the boxes differ from
     // the workbook's VAT return, and the second goes to Submit.
@@ -233,6 +234,18 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
     const { sent } = await landOnSubmit(page);
     expect(sent.figures).toEqual(MARLOW_FIGURES);
     expect(sent.bookId).toBe(first.bookId);
+  });
+
+  test("a sample opened from the VAT form says that it cannot be filed, with no way back", async ({ page }) => {
+    await preparePage(page);
+    const first = await fileFromQuickEntry(page);
+    const link = JSON.parse(zlib.inflateRawSync(Buffer.from(bookFragment(first).slice("#book=".length), "base64url")).toString("utf8"));
+    link.book.book["diya-gl:sample"] = { scenario: "marlow-joinery", asOf: "2026-06-30" };
+    const fragment = "#book=" + zlib.deflateRawSync(Buffer.from(JSON.stringify(link), "utf8")).toString("base64url");
+    await page.goto("about:blank");
+    await page.goto(`${baseUrl}/se.html?return=vat&${PERIOD}${fragment}`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".return-band")).toHaveText("This is a sample, so it cannot be filed.", { timeout: 30_000 });
+    await expect(page.locator(".return-band").getByRole("button")).toHaveCount(0);
   });
 
   test("without return=vat the book shows no way back, and the quick entry files in a new tab", async ({ page }) => {

@@ -4,9 +4,11 @@
 import {
   BANK_ACCOUNT_FILES,
   BANK_LAYOUTS,
+  BANK_SHEET_FIRST_ROW,
   OPENING_FIXED_ASSET_COLUMNS,
   isLtdOpeningBankLine,
   ltdBankPlacement,
+  refuseFullBankSheets,
 } from "../../lib/ltd-layout.js";
 import {
   PAYROLL_WEEKS_PER_MONTH,
@@ -557,10 +559,12 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // materials sold as that percentage of the month's net sales. With all
   // three left at zero the sheet buys and sells nothing and the calculated
   // stock never leaves the opening figure.
-  if (scenario.stock && scenario.stock.closing !== undefined) {
+  // Without a count the sheet's own formula carries the calculated value into
+  // the count column, so the percentage is written on its own.
+  if (scenario.stock && (scenario.stock.closing !== undefined || scenario.stock.materials_percent !== undefined)) {
     if (!hubWrites.Stock) hubWrites.Stock = {};
     if (scenario.stock.materials_percent !== undefined) hubWrites.Stock[STOCK_MATERIALS_PERCENT_CELL] = scenario.stock.materials_percent;
-    hubWrites.Stock[STOCK_FINAL_COUNT_CELL] = scenario.stock.closing;
+    if (scenario.stock.closing !== undefined) hubWrites.Stock[STOCK_FINAL_COUNT_CELL] = scenario.stock.closing;
     if (scenario.stock.closing_selling_price !== undefined)
       hubWrites.Stock[STOCK_SELLING_PRICE_CELL] = scenario.stock.closing_selling_price;
   }
@@ -983,7 +987,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
 
         const rowKey = `${fileName}:${tabName}`;
         const rows = isReceipt ? receiptRows : paymentRows;
-        if (!rows[rowKey]) rows[rowKey] = 6;
+        if (!rows[rowKey]) rows[rowKey] = BANK_SHEET_FIRST_ROW;
         const row = rows[rowKey]++;
         sheet[`${block.date}${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
         if (tx.source) sheet[`${block.source}${row}`] = tx.source;
@@ -993,6 +997,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         sheet[`${block.amount}${row}`] = placement.amount;
       }
     }
+    refuseFullBankSheets(receiptRows, "receipts");
+    refuseFullBankSheets(paymentRows, "payments");
   }
 
   // A3 of a month tab is the balance on the bank statement at the month's

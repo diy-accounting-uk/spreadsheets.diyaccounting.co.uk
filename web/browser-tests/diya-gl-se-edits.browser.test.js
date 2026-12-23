@@ -30,7 +30,7 @@ import { applyNamedEdit, parseFigure } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { changeLineAmount } from "../../app/lib/diya-gl-edits.js";
 import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -130,11 +130,6 @@ async function cellValue(page, key) {
     return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" ? el.value : el.textContent;
   }, key);
   return parseFigure(text).value;
-}
-
-async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
 }
 
 async function openMonthEntries(page, monthKey) {

@@ -16,7 +16,7 @@ import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { waitForSettledToast } from "./settled-toast.js";
 import { waitForRenderSettled } from "./render-settled.js";
-import { openView } from "./diya-gl-views.js";
+import { groupOf, openView } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const EXAMPLES = { bst: "bst-scenario-basic", se: "se-scenario-advanced", taxi: "taxi-scenario-basic", ltd: "ltd-scenario-full" };
@@ -130,7 +130,7 @@ test("a focused control wears Submit's yellow and ink ring", async ({ page }) =>
 
   await page.goto(`${site.baseUrl}/bst.html?example=${EXAMPLES.bst}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator(".year-table-scroll").first()).toBeVisible({ timeout: 60_000 });
-  await page.locator('.tab-btn[data-view="book"]').focus();
+  await page.locator(groupOf("admin")).focus();
   await page.keyboard.press("Shift+Tab");
   await expect(page.locator('.tab-btn[data-view="checks"]')).toHaveCSS(
     "box-shadow",

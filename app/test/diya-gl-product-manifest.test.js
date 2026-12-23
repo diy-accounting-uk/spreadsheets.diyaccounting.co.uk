@@ -23,6 +23,7 @@ const ROOT = resolve(__dirname, "..", "..");
 const MANIFEST_FILE = resolve(ROOT, "web", "diya-gl.co.uk", "public", "products", "bst.js");
 const taxData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "se-2025-2026.toml"), "utf8"));
 
+await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "words.js"));
 const globalsBefore = new Set(Object.keys(globalThis));
 await import(MANIFEST_FILE);
 const globalsAfter = Object.keys(globalThis).filter((key) => !globalsBefore.has(key));
@@ -78,14 +79,14 @@ describe("the BST view manifest", () => {
   it("categories() names the seventeen Profit & Loss cells from C4 to C24 in CELL_MAP order, with three computed", () => {
     const categories = manifest.months.categories(bst);
     expect(categories).toHaveLength(17);
-    expect(categories[0]).toMatchObject({ key: "sales", label: "Sales Turnover", cell: "C4", computed: false });
-    expect(categories[categories.length - 1]).toMatchObject({ key: "netProfit", label: "Net Profit", cell: "C24", computed: true });
+    expect(categories[0]).toMatchObject({ key: "sales", label: "Sales turnover", cell: "C4", computed: false });
+    expect(categories[categories.length - 1]).toMatchObject({ key: "netProfit", label: "Net profit", cell: "C24", computed: true });
     expect(categories.filter((c) => c.computed).map((c) => c.key)).toEqual(["grossProfit", "totalExpenses", "netProfit"]);
 
     const plSheet = categories[0].sheet;
     const cellMapOrder = bst.CELL_MAP.filter((row) => row[0] === plSheet && row[4] === "Profit & Loss Account").map((row) => row[1]);
     expect(cellMapOrder.slice(0, 17)).toEqual(categories.map((c) => c.cell));
-    expect(categories.find((c) => c.key === "costOfSales").label).toBe("Cost of Sales");
+    expect(categories.find((c) => c.key === "costOfSales").label).toBe("Cost of sales");
   });
 
   it("monthlyCell() names the Monthly Sales cell for sales alone", () => {

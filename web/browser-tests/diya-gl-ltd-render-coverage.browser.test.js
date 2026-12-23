@@ -16,6 +16,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { waitForRenderSettled } from "./render-settled.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const targetDir = path.join(process.cwd(), "target", "render-coverage");
@@ -55,10 +56,10 @@ test.afterAll(async () => {
 // The three Ltd examples the page's own buttons load, each paired with the
 // report.js --data path that produces the same book's S2.
 const LTD_EXAMPLES = [
-  { button: /ltd-scenario-full/, dataDir: "examples/precision-code-ltd/full", outDir: "ltd-full" },
-  { button: /ltd-brickwork-pro-vat/, dataDir: "examples/brickwork-pro/ltd-vat", outDir: "ltd-brickwork-vat" },
+  { button: "ltd-scenario-full", dataDir: "examples/precision-code-ltd/full", outDir: "ltd-full" },
+  { button: "ltd-brickwork-pro-vat", dataDir: "examples/brickwork-pro/ltd-vat", outDir: "ltd-brickwork-vat" },
   {
-    button: /ltd-brickwork-pro-nonvat/,
+    button: "ltd-brickwork-pro-nonvat",
     dataDir: "examples/brickwork-pro/ltd-nonvat",
     outDir: "ltd-brickwork-nonvat",
     vatRegistered: false,
@@ -166,12 +167,12 @@ async function openEveryAccount(page, runningKeys) {
 async function sweepPage(page, exampleButton, htmlFile, views) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${baseUrl}/${htmlFile}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: exampleButton }).click();
+  await page.locator(`[data-example="${exampleButton}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
   const runningKeys = new Set();
   for (const view of views) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await openMonthsToggleIfPresent(page);
     await collectRenderedKeys(page, runningKeys);
     if (view === "year") {

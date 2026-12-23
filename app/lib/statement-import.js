@@ -57,28 +57,103 @@ export function bankStatementPreset(id) {
   return BANK_STATEMENT_PRESETS.find((preset) => preset.id === id);
 }
 
+// Three numbers with the year last, whose first two are a day and a month in
+// an order that the date alone does not always say.
+const NUMERIC_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/;
+
+/**
+ * A statement whose dates read both ways, day first and month first, with
+ * nothing in the file to say which. `question` is what the person is asked:
+ * one of the file's own dates and what it is in each order. The answer is
+ * the import's dateOrder.
+ */
+export class StatementDateOrderError extends Error {
+  constructor(question) {
+    const [dayFirst, monthFirst] = question.choices;
+    super(
+      `The statement's dates can be read day first or month first: ${question.example} is ${dayFirst.date} or ${monthFirst.date}. Say which it is.`,
+    );
+    this.name = "StatementDateOrderError";
+    this.question = question;
+  }
+}
+
+/**
+ * The one order that a file writes its numeric dates in. A date that is real
+ * in one order alone decides it for the whole file. Failing one, the order is
+ * the one given, or the bank's own when its preset names it. With none of
+ * these, and a date that is another day each way, the person is asked.
+ * @param {Array<{text: string, line: number}>} dates - the file's dates with their lines
+ * @param {{given?: "dmy"|"mdy"|"ymd", known?: "dmy"|"mdy"|"ymd"}} [options] - given by the person or
+ *   the caller; known from the bank's preset
+ * @returns {"dmy"|"mdy"}
+ * @throws {StatementDateOrderError} when only the person can say
+ */
+export function statementDateOrder(dates, { given, known } = {}) {
+  const deciding = {};
+  let undecided;
+  for (const { text, line } of dates) {
+    const value = String(text ?? "").trim();
+    if (!NUMERIC_DATE.test(value)) continue;
+    const dmy = parseStatementDate(value, { dateOrder: "dmy", strict: true });
+    const mdy = parseStatementDate(value, { dateOrder: "mdy", strict: true });
+    if (dmy && mdy && dmy !== mdy) undecided ??= { example: value, line, dmy, mdy };
+    if (Boolean(dmy) !== Boolean(mdy)) deciding[dmy ? "dmy" : "mdy"] ??= { value, line };
+  }
+  const isOrder = (order) => order === "dmy" || order === "mdy";
+  const words = { dmy: "day first", mdy: "month first" };
+  if (deciding.dmy && deciding.mdy) {
+    const [first, second] = ["dmy", "mdy"].sort((a, b) => deciding[a].line - deciding[b].line);
+    throw new Error(
+      `The file holds dates in two orders: line ${deciding[first].line} (${deciding[first].value}) is ${words[first]} and line ${deciding[second].line} (${deciding[second].value}) is ${words[second]}. Correct line ${deciding[second].line} in the file, or download the statement again`,
+    );
+  }
+  const decided = deciding.dmy ? "dmy" : deciding.mdy ? "mdy" : undefined;
+  if (isOrder(given)) {
+    if (decided && decided !== given) {
+      const { line, value } = deciding[decided];
+      throw new Error(`Line ${line} (${value}) is no date with the ${given === "dmy" ? "day" : "month"} first`);
+    }
+    return given;
+  }
+  if (decided) return decided;
+  if (isOrder(known)) return known;
+  if (!undecided) return "dmy";
+  throw new StatementDateOrderError({
+    name: "dateOrder",
+    example: undecided.example,
+    line: undecided.line,
+    choices: [
+      { dateOrder: "dmy", date: undecided.dmy },
+      { dateOrder: "mdy", date: undecided.mdy },
+    ],
+  });
+}
+
 /**
  * A statement's date as ISO 8601. Reads 2025-04-30, 20250430 (OFX, with any
  * time after it), 30/04/2025, 30-04-25, 30.04.2025, 30 Apr 2025, 30-Apr-25,
  * 30Apr2025 and 30 April 2025. A numeric date with the day first is read
  * day first unless the order says month first (mdy); a day above 12 settles
- * it either way. A date without a year ("30 Apr") takes defaultYear.
+ * it either way, unless strict holds the date to the order given: a file's
+ * dates have one order, which statementDateOrder settles before any is read.
+ * A date without a year ("30 Apr") takes defaultYear.
  * @param {string} text
- * @param {{dateOrder?: "dmy"|"mdy"|"ymd", defaultYear?: number}} [options]
+ * @param {{dateOrder?: "dmy"|"mdy"|"ymd", defaultYear?: number, strict?: boolean}} [options]
  * @returns {string|null}
  */
-export function parseStatementDate(text, { dateOrder = "dmy", defaultYear } = {}) {
+export function parseStatementDate(text, { dateOrder = "dmy", defaultYear, strict = false } = {}) {
   const value = String(text ?? "").trim();
   if (!value) return null;
   let match = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/);
   if (match) return checked(+match[1], +match[2], +match[3]);
   match = value.match(/^(\d{4})(\d{2})(\d{2})(?:\d{0,6}(?:\.\d+)?)?(?:\[.*\])?$/);
   if (match) return checked(+match[1], +match[2], +match[3]);
-  match = value.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/);
+  match = value.match(NUMERIC_DATE);
   if (match) {
     let [first, second] = [+match[1], +match[2]];
     const year = fullYear(+match[3]);
-    const monthFirst = dateOrder === "mdy" ? first <= 12 || second > 12 : first <= 12 && second > 12;
+    const monthFirst = strict ? dateOrder === "mdy" : dateOrder === "mdy" ? first <= 12 || second > 12 : first <= 12 && second > 12;
     if (monthFirst) [first, second] = [second, first];
     return checked(year, second, first);
   }
@@ -132,6 +207,8 @@ export function parseStatementAmount(text, { commaDecimal = false } = {}) {
     value = value.slice(1);
   } else if (value.startsWith("+")) value = value.slice(1);
   value = commaDecimal ? value.replace(/\./g, "").replace(",", ".") : value.replace(/,/g, "");
+  // SWIFT writes whole pounds with the comma and nothing after it: 50,
+  if (commaDecimal) value = value.replace(/\.$/, "");
   if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
   return sign * (Number(whole) * 100 + Number(fraction.padEnd(2, "0")));
@@ -189,9 +266,18 @@ export async function xlsxStatementRows(data, { sheet } = {}) {
       while (row.length < index) row.push(null);
       row[index] = value === "" ? null : value;
     }
-    if (row.some((value) => value !== null)) rows.push(row);
+    const line = Number(rowXml.match(/^<row\b[^>]*\sr="(\d+)"/)?.[1] ?? rows.length + 1);
+    if (row.some((value) => value !== null)) rows.push(onLine(row, line));
   }
   return rows;
+}
+
+// A row with the line of the file it starts on, for a message to name. It is
+// kept off the row's own cells.
+const LINE = Symbol("line");
+function onLine(row, line) {
+  Object.defineProperty(row, LINE, { value: line });
+  return row;
 }
 
 /**
@@ -207,8 +293,17 @@ export function csvRows(text, delimiter = ",") {
   let field = "";
   let quoted = false;
   const source = String(text).replace(/^\uFEFF/, "");
+  let line = 1;
+  let startedOn = 1;
+  const endRow = () => {
+    row.push(field);
+    rows.push(onLine(row, startedOn));
+    row = [];
+    field = "";
+  };
   for (let i = 0; i < source.length; i++) {
     const ch = source[i];
+    if (ch === "\n" || (ch === "\r" && source[i + 1] !== "\n")) line++;
     if (quoted) {
       if (ch === '"' && source[i + 1] === '"') {
         field += '"';
@@ -220,17 +315,15 @@ export function csvRows(text, delimiter = ",") {
       row.push(field);
       field = "";
     } else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && source[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
+      if (ch === "\r" && source[i + 1] === "\n") {
+        i++;
+        line++;
+      }
+      endRow();
+      startedOn = line;
     } else field += ch;
   }
-  if (field !== "" || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
+  if (field !== "" || row.length > 0) endRow();
   return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
 }
 
@@ -310,6 +403,8 @@ const EXCEL_EPOCH_SERIAL = 25569;
 const MONEY_ROLES = ["amount", "paidIn", "paidOut", "balance"];
 const excelSerialDay = (serial) => new Date(Math.round((serial - EXCEL_EPOCH_SERIAL) * DAY_MS)).toISOString().slice(0, 10);
 
+const isPounds = (currency) => /^(GBP|£)$/i.test(currency);
+
 function statementFromRows(rows, { preset: presetID, dateOrder, format }) {
   const what = format === "csv" ? "CSV" : "sheet";
   const candidates = presetID ? [bankStatementPreset(presetID)] : BANK_STATEMENT_PRESETS.filter((preset) => preset.csv);
@@ -336,7 +431,12 @@ function statementFromRows(rows, { preset: presetID, dateOrder, format }) {
     );
   }
   const { columns } = header;
-  const order = dateOrder || header.preset?.csv.dateOrder || "dmy";
+  const currencyColumn = rows[header.index].map(normal).findIndex((cell) => cell === "currency" || cell === "currency code");
+  const body = rows.slice(header.index + 1);
+  const order = statementDateOrder(
+    body.map((row, index) => ({ text: row[columns.date], line: row[LINE] ?? header.index + index + 2 })),
+    { given: dateOrder, known: header.preset?.csv.dateOrder },
+  );
   const raw = (row, role) => (columns[role] === undefined ? undefined : row[columns[role]]);
   const cell = (row, role) => {
     const value = raw(row, role);
@@ -344,10 +444,19 @@ function statementFromRows(rows, { preset: presetID, dateOrder, format }) {
     return String(value ?? "").trim();
   };
   const statementRows = [];
-  for (const row of rows.slice(header.index + 1)) {
+  const unreadRows = [];
+  const moneyCells = ["amount", "paidIn", "paidOut"].filter((role) => columns[role] !== undefined);
+  for (const [index, row] of body.entries()) {
     const dateCell = raw(row, "date");
     const date =
-      typeof dateCell === "number" ? excelSerialDay(dateCell) : parseStatementDate(String(dateCell ?? "").trim(), { dateOrder: order });
+      typeof dateCell === "number"
+        ? excelSerialDay(dateCell)
+        : parseStatementDate(String(dateCell ?? "").trim(), { dateOrder: order, strict: true });
+    const line = row[LINE] ?? header.index + index + 2;
+    const written = moneyCells.map((role) => cell(row, role)).filter(Boolean);
+    const badAmount = written.find((text) => parseStatementAmount(text) === null);
+    if (written.length > 0 && !date) unreadRows.push({ line, text: cell(row, "date"), what: "date" });
+    else if (badAmount) unreadRows.push({ line, text: badAmount, what: "amount" });
     if (!date) continue;
     let amount;
     if (columns.amount !== undefined) amount = parseStatementAmount(cell(row, "amount"));
@@ -388,7 +497,15 @@ function statementFromRows(rows, { preset: presetID, dateOrder, format }) {
     }
     statementRows.push(printed);
   }
-  return withRunningBalances({ format, preset: header.preset?.id, rows: chronological(statementRows).flat() });
+  const currencies = currencyColumn < 0 ? [] : body.map((row) => String(row[currencyColumn] ?? "").trim()).filter(Boolean);
+  const currency = currencies.find((one) => !isPounds(one)) ?? currencies[0];
+  return withRunningBalances({
+    format,
+    preset: header.preset?.id,
+    ...(currency && { currency }),
+    unreadRows,
+    rows: chronological(statementRows).flat(),
+  });
 }
 
 function rowOf({ date, amount, description, memo, type, reference, balance }) {
@@ -406,11 +523,21 @@ function rowOf({ date, amount, description, memo, type, reference, balance }) {
 // Statement rows oldest first. An export newest first is turned round whole,
 // so rows on one day keep the order the bank printed them in. A CSV hands in
 // each printed row's lines as one group, so a row and its fee stay in order.
+// One whose first and last rows share a day says its order by its running
+// balance alone.
 function chronological(rows) {
-  const dateOf = (row) => (Array.isArray(row) ? row[0].date : row.date);
-  if (rows.length > 1 && dateOf(rows[0]) > dateOf(rows[rows.length - 1])) return [...rows].reverse();
-  return rows;
+  if (rows.length < 2) return rows;
+  const [first, last] = [rows[0], rows[rows.length - 1]].map((row) => (Array.isArray(row) ? row[0].date : row.date));
+  const turned = [...rows].reverse();
+  if (first > last) return turned;
+  return first === last && !balancesRun(rows.flat()) && balancesRun(turned.flat()) ? turned : rows;
 }
+
+const balancesRun = (rows) =>
+  rows.every((row, index) => {
+    const before = rows[index - 1]?.balance;
+    return before === undefined || row.balance === undefined || before + row.amount === row.balance;
+  });
 
 // A statement whose rows carry a running balance has its opening and closing
 // balance from them: the first row's balance less its amount, and the last
@@ -431,7 +558,7 @@ function withRunningBalances(statement) {
 
 const ofxField = (block, tag) => {
   const match = block.match(new RegExp(`<${tag}>([^<\\r\\n]*)`, "i"));
-  return match ? match[1].trim() : undefined;
+  return match ? withoutEntities(match[1]).trim() : undefined;
 };
 
 /**
@@ -476,33 +603,44 @@ export function parseOfxStatement(text) {
 /**
  * A QIF file read into a statement. QIF states no balances.
  * @param {string} text
- * @param {{dateOrder?: "dmy"|"mdy"}} [options] - UK banks write the day first
+ * @param {{dateOrder?: "dmy"|"mdy"}} [options]
  * @returns {Object} a statement
  */
-export function parseQifStatement(text, { dateOrder = "dmy" } = {}) {
-  const rows = [];
+export function parseQifStatement(text, { dateOrder } = {}) {
+  const records = [];
   let record = {};
-  for (const raw of String(text).split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith("!")) continue;
-    if (line === "^") {
-      if (record.D && (record.T || record.U)) {
-        rows.push(
-          rowOf({
-            date: parseStatementDate(record.D.replace(/'/g, "/"), { dateOrder }),
-            amount: parseStatementAmount(record.T || record.U),
-            description: record.P || record.M,
-            memo: record.P ? record.M : "",
-            reference: record.N,
-          }),
-        );
+  String(text)
+    .split(/\r?\n/)
+    .forEach((raw, index) => {
+      const line = raw.trim();
+      if (!line || line.startsWith("!")) return;
+      if (line === "^") {
+        if (record.D && (record.T || record.U)) records.push(record);
+        record = {};
+        return;
       }
-      record = {};
-      continue;
-    }
-    record[line[0]] = line.slice(1).trim();
-  }
-  return { format: "qif", rows: chronological(rows.filter((row) => row.date && row.amount !== null)) };
+      record[line[0]] = line.slice(1).trim();
+      if (line[0] === "D") Object.assign(record, { D: record.D.replace(/'/g, "/"), line: index + 1 });
+    });
+  const order = statementDateOrder(
+    records.map((one) => ({ text: one.D, line: one.line })),
+    { given: dateOrder },
+  );
+  const unreadRows = [];
+  const rows = records.map((one) => {
+    const date = parseStatementDate(one.D, { dateOrder: order, strict: true });
+    const amount = parseStatementAmount(one.T || one.U);
+    if (!date) unreadRows.push({ line: one.line, text: one.D, what: "date" });
+    else if (amount === null) unreadRows.push({ line: one.line, text: one.T || one.U, what: "amount" });
+    return rowOf({
+      date,
+      amount,
+      description: one.P || one.M,
+      memo: one.P ? one.M : "",
+      reference: one.N,
+    });
+  });
+  return { format: "qif", unreadRows, rows: chronological(rows.filter((row) => row.date && row.amount !== null)) };
 }
 
 /**
@@ -530,22 +668,58 @@ const xmlElements = (xml, name) => {
   const pattern = new RegExp(`<(?:\\w+:)?${name}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${name}>`, "g");
   return [...String(xml).matchAll(pattern)].map((m) => m[1]);
 };
+const XML_NAMES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const withoutEntities = (text) =>
+  text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (written, decimal, hex, name) => {
+    if (name) return XML_NAMES[name.toLowerCase()];
+    const code = decimal ? Number(decimal) : parseInt(hex, 16);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : written;
+  });
 const xmlText = (xml, ...path) => {
   let scope = [xml];
   for (const name of path) scope = scope.flatMap((part) => xmlElements(part, name));
-  return scope[0] === undefined ? undefined : textWithoutTags(scope[0]).trim();
+  return scope[0] === undefined ? undefined : withoutEntities(textWithoutTags(scope[0])).trim();
 };
 
 /**
  * An ISO 20022 camt.053 bank-to-customer statement read into a statement:
  * the opening (OPBD, or PRCD) and closing (CLBD) booked balances and every
- * booked entry.
+ * booked entry. A bank can put one Stmt a day in a file: they are joined in
+ * the order of their days when each opens on the balance the one before it
+ * closes on, and the file is refused when they do not join.
  * @param {string} text
  * @returns {Object} a statement
  */
 export function parseCamt053Statement(text) {
-  const stmt = xmlElements(text, "Stmt")[0];
-  if (!stmt) throw new Error("The camt.053 file holds no Stmt element");
+  const statements = xmlElements(text, "Stmt").map(camt053Stmt);
+  if (statements.length === 0) throw new Error("The camt.053 file holds no Stmt element");
+  const dayOf = (one) => one.openingDate || one.closingDate || one.rows[0]?.date || "";
+  const ordered = statements.sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || (a.closingDate || "").localeCompare(b.closingDate || ""));
+  return ordered.reduce((joined, next) => {
+    const refusal = `The file holds ${ordered.length} statements that do not join`;
+    if (next.accountIdentifier !== joined.accountIdentifier) {
+      throw new Error(
+        `${refusal}: one is of account ${joined.accountIdentifier} and one of ${next.accountIdentifier}. Import a file for each account`,
+      );
+    }
+    if (joined.closingBalance === undefined || next.openingBalance === undefined) {
+      throw new Error(`${refusal}: one of them does not give its balance`);
+    }
+    if (joined.closingBalance !== next.openingBalance) {
+      throw new Error(
+        `${refusal}: the one to ${joined.closingDate} closes at ${pounds(joined.closingBalance)} and the next, from ${next.openingDate}, opens at ${pounds(next.openingBalance)}. A day may be missing from the file`,
+      );
+    }
+    const { closingBalance, closingDate, ...rest } = joined;
+    return {
+      ...rest,
+      rows: [...joined.rows, ...next.rows],
+      ...(next.closingBalance !== undefined && { closingBalance: next.closingBalance, closingDate: next.closingDate }),
+    };
+  });
+}
+
+function camt053Stmt(stmt) {
   const balances = xmlElements(stmt, "Bal").map((bal) => {
     const sign = xmlText(bal, "CdtDbtInd") === "DBIT" ? -1 : 1;
     return {
@@ -796,27 +970,31 @@ function leadingDate(tokens, options) {
  * @param {{preset?: string, dateOrder?: "dmy"|"mdy", format?: "pdf"|"image"}} [options]
  * @returns {Object} a statement
  */
-export function parseStatementText(pages, { preset: presetID, dateOrder = "dmy", format = "pdf" } = {}) {
+export function parseStatementText(pages, { preset: presetID, dateOrder: given, format = "pdf" } = {}) {
   const preset = presetID ? bankStatementPreset(presetID) : undefined;
   if (presetID && !preset) throw new Error(`No bank preset has the id "${presetID}"`);
   const openingLabels = [...(preset?.pdf?.openingLabels || []), ...OPENING_LABELS];
   const closingLabels = [...(preset?.pdf?.closingLabels || []), ...CLOSING_LABELS];
   const pageRows = pages.map((items) => textRows(items).map((row) => tokensOf(row)));
+  const dateOrder = statementDateOrder(
+    pageRows.flat().flatMap((tokens, index) => tokens.map((token) => ({ text: token.text, line: index + 1 }))),
+    { given, known: preset?.csv?.dateOrder },
+  );
 
   // A date that parses with no default year printed its own year.
   let latest;
   for (const tokens of pageRows.flat()) {
     for (let i = 0; i < tokens.length; i++) {
-      const found = leadingDate(tokens.slice(i), { dateOrder });
+      const found = leadingDate(tokens.slice(i), { dateOrder, strict: true });
       if (found && (!latest || found.date > latest)) latest = found.date;
     }
   }
   const latestYear = latest ? Number(latest.slice(0, 4)) : undefined;
   const latestMonth = latest ? Number(latest.slice(5, 7)) : undefined;
   const dateIn = (tokens) => {
-    const printed = leadingDate(tokens, { dateOrder });
+    const printed = leadingDate(tokens, { dateOrder, strict: true });
     if (printed || latestYear === undefined) return printed;
-    const found = leadingDate(tokens, { dateOrder, defaultYear: latestYear });
+    const found = leadingDate(tokens, { dateOrder, strict: true, defaultYear: latestYear });
     if (found && Number(found.date.slice(5, 7)) > latestMonth) found.date = `${latestYear - 1}${found.date.slice(4)}`;
     return found;
   };
@@ -960,19 +1138,46 @@ export function statementBalanceCheck(statement) {
 
 const signedPence = (line) => Math.round(Number(line.amount) * 100) * (line.debitCreditCode === "D" ? 1 : -1);
 
+// The days apart one payment can be dated by two statements: its transaction
+// day on one and its cleared day on the other.
+const CLEARING_DAYS = 3;
+
+const plainText = (text) =>
+  String(text ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+const daysApart = (a, b) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / DAY_MS;
+
 /**
  * The overlap check: the statement rows the book already holds, from a
  * statement that overlaps this one, on the same bank account. A row is held
  * when an uncancelled bank line on the account, other than a provisional
- * one, carries its reference, or
- * else its date and amount; each book line answers for one row only, so a
- * second identical payment on a day is still new.
+ * one, has its date, amount, direction and description. A bank gives every
+ * payment of a standing order one reference, so a reference alone holds
+ * nothing. Each book line answers for one row only, so a second identical
+ * payment on a day is still new.
+ *
+ * A row that is close to a book line and not certain is in neither list: the
+ * person says whether it is that line or a new one (possiblyInBook). It is
+ * close when it has the line's direction and
+ * - its amount and the bank's reference, within three days;
+ * - its amount, and its date or its description within three days;
+ * - its reference or its description, when an earlier import of the same file
+ *   gave the book that line: the person has changed it since;
+ * - its amount within three days, when no import gave the book that line: the
+ *   person typed it before the statement came.
+ * The surer claims are settled first over all the rows, so that one payment
+ * does not take the line of another.
  * @param {Array} rows - statement rows
  * @param {Array} lines - the book's lines
  * @param {string} bankAccountID
- * @returns {{alreadyInBook: Array<{row: number, entryNumber: string, reason: string}>, newRows: number[]}}
+ * @param {{imported?: Set<string>, sameFile?: Set<string>}} [options] - the entry numbers that any
+ *   import gave the book, and those that an earlier import of this file gave it
+ * @returns {{alreadyInBook: Array<{row: number, entryNumber: string, reason: string}>,
+ *   possiblyInBook: Array<{row: number, entryNumber: string, reason: string}>, newRows: number[]}}
  */
-export function statementOverlap(rows, lines, bankAccountID) {
+export function statementOverlap(rows, lines, bankAccountID, { imported, sameFile = new Set() } = {}) {
   const bankLines = lines.filter(
     (line) =>
       line.sourceJournalID === "bank" &&
@@ -980,29 +1185,64 @@ export function statementOverlap(rows, lines, bankAccountID) {
       line.postingStatus !== "cancelled" &&
       line.postingStatus !== "provisional",
   );
+  const sameWay = (line, row) => signedPence(line) >= 0 === row.amount >= 0;
+  const sameAmount = (line, row) => signedPence(line) === row.amount;
+  const sameText = (line, row) => plainText(line.detailComment) === plainText(row.description);
+  const sameReference = (line, row) => row.reference !== undefined && line.documentReference === row.reference;
+  const isNear = (line, row) => daysApart(line.postingDate, row.date) <= CLEARING_DAYS;
+  const isCertain = (line, row) => sameAmount(line, row) && line.postingDate === row.date && sameText(line, row);
+  const CLOSE = [
+    (line, row) => sameAmount(line, row) && sameReference(line, row) && isNear(line, row),
+    (line, row) => sameAmount(line, row) && (line.postingDate === row.date || (sameText(line, row) && isNear(line, row))),
+    (line, row) => sameFile.has(line.entryNumber) && (sameReference(line, row) || sameText(line, row)),
+    (line, row) => imported !== undefined && !imported.has(line.entryNumber) && sameAmount(line, row) && isNear(line, row),
+  ];
+
   const used = new Set();
-  const alreadyInBook = [];
-  const newRows = [];
-  const claim = (index, line, reason) => {
-    used.add(line);
-    alreadyInBook.push({ row: index, entryNumber: line.entryNumber, reason });
+  const newRows = new Set(rows.map((_, index) => index));
+  const claimAll = (isHeld) => {
+    const claims = [];
+    for (const index of [...newRows]) {
+      const row = rows[index];
+      const line = bankLines.find((one) => !used.has(one) && sameWay(one, row) && isHeld(one, row));
+      if (!line) continue;
+      used.add(line);
+      newRows.delete(index);
+      const held = `The book's ${line.entryNumber}, ${line.detailComment}, is ${pounds(Math.abs(signedPence(line)))} ${row.amount >= 0 ? "in" : "out"} on ${line.postingDate}`;
+      const other = `, and the statement's line is ${row.description}, ${pounds(Math.abs(row.amount))} on ${row.date}`;
+      claims.push({ row: index, entryNumber: line.entryNumber, reason: `${held}${isHeld === isCertain ? "" : other}.` });
+    }
+    return claims;
   };
-  rows.forEach((row, index) => {
-    const byReference =
-      row.reference &&
-      bankLines.find((line) => !used.has(line) && line.documentReference === row.reference && signedPence(line) === row.amount);
-    if (byReference)
-      return claim(index, byReference, `The book's ${byReference.entryNumber} carries the bank's reference ${row.reference}.`);
-    const byFigures = bankLines.find((line) => !used.has(line) && line.postingDate === row.date && signedPence(line) === row.amount);
-    if (byFigures)
-      return claim(
-        index,
-        byFigures,
-        `The book's ${byFigures.entryNumber} is ${pounds(Math.abs(row.amount))} ${row.amount >= 0 ? "in" : "out"} on ${row.date}.`,
-      );
-    newRows.push(index);
-  });
-  return { alreadyInBook, newRows };
+  const alreadyInBook = claimAll(isCertain);
+  const possiblyInBook = CLOSE.flatMap(claimAll).sort((a, b) => a.row - b.row);
+  return { alreadyInBook, possiblyInBook, newRows: [...newRows] };
+}
+
+// The lines that the account's earlier imports gave the book, and which of
+// them came from this same file.
+function importedLines(book, input, bankAccountID) {
+  const hash = sourceDigest(input);
+  const entries = (book?.[IMPORT_LOG_FIELD] || []).filter((entry) => entry.bankAccountID === bankAccountID);
+  const numbersOf = (some) => new Set(some.flatMap((entry) => entry.entryNumbers || []));
+  return { imported: numbersOf(entries), sameFile: numbersOf(entries.filter((entry) => entry.hash === hash)) };
+}
+
+// The overlap once the person has answered for its close rows: a row they
+// call new joins the new ones, and one they call held joins the held ones.
+function answeredOverlap(overlap, answers) {
+  const open = [];
+  const alreadyInBook = [...overlap.alreadyInBook];
+  const newRows = [...overlap.newRows];
+  for (const one of overlap.possiblyInBook) {
+    const answer = answers[one.row];
+    if (answer === "new") newRows.push(one.row);
+    else if (answer === "held") alreadyInBook.push(one);
+    else if (answer === undefined) open.push(one);
+    else throw new Error(`possiblyInBook answers "new" or "held" for row ${one.row}, got "${answer}"`);
+  }
+  const byRow = (a, b) => a.row - b.row;
+  return { alreadyInBook: alreadyInBook.sort(byRow), possiblyInBook: open, newRows: newRows.sort((a, b) => a - b) };
 }
 
 // The book's own record of the statement balance the statement starts from:
@@ -1027,7 +1267,7 @@ function nextEntryNumbers(lines, count) {
 }
 
 /**
- * Read a statement and turn its new rows into proposed bank lines on one of
+ * Read a statement in pounds and turn its new rows into proposed bank lines on one of
  * the book's bank accounts, after the balance check and the overlap check.
  *
  * The input is the statement's text (CSV, OFX, QIF, CAMT.053, MT940), an
@@ -1062,10 +1302,27 @@ function nextEntryNumbers(lines, count) {
  * @param {Object} book
  * @param {Array} lines - the book's lines
  * @param {{text?: string, rows?: Array, pages?: Array, bytes?: Uint8Array|ArrayBuffer, fileName?: string, format?: string}} input
+ * `matchSuggestions` says for each suggested match whether the bank's text
+ * names it (`ready`, see suggestMatches). A match on the amount alone is the
+ * person's to confirm by itself: adding the line does not confirm it.
+ *
+ * `unreadRows` names each row of a CSV, Excel or QIF file with money on it
+ * that could not be read: its line, and the text that is no date or amount.
+ *
+ * What only the person can say comes back in `questions`, each with its name,
+ * and no line is added until every one is answered. "possiblyInBook" is a row
+ * close to a line of the book (see statementOverlap): answer it with "new" or
+ * "held" under its row in options.possiblyInBook. "dateOrder" is a file whose
+ * dates read day first and month first alike: it carries one of them with
+ * what it is each way, and the answer is options.dateOrder. It comes alone,
+ * with no statement, balance check or log entry, because no row can be read
+ * before it is answered.
+ *
  * @param {{bankAccountID: string, preset?: string, dateOrder?: string,
- *   openingBalance?: number, closingBalance?: number, suggest?: boolean, importedAt?: string}} options
- * @returns {Object} the import: format, statement, balanceCheck, overlap,
- *   lines, proposedLines, accepted, refusal, ruleSuggestions, statementBalance,
+ *   openingBalance?: number, closingBalance?: number, suggest?: boolean, importedAt?: string,
+ *   possiblyInBook?: Object<number, "new"|"held">}} options
+ * @returns {Object} the import: format, statement, balanceCheck, overlap, questions,
+ *   lines, proposedLines, accepted, refusal, ruleSuggestions, matchSuggestions, unreadRows, statementBalance,
  *   importLogEntry, book, repeat
  */
 export function importStatement(book, lines, input, options) {
@@ -1081,8 +1338,32 @@ export function importStatement(book, lines, input, options) {
   if (!STATEMENT_FORMATS.includes(format) && !SOURCE_STATEMENT_FORMATS.includes(format)) {
     throw new Error(`The statement's format was not recognised; give one of ${STATEMENT_FORMATS.join(", ")}`);
   }
-  const statement = readStatement(format, input, { preset, dateOrder });
-  if (statement.rows.length === 0) throw new Error("The statement holds no lines");
+  let statement;
+  try {
+    statement = readStatement(format, input, { preset, dateOrder });
+  } catch (error) {
+    if (!(error instanceof StatementDateOrderError)) throw error;
+    // No row has a date yet, so there is nothing to check and nothing to log.
+    return {
+      format,
+      questions: [error.question],
+      accepted: false,
+      lines: [],
+      proposedLines: [],
+      refusal: `No lines were added. ${error.message}`,
+      book,
+    };
+  }
+  if (statement.currency && !isPounds(statement.currency)) {
+    throw new Error(
+      `The statement is in ${statement.currency}, and a DIYA-GL book is kept in pounds. Its lines are not added, because their amounts are not pounds`,
+    );
+  }
+  const unreadRows = statement.unreadRows || [];
+  const unreadWords = unreadRows.map(
+    ({ line, text, what }) => ` Line ${line} was not read: "${text}" is not ${what === "date" ? "a date" : "an amount"}.`,
+  );
+  if (statement.rows.length === 0) throw new Error(`The statement holds no lines.${unreadWords.join("")}`);
 
   if (options.openingBalance !== undefined) {
     statement.openingBalance = Math.round(options.openingBalance * 100);
@@ -1098,7 +1379,10 @@ export function importStatement(book, lines, input, options) {
   if (options.closingBalance !== undefined) statement.closingBalance = Math.round(options.closingBalance * 100);
 
   const balanceCheck = statementBalanceCheck(statement);
-  const overlap = statementOverlap(statement.rows, lines, bankAccountID);
+  const overlap = answeredOverlap(
+    statementOverlap(statement.rows, lines, bankAccountID, importedLines(book, input, bankAccountID)),
+    options.possiblyInBook || {},
+  );
   const replacedProvisional = matchProvisional(
     overlap.newRows.map((index) => statement.rows[index]),
     lines,
@@ -1116,6 +1400,7 @@ export function importStatement(book, lines, input, options) {
   const base = lines.filter((line) => !replacedNumbers.has(line.entryNumber));
 
   const ruleSuggestions = [];
+  const matchSuggestions = [];
   if (suggest) {
     const taken = new Set();
     let working = [...base, ...proposedLines];
@@ -1125,13 +1410,21 @@ export function importStatement(book, lines, input, options) {
       if (top) {
         for (const entry of top.entries) taken.add(entryKey(entry));
         line[MATCH_FIELD] = { state: "suggested", entries: top.entries, reasons: top.reasons };
+        matchSuggestions.push({
+          entryNumber: line.entryNumber,
+          entries: top.entries,
+          evidence: top.evidence,
+          ready: top.ready,
+          ...(top.paidBy && { paidBy: top.paidBy }),
+        });
         working = working.map((one) => (one.entryNumber === line.entryNumber ? line : one));
       }
       if (rules.length > 0) ruleSuggestions.push({ entryNumber: line.entryNumber, rules });
     }
   }
 
-  const accepted = balanceCheck.state === "agrees";
+  const questions = overlap.possiblyInBook.map((one) => ({ name: "possiblyInBook", ...one }));
+  const accepted = balanceCheck.state === "agrees" && questions.length === 0;
   let added = [];
   if (accepted) {
     // addBankLine checks each line and refuses one dated in a period a filing has locked.
@@ -1178,8 +1471,17 @@ export function importStatement(book, lines, input, options) {
     lines: added,
     proposedLines,
     ruleSuggestions,
-    ...(!accepted && { refusal: `No lines were added. ${balanceCheck.message}` }),
-    ...(accepted && { statementBalance: { date: statement.closingDate || last.date, balance: statement.closingBalance / 100 } }),
+    matchSuggestions,
+    unreadRows,
+    questions,
+    ...(!accepted && {
+      refusal: `No lines were added. ${
+        balanceCheck.state === "agrees"
+          ? `${questions.length === 1 ? "1 line" : `${questions.length} lines`} of the statement may be in the book already. Say for each whether it is new or held.`
+          : balanceCheck.message
+      }${unreadWords.join("")}`,
+    }),
+    ...(accepted && balanceInYear(book, statement)),
     replacedProvisional,
     ...(accepted && { bookLines: bookLinesAfter(lines, added) }),
     importLogEntry: entry,
@@ -1188,6 +1490,19 @@ export function importStatement(book, lines, input, options) {
       repeat: `This file was read before, on ${String(repeated.importedAt).slice(0, 10)} (${repeated.importID}). The ${overlap.alreadyInBook.length} lines it holds are already in the book.`,
     }),
   };
+}
+
+// The statement's closing balance for the book to keep. A statement that runs
+// past the book's year keeps the balance at the year end, because the lines
+// after it are in the next book.
+function balanceInYear(book, statement) {
+  const closingDate = statement.closingDate || statement.rows[statement.rows.length - 1].date;
+  const end = book?.documentInfo?.periodCoveredEnd;
+  const yearEnd = end instanceof Date ? end.toISOString().slice(0, 10) : String(end ?? "").slice(0, 10);
+  if (!yearEnd || closingDate <= yearEnd) return { statementBalance: { date: closingDate, balance: statement.closingBalance / 100 } };
+  if ((statement.startDate || statement.openingDate || statement.rows[0].date) > yearEnd) return {};
+  const after = statement.rows.filter((row) => row.date > yearEnd).reduce((sum, row) => sum + row.amount, 0);
+  return { statementBalance: { date: yearEnd, balance: (statement.closingBalance - after) / 100 } };
 }
 
 // The book's lines once the import is added: each provisional line a

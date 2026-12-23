@@ -19,6 +19,7 @@ import { signInToSubmit } from "./submit-session.js";
 import { captureOpenedWindows, openedBy } from "./diya-gl-views.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { openView } from "./diya-gl-views.js";
 
 const RESIDENT_PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:00.000Z", residentTier: true };
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -90,7 +91,7 @@ async function arriveFromSubmit(page, bookId, example, name) {
 }
 
 async function saveToAccount(page) {
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
   const [saved] = await Promise.all([
     page.waitForRequest((request) => request.method() === "PUT" && request.url().startsWith(`${apiBase}/books/`)),
     page.locator("#book-account").getByRole("button", { name: "Save to my account", exact: true }).click(),
@@ -101,7 +102,7 @@ async function saveToAccount(page) {
 
 // The year's figures as the page shows them, and the book's lines in entry order.
 async function figures(page) {
-  await page.locator('.tab-btn[data-view="year"]').click();
+  await openView(page, "year");
   await expect(page.locator(".year-row").first()).toBeVisible({ timeout: 30_000 });
   const months = await page.locator(".year-row").allInnerTexts();
   const lines = await page.evaluate(() => window.DiyaGlPage.currentBook().lines);
@@ -228,7 +229,7 @@ test.describe("a receipt filed from a DIYA-GL book that has another id", () => {
 
 // Files a VAT return from the open book, and gives the book id that Submit's receipt then links.
 async function fileVatReturn(page) {
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
   await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
   await page.locator("#submit-handoff-period-date").fill("2025-06-30");
   const opened = await openedBy(page, () => page.locator("#submit-handoff-go").click());

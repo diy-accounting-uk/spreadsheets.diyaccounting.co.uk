@@ -216,7 +216,7 @@
   // ============================== product module readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function rowNumber(cell) {
@@ -664,7 +664,7 @@
     var side = DIRECTION_ANALYSIS_SIDE[direction] ? direction : "D";
     var names = BANK_CODE_NAMES[found.file][side];
     return found.analysis[DIRECTION_ANALYSIS_SIDE[side]].map(function (code) {
-      return { value: code, label: code + " — " + names[code] };
+      return { value: code, label: names[code] + " (" + code + ")" };
     });
   }
 
@@ -763,11 +763,11 @@
   // ============================== the views ==============================
 
   // The Profit & Loss Account's own entertainment memo row (verified against
-  // the template: A49 = "Business Entertainment (memo)"). Wholly
+  // the template: A49 = "Business entertainment (memo)"). Wholly
   // disallowable, so VitalTax row 44 echoes it rather than taking a
   // percentage of its own -- see PLAN_SE_TEMPLATE_GAPS.md section 3.2.
   var ENTERTAINMENT_MEMO_CELL = "B49";
-  var ENTERTAINMENT_MEMO_LABEL = "Business Entertainment (memo)";
+  var ENTERTAINMENT_MEMO_LABEL = "Business entertainment (memo)";
 
   // The disallowable percentage per expense category (VitalTax column I,
   // DISALLOWABLE_PERCENT_CELLS in app/products/se.js) and the SA103F box
@@ -1048,7 +1048,7 @@
     }
     var ledgers = snap.ledgers;
     return (
-      "<h2>Ledgers</h2>" +
+      "<h2>Debtors and creditors</h2>" +
       '<p class="view-lede">Who owed the business and who it owed, at the start of the year and at the end.</p>' +
       '<div class="panel-grid">' +
       side("Debtors brought forward", ledgers.debtors.opening) +
@@ -1238,7 +1238,7 @@
         .join("") +
       "</div>";
     return (
-      "<h2>Bank book</h2>" +
+      "<h2>Bank</h2>" +
       switchHtml +
       renderBalances(snap, helpers, account) +
       renderAnalysis(snap, helpers, account) +
@@ -1295,15 +1295,17 @@
     );
   }
 
-  // The workbook's own analysis columns: one column per code letter its
+  // The workbook's own analysis columns: one column per code its
   // month tabs carry as a heading, receipts and payments apart.
   function renderAnalysis(snap, helpers, account) {
     function table(title, codes, side) {
+      var names = BANK_CODE_NAMES[account.file][side === "receipts" ? "D" : "C"];
       var head =
         "<tr><th>Month</th>" +
         codes
           .map(function (code) {
-            return "<th>" + helpers.esc(code) + "</th>";
+            var name = names[code];
+            return "<th>" + helpers.esc(name ? name + " (" + code + ")" : code) + "</th>";
           })
           .join("") +
         "</tr>";
@@ -1333,8 +1335,8 @@
     }
     return (
       '<div class="panel-grid">' +
-      table("Receipts by code letter", account.analysis.receiptCodes, "receipts") +
-      table("Payments by code letter", account.analysis.paymentCodes, "payments") +
+      table("Receipts by code", account.analysis.receiptCodes, "receipts") +
+      table("Payments by code", account.analysis.paymentCodes, "payments") +
       "</div>"
     );
   }
@@ -1809,15 +1811,16 @@
       },
     ]);
     return (
-      "<h2>Book details</h2>" +
+      "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       nameRow +
       helpers.field("Description", "organizationDescription", details.organizationDescription) +
       helpers.field("Telephone", "organizationTelephone", entity.organizationTelephone || "") +
       helpers.field("VAT number", "vatNumber", entity["diya-gl:vatNumber"] || "", { path: "entityInformation.diya-gl:vatNumber" }) +
-      helpers.field("Period start", "periodCoveredStart", details.periodCoveredStart, { type: "date" }) +
+      helpers.field("Period start", "periodCoveredStart", details.periodCoveredStart, { type: "date", periodEdge: "start" }) +
       helpers.field("Year end", "periodCoveredEnd", details.periodCoveredEnd, {
         type: "date",
+        periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
       helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(details.basisOfAccounting), {
@@ -1876,14 +1879,14 @@
     vatQuickEntry: true,
     hub: HUB_FILE,
     views: [
-      { id: "year", label: "Year", sheets: "Sales, Purchases, Bank, Cash, Payslips Apr–Mar", shared: "year" },
-      { id: "bank", label: "Bank book", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },
+      { id: "year", label: "Months and entries", sheets: "Sales, Purchases, Bank, Cash, Payslips Apr–Mar", shared: "year" },
+      { id: "bank", label: "Bank", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },
       { id: "payroll", label: "Payroll", sheets: "Payslips, Payment, Wagesinterface", render: renderPayroll },
       { id: "profit-loss", label: "P&L", sheets: PL_SHEET, render: renderProfitLoss, bind: bindProfitLoss },
       { id: "quarterly", label: "Quarterly", sheets: "VitalTax", render: renderQuarterly },
       { id: "forecast", label: "Forecast", sheets: "Profit Forecast", render: renderForecast },
       { id: "stock", label: "Stock", sheets: STOCK_SHEET, render: renderStock, bind: bindStock },
-      { id: "ledgers", label: "Ledgers", sheets: "Opening/Closing Debtors & Creditors", render: renderLedgers },
+      { id: "ledgers", label: "Debtors and creditors", sheets: "Opening/Closing Debtors & Creditors", render: renderLedgers },
       { id: "fixed-assets", label: "Fixed assets", sheets: "Schedule, HPfinance", render: renderFixedAssets },
       {
         id: "income-tax",
@@ -1911,7 +1914,7 @@
       },
       {
         id: "vat",
-        label: "VAT return",
+        label: "VAT returns",
         sheets: "VATQtr1–5, Vatinterface",
         render: function (snap, state, helpers) {
           return global.DiyaGlSeForms.renderVat(snap, state, helpers) + renderVatInterface(snap, helpers);
@@ -1919,7 +1922,7 @@
       },
       {
         id: "business-details",
-        label: "Book details",
+        label: "Business details",
         sheets: BUSINESS_DETAILS_SHEET,
         render: renderBusinessDetails,
         bind: bindBusinessDetails,
@@ -1946,13 +1949,13 @@
       monthlyCell: monthlyCell,
       monthCardRows: monthCardRows,
       summary: [
-        ["Sales Turnover", "sales", true],
-        ["Gross Profit", "grossProfit"],
-        ["Administrative Expenses", "totalExpenses"],
+        ["Sales turnover", "sales", true],
+        ["Gross profit", "grossProfit"],
+        ["Administrative expenses", "totalExpenses"],
         ["Profit before Tax", "netProfit"],
       ],
       sticky: [
-        ["Sales Turnover", "sales"],
+        ["Sales turnover", "sales"],
         ["Profit before Tax", "netProfit"],
       ],
       card: {

@@ -12,7 +12,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const EXAMPLES = JSON.parse(fs.readFileSync(path.join(process.cwd(), "scripts/example-books.json"), "utf-8"));
@@ -77,7 +77,7 @@ test("the Basic Sole Trader full ledger owes less at the year end than it sold i
   await openExample(page, "bst", "bst-scenario-basic");
   await yearTab(page);
   const sales = money(await page.locator("tfoot.year-totals td").nth(0).innerText());
-  await page.locator('.tab-btn[data-view="debtors-creditors"]').click();
+  await openView(page, "debtors-creditors");
   const owed = money(await page.locator('[data-r-key*="cell/Debtors & Creditors!C29"]').first().innerText());
   expect(sales).toBe(409180);
   expect(owed).toBe(41800);

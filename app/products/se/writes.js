@@ -11,6 +11,7 @@ import {
   payrollRecordOpened,
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
+import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
@@ -259,7 +260,7 @@ export function composeWrites(scenario, targetStartYear) {
 
         const rowKey = `${fileName}:${sheetName}`;
         const rows = isReceipt ? receiptRows : paymentRows;
-        if (!rows[rowKey]) rows[rowKey] = 6;
+        if (!rows[rowKey]) rows[rowKey] = BANK_SHEET_FIRST_ROW;
         const row = rows[rowKey]++;
         const d = shiftDate(parseDate(tx.date));
         const serial = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
@@ -271,6 +272,8 @@ export function composeWrites(scenario, targetStartYear) {
         sheet[`${block.amount}${row}`] = tx.amount;
       }
     }
+    refuseFullBankSheets(receiptRows, "receipts");
+    refuseFullBankSheets(paymentRows, "payments");
   }
 
   // The opening and closing ledgers. G is the amount including VAT, the only

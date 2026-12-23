@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const RUNNER_PATH = path.join(ROOT, "target", "runners", "diya-gl-bst.html");
@@ -57,13 +57,13 @@ test.describe("the DIYA-GL runner — opened from disk, no server", () => {
     await page.goto(`file://${RUNNER_PATH}`, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveTitle(/DIYA-GL — Basic Sole Trader.*offline runner/);
 
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     // The headline strip carries the example's own turnover figure, read
     // from the calculated report rather than a hand-typed cell -- a real
     // number, not a placeholder or a blank field.
-    await page.locator('.tab-btn[data-view="summary"]').click();
+    await openView(page, "summary");
     await expect(page.locator(".headlines-strip")).toContainText("£409,180");
 
     download = await downloadFromBookTab(page, "DIYA-GL book (.zip)");
@@ -89,10 +89,10 @@ test.describe("the DIYA-GL runner — opened from disk, no server", () => {
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
 
     await page.goto(`file://${RUNNER_PATH}`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-    await page.click("#sheet-tabs >> text=SA103S");
+    await openView(page, "sa103s");
     await expect(page.locator("[data-r-key]").first()).toBeAttached({ timeout: 10_000 });
 
     expect(unexpectedConsoleErrors(consoleErrors), "the runner raised no console error or uncaught exception").toEqual([]);

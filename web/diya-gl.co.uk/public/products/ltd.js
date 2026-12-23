@@ -122,7 +122,7 @@
 
   // The four bank workbooks, the file each keeps its statement in, and the
   // journal every one of their lines carries (one journal, "bank", unlike
-  // Self Employed's separate bank/cash ids -- the plan's Year view carries
+  // Self Employed's separate bank/cash ids -- the Months and entries view carries
   // one "Bank" switch for all four accounts). Verified against
   // app/lib/ltd-layout.js's BANK_ACCOUNT_FILES.
   var BANK_ACCOUNTS = [
@@ -211,7 +211,7 @@
 
   function namedBankCodes(file, direction) {
     return bankCodesFor(file, direction).map(function (code) {
-      return { value: code, label: code + " — " + BANK_CODE_NAMES[direction][code] };
+      return { value: code, label: BANK_CODE_NAMES[direction][code] + " (" + code + ")" };
     });
   }
 
@@ -226,7 +226,7 @@
   };
 
   // The Trial Balance's own debtors and creditors totals, opening and
-  // closing, that the Ledgers view reports beside the named entries.
+  // closing, that the Debtors and creditors view reports beside the named entries.
   var LEDGER_TRIAL_BALANCE_CELLS = {
     debtors: { opening: "D20", closing: "EJ20" },
     creditors: { opening: "D28", closing: "EJ28" },
@@ -299,7 +299,7 @@
   // ============================== product module readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function rowNumber(cell) {
@@ -453,7 +453,7 @@
 
   // Which journal a line belongs to, and whether it reaches a total at all.
   // The four bank accounts share one journal id here, unlike Self Employed's
-  // separate bank/cash ids, because the plan's Year view carries a single
+  // separate bank/cash ids, because the Months and entries view carries a single
   // "Bank" switch for all four.
   function classify(line, book, ctx) {
     var account = String(line.accountMainID);
@@ -771,7 +771,7 @@
     views: [
       {
         id: "year",
-        label: "Year",
+        label: "Months and entries",
         sheets: "Sales, Purchases, Currentaccount, Savingaccount, Creditcardaccount, Cashaccount, Payslips",
         shared: "year",
       },
@@ -788,7 +788,7 @@
       },
       {
         id: "ledgers",
-        label: "Ledgers",
+        label: "Debtors and creditors",
         sheets: "OpeningDebtors, ClosingDebtors, OpeningCreditors, ClosingCreditors",
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdLedger.renderLedgers(snap, state, helpers);
@@ -959,14 +959,14 @@
       composite: [],
       monthlyCell: monthlyCell,
       summary: [
-        ["Sales Turnover", "sales", true],
-        ["Gross Profit", "grossProfit"],
-        ["Total Admin Expenses", "totalExpenses"],
-        ["Operating Profit", "operatingProfit"],
+        ["Sales turnover", "sales", true],
+        ["Gross profit", "grossProfit"],
+        ["Total admin expenses", "totalExpenses"],
+        ["Operating profit", "operatingProfit"],
       ],
       sticky: [
-        ["Sales Turnover", "sales"],
-        ["Operating Profit", "operatingProfit"],
+        ["Sales turnover", "sales"],
+        ["Operating profit", "operatingProfit"],
       ],
       card: {
         headline: "operatingProfit",

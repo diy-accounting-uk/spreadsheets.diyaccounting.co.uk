@@ -11,10 +11,37 @@
 import { expect } from "@playwright/test";
 import zlib from "node:zlib";
 
+// Opens the menu that holds a view's link: a view is in one of the groups, or a tab of its own.
+export async function showTab(page, viewId) {
+  const tab = page.locator(`.tab-btn[data-view="${viewId}"]`);
+  await expect(tab).toBeAttached({ timeout: 30_000 });
+  if (!(await tab.isVisible())) await page.locator(`.tab-group:has(.tab-btn[data-view="${viewId}"]) .tab-group-btn`).click();
+  return tab;
+}
+
 export async function openView(page, viewId) {
   const tab = page.locator(`.tab-btn[data-view="${viewId}"]`);
-  if ((await tab.getAttribute("aria-current")) !== "page") await tab.click();
+  await expect(tab).toBeAttached({ timeout: 30_000 });
+  if ((await tab.getAttribute("aria-current")) !== "page") await (await showTab(page, viewId)).click();
   await expect(tab).toHaveAttribute("aria-current", "page");
+}
+
+// The button of the group that holds a view, for a test that tabs to it.
+export function groupOf(viewId) {
+  return `.tab-group:has(.tab-btn[data-view="${viewId}"]) .tab-group-btn`;
+}
+
+// With the focus on a menu's button: Enter opens the menu, Down goes to the item, Enter picks it.
+export async function pickByKeyboard(page, selector) {
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 20; i++) {
+    if (await page.evaluate((sel) => document.activeElement.matches(sel), selector)) {
+      await page.keyboard.press("Enter");
+      return;
+    }
+    await page.keyboard.press("ArrowDown");
+  }
+  throw new Error(`no menu item matches ${selector}`);
 }
 
 // The Checks tab's content, opened.

@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { waitForSettledToast, unfixConsentBanner } from "./settled-toast.js";
+import { groupOf, pickByKeyboard } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -65,7 +66,7 @@ async function settle(page) {
 async function openLoadedBook(page, viewport) {
   await page.setViewportSize(viewport);
   await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+  await page.locator('[data-example="bst-scenario-basic"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
   await settle(page);
 }
@@ -206,9 +207,9 @@ test.describe("DIYA-GL page — keyboard-only traversal (E6)", () => {
 
     // Stop 5: the Book tab, reached backward from the view, opens
     // on the downloads.
-    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
+    await tabTo(page, groupOf("book"), { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await page.keyboard.press("Enter");
+    await pickByKeyboard(page, '.tab-btn[data-view="book"]');
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",
@@ -357,6 +358,51 @@ test.describe("DIYA-GL page — a month's lines on a phone", () => {
       const same = page.locator(`[data-open-line="${entryNumber}"]`);
       await expect(same).toBeFocused();
       await expect(same).toContainText("Corrected on a phone");
+    });
+
+    test(`at ${name}, the sheet removes a line for a reason, with an undo, and shows a cut choice whole`, async ({ page }) => {
+      await openPhoneMonth(page, VIEWPORTS[name], "ltd", "ltd-scenario-full", "bank");
+      const press = page.locator('[data-line-list="bank"] .line-press', { hasText: "WorkSpace Ltd" });
+      const entryNumber = await press.getAttribute("data-open-line");
+      await press.click();
+      const sheet = page.getByRole("dialog", { name: "Bank line" });
+      await sheet
+        .locator("[data-account-entry]")
+        .evaluate((select) => (select.options[select.selectedIndex].text += " with a long name for it"));
+      await sheet.locator("[data-account-entry]").evaluate((select) => select.closest(".line-sheet").dispatchEvent(new Event("change")));
+      await expect(sheet.locator(".line-sheet-whole").first()).toHaveText("1200 — Current account with a long name for it");
+      await expect(sheet.locator("td", { has: page.locator("[data-direction-entry]") }).locator(".line-sheet-whole")).toHaveCount(0);
+
+      const before = await lineCount(page);
+      const remove = sheet.getByRole("button", { name: "Remove this line" });
+      expect((await remove.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await remove.click();
+      await sheet.locator("[data-delete-reason]").fill("Entered twice");
+      await sheet.locator("[data-delete-confirm]").click();
+      await expect.poll(() => lineCount(page)).toBe(before + 1);
+      await expect(sheet.locator("[data-reversal-mark]")).toContainText("Reversed by");
+      await page.locator("#toast").getByRole("button", { name: "Undo" }).click();
+      await expect.poll(() => lineCount(page)).toBe(before);
+      await expect(sheet.locator(`[data-name-entry="${entryNumber}"]`)).toBeVisible();
+    });
+
+    test(`at ${name}, an amount of a million and more shows whole in its row and its sheet`, async ({ page }) => {
+      await openPhoneMonth(page, VIEWPORTS[name], "bst", "bst-scenario-basic", "sales");
+      const press = page.locator('[data-line-list="sales"] .line-press').first();
+      await press.click();
+      const amount = page.locator(".line-sheet [data-amount-entry]");
+      await amount.fill("1234567.89");
+      await amount.press("Enter");
+      await expect(press.locator(".line-press-amount")).toHaveText("£1,234,567.89");
+      expect(await amount.evaluate((box) => box.scrollWidth <= box.clientWidth)).toBe(true);
+      await page.keyboard.press("Escape");
+      const figure = await press.locator(".line-press-amount").evaluate((one) => {
+        const at = one.getBoundingClientRect();
+        return { isWhole: one.scrollWidth <= one.clientWidth, right: at.right };
+      });
+      expect(figure.isWhole).toBe(true);
+      expect(figure.right).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
 
     test(`at ${name}, the Add button opens an empty sheet that takes one line after another`, async ({ page }) => {

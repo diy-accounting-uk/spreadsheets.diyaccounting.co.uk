@@ -346,7 +346,7 @@ const encodeJson = (value) => new TextEncoder().encode(`${JSON.stringify(value, 
  * @param {Object} book
  * @param {Array} lines
  * @param {{source: string, from: string, to: string, bankAccountID?: string, query?: string,
- *   openingBalance?: number, closingBalance?: number, fileName?: string}} input
+ *   openingBalance?: number, closingBalance?: number, possiblyInBook?: Object<number, "new"|"held">, fileName?: string}} input
  * @param {{credential: Object, fetch?: Function, now?: string}} context - the credential is the caller's, never a tool input
  * @returns {Promise<Object>} the import (as importStatement gives it, for Stripe and PayPal) with
  *   source, skipped and sourceFiles ([{path, bytes}], relative to the book's folder), or for the
@@ -434,6 +434,7 @@ export async function pullSource(book, lines, input, { credential, fetch: fetchI
       bankAccountID: input.bankAccountID,
       ...(input.openingBalance !== undefined && { openingBalance: input.openingBalance }),
       ...(input.closingBalance !== undefined && { closingBalance: input.closingBalance }),
+      ...(input.possiblyInBook !== undefined && { possiblyInBook: input.possiblyInBook }),
       importedAt,
     },
   );

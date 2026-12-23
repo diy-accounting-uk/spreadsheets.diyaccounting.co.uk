@@ -143,9 +143,7 @@ select:focus-visible,
 
 .caps-label {
   font-family: var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--pencil);
 }
@@ -294,13 +292,11 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 
 /* ============================ Sheet tab strip ========================= */
-/* Echoes the workbook's own tab strip: caps, wide tracking, a rule underline
-   on the active view. */
+/* The views in their groups, a rule underline on the one being read. */
 
 .sheet-tabs {
   display: flex;
   gap: 0.1rem;
-  overflow-x: auto;
   height: var(--tabstrip-h);
   padding: 0 0.5rem;
   background: var(--paper);
@@ -308,19 +304,6 @@ body[data-default-example] .sheet-tabs.hidden {
   position: sticky;
   top: var(--topbar-h);
   z-index: 19;
-  scrollbar-width: thin;
-}
-
-/* Ten tabs on a phone: the row scrolls, and the edge with more tabs beyond
-   it fades so the row reads as one that carries on. */
-.sheet-tabs.fades-right {
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
-}
-.sheet-tabs.fades-left {
-  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent 100%);
-}
-.sheet-tabs.fades-left.fades-right {
-  mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 
 .tab-btn {
@@ -344,14 +327,221 @@ body[data-default-example] .sheet-tabs.hidden {
   color: var(--ink);
   border-bottom-color: var(--rule);
 }
-/* Between the tabs about the book and the product's own views. */
-.tab-divider {
+/* -- the menus: File in the header, and each group of views -- */
+
+.menu {
+  position: relative;
   flex: none;
-  align-self: center;
-  width: 1px;
-  height: 1.1rem;
-  margin: 0 0.35rem;
-  background: var(--rule-faint);
+}
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menu-btn::after {
+  content: "";
+  width: 0.4em;
+  height: 0.4em;
+  margin-top: -0.2em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.menu-btn:hover,
+.menu-btn[aria-expanded="true"] {
+  border-color: var(--rule);
+  background: var(--tint);
+}
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 30;
+  min-width: 13rem;
+  max-width: calc(100vw - 1rem);
+  padding: 0.3rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-md);
+}
+.menu-panel[hidden] {
+  display: none;
+}
+.menu-item,
+.menu-panel .tab-btn {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.65rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-item:hover,
+.menu-panel .tab-btn:hover {
+  background: var(--tint);
+}
+.menu-panel .tab-btn[aria-current="page"] {
+  border-left-color: var(--rule);
+  font-weight: 700;
+}
+.menu-item:focus-visible,
+.menu-panel .tab-btn:focus-visible {
+  outline-offset: -3px;
+}
+.tab-group-btn {
+  height: var(--tabstrip-h);
+  min-height: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--pencil);
+  font-size: 0.82rem;
+}
+.tab-group-btn.is-current {
+  border-bottom-color: var(--rule);
+  color: var(--ink);
+}
+
+/* -- the save status, Help and the note about a workbook -- */
+
+.save-status {
+  flex: none;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.save-status-btn {
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* The save status in every place that shows it: "Not saved" has the caution colour and an icon. */
+.save-line.is-not-saved {
+  color: var(--caution-text);
+  font-weight: 700;
+}
+.save-line-icon {
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 0.3em;
+  fill: currentColor;
+  vertical-align: -0.2em;
+}
+.topbar-help {
+  flex: none;
+  padding: 0.35rem 0.2rem;
+  color: var(--rule);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.workbook-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--rule);
+  background: var(--tint);
+}
+[data-download][aria-disabled="true"] {
+  cursor: progress;
+}
+.download-clock {
+  font-family: var(--font-mono);
+  white-space: pre;
+}
+
+/* A phone header has two rows: the mark, File and the business, then the save status, Help, Undo
+   and Redo. The groups stand three to a row and scroll away with the page. */
+@media (max-width: 640px) {
+  :root {
+    --topbar-h: 5.25rem;
+    --tabstrip-h: 0rem;
+  }
+  .app-topbar {
+    flex-wrap: wrap;
+    align-content: space-evenly;
+    gap: 0 0.45rem;
+    padding: 0 0.5rem;
+  }
+  .app-title {
+    display: block;
+    flex: 1 1 calc(100% - 13rem);
+    text-overflow: ellipsis;
+  }
+  /* Under Submit the first row holds File and the business alone. */
+  .is-embedded .app-title {
+    flex-basis: calc(100% - 5rem);
+  }
+  .app-topbar .theme-toggle {
+    order: 1;
+    min-height: 2.5rem;
+    height: 2.5rem;
+  }
+  .app-topbar .save-status {
+    order: 2;
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+  .app-topbar .topbar-help {
+    order: 3;
+  }
+  .app-topbar .undo-btn {
+    order: 4;
+  }
+  .sheet-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: relative;
+    top: 0;
+    height: auto;
+    padding: 0;
+  }
+  .sheet-tabs > .tab-btn,
+  .tab-group-btn {
+    justify-content: center;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 0.2rem;
+  }
+  .sheet-tabs .menu {
+    position: static;
+  }
+  .sheet-tabs .menu-panel {
+    right: 0;
+    margin: 0 0.5rem;
+  }
 }
 
 /* ============================== App body =============================== */
@@ -377,9 +567,7 @@ body[data-default-example] .sheet-tabs.hidden {
 
 .view-root h3 {
   font-family: var(--font-ui);
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.95rem;
   color: var(--pencil);
   margin: 1.25rem 0 0.5rem;
 }
@@ -678,8 +866,8 @@ body[data-default-example] .sheet-tabs.hidden {
 .example-btn .example-name {
   font-weight: 700;
 }
-.example-btn .example-id {
-  font-size: 0.72rem;
+.example-btn .example-note {
+  font-size: 0.8rem;
   font-weight: 400;
   color: var(--hint);
 }
@@ -888,9 +1076,7 @@ table.year-table {
   border-bottom: 1px solid var(--rule);
   padding: 0.5rem 0.6rem;
   font-family: var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   color: var(--pencil);
   text-align: right;
   white-space: nowrap;
@@ -1058,7 +1244,7 @@ tfoot.year-totals th {
   gap: 0.1rem;
 }
 .month-summary-item .caps-label {
-  font-size: 0.62rem;
+  font-size: 0.78rem;
 }
 .month-summary-item .value {
   font-family: var(--font-mono);
@@ -1114,22 +1300,21 @@ table.entries-table {
 .entry-col-actions {
   width: 3.25rem;
 }
+/* Room for £1,234,567.89 in its box. */
 table.entries-table th.entry-figure-head {
-  width: 6.5rem;
+  width: 8.25rem;
   text-align: right;
 }
 /* A VAT-registered book's sales and purchases, the bank and the payroll carry
    more columns; the table scrolls sideways in its place rather than squeezing
    the account and the detail. */
 table.entries-table.is-wide {
-  min-width: 66rem;
+  min-width: 71rem;
 }
 table.entries-table caption {
   text-align: left;
   font-family: var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.68rem;
+  font-size: 0.85rem;
   color: var(--pencil);
   margin-bottom: 0.35rem;
 }
@@ -1138,9 +1323,7 @@ table.entries-table th {
   font-weight: 600;
   border-bottom: 1px solid var(--rule);
   padding: 0.25rem 0.4rem;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.78rem;
   color: var(--pencil);
 }
 /* The entries grid is nested inside a cell of the year table, so it takes
@@ -1218,8 +1401,7 @@ table.entries-table td.entry-amount {
   font-variant-numeric: tabular-nums;
   font-size: 0.82rem;
   text-align: right;
-  width: 6.5rem;
-  max-width: 100%;
+  width: 100%;
 }
 .entry-amount-input:hover,
 .entry-amount-input:focus {
@@ -1385,9 +1567,7 @@ td.entry-actions:has(.entry-delete-ask) {
 }
 .entry-flag {
   font-family: var(--font-ui);
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.72rem;
   color: var(--correction);
   border: 1px solid var(--correction);
   border-radius: 2px;
@@ -1569,7 +1749,7 @@ table.entries-table :is(input, select)[aria-invalid="true"] {
   background: var(--paper-raised);
   color: var(--ink);
 }
-html:has(.line-sheet) {
+html:has(.line-sheet, .paste-preview) {
   overflow: hidden;
 }
 .line-sheet:focus {
@@ -1651,18 +1831,37 @@ html:has(.line-sheet) {
   margin-left: 0;
   text-align: left;
 }
-.line-sheet .entry-delete {
-  min-width: 44px;
-  font-size: 1.25rem;
+/* Well below the boxes and across from Done, so neither is pressed for the other. */
+.line-sheet table.entries-table td.entry-actions {
+  padding-top: 1.5rem;
+  border-bottom: none;
+}
+.line-remove {
+  border-color: var(--correction);
+  color: var(--correction);
+}
+.line-sheet-whole {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .line-sheet .entry-delete-ask {
   position: static;
   flex-wrap: wrap;
+  gap: 0.5rem;
   transform: none;
   white-space: normal;
+  padding: 0;
+  border: none;
+  background: none;
 }
-.line-sheet .entry-amount-input {
-  width: 100%;
+.line-sheet .entry-delete-ask .entry-delete-reason {
+  flex: 1 1 100%;
+}
+.line-sheet .entry-delete-ask button {
+  margin-left: 0;
+  padding: 0 1rem;
 }
 .line-sheet [data-add-entry] {
   width: 100%;
@@ -1683,6 +1882,155 @@ html:has(.line-sheet) {
     top: auto;
     bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* A heading that sorts, with an arrow on the one that the lines are in the order of. */
+.entry-sort {
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.entry-sort:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+th[aria-sort] .entry-sort {
+  color: var(--ink);
+}
+th[aria-sort] .entry-sort::after {
+  content: " \2191" / "";
+}
+th[aria-sort="descending"] .entry-sort::after {
+  content: " \2193" / "";
+}
+
+/* The search over the year's lines, above the months. */
+.line-search {
+  max-width: 44rem;
+  margin-bottom: 1rem;
+}
+.line-search label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.line-search input {
+  width: 100%;
+  max-width: 24rem;
+  min-height: 44px;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--field-border);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  color: inherit;
+  font: inherit;
+}
+.line-search input::placeholder {
+  color: var(--hint);
+}
+.line-found-count {
+  margin: 0.5rem 0 0.25rem;
+}
+.line-found {
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  list-style: none;
+}
+.line-press.is-found {
+  grid-template-columns: 5.75rem minmax(0, 1fr) auto;
+  padding: 0.35rem 0.6rem;
+}
+@media (max-width: 479px) {
+  .line-press.is-found {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  }
+}
+.line-press.is-found:focus-visible {
+  outline-offset: -3px;
+}
+.line-found-more {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--hint);
+}
+
+/* Pasted rows, over the page until they are added or left. */
+.paste-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 40%);
+}
+.paste-preview:focus {
+  outline: none;
+}
+.paste-box {
+  display: flex;
+  flex-direction: column;
+  width: min(72rem, 100%);
+  max-height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+.paste-box h3 {
+  margin: 0 0 0.5rem;
+}
+.paste-box p {
+  margin: 0 0 0.4rem;
+}
+.paste-rows {
+  min-height: 6rem;
+  margin: 0.4rem 0 1rem;
+  overflow: auto;
+  border: 1px solid var(--rule-faint);
+}
+.paste-rows table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.paste-rows :is(th, td) {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: left;
+  white-space: nowrap;
+}
+.paste-rows .is-figure {
+  text-align: right;
+}
+.paste-rows td.is-figure {
+  font-family: var(--font-mono);
+}
+.paste-rows .has-reason > * {
+  border-bottom: none;
+}
+.paste-rows .is-refused td {
+  padding-top: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* Small text, so the stronger step of the brand colour. */
@@ -1800,8 +2148,6 @@ html:has(.line-sheet) {
 .pencil-correction .drift-tag {
   font-family: var(--font-ui);
   font-size: 0.6em;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--pencil);
 }
 .pencil-correction.is-recalculated .drift-amount {
@@ -1927,10 +2273,8 @@ ul.checks-passing-list {
 }
 .check-item .check-tier {
   display: inline-block;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--caution-text);
   margin-right: 0.35rem;
 }
@@ -2056,6 +2400,15 @@ ul.checks-passing-list {
   min-width: 0;
   overflow-x: auto;
 }
+/* No card touches the next. A grid sets the gap between its own. */
+.view-root
+  :is(.panel-card, .panel-grid, .form-render, .months-wide)
+  + :is(.panel-card, .panel-grid, .form-render, .months-wide, .btn, details) {
+  margin-top: 1rem;
+}
+.panel-grid > .panel-card + .panel-card {
+  margin-top: 0;
+}
 /* A card or table box that scrolls sideways shades its right edge while
    more columns follow. The shade is an inset shadow, painted under the text. */
 .more-right {
@@ -2087,9 +2440,7 @@ ul.checks-passing-list {
 }
 .register-table th {
   text-align: left;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.78rem;
   color: var(--pencil);
   border-bottom: 1px solid var(--rule);
   padding: 0.3rem 0.5rem;
@@ -2180,6 +2531,23 @@ table.kv-table tr.total td {
 }
 .editable-field input:focus {
   border-color: var(--rule);
+}
+/* A detail that is only read: words under the label, with no edge that would ask for typing. */
+.read-only-field {
+  margin: 0 0 0.6rem;
+}
+.read-only-field dt {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.read-only-field dd {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+.read-only-field dd.field-hint {
+  font-size: 0.8rem;
+  color: var(--hint);
 }
 
 /* ============================== Tax-form renders ============================== */
@@ -2649,7 +3017,8 @@ table.kv-table tr.total td {
   font-size: 0.85rem;
   color: var(--ink-faint);
 }
-.account-error {
+.account-error,
+.start-kept .account-error {
   color: var(--correction);
 }
 @media (max-width: 899px) and (orientation: portrait) {
@@ -2832,7 +3201,7 @@ table.kv-table tr.total td {
 .headline-legend-item.is-active {
   background: var(--tint);
 }
-.headline-legend-item.is-dimmed {
+.headline-legend-item.is-dimmed .headline-legend-swatch {
   opacity: 0.55;
 }
 .headline-legend-swatch {
@@ -2956,11 +3325,6 @@ table.kv-table tr.total td {
 .headline-chart-scroll {
   overflow-x: auto;
 }
-.headline-chart-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 /* Twelve months stay legible scrolled on a mobile card: min-width holds the
    plot at a readable width, and the pound scale beside it stays in place. */
 .headline-month-chart {
@@ -3003,10 +3367,46 @@ table.kv-table tr.total td {
 .headline-no-entries p {
   margin: 0 0 0.75rem;
 }
-/* The outgoings bar and the cumulative-profit line carry far less per
-   row and are sized to fit a mobile card without scrolling at all. */
-.headline-chart-svg--compact {
-  max-width: 420px;
+/* The costs and the cumulative line fit a phone card with no scroll. Their words keep one size:
+   a long name wraps in its own column. */
+.headline-cost-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 30rem;
+}
+.headline-cost-bars li {
+  display: grid;
+  grid-template-columns: minmax(5.25rem, 8.5rem) minmax(4.5rem, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.headline-cost-name {
+  overflow-wrap: break-word;
+}
+.headline-cost-bar {
+  display: block;
+  height: 18px;
+  min-width: 1px;
+  border-radius: 3px;
+}
+.headline-cost-value {
+  font-family: var(--font-mono);
+  color: var(--pencil);
+}
+.headline-cumulative {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: 30rem;
+}
+.headline-cumulative-plot {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .headline-chart-label {
   font-family: var(--font-ui);
@@ -3016,7 +3416,7 @@ table.kv-table tr.total td {
 .headline-chart-value {
   font-family: var(--font-mono);
   font-size: 12px;
-  fill: var(--pencil);
+  color: var(--pencil);
 }
 .headline-chart-zero-line {
   stroke: var(--rule-faint);
@@ -3453,8 +3853,7 @@ html {
   margin: 0.5rem 0 0;
 }
 .summary-saved-status {
-  font-weight: 700;
-  color: var(--rule-dark);
+  margin: 0 0 0.75rem;
 }
 .summary-pro {
   margin-top: 1rem;
@@ -3605,4 +4004,381 @@ html {
 }
 .way-in .btn {
   min-height: 2.75rem;
+}
+
+/* The filing steps' dialogs (filing-dialog.js). */
+.filing-dialog {
+  width: min(34rem, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  padding: 0;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overflow: auto;
+}
+.filing-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+.filing-dialog-box {
+  padding: 1.1rem 1.25rem;
+  font-size: 0.9rem;
+}
+.filing-dialog-box h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+.filing-dialog-box p {
+  margin: 0 0 0.75rem;
+}
+.filing-dialog-box [hidden],
+.filing-dialog-message:empty {
+  display: none;
+}
+.filing-dialog-message {
+  font-weight: 700;
+}
+.filing-dialog .editable-field input,
+.filing-dialog .editable-field select {
+  font: inherit;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.6rem;
+  border: 2px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+.filing-dialog .editable-field .filing-box-label,
+.filing-summary-box {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.filing-summary {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+.filing-summary:empty {
+  display: none;
+}
+.filing-summary dd {
+  margin: 0;
+  font-weight: 700;
+}
+.filing-dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+#record-filing-difference-list {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.1rem;
+}
+.filing-dialog a {
+  color: var(--rule-dark);
+}
+.form-file-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* A figure that opens its lines, and the panel it opens. */
+.figure-btn,
+.line-link {
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: none;
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.figure-btn:hover,
+.line-link:hover,
+.figure-btn[aria-expanded="true"] {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+.lines-panel {
+  min-width: 0;
+  margin: 0.25rem 0 0.75rem;
+}
+.headline-pie-block {
+  min-width: 0;
+}
+/* A table takes the width of its cells whatever width it is given, unless its
+   layout is fixed; hidden, it would scroll a phone's page sideways. */
+.headline-pie-table.visually-hidden {
+  table-layout: fixed;
+}
+/* The panel sits inside the statement tables, whose own cell rules stop at it. */
+table .lines-panel-row.lines-panel-row > td:first-child {
+  padding: 0.5rem 0 0.75rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+.lines-panel .register-table th:nth-child(n),
+.lines-panel .register-table td:nth-child(n) {
+  padding: 0.3rem 0.4rem;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  text-align: left;
+}
+.lines-panel .register-table thead th:nth-child(n) {
+  color: var(--hint);
+  font-weight: 600;
+}
+.lines-panel .register-table tr.total th:nth-child(n),
+.lines-panel .register-table tr.total td:nth-child(n) {
+  font-weight: 700;
+}
+.lines-panel .register-table .num:nth-child(n) {
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+.lines-panel .register-table tbody td:first-child,
+.lines-panel .line-link {
+  white-space: nowrap;
+}
+.lines-panel h3 {
+  margin: 0 0 0.5rem;
+}
+.lines-panel-intro {
+  max-width: 40rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.86rem;
+  white-space: normal;
+}
+/* The table scrolls here and never widens the statement it sits in. */
+.lines-panel-scroll {
+  contain: inline-size;
+  max-height: 24rem;
+  overflow: auto;
+}
+.lines-panel-reference {
+  color: var(--hint);
+  font-size: 0.78rem;
+}
+.lines-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+/* The money box around it keeps the height it has without a button. */
+.form-amount-box .figure-btn {
+  min-height: 0;
+}
+@media (max-width: 479px) {
+  table .lines-panel-row.lines-panel-row > td:first-child {
+    padding-left: 0;
+  }
+  .lines-panel .register-table th:nth-child(n),
+  .lines-panel .register-table td:nth-child(n) {
+    padding: 0.3rem 0.15rem;
+  }
+  .lines-panel .register-table tbody td:first-child {
+    white-space: normal;
+  }
+}
+@media (pointer: coarse) {
+  .figure-btn,
+  .form-amount-box .figure-btn,
+  .line-link {
+    min-height: 44px;
+  }
+}
+
+/* The bank statement and the journal (statement-and-journal.js), in the filing steps' dialog. */
+.filing-dialog.is-wide {
+  width: min(60rem, 94vw);
+}
+.statement-rows {
+  max-height: 24rem;
+  margin: 0 0 1rem;
+  overflow: auto;
+  border: 1px solid var(--rule-faint);
+}
+.statement-rows table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.statement-rows :is(th, td) {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--rule-faint);
+  text-align: left;
+  white-space: nowrap;
+}
+.statement-rows .statement-detail {
+  min-width: 12rem;
+  white-space: normal;
+}
+.statement-rows .is-figure {
+  text-align: right;
+}
+.statement-rows td.is-figure {
+  font-family: var(--font-mono);
+}
+.statement-rows .has-reason > td {
+  border-bottom: none;
+}
+.statement-rows .is-reason td {
+  padding-top: 0;
+  font-weight: 600;
+  white-space: normal;
+}
+.statement-rows input[type="checkbox"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.statement-rows select {
+  min-height: 2.75rem;
+  max-width: 14rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 2px solid var(--field-border);
+  border-radius: var(--radius);
+}
+.statement-dates {
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+}
+.statement-dates legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+.statement-dates label {
+  min-height: 2.75rem;
+}
+.statement-dates input {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.statement-match {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.journal-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0 0.75rem;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem 0.2rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+}
+.journal-row legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+@media (max-width: 40rem) {
+  .journal-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .journal-row .editable-field:first-of-type {
+    grid-column: 1 / -1;
+  }
+}
+#journal-more {
+  margin-bottom: 0.75rem;
+}
+.journal-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journal-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--rule-faint);
+}
+/* On a phone each statement line stands as a block, so its amount is in sight beside its box. */
+@media (max-width: 40rem) {
+  .statement-rows {
+    max-height: none;
+  }
+  .statement-rows thead {
+    display: none;
+  }
+  .statement-rows tr[data-statement-row] {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto;
+    gap: 0.2rem 0.5rem;
+    align-items: center;
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--rule-faint);
+  }
+  .statement-rows tr.has-reason {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .statement-rows tr[data-statement-row] td {
+    padding: 0;
+    border: 0;
+  }
+  .statement-rows .statement-detail {
+    grid-area: 2 / 2 / 3 / 4;
+    min-width: 0;
+  }
+  .statement-rows td:has(select) {
+    grid-area: 3 / 2 / 4 / 4;
+  }
+  .statement-rows select {
+    width: 100%;
+    max-width: none;
+  }
+  .statement-rows td.is-figure {
+    grid-area: 1 / 3 / 2 / 4;
+  }
+  .statement-rows td.is-figure:empty,
+  .statement-rows .is-reason td:empty {
+    display: none;
+  }
+  .statement-rows td.is-figure::before {
+    content: attr(data-label) " ";
+    font-family: var(--font-ui);
+  }
+  .statement-rows .is-reason td {
+    display: block;
+    padding: 0.2rem 0.6rem 0.6rem 3.1rem;
+  }
+}
+.filing-dialog input[type="file"]::file-selector-button {
+  min-height: 1.75rem;
+  margin-right: 0.6rem;
+  font: inherit;
+  color: var(--rule-dark);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
 }

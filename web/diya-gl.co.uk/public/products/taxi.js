@@ -106,7 +106,7 @@
       "B23",
       "B24",
     ]),
-    note: "The workbook rounds the year's takings down and its costs up to whole pounds, so a cost of £24.10 shows as £25. The Year view shows each month with its pence.",
+    note: "The workbook rounds the year's takings down and its costs up to whole pounds, so a cost of £24.10 shows as £25. Months and entries shows each month with its pence.",
     yearNote: "The Year total is in whole pounds, as the workbook rounds it. The months show the pence.",
     summaryNote: "The year's takings and costs are in whole pounds, as the workbook rounds them.",
   };
@@ -286,7 +286,7 @@
   // ============================== CELL_MAP readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function sectionRows(productMod, section) {
@@ -565,6 +565,22 @@
     return seen;
   }
 
+  // Gives a line's reason to stay as it is, in the words the entries grid uses, or null when it can
+  // change.
+  function standingIn(book, lines, engine) {
+    var reversedBy = {};
+    lines.forEach(function (line) {
+      if (line["diya-gl:reversesEntry"]) reversedBy[line["diya-gl:reversesEntry"]] = line.entryNumber;
+    });
+    return function (line) {
+      if (line["diya-gl:reversesEntry"]) return "Reverses " + line["diya-gl:reversesEntry"];
+      if (reversedBy[line.entryNumber]) return "Reversed by " + reversedBy[line.entryNumber];
+      var lock = engine.lockingFiling(book, line);
+      if (!lock) return null;
+      return lock.kind === "close" ? "In a closed period" : "In a filed period";
+    };
+  }
+
   // Every sales line grouped the way the workbook lays it out: a week per
   // Sales-sheet block, a row per calendar day, plus the week's own rental
   // and other-income rows. The two captions are matched exactly as
@@ -576,7 +592,7 @@
   // 5, and otherIncome is the whole of column F -- the day cells and the
   // week's own other-income row together -- which it reads into row 24.
   // rentalLines and otherIncomeLines are those caption rows on their own.
-  function groupTakings(lines, months) {
+  function groupTakings(lines, months, standingOf) {
     var byMonth = {};
     var monthOf = {};
     months.forEach(function (month) {
@@ -623,10 +639,12 @@
           postingDate: line.postingDate,
           amount: line.amount,
           detail: line.detailComment || "",
+          standing: standingOf(line),
         });
         return;
       }
       var fare = fareOf(line, !!line.entryNumber && counts[line.entryNumber] === 1);
+      fare.standing = standingOf(line);
       if (fare.miles > 0) carriesMiles = true;
       var caption = fare.detail.trim();
       if (code === TAKINGS_ACCOUNT && caption === RENTAL_CAPTION) {
@@ -824,7 +842,7 @@
   // "Q1 Turnover" and "**Annual Turnover**" are the same row's cells, so
   // the row takes the figure's own name without the quarter in front.
   function quarterlyRowLabel(label) {
-    return plainLabel(label).replace(/^(Q[1-4]|Annual)\s+/, "");
+    return plainLabel(String(label).replace(/^(\*\*)?(Q[1-4]|Annual)\s+/, ""));
   }
 
   function buildForecast(ctx) {
@@ -863,7 +881,7 @@
   function snapshot(ctx) {
     return {
       annual: buildAnnual(ctx),
-      takings: groupTakings(ctx.lines, ctx.months),
+      takings: groupTakings(ctx.lines, ctx.months, standingIn(ctx.book, ctx.lines, ctx.engine)),
       vehicle: buildVehicle(ctx),
       register: buildRegister(ctx),
       computation: buildComputation(ctx),
@@ -896,9 +914,10 @@
       '<div class="panel-card panel-form-width">' +
       entityFields +
       bookOnlyFields +
-      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date" }) +
+      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date", periodEdge: "start" }) +
       helpers.field("Year end", "periodCoveredEnd", bd.periodCoveredEnd, {
         type: "date",
+        periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
       helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
@@ -1029,7 +1048,7 @@
     // fixture yet, so the empty state offers a file and a new book only.
     examples: [],
     views: [
-      { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
+      { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: viaModule("Views", "renderProfitLoss") },
       { id: "fixed-assets", label: "Vehicles", sheets: FIXED_ASSETS_SHEET, render: viaModule("Views", "renderVehicles") },
       { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: headed("Tax", viaModule("Views", "renderComputation")) },

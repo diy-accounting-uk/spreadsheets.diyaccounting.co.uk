@@ -20,6 +20,7 @@ import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
 import { taxYearFileName } from "../../app/lib/product-workbook.js";
+import { openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -113,7 +114,7 @@ async function sweepEveryView(page) {
   const rootHtmlByView = {};
 
   for (const viewId of viewIds) {
-    await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
+    await openView(page, viewId);
     await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
     const root = page.locator("#view-root");
     await expect(root).toBeVisible();
@@ -169,7 +170,7 @@ test.describe("DIYA-GL page — Ltd page boots on a real package (LT-T7)", () =>
 
   test("the Year view's Sales column totals 341,283 for the full scenario", async ({ page }) => {
     await openPackage(page);
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
 
     const salesCell = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();
     await expect(salesCell).toBeVisible();
@@ -233,7 +234,7 @@ test.describe("DIYA-GL page — Ltd page boots on a real package (LT-T7)", () =>
   test("the payroll journal carries a real chart of accounts, not an empty one", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ltdUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /ltd-scenario-full/ }).click();
+    await page.locator('[data-example="ltd-scenario-full"]').click();
     await waitForLoaded(page);
 
     // April is the first month and entries start open (shell.js's

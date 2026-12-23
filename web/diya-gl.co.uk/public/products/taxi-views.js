@@ -235,9 +235,7 @@
         helpers,
         HEALTH_CHECK_WEEK_LABELS[index],
         0,
-        '<td><input class="readonly-input" disabled value="—" aria-label="' +
-          helpers.esc(HEALTH_CHECK_WEEK_LABELS[index]) +
-          '" />' +
+        '<td><span aria-hidden="true">–</span><span class="sr-only">Not in your records</span>' +
           (index === 0 ? '<span class="field-hint">' + HEALTH_CHECK_DRAWINGS_HINT + "</span>" : "") +
           "</td>",
       );

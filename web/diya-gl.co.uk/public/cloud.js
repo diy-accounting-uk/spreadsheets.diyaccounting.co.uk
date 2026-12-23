@@ -472,6 +472,7 @@
         "</div>"
       );
     }
+    if (state.conflictKind === "not-saved") return renderNotSaved(state);
     var accountBook = state.accountBook;
     var accountLine = accountBook
       ? "In your account — version " + accountBook.latestVersion + ", saved " + esc(new Date(accountBook.updatedAt).toLocaleString())
@@ -488,6 +489,24 @@
       '<div class="account-row-actions">' +
       '<button type="button" class="btn btn-primary" data-action="conflict-new-book">Save as a new book</button>' +
       '<button type="button" class="btn" data-action="conflict-open-account">Open the account&#39;s copy</button>' +
+      '<button type="button" class="btn" data-action="conflict-cancel">Cancel</button>' +
+      "</div>" +
+      "</div>"
+    );
+  }
+
+  // A save from the card that did not reach the account. role="alert" speaks the message, also
+  // when a second try ends the same way, because each render puts it in the page again.
+  function renderNotSaved(state) {
+    return (
+      '<div class="account-conflict">' +
+      '<p class="account-panel-head account-error" role="alert">Your account could not be reached, so this book is not saved in it. ' +
+      (state.heldInBrowser
+        ? "This browser holds the book with your changes."
+        : "The book is open on this page only: download it to keep it.") +
+      "</p>" +
+      '<div class="account-row-actions">' +
+      '<button type="button" class="btn btn-primary" data-action="retry-save">Try again</button>' +
       '<button type="button" class="btn" data-action="conflict-cancel">Cancel</button>' +
       "</div>" +
       "</div>"
@@ -1055,6 +1074,27 @@
     });
   }
 
+  // A save the conflict card starts. When it does not reach the account the card says so, keeps
+  // the save for another try and puts the focus on it.
+  function saveFromCard(save) {
+    return submitPut(save).catch(function (error) {
+      sendSaveEvent(save.product, "failed");
+      if (error instanceof CloudSignedOutError) {
+        handlePanelError(error);
+        return null;
+      }
+      if (!error.reachFailure) console.error("diya-gl: the save from the conflict card failed", error);
+      var bookId = window.DiyaGlPage.bookId;
+      return (bookId ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null)).then(function (held) {
+        panelState = { status: "conflict", conflictKind: "not-saved", heldInBrowser: !!held, pending: save };
+        renderPanel();
+        var retry = isMounted() && accountEl.querySelector('[data-action="retry-save"]');
+        if (retry) retry.focus();
+        else showToastMessage(messageForApiError({ status: 0 }));
+      });
+    });
+  }
+
   // Journey 3.5: the kept section's "Save to my account" button.
   function saveCurrentBook() {
     var current = window.DiyaGlPage && window.DiyaGlPage.currentBook();
@@ -1129,7 +1169,7 @@
       renderPanel();
     } else if (action === "conflict-new-book") {
       sendConflictEvent("new-book");
-      submitPut(
+      saveFromCard(
         Object.assign({}, panelState.pending, {
           bookId: window.crypto.randomUUID(),
           ifMatch: null,
@@ -1144,7 +1184,7 @@
       sendConflictEvent("cancelled");
       fetchBooksList();
     } else if (action === "retry-save") {
-      submitPut(panelState.pending);
+      saveFromCard(panelState.pending);
     }
   }
 

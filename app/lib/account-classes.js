@@ -460,7 +460,7 @@ export const STANDARD_CHART_WELSH_NAMES = {
     5400: "Atgyweirio a chynnal a chadw",
     5401: "Nwyddau traul",
     5500: "Hysbysebu",
-    5501: "Ffôn, post a deunydd ysgrifennu",
+    5501: "Gweinyddu cyffredinol (ffôn, post a deunydd ysgrifennu)",
     5502: "Adloniant busnes",
     5600: "Teithio a gwestai",
     5601: "Cerbydau modur",

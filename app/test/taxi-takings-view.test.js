@@ -31,7 +31,7 @@ function loadBook(dir) {
 }
 
 function takingsOf(book, lines) {
-  return manifest.internals.groupTakings(lines, manifest.internals.buildTabMonths(book));
+  return manifest.internals.groupTakings(lines, manifest.internals.buildTabMonths(book), () => null);
 }
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

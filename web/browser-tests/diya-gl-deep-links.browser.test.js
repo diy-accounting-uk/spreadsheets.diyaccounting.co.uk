@@ -16,6 +16,7 @@ import JSZip from "jszip";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { encodeBookFragment } from "../../app/lib/diya-gl-link.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -151,15 +152,14 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await expect(page.locator("table.entries-table").first()).toBeVisible();
   });
 
-  test("an unknown example id shows the empty state and names the three known ones", async ({ page }) => {
+  test("an unknown example id shows the empty state and leads to the list of examples", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl("?example=nope"), { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".empty-state")).toBeVisible();
     const message = page.locator("#empty-state-message");
-    await expect(message).toContainText("bst-scenario-basic");
-    await expect(message).toContainText("bst-brickwork-pro-nonvat");
-    await expect(message).toContainText("bst-sp-sixty");
+    await expect(message).toHaveText('There is no example named "nope". Choose one from the list below.');
+    await expect(page.locator("[data-example]").first()).toBeVisible();
   });
 
   test("?view=stock alone, with no example, leaves the empty state untouched", async ({ page }) => {
@@ -176,7 +176,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await page.goto(bstUrl("?example=bst-scenario-basic"), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => new URL(page.url()).search).toContain("view=profit-loss");
     await expect.poll(() => new URL(page.url()).search).toContain("example=bst-scenario-basic");
@@ -192,7 +192,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
     await page.getByRole("button", { name: "Create book" }).click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
     expect(new URL(page.url()).search).toBe(`?open=${bookId}&view=profit-loss&month=2025-04`);
@@ -202,7 +202,7 @@ test.describe("DIYA-GL page — deep links load an example on arrival", () => {
 test.describe("DIYA-GL page — Back, Forward and reload", () => {
   const shownTab = (page) => page.locator('.tab-btn[aria-current="page"]');
   const showView = async (page, view) => {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await expect(shownTab(page)).toHaveAttribute("data-view", view);
   };
   const openMonths = (page) => page.locator('.year-row[aria-expanded="true"]').evaluateAll((rows) => rows.map((row) => row.dataset.month));
@@ -430,18 +430,17 @@ test.describe("DIYA-GL page — SE deep links", () => {
     await page.goto(seUrl("?example=se-brickwork-pro-nonvat&view=bank"), { waitUntil: "domcontentloaded" });
 
     await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
-    await expect(page.locator("h2")).toContainText("Bank book");
+    await expect(page.locator("h2")).toContainText("Bank");
   });
 
-  test("an unknown example id shows the empty state and names every known SE id", async ({ page }) => {
+  test("an unknown example id shows the empty state and leads to the list of SE examples", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(seUrl("?example=nope"), { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".empty-state")).toBeVisible();
-    const message = page.locator("#empty-state-message");
+    await expect(page.locator("#empty-state-message")).toHaveText('There is no example named "nope". Choose one from the list below.');
     const buttonKeys = await page.locator("[data-example]").evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-example")));
     expect(buttonKeys).toEqual(SE_EXAMPLE_KEYS);
-    for (const key of SE_EXAMPLE_KEYS) await expect(message).toContainText(key);
   });
 });
 

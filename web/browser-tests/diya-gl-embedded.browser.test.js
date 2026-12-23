@@ -19,6 +19,7 @@ import { signInToSubmit, submitToken } from "./submit-session.js";
 import { contrastUnderPointer } from "./button-contrast.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { openView } from "./diya-gl-views.js";
 
 const BOOK_ID = "5d0c7a34-1f6e-4c92-a7b8-2e9f4d6c1b03";
 const SIGN_IN_KEYS = ["cognitoIdToken", "cognitoAccessToken", "userInfo"];
@@ -116,7 +117,7 @@ test.describe("a book that arrives in a link", () => {
     await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
     expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
-    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await openView(page, "business-details");
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await name.fill("Marlow Brickwork");
     await name.press("Enter");
@@ -318,7 +319,7 @@ test.describe("the page is one of Submit's", () => {
     await expect(page.locator("footer")).toHaveCount(1);
     await expect(page.locator("#signedOutPanel")).toHaveCount(0);
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click(),
@@ -332,13 +333,16 @@ test.describe("the page is one of Submit's", () => {
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     await expect(page.locator("#book-submit-heading")).toHaveText("File from this book");
     await expect(page.locator(".book-downloads-lede")).toHaveCount(0);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
-    const dialog = page.getByRole("dialog", { name: "File with DIY Accounting Submit" });
-    await expect(dialog).toContainText("The figures are worked out in this browser and put in the form.");
-    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"]);
+    const dialog = page.getByRole("dialog", { name: "File your VAT return" });
+    await expect(dialog).toContainText(
+      "They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
+    );
+    await expect(dialog).toContainText("To file, you need a bundle that files VAT returns");
+    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"], { timeout: 30_000 });
   });
 
   for (const colorScheme of ["light", "dark"]) {
@@ -446,7 +450,7 @@ test.describe("the page is one of Submit's", () => {
       await signInThroughThePanel(page);
       await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
       await look("year");
-      await page.locator('.tab-btn[data-view="book"]').click();
+      await openView(page, "book");
       await expect(page.locator("#book-account")).toContainText("Resident Pro");
       await look("book");
       await page.goto(`${server.accountingUrl}/se.html`, { waitUntil: "domcontentloaded" });

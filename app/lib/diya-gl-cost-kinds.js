@@ -7,12 +7,13 @@
 // preference (none for a product that holds no such cost, such as stock in a
 // taxi book): the first one the book's own chart declares under purchases
 // is the kind's account in that book, so a new book's short chart and a
-// fuller chart both find one.
+// fuller chart both find one. Tools that a business buys are fixed assets in
+// every product; a Company's account 5301 takes what it hires.
 
 /** Each cost kind and its accounts, in order of preference, per product. */
 export const COST_KIND_TABLE = [
   { costKind: "Stock and materials", accounts: { bst: ["5000", "5001"], taxi: [], se: ["5000", "5002"], ltd: ["5000", "5401"] } },
-  { costKind: "Tools and equipment", accounts: { bst: ["5900"], taxi: ["7000"], se: ["5900"], ltd: ["5301", "5900"] } },
+  { costKind: "Tools and equipment", accounts: { bst: ["5900"], taxi: ["7000"], se: ["5900"], ltd: ["5900"] } },
   { costKind: "Travel and fuel", accounts: { bst: ["5601", "5600"], taxi: ["5100"], se: ["5601", "5600"], ltd: ["5601", "5600"] } },
   { costKind: "Phone and internet", accounts: { bst: ["5501"], taxi: ["5700"], se: ["5501"], ltd: ["5501"] } },
   { costKind: "Premises", accounts: { bst: ["5200"], taxi: ["5600"], se: ["5201", "5200"], ltd: ["5200"] } },

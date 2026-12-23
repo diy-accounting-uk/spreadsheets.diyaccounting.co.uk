@@ -240,11 +240,6 @@
     return label.length * DIRECT_LABEL_FONT_PX * 0.56 <= roomPx;
   }
 
-  function truncateLabel(label, maxChars) {
-    if (label.length <= maxChars) return label;
-    return label.slice(0, maxChars - 1) + "…";
-  }
-
   function renderPieSvg(id, slices, colors, formatMoney) {
     // A ~1.2deg gap in the surface colour between wedges (a real gap, not a
     // stroke -- a stroke drawn around a mark adds ink that isn't data) --
@@ -369,7 +364,13 @@
         .map(function (slice, i) {
           var info = sliceInfoText(slice, formatMoney);
           return (
-            '<li><button type="button" class="headline-legend-item" data-slice-info="' +
+            '<li><button type="button" class="headline-legend-item" data-slice-keys="' +
+            esc((slice.from || []).join(" || ")) +
+            '" data-slice-value="' +
+            slice.value +
+            '" data-slice-label="' +
+            esc(slice.label) +
+            '" data-slice-info="' +
             esc(info) +
             '" data-slice-index="' +
             i +
@@ -507,70 +508,34 @@
 
   // ============================== through the year ==============================
 
-  // The outgoings bar and the cumulative line carry little per row, so they
-  // fit a mobile card's width natively -- no scroll, no risk of the value label running past the
-  // canvas edge (the earlier bug here: a value label's x-position tracked
-  // its own bar's width, so the widest bar pushed its label straight past
-  // the viewBox and it was silently clipped).
-  var CHART_W_COMPACT = 300;
-
-  var OUTGOINGS_BAR_LEFT_COL = 108;
-  var OUTGOINGS_BAR_RIGHT_ZONE = 78;
-  var OUTGOINGS_BAR_LABEL_MAX_CHARS = 15;
-
-  // The category name sits at a fixed left column and the value at a
-  // fixed right-anchored position -- both independent of the bar's own
-  // length, so neither can ever run past the canvas edge the way a
-  // length-tracking label could.
+  // One row for each cost: its name in full, wrapped where the card is
+  // narrow, its bar, and its amount.
   function renderOutgoingsBarChart(headlines, formatMoney) {
     var slices = capSlicesForPalette(headlines.pies.outgoings.slices);
     if (!hasAmounts(slices)) return "";
     var colors = colorsByRank(slices);
-    var rowH = 32;
-    var height = rowH * slices.length + 8;
-    var barMaxWidth = CHART_W_COMPACT - OUTGOINGS_BAR_LEFT_COL - OUTGOINGS_BAR_RIGHT_ZONE - 6;
     var largest = slices.reduce(function (m, s) {
       return Math.max(m, Math.abs(s.value));
     }, 1);
-    var y = 6;
-    var rows = slices
-      .map(function (slice, i) {
-        var w = Math.max((Math.abs(slice.value) / largest) * barMaxWidth, 1);
-        var row =
-          '<text x="0" y="' +
-          (y + 14) +
-          '" class="headline-chart-label">' +
-          esc(truncateLabel(slice.label, OUTGOINGS_BAR_LABEL_MAX_CHARS)) +
-          "</text>" +
-          '<rect x="' +
-          OUTGOINGS_BAR_LEFT_COL +
-          '" y="' +
-          y +
-          '" width="' +
-          w.toFixed(1) +
-          '" height="18" rx="3" fill="' +
-          colors[i] +
-          '"></rect>' +
-          '<text x="' +
-          (CHART_W_COMPACT - 4) +
-          '" y="' +
-          (y + 14) +
-          '" text-anchor="end" class="headline-chart-value">' +
-          esc(formatMoney(slice.value)) +
-          "</text>";
-        y += rowH;
-        return row;
-      })
-      .join("");
     return (
-      '<div class="headline-chart-block"><h4>Where the costs are</h4>' +
-      '<svg viewBox="0 0 ' +
-      CHART_W_COMPACT +
-      " " +
-      height +
-      '" class="headline-chart-svg headline-chart-svg--compact" role="img" aria-label="Outgoings by category, largest first">' +
-      rows +
-      "</svg></div>"
+      '<div class="headline-chart-block" data-chart="costs"><h4>Where the costs are</h4>' +
+      '<ul class="headline-cost-bars">' +
+      slices
+        .map(function (slice, i) {
+          return (
+            '<li><span class="headline-cost-name">' +
+            esc(slice.label) +
+            '</span><span class="headline-cost-track"><span class="headline-cost-bar" style="width:' +
+            ((Math.abs(slice.value) / largest) * 100).toFixed(1) +
+            "%;background:" +
+            colors[i] +
+            '"></span></span><span class="headline-cost-value">' +
+            esc(formatMoney(slice.value)) +
+            "</span></li>"
+          );
+        })
+        .join("") +
+      "</ul></div>"
     );
   }
 
@@ -727,85 +692,75 @@
   // the monthly columns above, which would invent a false alignment between
   // two measures of different size (see the dataviz method's dual-axis
   // anti-pattern).
+  // Drawn like the month chart: across in percentages, down in pixels. Only
+  // the line itself stretches, in a box of its own with no words in it.
+  var CUMULATIVE_CHART_H = 130;
+  var CUMULATIVE_CHART_PAD = 16;
+
   function renderCumulativeProfitChart(snapshot, formatMoney) {
     var months = snapshot.months;
-    var width = CHART_W_COMPACT;
-    var height = 130;
-    var leftPadding = 10;
-    var rightPadding = 100; // room for the end-of-line value label
-    var topPadding = 16;
-    var bottomPadding = 16;
-    var chartW = width - leftPadding - rightPadding;
-    var chartH = height - topPadding - bottomPadding;
     var cumulative = 0;
     var values = months.map(function (m) {
       cumulative += snapshot.monthly[m.key].netProfit;
       return cumulative;
     });
-    var maxAbs = Math.max.apply(
-      null,
-      values.map(function (v) {
-        return Math.abs(v);
-      }),
-    );
-    if (maxAbs === 0) maxAbs = 1;
-    var zeroY = topPadding + chartH / 2;
+    var maxAbs =
+      Math.max.apply(
+        null,
+        values.map(function (v) {
+          return Math.abs(v);
+        }),
+      ) || 1;
+    var half = CUMULATIVE_CHART_H / 2 - CUMULATIVE_CHART_PAD;
     var points = months.map(function (m, i) {
-      var x = leftPadding + (chartW / (months.length - 1 || 1)) * i;
-      var y = zeroY - (values[i] / maxAbs) * (chartH / 2);
-      return { x: x, y: y };
+      return { x: 2 + (96 / (months.length - 1 || 1)) * i, y: CUMULATIVE_CHART_H / 2 - (values[i] / maxAbs) * half };
     });
     var linePath = points
       .map(function (p, i) {
-        return (i === 0 ? "M" : "L") + p.x.toFixed(1) + "," + p.y.toFixed(1);
+        return (i === 0 ? "M" : "L") + p.x.toFixed(2) + "," + p.y.toFixed(1);
       })
       .join(" ");
     var dots = points
       .map(function (p, i) {
-        var info = "Cumulative profit to " + esc(months[i].label) + ": " + esc(formatMoney(values[i]));
         return (
           '<circle cx="' +
-          p.x.toFixed(1) +
-          '" cy="' +
+          p.x.toFixed(2) +
+          '%" cy="' +
           p.y.toFixed(1) +
-          '" r="4" fill="var(--rule)" stroke="var(--paper-raised)" stroke-width="2"><title>' +
-          info +
+          '" r="4" fill="var(--rule)" stroke="var(--paper-raised)" stroke-width="2"><title>Cumulative profit to ' +
+          esc(months[i].label) +
+          ": " +
+          esc(formatMoney(values[i])) +
           "</title></circle>"
         );
       })
       .join("");
-    var last = points[points.length - 1];
-    var endLabel = last
-      ? '<text x="' +
-        (last.x + 8).toFixed(1) +
-        '" y="' +
-        (last.y + 4).toFixed(1) +
-        '" class="headline-chart-value">' +
-        esc(formatMoney(values[values.length - 1])) +
-        "</text>"
-      : "";
+    var zeroY = CUMULATIVE_CHART_H / 2;
     return (
-      '<div class="headline-chart-block"><h4>Cumulative profit</h4>' +
-      '<svg viewBox="0 0 ' +
-      width +
-      " " +
-      height +
-      '" class="headline-chart-svg headline-chart-svg--compact" role="img" aria-label="Cumulative profit, month by month">' +
-      '<line x1="' +
-      leftPadding +
-      '" y1="' +
-      zeroY.toFixed(1) +
-      '" x2="' +
-      (leftPadding + chartW).toFixed(1) +
-      '" y2="' +
-      zeroY.toFixed(1) +
+      '<div class="headline-chart-block" data-chart="cumulative"><h4>Cumulative profit</h4>' +
+      '<div class="headline-cumulative">' +
+      '<svg class="headline-cumulative-plot" height="' +
+      CUMULATIVE_CHART_H +
+      '" role="img" aria-label="Cumulative profit, month by month">' +
+      '<line x1="0" y1="' +
+      zeroY +
+      '" x2="100%" y2="' +
+      zeroY +
       '" class="headline-chart-zero-line"></line>' +
-      '<path d="' +
+      '<svg viewBox="0 0 100 ' +
+      CUMULATIVE_CHART_H +
+      '" preserveAspectRatio="none" width="100%" height="' +
+      CUMULATIVE_CHART_H +
+      '"><path d="' +
       linePath +
-      '" fill="none" stroke="var(--rule)" stroke-width="2"></path>' +
+      '" fill="none" stroke="var(--rule)" stroke-width="2" vector-effect="non-scaling-stroke"></path></svg>' +
       dots +
-      endLabel +
-      "</svg></div>"
+      "</svg>" +
+      '<span class="headline-chart-value" style="margin-top:' +
+      (points[points.length - 1].y - 9).toFixed(1) +
+      'px">' +
+      esc(formatMoney(values[values.length - 1])) +
+      "</span></div></div>"
     );
   }
 
@@ -933,6 +888,11 @@
     function paint(snapshot) {
       var report = opts.report || reportFromSnapshot(snapshot);
       var headlines = opts.headlinesFromReport(report);
+      [headlines.pies.turnover, headlines.pies.outgoings].forEach(function (pie) {
+        pie.slices.forEach(function (slice) {
+          slice.label = global.DiyaGlWords.sentenceCase(slice.label);
+        });
+      });
       container.innerHTML = renderStrip(headlines, snapshot, formatMoney);
       bindInteractions(container);
       var openFirstMonth = container.querySelector("[data-open-first-month]");

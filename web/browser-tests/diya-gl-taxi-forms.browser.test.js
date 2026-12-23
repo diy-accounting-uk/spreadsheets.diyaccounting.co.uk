@@ -17,6 +17,7 @@ import { startStaticServer } from "./serve.js";
 import { s2, SCENARIOS_TAXI, parseFigure, canonical } from "./r-sources.js";
 import { loadDiyaGlData, extractTaxDataFromBook } from "../../app/lib/diya-gl-loader.js";
 import { calculateExpectedTax } from "../../app/lib/tax/income-tax.js";
+import { openView as openTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const publicDir = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -48,13 +49,12 @@ function spSixtyExample() {
 async function openBook(page, example) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${baseUrl}/taxi.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example.button }).click();
+  await page.locator(`[data-example="${example.button}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
 async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
+  await openTab(page, viewId);
   await expect(page.locator("#view-root .form-render").first()).toBeVisible();
 }
 

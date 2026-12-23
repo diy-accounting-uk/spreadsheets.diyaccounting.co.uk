@@ -11,6 +11,7 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const EXAMPLES = { bst: "bst-scenario-basic", taxi: "taxi-scenario-basic", se: "se-brickwork-pro-nonvat", ltd: "ltd-scenario-full" };
@@ -31,7 +32,7 @@ async function openExample(page, product, width = 1440) {
 }
 
 async function showView(page, view) {
-  await page.locator(`.tab-btn[data-view="${view}"]`).click();
+  await openView(page, view);
   await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
 }
 
@@ -145,11 +146,8 @@ test.describe("checks and rates in their own unit", () => {
     test(`${product}: the basis of accounting says that an unpaid invoice counts`, async ({ page }) => {
       await openExample(page, product);
       await showView(page, "business-details");
-      const basis = page.getByRole("textbox", { name: "Basis of accounting", exact: true });
-      await expect(basis).toHaveValue("Cash basis");
-      await expect(basis).toHaveAccessibleDescription(
-        "The figures count every invoice from its date, including one marked “Not paid yet”.",
-      );
+      const basis = page.locator('.read-only-field:has(dt:text-is("Basis of accounting")) dd');
+      await expect(basis).toHaveText(["Cash basis", "The figures count every invoice from its date, including one marked “Not paid yet”."]);
     });
   }
 });

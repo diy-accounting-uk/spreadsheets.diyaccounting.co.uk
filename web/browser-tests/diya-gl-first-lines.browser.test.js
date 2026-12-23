@@ -11,7 +11,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, openView, yearTab } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -50,10 +50,6 @@ async function newBook(page, product, yearEnd = PRODUCTS[product].yearEnd) {
   await page.locator("#new-book-year-end").fill(yearEnd);
   await page.getByRole("button", { name: "Create book" }).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-}
-
-async function openView(page, view) {
-  await page.locator(`.tab-btn[data-view="${view}"]`).click();
 }
 
 const snapshot = (page, read) => page.evaluate(read);
@@ -199,12 +195,41 @@ test("a payslip in a name the book holds adds no employee, a sixth name is refus
   expect(await lineCount(page)).toBe(4);
 });
 
+test("a company's counted closing stock goes in its box, moves the accounts, and comes out again", async ({ page }) => {
+  await newBook(page, "ltd");
+  await openView(page, "stock");
+  await page.getByRole("button", { name: "Add a stock purchase" }).click();
+  await addPurchase(page, "5000", 800, "Boards");
+  const costOfSales = () => snapshot(page, () => window.DIYA_GL_SNAPSHOT.results["MnthP&L"].B14);
+  expect(await costOfSales()).toBe(800);
+
+  await openView(page, "stock");
+  const count = page.getByLabel("Closing Stock (physical count)");
+  await expect(count).toHaveValue("£0.00");
+  await count.fill("-5");
+  await count.blur();
+  await expect(page.locator("#toast")).toContainText("That is not an amount of stock.");
+  await count.fill("300");
+  await count.blur();
+  await expect(count).toHaveValue("£300.00", { timeout: 30_000 });
+  expect(await snapshot(page, () => window.DIYA_GL_SNAPSHOT.book.stock)).toEqual({ closingValue: 300 });
+  expect(await costOfSales()).toBe(500);
+  await expectNoCheckFails(page);
+
+  await openView(page, "stock");
+  await count.fill("");
+  await count.blur();
+  await expect(page.locator("#toast")).toContainText("The closing stock is the calculated figure again.", { timeout: 30_000 });
+  await expect(count).toHaveValue("£0.00");
+  expect(await costOfSales()).toBe(800);
+});
+
 test("a company's Business details show its period and VAT registration, and take a year end that ends a month", async ({ page }) => {
   await newBook(page, "ltd");
   await openView(page, "business-details");
   const details = page.locator("#view-root");
   await expect(details.getByLabel("Period start")).toHaveValue("1 Apr 2025");
-  await expect(details.getByLabel("VAT registered")).toHaveValue("No");
+  await expect(details.locator(".read-only-field", { hasText: "VAT registered" }).locator("dd").first()).toHaveText("No");
   const yearEnd = details.getByLabel("Year end");
   await expect(yearEnd).toHaveValue("31 Mar 2026");
 
@@ -226,8 +251,8 @@ test("a company's Business details show its period and VAT registration, and tak
 
   await details.getByLabel("Period start").fill("2025-04-01");
   await details.getByLabel("Period start").blur();
-  await expect(page.locator("#toast")).toContainText("The year is twelve months at most, up to 30 Sep 2026.");
-  expect(await period()).toEqual({ start: "2025-10-01", end: "2026-09-30" });
+  await expect(page.locator("#toast")).toContainText("The year runs from 1 Apr 2025 to 31 Mar 2026.", { timeout: 30_000 });
+  expect(await period()).toEqual({ start: "2025-04-01", end: "2026-03-31" });
   await expectNoCheckFails(page);
 });
 

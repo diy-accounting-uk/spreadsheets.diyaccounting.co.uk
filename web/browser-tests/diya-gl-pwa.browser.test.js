@@ -79,11 +79,11 @@ test.describe("DIYA-GL PWA offline", () => {
 
       // The shell itself, served from cache with no network at all.
       await expect(page.locator("#app")).toBeAttached();
-      await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeAttached();
+      await expect(page.locator('[data-example="bst-scenario-basic"]')).toBeAttached();
 
       // Loading an example needs the engine bundle, both schemas and the
       // tax year data on top of the shell -- all cache-served offline.
-      await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+      await page.locator('[data-example="bst-scenario-basic"]').click();
       await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
     } finally {
       await context.setOffline(false);

@@ -14,6 +14,7 @@ import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { readBookSource } from "../../app/lib/diya-gl-interchange.js";
 import { deriveVatReturn } from "../../app/lib/derivations/vat-return.js";
+import { openView } from "./diya-gl-views.js";
 
 const BOX_1 = "cell/Vat.xlsx!VATQtr3!G9";
 const BOX_6 = "cell/Vat.xlsx!VATQtr3!G21";
@@ -52,7 +53,7 @@ async function openQuickEntryBook(page, width = 1440) {
 }
 
 async function openMonthSales(page, monthKey) {
-  await page.locator('.tab-btn[data-view="year"]').click();
+  await openView(page, "year");
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
   const toggle = page.locator("#entries-toggle");
@@ -65,7 +66,7 @@ async function openMonthSales(page, monthKey) {
 const openDecemberSales = (page) => openMonthSales(page, "2026-12");
 
 async function vatBox(page, key) {
-  await page.locator('.tab-btn[data-view="vat"]').click();
+  await openView(page, "vat");
   const box = page.locator(`#view-root [data-r-key*="${key}"]`);
   await expect(box).toHaveCount(1);
   return box;
@@ -151,7 +152,7 @@ test.describe("a VAT-registered book's sales and purchase lines", () => {
     await expect(await vatBox(page, BOX_1)).toHaveText("200.00");
 
     // The book the page keeps carries the VAT as typed on the line.
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.locator("#view-root .book-downloads").getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click(),

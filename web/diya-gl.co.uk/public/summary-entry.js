@@ -22,8 +22,9 @@
 // place in the same book.
 // A period the site cannot work out gets a page that says why, in place of the screens: one that
 // ends before the first tax year the site holds data for or after the last names the years and
-// points to filing from a spreadsheet, and one that does not end on a month end offers the
-// quarters that end on the month ends next to it.
+// points to filing from a spreadsheet, one that does not end on a month end offers the
+// quarters that end on the month ends next to it, and one that ends on a month end and is not
+// three months offers the quarter that ends that day.
 
 (function (global) {
   "use strict";
@@ -131,7 +132,8 @@
    * @param {{first: number, last: number}|null} covered - the years the site holds rates for, or
    *   null when its list could not be read
    * @param {function(string, number, object): string} noRatesMessage - bundle-resources.js's own
-   * @returns {null|{id: string, reason: string, quarters: Array|null}}
+   * @returns {null|{id: string, reason: string, quarters: Array|null, own?: string}} own opens the
+   *   sentence for a person whose period is the one the address names
    */
   function periodRefusal(product, period, covered, noRatesMessage) {
     var first = covered && firstCoveredYear(product, covered.first);
@@ -147,7 +149,21 @@
       var year = Number(period.to.slice(0, 4)) - (period.to.slice(5) < first.start.slice(5) ? 1 : 0);
       return { id: "summary-too-late", reason: noRatesMessage(product, year, covered), quarters: null };
     }
-    if (period.to === monthEndFrom(period.to, 0)) return null;
+    if (period.to === monthEndFrom(period.to, 0)) {
+      var quarter = quarterEnding(period.to);
+      if (period.from === quarter.from) return null;
+      return {
+        id: "summary-not-three-months",
+        reason:
+          "This page works out VAT periods of three whole months, and " +
+          longDate(period.from) +
+          " to " +
+          longDate(period.to) +
+          " is not one.",
+        quarters: [quarter],
+        own: "If your VAT period does run from " + longDate(period.from) + " to " + longDate(period.to),
+      };
+    }
     return {
       id: "summary-not-month-end",
       reason: "This page works out VAT periods that end on the last day of a month, and " + longDate(period.to) + " is not one.",
@@ -156,6 +172,7 @@
           return !covered || (monthEnd >= first.start && monthEnd <= lastDay);
         })
         .map(quarterEnding),
+      own: "If your VAT period does end on " + longDate(period.to),
     };
   }
 
@@ -366,7 +383,7 @@
    * @param {{kind: string, from: string, to: string}} period
    * @param {Object} host - what the shell lends: manifest, savedBooks(), loadEngine(),
    *   loadSavedBook(bookId), keepBook(book, lines, label, bookId), download(format),
-   *   fileWithSubmit(period), openBook(), autosavedAtText(), residentProPrice, bundlesUrl,
+   *   fileWithSubmit(period), openBook(), saveStatus(), residentProPrice, bundlesUrl,
    *   downloadNote, the line under the downloads or "", and onSubmit, true under /accounting/
    * @param {{book: Object, lines: Array, bookId: string|null}} [opened] - a book the address
    *   carried, whose summary lines for the period fill the rows
@@ -384,7 +401,7 @@
       errors: [],
       saving: false,
       openedError: null, // why the book the address carried cannot take the period
-      refusal: null, // once the period is known not to fit: { id, reason, quarters or null }
+      refusal: null, // once the period is known not to fit: { id, reason, quarters or null, own }
     };
     ROWS.forEach(function (row) {
       model.entries[row.id] = { net: "", vat: "" };
@@ -493,7 +510,7 @@
         " to " +
         esc(longDate(period.to)) +
         "</p>" +
-        "<p class=\"summary-intro\">Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. The book is saved in this browser.</p>" +
+        "<p class=\"summary-intro\">Enter this quarter's totals. Each total becomes a line in a DIYA-GL book: one business's sales, purchases and bank lines. This browser keeps the book once you save it.</p>" +
         flat
       );
     }
@@ -520,8 +537,8 @@
         "</p></div>" +
         (refusal.quarters
           ? renderQuarters(refusal.quarters) +
-            "<p>If your VAT period does end on " +
-            esc(longDate(period.to)) +
+            "<p>" +
+            esc(refusal.own) +
             ", file it from the spreadsheet that holds your records for it.</p>"
           : "") +
         renderSpreadsheetLink() +
@@ -587,6 +604,7 @@
       return (
         '<div class="summary-entry">' +
         '<h2 id="summary-heading" tabindex="-1">Your VAT return from your totals</h2>' +
+        renderSaveLine() +
         heading() +
         (offers.length
           ? '<section class="summary-offers" aria-labelledby="summary-offers-heading">' +
@@ -705,8 +723,9 @@
       return (
         '<div class="summary-entry summary-entry-figures">' +
         '<h2 id="summary-heading" tabindex="-1">' +
-        (saved ? "Saved in this browser" : esc(business) + ": this quarter's totals") +
+        (saved ? savedHeading(business) : esc(business) + ": this quarter's totals") +
         "</h2>" +
+        renderSaveLine() +
         (saved ? "" : heading()) +
         '<div class="summary-columns">' +
         '<div class="summary-main">' +
@@ -716,6 +735,15 @@
         "</div>" +
         "</div>"
       );
+    }
+
+    // The words the header has, on each screen.
+    function renderSaveLine() {
+      return '<p class="summary-saved-status" id="summary-save-line">' + global.DiyaGlFrame.saveStatusHtml(host.saveStatus()) + "</p>";
+    }
+
+    function savedHeading(business) {
+      return host.saveStatus().saved ? "Saved in this browser" : esc(business) + ": this browser did not keep the book";
     }
 
     function renderPlace() {
@@ -990,10 +1018,15 @@
     }
 
     function renderSaved(business) {
+      var kept = host.saveStatus().saved;
+      var file =
+        '<button type="button" class="btn' + (kept ? " btn-primary" : "") + '" id="summary-file">File with DIY Accounting Submit</button>';
+      var bookDownload =
+        '<button type="button" class="btn' +
+        (kept ? "" : " btn-primary") +
+        '" data-summary-download="diya-gl-zip">Download your DIYA-GL book (.zip)</button>';
       return (
-        '<p class="summary-saved-status" id="book-autosaved-at">' +
-        esc(host.autosavedAtText()) +
-        "</p>" +
+        (kept ? "" : "<p>Download the book before you close this page.</p>") +
         "<p>" +
         esc(business) +
         "'s DIYA-GL book holds the VAT period " +
@@ -1002,8 +1035,7 @@
         esc(longDate(period.to)) +
         ".</p>" +
         '<div class="summary-saved-actions">' +
-        '<button type="button" class="btn btn-primary" id="summary-file">File with DIY Accounting Submit</button>' +
-        '<button type="button" class="btn" data-summary-download="diya-gl-zip">Download your DIYA-GL book (.zip)</button>' +
+        (kept ? file + bookDownload : bookDownload + file) +
         '<button type="button" class="btn" data-summary-download="package">Download as a spreadsheet package (.zip)</button>' +
         "</div>" +
         (host.downloadNote ? '<p class="summary-download-note">' + esc(host.downloadNote) + "</p>" : "") +
@@ -1223,12 +1255,7 @@
       }
     }
 
-    function autosaved(text) {
-      var shown = root && root.querySelector("#book-autosaved-at");
-      if (shown) shown.textContent = text;
-    }
-
-    return { render: render, autosaved: autosaved, period: period };
+    return { render: render, period: period };
   }
 
   global.DiyaGlSummaryEntry = {

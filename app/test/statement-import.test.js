@@ -335,13 +335,53 @@ describe("an OFX download", () => {
     expect(result.balanceCheck).toMatchObject({ state: "agrees", openingSource: "book statement balance of 2026-03-27" });
   });
 
-  it("finds a line already in the book by the bank's reference, whatever its date", () => {
+  it("asks about a line with the bank's reference a day from its own, and adds nothing until the person answers", () => {
     const held = [...lines, { ...result0(), documentReference: "FIT-0002", postingDate: "2026-03-30" }];
-    const result = importStatement(book, held, { text: OFX }, { bankAccountID: ACCOUNT, openingBalance: 20000 });
-    expect(result.overlap.alreadyInBook).toEqual([
-      { row: 1, entryNumber: "TXN-9001", reason: "The book's TXN-9001 carries the bank's reference FIT-0002." },
+    const ask = (possiblyInBook) =>
+      importStatement(book, held, { text: OFX }, { bankAccountID: ACCOUNT, openingBalance: 20000, possiblyInBook });
+    const asked = ask();
+    expect(asked.questions).toEqual([
+      {
+        name: "possiblyInBook",
+        row: 1,
+        entryNumber: "TXN-9001",
+        reason: expect.stringMatching(/^The book's TXN-9001, .* on 2026-03-29\.$/),
+      },
     ]);
-    expect(result.lines).toHaveLength(1);
+    expect(asked).toMatchObject({ accepted: false, lines: [], overlap: { alreadyInBook: [], newRows: [0] } });
+    expect(asked.refusal).toBe(
+      "No lines were added. 1 line of the statement may be in the book already. Say for each whether it is new or held.",
+    );
+
+    const asHeld = ask({ 1: "held" });
+    expect(asHeld).toMatchObject({ accepted: true, questions: [], overlap: { newRows: [0] } });
+    expect(asHeld.overlap.alreadyInBook.map((one) => one.row)).toEqual([1]);
+    expect(asHeld.lines).toHaveLength(1);
+
+    const asNew = ask({ 1: "new" });
+    expect(asNew).toMatchObject({ accepted: true, questions: [], overlap: { alreadyInBook: [], newRows: [0, 1] } });
+    expect(asNew.lines).toHaveLength(2);
+    expect(() => ask({ 1: "maybe" })).toThrow('possiblyInBook answers "new" or "held" for row 1, got "maybe"');
+  });
+
+  it("adds each month's payment of a standing order, which the bank gives one reference", () => {
+    const rent = (day) => `<STMTTRN><DTPOSTED>${day}<TRNAMT>-500.00<FITID>SO-77<NAME>RENT MILL LANE</STMTTRN>`;
+    const text = `OFXHEADER:100\n<OFX><BANKTRANLIST>${rent("20260203")}${rent("20260303")}</BANKTRANLIST></OFX>`;
+    const first = {
+      ...result0(),
+      amount: 500,
+      documentReference: "SO-77",
+      detailComment: "RENT MILL LANE",
+      postingDate: "2026-01-03",
+    };
+    const result = importStatement(
+      book,
+      [...lines, first],
+      { text },
+      { bankAccountID: ACCOUNT, openingBalance: 5000, closingBalance: 4000 },
+    );
+    expect(result.overlap).toEqual({ alreadyInBook: [], possiblyInBook: [], newRows: [0, 1] });
+    expect(result.lines.map((line) => line.postingDate)).toEqual(["2026-02-03", "2026-03-03"]);
   });
 });
 
@@ -642,22 +682,244 @@ describe("a scanned statement page", () => {
   });
 });
 
+describe("a CAMT.053 file of several statements", () => {
+  const balance = (code, amount, day) =>
+    `<Bal><Tp><CdOrPrtry><Cd>${code}</Cd></CdOrPrtry></Tp><Amt Ccy="GBP">${Math.abs(amount)}</Amt><CdtDbtInd>${amount < 0 ? "DBIT" : "CRDT"}</CdtDbtInd><Dt><Dt>${day}</Dt></Dt></Bal>`;
+  const day = (date, opening, amount, { account = "GB1", closing = opening + amount } = {}) =>
+    `<Stmt><Acct><Id><IBAN>${account}</IBAN></Id></Acct>${balance("OPBD", opening, date)}${balance("CLBD", closing, date)}` +
+    `<Ntry><Amt Ccy="GBP">${amount}</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>${date}</Dt></BookgDt><AddtlNtryInf>Day ${date}</AddtlNtryInf></Ntry></Stmt>`;
+  const file = (...days) => `<Document><BkToCstmrStmt>${days.join("")}</BkToCstmrStmt></Document>`;
+
+  it("joins its days in order when each opens on the balance before it", () => {
+    const text = file(day("2026-03-03", 110, 20), day("2026-03-02", 100, 10), day("2026-03-04", 130, 30));
+    const result = run({ text });
+    expect(result.statement.rows.map((row) => [row.date, row.amount])).toEqual([
+      ["2026-03-02", 10],
+      ["2026-03-03", 20],
+      ["2026-03-04", 30],
+    ]);
+    expect(result.balanceCheck).toMatchObject({ state: "agrees", openingBalance: 100, closingBalance: 160 });
+    expect(result.statementBalance).toEqual({ date: "2026-03-04", balance: 160 });
+  });
+
+  it("is refused with the reason when a day is missing, or a second account is in it", () => {
+    expect(() => run({ text: file(day("2026-03-02", 100, 10), day("2026-03-04", 130, 30)) })).toThrow(
+      "The file holds 2 statements that do not join: the one to 2026-03-02 closes at £110.00 and the next, from 2026-03-04, opens at £130.00. A day may be missing from the file",
+    );
+    expect(() => run({ text: file(day("2026-03-02", 100, 10), day("2026-03-02", 110, 10, { account: "GB2" })) })).toThrow(
+      "one is of account GB1 and one of GB2. Import a file for each account",
+    );
+  });
+});
+
+describe("rows that are easy to misread", () => {
+  it("reads SWIFT's whole pounds, which end at the comma", () => {
+    const text = ":20:X\n:25:1\n:28C:1\n:60F:C260327GBP1000,\n:61:2603280328D50,NTRFA\n:86:Yard\n:62F:C260328GBP950,\n";
+    expect(run({ text })).toMatchObject({ balanceCheck: { state: "agrees", closingBalance: 950 }, lines: [{ amount: 50 }] });
+  });
+
+  it("turns round a file of one day that is newest first, by its running balance", () => {
+    const rows = ["28/03/2026,Second,-5.00,15.00", "28/03/2026,First,20.00,20.00"];
+    const text = ["Date,Details,Amount,Balance", ...rows].join("\n");
+    const result = run({ text });
+    expect(result.balanceCheck.state).toBe("agrees");
+    expect(result.statement.rows.map((row) => row.description)).toEqual(["First", "Second"]);
+    const inOrder = ["Date,Details,Amount,Balance", ...[...rows].reverse()].join("\n");
+    expect(run({ text: inOrder }).statement.rows.map((row) => row.description)).toEqual(["First", "Second"]);
+  });
+
+  it("names each row with money on it that it cannot read, and says so when it refuses", () => {
+    const text = "Date,Details,Amount\n28/03/2026,A,10.00\n31/02/2026,B,5.00\n29/03/2026,C,\u20ac20\n30/03/2026,D,1.234\nTotal,,\n";
+    const result = run({ text }, { openingBalance: 0, closingBalance: 100 });
+    expect(result.unreadRows).toEqual([
+      { line: 3, text: "31/02/2026", what: "date" },
+      { line: 4, text: "\u20ac20", what: "amount" },
+      { line: 5, text: "1.234", what: "amount" },
+    ]);
+    expect(result.refusal).toContain('Line 3 was not read: "31/02/2026" is not a date. Line 4 was not read: "\u20ac20" is not an amount.');
+    const qif = "!Type:Bank\nD28/03/2026\nT10.00\nPA\n^\nD31/02/2026\nT5.00\nPB\n^";
+    expect(run({ text: qif }).unreadRows).toEqual([{ line: 6, text: "31/02/2026", what: "date" }]);
+  });
+
+  it("writes an ampersand as the bank means it, in CAMT.053 and OFX", () => {
+    const ofx = OFX.replace(/<NAME>[^<\r\n]*/, "<NAME>Smith &amp; Sons &#39;24");
+    expect(run({ text: ofx }).statement.rows[0].description).toBe("Smith & Sons '24");
+  });
+});
+
+describe("the balance that the book keeps from a statement", () => {
+  const text = ["Date,Details,Amount,Balance", "30/03/2026,A,10.00,110.00", "02/04/2026,B,5.00,115.00"].join("\n");
+  it("is the year end's when the statement runs past it", () => {
+    expect(run({ text }).statementBalance).toEqual({ date: "2026-03-31", balance: 110 });
+  });
+  it("is the statement's own closing balance inside the year, and none for a statement after it", () => {
+    const [head, inYear, after] = text.split("\n");
+    expect(run({ text: [head, inYear].join("\n") }).statementBalance).toEqual({ date: "2026-03-30", balance: 110 });
+    expect(run({ text: [head, after].join("\n") }, { dateOrder: "dmy" }).statementBalance).toBeUndefined();
+  });
+});
+
+describe("a statement in another currency", () => {
+  const REFUSED = "The statement is in EUR, and a DIYA-GL book is kept in pounds. Its lines are not added";
+
+  it.each([
+    ["OFX", { text: OFX.replace("<CURDEF>GBP", "<CURDEF>EUR") }],
+    ["MT940", { text: ":20:X\n:25:1\n:28C:1\n:60F:C260327EUR100,00\n:61:2603280328C10,00NTRFA\n:86:A\n:62F:C260328EUR110,00\n" }],
+    ["CSV with a currency column", { text: "Date,Details,Amount,Currency\n28/03/2026,A,10.00,GBP\n29/03/2026,B,10.00,EUR" }],
+  ])("is refused with the currency's name (%s)", (_, input) => {
+    expect(() => run(input, { openingBalance: 0, closingBalance: 20 })).toThrow(REFUSED);
+  });
+
+  it("reads one whose currency column says pounds", () => {
+    const text = "Date,Details,Amount,Currency\n28/03/2026,A,10.00,GBP";
+    expect(run({ text }, { openingBalance: 0, closingBalance: 10 }).accepted).toBe(true);
+  });
+});
+
+describe("the order of a file's dates", () => {
+  const csv = (...dates) => ["Date,Details,Amount", ...dates.map((date, index) => `${date},Payment ${index + 1},10.00`)].join("\n");
+  const read = (text, options) => run({ text }, { openingBalance: 0, closingBalance: 20, ...options });
+  const datesOf = (result) => result.statement.rows.map((row) => row.date);
+
+  it("is one for the whole file: a date real in one order alone decides it for every line", () => {
+    expect(datesOf(read(csv("06/02/2026", "06/13/2026")))).toEqual(["2026-06-02", "2026-06-13"]);
+    expect(datesOf(read(csv("02/06/2026", "13/06/2026")))).toEqual(["2026-06-02", "2026-06-13"]);
+  });
+
+  it("is asked when every date reads both ways, with one of the file's own dates shown each way", () => {
+    const asked = read(csv("02/06/2026", "03/06/2026"));
+    expect(asked).toMatchObject({ accepted: false, lines: [], proposedLines: [], book });
+    expect(asked.questions).toEqual([
+      {
+        name: "dateOrder",
+        example: "02/06/2026",
+        line: 2,
+        choices: [
+          { dateOrder: "dmy", date: "2026-06-02" },
+          { dateOrder: "mdy", date: "2026-02-06" },
+        ],
+      },
+    ]);
+    expect(asked.refusal).toBe(
+      "No lines were added. The statement's dates can be read day first or month first: 02/06/2026 is 2026-06-02 or 2026-02-06. Say which it is.",
+    );
+    expect(datesOf(read(csv("02/06/2026", "03/06/2026"), { dateOrder: "dmy" }))).toEqual(["2026-06-02", "2026-06-03"]);
+    expect(datesOf(read(csv("02/06/2026", "03/06/2026"), { dateOrder: "mdy" }))).toEqual(["2026-02-06", "2026-03-06"]);
+  });
+
+  it("is not asked when each date is the same day both ways, or the bank's own export states it", () => {
+    expect(datesOf(read(csv("05/05/2026", "06/06/2026")))).toEqual(["2026-05-05", "2026-06-06"]);
+    const lloyds = [
+      "Transaction Date,Transaction Type,Sort Code,Account Number,Transaction Description,Debit Amount,Credit Amount,Balance",
+      "02/03/2026,FPI,'30-00-00,12345678,SOMEBODY,,10.00,10.00",
+    ].join("\n");
+    expect(datesOf(run({ text: lloyds }))).toEqual(["2026-03-02"]);
+    expect(datesOf(run({ text: lloyds.replace("02/03/2026", "03/28/2026") }))).toEqual(["2026-03-28"]);
+  });
+
+  it("refuses a file that holds both orders, with the number of the line, blank lines and quoted breaks counted", () => {
+    const text = 'Date,Details,Amount\n\n28/03/2026,"Two\nlines",10.00\n04/28/2026,Payment,10.00\n';
+    expect(() => read(text)).toThrow(
+      "The file holds dates in two orders: line 3 (28/03/2026) is day first and line 5 (04/28/2026) is month first. Correct line 5 in the file, or download the statement again",
+    );
+  });
+
+  it("refuses the order given when a date of the file does not fit it", () => {
+    expect(() => read(csv("02/06/2026", "28/06/2026"), { dateOrder: "mdy" })).toThrow(
+      "Line 3 (28/06/2026) is no date with the month first",
+    );
+  });
+
+  it("is settled the same way in a QIF file, an Excel sheet and a page's text", () => {
+    const qif = (...dates) => ["!Type:Bank", ...dates.flatMap((date) => [`D${date}`, "T10.00", "PPayment", "^"])].join("\n");
+    expect(read(qif("02/06'2026", "03/06'2026")).questions[0]).toMatchObject({ name: "dateOrder", example: "02/06/2026", line: 2 });
+    expect(datesOf(read(qif("06/02/2026", "06/13/2026")))).toEqual(["2026-06-02", "2026-06-13"]);
+    const sheet = [
+      ["Date", "Details", "Amount"],
+      ["06/02/2026", "A", 10],
+      ["06/13/2026", "B", 10],
+    ];
+    expect(datesOf(run({ rows: sheet }, { openingBalance: 0, closingBalance: 20 }))).toEqual(["2026-06-02", "2026-06-13"]);
+    const page = (first, second) => [
+      [
+        ...["Date", "Details", "Paid out", "Paid in", "Balance"].map((str, index) => item(str, 40 + index * 100, 40)),
+        ...[first, "ONE", "10.00", "10.00"].map((str, index) => item(str, [40, 140, 340, 440][index], 60)),
+        ...[second, "TWO", "10.00", "20.00"].map((str, index) => item(str, [40, 140, 340, 440][index], 80)),
+      ],
+    ];
+    expect(parseStatementText(page("06/02/2026", "06/13/2026")).rows.map((row) => row.date)).toEqual(["2026-06-02", "2026-06-13"]);
+    expect(run({ pages: page("02/06/2026", "03/06/2026") }).questions[0].name).toBe("dateOrder");
+  });
+});
+
 describe("the checks on their own", () => {
   it("counts a second identical payment on one day as new when the book holds only one", () => {
-    const rows = [
-      { date: "2026-03-31", amount: -30000 },
-      { date: "2026-03-31", amount: -30000 },
-    ];
-    expect(statementOverlap(rows, lines, ACCOUNT)).toEqual({
-      alreadyInBook: [{ row: 0, entryNumber: "TXN-0709", reason: "The book's TXN-0709 is £300.00 out on 2026-03-31." }],
+    const { detailComment } = lines.find((line) => line.entryNumber === "TXN-0709");
+    const payment = { date: "2026-03-31", amount: -30000, description: detailComment.toUpperCase() };
+    expect(statementOverlap([payment, payment], lines, ACCOUNT)).toEqual({
+      alreadyInBook: [{ row: 0, entryNumber: "TXN-0709", reason: `The book's TXN-0709, ${detailComment}, is £300.00 out on 2026-03-31.` }],
+      possiblyInBook: [],
       newRows: [1],
+    });
+    const without = lines.filter((line) => line.entryNumber !== "TXN-0709");
+    expect(statementOverlap([payment, payment], without, ACCOUNT).newRows).toEqual([0, 1]);
+  });
+
+  it("holds July's payment of a standing order to be new, whatever name it carries", () => {
+    const june = { ...result0(), amount: 50, documentReference: "1", detailComment: "Mill Lane Rent", postingDate: "2026-06-02" };
+    const july = [{ date: "2026-07-02", amount: -5000, reference: "1", description: "Mill Lane Holdings" }];
+    expect(statementOverlap(july, [june], ACCOUNT)).toEqual({ alreadyInBook: [], possiblyInBook: [], newRows: [0] });
+  });
+
+  it("gives a line to the row that carries its reference before one of the same day and amount", () => {
+    const bob = { ...result0(), amount: 10, documentReference: "B2", detailComment: "Bob, renamed", postingDate: "2026-06-02" };
+    const rows = [
+      { date: "2026-06-02", amount: -1000, reference: "A1", description: "Ann" },
+      { date: "2026-06-02", amount: -1000, reference: "B2", description: "Bob" },
+    ];
+    expect(statementOverlap(rows, [bob], ACCOUNT)).toMatchObject({ possiblyInBook: [{ row: 1, entryNumber: "TXN-9001" }], newRows: [0] });
+  });
+
+  it("asks about a line that the person changed after an import, when the same file is read again", () => {
+    const first = run({ text: LLOYDS_CSV });
+    const shell = first.lines.find((line) => line.amount === 62.4);
+    for (const change of [{ amount: 64.2 }, { postingDate: "2026-03-10" }]) {
+      const changed = first.bookLines.map((line) => (line === shell ? { ...line, ...change } : line));
+      const again = importStatement(first.book, changed, { text: LLOYDS_CSV }, { bankAccountID: ACCOUNT });
+      expect(again.overlap.newRows).toEqual([]);
+      expect(again.questions.map((question) => question.entryNumber)).toEqual([shell.entryNumber]);
+    }
+  });
+
+  it("asks about a line typed by hand the day before, and not about another customer's from an earlier statement", () => {
+    const typed = { ...result0(), amount: 10, detailComment: "Yard", documentReference: "", postingDate: "2026-06-01" };
+    const rows = [{ date: "2026-06-02", amount: -1000, description: "TIMBER YARD" }];
+    expect(statementOverlap(rows, [typed], ACCOUNT, { imported: new Set() }).possiblyInBook).toHaveLength(1);
+    expect(statementOverlap(rows, [typed], ACCOUNT, { imported: new Set(["TXN-9001"]) }).newRows).toEqual([0]);
+  });
+
+  it("leaves a certain line to its own row when a close row comes before it", () => {
+    const { detailComment } = lines.find((line) => line.entryNumber === "TXN-0709");
+    const rows = [
+      { date: "2026-03-31", amount: -30000, description: "SOMEBODY ELSE" },
+      { date: "2026-03-31", amount: -30000, description: detailComment },
+    ];
+    expect(statementOverlap(rows, lines, ACCOUNT)).toMatchObject({ alreadyInBook: [{ row: 1 }], possiblyInBook: [], newRows: [0] });
+  });
+
+  it("calls a payment of the same day and amount with another description close, not held", () => {
+    const rows = [{ date: "2026-03-31", amount: -30000, description: "SOMEBODY ELSE" }];
+    expect(statementOverlap(rows, lines, ACCOUNT)).toMatchObject({
+      alreadyInBook: [],
+      possiblyInBook: [{ row: 0, entryNumber: "TXN-0709" }],
+      newRows: [],
     });
   });
 
   it("does not count a line carrying the row's reference with another amount as already held", () => {
     const rows = [{ date: "2026-03-30", amount: -1250, reference: "DD" }];
     const held = [...lines, { ...result0(), documentReference: "DD", postingDate: "2026-02-28" }];
-    expect(statementOverlap(rows, held, ACCOUNT)).toEqual({ alreadyInBook: [], newRows: [0] });
+    expect(statementOverlap(rows, held, ACCOUNT)).toEqual({ alreadyInBook: [], possiblyInBook: [], newRows: [0] });
   });
 
   it("does not count a line on another bank account or a cancelled line as already held", () => {

@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -56,10 +57,8 @@ for (const { product, key } of EXAMPLES) {
     await expect(page.locator("#view-root")).not.toHaveAttribute("aria-live", /.*/);
     const mismatches = [];
     for (const id of await viewIds(page)) {
-      const tab = page.locator(`.tab-btn[data-view="${id}"]`);
-      await tab.click();
-      await expect(tab).toHaveAttribute("aria-current", "page");
-      const label = tabWords(await tab.innerText());
+      await openView(page, id);
+      const label = tabWords(await page.locator(`.tab-btn[data-view="${id}"]`).textContent());
       await expect(page.locator("#view-root .view-loading")).toHaveCount(0, { timeout: 30_000 });
       const headings = page.locator("#view-root h2");
       const texts = (await headings.allInnerTexts()).map((text) => text.trim());

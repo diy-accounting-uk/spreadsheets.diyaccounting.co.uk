@@ -61,8 +61,9 @@ for (const width of WIDTHS) {
       await expect(page.locator(landmark).first()).toBeAttached();
 
       const measured = await page.evaluate(() => {
-        const bars = [...document.querySelectorAll(".app-topbar, .sheet-tabs, .year-summary-sticky")].filter((bar) =>
-          bar.checkVisibility(),
+        // A phone's view groups scroll away with the page, so only the bars that stay count.
+        const bars = [...document.querySelectorAll(".app-topbar, .sheet-tabs, .year-summary-sticky")].filter(
+          (bar) => bar.checkVisibility() && getComputedStyle(bar).position === "sticky",
         );
         const controls = [...document.querySelectorAll("#view-root :is(a[href], button, input, select, summary)")]
           .filter((node) => node.checkVisibility() && !node.disabled)

@@ -29,9 +29,7 @@ table.offgrid-list th {
   padding: 0.35rem 0.4rem;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   color: var(--pencil);
   text-align: right;
   white-space: nowrap;

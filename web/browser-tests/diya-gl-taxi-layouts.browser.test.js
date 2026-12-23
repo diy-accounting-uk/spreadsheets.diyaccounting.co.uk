@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { waitForSettledToast } from "./settled-toast.js";
+import { groupOf, pickByKeyboard } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -65,7 +66,7 @@ async function settle(page) {
 async function openLoadedBook(page, viewport) {
   await page.setViewportSize(viewport);
   await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /taxi-scenario-basic/ }).click();
+  await page.locator('[data-example="taxi-scenario-basic"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
   await settle(page);
 }
@@ -167,9 +168,9 @@ test.describe("DIYA-GL Taxi books page — keyboard-only traversal (E6)", () => 
 
     // Stop 6: the Book tab, reached backward from the view, opens
     // on the downloads.
-    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
+    await tabTo(page, groupOf("book"), { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await page.keyboard.press("Enter");
+    await pickByKeyboard(page, '.tab-btn[data-view="book"]');
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",

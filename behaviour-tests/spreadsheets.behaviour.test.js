@@ -1142,7 +1142,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     console.log("STEP 3: Check the Summary tab's headlines against derived figures");
     console.log("=".repeat(60));
 
-    await expect(page.locator("#view-root > h2").first()).toHaveText("Year", { timeout: 30000 });
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Months and entries", { timeout: 30000 });
     await expect(page.locator("tfoot.year-totals")).toBeVisible();
     await page.locator('.tab-btn[data-view="summary"]').click();
     await expect(page.locator("#view-root > h2").first()).toHaveText("Summary");
@@ -1299,7 +1299,7 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     const ltdMoneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
     const fmtMoney = (n) => ltdMoneyFmt.format(Number(canonicalForUnit(String(n), "money")));
 
-    await expect(page.locator("#view-root > h2").first()).toHaveText("Year", { timeout: 30000 });
+    await expect(page.locator("#view-root > h2").first()).toHaveText("Months and entries", { timeout: 30000 });
     const yearTotals = page.locator("tfoot.year-totals");
     await expect(yearTotals).toContainText(fmtMoney(ltdHeadlines.keys["headline/turnover"]), { timeout: 30000 });
     console.log(" Year totals row carries the turnover figure");

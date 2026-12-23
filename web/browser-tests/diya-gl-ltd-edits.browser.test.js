@@ -41,7 +41,7 @@ import { addSaleLine, addPurchaseLine, addBankLine } from "../../app/lib/diya-gl
 import { changePayrollLine } from "../../app/lib/diya-gl-edits-ltd.js";
 import { bankLayout, BANK_ACCOUNT_FILES } from "../../app/lib/ltd-layout.js";
 import { LTD_WARNINGS } from "../../app/lib/book-checks/ltd.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -117,11 +117,6 @@ async function openNewLtdBook(page, businessName) {
 }
 
 // ── The Year view's entries grid ───────────────────────────────────────────
-
-async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
-}
 
 // April is the month the fixture opens on and carries entries for, so every
 // hand edit below is made in a grid that is already showing.
@@ -758,14 +753,14 @@ test.describe("DIYA-GL Ltd page — the bank add row's direction and code contro
         const texts = await row.locator('[data-add-field="code"] option').allTextContents();
         expect(texts.length, `${file} ${direction}`).toBe(codes.length);
         codes.forEach((code, index) => {
-          expect(texts[index], `${file} ${direction} ${code}`).toMatch(new RegExp(`^${code} — [A-Z][A-Za-z ,]+$`));
+          expect(texts[index], `${file} ${direction} ${code}`).toMatch(new RegExp(`^[A-Z][A-Za-z ,]+ \\(${code}\\)$`));
         });
       }
     }
     await row.locator('[data-add-field="direction"]').selectOption("C");
     await row.locator('[data-add-field="account"]').selectOption("1200");
-    await expect(row.locator('[data-add-field="code"] option[value="B"]')).toHaveText("B — Bank charges paid");
-    await expect(row.locator('[data-add-field="code"] option[value="RP"]')).toHaveText("RP — HMRC PAYE payments");
+    await expect(row.locator('[data-add-field="code"] option[value="B"]')).toHaveText("Bank charges paid (B)");
+    await expect(row.locator('[data-add-field="code"] option[value="RP"]')).toHaveText("HMRC PAYE payments (RP)");
   });
 });
 
@@ -1077,10 +1072,33 @@ test.describe("DIYA-GL Ltd page — Business details shows each cell's own value
   test("franked investment income reads as the workbook's figure, and the first director's name as the director", async ({ page }) => {
     await openFull(page);
     await openView(page, "business-details");
-    const field = (label) => page.locator(`.editable-field:has(label:text-is("${label}")) input`);
-    await expect(field("Franked investment income")).toHaveValue(/^£\d/);
-    await expect(field("First Director's Name")).not.toHaveValue("");
-    await expect(field("First Director's Name")).not.toHaveValue(/^£/);
+    const detail = (label) => page.locator(`.read-only-field:has(dt:text-is("${label}")) dd`).first();
+    await expect(detail("Franked investment income")).toHaveText(/^£\d/);
+    await expect(detail("First director's name")).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+  });
+});
+
+test.describe("DIYA-GL Ltd page — the materials percentage", () => {
+  test("3% and 3 are each three per cent, and the book keeps the workbook's fraction", async ({ page }) => {
+    await openFull(page);
+    await openView(page, "stock");
+    const box = page.locator("#ltd-materials-percent");
+    const stored = () => page.evaluate(() => window.DiyaGlPage.currentBook().book.stock?.materialsPercent);
+    for (const [typed, fraction, shown] of [
+      ["3", 0.03, "3%"],
+      ["12.5%", 0.125, "12.5%"],
+      ["3%", 0.03, "3%"],
+    ]) {
+      await box.fill(typed);
+      await box.blur();
+      await expect.poll(stored).toBe(fraction);
+      await expect(box).toHaveValue(shown);
+    }
+    await box.fill("three");
+    await box.blur();
+    await expect(page.locator("#toast")).toContainText("That is not a percentage, such as 3%.");
+    await expect(box).toHaveValue("3%");
+    expect(await stored()).toBe(0.03);
   });
 });
 

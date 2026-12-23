@@ -117,7 +117,12 @@ describe("the exported book as at a day", () => {
     const written = JSON.parse(Buffer.from(base64, "base64").toString("utf8"));
     const rent = written.lines.find((line) => line.entryNumber === "TXN-0920");
     const statement = `Date,Description,Amount\n${day(rent).split("-").reverse().join("/")},${rent.detailComment},-${rent.amount.toFixed(2)}\n`;
-    const imported = importStatement(written.book, written.lines, { text: statement }, { bankAccountID: "1200", suggest: false });
+    const imported = importStatement(
+      written.book,
+      written.lines,
+      { text: statement },
+      { dateOrder: "dmy", bankAccountID: "1200", suggest: false },
+    );
     expect(imported.overlap.alreadyInBook).toEqual([]);
     expect(imported.replacedProvisional.map((match) => match.entryNumber)).toEqual(["TXN-0920"]);
   });
