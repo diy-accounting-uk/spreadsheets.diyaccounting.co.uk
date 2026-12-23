@@ -40,67 +40,70 @@ const BST_MONTH_COLS = {
 // schedule's own written down value and never separately claimed as WDA).
 // An addition the book states is a car goes on the Cars rows instead, which
 // claim the main writing down rate and no AIA (L97 =
-// IF(E97>0,E97*L$4*(1-G97)," "), M97 = IF(E97>0,E97-L97," ")), where G97 is
-// the private use share and L4 = Admin!G5. An addition the book states is a
+// IF(E97>0,E97*L$4*(1-G97)," "), M97 = IF(E97>0,E97-E97*L$4," ")), where G97
+// is the private use share and L4 = Admin!G5. An addition the book states is a
 // van goes on the Vans & Lorries rows, which claim the AIA as the plant rows
-// do (K103 = IF(E103>0,E103*J103," "), M103 = IF(E103>0,E103-K103," ")).
+// do (K103 = IF(E103>0,E103*J103*(1-G103)," "), M103 =
+// IF(E103>0,E103-E103*J103," ")). Private use reduces what is claimed, and the
+// value carried forward falls by the whole allowance (CAA 2001 s.205, s.207).
 // An asset held when the year began sits on the existing rows and claims the
 // main writing down rate on the value it was written down to (L14 =
-// IF(I14>0,I14*L$4," "), M14 = IF(I14>0,I14-L14," ")), a car on its business
-// share alone (L38 = IF(I38>0,I38*L$4*(1-G38)," ")). A land row, bought or
-// held, has neither formula, so land claims nothing and its value is in no total of column M.
+// IF(I14>0,I14*L$4*(1-N(G14))," "), M14 = IF(I14>0,I14-I14*L$4," ")). A land
+// row, bought or held, has neither formula, so land claims nothing and its
+// value is in no total of column M.
 const CAR_ROWS = [97, 98, 99, 100, 101];
 const VAN_ROWS = [103, 104, 105, 106, 107];
 
 function calculateFixedAssetSchedule(additions, held, taxData) {
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
-  const schedule = { E1: 0, K1: 0, L1: 0, M1: 0, Q1: 0, R1: 0 };
+  const schedule = { E1: 0, K1: 0, L1: 0, M1: 0, Q1: 0, R1: 0, pooledL: 0, pooledM: 0 };
   let plantCount = 0;
   let carCount = 0;
   let vanCount = 0;
+  // One asset's row: its claim in column K or L, and what column M leaves. A
+  // share of private use makes the asset a pool of its own, so the small pools
+  // write-off leaves its row out.
+  const claim = (asset, value, rate, column) => {
+    const businessShare = 1 - (asset.private_use || 0);
+    const allowance = value * rate;
+    const claimed = allowance * businessShare;
+    const writtenDown = value - allowance;
+    schedule[`${column}1`] += claimed;
+    schedule.M1 += writtenDown;
+    if (businessShare === 1) {
+      schedule.pooledM += writtenDown;
+      if (column === "L") schedule.pooledL += claimed;
+    }
+    return { claimed, writtenDown };
+  };
   for (const asset of additions) {
     schedule.E1 += asset.cost;
     if (isLand(asset)) continue;
-    if (asset.car) {
-      const wda = asset.cost * wdaRate * (1 - (asset.private_use || 0));
-      const row = CAR_ROWS[carCount++];
-      schedule.L1 += wda;
-      schedule.M1 += asset.cost - wda;
-      if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`L${row}`]: wda, [`M${row}`]: asset.cost - wda });
-    } else if (asset.van) {
-      const aia = asset.cost * aiaRate;
-      const row = VAN_ROWS[vanCount++];
-      schedule.K1 += aia;
-      schedule.M1 += asset.cost - aia;
-      if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`K${row}`]: aia, [`M${row}`]: asset.cost - aia });
-    } else {
-      const aia = asset.cost * aiaRate;
-      schedule.K1 += aia;
-      schedule.M1 += asset.cost - aia;
-      if (plantCount++ === 0) schedule.E67 = asset.cost;
-    }
+    const column = asset.car ? "L" : "K";
+    const { claimed, writtenDown } = claim(asset, asset.cost, asset.car ? wdaRate : aiaRate, column);
+    const row = asset.car ? CAR_ROWS[carCount++] : asset.van ? VAN_ROWS[vanCount++] : undefined;
+    if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`${column}${row}`]: claimed, [`M${row}`]: writtenDown });
+    if (!asset.car && !asset.van && plantCount++ === 0) schedule.E67 = asset.cost;
   }
   for (const asset of held) {
     schedule.E1 += asset.cost;
-    if (isLand(asset)) continue;
-    const value = asset.tax_wdv || 0;
-    const wda = value * wdaRate * (asset.car ? 1 - (asset.private_use || 0) : 1);
-    schedule.L1 += wda;
-    schedule.M1 += value - wda;
+    if (!isLand(asset)) claim(asset, asset.tax_wdv || 0, wdaRate, "L");
   }
   return schedule;
 }
 
 // The SE Short capital allowance chain (verified against the template: 'SE
 // Short'!D80 = IF(K1>0,K1,0), O80 = IF((L1+Q1)>0,L1+Q1,0), D85 =
-// IF((M1+L1)<1000,M1,0), O85 = IF(R1>0,R1,0)), and the Profit & Loss
+// the small pools write-off, IF((M1+L1)<1000,M1,0) over the rows with no
+// private use share, each of which is a pool of its own (CAA 2001 s.56A,
+// s.206), O85 = IF(R1>0,R1,0)), and the Profit & Loss
 // account's own Capital Allowances line (C26 = -O85+D80+D85+O80), which
 // this same chain feeds.
 function seShortCapitalAllowances(fa) {
   const d80 = fa.K1 > 0 ? fa.K1 : 0;
   const o80 = fa.L1 + fa.Q1 > 0 ? fa.L1 + fa.Q1 : 0;
-  const d85 = fa.M1 + fa.L1 < 1000 ? fa.M1 : 0;
+  const d85 = fa.pooledM + fa.pooledL < 1000 ? fa.pooledM : 0;
   const o85 = fa.R1 > 0 ? fa.R1 : 0;
   return { d80, o80, d85, o85, total: -o85 + d80 + d85 + o80 };
 }
@@ -134,6 +137,7 @@ function outstandingTotal(transactions) {
  * takes into the next year: those bought in the year, and those held when it
  * began. The value is what the asset's row of the Fixed Assets sheet leaves
  * in column M, or nothing when SE Short!D85 claims all that column M leaves.
+ * D85 leaves out an asset with a private use share, which keeps its value.
  * Land keeps the value it came with, or its cost, because its row claims nothing.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
@@ -143,15 +147,16 @@ export function bstAssetsWrittenDown(scenario, taxData) {
   const additions = fixedAssetAdditions(scenario, "f");
   const held = scenario.opening_fixed_assets || [];
   const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
-  const left = (bought, heldAsset) => (claimsWhatIsLeft ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).M1);
+  const left = (asset, bought, heldAsset) =>
+    claimsWhatIsLeft && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).M1;
   return {
     additions: additions.map((asset) => ({
       entryNumber: entryOf(asset),
       cost: asset.cost,
       land: isLand(asset),
-      writtenDownValue: isLand(asset) ? asset.cost : left([asset], []),
+      writtenDownValue: isLand(asset) ? asset.cost : left(asset, [asset], []),
     })),
-    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left([], [asset]) })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]) })),
   };
 }
 

@@ -197,7 +197,7 @@ export function cellWrites(scenario, targetStartYear) {
   // (First Year Allowance / AIA claimed) is formula-driven from the cost in E.
   // An addition the book states is a car goes on the Motor Vehicles - Cars
   // rows (97-101) instead, which claim the main writing down rate in L and no
-  // AIA, less the private use share in G. A stated van goes on the Motor
+  // AIA. The private use share in G reduces the claim on every row. A stated van goes on the Motor
   // Vehicles - Vans & Lorries rows (103-107), which claim the AIA as the plant
   // rows do. Land goes on the Land & Property rows (61-63), which claim nothing.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
@@ -220,7 +220,7 @@ export function cellWrites(scenario, targetStartYear) {
       if (asset.description) fa[`C${row}`] = asset.description;
       if (asset.reference) fa[`D${row}`] = asset.reference;
       fa[`E${row}`] = asset.cost;
-      if (asset.car && asset.private_use !== undefined) fa[`G${row}`] = asset.private_use;
+      if (asset.private_use !== undefined) fa[`G${row}`] = asset.private_use;
     }
   }
 
@@ -243,7 +243,7 @@ export function cellWrites(scenario, targetStartYear) {
       }
       if (asset.description) fa[`C${row}`] = asset.description;
       fa[`E${row}`] = asset.cost;
-      if (block === "car" && asset.private_use !== undefined) fa[`G${row}`] = asset.private_use;
+      if (block !== "land" && asset.private_use !== undefined) fa[`G${row}`] = asset.private_use;
       if (asset.tax_wdv !== undefined) fa[`I${row}`] = asset.tax_wdv;
     }
   }
@@ -702,23 +702,23 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
 
     if (results.Admin) {
       const aiaRate = results.Admin.G4;
-      const plantCost = plantAdditions.reduce((s, a) => s + a.cost, 0);
+      const businessShare = (asset) => 1 - (asset.private_use || 0);
+      const plantCost = plantAdditions.reduce((s, a) => s + a.cost * businessShare(a), 0);
       check("Fixed Assets: AIA claimed = schedule cost x Admin AIA rate", fa.K1 || 0, plantCost * aiaRate);
       const cars = expectedAdditions.filter((asset) => asset.car);
       const wdaRate = results.Admin.G5;
-      const carAllowance = cars.reduce((s, a) => s + a.cost * wdaRate * (1 - (a.private_use || 0)), 0);
+      const carAllowance = cars.reduce((s, a) => s + a.cost * wdaRate * businessShare(a), 0);
       if (cars.length > 0 && heldAssets.length === 0) {
         check("Fixed Assets: writing down allowance claimed = car cost x Admin main rate x business share", fa.L1 || 0, carAllowance);
       }
       // An asset held when the year began claims the main rate on its value
-      // brought forward: a car on its business share alone, any other asset on
-      // the whole, and land not at all.
+      // brought forward, on its business share alone, and land not at all. The
+      // value falls by the whole allowance, whatever the private use.
       if (heldAssets.length > 0) {
         const claiming = heldAssets.filter((asset) => existingAssetBlock(asset) !== "land");
-        const businessShare = (asset) => (existingAssetBlock(asset) === "car" ? 1 - (asset.private_use || 0) : 1);
         const heldAllowance = claiming.reduce((s, a) => s + (a.tax_wdv || 0) * wdaRate * businessShare(a), 0);
-        const costLeft = costOf(cars) - carAllowance + plantCost * (1 - aiaRate);
-        const heldLeft = claiming.reduce((s, a) => s + (a.tax_wdv || 0), 0) - heldAllowance;
+        const costLeft = costOf(cars) * (1 - wdaRate) + costOf(plantAdditions) * (1 - aiaRate);
+        const heldLeft = claiming.reduce((s, a) => s + (a.tax_wdv || 0) * (1 - wdaRate), 0);
         check(
           "Fixed Assets: writing down allowance claimed = (car cost + value brought forward) x Admin main rate x business share",
           fa.L1 || 0,
@@ -739,7 +739,21 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     // a break in either the schedule or the SE Short link is caught.
     const d80 = (fa.K1 || 0) > 0 ? fa.K1 : 0;
     const o80 = (fa.L1 || 0) + (fa.Q1 || 0) > 0 ? (fa.L1 || 0) + (fa.Q1 || 0) : 0;
-    const d85 = (fa.M1 || 0) + (fa.L1 || 0) < 1000 ? fa.M1 || 0 : 0;
+    // The small pools write-off leaves out an asset with a private use share,
+    // which is a pool of its own.
+    const wda = taxData?.capital_allowances.writing_down_allowance ?? 0;
+    const aia = taxData?.capital_allowances.annual_investment_allowance ?? 0;
+    const ownPools = [
+      ...expectedAdditions.map((asset) => ({ asset, value: asset.cost, rate: asset.car ? wda : aia, writingDown: Boolean(asset.car) })),
+      ...heldAssets.map((asset) => ({ asset, value: asset.tax_wdv || 0, rate: wda, writingDown: true })),
+    ].filter(({ asset }) => asset.private_use > 0 && !isLand(asset));
+    const pooledWrittenDown = (fa.M1 || 0) - ownPools.reduce((sum, { value, rate }) => sum + value * (1 - rate), 0);
+    const pooledAllowance =
+      (fa.L1 || 0) -
+      ownPools
+        .filter(({ writingDown }) => writingDown)
+        .reduce((sum, { asset, value, rate }) => sum + value * rate * (1 - asset.private_use), 0);
+    const d85 = pooledWrittenDown + pooledAllowance < 1000 ? pooledWrittenDown : 0;
     const o85 = (fa.R1 || 0) > 0 ? fa.R1 : 0;
     check("Fixed Assets: Schedule capital allowance total = P&L Capital Allowances", pl.C26 || 0, -o85 + d80 + d85 + o80);
   }

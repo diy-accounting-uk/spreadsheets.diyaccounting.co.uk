@@ -5,9 +5,9 @@
   "yearEnd": "2027-03-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.122+2decbfec",
+    "engineVersion": "1.2.122+74a2889d",
     "taxDataHash": "a8bb251f16e1",
-    "templateHash": "1c3d731510c1",
+    "templateHash": "4346556b3213",
     "templateScorecard": "8189 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -3045,12 +3045,12 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!AG1",
       "unit": "money",
-      "value": "7216"
+      "value": "6880"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!AG40",
       "unit": "money",
-      "value": "7216"
+      "value": "6880"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!AH1",
@@ -3205,7 +3205,7 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S1",
       "unit": "money",
-      "value": "36316"
+      "value": "35980"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!V1",
@@ -7454,8 +7454,8 @@
       "key": "check/Fixed assets: Schedule single asset pool written down value (AG1) = the scenario's single asset pool assets' tax written-down values less this year's allowance",
       "unit": "verdict",
       "value": "pass",
-      "expected": "7216",
-      "actual": "7216",
+      "expected": "6880",
+      "actual": "6880",
       "tolerance": "1"
     },
     {

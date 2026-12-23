@@ -49,7 +49,8 @@ function carriesBusinessMiles(line) {
 // The Fixed Assets schedule. A capital addition lands in the "Cars bought in
 // the year" block, which claims a Writing Down Allowance and never Annual
 // Investment Allowance (verified against the template: Fixed Assets!J47 =
-// IF(D47>0,D47*IF(R47="S",R$4,J$4)*(1-F47)," "), K47 = IF(D47>0,D47-J47," "),
+// IF(D47>0,D47*IF(R47="S",R$4,J$4)*(1-F47)," "), K47 =
+// IF(D47>0,D47-D47*IF(R47="S",R$4,J$4)," "),
 // where J4 = Admin!G5 and R4 = Admin!G6): the main rate, or the special rate
 // for a car the book puts in the special pool. That is right for a car. An
 // addition the book states is a purpose-built taxi or a van is not a car, so
@@ -62,16 +63,16 @@ function carriesBusinessMiles(line) {
 //
 // A vehicle held when the year began claims on the value it was written down
 // to. The commercial rows claim the main rate (J7 = IF((H7>0),
-// H7*J$4*(1-F7)," ")) and write the value down by the whole of it, whatever
-// the private use (K7 = IF(H7>0,H7-H7*J$4," ")). The car rows claim as a car
+// H7*J$4*(1-F7)," "), K7 = IF(H7>0,H7-H7*J$4," ")). The car rows claim as a car
 // bought in the year does (J18 = IF(H18>0,H18*IF(R18="S",R$4,J$4)*(1-F18)," "),
-// K18 = IF(H18>0,H18-J18," ")). heldCommercial is the commercial rows' claim,
-// the sheet's J15. The sheet has no row for land, which claims nothing here.
+// K18 = IF(H18>0,H18-H18*IF(R18="S",R$4,J$4)," ")). Every row writes the value
+// down by the whole allowance, whatever the private use (CAA 2001 s.205, s.207).
+// heldCommercial is the commercial rows' claim, the sheet's J15. The sheet has no row for land, which claims nothing here.
 function calculateFixedAssetSchedule(additions, held, taxData) {
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
   const specialRate = taxData.capital_allowances.writing_down_allowance_special;
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
-  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0, commercial: 0, heldCommercial: 0 };
+  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0, commercial: 0, heldCommercial: 0, pooledJ: 0, pooledK: 0 };
   const carRate = (asset) => {
     if (asset.special_rate && specialRate === undefined) {
       throw new Error("A car in the special pool needs the tax year's capital_allowances.writing_down_allowance_special");
@@ -87,25 +88,29 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
       schedule.I1 += aia * businessShare;
       schedule.commercial += aia * businessShare;
       schedule.K1 += asset.cost - aia;
+      if (businessShare === 1) schedule.pooledK += asset.cost - aia;
       if (plantCount++ === 0) schedule.D36 = asset.cost;
     } else {
-      const wda = asset.cost * carRate(asset) * businessShare;
-      schedule.J1 += wda;
+      const wda = asset.cost * carRate(asset);
+      schedule.J1 += wda * businessShare;
       schedule.K1 += asset.cost - wda;
+      if (businessShare === 1) {
+        schedule.pooledJ += wda;
+        schedule.pooledK += asset.cost - wda;
+      }
       if (vehicleCount++ === 0) schedule.D47 = asset.cost;
     }
   }
   for (const asset of held.filter((one) => !isLand(one))) {
     const value = asset.tax_wdv || 0;
     const businessShare = 1 - (asset.private_use || 0);
-    if (onCommercialBlock(asset)) {
-      schedule.J1 += value * wdaRate * businessShare;
-      schedule.heldCommercial += value * wdaRate * businessShare;
-      schedule.K1 += value - value * wdaRate;
-    } else {
-      const wda = value * carRate(asset) * businessShare;
-      schedule.J1 += wda;
-      schedule.K1 += value - wda;
+    const wda = value * (onCommercialBlock(asset) ? wdaRate : carRate(asset));
+    schedule.J1 += wda * businessShare;
+    if (onCommercialBlock(asset)) schedule.heldCommercial += wda * businessShare;
+    schedule.K1 += value - wda;
+    if (businessShare === 1) {
+      schedule.pooledJ += wda;
+      schedule.pooledK += value - wda;
     }
   }
   return schedule;
@@ -119,13 +124,15 @@ const HELD_COMMERCIAL_ROWS = [7, 8, 9, 10, 11, 12, 13, 14];
 
 // The SE Short capital allowance chain (verified against the template: 'SE
 // Short'!D80 = IF(I1>0,I1,0), O80 = IF((J1+P1)>0,J1+P1,0), D85 =
-// IF((K1+J1)<1000,K1,0), O85 = IF(Q1>0,Q1,0)), and the Profit & Loss
+// the small pools write-off, IF((K1+J1)<1000,K1,0) over the rows with no
+// private use share, each of which is a pool of its own (CAA 2001 s.56A,
+// s.206), O85 = IF(Q1>0,Q1,0)), and the Profit & Loss
 // account's own Capital Allowances line (B10 = FixedAssets!I1+J1+P1-Q1,
 // when the mileage allowance is not the route taken).
 function seShortCapitalAllowances(fa) {
   const d80 = fa.I1 > 0 ? fa.I1 : 0;
   const o80 = fa.J1 + fa.P1 > 0 ? fa.J1 + fa.P1 : 0;
-  const d85 = fa.K1 + fa.J1 < 1000 ? fa.K1 : 0;
+  const d85 = fa.pooledK + fa.pooledJ < 1000 ? fa.pooledK : 0;
   const o85 = fa.Q1 > 0 ? fa.Q1 : 0;
   return { d80, o80, d85, o85 };
 }
@@ -178,6 +185,7 @@ export function taxiSpecialRateAllowance(scenario, taxData) {
  * takes into the next year: those bought in the year, and those held when it
  * began. The value is what the asset's row of the Fixed Assets sheet leaves
  * in column K, or nothing when SE Short!D85 claims all that column K leaves.
+ * D85 leaves out an asset with a private use share, which keeps its value.
  * Land keeps the value it came with, or its cost.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
@@ -187,15 +195,16 @@ export function taxiAssetsWrittenDown(scenario, taxData) {
   const additions = fixedAssetAdditions(scenario, "f");
   const held = scenario.opening_fixed_assets || [];
   const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
-  const left = (bought, heldAsset) => (claimsWhatIsLeft ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).K1);
+  const left = (asset, bought, heldAsset) =>
+    claimsWhatIsLeft && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).K1;
   return {
     additions: additions.map((asset) => ({
       entryNumber: entryOf(asset),
       cost: asset.cost,
       land: isLand(asset),
-      writtenDownValue: isLand(asset) ? asset.cost : left([asset], []),
+      writtenDownValue: isLand(asset) ? asset.cost : left(asset, [asset], []),
     })),
-    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left([], [asset]) })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]) })),
   };
 }
 

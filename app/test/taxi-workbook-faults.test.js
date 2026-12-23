@@ -150,7 +150,7 @@ describe("a car in the special pool", () => {
 
   it("claims the business share only when the car has private use", () => {
     const shared = bookWith("basic-taxi-driver", { car: true, capitalAllowancePool: "special", privateUseProportion: 0.25 });
-    expect(shared.results["Fixed Assets"]).toMatchObject({ J1: 360, K1: 7640 });
+    expect(shared.results["Fixed Assets"]).toMatchObject({ J1: 360, K1: 7520 });
     expect(cellWrites(shared.scenario)["Fixed Assets"]).toMatchObject({ F47: 0.25, R47: "S" });
     expect(failing(shared.checks)).toEqual([]);
   });

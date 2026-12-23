@@ -221,9 +221,8 @@ export const EXISTING_ASSET_ROWS = {
 };
 
 // The block an asset brought forward sits on. A van goes on the Vans &
-// Lorries rows (B49), whose capital allowance (R50) takes no private use
-// share, so a van the book says is used privately stays on the motor rows,
-// which apply the share in M.
+// Lorries rows (B49), except that a van the book says is used privately stays
+// on the motor rows, whose private use share in M is read back into the book.
 export function existingAssetBlock(asset) {
   if (asset.category === "motor" && asset.van && !(asset.private_use > 0)) return "van";
   return asset.category;
@@ -238,14 +237,16 @@ export const NEW_PLANT_ROWS = [67, 68, 69, 70, 71];
 // A car bought in the year goes on the Motor Vehicles - Cars rows, which claim
 // the main writing down rate on the cost and never the annual investment
 // allowance. Verified against the template:
-// R97 = IF(AND(E97>0,AB97<>"S"),E97*R$4*(1-M97)," ") and S97 = IF(E97>0,E97-N(R97)-N(AC97)," ").
+// R97 = IF(AND(E97>0,AB97<>"S"),E97*R$4*(1-M97)," ") and
+// S97 = IF(E97>0,E97-E97*IF(AB97="S",AC$4,R$4)," ").
 export const NEW_CAR_ROWS = [97, 98, 99, 100, 101];
 
 // Column AB on an asset row: "S" puts the row's tax written-down value in
 // the special rate pool, so its writing down allowance lands in column AC
 // at Admin!G6 instead of column R at Admin!G5. Verified against the template:
 // R38 = IF(AND(O38>0,AB38<>"S"),O38*R$4*(1-M38)," "), AC38 the same with
-// AB38="S" and AC$4, S38 = IF(O38>0,O38-N(R38)-N(AC38)," "), AC1 = AC57+AC110.
+// AB38="S" and AC$4, S38 = IF(O38>0,O38-O38*IF(AB38="S",AC$4,R$4)," "),
+// AC1 = AC57+AC110.
 export const SPECIAL_RATE_POOL_MARKER_COLUMN = "AB";
 
 export const SPECIAL_RATE_POOL_MARKER = "S";
@@ -253,11 +254,12 @@ export const SPECIAL_RATE_POOL_MARKER = "S";
 // Column AD on an asset row: "P" keeps the row's tax written-down value in a
 // single asset pool. R, AC and S stay as they are; AE and AF repeat the
 // row's writing down allowance by rate and AG its written-down value, so the
-// small pools test on SE Full!O144 can leave the marked rows out. Column M
-// on the car rows (38 to 48, 91 to 101) is the private use share the R, AC,
-// Y and Z formulas multiply by (1-M). Verified against the template:
-// AE38 = IF(AND(AD38="P",AB38<>"S"),N(R38)," "), AF38 the same with AB38="S"
-// and N(AC38), AG38 = IF(AD38="P",N(S38)," "), AE1 = AE57+AE110.
+// small pools test on SE Full!O144 can leave the marked rows out. Column M is
+// the private use share the Q, R, AC, Y and Z formulas multiply by (1-M), and
+// a share makes the row a single asset pool with no marker. Verified against
+// the template: AE38 = IF(AND(OR(AD38="P",N(M38)>0),AB38<>"S"),N(R38)," "),
+// AF38 the same with AB38="S" and N(AC38), AG38 =
+// IF(OR(AD38="P",N(M38)>0),N(S38)," "), AE1 = AE57+AE110.
 export const SINGLE_ASSET_POOL_MARKER_COLUMN = "AD";
 
 export const SINGLE_ASSET_POOL_MARKER = "P";

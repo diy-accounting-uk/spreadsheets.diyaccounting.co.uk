@@ -232,7 +232,7 @@
 <p>The job: bring forward the assets on which capital allowances were claimed in earlier years.</p>
 <ul>
 <li>Where: <strong>Fixed Assets</strong>, the first section, EXISTING FIXED ASSETS, rows 6 to 57. It has one block for each kind of asset. Cars bought earlier go in rows 38 to 42 or 44 to 48, and vans in rows 50 to 54.</li>
-<li>Do: on one row for each asset, enter the date bought in column B, the description in column C, the purchase reference in column D and the written down value in column I, as in last year’s workbook (column M of last year’s row). For a vehicle also used privately, enter the private use share in column G, for example 0.25 for 25%.</li>
+<li>Do: on one row for each asset, enter the date bought in column B, the description in column C, the purchase reference in column D and the written down value in column I, as in last year’s workbook (column M of last year’s row). For an asset also used privately, enter the private use share in column G, for example 0.25 for 25%.</li>
 <li>Check: <code>Fixed Assets!I57</code> shows the total written down value brought forward, and column L shows this year’s writing down allowance on each row.</li>
 </ul>
 <p>The written down value is the cost less the capital allowances already claimed. It is not the value after depreciation in the accounts.</p>
@@ -521,7 +521,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>When a vehicle is also used privately, enter the private use share in column G of its row, and the workbook reduces its allowances by that share.<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a></p>
+<p>When an asset is also used privately, enter the private use share in column G of its row, and the workbook reduces its allowances by that share.<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a> The written down value in column M still falls by the whole allowance.</p>
 <h5 id="bst-where-a-car-goes">Where a Car Goes</h5>
 <p>The section headed NEW FIXED ASSETS Bought AFTER, from row 59 of the Fixed Assets sheet, has one block for each kind of asset:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -571,7 +571,7 @@
 </tbody>
 </table></div>
 <p>A car goes on the Cars rows, the two Motor Vehicles blocks that carry a cost heading. A car never goes on a Plant row: a Plant row claims the Annual Investment Allowance, and cars do not qualify for it.<a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a> A van or a lorry is not a car, and nor is a motorcycle bought from 6 April 2009. Put a van or a lorry on the Vans &amp; Lorries rows, where it claims the Annual Investment Allowance.<a href="#fn15" class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a><sup class="footnote-sep">,</sup><a href="#fn16" class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a> In a DIYA-GL book, state a van as a van, and the workbook written from your records puts it on these rows.</p>
-<p>The Cars rows claim the main rate of writing down allowance on the cost of the car: 14% for Income Tax from 6 April 2026, 18% before. Column G, the private use share, reduces the claim by the same share.<a href="#fn17" class="footnote-ref" id="fnref17" role="doc-noteref"><sup>17</sup></a><sup class="footnote-sep">,</sup><a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup>18</sup></a></p>
+<p>The Cars rows claim the main rate of writing down allowance on the cost of the car: 14% for Income Tax from 6 April 2026, 18% before. Column G, the private use share, reduces the claim by the same share, and column M still falls by the whole allowance.<a href="#fn17" class="footnote-ref" id="fnref17" role="doc-noteref"><sup>17</sup></a><sup class="footnote-sep">,</sup><a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup>18</sup></a></p>
 <p>The rate for a car depends on its CO2 emissions. Check the figure for your car, then find the case:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -615,7 +615,7 @@
 <p>The job: put the asset on the row that claims the right allowance.</p>
 <ul>
 <li>Where: <strong>Fixed Assets</strong>, the block for the kind of asset in <a href="#bst-where-a-car-goes">Where a Car Goes</a>.</li>
-<li>Do: on the block’s first free row, enter the date bought in column B, the description in column C, the purchase reference in column D and the cost in column E. For a vehicle also used privately, enter the private use share in column G.</li>
+<li>Do: on the block’s first free row, enter the date bought in column B, the description in column C, the purchase reference in column D and the cost in column E. For an asset also used privately, enter the private use share in column G.</li>
 <li>Check: the row’s allowance shows in column K (Annual Investment Allowance) or column L (writing down allowance), <code>Fixed Assets!E110</code> includes the cost, and cell X2 on the purchase sheet shows its column heading again.</li>
 </ul>
 <p>When an asset is sold or scrapped, enter the money received on the sales sheet. On the asset’s row of the Fixed Assets sheet, enter the date sold in column O and the amount received in column P.</p>

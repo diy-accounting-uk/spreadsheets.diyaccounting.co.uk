@@ -110,7 +110,7 @@ The two cells hold the figures for the whole year. When an amount owed at the st
 The job: bring forward the assets on which capital allowances were claimed in earlier years.
 
 - Where: **Fixed Assets**, the first section, EXISTING FIXED ASSETS, rows 6 to 57. It has one block for each kind of asset. Cars bought earlier go in rows 38 to 42 or 44 to 48, and vans in rows 50 to 54.
-- Do: on one row for each asset, enter the date bought in column B, the description in column C, the purchase reference in column D and the written down value in column I, as in last year's workbook (column M of last year's row). For a vehicle also used privately, enter the private use share in column G, for example 0.25 for 25%.
+- Do: on one row for each asset, enter the date bought in column B, the description in column C, the purchase reference in column D and the written down value in column I, as in last year's workbook (column M of last year's row). For an asset also used privately, enter the private use share in column G, for example 0.25 for 25%.
 - Check: `Fixed Assets!I57` shows the total written down value brought forward, and column L shows this year's writing down allowance on each row.
 
 The written down value is the cost less the capital allowances already claimed. It is not the value after depreciation in the accounts.
@@ -252,7 +252,7 @@ The Annual Investment Allowance claims the whole cost of equipment, machinery an
 
 {{rates capital-allowances}}
 
-When a vehicle is also used privately, enter the private use share in column G of its row, and the workbook reduces its allowances by that share.[^REF676]
+When an asset is also used privately, enter the private use share in column G of its row, and the workbook reduces its allowances by that share.[^REF676] The written down value in column M still falls by the whole allowance.
 
 #### Where a Car Goes {#bst-where-a-car-goes}
 
@@ -270,7 +270,7 @@ The section headed NEW FIXED ASSETS Bought AFTER, from row 59 of the Fixed Asset
 
 A car goes on the Cars rows, the two Motor Vehicles blocks that carry a cost heading. A car never goes on a Plant row: a Plant row claims the Annual Investment Allowance, and cars do not qualify for it.[^REF626] A van or a lorry is not a car, and nor is a motorcycle bought from 6 April 2009. Put a van or a lorry on the Vans & Lorries rows, where it claims the Annual Investment Allowance.[^REF634][^REF660] In a DIYA-GL book, state a van as a van, and the workbook written from your records puts it on these rows.
 
-The Cars rows claim the main rate of writing down allowance on the cost of the car: 14% for Income Tax from 6 April 2026, 18% before. Column G, the private use share, reduces the claim by the same share.[^REF010][^REF676]
+The Cars rows claim the main rate of writing down allowance on the cost of the car: 14% for Income Tax from 6 April 2026, 18% before. Column G, the private use share, reduces the claim by the same share, and column M still falls by the whole allowance.[^REF010][^REF676]
 
 The rate for a car depends on its CO2 emissions. Check the figure for your car, then find the case:
 
@@ -303,7 +303,7 @@ The job: record what the asset cost and how it was paid.
 The job: put the asset on the row that claims the right allowance.
 
 - Where: **Fixed Assets**, the block for the kind of asset in [Where a Car Goes](#bst-where-a-car-goes).
-- Do: on the block's first free row, enter the date bought in column B, the description in column C, the purchase reference in column D and the cost in column E. For a vehicle also used privately, enter the private use share in column G.
+- Do: on the block's first free row, enter the date bought in column B, the description in column C, the purchase reference in column D and the cost in column E. For an asset also used privately, enter the private use share in column G.
 - Check: the row's allowance shows in column K (Annual Investment Allowance) or column L (writing down allowance), `Fixed Assets!E110` includes the cost, and cell X2 on the purchase sheet shows its column heading again.
 
 When an asset is sold or scrapped, enter the money received on the sales sheet. On the asset's row of the Fixed Assets sheet, enter the date sold in column O and the amount received in column P.

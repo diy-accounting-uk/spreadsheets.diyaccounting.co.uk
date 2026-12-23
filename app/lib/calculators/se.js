@@ -567,8 +567,10 @@ function scheduleRow({
 }) {
   const written = cost > 0;
   const isNewAsset = aiaRate !== undefined || newCar;
-  // The car rows multiply the allowances by (1-M), the business share; M is
-  // nil on every other row, so the factor is 1 there.
+  // Every row multiplies the allowance it claims by (1-M), the business share,
+  // and its written-down value falls by the whole allowance (CAA 2001 s.205,
+  // s.207). A share also makes the asset a pool of its own (s.206).
+  const ownPool = singleAssetPool || privateUse > 0;
   const businessShare = 1 - privateUse;
   const row = { E: cost, F: accDep, H: depRate };
   // A New asset block has no opening net book value column at all, so the row
@@ -588,7 +590,7 @@ function scheduleRow({
     const claimsWritingDown = typeof row.O === "number" && row.O > 0;
     row.R = claimsWritingDown && !specialPool ? row.O * wdaRate * businessShare : SHEET_BLANK;
     row.AC = claimsWritingDown && specialPool ? row.O * specialRate * businessShare : SHEET_BLANK;
-    row.S = claimsWritingDown ? row.O - sheetNumber(row.R) - sheetNumber(row.AC) : SHEET_BLANK;
+    row.S = claimsWritingDown ? row.O - row.O * (specialPool ? specialRate : wdaRate) : SHEET_BLANK;
   } else if (newCar) {
     // A car bought in the year claims the main writing down rate on its cost
     // and no annual investment allowance: the Cars rows hold no formula in Q.
@@ -596,25 +598,26 @@ function scheduleRow({
     row.Q = SHEET_BLANK;
     row.R = written ? cost * wdaRate * businessShare : SHEET_BLANK;
     row.AC = SHEET_BLANK;
-    row.S = written ? cost - sheetNumber(row.R) : SHEET_BLANK;
+    row.S = written ? cost - cost * wdaRate : SHEET_BLANK;
   } else {
     row.O = SHEET_BLANK;
     row.P = aiaRate;
-    row.Q = written ? cost * aiaRate : SHEET_BLANK;
+    row.Q = written ? cost * aiaRate * businessShare : SHEET_BLANK;
     row.R = SHEET_BLANK;
     row.AC = SHEET_BLANK;
-    row.S = written ? cost - sheetNumber(row.Q) : SHEET_BLANK;
+    row.S = written ? cost - cost * aiaRate : SHEET_BLANK;
   }
-  // Column AD marks a row "P" for a single asset pool: AE and AF repeat its
+  // Column AD marks a row "P" for a single asset pool, and a private use share
+  // makes it one: AE and AF repeat its
   // allowance by rate and AG its written-down value, so the small pools
   // test can leave the row out. The row's own R, AC and S do not change.
-  row.AE = singleAssetPool && !specialPool ? sheetNumber(row.R) : SHEET_BLANK;
-  row.AF = singleAssetPool && specialPool ? sheetNumber(row.AC) : SHEET_BLANK;
-  row.AG = singleAssetPool ? sheetNumber(row.S) : SHEET_BLANK;
+  row.AE = ownPool && !specialPool ? sheetNumber(row.R) : SHEET_BLANK;
+  row.AF = ownPool && specialPool ? sheetNumber(row.AC) : SHEET_BLANK;
+  row.AG = ownPool ? sheetNumber(row.S) : SHEET_BLANK;
   // AH and AI split the pooled written-down value by rate pool, single asset
   // pool rows left out, so the small pools test can run on each pool alone.
-  row.AH = !singleAssetPool && !specialPool ? sheetNumber(row.S) : SHEET_BLANK;
-  row.AI = !singleAssetPool && specialPool ? sheetNumber(row.S) : SHEET_BLANK;
+  row.AH = !ownPool && !specialPool ? sheetNumber(row.S) : SHEET_BLANK;
+  row.AI = !ownPool && specialPool ? sheetNumber(row.S) : SHEET_BLANK;
 
   row.V = disposal ? disposal.proceeds : SHEET_BLANK;
   row.W = disposal ? cost : SHEET_BLANK;
@@ -760,7 +763,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
         specialRate,
         pool: asset.pool,
         singleAssetPool: asset.single_asset_pool === true,
-        privateUse: category === "motor" ? asset.private_use || 0 : 0,
+        privateUse: asset.private_use || 0,
         disposal: disposalByAsset.get(asset),
       });
       existingRows.push(row);
@@ -783,7 +786,12 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const newPurchases = [...plantPurchases, ...carPurchases];
   const newRows = [
     ...plantPurchases.map((tx) =>
-      scheduleRow({ cost: roundedNetOfVat(tx.amount, rate), depRate: depreciation.plant_and_machinery ?? 0, aiaRate }),
+      scheduleRow({
+        cost: roundedNetOfVat(tx.amount, rate),
+        depRate: depreciation.plant_and_machinery ?? 0,
+        aiaRate,
+        privateUse: tx.private_use || 0,
+      }),
     ),
     ...carPurchases.map((tx) =>
       scheduleRow({

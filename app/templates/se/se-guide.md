@@ -541,7 +541,7 @@ The rate for a car depends on its CO2 emissions. Check the figure for your car, 
 
 **A new zero-emission car (100%).** The Cars rows have no first-year allowance column. Add the rest of the cost to the capital allowances on your Self Assessment return. Next year, enter 0 as the tax written down value in column O of the car's row in the existing section.
 
-**Private use.** If you use a car or a van both for business and privately, type the private share in column M of its row, for example 0.25 for 25% in `Schedule!M91`. The claim falls by the same share.
+**Private use.** If you use a car, a van or another asset both for business and privately, type the private share in column M of its row, for example 0.25 for 25% in `Schedule!M91`. The claim falls by the same share. The written down value in column S still falls by the whole allowance.[^REF676]
 
 If an earlier year has a car on a Plant row, see [where does a car go in the fixed assets workbook](https://spreadsheets.diyaccounting.co.uk/articles/where-does-a-car-go-in-the-fixed-assets-workbook.html).
 
@@ -990,7 +990,7 @@ For each fixed asset, take the cost from column E, the depreciation to date from
 | Cars | 38 to 42 and 44 to 48 |
 | Vans and lorries | 50 to 54 |
 
-Leave out an asset that you sold. Type the private share of a vehicle in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, the balancing charge in column Z shows the sale price.
+Leave out an asset that you sold. Type the private share of an asset in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, the balancing charge in column Z shows the sale price.
 
 Copy a hire purchase agreement that still runs to the existing agreements on tab `HPfinance`, from row 22.
 

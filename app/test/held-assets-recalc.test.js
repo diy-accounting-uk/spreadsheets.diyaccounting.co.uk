@@ -156,6 +156,7 @@ const BST_ASSETS = [
   held("car", 6000, { car: true }),
   held("car part private", 8000, { car: true, privateUseProportion: 0.25 }),
   held("van", 3000, { van: true }),
+  held("van part private", 2000, { van: true, privateUseProportion: 0.2 }),
   held("plant", 1500, { class: "plantMachinery" }),
   held("fixtures", 900, { class: "fixturesFittings" }),
   held("computer", 700, { class: "computerTechnology" }),
@@ -209,7 +210,7 @@ describeCalc("one asset of each kind the sheet treats differently", () => {
   it("Basic Sole Trader: every kind agrees, and land claims nothing", () => {
     expectAgreement(bst);
     const rate = rateOf(holding("brickwork-pro/bst-nonvat", BST_ASSETS).book).writing_down_allowance;
-    expect(bst.workbook.cells["Fixed Assets"].L1).toBeCloseTo((6000 + 8000 * 0.75 + 3000 + 1500 + 900 + 700) * rate, 6);
+    expect(bst.workbook.cells["Fixed Assets"].L1).toBeCloseTo((6000 + 8000 * 0.75 + 3000 + 2000 * 0.8 + 1500 + 900 + 700) * rate, 6);
     expect(bst.workbook.cells["Fixed Assets"].E1).toBe(20000 * BST_ASSETS.length);
   });
 
@@ -243,13 +244,26 @@ describeCalc("one asset of each kind the sheet treats differently", () => {
     }
   });
 
+  it("a balance under £1,000 leaves out an asset in part private use, on both", async () => {
+    const assets = (facts) => [held("small", 500, facts), held("part private", 400, { ...facts, privateUseProportion: 0.5 })];
+    for (const [name, product, facts] of [
+      ["brickwork-pro/bst-nonvat", "bst", { van: true }],
+      ["basic-taxi-driver/taxi", "taxi", { car: true }],
+    ]) {
+      const source = holding(name, assets(facts));
+      const both = await bothOf(source, product);
+      expectAgreement(both);
+      expect(both.workbook.cells["SE Short"].D85).toBeCloseTo(500 * (1 - rateOf(source.book).writing_down_allowance), 6);
+    }
+  }, 300_000);
+
   it("fails the checks on a wrong claim, cost or value, and no other", async () => {
     const broken = async ({ product, engine, workbook }, cell, value) =>
       failing(checksOf(await readsWithCorruption(workbook.saved, product, "Fixed Assets", cell, value), engine, product));
     expect(await broken(bst, "E1", 1)).toEqual([
       "Fixed Assets: schedule total cost = asset additions plus the assets held when the year began",
     ]);
-    expect(await broken(bst, "M1", 5000)).toEqual([
+    expect(await broken(bst, "M1", 50000)).toEqual([
       "Fixed Assets: written down value = cost and value brought forward less the allowances",
     ]);
     expect(await broken(bst, "L1", 5000)).toEqual([
@@ -352,8 +366,9 @@ describe("the value a roll carries", () => {
     const { book, rollChecks } = await rollTool(holding("brickwork-pro/bst-nonvat", BST_ASSETS));
     expect(valuesOf(book)).toEqual({
       "car": 5160,
-      "car part private": 7160,
+      "car part private": 6880,
       "van": 2580,
+      "van part private": 1720,
       "plant": 1290,
       "fixtures": 774,
       "computer": 602,
@@ -363,9 +378,9 @@ describe("the value a roll carries", () => {
     expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
   });
 
-  it("Taxi Driver: a commercial vehicle drops by the whole allowance, and a car by its business share of its pool's", async () => {
+  it("Taxi Driver: every vehicle drops by the whole allowance, whatever its private use", async () => {
     const cars = await rollTool(holding("basic-taxi-driver/taxi", TAXI_ASSETS));
-    expect(valuesOf(cars.book)).toEqual({ "car": 5160, "car part private": 7160, "special pool car": 4730, "written off": 0 });
+    expect(valuesOf(cars.book)).toEqual({ "car": 5160, "car part private": 6880, "special pool car": 4700, "written off": 0 });
     const commercial = await rollTool(holding("basic-taxi-driver/taxi", COMMERCIAL_ASSETS));
     expect(valuesOf(commercial.book)).toEqual({ "van": 3440, "hackney carriage": 7740, "car": 5160 });
     for (const { rollChecks } of [cars, commercial]) expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
@@ -388,6 +403,18 @@ describe("the value a roll carries", () => {
     ]) {
       const { book, rollChecks } = await rollTool(holding(name, [held("small", 900, facts)]));
       expect(valuesOf(book), name).toEqual({ small: 0 });
+      expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
+    }
+  });
+
+  it("stays with an asset in part private use, which the small balance claim leaves out", async () => {
+    for (const [name, facts] of [
+      ["brickwork-pro/bst-nonvat", { van: true }],
+      ["basic-taxi-driver/taxi", { car: true }],
+    ]) {
+      const assets = [held("small", 500, facts), held("part private", 400, { ...facts, privateUseProportion: 0.5 })];
+      const { book, rollChecks } = await rollTool(holding(name, assets));
+      expect(valuesOf(book), name).toEqual({ "small": 0, "part private": 344 });
       expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
     }
   });

@@ -477,9 +477,7 @@ export function composeWrites(scenario, targetStartYear) {
       if (asset.description) fa[`C${row}`] = asset.description;
       fa[`E${row}`] = asset.cost;
       if (asset.acc_dep) fa[`F${row}`] = asset.acc_dep;
-      // The private use share reads on the car rows alone; the loader has
-      // already refused it on any other class.
-      if (asset.private_use !== undefined && asset.category === "motor") fa[`${PRIVATE_USE_COLUMN}${row}`] = asset.private_use;
+      if (asset.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = asset.private_use;
       // Column O is the written down TAX value brought forward, the figure
       // the capital allowance columns work from. The schedule computes a
       // disposal's balancing allowance as that value less the sale proceeds,
@@ -522,12 +520,12 @@ export function composeWrites(scenario, targetStartYear) {
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
       fa[`E${row}`] = netOfVat(tx.amount, rate);
+      if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };
     plantPurchases.slice(0, NEW_PLANT_ROWS.length).forEach((tx, i) => writeNewAsset(tx, NEW_PLANT_ROWS[i]));
     carPurchases.slice(0, NEW_CAR_ROWS.length).forEach((tx, i) => {
       const row = NEW_CAR_ROWS[i];
       writeNewAsset(tx, row);
-      if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
       if (tx.single_asset_pool) fa[`${SINGLE_ASSET_POOL_MARKER_COLUMN}${row}`] = SINGLE_ASSET_POOL_MARKER;
     });
   }

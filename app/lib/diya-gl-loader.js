@@ -160,7 +160,10 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
   for (const transactions of Object.values(purchasesByMonth)) {
     for (const transaction of transactions) {
       const asset = transaction.code === "fa" ? stated.get(assetIDByEntry.get(entryOf(transaction))) : undefined;
-      if (!asset?.car) continue;
+      if (!asset?.car) {
+        if (product === "se" && asset?.privateUseProportion > 0) transaction.private_use = asset.privateUseProportion;
+        continue;
+      }
       transaction.asset_class = "car";
       if (!(asset.privateUseProportion > 0)) continue;
       if (product === "ltd") {
@@ -900,7 +903,7 @@ export function diyaGlToScenario(book, bookLines, product) {
         // A single asset pool is a fact the book states, never one the loader
         // infers: private use puts an asset in its own pool (CAA 2001 s.206),
         // so a private use share without the marker is a contradiction. The
-        // Schedule applies the private use share on the motor rows only. The
+        // Schedule claims nothing on land, so it has no use for either there. The
         // Company Schedule has a private use column (M) on its car rows, and
         // its writer does not fill it, so the loader refuses the share
         // instead of dropping it.
@@ -910,9 +913,9 @@ export function diyaGlToScenario(book, bookLines, product) {
               `Fixed asset ${asset.assetID} states a single asset pool or private use, which the Company Schedule writer does not carry`,
             );
           }
-          if (category !== "motor") {
+          if (category === "land") {
             throw new Error(
-              `Fixed asset ${asset.assetID} states a single asset pool or private use on class "${asset.class}", which the Schedule applies to motor vehicles only`,
+              `Fixed asset ${asset.assetID} states a single asset pool or private use on class "${asset.class}", on which the Schedule claims no capital allowance`,
             );
           }
           if (!asset.singleAssetPool) {

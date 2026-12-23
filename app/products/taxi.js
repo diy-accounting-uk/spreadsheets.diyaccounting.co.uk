@@ -862,16 +862,11 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
         const aia = taxis.reduce((sum, asset) => sum + asset.cost * results.Admin.G4 * businessShare(asset), 0);
         check("Fixed Assets: AIA claimed = plant cost x Admin AIA rate", fa.I1 || 0, aia);
       }
-      // A car's pool drops by the allowance it claims; a purpose-built
-      // taxi's by its whole investment allowance, whatever its private use,
-      // and a commercial vehicle held before by the whole main rate.
+      // An asset's pool drops by its whole allowance, whatever its private use.
       const writtenDown =
-        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset) * businessShare(asset), 0) +
+        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset), 0) +
         taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
-        heldAssets.reduce(
-          (sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset) * (onCommercialBlock(asset) ? 1 : businessShare(asset))),
-          0,
-        );
+        heldAssets.reduce((sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset)), 0);
       check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
     }
 

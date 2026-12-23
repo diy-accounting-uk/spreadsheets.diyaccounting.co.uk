@@ -1452,6 +1452,9 @@ async function singleFileAssetRegisterFrom(set, product) {
     if (car) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
+    } else if (layout.privateUse) {
+      const privateUse = numberAt(xml, `${layout.privateUse}${row}`, sharedStrings);
+      if (privateUse > 0) asset.privateUseProportion = privateUse;
     }
     if (van) Object.assign(asset, { class: "motorVehicles", van: true });
     if (purposeBuiltTaxi) asset.purposeBuiltTaxi = true;
@@ -1512,10 +1515,8 @@ async function fixedAssetRegisterFrom(set, product) {
       if (textAt(xml, `${SCHEDULE_SINGLE_ASSET_POOL_MARKER.column}${row}`, sharedStrings) === SCHEDULE_SINGLE_ASSET_POOL_MARKER.value) {
         asset.singleAssetPool = true;
       }
-      if (assetClass === "motorVehicles") {
-        const privateUse = numberAt(xml, `${SCHEDULE_PRIVATE_USE_COLUMN}${row}`, sharedStrings);
-        if (privateUse > 0) asset.privateUseProportion = privateUse;
-      }
+      const privateUse = numberAt(xml, `${SCHEDULE_PRIVATE_USE_COLUMN}${row}`, sharedStrings);
+      if (privateUse > 0) asset.privateUseProportion = privateUse;
       assign(asset, "description", textAt(xml, `${SCHEDULE_ASSET_COLUMNS.description}${row}`, sharedStrings));
       assign(asset, "accumulatedDepreciation", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.accumulatedDepreciation}${row}`, sharedStrings));
       assign(asset, "taxWrittenDownValue", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.taxWrittenDownValue}${row}`, sharedStrings));

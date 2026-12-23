@@ -296,7 +296,7 @@ The other columns hold formulas:
 |--------|---------|---------------|
 | I | Annual Investment Allowance | The allowance on the commercial block |
 | J | W Down Allowance | The writing down allowance |
-| K | W Down Net Value | The value carried to next year |
+| K | W Down Net Value | The value carried to next year. It falls by the whole allowance, before the private use share |
 | P | Capital Allowance | The extra allowance when you sell for less than the written down value |
 | Q | Balancing Charge | The allowances given back when you sell for more than the written down value |
 

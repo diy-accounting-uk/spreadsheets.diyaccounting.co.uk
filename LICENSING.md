@@ -66,7 +66,7 @@ The engine layer is drawn by the code, not by directory. The diya-gl package has
 `app/bin/history.js`, `app/bin/view.js`, `app/bin/diya-gl-mcp.js`, `app/lib/derivations/index.js`,
 `app/lib/diya-gl-sample-book.js` and `app/lib/diya-gl-tutorials.js` (`ENTRY_POINTS` in
 `diya-gl/scripts/engine-closure.mjs`). Everything those 14 import, directly or through another
-module, is Apache-2.0. That closure is 139 of the 173 modules in `app/lib` and its folders, all 30
+module, is Apache-2.0. That closure is 140 of the 174 modules in `app/lib` and its folders, all 30
 modules in `app/products` (the four product facades and the modules under them), the runtime data in
 `app/data` and the published schemas.
 

@@ -670,15 +670,15 @@ describeCalc("SA103F checks catch a broken full return", () => {
     ["AD40", "S", ["Fixed assets: Schedule single asset pool marker (AD40) = P for the scenario's motor asset 3"]],
   ];
 
-  it("carries the single asset pool car on Schedule row 40: marked P, 30% private use, 1,008 allowance and 6,992 written down", () => {
+  it("carries the single asset pool car on Schedule row 40: marked P, 30% private use, 1,008 allowance and 6,560 written down", () => {
     const schedule = results["Fixedassets.xlsx!Schedule"];
     expect(schedule.AD40.trim()).toBe("P");
     expect(schedule.M40).toBe(0.3);
     expect(schedule.AE40).toBeCloseTo(1008, 6);
-    expect(schedule.AG40).toBeCloseTo(6992, 6);
+    expect(schedule.AG40).toBeCloseTo(6560, 6);
     expect(schedule.AE1).toBeCloseTo(1008, 6);
     expect(schedule.AF1).toBe(0);
-    expect(schedule.AG1).toBeCloseTo(6992, 6);
+    expect(schedule.AG1).toBeCloseTo(6560, 6);
     // The van's 24,000 less its 4,320 main pool allowance; the estate car's
     // 9,000 less its 540 special rate allowance, each pool over the £1,000
     // test on its own.
