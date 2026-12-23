@@ -528,7 +528,10 @@ function bankOverdrawnWarning(ctx) {
 // keys its rows: by the name the payslip carries.
 function payMonthsByEmployee(ctx) {
   const months = new Map();
-  for (const line of payrollLines(ctx.lines)) {
+  // A payslip dated outside the year is the period check's to name. Counted
+  // here, one wrong year would report every month up to it as unpaid.
+  const inPeriod = payrollLines(ctx.lines).filter((line) => line.postingDate >= ctx.period.start && line.postingDate <= ctx.period.end);
+  for (const line of inPeriod) {
     const name = nameOf(line.detailComment);
     if (!months.has(name)) months.set(name, new Set());
     months.get(name).add(monthKeyOf(line.postingDate));

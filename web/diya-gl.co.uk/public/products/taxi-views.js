@@ -21,6 +21,7 @@
   var PL_SHEET = "Profit & Loss Acc";
   var PURCHASE_ANALYSIS_SHEET = "PurchasesMar";
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  var VEHICLE_PURCHASES_ACCOUNT = "7000";
 
   // The P&L cells the sheet prints in bold: its two subtotals and its two
   // profit lines.
@@ -337,8 +338,11 @@
     var register = snapshot.register;
     var notes = "";
     if (!register.assets.length && !register.unregistered.length) {
-      notes += '<p class="entries-note">This book records no vehicles.</p>';
+      notes += '<p class="entries-note">No vehicles yet.</p>';
     }
+    notes += window.DiyaGlEntryForms.wayIn("A vehicle you buy goes in Purchases. Then register it on the Checks page.", [
+      { label: "Add a vehicle you bought", journal: "purchases", account: VEHICLE_PURCHASES_ACCOUNT },
+    ]);
     if (register.unregistered.length) {
       notes +=
         '<p class="entries-note">' +

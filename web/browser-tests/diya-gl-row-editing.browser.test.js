@@ -481,6 +481,8 @@ test.describe("DIYA-GL page — the add row", () => {
     await addBox(page, "incomeTax", "payroll").fill("12.345");
     await addBox(page, "incomeTax", "payroll").press("Enter");
     await expect(addBox(page, "incomeTax", "payroll")).toHaveAccessibleDescription("12.345 has part of a penny. Round it to the penny.");
+    await expect(addBox(page, "employee", "payroll")).toHaveAccessibleDescription("This line needs an employee's name.");
+    await addBox(page, "employee", "payroll").fill("Alice Johnson");
     await addBox(page, "incomeTax", "payroll").fill("12.34");
     await page.locator(".entry-add-row .entry-add-payrun summary").click();
     await addBox(page, "studentLoan", "payroll").fill("lots");
@@ -490,7 +492,12 @@ test.describe("DIYA-GL page — the add row", () => {
     await addBox(page, "studentLoan", "payroll").fill("9");
     await addBox(page, "studentLoan", "payroll").press("Enter");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
-    expect(await lastLine(page)).toMatchObject({ "diya-gl:grossPay": 1000, "diya-gl:incomeTax": 12.34, "diya-gl:studentLoan": 9 });
+    expect(await lastLine(page)).toMatchObject({
+      "diya-gl:employeeID": "EMP001",
+      "diya-gl:grossPay": 1000,
+      "diya-gl:incomeTax": 12.34,
+      "diya-gl:studentLoan": 9,
+    });
     await expect(addBox(page, "date", "payroll")).toBeFocused();
   });
 
@@ -503,7 +510,10 @@ test.describe("DIYA-GL page — the add row", () => {
       await page.setViewportSize({ width: 390, height: 900 });
       await expect(page.locator(".month-cards").first()).toBeVisible();
       const box = addBox(page, name, journal);
-      if (journal === "payroll") await addBox(page, "amount", journal).fill("100");
+      if (journal === "payroll") {
+        await addBox(page, "employee", journal).fill("Alice Johnson");
+        await addBox(page, "amount", journal).fill("100");
+      }
       await box.fill("12.345");
       await box.press("Enter");
       await expect(box).toBeFocused();

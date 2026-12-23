@@ -3308,3 +3308,27 @@ html {
 #return-band-message:empty {
   display: none;
 }
+
+/* The payslip's employee box and the note that says how a figure reaches a view (entry-forms.js). */
+.employee-hint {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--hint);
+}
+.way-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 44rem;
+  margin: 0.75rem 0;
+}
+.way-in p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.way-in .btn {
+  min-height: 2.75rem;
+}

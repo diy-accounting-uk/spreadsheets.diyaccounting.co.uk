@@ -856,18 +856,18 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
 });
 
 test.describe("DIYA-GL Ltd page — the payroll add row's employee and deduction controls", () => {
-  test("the employee select lists the book's own payroll register, and each deduction defaults to nil", async ({ page }) => {
+  test("the employee box offers the book's own payroll register, and each deduction starts empty", async ({ page }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "payroll");
 
     const { book } = loadDiyaGlData(path.resolve(ROOT, LTD_FULL_DIR));
     const row = page.locator('.entry-add-row[data-add-journal="payroll"]');
-    expect(await row.locator('[data-add-field="employee"] option').allTextContents()).toEqual(
+    expect(await row.locator("#payslip-employees option").evaluateAll((options) => options.map((option) => option.value))).toEqual(
       book.employees.map((employee) => employee.name),
     );
     for (const field of ["incomeTax", "employeeNI", "employerNI"]) {
-      await expect(row.locator(`[data-add-field="${field}"]`)).toHaveValue("0");
+      await expect(row.locator(`[data-add-field="${field}"]`)).toHaveValue("");
     }
   });
 });

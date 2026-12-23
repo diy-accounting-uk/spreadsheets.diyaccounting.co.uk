@@ -162,6 +162,8 @@
   var TAXABLE_PROFIT_CELL = "C28";
 
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  var STOCK_PURCHASES_ACCOUNT = "5000";
+  var ASSET_PURCHASES_ACCOUNT = "5900";
   var FIXED_ASSET_CELLS = { totalCost: "E1", aia: "K1", wda: "L1", writtenDownValue: "M1", disposals: "Q1", balancingCharge: "R1" };
 
   var STOCK_SECTION = "Stock";
@@ -502,17 +504,45 @@
   }
 
   function renderStock(snap, state, helpers) {
+    var forms = window.DiyaGlEntryForms;
     var s = snap.stock;
-    var rows = helpers
+    var boxes = helpers
       .sectionRows(STOCK_SECTION)
       .filter(function (row) {
         return row.cell !== STOCK_CARRIED_CELL;
       })
       .map(function (row, index) {
-        return { label: row.label, value: index === 0 ? s.opening : s.closing, rKeyAttr: helpers.rkFor(row.sheet, row.cell) };
-      });
-    rows.push({ label: "Stock movement (cost of sales adjustment)", value: s.opening - s.closing, total: true });
-    return "<h2>Stock</h2>" + '<div class="panel-card">' + helpers.kvRows(rows) + "</div>";
+        var opening = index === 0;
+        return forms.stockField(
+          helpers,
+          opening ? "bst-stock-opening" : "bst-stock-closing",
+          row.label,
+          opening ? "openingValue" : "closingValue",
+          opening ? s.opening : s.closing,
+          helpers.rkFor(row.sheet, row.cell),
+        );
+      })
+      .join("");
+    return (
+      "<h2>Stock</h2>" +
+      '<div class="panel-card panel-form-width">' +
+      boxes +
+      helpers.readOnlyField("Stock movement (cost of sales adjustment)", helpers.fmtMoney(s.opening - s.closing)) +
+      "</div>" +
+      forms.wayIn("Count the stock at the start and the end of the year, and type what it cost. Stock you buy goes in Purchases.", [
+        { label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT },
+      ])
+    );
+  }
+
+  function bindStock(root, state, helpers) {
+    window.DiyaGlEntryForms.bindStockFields(
+      root,
+      function () {
+        return state.book;
+      },
+      helpers,
+    );
   }
 
   function renderDebtorsCreditors(snap, state, helpers) {
@@ -549,7 +579,7 @@
   // what is left to carry forward.
   function renderAssetRegister(register, totalCost, helpers) {
     if (!register.length) {
-      return '<p class="entries-note">This book records no fixed assets.</p>';
+      return '<p class="entries-note">No fixed assets yet.</p>';
     }
     return (
       '<table class="register-table"><thead><tr><th>Asset</th><th>Cost</th><th>AIA</th><th>WDA</th><th>Written down</th></tr></thead><tbody>' +
@@ -587,6 +617,9 @@
       "<h2>Fixed assets</h2>" +
       '<div class="panel-card"><h3>The register</h3>' +
       renderAssetRegister(f.register, f.totalCost, helpers) +
+      window.DiyaGlEntryForms.wayIn("A tool, van or computer you buy for the business goes in Purchases, and shows here.", [
+        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+      ]) +
       "</div>" +
       '<div class="panel-card"><h3>Capital allowances</h3>' +
       helpers.kvRows([
@@ -864,7 +897,7 @@
     views: [
       { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
-      { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock },
+      { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock, bind: bindStock },
       { id: "debtors-creditors", label: "Debtors/Creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
       { id: "fixed-assets", label: "Fixed assets", sheets: "Fixed Assets", render: renderFixedAssets },
       {

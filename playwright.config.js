@@ -96,6 +96,7 @@ export default defineConfig({
         "**/diya-gl-ltd-edits.browser.test.js",
         "**/diya-gl-ltd-warnings.browser.test.js",
         "**/diya-gl-payroll-form.browser.test.js",
+        "**/diya-gl-first-lines.browser.test.js",
         "**/diya-gl-theme.browser.test.js",
         "**/diya-gl-spec.browser.test.js",
         "**/diya-gl-ltd-ledgers.browser.test.js",

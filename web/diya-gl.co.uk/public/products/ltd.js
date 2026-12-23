@@ -604,17 +604,23 @@
       });
   }
 
+  // A director's wages and an employee's, in the purchases accounts.
+  var WAGE_ACCOUNT_CODES = ["5100", "5101"];
+
   // Neither journal keeps an [accounts] table of its own in book.toml, so
   // the shared loader's chart -- one entry a journal id, straight off the
   // book's own tables -- leaves the payroll journal's entries grid with
   // nothing to offer the account picker. The wage accounts a payroll line
-  // can post to are the codes its own lines already carry, described by
-  // whichever purchases account the book declares under that code. This
+  // can post to are the two above and any code its own lines already carry,
+  // described by the purchases account the book declares under it. This
   // replaces the shared loader's chart entirely, so it rebuilds the sales,
   // purchases and bank sections the same way that loader does.
   function payrollChartSection(ctx) {
     var purchases = (ctx.book.accounts || {}).purchases || {};
     var codes = {};
+    WAGE_ACCOUNT_CODES.forEach(function (code) {
+      codes[code] = true;
+    });
     ctx.lines.forEach(function (line) {
       if (line.sourceJournalID === "payroll") codes[String(line.accountMainID)] = true;
     });
@@ -932,10 +938,10 @@
           add: {
             kind: "payroll",
             fields: [
-              { id: "employee", label: "Employee", type: "select" },
-              { id: "incomeTax", label: "Income tax", type: "number", default: 0 },
-              { id: "employeeNI", label: "Employee NI", type: "number", default: 0 },
-              { id: "employerNI", label: "Employer NI", type: "number", default: 0 },
+              { id: "employee", label: "Employee", type: "employee" },
+              { id: "incomeTax", label: "Income tax", type: "number" },
+              { id: "employeeNI", label: "Employee NI", type: "number" },
+              { id: "employerNI", label: "Employer NI", type: "number" },
             ],
             codes: payrollEmployeeCodes,
           },

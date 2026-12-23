@@ -64,7 +64,7 @@ describe("a cost kind's account in a book", () => {
         else expect(book.accounts.purchases[account]).toBeDefined();
       }
     }
-    expect(missing).toEqual(["taxi: Stock and materials", "ltd: Phone and internet", "ltd: Something else"]);
+    expect(missing).toEqual(["taxi: Stock and materials"]);
   });
 
   it("takes the first account of the kind that the book's own chart declares", () => {
@@ -72,8 +72,8 @@ describe("a cost kind's account in a book", () => {
     expect(costKindAccount(book, "Tools and equipment")).toBe("5301");
     expect(costKindAccount(book, "Phone and internet")).toBe("5501");
     expect(costKindAccount(book, "Travel and fuel")).toBe("5601");
-    expect(costKindAccount(newBook("ltd"), "Tools and equipment")).toBe("5900");
-    expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("5600");
+    expect(costKindAccount(newBook("ltd"), "Tools and equipment")).toBe("5301");
+    expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("5601");
   });
 
   it("gives a taxi book's other expenses to Something else alone, and a company's other costs an overhead account", () => {

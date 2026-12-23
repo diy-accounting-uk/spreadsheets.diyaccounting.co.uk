@@ -392,7 +392,6 @@
   async function addEntry(book, lines, entry) {
     var api = await engine();
     if (entry.kind === "bank") return addBankEntry(api, book, lines, entry);
-    if (entry.kind === "payroll") return addPayrollEntry(api, book, lines, entry);
     var line = {
       entryNumber: nextEntryNumber(lines),
       sourceJournalID: entry.journal,
@@ -416,6 +415,15 @@
         : entered(api, api.addPurchaseLine, book, lines, { line: line });
     if (!(entry.miles > 0)) return added;
     return entered(api, api.changeLineQuantity, book, added, { entryNumber: line.entryNumber, quantity: entry.miles, unit: "miles" });
+  }
+
+  /**
+   * A new payslip, with its employee added to the book when the typed name is a new one.
+   * @returns {Promise<{book: Object, lines: Array}>}
+   */
+  async function addPayslip(book, lines, entry) {
+    var api = await engine();
+    return { book: book, lines: await addPayrollEntry(api, book, lines, entry) };
   }
 
   // ============================== undo ==============================
@@ -450,6 +458,7 @@
     previewHelper: previewHelper,
     applyHelper: applyHelper,
     addEntry: addEntry,
+    addPayslip: addPayslip,
     payRunFields: PAY_RUN_FIELDS,
     vatChoices: VAT_CHOICES,
     changeAmount: changeAmount,

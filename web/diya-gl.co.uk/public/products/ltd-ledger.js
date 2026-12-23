@@ -15,6 +15,8 @@
   "use strict";
 
   var S = global.DiyaGlLtdShared;
+  var STOCK_PURCHASES_ACCOUNT = "5000";
+  var ASSET_PURCHASES_ACCOUNT = "5900";
 
   function num(value) {
     return S.num(value);
@@ -816,7 +818,11 @@
         helpers.fmtMoney(adjustment),
         cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.adjustment),
       ) +
-      "</div>"
+      "</div>" +
+      global.DiyaGlEntryForms.wayIn(
+        "Stock you buy goes in Purchases, under Materials / Stock. The opening stock comes from the opening balance sheet, under Business details.",
+        [{ label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT }],
+      )
     );
   }
 
@@ -862,7 +868,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="5">This book brought no assets into the year.</td></tr>';
+      : '<tr><td colspan="5">No assets came into the year.</td></tr>';
 
     var additions = assets.additions.length
       ? assets.additions
@@ -878,7 +884,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="3">This book bought no assets during the year.</td></tr>';
+      : '<tr><td colspan="3">No assets bought during the year.</td></tr>';
 
     // Row 1's own grand totals beyond SCHEDULE_TOTAL_CELLS: written down
     // value carried forward on the existing-assets side (G), accumulated
@@ -981,11 +987,20 @@
       '<div class="panel-card"><h3>Brought into the year</h3>' +
       '<table class="register-table"><thead><tr><th>Asset</th><th class="text">Class</th><th>Cost</th><th>Depreciation</th><th>Written down</th></tr></thead><tbody>' +
       broughtForward +
-      "</tbody></table></div>" +
+      "</tbody></table>" +
+      global.DiyaGlEntryForms.wayIn(
+        "An asset the company owned when the year began goes on the Schedule sheet of Fixedassets.xlsx. Type it there, then open the workbooks here.",
+        [{ label: "Open your workbooks", open: "file" }],
+      ) +
+      "</div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
       '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
       additions +
-      "</tbody></table></div>" +
+      "</tbody></table>" +
+      global.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
+        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+      ]) +
+      "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
       helpers.kvRows(scheduleRows) +
       "</div>" +
@@ -1011,6 +1026,32 @@
   // ============================== business details ==============================
 
   var FIRST_DIRECTOR_CELL = "E5";
+
+  function periodAndVatFields(book, helpers) {
+    var info = book.documentInfo || {};
+    var entity = book.entityInformation || {};
+    return (
+      helpers.field("Period start", "periodCoveredStart", info.periodCoveredStart, { type: "date", wholeMonths: "start" }) +
+      helpers.field("Year end", "periodCoveredEnd", info.periodCoveredEnd, {
+        type: "date",
+        wholeMonths: "end",
+        hint: "The last day of a month. Changing this loads that year's tax rates and runs every check again.",
+      }) +
+      helpers.readOnlyField("VAT registered", entity["diya-gl:vatRegistered"] === true ? "Yes" : "No")
+    );
+  }
+
+  // Where an opening balance sheet comes from, for a company that has none here yet or a wrong one.
+  function openingBalanceWaysIn(helpers) {
+    var text =
+      "A new company starts from nil. For a company that traded last year, type last year's closing figures on the OpenAccounts sheet of this year's workbook, then open the workbooks here.";
+    var ways = [{ label: "Open your workbooks", open: "file" }];
+    if (helpers.looksUpCompanies()) {
+      text += " Or look the company up at Companies House, which starts a new book from its last filed accounts.";
+      ways.push({ label: "Look up the company", open: "company" });
+    }
+    return global.DiyaGlEntryForms.wayIn(text, ways);
+  }
 
   function renderBusinessDetails(snap, state, helpers) {
     var productMod = snap.context.productMod;
@@ -1071,10 +1112,12 @@
       "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityRows +
+      periodAndVatFields(snap.book, helpers) +
       helpers.flatRateFields(entity) +
       "</div>" +
       "<h3>Opening balance sheet</h3>" +
-      '<p class="view-lede">The balance the book opened the year with. Each line comes from the book\'s opening journal, so it shows here read-only. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
+      '<p class="view-lede">What the company owned and owed when the year began. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
+      openingBalanceWaysIn(helpers) +
       '<div class="panel-card panel-form-width">' +
       openingRows +
       "</div>"

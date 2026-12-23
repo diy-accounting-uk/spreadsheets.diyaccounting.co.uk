@@ -1729,7 +1729,40 @@
       return;
     }
     if (view.shared === "summary") return;
+    bindWaysIn(els.viewRoot);
     if (view.bind) view.bind(els.viewRoot, state, helpers);
+  }
+
+  // The buttons of a way-in note (entry-forms.js): each opens the form a
+  // figure of this view is typed in and puts the caret there.
+  function bindWaysIn(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-way-journal]"), function (button) {
+      button.addEventListener("click", function () {
+        var journal = button.getAttribute("data-way-journal");
+        var account = button.getAttribute("data-way-account");
+        var year = yearState();
+        year.journal = journal;
+        year.entriesOpen = true;
+        if (account) year.addDraft[journal] = Object.assign({}, year.addDraft[journal], { account: account });
+        if (!state.openMonth) state.openMonth = SNAPSHOT.months[0].key;
+        state.view = "year";
+        state.focusAddJournal = journal;
+        render();
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-way-open]"), function (button) {
+      button.addEventListener("click", function () {
+        var company = button.getAttribute("data-way-open") === "company";
+        state.view = "book";
+        if (company) {
+          state.newBookFormOpen = true;
+          state.startKind = active.id;
+        }
+        render();
+        if (company) focusNewBook();
+        else document.getElementById("start-open-heading").focus();
+      });
+    });
   }
 
   // ============================== empty state ==============================
@@ -2950,6 +2983,36 @@
       });
   }
 
+  // A change to the book and its lines together, such as a payslip that adds
+  // its employee: edit resolves to { book, lines }. One undo step.
+  function commitBookAndLines(edit, undoLabel, toastMessage) {
+    if (state.committing) return Promise.resolve();
+    state.committing = true;
+    var previousBook = state.book;
+    var previousLines = state.lines;
+    return Promise.resolve()
+      .then(edit)
+      .then(function (next) {
+        return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel);
+      })
+      .then(function (recorded) {
+        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
+      })
+      .then(function (snapshot) {
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        applySnapshot(snapshot);
+        state.committing = false;
+        render();
+        showToast(toastMessage);
+      })
+      .catch(function (error) {
+        state.committing = false;
+        render();
+        console.error("That edit did not apply:", error);
+        showToast(refusalText(error));
+      });
+  }
+
   // Returns the recalculation promise, the same as commit and commitBook,
   // so a caller reaching this through window.DiyaGlPage.undo() (the topbar
   // button and Ctrl+Z fire it and walk away) can await the DOM actually
@@ -3043,7 +3106,24 @@
           showToast("This detail cannot be empty. The book is unchanged.");
           return;
         }
-        var label = input.previousElementSibling ? input.previousElementSibling.textContent : input.getAttribute("data-book-field");
+        var label = input.labels.length ? input.labels[0].textContent : input.getAttribute("data-book-field");
+        var wholeMonths = input.getAttribute("data-whole-months");
+        if (wholeMonths) {
+          var period = window.DiyaGlEntryForms.wholeMonthPeriod(SNAPSHOT.period, wholeMonths, value, fmtDate);
+          if (period.problem) {
+            input.value = fmtDate(committed);
+            input.setAttribute("data-stored", committed);
+            showToast(period.problem);
+            return;
+          }
+          var dated = bookWithField(state.book, "documentInfo.periodCoveredStart", period.start);
+          commitBook(
+            bookWithField(dated, "documentInfo.periodCoveredEnd", period.end),
+            "change " + label,
+            "Changed " + label + ". The year runs from " + fmtDate(period.start) + " to " + fmtDate(period.end) + ".",
+          );
+          return;
+        }
         commitBook(bookWithField(state.book, bookPathOf(input), value), "change " + label, "Changed " + label + ".");
       });
     });
@@ -4169,8 +4249,6 @@
     var filled = String(draft.vatFilled || "").split(",");
     function figureBox(column) {
       var value = draft[column.id];
-      if ((value === undefined || value === null || value === "") && column.field && column.field.default !== undefined)
-        value = column.field.default;
       var isFilled = filled.indexOf(column.id) >= 0;
       return textBox(
         column,
@@ -4190,6 +4268,9 @@
       }
       if (column.id === "vatCode") return select(column, window.DiyaGlEdits.vatChoices, draft.vatCode || "S", "entry-add-vat");
       if (column.figure) return figureBox(column);
+      if (column.field && column.field.type === "employee") {
+        return window.DiyaGlEntryForms.employeeBox(attributes(column), draft[column.id], optionsFor(column.field));
+      }
       if (column.field) return select(column, optionsFor(column.field), draft[column.id]);
       return textBox(
         column,
@@ -4723,7 +4804,7 @@
       // outright -- the code letter, the employee -- needs those options
       // rebuilt whenever the account or the direction changes underneath it.
       var dynamicFields = extraFields.filter(function (field) {
-        return field.type !== "number" && !field.options;
+        return field.type !== "number" && field.type !== "employee" && !field.options;
       });
 
       // The date box holds its date in data-stored; a typed date that does
@@ -4961,6 +5042,17 @@
         var figures = readFigures();
         var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "") : {};
         if (payRun.problem) showProblem(payRun.problemField, payRun.problem.trim());
+        var staffed = null;
+        if (descriptor && descriptor.kind === "payroll") {
+          staffed = window.DiyaGlEntryForms.bookWithEmployee(state.book, typedIn("employee"), {
+            account: account,
+            date: date || SNAPSHOT.period.start,
+            grossPay: figures ? figures.amount : 0,
+            taxCode: (payRun.values || {}).taxCode,
+            niCategory: (payRun.values || {}).niCategory,
+          });
+          if (staffed.problem) showProblem("employee", staffed.problem);
+        }
         var wrong = row.querySelector("[aria-invalid]");
         if (wrong) {
           wrong.focus();
@@ -4979,6 +5071,20 @@
         });
         if (takesVat && figures.stated) entry.taxAmount = figures.vat;
         state.focusAddJournal = journal;
+        if (staffed) {
+          entry.employee = staffed.employeeID;
+          commitBookAndLines(
+            function () {
+              return window.DiyaGlEdits.addPayslip(staffed.book, state.lines, entry).then(function (next) {
+                addDraft[journal] = { date: date, monthKey: entry.monthKey };
+                return next;
+              });
+            },
+            "add a " + journal + " entry of " + fmtMoney(amount),
+            "Added a " + journal + " entry of " + fmtMoney(amount) + (staffed.added ? ", and " + staffed.added + " as an employee." : "."),
+          );
+          return;
+        }
         commit(
           function () {
             return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
@@ -5117,6 +5223,7 @@
       '"' +
       (isDate ? ' data-date-field data-stored="' + esc(value) + '"' : "") +
       (opts.path ? ' data-book-path="' + esc(opts.path) + '"' : "") +
+      (opts.wholeMonths ? ' data-whole-months="' + opts.wholeMonths + '"' : "") +
       (opts.hint ? ' aria-describedby="' + id + '-hint"' : "") +
       (opts.rKeyAttr || "") +
       ' value="' +
@@ -6569,6 +6676,9 @@
     kvRows: kvRows,
     sectionRows: sectionRows,
     bindBookFields: bindBookFields,
+    looksUpCompanies: function () {
+      return looksUpCompanies(active);
+    },
   });
 
   // cloud.js's own narrow window into the page: the same artifact bytes a

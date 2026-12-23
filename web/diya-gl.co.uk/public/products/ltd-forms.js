@@ -901,6 +901,9 @@
     return (
       "<h2>Payroll</h2>" +
       '<p class="view-lede">What the payroll workbook pays over each month, and who it pays.</p>' +
+      window.DiyaGlEntryForms.wayIn("Each payslip goes in the Payroll entries of its month. A new name on a payslip adds the employee.", [
+        { label: "Add a payslip", journal: "payroll" },
+      ]) +
       payeScheduleHtml(snap, helpers) +
       wagesGridHtml(snap, helpers) +
       wagesFromBookHtml(snap, helpers) +

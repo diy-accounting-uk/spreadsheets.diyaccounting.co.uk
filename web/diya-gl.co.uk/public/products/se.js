@@ -31,6 +31,8 @@
   var PL_SHEET = "Profit & Loss Account";
   var PL_SECTION = "Profit & Loss Account";
   var STOCK_SHEET = "StockControl";
+  var STOCK_PURCHASES_ACCOUNT = "5000";
+  var ASSET_PURCHASES_ACCOUNT = "5900";
   var WAGES_SHEET = "Wagesinterface";
   var BUSINESS_DETAILS_SHEET = "Business Details";
   var BUSINESS_DETAILS_SECTION = "Business Details";
@@ -687,10 +689,10 @@
   ];
 
   var PAYROLL_ADD_FIELDS = [
-    { id: "employee", label: "Employee", type: "select" },
-    { id: "incomeTax", label: "Income Tax", type: "number", default: 0 },
-    { id: "employeeNI", label: "Employee NI", type: "number", default: 0 },
-    { id: "employerNI", label: "Employer NI", type: "number", default: 0 },
+    { id: "employee", label: "Employee", type: "employee" },
+    { id: "incomeTax", label: "Income Tax", type: "number" },
+    { id: "employeeNI", label: "Employee NI", type: "number" },
+    { id: "employerNI", label: "Employer NI", type: "number" },
   ];
 
   function snapshot(ctx) {
@@ -973,60 +975,43 @@
 
   function renderStock(snap, state, helpers) {
     var stock = snap.stock;
+    var forms = window.DiyaGlEntryForms;
     return (
       "<h2>Stock</h2>" +
       '<p class="view-lede">The stock the year opened and closed with. Changing either recalculates the whole book: the movement lands in the last month\'s purchases row.</p>' +
       '<div class="panel-card panel-form-width">' +
-      '<div class="editable-field"><label for="se-stock-opening">' +
-      helpers.esc(labelFor(snap.context.productMod, STOCK_SHEET, stock.openingCell, "Opening stock")) +
-      '</label><input id="se-stock-opening" type="text" inputmode="decimal" data-stock-field="openingValue" data-stored="' +
-      stock.opening.toFixed(2) +
-      '" value="' +
-      helpers.esc(helpers.fmtMoney(stock.opening)) +
-      '"' +
-      cellRk(snap, helpers, STOCK_SHEET, stock.openingCell) +
-      " /></div>" +
-      '<div class="editable-field"><label for="se-stock-closing">' +
-      helpers.esc(labelFor(snap.context.productMod, STOCK_SHEET, stock.closingCell, "Closing stock")) +
-      '</label><input id="se-stock-closing" type="text" inputmode="decimal" data-stock-field="closingValue" data-stored="' +
-      stock.closing.toFixed(2) +
-      '" value="' +
-      helpers.esc(helpers.fmtMoney(stock.closing)) +
-      '"' +
-      cellRk(snap, helpers, STOCK_SHEET, stock.closingCell) +
-      " /></div>" +
+      forms.stockField(
+        helpers,
+        "se-stock-opening",
+        labelFor(snap.context.productMod, STOCK_SHEET, stock.openingCell, "Opening stock"),
+        "openingValue",
+        stock.opening,
+        cellRk(snap, helpers, STOCK_SHEET, stock.openingCell),
+      ) +
+      forms.stockField(
+        helpers,
+        "se-stock-closing",
+        labelFor(snap.context.productMod, STOCK_SHEET, stock.closingCell, "Closing stock"),
+        "closingValue",
+        stock.closing,
+        cellRk(snap, helpers, STOCK_SHEET, stock.closingCell),
+      ) +
       helpers.readOnlyField("Stock movement (cost of sales adjustment)", helpers.fmtMoney(stock.opening - stock.closing)) +
-      "</div>"
+      "</div>" +
+      forms.wayIn("Count the stock at the start and the end of the year, and type what it cost. Stock you buy goes in Purchases.", [
+        { label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT },
+      ])
     );
   }
 
-  // The stock figures are amounts, so they commit as numbers rather than
-  // through the shared text-field binding.
   function bindStock(root, state, helpers) {
-    Array.prototype.forEach.call(root.querySelectorAll("[data-stock-field]"), function (input) {
-      var field = input.getAttribute("data-stock-field");
-      var committed = input.getAttribute("data-stored");
-      helpers.showStoredFormWhileEditing(input, function (stored) {
-        return helpers.fmtMoney(Number(stored));
-      });
-      input.addEventListener("input", function () {
-        input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
-      });
-      input.addEventListener("change", function () {
-        var value = Number(String(input.value).replace(/[£,\s]/g, ""));
-        input.setAttribute("data-dirty", "false");
-        if (!isFinite(value)) {
-          input.value = committed;
-          helpers.showToast("That is not an amount. The book is unchanged.");
-          return;
-        }
-        if (Math.abs(value - Number(committed)) < 1e-9) return;
-        var next = JSON.parse(JSON.stringify(liveSnapshot().book));
-        if (!next.stock) next.stock = { openingValue: 0, closingValue: 0 };
-        next.stock[field] = value;
-        helpers.commitBook(next, "change the " + field, "Changed the stock figures.");
-      });
-    });
+    window.DiyaGlEntryForms.bindStockFields(
+      root,
+      function () {
+        return liveSnapshot().book;
+      },
+      helpers,
+    );
   }
 
   function renderLedgers(snap, state, helpers) {
@@ -1103,7 +1088,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="6">This book brought no assets into the year.</td></tr>';
+      : '<tr><td colspan="6">No assets came into the year.</td></tr>';
 
     var additions = assets.additions.length
       ? assets.additions
@@ -1119,7 +1104,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="3">This book bought no assets during the year.</td></tr>';
+      : '<tr><td colspan="3">No assets bought during the year.</td></tr>';
 
     var scheduleRows = SCHEDULE_CELLS.map(function (cell) {
       var label = labelFor(productMod, SCHEDULE_SHEET, cell, SCHEDULE_CELL_LABEL_OVERRIDES[cell] || SCHEDULE_SHEET + "!" + cell);
@@ -1184,11 +1169,19 @@
           broughtForward +
           "</tbody></table>",
       ) +
+      window.DiyaGlEntryForms.wayIn(
+        "An asset you owned when the year began goes on the Schedule sheet of Fixedassets.xlsx. Type it there, then open the workbooks here.",
+        [{ label: "Open your workbooks", open: "file" }],
+      ) +
       "</div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
       '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
       additions +
-      "</tbody></table></div>" +
+      "</tbody></table>" +
+      window.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
+        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+      ]) +
+      "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
       helpers.kvRows(scheduleRows) +
       "</div>" +
@@ -1523,10 +1516,13 @@
             );
           })
           .join("")
-      : '<tr><td colspan="7">This book runs no payroll.</td></tr>';
+      : '<tr><td colspan="7">No payslips yet.</td></tr>';
 
     return (
       "<h2>Payroll</h2>" +
+      window.DiyaGlEntryForms.wayIn("Each payslip goes in the Payroll entries of its month. A new name on a payslip adds the employee.", [
+        { label: "Add a payslip", journal: "payroll" },
+      ]) +
       renderEmployees(snap, helpers) +
       '<div class="panel-card"><h3>Every payslip</h3>' +
       scrollBox(

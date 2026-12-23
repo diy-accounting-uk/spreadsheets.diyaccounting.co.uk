@@ -263,7 +263,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
       await expect(payrollAdd.locator(`[data-add-field="${field}"]`), field).toHaveCount(1);
     }
     // The book's own employee register carries three employees.
-    await expect(payrollAdd.locator('[data-add-field="employee"] option')).toHaveCount(3);
+    await expect(payrollAdd.locator("#payslip-employees option")).toHaveCount(3);
   });
 
   test("the bank add row's code options switch from receipt codes to payment codes when the direction changes", async ({ page }) => {
