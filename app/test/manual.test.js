@@ -420,8 +420,9 @@ describe("the Self Employed manual", () => {
 
   it("teaches the VAT return of the cheese shop's first VAT quarter through derive_vat_return and prepare_vat_return", () => {
     const filing = committedSidecar.sections.find((section) => section.anchor === "se-vat-filing");
-    expect(filing.text).toContain("derive_vat_return");
-    expect(filing.text).toContain("prepare_vat_return");
+    const assistant = committedSidecar.sections.find((section) => section.anchor === "se-vat-filing-assistant");
+    expect(assistant.text).toContain("derive_vat_return");
+    expect(assistant.text).toContain("prepare_vat_return");
     expect(filing.text).toContain("30/06/2026 | 07/08/2026 | 910.00 | 859.80 | 50.20 | 28,200 | 20,029");
   });
 

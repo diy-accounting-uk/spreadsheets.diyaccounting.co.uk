@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# References the manuals' year end, Making Tax Digital and next year sections
+# cite that the registry did not hold.
+
+[[reference]]
+id = "REF812"
+claim = "Qualifying income for Making Tax Digital for Income Tax is the total income from self-employment and property, before expenses"
+category = "mtd-itsa"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MTD-ITSA-QUALIFYING-INCOME-TOTAL"
+url = "https://www.gov.uk/guidance/work-out-your-qualifying-income-for-making-tax-digital-for-income-tax"
+title = "Work out your qualifying income for Making Tax Digital for Income Tax"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Qualifying income is your total income from self-employment and property. This is the amount before expenses (also known as turnover), based on the tax return you submitted in the previous tax year."
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference]]
+id = "REF813"
+claim = "A person may be exempt from Making Tax Digital for Income Tax, for example when digitally excluded, and must check their own qualifying income even when HMRC sends no letter"
+category = "mtd-itsa"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MTD-ITSA-EXEMPT-AND-LETTER"
+url = "https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax"
+title = "Find out if and when you need to use Making Tax Digital for Income Tax"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "There are different reasons why you may be exempt from Making Tax Digital for Income Tax. For example, you could be exempt if you are digitally excluded. If you did not receive a letter, it is still your responsibility to check if and when you need to use Making Tax Digital for Income Tax"
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference]]
+id = "REF814"
+claim = "A business whose accounting period is 1 April to 31 March uses calendar update periods for its quarterly updates, with the same deadlines as the standard periods"
+category = "mtd-itsa"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MTD-ITSA-CALENDAR-UPDATE-PERIODS"
+url = "https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates"
+title = "Use Making Tax Digital for Income Tax: Send quarterly updates"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "If your accounting period covers 1 April to 31 March, you should use calendar update periods. 1 April to 30 June 7 August; 1 April to 30 September 7 November; 1 April to 31 December 7 February; 1 April to 31 March 7 May (the following tax year). If you want to change this to calendar update periods, you need to select this in your software before you send your first quarterly update."
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference]]
+id = "REF815"
+claim = "Records that go to HMRC under Making Tax Digital for Income Tax move between software through a digital link; copy and paste is not one"
+category = "mtd-itsa"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MTD-ITSA-DIGITAL-LINK"
+url = "https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/create-digital-records"
+title = "Use Making Tax Digital for Income Tax: Create digital records"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You need to digitally link your record-keeping software and software that uses your records to make submissions to HMRC. For example, you must not: copy information by writing it out in another cell or in other software; use 'cut and paste' or 'copy and paste' to move records"
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference]]
+id = "REF816"
+claim = "Stock is valued at the lower of its cost and its net realisable value"
+category = "bookkeeping"
+articles = []
+
+[[reference.source]]
+id = "SRC-HMRC-BIM33115"
+url = "https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim33115"
+title = "Business Income Manual BIM33115: Stock: valuation: the valuation bases"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "There are two acceptable valuation bases for stock and work in progress as follows: the lower of cost or net realisable value; mark to market. FRS 102 and FRS 105 use the equivalent term 'estimated selling price less costs to complete'."
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference]]
+id = "REF817"
+claim = "A quarterly update for Making Tax Digital for Income Tax needs no accounting or tax adjustments"
+category = "mtd-itsa"
+articles = []
+
+[[reference.source]]
+id = "SRC-GOVUK-MTD-ITSA-NO-ADJUSTMENTS"
+url = "https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates"
+title = "Use Making Tax Digital for Income Tax: Send quarterly updates"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "You do not need to make any accounting or tax adjustments before sending a quarterly update."
+accessed = "2026-12-23"
+authority = "primary"

@@ -71,6 +71,9 @@
 <li><a href="#se-value-added-tax">Value Added Tax</a></li>
 <li><a href="#se-employees-and-payroll">Employees and Payroll</a></li>
 <li><a href="#se-financial-accounts">Financial Accounts</a></li>
+<li><a href="#se-year-end">The Year End</a></li>
+<li><a href="#se-making-tax-digital">Making Tax Digital for Income Tax</a></li>
+<li><a href="#se-next-year">Start Next Year’s Workbook</a></li>
 <li><a href="#se-sales-invoice">Sales Invoice</a></li>
 <li><a href="#se-scope">What the Workbooks Do Not Do</a></li>
 <li><a href="#se-contact-information">Contact Information</a></li>
@@ -161,6 +164,17 @@
 <p>A workbook that was renamed or moved out of the folder breaks its links. Edit Links then shows the source as not found. Select “Change Source” and select the workbook in the package folder.</p>
 <h4 id="se-back-up">Back Up</h4>
 <p>Copy the package folder to a second place each week, for example a USB drive or a cloud folder. HMRC asks a sole trader to keep records for at least 5 years after the 31 January submission deadline of the tax year.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<h4 id="se-month-end">Month End</h4>
+<p>At the end of each month, work through this list. It names April’s cells: every month’s tab has the same ones.</p>
+<ol type="1">
+<li>Enter every line of the bank statement on the month’s Bank tab, and the till’s receipts and payments on the Cash tab. See <a href="#se-bank-entry">Record Bank Receipts and Payments</a>.</li>
+<li>Type the statement’s closing balance in cell A3 of the Bank tab, and the cash you counted in cell A3 of the Cash tab. <code>Apr!A4</code> must read 0 on both.</li>
+<li>Check that <code>Apr!A1</code> reads 0 on the month’s Sales and Purchases tabs. Another figure means that a row has no code letter.</li>
+<li>Read column M of both tabs: the sales not yet received and the purchases not yet paid. Ask for the late payments.</li>
+<li>If you have employees, enter the month’s pay and pay HMRC. See <a href="#se-payroll-paye">Employment Allowance and Paying HMRC</a>.</li>
+<li>If a VAT quarter ends, read the return and file it. See <a href="#se-vat-filing">File the Return</a>.</li>
+<li>Check the month’s column on <code>Profit &amp; Loss Account</code>, then back up the package folder.</li>
+</ol>
 <h3 id="se-worked-example">The Worked Example</h3>
 <p>The Curdwell Cheese Shop is a made-up business. Rosa Curdwell sells cheese, wine and kitchenware from a shop and delivers to cafes. Three steps of its year show the Self Employed workbook:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -530,7 +544,7 @@
 <p>The rule: a CIS deduction counts as an advance payment towards your tax and National Insurance.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
 <h4 id="se-debtors">Opening and Closing Debtors</h4>
 <p>Tab <code>OpeningDebtors</code> lists the invoices your customers still owed at the start of the year. Enter each one with its date, customer, reference and amount. When a customer pays one, enter the receipt on the Bank or Cash workbook with code DR.</p>
-<p>At the year end, copy the rows of each month that are still unpaid to tab <code>ClosingDebtors</code>. Column M of each month shows the amount not yet received.</p>
+<p>At the year end, copy the rows of each month that are still unpaid to tab <code>ClosingDebtors</code>. Column M of each month shows the amount not yet received. Next year’s workbook takes them as its opening debtors: see <a href="#se-next-year">Start Next Year’s Workbook</a>.</p>
 <h3 id="se-purchases-spreadsheet">Purchases Spreadsheet</h3>
 <p>Record every business expense, except bank interest and bank charges, on the Purchases workbook. Enter a credit note as a negative amount.</p>
 <figure>
@@ -1402,15 +1416,18 @@
 <h4 id="se-vat-filing">File the Return</h4>
 <p>The job: send the nine boxes to HMRC.</p>
 <p>The rule: a VAT-registered business files its return through software that is compatible with Making Tax Digital, and keeps its VAT records digitally.<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a><sup class="footnote-sep">,</sup><a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a> Spreadsheets need bridging software to reach HMRC.<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a> The workbook does not send anything to HMRC.</p>
-<p>DIY Accounting Submit (https://submit.diyaccounting.co.uk) files the return. With an AI assistant connected to Submit:</p>
+<p>DIY Accounting Submit reads the nine boxes from your workbooks and files the return. The video <a href="https://www.youtube.com/watch?v=7UVVMSwuTyE">File a VAT return from an Excel spreadsheet, self employed</a> shows each step.</p>
 <ol type="1">
-<li>Keep your records in a DIYA-GL book, as the example does.</li>
-<li>Ask the assistant for the quarter’s VAT return. It calls <code>derive_vat_return</code> with the quarter’s end date. <code>derive_vat_return</code> works out the nine boxes from your records, line by line from each line’s VAT code. It also names any box that differs from the workbook’s return.</li>
-<li>Ask the assistant to prepare the return. It calls <code>prepare_vat_return</code>, which opens Submit’s VAT return form with the nine boxes filled in.</li>
-<li>Check the boxes against <code>VATQtr1</code>, tick the declaration and file.</li>
+<li>On Vat.xlsx, select the quarter’s last day in <code>VATQtr1!G5</code>, as in <a href="#se-vat-return">Read a VAT Return</a>. Save and close every workbook.</li>
+<li>Zip the package folder, so that one zip file holds all nine workbooks.</li>
+<li>Open Submit’s VAT return form, <a href="https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html" class="uri">https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html</a>. Enter your VAT registration number and the period of the return.</li>
+<li>Drop the zip file on the box that says “Drop a file here”. Submit fills in the nine boxes from Vat.xlsx.</li>
+<li>Check the nine boxes against <code>VATQtr1</code>. You cannot type in them: to change a figure, correct the workbook and drop a new zip file.</li>
+<li>Tick the declaration and select “Submit VAT return”. Sign in to HMRC when it asks. Keep the form bundle number from the receipt.</li>
 <li>Pay HMRC by the due date in <code>VATQtr1!G7</code>. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.<a href="#fn40" class="footnote-ref" id="fnref40" role="doc-noteref"><sup>40</sup></a><sup class="footnote-sep">,</sup><a href="#fn41" class="footnote-ref" id="fnref41" role="doc-noteref"><sup>41</sup></a> GOV.UK lists the other ways to pay and the details for a payment from abroad: <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>. A package downloaded before December 2026 prints out-of-date bank details on its <code>VATQtr</code> tabs: see <a href="https://spreadsheets.diyaccounting.co.uk/articles/pay-hmrc-vat-bank-details.html">HMRC’s bank details for a VAT payment</a>.</li>
 </ol>
-<p>Example (L3): for the quarter to 30 June 2026, <code>derive_vat_return</code> answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as <code>VATQtr1</code>. The four quarters of L3:</p>
+<p>The zip file keeps the digital link that Making Tax Digital asks for. HMRC does not accept copy and paste as a digital link.<a href="#fn42" class="footnote-ref" id="fnref42" role="doc-noteref"><sup>42</sup></a></p>
+<p>The four quarters of the example (L3):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -1463,6 +1480,14 @@
 </tbody>
 </table></div>
 <p>A negative box 5 is a repayment from HMRC. Enter the payment to HMRC on the Bank workbook with code RP, and a repayment with code RV.</p>
+<h5 id="se-vat-filing-assistant">File With an AI Assistant</h5>
+<p>An AI assistant connected to Submit can prepare the same return from a DIYA-GL book of your records:</p>
+<ol type="1">
+<li>Ask the assistant for the quarter’s VAT return. It calls <code>derive_vat_return</code> with the quarter’s end date. <code>derive_vat_return</code> works out the nine boxes, line by line from each line’s VAT code. It also names any box that differs from the workbook’s return.</li>
+<li>Ask the assistant to prepare the return. It calls <code>prepare_vat_return</code>, which opens Submit’s VAT return form with the nine boxes filled in.</li>
+<li>Check the boxes against <code>VATQtr1</code>, tick the declaration and file. Nothing is filed until you file it yourself.</li>
+</ol>
+<p>For the quarter to 30 June 2026 of the example (L3), <code>derive_vat_return</code> answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as <code>VATQtr1</code>.</p>
 <h4 id="se-vat-audit-trail">The VAT Audit Trail</h4>
 <p>Tab <code>Vatinterface</code> shows each month’s figures that make up the boxes: sales without VAT (column D), VAT on sales (F), purchases without VAT (H) and VAT on purchases (J), with the running quarter totals in columns E, G, I and K. To trace a box to its entries, find the month on <code>Vatinterface</code>, then the month’s tab on Sales or Purchases. Column H of that tab lists the VAT of each row.</p>
 <h4 id="se-vat-outside-year">VAT Quarters That Cross the Year End</h4>
@@ -1470,7 +1495,7 @@
 <h4 id="se-vat-changing-status">Changing VAT Status</h4>
 <ul>
 <li><strong>Registering during the year.</strong> Type the rate in the H2 cell of the month the registration takes effect, as in <a href="#se-vat-status">VAT Status</a>. The months before it keep 0.</li>
-<li><strong>Cancelling the registration.</strong> Type 0 in the H2 cell of the first month after the registration ends. A business can ask to cancel when its taxable turnover falls below £88,000.<a href="#fn42" class="footnote-ref" id="fnref42" role="doc-noteref"><sup>42</sup></a></li>
+<li><strong>Cancelling the registration.</strong> Type 0 in the H2 cell of the first month after the registration ends. A business can ask to cancel when its taxable turnover falls below £88,000.<a href="#fn43" class="footnote-ref" id="fnref43" role="doc-noteref"><sup>43</sup></a></li>
 <li><strong>Joining or leaving the Flat Rate Scheme.</strong> Type the flat rate in the H4 cell of the first month on the scheme, or 0 in the H4 cell of the first month after it.</li>
 </ul>
 <p>Check the H2 and H4 cells of each month after the change: each reads the month before.</p>
@@ -1485,7 +1510,7 @@
 <li>Repeat for each month to March.</li>
 </ol>
 <p>Check: <code>Jun!M1</code> shows the gross pay, 1,450.00. On Financialaccounts.xlsx, <code>Wagesinterface!C6</code> shows the same.</p>
-<p>The rule: a new employee gives you a P45, or completes the starter checklist.<a href="#fn43" class="footnote-ref" id="fnref43" role="doc-noteref"><sup>43</sup></a> Megan Lowther completes it with statement A, so she is on tax code 1257L.<a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a></p>
+<p>The rule: a new employee gives you a P45, or completes the starter checklist.<a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a> Megan Lowther completes it with statement A, so she is on tax code 1257L.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a></p>
 <h4 id="se-payroll-paye">Employment Allowance and Paying HMRC</h4>
 <p>The job: pay HMRC each month’s PAYE.</p>
 <p>Where: Payslips.xlsx, tab <code>Payment</code>.</p>
@@ -1497,7 +1522,7 @@
 <li>Enter the payment on Bank.xlsx with code RP, and type the payment date and amount in <code>Payment!J6</code> and <code>Payment!L6</code>.</li>
 </ol>
 <p>Check: <code>Payment!N6</code> shows 0 once the payment is entered. <code>Payment!P6</code> shows the allowance left.</p>
-<p>The rule: an employer pays its PAYE bill by the 22nd of the next tax month, or the 19th by cheque.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a> The Employment Allowance reduces an eligible employer’s Class 1 National Insurance by up to £10,500 each tax year.<a href="#fn46" class="footnote-ref" id="fnref46" role="doc-noteref"><sup>46</sup></a> The example claims it on its first Employer Payment Summary.</p>
+<p>The rule: an employer pays its PAYE bill by the 22nd of the next tax month, or the 19th by cheque.<a href="#fn46" class="footnote-ref" id="fnref46" role="doc-noteref"><sup>46</sup></a> The Employment Allowance reduces an eligible employer’s Class 1 National Insurance by up to £10,500 each tax year.<a href="#fn47" class="footnote-ref" id="fnref47" role="doc-noteref"><sup>47</sup></a> The example claims it on its first Employer Payment Summary.</p>
 <h4 id="se-wages-interface">Wages Interface</h4>
 <p>Tab <code>Wagesinterface</code> of Financialaccounts.xlsx carries each month’s payroll into the accounts. Each row is one month.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -1637,7 +1662,7 @@
 </table></div>
 <p>A negative figure on row 45 means that your drawings and tax take more than the business earns.</p>
 <h4 id="se-self-assessment">Self Assessment Pages</h4>
-<p>Tabs <code>SE Short</code> and <code>SE Full</code> lay out the self-employment pages of the Self Assessment return, short and full, from the accounts. Copy the figures to your return online.<a href="#fn47" class="footnote-ref" id="fnref47" role="doc-noteref"><sup>47</sup></a> They are password protected and need no entries.</p>
+<p>Tabs <code>SE Short</code> and <code>SE Full</code> lay out the self-employment pages of the Self Assessment return, short and full, from the accounts. Copy the figures to your return online.<a href="#fn48" class="footnote-ref" id="fnref48" role="doc-noteref"><sup>48</sup></a> They are password protected and need no entries.</p>
 <figure>
 <img src="se/screenshots/se-full.png" alt="SE Full: the self-employment pages with turnover and expenses" width="1241" height="1754" loading="lazy" />
 <figcaption aria-hidden="true">SE Full: the self-employment pages with turnover and expenses</figcaption>
@@ -1646,7 +1671,7 @@
 <img src="se/screenshots/se-full-tax.png" alt="SE Full: the tax adjustments with capital allowances and the taxable profit" width="1241" height="1754" loading="lazy" />
 <figcaption aria-hidden="true">SE Full: the tax adjustments with capital allowances and the taxable profit</figcaption>
 </figure>
-<p>Tab <code>VitalTax</code> gives the quarterly totals of income and expenses in the categories of a Making Tax Digital for Income Tax update.<a href="#fn48" class="footnote-ref" id="fnref48" role="doc-noteref"><sup>48</sup></a></p>
+<p>Tab <code>VitalTax</code> gives the quarterly totals of income and expenses. See <a href="#se-mtd-vitaltax">What VitalTax Gives</a>.</p>
 <h4 id="se-income-tax">Income Tax</h4>
 <p>Tab <code>Income Tax</code> estimates the Income Tax and Class 4 National Insurance on the year’s profit. It is for your information. HMRC works out the bill from your return.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -1779,6 +1804,351 @@
 <p>The notes in <code>Income Tax!B30</code> to <code>Income Tax!B32</code> read: payments on account are not due if the bill is under £1,000 or 80% was taxed at source.<a href="#fn53" class="footnote-ref" id="fnref53" role="doc-noteref"><sup>53</sup></a> The notes in <code>Income Tax!B33</code> to <code>Income Tax!B35</code> link to the State Pension check: the full new State Pension needs 35 qualifying years of NI.</p>
 <h4 id="se-profit-forecast">Profit Forecast</h4>
 <p>Tab <code>Profit Forecast</code> collects each month’s actual profit from the <code>Profit &amp; Loss Account</code> and projects the year end profit, tax and National Insurance. It needs no entries.</p>
+<h3 id="se-year-end">The Year End</h3>
+<p>At the end of the year, do the month end for March, then the four jobs below in this order. The examples are L2’s, for the 2026-27 tax year.</p>
+<h4 id="se-year-end-stock">Count the Stock</h4>
+<p>The job: put a value on the goods for resale that you still hold.</p>
+<ol type="1">
+<li>On the last day of the year, count the goods for resale.</li>
+<li>Value each item at what it cost you. When its selling price, less the costs of selling it, is lower, use that.<a href="#fn54" class="footnote-ref" id="fnref54" role="doc-noteref"><sup>54</sup></a></li>
+<li>Type the total in <code>StockControl!AB30</code> of Financialaccounts.xlsx. Example: 5,600.</li>
+</ol>
+<p>Check: <code>Profit &amp; Loss Account!B17</code>, the cost of sales, changes. Example: 47,250.</p>
+<h4 id="se-year-end-unpaid-invoices">List the Unpaid Invoices</h4>
+<p>The job: list what customers owe you and what you owe suppliers on the last day of the year.</p>
+<ol type="1">
+<li>On Sales.xlsx, copy each sale that is still unpaid to tab <code>ClosingDebtors</code>: the date, the customer, the reference and the amount, in columns A to G. Example: Lantern Tea Room, CCS-112, 780.</li>
+<li>On Purchases.xlsx, copy each purchase that is still unpaid to tab <code>ClosingCreditors</code>. Example: Big Cheese Wholesale, BCW-4212, 3,330.</li>
+</ol>
+<p>Check: <code>ClosingDebtors!M1</code> and <code>ClosingCreditors!M1</code> show the two totals.</p>
+<p>Both invoices are already in the year’s profit. The workbook counts a sale when you make it and a purchase when you receive the invoice. That is traditional accounting. The cash basis is the standard method for a sole trader, so your tax return must say that you used traditional accounting.<a href="#fn55" class="footnote-ref" id="fnref55" role="doc-noteref"><sup>55</sup></a> Type X in <code>Business Details!C39</code>, and <code>SE Full!C42</code> shows it in box 10. On the short pages, put X in box 8 yourself.<a href="#fn56" class="footnote-ref" id="fnref56" role="doc-noteref"><sup>56</sup></a></p>
+<h4 id="se-year-end-fixed-assets">Bring the Fixed Assets Up to Date</h4>
+<ol type="1">
+<li>Check that each asset you bought is on the <code>Schedule</code> tab of Fixedassets.xlsx. <code>FAreconciliation!E15</code> must read 0.</li>
+<li>Check that each asset you sold has its date in column U and its price in column V. <code>FAreconciliation!K15</code> must read 0.</li>
+<li>Read the year’s capital allowances in row 1: the Annual Investment Allowance in <code>Schedule!Q1</code> (2,100), the main rate allowance in <code>Schedule!R1</code> (0) and the special rate allowance in <code>Schedule!AC1</code> (0).</li>
+</ol>
+<h4 id="se-year-end-tax-return">Fill In the Tax Return</h4>
+<p>Use the short pages when the year’s turnover is below £90,000, the VAT threshold, and the full pages when it is not.<a href="#fn57" class="footnote-ref" id="fnref57" role="doc-noteref"><sup>57</sup></a> The heading in <code>SE Short!A33</code> says when the full pages are needed. Copy each figure to the box with the same number.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Figure</th>
+<th>Short <span class="nobr">pages:</span> box and cell</th>
+<th>Full <span class="nobr">pages:</span> box and cell</th>
+<th style="text-align: right;">Example <span class="nobr">(L2)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Turnover</td>
+<td><span class="nobr">9,</span> <code>SE <span class="nobr">Short!D38</span></code></td>
+<td><span class="nobr">15,</span> <code>SE <span class="nobr">Full!D55</span></code></td>
+<td style="text-align: right;"><span class="nobr">89,950</span></td>
+</tr>
+<tr class="even">
+<td>Net profit</td>
+<td><span class="nobr">21,</span> <code>SE <span class="nobr">Short!D71</span></code></td>
+<td><span class="nobr">47,</span> <code>SE <span class="nobr">Full!D129</span></code></td>
+<td style="text-align: right;"><span class="nobr">30,004</span> <span class="nobr">short,</span> <span class="nobr">27,919</span> full</td>
+</tr>
+<tr class="odd">
+<td>Annual Investment Allowance</td>
+<td><span class="nobr">23,</span> <code>SE <span class="nobr">Short!D80</span></code></td>
+<td><span class="nobr">49,</span> <code>SE <span class="nobr">Full!D139</span></code></td>
+<td style="text-align: right;"><span class="nobr">2,100</span></td>
+</tr>
+<tr class="even">
+<td>Net business profit for tax</td>
+<td><span class="nobr">28,</span> <code>SE <span class="nobr">Short!D99</span></code></td>
+<td><span class="nobr">64,</span> <code>SE <span class="nobr">Full!O174</span></code></td>
+<td style="text-align: right;"><span class="nobr">27,904</span></td>
+</tr>
+<tr class="odd">
+<td>Loss brought forward and used</td>
+<td><span class="nobr">29,</span> <code>SE <span class="nobr">Short!O94</span></code></td>
+<td><span class="nobr">74,</span> <code>SE <span class="nobr">Full!O199</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="even">
+<td>Total taxable profit</td>
+<td><span class="nobr">31,</span> <code>SE <span class="nobr">Short!D106</span></code></td>
+<td><span class="nobr">76,</span> <code>SE <span class="nobr">Full!O210</span></code></td>
+<td style="text-align: right;"><span class="nobr">27,904</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The net profit differs because the short pages leave depreciation (2,085) out of the expenses. The full pages list it in box 29 and add it back in box 44. Both give the same taxable profit.</p>
+<h4 id="se-year-end-dates">Dates</h4>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Date</th>
+<th>What</th>
+<th style="text-align: right;">Example <span class="nobr">(L2)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="nobr">5</span> April <span class="nobr">2027</span></td>
+<td>The tax year ends<a href="#fn58" class="footnote-ref" id="fnref58" role="doc-noteref"><sup><span class="nobr">58</span></sup></a></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="even">
+<td><span class="nobr">31</span> October <span class="nobr">2027</span></td>
+<td>A paper return is due<a href="#fn59" class="footnote-ref" id="fnref59" role="doc-noteref"><sup><span class="nobr">59</span></sup></a></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr class="odd">
+<td><span class="nobr">31</span> January <span class="nobr">2028</span></td>
+<td>The online return is <span class="nobr">due,</span> with the <span class="nobr">year’s</span> tax and the first payment on account<a href="#fn60" class="footnote-ref" id="fnref60" role="doc-noteref"><sup><span class="nobr">60</span></sup></a><sup class="footnote-sep"><span class="nobr">,</span></sup><a href="#fn61" class="footnote-ref" id="fnref61" role="doc-noteref"><sup><span class="nobr">61</span></sup></a><sup class="footnote-sep"><span class="nobr">,</span></sup><a href="#fn62" class="footnote-ref" id="fnref62" role="doc-noteref"><sup><span class="nobr">62</span></sup></a></td>
+<td style="text-align: right;"><span class="nobr">3,986.84</span> and <span class="nobr">1,993.42</span></td>
+</tr>
+<tr class="even">
+<td><span class="nobr">31</span> July <span class="nobr">2028</span></td>
+<td>The second payment on account is due<a href="#fn63" class="footnote-ref" id="fnref63" role="doc-noteref"><sup><span class="nobr">63</span></sup></a></td>
+<td style="text-align: right;"><span class="nobr">1,993.42</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#se-payments-on-account">Payments on Account</a> says when they are not due.</p>
+<h3 id="se-making-tax-digital">Making Tax Digital for Income Tax</h3>
+<p>Under Making Tax Digital for Income Tax a sole trader sends HMRC a quarterly update every three months, then the tax return, from compatible software.<a href="#fn64" class="footnote-ref" id="fnref64" role="doc-noteref"><sup>64</sup></a><sup class="footnote-sep">,</sup><a href="#fn65" class="footnote-ref" id="fnref65" role="doc-noteref"><sup>65</sup></a></p>
+<h4 id="se-mtd-who">Who Must Send Quarterly Updates</h4>
+<p>HMRC looks at your qualifying income: your total income from self-employment and property, before expenses.<a href="#fn66" class="footnote-ref" id="fnref66" role="doc-noteref"><sup>66</sup></a> The tax return of an earlier year sets the start date:<a href="#fn67" class="footnote-ref" id="fnref67" role="doc-noteref"><sup>67</sup></a></p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Tax return for</th>
+<th style="text-align: right;">Qualifying income over</th>
+<th>Quarterly updates start on</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="nobr">2024-25</span></td>
+<td style="text-align: right;"><span class="nobr">£50,000</span></td>
+<td><span class="nobr">6</span> April <span class="nobr">2026</span></td>
+</tr>
+<tr class="even">
+<td><span class="nobr">2025-26</span></td>
+<td style="text-align: right;"><span class="nobr">£30,000</span></td>
+<td><span class="nobr">6</span> April <span class="nobr">2027</span></td>
+</tr>
+<tr class="odd">
+<td><span class="nobr">2026-27</span></td>
+<td style="text-align: right;"><span class="nobr">£20,000</span></td>
+<td><span class="nobr">6</span> April <span class="nobr">2028</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>HMRC writes to you when your return is over the limit. You must check for yourself when no letter comes. Some people are exempt, for example a person who cannot use digital tools.<a href="#fn68" class="footnote-ref" id="fnref68" role="doc-noteref"><sup>68</sup></a></p>
+<p>Example (L2): the shop’s turnover for 2026-27 is 89,950, over £20,000. On that return its updates start on 6 April 2028. An earlier return over its limit starts them sooner.</p>
+<h4 id="se-mtd-vitaltax">What VitalTax Gives</h4>
+<p>Tab <code>VitalTax</code> of Financialaccounts.xlsx groups the year’s income and expenses in the categories of the tax return. Columns C to F hold the four quarters, and column G the year. It needs no entries in rows 5 to 29.</p>
+<p>Each update covers the tax year so far, not one quarter.<a href="#fn69" class="footnote-ref" id="fnref69" role="doc-noteref"><sup>69</sup></a> Add the columns up to the quarter you report:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Update</th>
+<th>Period</th>
+<th>Columns to add</th>
+<th style="text-align: right;"><span class="nobr">Turnover,</span> row <span class="nobr">5</span> <span class="nobr">(L2)</span></th>
+<th>Deadline</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;"><span class="nobr">1</span></td>
+<td><span class="nobr">1</span> April to <span class="nobr">30</span> June</td>
+<td>C</td>
+<td style="text-align: right;"><span class="nobr">21,530</span></td>
+<td><span class="nobr">7</span> August</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;"><span class="nobr">2</span></td>
+<td><span class="nobr">1</span> April to <span class="nobr">30</span> September</td>
+<td>C and D</td>
+<td style="text-align: right;"><span class="nobr">43,280</span></td>
+<td><span class="nobr">7</span> November</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;"><span class="nobr">3</span></td>
+<td><span class="nobr">1</span> April to <span class="nobr">31</span> December</td>
+<td><span class="nobr">C,</span> D and E</td>
+<td style="text-align: right;"><span class="nobr">68,490</span></td>
+<td><span class="nobr">7</span> February</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;"><span class="nobr">4</span></td>
+<td><span class="nobr">1</span> April to <span class="nobr">31</span> March</td>
+<td>G</td>
+<td style="text-align: right;"><span class="nobr">89,950</span></td>
+<td><span class="nobr">7</span> May</td>
+</tr>
+</tbody>
+</table></div>
+<p>The month tabs run from 1 April to 31 March. Those are HMRC’s calendar update periods. Choose them in your software before you send the first update.<a href="#fn70" class="footnote-ref" id="fnref70" role="doc-noteref"><sup>70</sup></a></p>
+<p>Leave out row 26, depreciation. An update needs no accounting or tax adjustments.<a href="#fn71" class="footnote-ref" id="fnref71" role="doc-noteref"><sup>71</sup></a> Depreciation and capital allowances go in the tax return at the year end. Example (L2): <code>VitalTax!G29</code>, the total expenses, is 62,031. Less the depreciation in <code>VitalTax!G26</code>, 2,085, it is 59,946.</p>
+<p>When part of an expense is private, type the private percentage in column I of its row, from row 36 down. The tab then shows the part you cannot claim.</p>
+<p><code>VitalTax</code> sends nothing to HMRC. Bridging software connects to records kept in a spreadsheet and sends the update.<a href="#fn72" class="footnote-ref" id="fnref72" role="doc-noteref"><sup>72</sup></a> The software must read the cells through a digital link: copy and paste is not one.<a href="#fn73" class="footnote-ref" id="fnref73" role="doc-noteref"><sup>73</sup></a> DIY Accounting Submit does not send Income Tax updates today.</p>
+<h3 id="se-next-year">Start Next Year’s Workbook</h3>
+<p>The job: open next year’s workbooks on this year’s closing figures.</p>
+<p>Before you start, <code>Mar!A4</code> must read 0 on this year’s Bank and Cash workbooks, and the <a href="#se-year-end">year end</a> must be done.</p>
+<ol type="1">
+<li>Download next year’s Self Employed package from the <a href="https://spreadsheets.diyaccounting.co.uk/download.html?product=SelfEmployed">download page</a>. Extract it to a new folder. Do not copy this year’s workbooks into it.</li>
+<li>Type this year’s closing figures in next year’s cells, from the table.</li>
+<li>Type your details again on <code>Business Details</code>, and your employees on the <code>Employee</code> tab of Payslips.xlsx.</li>
+<li>Set the VAT rate in <code>Apr!H2</code> of next year’s Sales.xlsx: 0 when you are not registered. Type a flat rate percentage in <code>Apr!H4</code> when you use one. See <a href="#se-vat-status">VAT Status</a>.</li>
+</ol>
+<p>The example carries L2’s closing figures to L3, the shop’s next step:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Figure</th>
+<th>This <span class="nobr">year’s</span> cell</th>
+<th>Next <span class="nobr">year’s</span> cell</th>
+<th style="text-align: right;"><span class="nobr">L2</span> to <span class="nobr">L3</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bank balance</td>
+<td><span class="nobr">Bank.xlsx,</span> <code><span class="nobr">Mar!A2</span></code></td>
+<td><span class="nobr">Bank.xlsx,</span> <code><span class="nobr">Apr!A1</span></code></td>
+<td style="text-align: right;"><span class="nobr">22,954</span></td>
+</tr>
+<tr class="even">
+<td>Cash in the till</td>
+<td><span class="nobr">Cash.xlsx,</span> <code><span class="nobr">Mar!A2</span></code></td>
+<td><span class="nobr">Cash.xlsx,</span> <code><span class="nobr">Apr!A1</span></code></td>
+<td style="text-align: right;"><span class="nobr">150</span></td>
+</tr>
+<tr class="odd">
+<td>Stock</td>
+<td><span class="nobr">Financialaccounts.xlsx,</span> <code><span class="nobr">StockControl!AB30</span></code></td>
+<td><span class="nobr">Financialaccounts.xlsx,</span> <code><span class="nobr">StockControl!AB6</span></code></td>
+<td style="text-align: right;"><span class="nobr">5,600</span></td>
+</tr>
+<tr class="even">
+<td>Each unpaid sale</td>
+<td><span class="nobr">Sales.xlsx,</span> <code><span class="nobr">ClosingDebtors!G5</span></code> and down</td>
+<td><span class="nobr">Sales.xlsx,</span> <code><span class="nobr">OpeningDebtors!G5</span></code> and down</td>
+<td style="text-align: right;"><span class="nobr">780</span></td>
+</tr>
+<tr class="odd">
+<td>Each unpaid purchase</td>
+<td><span class="nobr">Purchases.xlsx,</span> <code><span class="nobr">ClosingCreditors!G5</span></code> and down</td>
+<td><span class="nobr">Purchases.xlsx,</span> <code><span class="nobr">OpeningCreditors!G5</span></code> and down</td>
+<td style="text-align: right;"><span class="nobr">3,330</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">van’s</span> cost</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!E50</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!E50</span></code></td>
+<td style="text-align: right;"><span class="nobr">7,500</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">van’s</span> depreciation to date</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!J50</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!F50</span></code></td>
+<td style="text-align: right;"><span class="nobr">3,750</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">van’s</span> tax written down value</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!S50</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!O50</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">till’s</span> cost</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!E67</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!E14</span></code></td>
+<td style="text-align: right;"><span class="nobr">1,200</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">till’s</span> depreciation to date</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!J67</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!F14</span></code></td>
+<td style="text-align: right;"><span class="nobr">120</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">till’s</span> tax written down value</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!S67</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!O14</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">computer’s</span> cost</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!E68</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!E30</span></code></td>
+<td style="text-align: right;"><span class="nobr">900</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">computer’s</span> depreciation to date</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!J68</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!F30</span></code></td>
+<td style="text-align: right;"><span class="nobr">90</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">computer’s</span> tax written down value</td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!S68</span></code></td>
+<td><span class="nobr">Fixedassets.xlsx,</span> <code><span class="nobr">Schedule!O30</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="odd">
+<td>Losses still to use</td>
+<td><span class="nobr">Financialaccounts.xlsx,</span> <code>Business <span class="nobr">Details!O55</span></code></td>
+<td><span class="nobr">Financialaccounts.xlsx,</span> <code>Business <span class="nobr">Details!D50</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>For each unpaid invoice, copy the date, the name and the reference too, in columns A to C.</p>
+<p>For each fixed asset, take the cost from column E, the depreciation to date from column J and the tax written down value from column S. An empty column S means 0. Type them in columns E, F and O of next year’s EXISTING FIXED ASSETS section, with the description in column C:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Kind of asset</th>
+<th>Rows in the existing section</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Land and property</td>
+<td><span class="nobr">8</span> to <span class="nobr">10</span></td>
+</tr>
+<tr class="even">
+<td>Plant and machinery</td>
+<td><span class="nobr">14</span> to <span class="nobr">18</span></td>
+</tr>
+<tr class="odd">
+<td>Fixtures and fittings</td>
+<td><span class="nobr">22</span> to <span class="nobr">26</span></td>
+</tr>
+<tr class="even">
+<td>Computers</td>
+<td><span class="nobr">30</span> to <span class="nobr">34</span></td>
+</tr>
+<tr class="odd">
+<td>Cars</td>
+<td><span class="nobr">38</span> to <span class="nobr">42</span> and <span class="nobr">44</span> to <span class="nobr">48</span></td>
+</tr>
+<tr class="even">
+<td>Vans and lorries</td>
+<td><span class="nobr">50</span> to <span class="nobr">54</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Leave out an asset that you sold. Type the private share of a vehicle in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, change the 0 to 0.01 before you type the sale: the balancing charge in column Z then shows the sale price. With 0, column Y shows the error <code>#VALUE!</code>.</p>
+<p>Copy a hire purchase agreement that still runs to the existing agreements on tab <code>HPfinance</code>, from row 22.</p>
+<p>Check: <code>FAreconciliation!E15</code> reads 0. Another figure means that an old asset is on the new assets’ rows. <code>Schedule!E57</code> and <code>Schedule!F57</code> show this year’s <code>Schedule!E1</code> and <code>Schedule!J1</code>, less the assets sold. Example: 9,600 and 3,960.</p>
+<p>What does not carry:</p>
+<ul>
+<li>The last quarter’s VAT and any tax you owe have no opening cell. Enter each payment on next year’s Bank workbook on the day you pay it, with code RP. HMRC’s repayment takes code RV. Example: L3’s last quarter is a repayment of 30.80, so L4 enters it on 7 May with code RV.</li>
+<li>The business miles start again at 0.</li>
+<li>When a VAT quarter crosses the year end, enter the other year’s months on the six extra tabs of Vat.xlsx. See <a href="#se-vat-outside-year">VAT Quarters That Cross the Year End</a>.</li>
+</ul>
 <h3 id="se-sales-invoice">Sales Invoice</h3>
 <p>Salesinvoice.xlsx prints sales invoices. It does not link to the accounts: enter each invoice on the Sales workbook as well.</p>
 <h4 id="se-invoice-business-details">Invoice Business Details</h4>
@@ -1837,7 +2207,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>The rule: a VAT invoice shows a sequential number, the date, your name, address and VAT registration number, the customer’s name and address, a description of the goods, and the VAT.<a href="#fn54" class="footnote-ref" id="fnref54" role="doc-noteref"><sup>54</sup></a></p>
+<p>The rule: a VAT invoice shows a sequential number, the date, your name, address and VAT registration number, the customer’s name and address, a description of the goods, and the VAT.<a href="#fn74" class="footnote-ref" id="fnref74" role="doc-noteref"><sup>74</sup></a></p>
 <h4 id="se-invoice-customers-products">Customers and Products</h4>
 <ul>
 <li>Tab <code>Customer Details</code>: one row for each customer, with an account number in column A (from 101), the credit terms in column B, the name and address in columns C to G and a delivery address from column I.</li>
@@ -1948,19 +2318,39 @@
 <li id="fn39"><p>Bridging software connects non-compatible software like spreadsheets to HMRC systems for MTD VAT submission. Find software that’s compatible with Making Tax Digital for VAT, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-vat" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-vat</a>, accessed 2026-02-05.<a href="#fnref39" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn40"><p>A VAT payment by bank transfer goes to sort code 08 32 00, account number 11963155, account name HMRC VAT. Pay your VAT bill: Pay using another payment method, <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>, accessed 2026-12-19.<a href="#fnref40" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn41"><p>The payment reference for a VAT payment is the 9-digit VAT registration number, without spaces. Pay your VAT bill: Pay using another payment method, <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>, accessed 2026-12-19.<a href="#fnref41" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn42"><p>VAT deregistration threshold is £88,000. When to register for VAT, <a href="https://www.gov.uk/vat-registration/when-to-register" class="uri">https://www.gov.uk/vat-registration/when-to-register</a>, accessed 2026-02-05.<a href="#fnref42" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn43"><p>New employees must provide a P45 or, if unavailable, complete a starter checklist (which replaced the P46). Tell HMRC about a new employee, <a href="https://www.gov.uk/new-employee" class="uri">https://www.gov.uk/new-employee</a>, accessed 2026-02-06.<a href="#fnref43" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn44"><p>Tax code numbers represent approximately one tenth of the tax-free personal allowance. Tax codes, <a href="https://www.gov.uk/employee-tax-codes" class="uri">https://www.gov.uk/employee-tax-codes</a>, accessed 2026-02-06.<a href="#fnref44" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn45"><p>An employer pays its PAYE bill by the 22nd of the next tax month (the 19th if paying by cheque through the post). Pay employers’ PAYE, <a href="https://www.gov.uk/pay-paye-tax" class="uri">https://www.gov.uk/pay-paye-tax</a>, accessed 2026-12-13.<a href="#fnref45" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn46"><p>The Employment Allowance reduces an eligible employer’s Class 1 National Insurance by up to £10,500 each tax year. Employment Allowance, <a href="https://www.gov.uk/claim-employment-allowance" class="uri">https://www.gov.uk/claim-employment-allowance</a>, accessed 2026-12-14.<a href="#fnref46" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn47"><p>Self-employment supplementary pages SA103S are used to record self-employment income on the SA100 tax return. Self Assessment: self-employment (short) (SA103S), <a href="https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s" class="uri">https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s</a>, accessed 2026-02-06.<a href="#fnref47" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn48"><p>A quarterly update contains totals for each income and expense category. Send quarterly updates using Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates</a>, accessed 2026-11-13.<a href="#fnref48" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn42"><p>HMRC does not accept copying and pasting figures as a digital link between the records and the VAT return. VAT Notice 700/22: Making Tax Digital for VAT, <a href="https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat" class="uri">https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat</a>, accessed 2026-12-14.<a href="#fnref42" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn43"><p>VAT deregistration threshold is £88,000. When to register for VAT, <a href="https://www.gov.uk/vat-registration/when-to-register" class="uri">https://www.gov.uk/vat-registration/when-to-register</a>, accessed 2026-02-05.<a href="#fnref43" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn44"><p>New employees must provide a P45 or, if unavailable, complete a starter checklist (which replaced the P46). Tell HMRC about a new employee, <a href="https://www.gov.uk/new-employee" class="uri">https://www.gov.uk/new-employee</a>, accessed 2026-02-06.<a href="#fnref44" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn45"><p>Tax code numbers represent approximately one tenth of the tax-free personal allowance. Tax codes, <a href="https://www.gov.uk/employee-tax-codes" class="uri">https://www.gov.uk/employee-tax-codes</a>, accessed 2026-02-06.<a href="#fnref45" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn46"><p>An employer pays its PAYE bill by the 22nd of the next tax month (the 19th if paying by cheque through the post). Pay employers’ PAYE, <a href="https://www.gov.uk/pay-paye-tax" class="uri">https://www.gov.uk/pay-paye-tax</a>, accessed 2026-12-13.<a href="#fnref46" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn47"><p>The Employment Allowance reduces an eligible employer’s Class 1 National Insurance by up to £10,500 each tax year. Employment Allowance, <a href="https://www.gov.uk/claim-employment-allowance" class="uri">https://www.gov.uk/claim-employment-allowance</a>, accessed 2026-12-14.<a href="#fnref47" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn48"><p>Self-employment supplementary pages SA103S are used to record self-employment income on the SA100 tax return. Self Assessment: self-employment (short) (SA103S), <a href="https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s" class="uri">https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s</a>, accessed 2026-02-06.<a href="#fnref48" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn49"><p>The standard Personal Allowance is £12,570. Income Tax rates and Personal Allowances, <a href="https://www.gov.uk/income-tax-rates" class="uri">https://www.gov.uk/income-tax-rates</a>, accessed 2026-02-06.<a href="#fnref49" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn50"><p>Income tax basic rate is 20% and higher rate is 40%. Income Tax rates and Personal Allowances, <a href="https://www.gov.uk/income-tax-rates" class="uri">https://www.gov.uk/income-tax-rates</a>, accessed 2026-02-05.<a href="#fnref50" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn51"><p>Self-employed people pay Class 4 National Insurance at 6% on profits between £12,570 and £50,270, and 2% on profits above £50,270. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-02-06.<a href="#fnref51" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn52"><p>Payments on account are each half the previous year’s tax bill, due 31 January and 31 July. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-02-05.<a href="#fnref52" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn53"><p>Payments on account are not due when last year’s tax bill was under £1,000 or more than 80% of the tax was paid outside Self Assessment. Understanding your Self Assessment tax bill: payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-12-14.<a href="#fnref53" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn54"><p>A VAT invoice must show a sequential number, time of supply, supplier name/address/VAT number, customer name/address, description of goods/services, quantity, rate of VAT, and amount of VAT. Record keeping (VAT Notice 700/21), <a href="https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021" class="uri">https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021</a>, accessed 2026-02-06.<a href="#fnref54" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn54"><p>Stock is valued at the lower of its cost and its net realisable value. Business Income Manual BIM33115: Stock: valuation: the valuation bases, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim33115" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim33115</a>, accessed 2026-12-23.<a href="#fnref54" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn55"><p>Cash basis is the standard way for a sole trader to record income and expenses; traditional accounting is a choice the tax return states. Cash basis, <a href="https://www.gov.uk/simpler-income-tax-cash-basis" class="uri">https://www.gov.uk/simpler-income-tax-cash-basis</a>, accessed 2026-12-14.<a href="#fnref55" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn56"><p>The SA103S for 2025-26 numbers its boxes 1 to 38 and adds boxes 10.1, 24.1, 25.1 and 25.2. Self-employment (short) SA103S 2026, tax year 6 April 2025 to 5 April 2026, <a href="https://assets.publishing.service.gov.uk/media/69c12ae013101e9908704a53/SA103S-2026.pdf" class="uri">https://assets.publishing.service.gov.uk/media/69c12ae013101e9908704a53/SA103S-2026.pdf</a>, accessed 2026-12-14.<a href="#fnref56" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn57"><p>The short self-employment form (SA103S) is used when annual turnover is below the VAT threshold. Self Assessment: self-employment (short) (SA103S), <a href="https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s" class="uri">https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s</a>, accessed 2026-02-06.<a href="#fnref57" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn58"><p>The UK tax year runs from 6 April to 5 April. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-06.<a href="#fnref58" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn59"><p>Paper Self Assessment tax returns must be submitted by 31 October. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref59" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn60"><p>Online Self Assessment tax returns must be submitted by 31 January. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref60" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn61"><p>Self Assessment tax must be paid in full by 31 January following the end of the tax year. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref61" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn62"><p>Payments on account are each half the previous year’s tax bill, due 31 January and 31 July. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-02-05.<a href="#fnref62" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn63"><p>Payments on account are each half the previous year’s tax bill, due 31 January and 31 July. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-02-05.<a href="#fnref63" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn64"><p>A quarterly update contains totals for each income and expense category. Send quarterly updates using Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates</a>, accessed 2026-11-13.<a href="#fnref64" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn65"><p>The tax return is due by 31 January following the end of the tax year. Submit your tax return using Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/submit-your-tax-return" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/submit-your-tax-return</a>, accessed 2026-11-13.<a href="#fnref65" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn66"><p>Qualifying income for Making Tax Digital for Income Tax is the total income from self-employment and property, before expenses. Work out your qualifying income for Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/work-out-your-qualifying-income-for-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/work-out-your-qualifying-income-for-making-tax-digital-for-income-tax</a>, accessed 2026-12-23.<a href="#fnref66" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn67"><p>Making Tax Digital for Income Tax applies over 50,000 pounds from 6 April 2026, over 30,000 pounds from 6 April 2027 and over 20,000 pounds from 6 April 2028. Find out if and when you need to use Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref67" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn68"><p>A person may be exempt from Making Tax Digital for Income Tax, for example when digitally excluded, and must check their own qualifying income even when HMRC sends no letter. Find out if and when you need to use Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax</a>, accessed 2026-12-23.<a href="#fnref68" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn69"><p>Each quarterly update covers the tax year from 6 April to the end of the update period. Send quarterly updates using Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates</a>, accessed 2026-11-13.<a href="#fnref69" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn70"><p>A business whose accounting period is 1 April to 31 March uses calendar update periods for its quarterly updates, with the same deadlines as the standard periods. Use Making Tax Digital for Income Tax: Send quarterly updates, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates</a>, accessed 2026-12-23.<a href="#fnref70" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn71"><p>A quarterly update for Making Tax Digital for Income Tax needs no accounting or tax adjustments. Use Making Tax Digital for Income Tax: Send quarterly updates, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/send-quarterly-updates</a>, accessed 2026-12-23.<a href="#fnref71" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn72"><p>Bridging software connects to records kept in spreadsheets. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref72" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn73"><p>Records that go to HMRC under Making Tax Digital for Income Tax move between software through a digital link; copy and paste is not one. Use Making Tax Digital for Income Tax: Create digital records, <a href="https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/create-digital-records" class="uri">https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax/create-digital-records</a>, accessed 2026-12-23.<a href="#fnref73" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn74"><p>A VAT invoice must show a sequential number, time of supply, supplier name/address/VAT number, customer name/address, description of goods/services, quantity, rate of VAT, and amount of VAT. Record keeping (VAT Notice 700/21), <a href="https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021" class="uri">https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021</a>, accessed 2026-02-06.<a href="#fnref74" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </aside>
       </article>

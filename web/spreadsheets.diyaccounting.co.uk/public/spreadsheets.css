@@ -1442,8 +1442,9 @@ footer {
   margin: 0.5rem 0 1rem;
   padding-left: 1.5rem;
 }
+/* The gap keeps one-line links 24px apart, the least WCAG 2.5.8 allows. */
 .manual li {
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.5rem;
 }
 .manual img {
   max-width: 100%;

@@ -47,7 +47,7 @@ const rowsOf = (table) => table.split("\n").filter((line) => line.startsWith("| 
 
 describe("the Company manual's source", () => {
   it("names the product, its tax data and its download", () => {
-    expect(meta).toMatchObject({ product: "ltd", taxData: "ltd", docs: "Company Accounts User Guide", videos: {} });
+    expect(meta).toMatchObject({ product: "ltd", taxData: "ltd", docs: "Company Accounts User Guide" });
   });
 
   it("gives every heading an ltd- id that the list holds, once each", () => {

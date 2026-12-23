@@ -48,7 +48,7 @@ describe("the help page, guides/index.html", () => {
         }
       }
     }
-    expect(count).toBe(51 + 29 + 66 + 54 + 53 + 21);
+    expect(count).toBe(51 + 29 + 78 + 56 + 55 + 21);
   });
 
   it("links the Basic Sole Trader Getting Started walk-through", () => {
@@ -76,7 +76,7 @@ describe("the help page, guides/index.html", () => {
 
   it("links every video that has a YouTube id", () => {
     const published = readVideos(GUIDES_DIR).filter((video) => video.youtubeId);
-    expect(published.length).toBe(11);
+    expect(published.length).toBe(14);
     for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
   });
 

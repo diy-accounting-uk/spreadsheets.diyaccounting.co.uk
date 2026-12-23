@@ -33,6 +33,7 @@ The examples in this guide come from the `examples/` folder of the source: the w
 - [Financial Accounts](#taxi-financial-accounts)
 - [What the Messages Mean](#taxi-messages)
 - [The Year End](#taxi-year-end)
+- [Start Next Year's Workbook](#taxi-next-year)
 - [Allowable Expenses](#taxi-allowable-expenses)
 - [Delivery and Courier Drivers](#taxi-delivery-drivers)
 - [What the Workbook Does Not Do](#taxi-scope)
@@ -79,6 +80,18 @@ The Home sheet puts its links in four groups:
 ### Back Up {#taxi-back-up}
 
 Keep a second copy of the workbook each week on a different drive or in a cloud folder. The workbook holds your tax reference, so keep the copy where only you can open it. A copy also lets you put back a formula that you type over by mistake.
+
+### Month End {#taxi-month-end}
+
+At the end of each month, work through this list. It names April's cells: every month's tab has the same ones.
+
+1. Check the bank statement and your cash against the month's takings and expenses. Add anything missing, for example card fees and bank charges.
+2. Check that each working day has its takings in column E and its business miles in column D of the Sales sheet.
+3. Check that `PurchasesApr!D1` is blank on the month's Purchases sheet. An amount there has no code letter.
+4. Check that `PurchasesApr!T2` does not ask for vehicle changes. When it does, enter the vehicle on the **Fixed Assets** sheet.
+5. Read the month's column on **Profit & Loss Acc**. Enter the money you took out of the business in rows 28 to 31.
+6. If you send quarterly updates, check the quarter on the **VitalTax** sheet. See [Making Tax Digital for Income Tax](#taxi-making-tax-digital).
+7. Make a back-up copy of the workbook.
 
 ## Before the First Entry {#taxi-before-the-first-entry}
 
@@ -451,6 +464,33 @@ The workbook does not send anything to HMRC. The VitalTax sheet shows the figure
 ### VAT {#taxi-vat}
 
 You must register for VAT when your taxable turnover in the last 12 months goes over £90,000.[^REF608] The workbook has no VAT columns, and the SE Short sheet fills the expense boxes 11 to 19 when turnover reaches `Admin!F26`. A driver who is registered for VAT enters each takings and each expense without its VAT, and keeps the VAT records in other software.
+
+## Start Next Year's Workbook {#taxi-next-year}
+
+The job: open next year's workbook on this year's closing figures. The workbook keeps no bank balance, stock or unpaid invoices, so only your details, your vehicles and any losses carry.
+
+1. Enter every day's takings and every expense to 5 April in this year's workbook.
+2. Download next year's Taxi Driver package from the [download page](https://spreadsheets.diyaccounting.co.uk/download.html?product=TaxiDriver). Extract it to a new folder.
+3. Type your details again on **Business Details**.
+4. Type this year's closing figures in next year's cells, from the table.
+
+The example is Okafor Courier's van (L8), bought in the year:
+
+| Figure | This year's cell | Next year's cell | Example (L8) |
+|--------|------------------|------------------|-------------:|
+| The van's description | `Fixed Assets!B36` | `Fixed Assets!B7` | Used small panel van |
+| The van's cost | `Fixed Assets!D36` | `Fixed Assets!D7` | 11,400 |
+| The van's written down value | `Fixed Assets!K36` | `Fixed Assets!H7` | 0 |
+| The van's mark, S or T | `Fixed Assets!R36` | `Fixed Assets!R7` | T |
+| Losses still to use | `Business Details!O34` | `Business Details!D29` | 0 |
+
+Each vehicle moves from the "bought in the year" rows to the "bought before" rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a "bought before" row stays in that block. Type the private use share in column F again. Leave out a vehicle that you sold.
+
+Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.[^REF400] In the year you sell it, change the 0 in column H to 0.01 before you type the sale: the balancing charge in column Q then shows the sale price. With 0, column P shows the error `#VALUE!`.
+
+Check: `Fixed Assets!D62` reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles' rows. `Fixed Assets!H33` shows this year's `Fixed Assets!K1`, less any vehicle sold. Example: 0.
+
+The business miles start again at 0 in `PurchasesApr!A1`, so the first 10,000 miles of the new year take the higher rate again.
 
 ## Allowable Expenses {#taxi-allowable-expenses}
 

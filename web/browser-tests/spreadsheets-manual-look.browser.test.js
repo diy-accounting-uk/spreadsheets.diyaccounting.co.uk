@@ -5,9 +5,11 @@
 // How the manual pages read: on a phone no table cell breaks a word in two
 // and a wide table scrolls in its own box, two notes cited together are
 // separated by a comma and a note after text gets none, a picture that
-// arrives late does not move the page, and links are the brand colour.
+// arrives late does not move the page, and links are the brand colour. Each
+// manual and the help page pass axe at three widths, in both colour schemes.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 
@@ -129,3 +131,21 @@ test("a manual's code is 0.95 of its text, and a section heading is larger than 
   expect(sizes.h2).toBeGreaterThan(sizes.text);
   expect(sizes.h2Top).toBeGreaterThan(sizes.text);
 });
+
+for (const page of [...MANUALS, "index"]) {
+  test(`guides/${page}.html meets WCAG 2.2 AA at 1440, 390 and 320 wide in both colour schemes`, async ({ browser }) => {
+    for (const colorScheme of ["light", "dark"]) {
+      for (const width of [1440, 390, 320]) {
+        const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme });
+        const tab = await context.newPage();
+        await tab.goto(`${server.baseUrl}/guides/${page}.html`, { waitUntil: "load" });
+        const { violations } = await new AxeBuilder({ page: tab })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+          .analyze();
+        const faults = violations.map((violation) => `${violation.id}: ${violation.nodes[0].html}`);
+        expect(faults, `${colorScheme}, ${width} wide`).toEqual([]);
+        await context.close();
+      }
+    }
+  });
+}
