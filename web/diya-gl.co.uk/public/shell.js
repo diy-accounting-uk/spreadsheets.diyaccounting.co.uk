@@ -2960,6 +2960,14 @@
     });
   }
 
+  // The open book goes on under another id: in this browser, in the address, and in every link and
+  // filing made from here on. What this browser kept under the old id stays there.
+  function continueAsBook(bookId) {
+    state.bookId = bookId;
+    autosaveCurrentBook();
+    syncDeepLinkUrl();
+  }
+
   // diya-gl.co.uk keeps one book. The book that was replaced stays in memory until the next
   // toast, so the reader can go back to it.
   function offerReplacedBook(replaced) {
@@ -7397,6 +7405,7 @@
     formatSavedAt: formatSavedAt,
     deleteSavedBook: deleteSavedBook,
     openSavedBook: openSavedBook,
+    continueAsBook: continueAsBook,
     productTitle: productTitle,
     get manifest() {
       return active;

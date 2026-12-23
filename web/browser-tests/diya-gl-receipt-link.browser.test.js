@@ -13,8 +13,10 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import zlib from "node:zlib";
+import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
+import { captureOpenedWindows, openedBy } from "./diya-gl-views.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
@@ -221,6 +223,61 @@ test.describe("a receipt filed from a DIYA-GL book that has another id", () => {
     await arriveFromSubmit(page, SECOND_BRICKWORK_ID, "brickwork-pro/se-vat", "BrickWork Pro Trading");
     expect(await saveToAccount(page)).toBe(SECOND_BRICKWORK_ID);
     expect(account.get(BRICKWORK_ID).metadata.latestVersion).toBe(1);
+  });
+});
+
+// Files a VAT return from the open book, and gives the book id that Submit's receipt then links.
+async function fileVatReturn(page) {
+  await page.locator('.tab-btn[data-view="book"]').click();
+  await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+  await page.locator("#submit-handoff-period-date").fill("2025-06-30");
+  const opened = await openedBy(page, () => page.locator("#submit-handoff-go").click());
+  const encoded = new URL(opened, baseUrl).hash.replace(/^#books=/, "");
+  return JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")).bookId;
+}
+
+const accountLines = async (account, bookId) => {
+  const zip = await JSZip.loadAsync(account.get(bookId).zipBase64, { base64: true });
+  return (await zip.file("lines.jsonl").async("string")).trim().split("\n").length;
+};
+
+test.describe("a DIYA-GL book saved as a new book because the account's copy moved on", () => {
+  test("goes on under the new id, so a receipt filed after the save opens it and not the other copy", async ({ page, context }) => {
+    await captureOpenedWindows(context);
+    const account = await stubAccount(context);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await arriveFromSubmit(page, BRICKWORK_ID, "brickwork-pro/se-vat", "BrickWork Pro Trading");
+    await saveToAccount(page);
+    const linesAsArrived = await accountLines(account, BRICKWORK_ID);
+
+    // Another device saves the account's copy; this page changes a line of its own.
+    account.get(BRICKWORK_ID).metadata.latestVersion = 2;
+    account.get(BRICKWORK_ID).metadata.latestETag = "saved-elsewhere";
+    await page.evaluate(() => window.DiyaGlPage.setLines(window.DiyaGlPage.currentBook().lines.slice(0, -1)));
+    await page.locator("#book-account").getByRole("button", { name: "Save to my account", exact: true }).click();
+    const conflict = page.locator(".account-conflict");
+    await expect(conflict).toContainText("This book changed somewhere else.", { timeout: 30_000 });
+    await conflict.getByRole("button", { name: "Save as a new book" }).click();
+    await expect(page.locator("#toast")).toContainText("Saved to your account as version 1.", { timeout: 30_000 });
+
+    const newId = [...account.keys()].find((id) => id !== BRICKWORK_ID);
+    expect(newId).toMatch(UUID_V4);
+    await expect.poll(() => new URL(page.url()).searchParams.get("open")).toBe(newId);
+    await expect
+      .poll(() => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.bookId).sort())))
+      .toEqual([BRICKWORK_ID, newId].sort());
+
+    const filedId = await fileVatReturn(page);
+    expect(filedId).toBe(newId);
+
+    // A later save goes to the new book, not to a third one.
+    expect(await saveToAccount(page)).toBe(newId);
+    expect([...account.values()].map((kept) => kept.metadata.latestVersion)).toEqual([2, 2]);
+
+    await clearBrowserCopy(page);
+    await openReceiptLink(page, filedId, "BrickWork Pro Trading");
+    expect(await page.evaluate(() => window.DiyaGlPage.currentBook().lines.length)).toBe(linesAsArrived - 1);
+    expect(await accountLines(account, BRICKWORK_ID)).toBe(linesAsArrived);
   });
 });
 

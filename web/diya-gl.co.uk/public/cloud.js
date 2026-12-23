@@ -962,18 +962,18 @@
   // Journey 3.6: a 412 means the account's copy moved on -- nothing is ever
   // merged or overwritten. The account's own current version is read back
   // with a fresh list call so the card's second timestamp is not stale.
-  function handleConflict(bookId, artifact, copy, product, editedAt) {
+  function handleConflict(save) {
     sendConflictEvent("shown");
     return fetchAllBooks()
       .then(function (result) {
         var accountBook = result.books.find(function (candidate) {
-          return candidate.bookId === bookId;
+          return candidate.bookId === save.bookId;
         });
         panelState = {
           status: "conflict",
           conflictKind: "etag-mismatch",
           accountBook: accountBook,
-          pending: { bookId: bookId, artifact: artifact, copy: copy, product: product, editedAt: editedAt },
+          pending: save,
         };
         renderPanel();
       })
@@ -982,32 +982,36 @@
           status: "conflict",
           conflictKind: "etag-mismatch",
           accountBook: null,
-          pending: { bookId: bookId, artifact: artifact, copy: copy, product: product, editedAt: editedAt },
+          pending: save,
         };
         renderPanel();
       });
   }
 
-  function handleWriteConflict(bookId, ifMatch, artifact, copy, product, editedAt) {
+  function handleWriteConflict(save) {
     panelState = {
       status: "conflict",
       conflictKind: "write-conflict",
-      pending: { bookId: bookId, ifMatch: ifMatch, artifact: artifact, copy: copy, product: product, editedAt: editedAt },
+      pending: save,
     };
     renderPanel();
   }
 
   // Journey 3.5 steps 5-7: the one call every save path (a fresh id, an
-  // existing link, a duplicate's id, or a conflict's retry) ends at.
-  function submitPut(bookId, ifMatch, artifact, copy, product, isNew, editedAt) {
-    var pageBook = openBookKey();
-    return performPut(bookId, ifMatch, artifact, copy.book, product).then(function (response) {
+  // existing link, a duplicate's id, or a conflict's retry) ends at. save is
+  // { bookId, ifMatch, artifact, copy, product, isNew, editedAt, pageBook, becomesNewBook }:
+  // copy is the { book, lines } saved, pageBook the openBookKey() of the book saved, and
+  // becomesNewBook says that the page's book goes on under bookId.
+  function submitPut(save) {
+    var bookId = save.bookId;
+    var product = save.product;
+    return performPut(bookId, save.ifMatch, save.artifact, save.copy.book, product).then(function (response) {
       return parseJsonBody(response).then(function (body) {
         if (response.status === 412) {
-          return handleConflict(bookId, artifact, copy, product, editedAt);
+          return handleConflict(save);
         }
         if (response.status === 409 && body.code === "write-conflict") {
-          handleWriteConflict(bookId, ifMatch, artifact, copy, product, editedAt);
+          handleWriteConflict(save);
           return;
         }
         if (!response.ok) {
@@ -1025,19 +1029,24 @@
             : "Saved to your account.",
         );
         try {
+          var pageBook = save.pageBook;
+          if (save.becomesNewBook && openBookKey() === pageBook) {
+            window.DiyaGlPage.continueAsBook(bookId);
+            pageBook = openBookKey();
+          }
           if (metadata) {
             setLink(
               {
                 bookId: bookId,
                 latestETag: metadata.latestETag,
                 latestVersion: metadata.latestVersion,
-                nearDuplicate: !isNew && !!window.DiyaGlPage.bookId && window.DiyaGlPage.bookId !== bookId,
+                nearDuplicate: !save.isNew && !!window.DiyaGlPage.bookId && window.DiyaGlPage.bookId !== bookId,
               },
               pageBook,
             );
           }
-          window.DiyaGlAutosave.noteInAccount(bookId, copy);
-          sendSaveEvent(product, isNew ? "created" : "updated");
+          window.DiyaGlAutosave.noteInAccount(bookId, save.copy);
+          sendSaveEvent(product, save.isNew ? "created" : "updated");
           fetchBooksList();
         } catch (afterSaveError) {
           console.error("diya-gl: the save landed; a step after it failed", afterSaveError);
@@ -1059,21 +1068,22 @@
       return;
     }
     var product = window.DiyaGlPage.productId();
-    var editedAt = new Date().toISOString();
+    var save = { copy: current, product: product, editedAt: new Date().toISOString(), pageBook: openBookKey() };
     window.DiyaGlPage.buildArtifact("diya-gl-zip")
       .then(function (artifact) {
+        save.artifact = artifact;
         var link = linkForOpenBook();
         // A near duplicate's id was good until a link on DIY Accounting Submit named this book's own.
         if (link && link.nearDuplicate && window.DiyaGlAutosave.isNamedOnSubmit(window.DiyaGlPage.bookId)) link = null;
         if (link) {
-          return submitPut(link.bookId, link.latestETag, artifact, current, product, false, editedAt);
+          return submitPut(Object.assign(save, { bookId: link.bookId, ifMatch: link.latestETag, isNew: false }));
         }
         return fetchAllBooks().then(function (result) {
           var duplicate = findNearDuplicate(result.books, current.book, product);
           var ownBookId = window.DiyaGlPage.bookId;
           var isNamed = window.DiyaGlAutosave.isNamedOnSubmit(ownBookId);
           var target = accountTargetFor(result.books, duplicate, ownBookId, isNamed, window.crypto.randomUUID());
-          return submitPut(target.bookId, target.ifMatch, artifact, current, product, target.isNew, editedAt);
+          return submitPut(Object.assign(save, target));
         });
       })
       .catch(function (error) {
@@ -1118,16 +1128,14 @@
       panelState = panelState.previous || { status: panelState.status, books: panelState.books };
       renderPanel();
     } else if (action === "conflict-new-book") {
-      var conflictPending = panelState.pending;
       sendConflictEvent("new-book");
       submitPut(
-        window.crypto.randomUUID(),
-        null,
-        conflictPending.artifact,
-        conflictPending.copy,
-        conflictPending.product,
-        true,
-        conflictPending.editedAt,
+        Object.assign({}, panelState.pending, {
+          bookId: window.crypto.randomUUID(),
+          ifMatch: null,
+          isNew: true,
+          becomesNewBook: true,
+        }),
       );
     } else if (action === "conflict-open-account") {
       sendConflictEvent("reloaded");
@@ -1136,16 +1144,7 @@
       sendConflictEvent("cancelled");
       fetchBooksList();
     } else if (action === "retry-save") {
-      var retryPending = panelState.pending;
-      submitPut(
-        retryPending.bookId,
-        retryPending.ifMatch,
-        retryPending.artifact,
-        retryPending.copy,
-        retryPending.product,
-        false,
-        retryPending.editedAt,
-      );
+      submitPut(panelState.pending);
     }
   }
 
