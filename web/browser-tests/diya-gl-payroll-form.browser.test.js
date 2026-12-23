@@ -15,7 +15,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { checksTab, yearTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const DESKTOP_LANDSCAPE = { width: 1440, height: 900 };
@@ -41,7 +41,7 @@ async function openExample(page, product, key) {
 
 async function openPayrollEntries(page, monthKey) {
   await yearTab(page);
-  await page.locator('.tab-btn[data-view="year"]').click();
+  await openView(page, "year");
   const row = page.locator(`.year-row[data-month="${monthKey}"]`);
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
   const toggle = page.locator("#entries-toggle");
@@ -187,7 +187,7 @@ test.describe("DIYA-GL payroll add row — more pay-run figures", () => {
     await fill(row, { account: "5101", employee: "EMP002", taxMonth: 13, amount: 1000 });
     await row.locator("[data-add-entry]").click();
 
-    await expect(page.locator("#toast")).toContainText("Tax month is a whole number from 1 to 12");
+    await expect(row.locator('[data-add-field="taxMonth"]')).toHaveAccessibleDescription(/Tax month is a whole number from 1 to 12/);
     expect(await lineCount(page)).toBe(before);
   });
 });
@@ -226,7 +226,7 @@ test.describe("DIYA-GL payslip change form", () => {
     await expect(form.locator('[data-payslip-field="taxCode"]')).toHaveValue("1257L");
     await fillPayslip(form, { studentLoan: 35, incomeTax: 300.5, niCategory: "" });
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0021");
     expect(line).toMatchObject({
@@ -255,7 +255,7 @@ test.describe("DIYA-GL payslip change form", () => {
     const form = await openPayslipChange(page, "TXN-0021");
     await fillPayslip(form, { grossPay: 2700 });
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0021");
     expect(line["diya-gl:grossPay"]).toBe(2700);
@@ -285,7 +285,7 @@ test.describe("DIYA-GL payslip change form", () => {
     const form = await openPayslipChange(page, "TXN-0074");
     await fillPayslip(form, { studentLoan: 15 });
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0074.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Alice Johnson”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0074");
     expect(line["diya-gl:studentLoan"]).toBe(15);
@@ -311,7 +311,7 @@ test.describe("DIYA-GL payslip change form", () => {
 
     await select.selectOption(target.employeeID);
     await form.locator("[data-payslip-save]").click();
-    await expect(page.locator("#toast")).toContainText("Changed payslip TXN-0021.", { timeout: 30_000 });
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
 
     const line = await lineNumbered(page, "TXN-0021");
     expect(line["diya-gl:employeeID"]).toBe(target.employeeID);

@@ -29,7 +29,7 @@ import {
   changeLineAccount,
 } from "../../app/lib/diya-gl-edits.js";
 import { applyHelper } from "../../app/lib/book-checks.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -76,10 +76,10 @@ async function monthCell(page, monthKey, column) {
   return parseMoney(await row.locator("td").nth(COLUMNS[column]).innerText());
 }
 
-async function openBook(page, example = /bst-scenario-basic/) {
+async function openBook(page, example = "bst-scenario-basic") {
   await page.setViewportSize(DESKTOP_LANDSCAPE);
   await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example }).click();
+  await page.locator(`[data-example="${example}"]`).click();
   await expect(page.locator(".year-table-scroll")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -112,6 +112,16 @@ async function addEntry(page, journal, { date, account, detail, amount, paidBy }
   await row.locator('[data-add-field="amount"]').fill(String(amount));
   await row.locator("[data-add-entry]").click();
   await expect(page.locator(`.entry-add-row[data-add-journal="${journal}"] [data-add-field="amount"]`)).toHaveValue("");
+}
+
+// Puts a purchase in the book as a loaded file would: the add row refuses a date outside the year
+// and part of a penny, and a file can still carry either.
+async function loadPurchase(page, line) {
+  await page.evaluate(async (loaded) => {
+    const purchase = { sourceJournalID: "purchases", documentType: "invoice", ...loaded };
+    await window.DiyaGlPage.setLines(window.DIYA_GL_SNAPSHOT.lines.concat([purchase]), "test: a line from a file");
+  }, line);
+  await page.waitForFunction(() => window.DIYA_GL_SNAPSHOT.edited === true);
 }
 
 // The × opens a reason field in the row; the reason is typed and Remove
@@ -233,9 +243,10 @@ test.describe("DIYA-GL page — in-place edits", () => {
     const firstRow = page.locator('.entries-table[data-journal="sales"] tbody tr.entry-row').first();
     const removedAmount = Number((await firstRow.locator(".entry-amount-input").inputValue()).replace(/[£,]/g, ""));
     const removedEntry = await firstRow.getAttribute("data-entry");
+    const removedName = await lineName(page, removedEntry);
 
     await removeRow(firstRow);
-    await expect(page.locator("#toast")).toContainText("Removed " + removedEntry);
+    await expect(page.locator("#toast")).toContainText("Removed " + removedName);
 
     // A posted line is reversed: it stays, and its credit note takes the amount back out.
     await expectYearTotal(page, "sales", salesBefore - removedAmount);
@@ -269,8 +280,7 @@ test.describe("DIYA-GL page — in-place edits", () => {
     // The whole detail is on the element's title even when the cell shows
     // only as much as fits.
     const detail = row.locator(".entry-detail");
-    const [shown, title] = await Promise.all([detail.innerText(), detail.getAttribute("title")]);
-    expect(title).toContain(shown.replace("…", "").trim());
+    await expect(detail).toHaveAttribute("title", await detail.inputValue());
 
     const remove = row.locator("[data-delete-entry]");
     await expect(remove).toHaveAttribute("aria-label", /Remove entry/);
@@ -293,8 +303,9 @@ test.describe("DIYA-GL page — in-place edits", () => {
 
     await amountField.fill("not a number");
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("That is not an amount");
-
+    await expect(amountField).toHaveAccessibleDescription("“not a number” is not an amount.");
+    await amountField.press("Escape");
+    await amountField.blur();
     await expect(amountField).toHaveValue(was);
     expect(await yearTotal(page, "sales")).toBe(salesBefore);
   });
@@ -426,8 +437,9 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
     const entryNumber = await firstRow.getAttribute("data-entry");
     const removedAmount = Number((await firstRow.locator(".entry-amount-input").inputValue()).replace(/[£,]/g, ""));
 
+    const removedName = await lineName(page, entryNumber);
     await removeRow(firstRow, "Invoice raised twice");
-    await expect(page.locator("#toast")).toContainText("Removed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Removed " + removedName);
 
     await expectYearTotal(page, "sales", salesBefore - removedAmount);
     expect(await monthCell(page, "2025-04", "sales")).toBe(aprilSalesBefore - removedAmount);
@@ -452,12 +464,7 @@ test.describe("DIYA-GL page — E1: each edit's report.json equals Node's", () =
       documentType: "invoice",
       detailComment: "Third of a bill",
     };
-    await addEntry(page, "purchases", {
-      date: craftedLine.postingDate,
-      account: craftedLine.accountMainID,
-      detail: craftedLine.detailComment,
-      amount: craftedLine.amount,
-    });
+    await loadPurchase(page, craftedLine);
 
     const check = await bookCheck(page, "book-amounts-whole-pence");
     await expect(check).toHaveClass(/fail/);
@@ -667,7 +674,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     // Every passing check is still there, behind a disclosure that says how
     // many there are rather than printing them all.
     const engineSummary = (await checksTab(page)).locator(".checks-list .checks-passing summary");
-    await expect(engineSummary).toHaveText(/^\d+ engine checks pass$/);
+    await expect(engineSummary).toHaveText(/^\d+ checks of the figures pass$/);
     await expect((await checksTab(page)).locator(".checks-list .checks-passing .check-item.pass").first()).toBeHidden();
     await engineSummary.click();
     await expect((await checksTab(page)).locator(".checks-list .checks-passing .check-item.pass").first()).toBeVisible();
@@ -678,7 +685,13 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await openAprilEntries(page);
 
     const profitBefore = await yearTotal(page, "netProfit");
-    await addEntry(page, "purchases", { date: "2024-05-10", account: "5500", detail: "Last year's advertising", amount: 500 });
+    await loadPurchase(page, {
+      entryNumber: "FILE-0001",
+      postingDate: "2024-05-10",
+      accountMainID: "5500",
+      detailComment: "Last year's advertising",
+      amount: 500,
+    });
 
     const check = await bookCheck(page, "book-dates-in-period");
     await expect(check).toHaveClass(/fail/);
@@ -704,7 +717,7 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-helper-preview.png"), fullPage: false });
 
     await check.locator("[data-helper-apply]").click();
-    await expect(page.locator("#toast")).toContainText("applied");
+    await expect(page.locator("#toast")).toHaveText("Move these entries into the period — applied.");
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
     await allChecksPass(page);
 
@@ -772,7 +785,13 @@ test.describe("DIYA-GL page — the rung: helpers fix a deliberately broken book
     await openBook(page);
     await openAprilEntries(page);
 
-    await addEntry(page, "purchases", { date: "2025-04-19", account: "5500", detail: "Third of a bill", amount: 100.005 });
+    await loadPurchase(page, {
+      entryNumber: "FILE-0001",
+      postingDate: "2025-04-19",
+      accountMainID: "5500",
+      detailComment: "Third of a bill",
+      amount: 100.005,
+    });
 
     const check = await bookCheck(page, "book-amounts-whole-pence");
     await expect(check).toHaveClass(/fail/);
@@ -820,12 +839,39 @@ test.describe("DIYA-GL page — drift after an edit", () => {
     // Now the calculated side has moved away from the cached workbook
     // values, and every annotation says so rather than reading as a
     // reconciliation finding.
-    await page.locator('.tab-btn[data-view="income-tax"]').click();
+    await openView(page, "income-tax");
     const corrections = page.locator(".pencil-correction");
     await expect(corrections.first()).toBeVisible();
     await expect(corrections.first().locator(".drift-tag")).toHaveText("recalculated");
-    await expect((await checksTab(page)).locator(".drift-summary")).toContainText("recalculated");
+    await expect((await checksTab(page)).locator(".drift-summary")).toContainText("figures have changed since the workbook was read.");
 
     await page.screenshot({ path: path.join(screenshotsDir, "diya-gl-bst-edit-recalculated.png"), fullPage: false });
+  });
+});
+
+test.describe("DIYA-GL page — correct a whole line", () => {
+  test("a sale's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openBook(page);
+    await openAprilEntries(page);
+    const row = page.locator('.entries-table[data-journal="sales"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

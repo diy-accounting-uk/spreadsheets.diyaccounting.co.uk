@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { waitForSettledToast } from "./settled-toast.js";
+import { openView, groupOf, pickByKeyboard, lineName } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -67,10 +68,10 @@ async function settle(page) {
 async function openLoadedBook(page, viewport, viewId) {
   await page.setViewportSize(viewport);
   await page.goto(ltdUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /ltd-scenario-full/ }).click();
+  await page.locator('[data-example="ltd-scenario-full"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
   if (viewId) {
-    await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
+    await openView(page, viewId);
     await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
   }
   await settle(page);
@@ -234,7 +235,7 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
     await page.keyboard.type(newAmount);
     await page.keyboard.press("Enter");
 
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
     await expect
       .poll(async () => (await totalExpenses.textContent()).trim(), { message: "Total Admin Expenses after the payroll edit" })
       .not.toBe(beforeText);
@@ -247,29 +248,29 @@ test.describe("DIYA-GL Ltd books page — keyboard-only traversal (LT-T14)", () 
 
     // Stop 6: the Bank tab -- earlier in the document than the amount input
     // the payroll commit restored focus to, so this stop walks backward.
-    await tabTo(page, '.tab-btn[data-view="bank"]', { backward: true });
+    await tabTo(page, groupOf("bank"), { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await page.keyboard.press("Enter");
+    await pickByKeyboard(page, '.tab-btn[data-view="bank"]');
     await expect(page.locator('.tab-btn[data-view="bank"]')).toHaveAttribute("aria-current", "page");
 
-    // Stop 7: a settlement's own helper -- Preview reveals the missing half
-    // it would add.
+    // Stop 7: a settlement's own helper -- Preview reveals the entry it
+    // would add.
     await tabTo(page, "[data-settlement-preview]");
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-settlement-apply]").first()).toBeVisible();
 
-    // Stop 8: Apply, which commits the missing half.
+    // Stop 8: Apply, which commits that entry.
     await tabTo(page, "[data-settlement-apply]");
     focusRingSamples.push(await activeElementHasFocusRing(page));
     await page.keyboard.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Added the missing half");
+    await expect(page.locator("#toast")).toContainText(/Added a (sale|purchase|receipt|payment) of £[\d,.]+ for /);
 
     // Stop 9: the Book tab, reached backward from the view, opens
     // on the downloads.
-    await tabTo(page, '.tab-btn[data-view="book"]', { backward: true });
+    await tabTo(page, groupOf("book"), { backward: true });
     focusRingSamples.push(await activeElementHasFocusRing(page));
-    await page.keyboard.press("Enter");
+    await pickByKeyboard(page, '.tab-btn[data-view="book"]');
     await expect(page.locator('.tab-btn[data-view="book"]')).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#view-root .book-downloads").getByRole("button")).toHaveText([
       "DIYA-GL book (.zip)",
@@ -290,6 +291,30 @@ test.describe("DIYA-GL Ltd books page — layout screenshots (LT-T14)", () => {
     test(`${name}: screenshot of a loaded book`, async ({ page }) => {
       await openLoadedBook(page, viewport);
       await page.screenshot({ path: path.join(screenshotsDir, `ltd-layouts-${name}.png`), fullPage: false });
+    });
+  }
+});
+
+test.describe("DIYA-GL Ltd page — cards on a phone and on a desktop", () => {
+  test("at 390, the Brought into the year table scrolls alone, and its words stay", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${baseUrl}/ltd.html?example=ltd-scenario-full&view=fixed-assets`, { waitUntil: "domcontentloaded" });
+    const card = page.locator("#view-root .panel-card").filter({ has: page.getByRole("heading", { name: "Brought into the year" }) });
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    expect(await card.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await card.locator(".ltd-months-scroll").evaluate((box) => box.scrollWidth - box.clientWidth)).toBeGreaterThan(0);
+  });
+
+  for (const view of ["payroll", "fixed-assets", "company", "vat-returns"]) {
+    test(`16 pixels stand between the cards of ${view}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${baseUrl}/ltd.html?example=ltd-scenario-full&view=${view}`, { waitUntil: "domcontentloaded" });
+      const cards = page.locator("#view-root > :is(.panel-card, .form-render)");
+      await expect.poll(() => cards.count(), { timeout: 60_000 }).toBeGreaterThan(2);
+      const gaps = await cards.evaluateAll((all) =>
+        all.slice(1).map((card, i) => Math.round(card.getBoundingClientRect().top - all[i].getBoundingClientRect().bottom)),
+      );
+      expect(gaps.filter((gap) => gap < 16)).toEqual([]);
     });
   }
 });

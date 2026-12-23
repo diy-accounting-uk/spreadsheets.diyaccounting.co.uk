@@ -63,7 +63,8 @@ function dayWords(day) {
   return `${date} ${MONTHS[month - 1]} ${year}`;
 }
 
-const money = (amount) => `£${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (amount) =>
+  `£${Number(amount).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "negative" })}`;
 
 function vatWords(line) {
   if (line.taxCode === "S") return `standard rated at ${Math.round(Number(line.taxRate) * 100)}%`;

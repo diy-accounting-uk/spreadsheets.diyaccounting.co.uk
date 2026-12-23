@@ -3,9 +3,9 @@
 
 // web/browser-tests/diya-gl-read-only-fields.browser.test.js
 //
-// A read-only field on a book's details takes its accessible name from the label above it, so a
-// screen reader names the figure it reads out: Basis of accounting on Self Employed, Basic Sole
-// Trader and Taxi Driver, and the first director and franked investment income on a Company.
+// A detail that is only read stands on a book's details as words under its label: Basis of
+// accounting on Self Employed, Basic Sole Trader and Taxi Driver, and the first director and
+// franked investment income on a Company.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
@@ -38,20 +38,26 @@ const BASIS_PAGES = [
   ["taxi", "taxi-scenario-basic"],
 ];
 
-test.describe("a read-only field is named by its label", () => {
+// The words under a label. The label and its words are a term and its definition.
+const detail = (page, label) =>
+  page
+    .locator("#view-root .read-only-field")
+    .filter({ has: page.getByRole("term").getByText(label, { exact: true }) })
+    .getByRole("definition")
+    .first();
+
+test.describe("a detail that is only read stands under its label", () => {
   for (const [product, example] of BASIS_PAGES) {
-    test(`${product}: Basis of accounting names its read-only field`, async ({ page }) => {
+    test(`${product}: Basis of accounting`, async ({ page }) => {
       await openDetails(page, product, example);
-      const field = page.getByRole("textbox", { name: "Basis of accounting", exact: true });
-      await expect(field).toHaveValue("Cash basis");
-      await expect(field).toHaveAttribute("readonly", "");
+      await expect(detail(page, "Basis of accounting")).toHaveText("Cash basis");
     });
   }
 
-  test("ltd: the first director's name and franked investment income name their read-only fields", async ({ page }) => {
+  test("ltd: the first director's name, franked investment income and stock at cost", async ({ page }) => {
     await openDetails(page, "ltd", "ltd-brickwork-pro-vat");
-    await expect(page.getByRole("textbox", { name: "First Director's Name", exact: true })).toHaveValue("Mike Brown");
-    await expect(page.getByRole("textbox", { name: "Franked investment income", exact: true })).toHaveValue(/^£\d/);
-    await expect(page.getByRole("textbox", { name: "Stock at cost", exact: true })).toHaveValue("£3,000.00");
+    await expect(detail(page, "First director's name")).toHaveText("Mike Brown");
+    await expect(detail(page, "Franked investment income")).toHaveText(/^£\d/);
+    await expect(detail(page, "Stock at cost")).toHaveText("£3,000.00");
   });
 });

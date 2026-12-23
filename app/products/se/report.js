@@ -512,15 +512,10 @@ export function profitBridge(results) {
   const num = (v) => (typeof v === "number" ? v : 0);
 
   // A trading loss cannot turn the taxable profit negative -- there is no
-  // such thing as negative tax -- so the chain above floors this subtotal at
-  // nil and carries the loss forward through SE Full's own box 65 instead
-  // (verified against the template: 'SE Full'!O174 = IF((D129+D174-O169)>0,
-  // ...,IF((-O129+D174-O169)>0,...,0)) and O179 = IF(O174>0,0,...the same
-  // subtotal negated...), so O174 minus O179 restates the unfloored subtotal
-  // exactly, in both directions, without the bridge floor having to be
-  // rebuilt from the very rows it is meant to prove. Reading it off the
-  // sheet, rather than deriving it from the rows above, keeps the row-side
-  // figures free to diverge from it if one of them is wrong.
+  // such thing as negative tax -- so the chain above stops at nil and the
+  // year's loss goes in SE Full's own box 77 (D219). It is read off the
+  // sheet, not derived from the rows above, so a row that is wrong leaves a
+  // residue.
   const rows = [
     { label: "Profit before tax per the profit and loss account", cell: "Profit & Loss Account!B39", value: num(pl.B39) },
     // Depreciation was the only disallowable expense while every other
@@ -545,16 +540,21 @@ export function profitBridge(results) {
     { label: "Less the full return's own electric charge-point allowance (box 54)", cell: "SE Full!O139", value: -num(seFull?.O139) },
     { label: "Less the full return's own box 62 adjustment", cell: "SE Full!D179", value: -num(seFull?.D179) },
     {
+      label: "Add the full return's own box 68 adjustment where the accounting period was not 12 months long",
+      cell: "SE Full!D197",
+      value: num(seFull?.D197),
+    },
+    {
       label: "Add the full return's own box 71 adjustment for change of accounting practice",
       cell: "SE Full!D210",
       value: num(seFull?.D210),
     },
     {
       label: "Add back the year's loss, carried forward rather than reducing tax below nil",
-      cell: "SE Full!O179",
-      value: num(seFull?.O179),
+      cell: "SE Full!D219",
+      value: num(seFull?.D219),
     },
-    { label: "Less loss brought forward (box 29)", cell: "SE Short!O94", value: -num(seShort.O94) },
+    { label: "Less loss brought forward (box 74)", cell: "SE Full!O199", value: -num(seFull?.O199) },
     { label: "Add grants as other business income (box 30)", cell: "SE Short!O99", value: num(seShort.O99) },
   ];
 

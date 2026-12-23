@@ -20,11 +20,18 @@
 // never enters the bundle; only the four functions it already generated do.
 //
 //   node scripts/build-diya-gl-bundle.mjs
+//
+// The pages wear DIY Accounting Submit's design tokens. Their copy in
+// web/diya-gl.co.uk/public/ is committed, and scripts/submit-styles.json pins
+// the Submit commit it came from, so a build needs no network. To take the
+// tokens of another commit, change "commit" there and run:
+//
+//   node scripts/build-diya-gl-bundle.mjs --refresh-submit-styles
 
 import { build } from "esbuild";
 import { createHash } from "crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
-import { dirname, resolve, relative, sep } from "path";
+import { dirname, posix, resolve, relative, sep } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { generateStandaloneValidatorSource, STANDALONE_VALIDATOR_NAMES } from "../app/lib/diya-gl-schema.js";
@@ -98,6 +105,66 @@ function copySiteFiles() {
   for (const name of [...SCHEMA_FILES, "diya-gl-docs.md"]) {
     cpSync(resolve(SCHEMA_DIR, name), resolve(DIYA_GL_SCHEMA_DIR, name));
   }
+}
+
+// Submit's design tokens, the fonts they name and those fonts' licences: the
+// same paths under Submit's web/public/ and under this site's public/.
+const SUBMIT_STYLES_FILE = resolve(ROOT, "scripts", "submit-styles.json");
+const SUBMIT_REPOSITORY = "https://raw.githubusercontent.com/diy-accounting-uk/submit.diyaccounting.co.uk";
+const SUBMIT_TOKENS = "css/tokens.css";
+const SUBMIT_FONT_LICENCES = ["fonts/OFL.txt", "fonts/OFL-Arimo.txt"];
+
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+/**
+ * What stops the copy of Submit's design tokens from being the pinned
+ * commit's, one sentence each; empty when it is.
+ * @param {{pinFile?: string, publicDir?: string}} [where]
+ * @returns {string[]}
+ */
+export function submitStylesFaults({ pinFile = SUBMIT_STYLES_FILE, publicDir = DIYA_GL_DIR } = {}) {
+  const { commit, copied } = JSON.parse(readFileSync(pinFile, "utf8"));
+  const faults = [];
+  if (copied.commit !== commit) faults.push(`the copy is of Submit commit ${copied.commit}, and the pin is ${commit}`);
+  for (const [path, hash] of Object.entries(copied.sha256)) {
+    const file = resolve(publicDir, path);
+    if (!existsSync(file)) faults.push(`${path} is missing`);
+    else if (sha256(readFileSync(file)) !== hash) faults.push(`${path} differs from Submit commit ${copied.commit}`);
+  }
+  const tokens = resolve(publicDir, SUBMIT_TOKENS);
+  if (existsSync(tokens)) {
+    for (const path of cssFonts(tokens, publicDir)) {
+      if (!Object.hasOwn(copied.sha256, path)) faults.push(`${SUBMIT_TOKENS} names ${path}, which is not in the copy`);
+    }
+  }
+  return faults;
+}
+
+/**
+ * Copies Submit's design tokens at the pinned commit, with the fonts they
+ * name, and records what it copied. Every file is read before one is written.
+ * @param {{pinFile?: string, publicDir?: string, repository?: string}} [where]
+ */
+export async function refreshSubmitStyles({ pinFile = SUBMIT_STYLES_FILE, publicDir = DIYA_GL_DIR, repository = SUBMIT_REPOSITORY } = {}) {
+  const { commit, copied } = JSON.parse(readFileSync(pinFile, "utf8"));
+  const files = new Map();
+  const fetchFile = async (path) => {
+    const url = `${repository}/${commit}/web/public/${path}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+    files.set(path, Buffer.from(await response.arrayBuffer()));
+  };
+  await fetchFile(SUBMIT_TOKENS);
+  const fonts = fontPaths(files.get(SUBMIT_TOKENS).toString("utf8"), dirname(SUBMIT_TOKENS));
+  for (const path of [...fonts, ...SUBMIT_FONT_LICENCES]) await fetchFile(path);
+
+  for (const path of Object.keys(copied.sha256)) rmSync(resolve(publicDir, path), { force: true });
+  for (const [path, bytes] of files) {
+    mkdirSync(dirname(resolve(publicDir, path)), { recursive: true });
+    writeFileSync(resolve(publicDir, path), bytes);
+  }
+  const hashes = Object.fromEntries([...files].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, bytes]) => [path, sha256(bytes)]));
+  writeFileSync(pinFile, `${JSON.stringify({ commit, copied: { commit, sha256: hashes } }, null, 2)}\n`);
 }
 
 // The five pages' own script and stylesheet tags, read off the pages
@@ -368,9 +435,24 @@ function copyGenerateAssets() {
 // keeping sw.js itself a small, static, hand-read file while the list of
 // what to cache stays derived from what the pages actually load.
 
-function cssImports(cssPath) {
+// Every sheet a stylesheet imports, directly or through another, and every
+// font any of them names, as paths under the site.
+function cssFiles(cssPath) {
   const text = readFileSync(cssPath, "utf8");
-  return [...text.matchAll(/@import\s+url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]);
+  const imports = [...text.matchAll(/@import\s+url\(["']?([^"')]+)["']?\)/g)]
+    .map((m) => m[1])
+    .filter((href) => !href.startsWith("/"))
+    .map((href) => resolve(dirname(cssPath), href));
+  return [...imports.flatMap((file) => [toDiyaGlPath(file), ...cssFiles(file)]), ...cssFonts(cssPath, DIYA_GL_DIR)];
+}
+
+function cssFonts(cssPath, publicDir) {
+  return fontPaths(readFileSync(cssPath, "utf8"), relative(publicDir, dirname(cssPath)).split(sep).join("/"));
+}
+
+// The fonts a sheet names, relative to the site the sheet is in.
+function fontPaths(cssText, sheetDir) {
+  return [...cssText.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map((m) => posix.join(sheetDir, m[1]));
 }
 
 function pageReferences(htmlPath) {
@@ -396,7 +478,7 @@ function toDiyaGlPath(absPath) {
 
 // Every URL a books page needs to render itself, and one of its example
 // books, entirely offline: the page and every script or stylesheet it
-// names (following a stylesheet's own @import), the engine bundle and
+// names (following a stylesheet's own @import and fonts), the engine bundle and
 // resource loader (reached only through dynamic import(), so no page's own
 // tags find them), and everything the resource loader can be asked to
 // read -- the tax year and filing data, the HMRC form layouts, and every
@@ -417,7 +499,7 @@ function buildPrecacheManifest() {
       if (/^https?:|^\//.test(src)) continue; // vendor/CDN or site-absolute, not a site-relative file
       relPaths.add(src);
       if (src.endsWith(".css")) {
-        for (const imported of cssImports(resolve(DIYA_GL_DIR, src))) relPaths.add(imported);
+        for (const file of cssFiles(resolve(DIYA_GL_DIR, src))) relPaths.add(file);
       }
     }
   }
@@ -578,6 +660,12 @@ export async function buildBrowserEngine(outDir) {
 }
 
 async function main() {
+  if (process.argv.includes("--refresh-submit-styles")) await refreshSubmitStyles();
+  const faults = submitStylesFaults();
+  if (faults.length) {
+    throw new Error(`Submit's design tokens: ${faults.join("; ")}. Run: node scripts/build-diya-gl-bundle.mjs --refresh-submit-styles`);
+  }
+
   mkdirSync(ENGINE_DIR, { recursive: true });
   mkdirSync(DIYA_GL_DIR, { recursive: true });
 

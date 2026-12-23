@@ -17,6 +17,7 @@ import {
   PAYSLIPS_STATUTORY_PAY_KINDS,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
+import { flatRateFieldsOfMarkers, isMarkerSet } from "./flat-rate-scheme.js";
 import { accountClassesOfBook } from "./account-classes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
@@ -60,6 +61,13 @@ export const ACCOUNT_ID_COLUMN = "BZ";
 // Where each multi-file product's writer turns VAT on: a percentage on the
 // first Sales month tab, which every sheet downstream reads.
 const VAT_RATE_CELLS = { se: "H2", ltd: "G2" };
+
+// The VAT Flat Rate Scheme marker of each Sales month tab: the percentage a
+// person or the writer types on the first month of the scheme. Every later tab
+// quotes the tab before it, until one is typed over: a new percentage when the
+// first-year discount ends, or 0 when the business leaves.
+const FLAT_RATE_MARKER_CELLS = { se: "H4", ltd: "G4" };
+const QUOTES_A_CELL_ALONE = /<f[^>]*>\s*'?[A-Za-z]+'?!\$?[A-Z]+\$?\d+\s*<\/f>/;
 
 /**
  * Build reverse code map: { code → accountMainID }.
@@ -111,6 +119,34 @@ function hasCellFormula(xml, cellRef) {
   if (!match) return false;
   const cellContent = match[1] || "";
   return /<f[> ]/.test(cellContent);
+}
+
+/**
+ * What the flat rate marker of each Sales month tab holds, in period order. A
+ * tab that quotes the tab before it takes that tab's marker, because a workbook
+ * that was written and not opened since keeps the template's nil there.
+ * @returns {Promise<Array<number|string|null>>} a string for a marker typed as words
+ */
+async function flatRateMarkersOf(salesZip, product) {
+  const cell = FLAT_RATE_MARKER_CELLS[product];
+  const sheetMap = await buildSheetMap(salesZip);
+  const strings = await loadSharedStrings(salesZip);
+  const markers = [];
+  for (const tab of monthSheetsInPeriodOrder(sheetMap)) {
+    const xml = await salesZip.file(sheetMap.get(tab)).async("string");
+    const content = new RegExp(`<c\\s+r="${cell}"[^>]*>([\\s\\S]*?)</c>`).exec(xml)?.[1] ?? "";
+    const quotes = markers.length > 0 && (QUOTES_A_CELL_ALONE.test(content) || /<f[^>]*\/>/.test(content));
+    markers.push(quotes ? markers.at(-1) : readCellValue(xml, cell, strings));
+  }
+  return markers;
+}
+
+// The first day of each month tab, the period's own first day for the first.
+function monthStarts(periodStart) {
+  const [year, month] = periodStart.split("-").map(Number);
+  return Array.from({ length: 12 }, (_, index) =>
+    index === 0 ? periodStart : new Date(Date.UTC(year, month - 1 + index, 1)).toISOString().slice(0, 10),
+  );
 }
 
 /**
@@ -761,10 +797,19 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
   // from exempt; both take the line whole in box 6 or box 7, so it reads as
   // exempt.
   const vatCol = product === "ltd" ? "G" : "H";
-  const markNilVat = (line, xml, row, strings) => {
-    if (!hasCellFormula(xml, `${vatCol}${row}`) && numberAt(xml, `${vatCol}${row}`, strings) === 0) {
-      line.taxCode = "E";
+  // On the Flat Rate Scheme a zero-rated or exempt sale is turnover and keeps
+  // the sheet's formula, so a nil there is a sale outside the scope. A purchase
+  // with VAT typed over the formula is the capital goods the business reclaims.
+  const flatRateMarkers = await flatRateMarkersOf(salesZip, product);
+  const readTypedVat = (line, xml, row, strings, onFlatRate) => {
+    if (hasCellFormula(xml, `${vatCol}${row}`)) return;
+    const vat = numberAt(xml, `${vatCol}${row}`, strings);
+    if (vat === 0) {
+      line.taxCode = onFlatRate && line.sourceJournalID === "sales" ? "OS" : "E";
       line.taxRate = 0;
+    } else if (vat !== undefined && onFlatRate && line.sourceJournalID === "purchases") {
+      const atTheRate = (line.amount * line.taxRate) / (1 + line.taxRate);
+      if (Math.abs(vat - atTheRate) >= 0.005) line.taxAmount = Math.abs(Math.round(vat * 100) / 100);
     }
   };
 
@@ -779,7 +824,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     "diya-gl:cisDeduction": salesCisColumn,
   };
 
-  for (const sheetName of salesMonths) {
+  for (const [monthIndex, sheetName] of salesMonths.entries()) {
     const sheetPath = salesSheetMap.get(sheetName);
     const xml = await salesZip.file(sheetPath).async("string");
     const region = { sheet: sheetName, sourceJournalID: "sales", columns: salesRegionColumns };
@@ -818,7 +863,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       }
       const cisSuffered = numberAt(xml, `${salesCisColumn}${row}`, salesStrings);
       if (cisSuffered) line["diya-gl:cisDeduction"] = cisSuffered;
-      markNilVat(line, xml, row, salesStrings);
+      readTypedVat(line, xml, row, salesStrings, isMarkerSet(flatRateMarkers[monthIndex]));
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Sales.xlsx");
     }
@@ -841,7 +886,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     "diya-gl:cisDeduction": purchasesCisColumn,
   };
 
-  for (const sheetName of monthSheetsInPeriodOrder(purchasesSheetMap)) {
+  for (const [monthIndex, sheetName] of monthSheetsInPeriodOrder(purchasesSheetMap).entries()) {
     const sheetPath = purchasesSheetMap.get(sheetName);
     const xml = await purchasesZip.file(sheetPath).async("string");
     const region = { sheet: sheetName, sourceJournalID: "purchases", columns: purchasesRegionColumns };
@@ -893,7 +938,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       if (description) line.lineItemComment = description;
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
-      if (!claimsMileage) markNilVat(line, xml, row, purchasesStrings);
+      if (!claimsMileage) readTypedVat(line, xml, row, purchasesStrings, isMarkerSet(flatRateMarkers[monthIndex]));
       lines.push(asCreditNoteWhenNegative(line));
       if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1, "Purchases.xlsx");
     }
@@ -1255,7 +1300,8 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
     { assetClass: "plantMachinery", accountMainID: "0010", rows: [14, 15, 16, 17, 18] },
     { assetClass: "fixturesFittings", accountMainID: "0020", rows: [22, 23, 24, 25, 26] },
     { assetClass: "computerTechnology", accountMainID: "0030", rows: [30, 31, 32, 33, 34] },
-    { assetClass: "motorVehicles", accountMainID: "0040", rows: [38, 39, 40, 41, 42] },
+    { assetClass: "motorVehicles", accountMainID: "0040", rows: [38, 39, 40, 41, 42, 44, 45, 46, 47, 48] },
+    { assetClass: "motorVehicles", accountMainID: "0040", van: true, rows: [50, 51, 52, 53, 54] },
   ],
   ltd: [
     { assetClass: "landBuildings", rows: [8, 9, 10] },
@@ -1263,7 +1309,30 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
     { assetClass: "fixturesFittings", rows: [25, 26, 27, 28, 29] },
     { assetClass: "computerTechnology", rows: [33, 34, 35, 36, 37, 38, 39, 40] },
     { assetClass: "motorVehicles", car: true, rows: [44, 45, 46, 47, 48] },
-    { assetClass: "motorVehicles", rows: [50, 51, 52, 53, 54] },
+    { assetClass: "motorVehicles", van: true, rows: [50, 51, 52, 53, 54] },
+  ],
+};
+
+// The Schedule's blocks for assets bought in the year. A purchase line puts
+// its asset back on the New Plant & Machinery rows, so an asset is read from
+// here only when its row says more than the line does: another block, a private
+// use share, or a depreciation rate of its own.
+const SCHEDULE_NEW_ASSET_ROWS = {
+  se: [
+    { assetClass: "landBuildings", rows: [61, 62, 63] },
+    { assetClass: "plantMachinery", rows: [67, 68, 69, 70, 71] },
+    { assetClass: "fixturesFittings", rows: [75, 76, 77, 78, 79] },
+    { assetClass: "computerTechnology", rows: [83, 84, 85, 86, 87] },
+    { assetClass: "motorVehicles", car: true, rows: [91, 92, 93, 94, 95, 97, 98, 99, 100, 101] },
+    { assetClass: "motorVehicles", van: true, rows: [103, 104, 105, 106, 107] },
+  ],
+  ltd: [
+    { assetClass: "landBuildings", rows: [61, 62, 63] },
+    { assetClass: "plantMachinery", rows: [67, 68, 69, 70, 71, 72, 73, 74] },
+    { assetClass: "fixturesFittings", rows: [78, 79, 80, 81, 82] },
+    { assetClass: "computerTechnology", rows: [86, 87, 88, 89, 90, 91, 92, 93] },
+    { assetClass: "motorVehicles", car: true, rows: [97, 98, 99, 100, 101] },
+    { assetClass: "motorVehicles", van: true, rows: [103, 104, 105, 106, 107] },
   ],
 };
 
@@ -1298,7 +1367,8 @@ const SCHEDULE_SINGLE_ASSET_POOL_MARKER = { column: "AD", value: "P" };
 const SCHEDULE_PRIVATE_USE_COLUMN = "M";
 
 // The single-file products keep one Fixed Assets sheet inside the workbook
-// and their writers fill only its in-year addition blocks: BST the Plant &
+// and their writers fill its existing blocks with the assets held when the
+// year began and its in-year addition blocks: BST the Plant &
 // Machinery "NEW FIXED ASSETS Bought AFTER" rows, the Cars rows and the Vans & Lorries rows, Taxi the
 // "Cars bought in the year" rows and the plant block above them. Taxi's
 // column F is the private use share on every row, and column R holds S on a
@@ -1312,9 +1382,19 @@ const SCHEDULE_PRIVATE_USE_COLUMN = "M";
 const SINGLE_FILE_ASSET_BLOCKS = {
   bst: {
     sheet: "Fixed Assets",
-    rows: [67, 68, 69, 70, 71],
-    carRows: [97, 98, 99, 100, 101],
+    rows: [67, 68, 69, 70, 71, 75, 76, 77, 78, 79, 83, 84, 85, 86, 87],
+    landRows: [61, 62, 63],
+    carRows: [91, 92, 93, 94, 95, 97, 98, 99, 100, 101],
     vanRows: [103, 104, 105, 106, 107],
+    existing: [
+      { rows: [8, 9, 10], stated: { class: "landBuildings" } },
+      { rows: [14, 15, 16, 17, 18], stated: { class: "plantMachinery" } },
+      { rows: [22, 23, 24, 25, 26], stated: { class: "fixturesFittings" } },
+      { rows: [30, 31, 32, 33, 34], stated: { class: "computerTechnology" } },
+      { rows: [44, 45, 46, 47, 48, 38, 39, 40, 41, 42], stated: { car: true } },
+      { rows: [50, 51, 52, 53, 54], stated: { class: "motorVehicles", van: true } },
+    ],
+    writtenDownValue: "I",
     privateUse: "G",
     acquiredDate: "B",
     description: "C",
@@ -1324,8 +1404,13 @@ const SINGLE_FILE_ASSET_BLOCKS = {
   },
   taxi: {
     sheet: "Fixed Assets",
-    rows: [47, 48, 49, 50, 51],
+    rows: [47, 48, 49, 50, 51, 55, 56, 57, 58, 59],
     purposeBuiltTaxiRows: [36, 37, 38, 39, 40, 41, 42, 43],
+    existing: [
+      { rows: [7, 8, 9, 10, 11, 12, 13, 14], stated: { purposeBuiltTaxi: true } },
+      { rows: [18, 19, 20, 21, 22, 26, 27, 28, 29, 30], stated: {} },
+    ],
+    writtenDownValue: "H",
     privateUseEveryRow: "F",
     specialRateMarker: "R",
     acquiredDate: "A",
@@ -1343,7 +1428,9 @@ async function scheduleSheet(set) {
 
 /**
  * The fixed asset register a single-file product's Fixed Assets sheet
- * carries: one entry per filled row of its in-year addition block.
+ * carries: one entry per filled row of its existing blocks, with the written
+ * down value brought forward, then one per filled row of its in-year addition
+ * blocks.
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - bst or taxi
  */
@@ -1357,18 +1444,30 @@ async function singleFileAssetRegisterFrom(set, product) {
 
   const assets = [];
   const rows = [
+    ...layout.existing.flatMap(({ rows: held, stated }) => held.map((row) => ({ row, ...stated, existing: stated }))),
     ...layout.rows.map((row) => ({ row })),
+    ...(layout.landRows || []).map((row) => ({ row, land: true })),
     ...(layout.carRows || []).map((row) => ({ row, car: true })),
     ...(layout.vanRows || []).map((row) => ({ row, van: true })),
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
-  for (const { row, car, van, purposeBuiltTaxi } of rows) {
+  for (const { row, land, car, van, purposeBuiltTaxi, existing } of rows) {
     const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
     if (cost === undefined || cost === 0) continue;
     const asset = { cost };
+    if (existing) {
+      if (existing.class) asset.class = existing.class;
+      // 0 is a statement: the allowances have taken the whole cost.
+      const writtenDownValue = numberAt(xml, `${layout.writtenDownValue}${row}`, sharedStrings);
+      if (writtenDownValue !== undefined) asset.taxWrittenDownValue = writtenDownValue;
+    }
+    if (land) asset.class = "landBuildings";
     if (car) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
+    } else if (layout.privateUse) {
+      const privateUse = numberAt(xml, `${layout.privateUse}${row}`, sharedStrings);
+      if (privateUse > 0) asset.privateUseProportion = privateUse;
     }
     if (van) Object.assign(asset, { class: "motorVehicles", van: true });
     if (purposeBuiltTaxi) asset.purposeBuiltTaxi = true;
@@ -1395,43 +1494,47 @@ async function singleFileAssetRegisterFrom(set, product) {
 }
 
 /**
- * The fixed asset register the Schedule carries: one entry per existing-asset
- * row the writer filled in. Assets bought during the year are left out --
- * they reach the Schedule through their own "fa"-coded purchase line, so
- * reading their rows back as opening assets would enter each of them twice.
+ * The fixed asset register the Schedule carries: one entry per filled row of
+ * the existing-asset blocks, then the assets bought in the year whose row says
+ * more than their purchase line (SCHEDULE_NEW_ASSET_ROWS). Each of those is
+ * named by its purchase line; one with no such line is left out, because the
+ * loader takes an asset no purchase names as one brought forward.
  * @param {Object} set - the populated package's workbooks
  * @param {string} product - bst, taxi, se or ltd
+ * @returns {Promise<{held: Array, bought: Array}>}
  */
 async function fixedAssetRegisterFrom(set, product) {
   const blocks = SCHEDULE_EXISTING_ASSET_ROWS[product];
   if (!blocks) {
-    // The single-file products have no asset classes and no opening block:
-    // their register is the in-year additions their own Fixed Assets sheet
-    // records, numbered the same way as the Schedule's below.
+    // The single-file products keep the assets held at the start and the
+    // in-year additions on one Fixed Assets sheet, numbered the same way as
+    // the Schedule's below.
     const singleFile = await singleFileAssetRegisterFrom(set, product);
-    return singleFile.map((asset, index) => ({ assetID: `FA-${String(index + 1).padStart(4, "0")}`, ...asset }));
+    return { held: [], bought: singleFile.map((asset, index) => ({ assetID: `FA-${String(index + 1).padStart(4, "0")}`, ...asset })) };
   }
   const sheet = await scheduleSheet(set);
-  if (!sheet) return [];
+  if (!sheet) return { held: [], bought: [] };
   const { xml, sharedStrings } = sheet;
 
   const assets = [];
-  for (const { assetClass, car, rows } of blocks) {
+  const newAssets = [];
+  const allBlocks = [...blocks, ...SCHEDULE_NEW_ASSET_ROWS[product].map((block) => ({ ...block, bought: true }))];
+  for (const { assetClass, car, van, bought, rows } of allBlocks) {
     for (const row of rows) {
       const cost = numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.cost}${row}`, sharedStrings);
       if (cost === undefined || cost === 0) continue;
       const asset = { class: assetClass, cost };
       if (car) asset.car = true;
+      if (van) asset.van = true;
       if (textAt(xml, `${SCHEDULE_SPECIAL_RATE_POOL_MARKER.column}${row}`, sharedStrings) === SCHEDULE_SPECIAL_RATE_POOL_MARKER.value) {
         asset.capitalAllowancePool = "special";
       }
       if (textAt(xml, `${SCHEDULE_SINGLE_ASSET_POOL_MARKER.column}${row}`, sharedStrings) === SCHEDULE_SINGLE_ASSET_POOL_MARKER.value) {
         asset.singleAssetPool = true;
       }
-      if (assetClass === "motorVehicles") {
-        const privateUse = numberAt(xml, `${SCHEDULE_PRIVATE_USE_COLUMN}${row}`, sharedStrings);
-        if (privateUse > 0) asset.privateUseProportion = privateUse;
-      }
+      // A private use share makes the asset a pool of its own, marked or not.
+      const privateUse = assetClass === "landBuildings" ? undefined : numberAt(xml, `${SCHEDULE_PRIVATE_USE_COLUMN}${row}`, sharedStrings);
+      if (privateUse > 0) Object.assign(asset, { singleAssetPool: true, privateUseProportion: privateUse });
       assign(asset, "description", textAt(xml, `${SCHEDULE_ASSET_COLUMNS.description}${row}`, sharedStrings));
       assign(asset, "accumulatedDepreciation", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.accumulatedDepreciation}${row}`, sharedStrings));
       assign(asset, "taxWrittenDownValue", numberAt(xml, `${SCHEDULE_ASSET_COLUMNS.taxWrittenDownValue}${row}`, sharedStrings));
@@ -1445,6 +1548,11 @@ async function fixedAssetRegisterFrom(set, product) {
         // Column D names the lease a leased asset came from.
         assign(asset, "leaseID", textAt(xml, `${LTD_SCHEDULE_LEASE_COLUMN}${row}`, sharedStrings));
         assign(asset, "depreciationRate", numberAt(xml, `${LTD_SCHEDULE_OWN_RATE_COLUMN}${row}`, sharedStrings));
+      }
+      if (bought) {
+        const saysMore = assetClass !== "plantMachinery" || privateUse > 0 || asset.depreciationRate !== undefined;
+        if (saysMore && asset.leaseID === undefined) newAssets.push(asset);
+        continue;
       }
       const disposed = asset.disposedDate !== undefined || asset.disposalProceeds !== undefined;
       assets.push({ asset, disposed });
@@ -1462,7 +1570,11 @@ async function fixedAssetRegisterFrom(set, product) {
   // The Schedule has no cell for an asset's own identifier, so the register
   // numbers its entries in the order it declares them. Sorting the book's
   // arrays by id then hands the next pass that same order back.
-  return ordered.map(({ asset }, index) => ({ assetID: `FA-${String(index + 1).padStart(4, "0")}`, ...asset }));
+  const register = [...ordered.map(({ asset }) => asset), ...newAssets].map((asset, index) => ({
+    assetID: `FA-${String(index + 1).padStart(4, "0")}`,
+    ...asset,
+  }));
+  return { held: register.slice(0, ordered.length), bought: register.slice(ordered.length) };
 }
 
 // Fixedassets.xlsx HPfinance, the "New Hire Purchase Agreements" block: one
@@ -1948,13 +2060,15 @@ export async function extractLines(set, product, extractionMap) {
     const lines = await (product === "taxi"
       ? extractTaxiTransactions(workbook, extractionMap)
       : extractBstTransactions(workbook, extractionMap));
-    nameStatedAssetPurchases(lines, await fixedAssetRegisterFrom(set, product));
+    nameStatedAssetPurchases(lines, (await fixedAssetRegisterFrom(set, product)).bought);
     return lines;
   }
 
   const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
-  if (product === "se") nameAssetDisposals(journalLines, await fixedAssetRegisterFrom(set, product));
+  const { held, bought } = await fixedAssetRegisterFrom(set, product);
+  nameStatedAssetPurchases(journalLines, bought);
+  if (product === "se") nameAssetDisposals(journalLines, held);
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
     await extractBankTransactions(set, product, period, extractionMap),
@@ -1963,21 +2077,24 @@ export async function extractLines(set, product, extractionMap) {
   );
 }
 
-// The single-file Purchases sheets have no column for the asset a capital
-// purchase buys. An asset the Fixed Assets sheet holds on its Cars, Vans &
-// Lorries or purpose-built taxi rows is a kind the book states, and the loader
-// reads that statement through the purchase line's diya-gl:assetID, so the
-// purchase dated the asset's acquiredDate for its cost is named, the earliest
-// such purchase to each asset.
+// The Purchases sheets have no column for the asset a capital purchase buys.
+// What an asset's row says of it beyond its cost (its kind, its class, a
+// private use share, a depreciation rate) reaches the loader through the
+// purchase line's diya-gl:assetID, so the purchase dated the asset's
+// acquiredDate for its cost is named, the earliest such purchase to each
+// asset. The Schedule holds the cost net of VAT, the single-file sheets gross.
 function nameStatedAssetPurchases(lines, fixedAssets) {
-  const stated = fixedAssets.filter((asset) => asset.car || asset.van || asset.purposeBuiltTaxi);
+  const stated = fixedAssets.filter(
+    (asset) => asset.class || asset.car || asset.van || asset.purposeBuiltTaxi || asset.privateUseProportion > 0,
+  );
+  const costs = (line) => [line.amount, line.amount / (1 + (line.taxRate || 0))];
   for (const asset of stated) {
     const line = lines.find(
       (candidate) =>
         candidate.sourceJournalID === "purchases" &&
         candidate["diya-gl:assetID"] === undefined &&
         String(candidate.postingDate).slice(0, 10) === String(asset.acquiredDate).slice(0, 10) &&
-        Math.abs(candidate.amount - asset.cost) < 0.005,
+        costs(candidate).some((cost) => Math.abs(cost - asset.cost) < 0.01),
     );
     if (line) line["diya-gl:assetID"] = asset.assetID;
   }
@@ -2044,7 +2161,7 @@ export async function extractMetadata(xlsxBuffer, product) {
 
   const entityCells = ENTITY_CELLS[product];
   return {
-    organizationIdentifier: readCellValue(xml, entityCells.organizationIdentifier, sharedStrings) || "",
+    organizationIdentifier: organizationIdentifierAt(xml, sharedStrings, product) || "",
     organizationDescription: readCellValue(xml, entityCells.organizationDescription, sharedStrings) || "",
   };
 }
@@ -2155,15 +2272,17 @@ const ENTITY_CELLS = {
     taxRegistrationNumber: "O5",
   },
   // The SA103F front page runs label then entry down column C: C5 the
-  // taxpayer's name, C17 the trade, C25 the first line of the business
-  // address and C30 its postcode.
+  // taxpayer's name, C12 the business name (blank for a trade in the
+  // taxpayer's own name), C17 the trade, C25 the first line of the business
+  // address, C30 its postcode and O5 the taxpayer's reference.
   se: {
     file: "Financialaccounts.xlsx",
     sheet: "Business Details",
-    organizationIdentifier: "C5",
+    organizationIdentifier: "C12",
     organizationDescription: "C17",
     organizationAddressLine: "C25",
     organizationPostcode: "C30",
+    taxRegistrationNumber: "O5",
   },
   ltd: {
     "file": "Financialaccounts.xlsx",
@@ -2181,6 +2300,19 @@ const ENTITY_CELLS = {
     "taxRegistrationNumber": "O3",
   },
 };
+
+// "Business name - unless it is in your own name": a Self Employed workbook
+// with box 1 blank trades under the name in C5.
+const SE_TRADER_NAME_CELL = "C5";
+
+// The taxpayer's reference has a second box on the sole trader sheets. A person
+// who fills both splits it as they choose, so neither box is the reference.
+const UTR_SECOND_BOX_CELL = "R5";
+
+function organizationIdentifierAt(xml, sharedStrings, product) {
+  const name = textAt(xml, ENTITY_CELLS[product].organizationIdentifier, sharedStrings);
+  return name === undefined && product === "se" ? textAt(xml, SE_TRADER_NAME_CELL, sharedStrings) : name;
+}
 
 // The customer-facing invoice's letterhead, on Salesinvoice.xlsx's own
 // Business Details sheet: A8 heads the telephone number and A11 the VAT
@@ -3167,6 +3299,10 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       if (field === "file" || field === "sheet") continue;
       assign(entityInformation, field, textAt(entitySheet.xml, cell, entitySheet.sharedStrings));
     }
+    if (product !== "ltd" && textAt(entitySheet.xml, UTR_SECOND_BOX_CELL, entitySheet.sharedStrings)) {
+      delete entityInformation.taxRegistrationNumber;
+    }
+    assign(entityInformation, "organizationIdentifier", organizationIdentifierAt(entitySheet.xml, entitySheet.sharedStrings, product));
   }
 
   const salesZip = multiFile ? await openWorkbook(set, "Sales.xlsx") : hubZip;
@@ -3186,6 +3322,10 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   if (vatRateCell && salesSheet) {
     entityInformation["diya-gl:vatRegistered"] = numberAt(salesSheet.xml, vatRateCell, salesSheet.sharedStrings) > 0;
   }
+
+  // A flat rate percentage charges VAT whatever the rate cell says.
+  const flatRateMarkers = multiFile ? await flatRateMarkersOf(salesZip, product) : [];
+  if (flatRateMarkers.some(isMarkerSet)) entityInformation["diya-gl:vatRegistered"] = true;
 
   if (multiFile) {
     const salesinvoiceZip = await openWorkbook(set, "Salesinvoice.xlsx");
@@ -3310,6 +3450,8 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       ? await taxiAccountingPeriodFromSheet(set)
       : (product === "se" && (await seAccountingPeriodFromSheet(set))) ||
         periodCovered(await extractPeriodStartMonth(set, product), lines, await statedAccountingPeriod(set, product));
+  const starts = monthStarts(period.start);
+  Object.assign(entityInformation, flatRateFieldsOfMarkers(flatRateMarkers.map((marker, index) => ({ from: starts[index], marker }))));
   const book = bookAsV4({
     documentInfo: {
       entriesType: "journal",
@@ -3362,7 +3504,12 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     if (openingLedger) book.openingBalances = openingLedger;
   }
 
-  const fixedAssets = await fixedAssetRegisterFrom(set, product);
+  // Every asset of a single-file product stays, held or bought in the year; an
+  // asset the Schedule shows bought in the year stays when a purchase line
+  // names it.
+  const { held, bought } = await fixedAssetRegisterFrom(set, product);
+  const named = new Set(lines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+  const fixedAssets = [...held, ...bought.filter((asset) => !multiFile || named.has(asset.assetID))];
   if (fixedAssets.length > 0) book.fixedAssets = fixedAssets;
 
   const intangibleAssets = await intangibleAssetRegisterFrom(set, product);
@@ -3481,6 +3628,12 @@ export function bookFieldCells(product) {
       sheet: "Business Details",
       cell: SALESINVOICE_VAT_NUMBER_CELL,
       field: `entityInformation.diya-gl:vatNumber`,
+    });
+    cells.push({
+      file: "Sales.xlsx",
+      sheet: "Apr",
+      cell: FLAT_RATE_MARKER_CELLS.se,
+      field: "entityInformation.diya-gl:vatFlatRatePercent",
     });
 
     for (const [field, cell] of Object.entries(PAYSLIPS_EMPLOYER_CELLS)) {

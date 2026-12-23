@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[[reference]]
+id = "REF818"
+claim = "A company's first accounts usually cover more than 12 months, from the day it was set up to its accounting reference date"
+category = "company-accounts"
+articles = ["month-end-year-end"]
+
+[[reference.source]]
+id = "SRC-GOVUK-FIRST-CO-ACCOUNTS"
+url = "https://www.gov.uk/first-company-accounts-and-return"
+title = "Your limited company's first accounts and Company Tax Return"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "Your first accounts usually cover more than 12 months."
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference]]
+id = "REF819"
+claim = "A Corporation Tax accounting period cannot be longer than 12 months, so a company may have to file two Company Tax Returns for the period of its first accounts"
+category = "corporation-tax"
+articles = ["month-end-year-end"]
+
+[[reference.source]]
+id = "SRC-GOVUK-FIRST-CO-ACCOUNTS"
+url = "https://www.gov.uk/first-company-accounts-and-return"
+title = "Your limited company's first accounts and Company Tax Return"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "So you may have to file 2 tax returns to cover the period of your first accounts."
+accessed = "2026-12-23"
+authority = "primary"
+
+[[reference.source]]
+id = "SRC-GOVUK-CT-PERIOD"
+url = "https://www.gov.uk/corporation-tax-accounting-period"
+title = "Accounting periods for Corporation Tax"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "It cannot be longer than 12 months and is normally the same as the financial year covered by your company or association’s annual accounts."
+accessed = "2026-12-23"
+authority = "primary"

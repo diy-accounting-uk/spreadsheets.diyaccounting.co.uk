@@ -9,10 +9,11 @@
 //   node app/bin/build-packages.js --years 2    # Build only packages from last 2 years
 //
 // Reads:  packages/   (product directories with Excel workbooks and PDFs)
+//         web/spreadsheets.diyaccounting.co.uk/public/docs/   (the Getting Started guide)
 // Writes: target/zips/          (zip files for S3 upload)
 //         web/spreadsheets.diyaccounting.co.uk/public/catalogue.toml
 
-import { existsSync, readdirSync, mkdirSync, rmSync, unlinkSync, writeFileSync, readFileSync } from "fs";
+import { copyFileSync, existsSync, readdirSync, mkdirSync, rmSync, unlinkSync, writeFileSync, readFileSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { execSync } from "child_process";
 import { fileURLToPath } from "url";
@@ -25,11 +26,13 @@ import {
   buildReadmeText,
   licenceNameFromText,
 } from "../lib/package-builder.js";
+import { packageHelp, walkThroughOf } from "../lib/package-help.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
 const PACKAGES_DIR = join(ROOT, "packages");
 const ZIPS_DIR = join(ROOT, "target", "zips");
+const DOCS_DIR = join(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "docs");
 const CATALOGUE_PATH = join(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "catalogue.toml");
 const LICENSE_TEXT = readFileSync(join(ROOT, "LICENSE"), "utf8");
 const LICENCE_NAME = licenceNameFromText(LICENSE_TEXT);
@@ -41,7 +44,9 @@ const CUTOFF_DATE = YEARS_LIMIT ? new Date(Date.now() - YEARS_LIMIT * 365.25 * 2
 
 function writePackageDocs(dirPath, productName, date) {
   writeFileSync(join(dirPath, "LICENCE.txt"), LICENSE_TEXT);
-  writeFileSync(join(dirPath, "README.txt"), buildReadmeText(productName, date, LICENCE_NAME));
+  writeFileSync(join(dirPath, "README.txt"), buildReadmeText(productName, date, LICENCE_NAME, packageHelp(ROOT, productName, date)));
+  const walkThrough = walkThroughOf(productName);
+  if (walkThrough) copyFileSync(join(DOCS_DIR, walkThrough), join(dirPath, walkThrough));
 }
 
 function zipDirectory(sourceDir, zipPath) {

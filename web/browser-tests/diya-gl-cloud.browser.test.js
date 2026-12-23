@@ -8,12 +8,14 @@
 // through page.route, so no real Submit deployment is reached.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import fs from "node:fs";
 import JSZip from "jszip";
 import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit, submitToken } from "./submit-session.js";
 import { parseDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { openView } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ROOT = process.cwd();
@@ -58,7 +60,7 @@ async function diyaGlZipBase64() {
 }
 
 async function loadExample(page) {
-  await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+  await page.locator('[data-example="bst-scenario-basic"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
@@ -77,7 +79,7 @@ const RESIDENT_PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:
 async function openAccountPanel(page) {
   const bookTab = page.locator('.tab-btn[data-view="book"]');
   if (await bookTab.count()) {
-    if ((await bookTab.getAttribute("aria-current")) !== "page") await bookTab.click();
+    await openView(page, "book");
   } else {
     const show = page.locator('#book-account [data-action="retry-list"]');
     if (await show.count()) await show.click();
@@ -145,7 +147,7 @@ test.describe("DIYA-GL page — signed in", () => {
     await expect(account.getByRole("button", { name: "Save to my account", exact: true })).toBeVisible();
     await expect(account.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     await expect(account.locator(".account-row")).toContainText("kept until you delete it");
-    await expect(page.locator("#view-root .start-kept")).toContainText("Saved in this browser: kept until you clear its site data.");
+    await expect(page.locator("#view-root .start-kept")).toContainText("Example, not saved");
   });
 
   test("a save Submit refuses shows the refusal's own words in the Book tab", async ({ page }) => {
@@ -362,7 +364,7 @@ test.describe("DIYA-GL page — the autosave in this browser", () => {
     await loadExample(page);
     expect(await page.evaluate(() => window.__storagePersistCalls)).toBe(0);
 
-    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await openView(page, "business-details");
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await name.fill("Persisted Trading Ltd");
     await name.press("Enter");
@@ -576,7 +578,17 @@ test.describe("DIYA-GL page — save to my account", () => {
 
     await openAccountPanel(page);
 
-    await expect(page.locator(".account-error")).toContainText("Your account could not be reached");
+    const message = page.locator(".account-error");
+    await expect(message).toContainText("Your account could not be reached");
+    const colours = await message.evaluate((element) => {
+      const probe = element.ownerDocument.createElement("span");
+      probe.style.color = "var(--correction)";
+      element.append(probe);
+      const pair = { shown: getComputedStyle(element).color, error: getComputedStyle(probe).color };
+      probe.remove();
+      return pair;
+    });
+    expect(colours.shown).toBe(colours.error);
   });
 
   test("a failed PUT still shows the reach message", async ({ page }) => {
@@ -665,8 +677,85 @@ test.describe("DIYA-GL page — save to my account", () => {
 
     // The local book is exactly as it was: still loaded, its Year view the same figures.
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached();
+  });
+
+  test("a save from the conflict card that the network refuses says so, and Try again saves it once the account answers", async ({
+    page,
+  }) => {
+    await signInToSubmit(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await loadExample(page);
+    // A changed example is the reader's own book, which this browser keeps.
+    await page.evaluate(() => window.DiyaGlPage.setLines(window.DiyaGlPage.currentBook().lines.slice(0, -1)));
+    await expect.poll(() => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.length))).toBe(1);
+    await page.evaluate(() => {
+      window.sessionStorage.setItem("diya-gl.cloud.link", JSON.stringify({ bookId: "book-1", latestETag: "stale-etag", latestVersion: 1 }));
+    });
+
+    await page.route(`${apiBase}/books`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ entitlement: RESIDENT_PRO, books: [] }) }),
+    );
+    let network = "refused";
+    const newBookIds = [];
+    await page.route(`${apiBase}/books/*`, (route) => {
+      const bookId = route.request().url().split("/").pop();
+      if (bookId === "book-1") {
+        const refusal = { message: "the account's copy moved on", code: "etag-mismatch" };
+        return route.fulfill({ status: 412, contentType: "application/json", body: JSON.stringify(refusal) });
+      }
+      newBookIds.push(bookId);
+      if (network === "refused") return route.abort("failed");
+      const metadata = { latestETag: "new-etag", latestVersion: 1 };
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ metadata }) });
+    });
+
+    await saveToAccount(page);
+    const card = page.locator(".account-conflict");
+    await card.getByRole("button", { name: "Save as a new book" }).click();
+
+    const notSaved = "Your account could not be reached, so this book is not saved in it. This browser holds the book with your changes.";
+    await expect(card.getByRole("alert")).toHaveText(notSaved, { timeout: 10_000 });
+    const retry = card.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeFocused();
+    const { violations } = await new AxeBuilder({ page }).include("#book-account").analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+
+    // A second refusal puts the message in the page again, so a screen reader speaks it again.
+    await card.getByRole("alert").evaluate((message) => message.setAttribute("data-first", ""));
+    await retry.click();
+    await expect(page.locator("[data-first]")).toHaveCount(0);
+    await expect(card.getByRole("alert")).toHaveText(notSaved);
+
+    network = "open";
+    await retry.click();
+    await expect(page.locator("#toast")).toContainText("Saved to your account as version 1.", { timeout: 10_000 });
+    await expect(card).toHaveCount(0);
+    expect(newBookIds).toHaveLength(3);
+    expect(new Set(newBookIds).size, "each try saves the same new book").toBe(1);
+    expect(await page.evaluate(() => window.DiyaGlPage.bookId)).toBe(newBookIds[0]);
+  });
+
+  test("the card asks for a download when no copy is kept in this browser", async ({ page }) => {
+    await signInToSubmit(page);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await loadExample(page);
+    await stubAccountWithOneBook(page, {});
+    await page.unroute(`${apiBase}/books/*`);
+    let answered = false;
+    await page.route(`${apiBase}/books/*`, (route) => {
+      if (answered) return route.abort("failed");
+      answered = true;
+      return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ code: "write-conflict" }) });
+    });
+    await saveToAccount(page);
+    const card = page.locator(".account-conflict");
+    await card.getByRole("button", { name: "Try again" }).click();
+    await expect(card.getByRole("alert")).toHaveText(
+      "Your account could not be reached, so this book is not saved in it. The book is open on this page only: download it to keep it.",
+      { timeout: 10_000 },
+    );
   });
 
   test("a 401 renews Submit's session once and retries once, then asks for a sign-in on the second 401", async ({ page }) => {

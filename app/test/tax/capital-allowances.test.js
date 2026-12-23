@@ -74,10 +74,10 @@ describe("assetCapitalAllowance", () => {
     expect(claim.poolCarriedForward).toBe(16000);
   });
 
-  it("reduces a car's allowance by its private use share", () => {
+  it("reduces a car's allowance by its private use share, and its pool by the whole allowance", () => {
     const claim = assetCapitalAllowance({ acquiredInYear: true, car: true, cost: 20000, privateUse: 0.25 }, RATES);
     expect(claim.writingDownAllowance).toBe(3000);
-    expect(claim.poolCarriedForward).toBe(17000);
+    expect(claim.poolCarriedForward).toBe(16000);
   });
 
   it("claims the same on a car brought forward as on any other asset brought forward", () => {

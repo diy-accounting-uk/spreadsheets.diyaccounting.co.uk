@@ -36,6 +36,20 @@ describe("buildSitemapXml", () => {
     expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/courses/index.html</loc>");
   });
 
+  it("lists a product's help landing page at its folder's address, beside its manual", () => {
+    const { xml } = buildSitemapXml(
+      [],
+      [],
+      [],
+      (path) => (path === "guides/se/index.html" ? "2026-12-02" : "2026-12-01"),
+      [],
+      ["se.html", "se/index.html"],
+    );
+    expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/guides/se/</loc><lastmod>2026-12-02</lastmod>");
+    expect(xml).toContain("<loc>https://spreadsheets.diyaccounting.co.uk/guides/se.html</loc><lastmod>2026-12-01</lastmod>");
+    expect(xml).not.toContain("se/index.html");
+  });
+
   it("includes main pages with no products or articles", () => {
     const { xml, urlCount } = buildSitemapXml([], []);
     expect(urlCount).toBe(4);

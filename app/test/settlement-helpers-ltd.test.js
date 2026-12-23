@@ -22,7 +22,7 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { settlementSuggestions, applySettlement } from "../lib/book-checks.js";
-import { changeLineAmount } from "../lib/diya-gl-edits.js";
+import { addBankLine, addPurchaseLine, addSaleLine, changeLineAmount } from "../lib/diya-gl-edits.js";
 import * as ltd from "../products/ltd.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -70,37 +70,81 @@ function netOf(gross) {
 
 const base = resultsFor(lines);
 
-describe("the settlements the Precision Code Ltd book is missing", () => {
-  it("finds every kind, over Ltd's own chart rather than SE's", () => {
-    const counts = {};
-    for (const suggestion of settlementSuggestions({ book, lines })) counts[suggestion.kind] = (counts[suggestion.kind] || 0) + 1;
+// Acme Builders, a customer and a supplier with one invoice each way, both
+// paid in full: money that moves under its name after that has no invoice.
+const trade = { documentType: "invoice", detailComment: "Acme Builders", taxCode: "S", taxRate: VAT_RATE };
+const banked = {
+  "sourceJournalID": "bank",
+  "accountMainID": "1200",
+  "documentType": "bank-statement",
+  "detailComment": "Acme Builders",
+  "taxCode": "OS",
+  "taxRate": 0,
+  "diya-gl:bankAccountID": "1200",
+};
+const receiptLine = { ...banked, "debitCreditCode": "D", "diya-gl:bankCode": "DR" };
+const paymentLine = { ...banked, "debitCreditCode": "C", "diya-gl:bankCode": "CR" };
 
-    expect(counts).toEqual({
-      "sale-from-receipt": 25,
-      "purchase-from-payment": 19,
-      "receipt-for-sale": 95,
-      "payment-for-purchase": 368,
-    });
+const paidUp = [
+  (all) =>
+    addSaleLine(book, all, {
+      line: {
+        ...trade,
+        entryNumber: "TEST-SALE-0",
+        sourceJournalID: "sales",
+        accountMainID: "4000",
+        postingDate: "2024-04-08",
+        amount: 600,
+      },
+    }),
+  (all) => addBankLine(book, all, { line: { ...receiptLine, entryNumber: "TEST-RECEIPT-0", postingDate: "2024-04-09", amount: 600 } }),
+  (all) =>
+    addPurchaseLine(book, all, {
+      line: {
+        ...trade,
+        entryNumber: "TEST-PURCHASE-0",
+        sourceJournalID: "purchases",
+        accountMainID: "5000",
+        postingDate: "2024-04-08",
+        amount: 600,
+      },
+    }),
+  (all) => addBankLine(book, all, { line: { ...paymentLine, entryNumber: "TEST-PAYMENT-0", postingDate: "2024-04-09", amount: 600 } }),
+].reduce((all, step) => step(all), lines);
+
+const withReceipt = addBankLine(book, paidUp, {
+  line: { ...receiptLine, entryNumber: "TEST-RECEIPT-1", postingDate: "2024-04-10", amount: 7200 },
+});
+// The opening balance sheet owes suppliers 2,400 and the creditors list names
+// 2,220 of it. The rest is owed to a supplier the book does not name, so a
+// payment nothing else explains is taken to pay it first.
+const OPENING_CREDITORS_UNLISTED = 180;
+
+const withPayment = addBankLine(book, paidUp, {
+  line: { ...paymentLine, entryNumber: "TEST-PAYMENT-1", postingDate: "2024-04-10", amount: 2200 },
+});
+
+describe("the settlements of the Precision Code Ltd book", () => {
+  it("offers no new sale and no new purchase, and leaves the closing debtors the book lists unpaid", () => {
+    const suggestions = settlementSuggestions({ book, lines });
+    expect(suggestions.filter((suggestion) => /^(sale|purchase)-from-/.test(suggestion.kind))).toEqual([]);
+
+    const unpaid = suggestions
+      .filter((suggestion) => suggestion.kind === "receipt-for-sale")
+      .map(({ changes: [change] }) => [change.counterparty, change.amount]);
+    const closing = book.debtors.filter((entry) => entry.timing === "closing").map((entry) => [entry.counterparty, entry.amount]);
+    expect(unpaid.sort()).toEqual(closing.sort());
   });
 
-  // The bulk of these 507 are not a matching defect: "Various suppliers" and
-  // "Various customers" bank lines settle many invoices in one lump the
-  // counterparty+amount key cannot decompose, payroll (W), HMRC (RP), the
-  // director's loan (DL) and card/cash transfers (X, BC, BB, K) never carry
-  // a sales or purchases counterpart at all, and most of the smaller named
-  // subscriptions and one-off purchases (GitHub, Costa Coffee, and so on)
-  // were never individually reconciled to a bank line in this fixture. This
-  // is a one-sided helper by design (T6's own docs: "each settlement helper
-  // needs a book with exactly one unsettled half"), not a many-to-one
-  // reconciler, so a book this size is expected to carry a long tail of
-  // genuinely one-sided lines.
-  it("Trainline's credit card charge on 2025-10-18 was Premier Inn's, mislabelled -- fixed at source, not papered over here", () => {
-    const ids = settlementSuggestions({ book, lines }).map((s) => s.id);
-    // TXN-0407 (credit card, £120, 2025-10-18) and TXN-0405 (a Premier Inn
-    // purchase, same amount, same date) matched once the fixture's own
-    // narrative was corrected -- before the fix, TXN-0407 carried "Trainline",
-    // a name no £120 Trainline invoice exists to pair it with, while TXN-0405
-    // sat unmatched under "Premier Inn" for want of a same-named receipt.
+  it("takes Acme Corp's £7,200 on 10 April as the invoice it owed when the year began", () => {
+    const opening = book.debtors.find((entry) => entry.timing === "opening" && entry.counterparty === "Acme Corp");
+    const receipt = lines.find((line) => line.entryNumber === "TXN-0044");
+    expect(receipt.amount).toBe(opening.amount);
+    expect(suggestionIds(lines)).not.toContain("sale-from-receipt:TXN-0044");
+  });
+
+  it("pairs the credit card's £120 on 18 October with Premier Inn's invoice of that day", () => {
+    const ids = suggestionIds(lines);
     expect(ids).not.toContain("purchase-from-payment:TXN-0407");
     expect(ids).not.toContain("payment-for-purchase:TXN-0405");
   });
@@ -108,21 +152,24 @@ describe("the settlements the Precision Code Ltd book is missing", () => {
 
 // ============================== a receipt with no sale ==============================
 
-describe("sale-from-receipt: the receipt from Acme Corp with no sale behind it", () => {
-  const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "sale-from-receipt:TXN-0044");
+describe("sale-from-receipt: a receipt from a customer that owes nothing", () => {
+  const suggestion = settlementSuggestions({ book, lines: withReceipt }).find(
+    (candidate) => candidate.id === "sale-from-receipt:TEST-RECEIPT-1",
+  );
 
   it("is found, naming Ltd's own sales account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "sale",
       becomes: "4000 — Product A - Consultancy",
       amount: 7200,
+      of: 7200,
       postingDate: "2024-04-10",
-      counterparty: "Acme Corp",
+      counterparty: "Acme Builders",
     });
   });
 
   it("commits a sales line coded 4000, carrying the book's own VAT treatment", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+    const settled = applySettlement({ book, lines: withReceipt }, suggestion.id);
     const added = settled[settled.length - 1];
 
     expect(added).toMatchObject({
@@ -136,57 +183,63 @@ describe("sale-from-receipt: the receipt from Acme Corp with no sale behind it",
   });
 
   it("moves trade debtors and the output VAT return by the receipt's own amount", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+    const settled = applySettlement({ book, lines: withReceipt }, suggestion.id);
+    const before = resultsFor(withReceipt);
     const after = resultsFor(settled);
     const amount = suggestion.changes[0].amount;
 
-    expect(after.TrialBalance.EJ20).toBeCloseTo(base.TrialBalance.EJ20 + amount, 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G9).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G9 + vatOf(amount), 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G13).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G13 + vatOf(amount), 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G17).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G17 + vatOf(amount), 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G21).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G21 + netOf(amount), 6);
+    expect(after.TrialBalance.EJ20).toBeCloseTo(before.TrialBalance.EJ20 + amount, 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G9).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G9 + vatOf(amount), 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G13).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G13 + vatOf(amount), 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G17).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G17 + vatOf(amount), 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G21).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G21 + netOf(amount), 6);
   });
 
-  it("parts the balance sheet from the closing-debtors listing, which the new sale never reaches", () => {
-    // book.debtors is a separate, declarative register (diya-gl-loader.js's
-    // ledgerListing) that no line edit writes to, so the compliance check
-    // comparing it to the balance sheet is now the one true mismatch this
-    // settlement leaves -- the ledger-derived debtors check beside it
-    // (fed straight from the same lines) still holds.
-    const settled = applySettlement({ book, lines }, suggestion.id);
-    expect(failingCheckNames(checksFor(settled))).toEqual(["Published balance sheet: trade debtors = closing debtors"]);
+  it("agrees the balance sheet with the closing-debtors listing again, which the receipt alone parted", () => {
+    // The receipt takes 7,200 off trade debtors that no invoice put there;
+    // the sale puts it back.
+    expect(failingCheckNames(checksFor(withReceipt))).toContain("Published balance sheet: trade debtors = closing debtors");
+    const settled = applySettlement({ book, lines: withReceipt }, suggestion.id);
+    expect(failingCheckNames(checksFor(settled))).toEqual([]);
   });
 
-  it("wants the sale again, and offers the new sale a receipt, once the two are a penny apart", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+  it("is settled by the new sale, and leaves a penny unpaid once the sale is a penny more", () => {
+    const settled = applySettlement({ book, lines: withReceipt }, suggestion.id);
     const added = settled[settled.length - 1];
+    const unpaid = (currentLines) =>
+      settlementSuggestions({ book, lines: currentLines })
+        .filter((item) => item.kind === "receipt-for-sale")
+        .reduce((total, item) => total + item.changes[0].amount, 0);
 
-    expect(suggestionIds(settled)).not.toContain("sale-from-receipt:TXN-0044");
-    expect(suggestionIds(settled)).not.toContain("receipt-for-sale:" + added.entryNumber);
+    expect(suggestionIds(settled)).not.toContain("sale-from-receipt:TEST-RECEIPT-1");
+    expect(unpaid(settled)).toBeCloseTo(unpaid(lines), 6);
 
     const shifted = changeLineAmount(book, settled, { entryNumber: added.entryNumber, newAmount: added.amount + 0.01 });
-    expect(suggestionIds(shifted)).toContain("sale-from-receipt:TXN-0044");
-    expect(suggestionIds(shifted)).toContain("receipt-for-sale:" + added.entryNumber);
+    expect(suggestionIds(shifted)).not.toContain("sale-from-receipt:TEST-RECEIPT-1");
+    expect(unpaid(shifted)).toBeCloseTo(unpaid(lines) + 0.01, 6);
   });
 });
 
 // ============================== a payment with no purchase ==============================
 
-describe("purchase-from-payment: the payment to Various suppliers with no purchase behind it", () => {
-  const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "purchase-from-payment:TXN-0036");
+describe("purchase-from-payment: a payment to a supplier that is owed nothing", () => {
+  const suggestion = settlementSuggestions({ book, lines: withPayment }).find(
+    (candidate) => candidate.id === "purchase-from-payment:TEST-PAYMENT-1",
+  );
 
   it("is found, naming Ltd's own purchases account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "purchase",
       becomes: "5000 — Direct materials for resale",
-      amount: 2200,
-      postingDate: "2024-04-05",
-      counterparty: "Various suppliers",
+      amount: 2200 - OPENING_CREDITORS_UNLISTED,
+      of: 2200,
+      postingDate: "2024-04-10",
+      counterparty: "Acme Builders",
     });
   });
 
   it("commits a purchases line coded 5000, carrying the book's own VAT treatment", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+    const settled = applySettlement({ book, lines: withPayment }, suggestion.id);
     const added = settled[settled.length - 1];
 
     expect(added).toMatchObject({
@@ -200,46 +253,46 @@ describe("purchase-from-payment: the payment to Various suppliers with no purcha
   });
 
   it("moves trade creditors and the input VAT return by the payment's own amount", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+    const settled = applySettlement({ book, lines: withPayment }, suggestion.id);
+    const before = resultsFor(withPayment);
     const after = resultsFor(settled);
     const amount = suggestion.changes[0].amount;
 
-    expect(after.TrialBalance.EJ28).toBeCloseTo(base.TrialBalance.EJ28 - amount, 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G15).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G15 + vatOf(amount), 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G17).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G17 - vatOf(amount), 6);
-    expect(after["Vatreturns.xlsx!VATQtr1"].G23).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G23 + netOf(amount), 6);
+    expect(after.TrialBalance.EJ28).toBeCloseTo(before.TrialBalance.EJ28 - amount, 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G15).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G15 + vatOf(amount), 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G17).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G17 - vatOf(amount), 6);
+    expect(after["Vatreturns.xlsx!VATQtr1"].G23).toBeCloseTo(before["Vatreturns.xlsx!VATQtr1"].G23 + netOf(amount), 6);
   });
 
   it("keeps every compliance check green -- Ltd carries no closing-creditors listing check to part from the ledger", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+    const settled = applySettlement({ book, lines: withPayment }, suggestion.id);
     expect(failingCheckNames(checksFor(settled))).toEqual([]);
   });
 
-  it("wants the purchase again, and offers the new purchase a payment, once the two are a penny apart", () => {
-    const settled = applySettlement({ book, lines }, suggestion.id);
+  it("is settled by the new purchase, and leaves a penny unpaid once the purchase is a penny more", () => {
+    const settled = applySettlement({ book, lines: withPayment }, suggestion.id);
     const added = settled[settled.length - 1];
 
-    expect(suggestionIds(settled)).not.toContain("purchase-from-payment:TXN-0036");
-    expect(suggestionIds(settled)).not.toContain("payment-for-purchase:" + added.entryNumber);
+    expect(suggestionIds(settled)).not.toContain("purchase-from-payment:TEST-PAYMENT-1");
 
     const shifted = changeLineAmount(book, settled, { entryNumber: added.entryNumber, newAmount: added.amount + 0.01 });
-    expect(suggestionIds(shifted)).toContain("purchase-from-payment:TXN-0036");
-    expect(suggestionIds(shifted)).toContain("payment-for-purchase:" + added.entryNumber);
+    expect(suggestionIds(shifted)).not.toContain("purchase-from-payment:TEST-PAYMENT-1");
   });
 });
 
-// ============================== a sale that never reached the bank ==============================
+// ============================== a sale still unpaid ==============================
 
-describe("receipt-for-sale: the sale to FreshField Ltd that never reached the bank", () => {
-  const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "receipt-for-sale:TXN-0029");
+describe("receipt-for-sale: the invoice Acme Corp has paid in part", () => {
+  const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "receipt-for-sale:TXN-0679");
 
   it("is found, naming Ltd's own current account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "receipt",
       becomes: "1200 — Current account",
-      amount: 360,
-      postingDate: "2024-04-03",
-      counterparty: "FreshField Ltd",
+      amount: 6100,
+      of: 25000,
+      postingDate: "2025-03-15",
+      counterparty: "Acme Corp",
     });
   });
 
@@ -258,7 +311,7 @@ describe("receipt-for-sale: the sale to FreshField Ltd that never reached the ba
     });
   });
 
-  it("moves trade debtors down and the current account up by the sale's own amount, reaching no VAT return", () => {
+  it("moves trade debtors down and the current account up by the part unpaid, reaching no VAT return", () => {
     const settled = applySettlement({ book, lines }, suggestion.id);
     const after = resultsFor(settled);
     const amount = suggestion.changes[0].amount;
@@ -268,36 +321,30 @@ describe("receipt-for-sale: the sale to FreshField Ltd that never reached the ba
     expect(after["Vatreturns.xlsx!VATQtr1"].G17).toBeCloseTo(base["Vatreturns.xlsx!VATQtr1"].G17, 6);
   });
 
-  it("parts the balance sheet from the closing-debtors listing, the same one sale-from-receipt parts", () => {
+  it("parts the balance sheet from the closing-debtors listing", () => {
     const settled = applySettlement({ book, lines }, suggestion.id);
     expect(failingCheckNames(checksFor(settled))).toEqual(["Published balance sheet: trade debtors = closing debtors"]);
   });
 
-  it("wants the receipt again, and offers the new receipt a sale, once the two are a penny apart", () => {
+  it("takes the suggestion away, and leaves the book's other unpaid sale", () => {
     const settled = applySettlement({ book, lines }, suggestion.id);
-    const added = settled[settled.length - 1];
-
-    expect(suggestionIds(settled)).not.toContain("receipt-for-sale:TXN-0029");
-    expect(suggestionIds(settled)).not.toContain("sale-from-receipt:" + added.entryNumber);
-
-    const shifted = changeLineAmount(book, settled, { entryNumber: added.entryNumber, newAmount: added.amount + 0.01 });
-    expect(suggestionIds(shifted)).toContain("receipt-for-sale:TXN-0029");
-    expect(suggestionIds(shifted)).toContain("sale-from-receipt:" + added.entryNumber);
+    expect(suggestionIds(settled).filter((id) => /^(receipt-for-sale|sale-from-receipt):/.test(id))).toEqual(["receipt-for-sale:TXN-0693"]);
   });
 });
 
-// ============================== a purchase that never reached the bank ==============================
+// ============================== a purchase still unpaid ==============================
 
-describe("payment-for-purchase: the purchase from GitHub that never reached the bank", () => {
-  const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "payment-for-purchase:TXN-0020");
+describe("payment-for-purchase: the electricity bill still unpaid", () => {
+  const suggestion = settlementSuggestions({ book, lines }).find((candidate) => candidate.id === "payment-for-purchase:TXN-0696");
 
   it("is found, naming Ltd's own current account rather than SE's", () => {
     expect(suggestion.changes[0]).toEqual({
       what: "payment",
       becomes: "1200 — Current account",
-      amount: 45,
-      postingDate: "2024-04-01",
-      counterparty: "GitHub",
+      amount: 360,
+      of: 360,
+      postingDate: "2025-03-25",
+      counterparty: "EnergySupply",
     });
   });
 
@@ -331,15 +378,11 @@ describe("payment-for-purchase: the purchase from GitHub that never reached the 
     expect(failingCheckNames(checksFor(settled))).toEqual([]);
   });
 
-  it("wants the payment again, and offers the new payment a purchase, once the two are a penny apart", () => {
+  it("takes the suggestion away, and offers no purchase for the new payment", () => {
     const settled = applySettlement({ book, lines }, suggestion.id);
     const added = settled[settled.length - 1];
 
-    expect(suggestionIds(settled)).not.toContain("payment-for-purchase:TXN-0020");
+    expect(suggestionIds(settled)).not.toContain("payment-for-purchase:TXN-0696");
     expect(suggestionIds(settled)).not.toContain("purchase-from-payment:" + added.entryNumber);
-
-    const shifted = changeLineAmount(book, settled, { entryNumber: added.entryNumber, newAmount: added.amount + 0.01 });
-    expect(suggestionIds(shifted)).toContain("payment-for-purchase:TXN-0020");
-    expect(suggestionIds(shifted)).toContain("purchase-from-payment:" + added.entryNumber);
   });
 });

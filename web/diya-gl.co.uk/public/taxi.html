@@ -20,9 +20,30 @@
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
+    <meta
+      property="og:image"
+      content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
+    <meta name="twitter:title" content="DIYA-GL — Taxi Driver | DIY Accounting Spreadsheets" />
+    <meta
+      name="twitter:description"
+      content="View a Taxi Driver package as an editable DIYA-GL book in your browser. Nothing is uploaded — the files never leave your machine."
+    />
+    <meta
+      name="twitter:image"
+      content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#158484" />
+    <meta name="theme-color" content="#2c5aa0" />
     <script src="mode.js"></script>
     <script src="theme.js"></script>
     <link rel="stylesheet" href="taxi.css" />
@@ -56,7 +77,42 @@
     <div id="app">
       <header class="app-topbar">
         <a class="app-mark" href="taxi.html">DIYA<span>-GL</span></a>
+        <div class="menu file-menu">
+          <button type="button" id="file-menu-btn" class="menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu">
+            File
+          </button>
+          <div id="file-menu" class="menu-panel" hidden></div>
+        </div>
         <h1 id="app-title" class="app-title">Open a DIYA-GL book</h1>
+        <p id="save-status" class="save-status" role="status"></p>
+        <a
+          class="topbar-help"
+          data-help-link
+          href="https://spreadsheets.diyaccounting.co.uk/guides/taxi.html"
+          target="_blank"
+          rel="noopener"
+          >Help</a
+        >
+        <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.95 7.95 0 0 1 12.5 10.5c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
+            /></svg
+          ><span class="btn-label">Undo</span>
+        </button>
+        <button
+          type="button"
+          id="redo-btn"
+          class="icon-btn undo-btn hidden"
+          title="Redo the last undone change"
+          aria-label="Redo the last undone change"
+        >
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M11.5 8c2.65 0 5.05 1 6.9 2.6L22 7v9h-9l3.62-3.62a7.95 7.95 0 0 0-5.12-1.88c-3.54 0-6.55 2.31-7.6 5.5l-2.37-.78C2.92 11.03 6.85 8 11.5 8z"
+            /></svg
+          ><span class="btn-label">Redo</span>
+        </button>
         <button
           type="button"
           class="icon-btn theme-toggle"
@@ -68,13 +124,6 @@
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z" />
           </svg>
         </button>
-        <button type="button" id="undo-btn" class="icon-btn undo-btn hidden" title="Undo the last change" aria-label="Undo the last change">
-          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.95 7.95 0 0 1 12.5 10.5c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
-            /></svg
-          ><span class="btn-label">Undo</span>
-        </button>
       </header>
 
       <nav id="sheet-tabs" class="sheet-tabs hidden" aria-label="Book views"></nav>
@@ -85,14 +134,15 @@
     </div>
 
     <footer class="app-footer">
-      <p>
-        <a href="https://spreadsheets.diyaccounting.co.uk/">spreadsheets.diyaccounting.co.uk</a> ·
-        <a href="https://submit.diyaccounting.co.uk/?utm_source=diya-gl&amp;utm_medium=footer">Submit VAT MTD</a>
-      </p>
+      <ul class="app-footer-links">
+        <li><a href="https://spreadsheets.diyaccounting.co.uk/">spreadsheets.diyaccounting.co.uk</a></li>
+        <li><a data-help-link href="https://spreadsheets.diyaccounting.co.uk/guides/taxi.html">Help</a></li>
+        <li><a href="https://submit.diyaccounting.co.uk/?utm_source=diya-gl&amp;utm_medium=footer">Submit VAT MTD</a></li>
+        <li><a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a></li>
+      </ul>
       <p>
         DIY Accounting Spreadsheets&trade; is free to use, source available under the
         <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE">PolyForm Internal Use License</a>.
-        <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a>.
       </p>
       <p>&copy; 2006-2026 DIY Accounting Limited</p>
     </footer>
@@ -105,8 +155,13 @@
     <script src="autosave.js"></script>
     <script type="module" src="data.js"></script>
     <script src="edits.js"></script>
+    <script src="words.js"></script>
+    <script src="frame.js"></script>
     <script src="line-vat.js"></script>
+    <script src="entry-forms.js"></script>
+    <script src="paste-lines.js"></script>
     <script src="headlines.js"></script>
+    <script src="figure-lines.js"></script>
     <script src="examples.js"></script>
     <script src="products/taxi.js"></script>
     <script src="products/taxi-views.js"></script>
@@ -119,6 +174,8 @@
     <script src="cloud.js"></script>
     <script src="link-hosts.js"></script>
     <script src="submit-handoff.js"></script>
+    <script src="filing-dialog.js"></script>
+    <script src="statement-and-journal.js"></script>
     <script src="shell.js"></script>
   </body>
 </html>

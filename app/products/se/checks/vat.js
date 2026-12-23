@@ -3,7 +3,7 @@
 
 import { excelSerialToUtcDate } from "../../../lib/product-sheets/serial-dates.js";
 import { checkVatChain } from "../../../lib/product-sheets/vat-chain.js";
-import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
+import { transactionVatRate, vatFlatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { parseDate } from "../../../lib/scenario-loader.js";
 import { SE_VAT_LAYOUT } from "../layout.js";
 
@@ -40,6 +40,7 @@ export function checkVat(ctx) {
   const monthShift =
     scenarioYearStart && bookYearStartSerial ? monthsBetween(excelSerialToUtcDate(bookYearStartSerial), scenarioYearStart) : null;
 
+  const onFlatRate = vatFlatRateFor(expected) > 0;
   for (let q = 1; q <= 5; q++) {
     const qtr = results[`Vat.xlsx!VATQtr${q}`];
     if (!qtr || !qtr.G5) continue;
@@ -75,6 +76,13 @@ export function checkVat(ctx) {
     let outputVat = 0;
     let inputVat = 0;
     let purchasesNet = 0;
+    // On the Flat Rate Scheme box 7 takes only a purchase that carries VAT, a
+    // capital good.
+    const addPurchase = (tx) => {
+      const net = tx.amount / (1 + transactionVatRate(tx, rate));
+      inputVat += tx.amount - net;
+      if (!onFlatRate || net !== tx.amount) purchasesNet += net;
+    };
     if (expected.sales) {
       for (const txs of Object.values(expected.sales)) {
         for (const tx of txs) if (inQuarter(tx.date)) outputVat += tx.amount - tx.amount / (1 + transactionVatRate(tx, rate));
@@ -88,9 +96,7 @@ export function checkVat(ctx) {
           // no cell, and the claim the sheet makes of those miles is added
           // below, once for the month.
           if (tx.mileage) continue;
-          const net = tx.amount / (1 + transactionVatRate(tx, rate));
-          inputVat += tx.amount - net;
-          purchasesNet += net;
+          addPurchase(tx);
         }
       }
     }
@@ -100,7 +106,7 @@ export function checkVat(ctx) {
     // the month settles which quarter its claim falls in.
     for (const [month, claim] of Object.entries(monthlyMileageClaims)) {
       const rows = expected.purchases?.[month] || expected.sales?.[month] || [];
-      if (rows.length > 0 && inQuarter(rows[0].date)) purchasesNet += claim;
+      if (rows.length > 0 && inQuarter(rows[0].date) && !onFlatRate) purchasesNet += claim;
     }
     // Periods outside the twelve accounting months are entered on the
     // straddling sheets rather than a month tab, so a window that reaches
@@ -109,10 +115,7 @@ export function checkVat(ctx) {
       if (inQuarter(entry.date)) outputVat += entry.amount - entry.amount / (1 + transactionVatRate(entry, rate));
     }
     for (const entry of expected.vat_straddling_purchases || []) {
-      if (!inQuarter(entry.date)) continue;
-      const net = entry.amount / (1 + transactionVatRate(entry, rate));
-      inputVat += entry.amount - net;
-      purchasesNet += net;
+      if (inQuarter(entry.date)) addPurchase(entry);
     }
     check(`VAT Q${q}: box 1/3 output VAT (G9) = scenario sales VAT for the quarter`, qtr.G9 || 0, outputVat, 1);
     check(`VAT Q${q}: box 4 input VAT (G15) = scenario purchases VAT for the quarter`, qtr.G15 || 0, inputVat, 1);

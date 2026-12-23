@@ -56,10 +56,10 @@
   var DAY_GRID_COLUMNS = 5;
   var WEEK_STRIP_COLUMNS = 7;
 
-  var TAKINGS_NOTE = "The workbook carries one row per day; your fares stay in the book.";
+  var TAKINGS_NOTE = "Open a week to add its fares. The workbook carries one row per day; your fares stay in the book.";
   var MILES_MESSAGE = "Miles must be a whole number.";
   var DRAFT_MILES_LABEL = "Business miles (for the mileage claim)";
-  var ACTUAL_COST_MILES_HINT = "This book claims actual costs; miles are kept for the record";
+  var ACTUAL_COST_MILES_HINT = "This book claims actual costs at present. The miles show whether the mileage claim is larger.";
 
   function snapshot() {
     return global.DIYA_GL_SNAPSHOT;
@@ -102,7 +102,7 @@
   }
 
   function fmtCount(n) {
-    return Math.round(n).toLocaleString("en-GB");
+    return Math.round(n).toLocaleString("en-GB", { signDisplay: "negative" });
   }
 
   function plural(n, noun, pluralNoun) {
@@ -263,6 +263,23 @@
 
   var SHARED_FLAG =
     '<span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span>';
+
+  function canChange(fare) {
+    return fare.addressable && !fare.standing;
+  }
+
+  // Why the line has no boxes.
+  function standingMark(fare, helpers) {
+    if (!fare.standing) return SHARED_FLAG;
+    return (
+      '<span class="entry-reversal-mark" data-standing-mark="' +
+      helpers.esc(fare.entryNumber) +
+      '">' +
+      helpers.esc(fare.standing) +
+      "</span>"
+    );
+  }
+
   var NO_MILES_FLAG = '<span class="entry-flag">no miles</span>';
 
   function addFareButton(date, helpers) {
@@ -329,13 +346,13 @@
             '<tr class="offgrid-row" data-entry="' +
             helpers.esc(line.entryNumber) +
             '"><td>' +
-            dateInput(line, line.postingDate, helpers) +
+            (line.standing ? helpers.esc(helpers.fmtDate(line.postingDate)) : dateInput(line, line.postingDate, helpers)) +
             "</td><td>" +
             helpers.esc(line.detail) +
             '</td><td class="num">' +
             helpers.fmtMoney(line.amount) +
             '</td><td class="entry-actions">' +
-            deleteButton(line, helpers) +
+            (line.standing ? standingMark(line, helpers) : deleteButton(line, helpers)) +
             "</td></tr>"
           );
         })
@@ -454,7 +471,7 @@
       );
     }
     var fare = day.lines[0];
-    if (n === 1 && !open && fare.addressable) {
+    if (n === 1 && !open && canChange(fare)) {
       return (
         start +
         "<td>" +
@@ -479,7 +496,7 @@
       helpers.esc(day.names.join("; ")) +
       " " +
       fareCountText(day) +
-      (n === 1 && !fare.addressable ? " " + SHARED_FLAG : "") +
+      (n === 1 && !canChange(fare) ? " " + standingMark(fare, helpers) : "") +
       '</td><td class="num">' +
       fmtCount(day.miles) +
       (day.isMissingMiles ? " " + NO_MILES_FLAG : "") +
@@ -506,7 +523,7 @@
   }
 
   function renderFareRow(fare, date, helpers) {
-    var cells = fare.addressable
+    var cells = canChange(fare)
       ? "<td>" +
         dateInput(fare, date, helpers) +
         "</td><td>" +
@@ -527,7 +544,7 @@
         '</td><td class="num">' +
         helpers.fmtMoney(fare.amount) +
         '</td><td class="entry-actions">' +
-        SHARED_FLAG +
+        standingMark(fare, helpers) +
         "</td>";
     return (
       '<tr class="fare-row' + (fare.other ? " is-other" : "") + '" data-entry="' + helpers.esc(fare.entryNumber) + '">' + cells + "</tr>"
@@ -568,14 +585,14 @@
   }
 
   function captionLine(fare, week, helpers) {
-    if (!fare.addressable) {
+    if (!canChange(fare)) {
       return (
         '<span class="caption-line" data-entry="' +
         helpers.esc(fare.entryNumber) +
         '">' +
         helpers.fmtMoney(fare.amount) +
         " " +
-        SHARED_FLAG +
+        standingMark(fare, helpers) +
         "</span>"
       );
     }
@@ -643,7 +660,7 @@
   function draftFields(draft, helpers) {
     var noun = draft.kind === "fare" ? "fare" : CAPTIONS[draft.kind].noun;
     var fields =
-      '<input class="entry-amount-input" data-draft-field="amount" inputmode="decimal" placeholder="0.00" aria-label="Amount for the new ' +
+      '<input class="entry-amount-input" data-draft-field="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount for the new ' +
       noun +
       '" value="' +
       helpers.esc(draft.amount || "") +
@@ -812,16 +829,18 @@
   }
 
   function renderFareCard(fare, date, helpers) {
-    if (!fare.addressable) {
+    if (!canChange(fare)) {
       return (
         '<div class="fare-card' +
         (fare.other ? " is-other" : "") +
         '" data-entry="' +
         helpers.esc(fare.entryNumber) +
         '">' +
+        figurePair("Date", helpers.esc(helpers.fmtDate(date))) +
         figurePair("Name", helpers.esc(fare.detail)) +
+        (fare.other ? "" : figurePair("Miles", fmtCount(fare.miles))) +
         figurePair("Amount", helpers.fmtMoney(fare.amount)) +
-        SHARED_FLAG +
+        standingMark(fare, helpers) +
         "</div>"
       );
     }

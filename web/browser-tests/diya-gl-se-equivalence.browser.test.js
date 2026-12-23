@@ -33,7 +33,7 @@ import { parse as parseTOML } from "smol-toml";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { waitForRenderSettled } from "./render-settled.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -174,10 +174,9 @@ async function collectRenderedFigures(page, view, running, keysByView) {
       raw: el.getAttribute("data-r-key"),
       text: el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" ? el.value : el.textContent,
       className: el.className,
-      // Every SE form box prints whole pounds (se-forms.js formats each one
-      // through fmtBoxWhole), so a figure inside one compares at the
-      // precision the box itself declares.
-      wholePounds: el.classList.contains("form-amount-box"),
+      // An SE form box prints whole pounds, except the VAT return's boxes 1
+      // to 5, which print pence.
+      wholePounds: el.classList.contains("form-amount-box") && !/!VATQtr\d!G(9|11|13|15|17)( |$)/.test(el.getAttribute("data-r-key")),
     }));
   });
   for (const { raw, text, className, wholePounds } of found) {
@@ -205,7 +204,7 @@ async function sweepPage(page, example) {
   const running = new Map();
   const keysByView = new Map(viewIds.map((view) => [view, new Set()]));
   for (const view of viewIds) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
     await collectRenderedFigures(page, view, running, keysByView);
     if (view === "year") await openEveryMonth(page, running, keysByView);
@@ -616,14 +615,14 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     await uploadPackage(page, await seLatestZipBytes({ "Fixedassets.xlsx": bentSchedule }), "se-latest-bent-schedule.zip");
 
     const marked = page.locator('#view-root .form-row:has([data-r-key*="cell/Financialaccounts.xlsx!SE Short!O80"]) .pencil-correction');
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     await expect(marked).toHaveCount(1);
 
-    await page.locator('.tab-btn[data-view="payroll"]').click();
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "payroll");
+    await openView(page, "sa103s");
     await expect(marked, "the mark is re-applied on every render, not stamped in once").toHaveCount(1);
 
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     const month = page.locator(".year-row").last();
     if ((await month.getAttribute("aria-expanded")) !== "true") await month.click();
     const entriesToggle = page.locator("#entries-toggle");
@@ -635,7 +634,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     await amountField.blur();
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.edited), { timeout: 30_000 }).toBe(true);
 
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     await expect(marked, "an edit moves the calculated side, it does not clear the marks").toHaveCount(1);
 
     const afterEdit = await driftFromPage(page);
@@ -664,7 +663,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
     // change what any other figure reads.
     expect(after.filter((entry) => entry.state === "drift")).toEqual(before);
 
-    await page.locator('.tab-btn[data-view="payroll"]').click();
+    await openView(page, "payroll");
     const warning = page.locator("#view-root .pencil-correction.is-stale");
     await expect(warning).toHaveCount(1);
     await expect(warning.locator(".drift-tag.is-stale")).toHaveText("the hub was saved before this leaf changed");
@@ -677,7 +676,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
 // A form row's own three facts: the box number on its chip, whether the
 // amount box carries a report key, and what it prints.
 async function formRows(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
+  await openView(page, viewId);
   await expect(page.locator("#view-root .form-render").first()).toBeAttached({ timeout: 30_000 });
   return page.locator("#view-root .form-row").evaluateAll((rows) =>
     rows.map((row) => {
@@ -686,6 +685,7 @@ async function formRows(page, viewId) {
       return {
         box: chip ? chip.textContent : null,
         hasAmountBox: !!box,
+        words: row.querySelector(".form-row-words")?.textContent ?? null,
         rKey: box ? box.getAttribute("data-r-key") : null,
         amount: box ? box.textContent.trim() : null,
       };
@@ -769,7 +769,8 @@ test.describe("DIYA-GL page — the forms print the form (A9)", () => {
     const boxes = [];
     for (const quarter of vat.quarters) {
       for (const box of vat.boxes) {
-        boxes.push({ box: box.box, cell: box.cell ? `${vat.file}!${vat.sheetPrefix}${quarter}!${box.cell}` : null });
+        // Boxes 8 and 9 have no cell behind them and print nil.
+        boxes.push({ box: box.box, cell: box.cell ? `${vat.file}!${vat.sheetPrefix}${quarter}!${box.cell}` : null, text: "0" });
       }
     }
 
@@ -807,13 +808,23 @@ test.describe("DIYA-GL page — the forms print the form (A9)", () => {
 
     // A band line renders as a rate row -- a label, its ceiling and its rate
     // -- with no box chip of its own, so the chipped rows are the rest.
-    const lines = LAYOUT.forms.computation.lines.filter((line) => line.ref !== "band");
-    const rows = (await formRows(page, "income-tax")).filter((row) => row.box !== null);
+    const chipped = LAYOUT.forms.computation.lines.filter((line) => line.ref !== "band");
+    const chippedRows = (await formRows(page, "income-tax")).filter((row) => row.box !== null);
+    expect(chippedRows.map((row) => row.box)).toEqual(chipped.map((line) => line.ref));
+
+    // A line that holds a sentence prints it with no amount box.
+    const isSentence = (line) => line.text !== undefined;
+    const sentences = chippedRows.filter((row) => row.words !== null);
+    expect(sentences.map((row) => [row.box, row.hasAmountBox, row.words])).toEqual(
+      chipped.filter(isSentence).map((line) => [line.ref, false, line.text]),
+    );
+    const lines = chipped.filter((line) => !isSentence(line));
+    const rows = chippedRows.filter((row) => row.words === null);
 
     const problems = [];
     checkBoxes(
       rows,
-      lines.map((line) => ({ box: line.ref, cell: line.cell, text: line.text })),
+      lines.map((line) => ({ box: line.ref, cell: line.cell })),
       s2Map,
       problems,
     );

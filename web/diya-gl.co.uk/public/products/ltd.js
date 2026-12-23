@@ -122,7 +122,7 @@
 
   // The four bank workbooks, the file each keeps its statement in, and the
   // journal every one of their lines carries (one journal, "bank", unlike
-  // Self Employed's separate bank/cash ids -- the plan's Year view carries
+  // Self Employed's separate bank/cash ids -- the Months and entries view carries
   // one "Bank" switch for all four accounts). Verified against
   // app/lib/ltd-layout.js's BANK_ACCOUNT_FILES.
   var BANK_ACCOUNTS = [
@@ -211,7 +211,7 @@
 
   function namedBankCodes(file, direction) {
     return bankCodesFor(file, direction).map(function (code) {
-      return { value: code, label: code + " — " + BANK_CODE_NAMES[direction][code] };
+      return { value: code, label: BANK_CODE_NAMES[direction][code] + " (" + code + ")" };
     });
   }
 
@@ -226,7 +226,7 @@
   };
 
   // The Trial Balance's own debtors and creditors totals, opening and
-  // closing, that the Ledgers view reports beside the named entries.
+  // closing, that the Debtors and creditors view reports beside the named entries.
   var LEDGER_TRIAL_BALANCE_CELLS = {
     debtors: { opening: "D20", closing: "EJ20" },
     creditors: { opening: "D28", closing: "EJ28" },
@@ -299,7 +299,7 @@
   // ============================== product module readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function rowNumber(cell) {
@@ -453,7 +453,7 @@
 
   // Which journal a line belongs to, and whether it reaches a total at all.
   // The four bank accounts share one journal id here, unlike Self Employed's
-  // separate bank/cash ids, because the plan's Year view carries a single
+  // separate bank/cash ids, because the Months and entries view carries a single
   // "Bank" switch for all four.
   function classify(line, book, ctx) {
     var account = String(line.accountMainID);
@@ -558,12 +558,19 @@
         writtenDownValue: cost - dep,
       };
     });
+    // A bought asset costs the business what it paid less the VAT it takes back, which on the
+    // Flat Rate Scheme is none for an asset under £2,000.
+    var vatIn = ctx.engine.vatInSheetOf(ctx.book, PRODUCT_ID);
     var additions = ctx.lines
       .filter(function (line) {
         return line.sourceJournalID === "purchases" && codeMaps(ctx).purchases[String(line.accountMainID)] === FIXED_ASSET_PURCHASE_CODE;
       })
       .map(function (line) {
-        return { description: line.detailComment || "Fixed asset", cost: line.amount, postingDate: line.postingDate };
+        return {
+          description: line.detailComment || "Fixed asset",
+          cost: line.amount - Math.abs(vatIn(line)),
+          postingDate: line.postingDate,
+        };
       });
     var agreements = (ctx.book.hpAgreements || []).map(function (agreement, index) {
       return {
@@ -604,17 +611,23 @@
       });
   }
 
+  // A director's wages and an employee's, in the purchases accounts.
+  var WAGE_ACCOUNT_CODES = ["5100", "5101"];
+
   // Neither journal keeps an [accounts] table of its own in book.toml, so
   // the shared loader's chart -- one entry a journal id, straight off the
   // book's own tables -- leaves the payroll journal's entries grid with
   // nothing to offer the account picker. The wage accounts a payroll line
-  // can post to are the codes its own lines already carry, described by
-  // whichever purchases account the book declares under that code. This
+  // can post to are the two above and any code its own lines already carry,
+  // described by the purchases account the book declares under it. This
   // replaces the shared loader's chart entirely, so it rebuilds the sales,
   // purchases and bank sections the same way that loader does.
   function payrollChartSection(ctx) {
     var purchases = (ctx.book.accounts || {}).purchases || {};
     var codes = {};
+    WAGE_ACCOUNT_CODES.forEach(function (code) {
+      codes[code] = true;
+    });
     ctx.lines.forEach(function (line) {
       if (line.sourceJournalID === "payroll") codes[String(line.accountMainID)] = true;
     });
@@ -671,7 +684,7 @@
     if (unit === "text" || unit === "identifier") return helpers.esc(String(value));
     if (typeof value !== "number") return helpers.esc(String(value));
     if (unit === "rate") return helpers.fmtRate(value);
-    if (unit === "count") return value.toLocaleString("en-GB");
+    if (unit === "count") return value.toLocaleString("en-GB", { signDisplay: "negative" });
     if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);
   }
@@ -762,14 +775,10 @@
       return global.DiyaGlLtdForms.vatQuarterEnds(snap);
     },
     hub: HUB_FILE,
-    emptyState: {
-      intro:
-        "Open a Limited Company package as an editable DIYA-GL book in your browser. Nothing is uploaded; the files never leave your machine.",
-    },
     views: [
       {
         id: "year",
-        label: "Year",
+        label: "Months and entries",
         sheets: "Sales, Purchases, Currentaccount, Savingaccount, Creditcardaccount, Cashaccount, Payslips",
         shared: "year",
       },
@@ -786,7 +795,7 @@
       },
       {
         id: "ledgers",
-        label: "Ledgers",
+        label: "Debtors and creditors",
         sheets: "OpeningDebtors, ClosingDebtors, OpeningCreditors, ClosingCreditors",
         render: function (snap, state, helpers) {
           return global.DiyaGlLtdLedger.renderLedgers(snap, state, helpers);
@@ -936,10 +945,10 @@
           add: {
             kind: "payroll",
             fields: [
-              { id: "employee", label: "Employee", type: "select" },
-              { id: "incomeTax", label: "Income tax", type: "number", default: 0 },
-              { id: "employeeNI", label: "Employee NI", type: "number", default: 0 },
-              { id: "employerNI", label: "Employer NI", type: "number", default: 0 },
+              { id: "employee", label: "Employee", type: "employee" },
+              { id: "incomeTax", label: "Income tax", type: "number" },
+              { id: "employeeNI", label: "Employee NI", type: "number" },
+              { id: "employerNI", label: "Employer NI", type: "number" },
             ],
             codes: payrollEmployeeCodes,
           },
@@ -957,14 +966,14 @@
       composite: [],
       monthlyCell: monthlyCell,
       summary: [
-        ["Sales Turnover", "sales", true],
-        ["Gross Profit", "grossProfit"],
-        ["Total Admin Expenses", "totalExpenses"],
-        ["Operating Profit", "operatingProfit"],
+        ["Sales turnover", "sales", true],
+        ["Gross profit", "grossProfit"],
+        ["Total admin expenses", "totalExpenses"],
+        ["Operating profit", "operatingProfit"],
       ],
       sticky: [
-        ["Sales Turnover", "sales"],
-        ["Operating Profit", "operatingProfit"],
+        ["Sales turnover", "sales"],
+        ["Operating profit", "operatingProfit"],
       ],
       card: {
         headline: "operatingProfit",
@@ -979,15 +988,20 @@
     newBook: {
       fields: [
         { id: "new-book-name", name: "businessName", label: "Company name", type: "text", required: "Enter a company name." },
-        { id: "new-book-year-end", name: "yearEnd", label: "Year end", type: "date", required: "Enter a real year-end date." },
+        {
+          id: "new-book-year-end",
+          name: "yearEnd",
+          label: "Year end",
+          type: "date",
+          required: "Enter a real year-end date.",
+          wholeMonths: "The Limited Company package runs in whole months.",
+        },
         { id: "new-book-vat", name: "vatRegistered", label: "VAT registered", type: "checkbox" },
       ],
       build: buildNewBook,
       label: function (values) {
         return values.businessName;
       },
-      // Submit's company page, which starts the book from the last filed accounts.
-      fromCompaniesHouse: "companies-house/companySearch.html",
     },
     upload: {
       validate: validateUpload,

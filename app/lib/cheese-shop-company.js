@@ -16,6 +16,7 @@ import {
   START,
   addDays,
   monthDays,
+  matchedSettlements,
   numbered,
   bankLine,
   closingOf,
@@ -365,7 +366,7 @@ export async function l5({ seRates, seNextRates, ltdRates, deriveVatReturn, payr
     ...directorLoanRepayments(book.openingBalances.directorsLoan, "L5"),
     line,
   );
-  return { book, lines: numbered(lines) };
+  return { book, lines: matchedSettlements(numbered(lines)) };
 }
 
 // A quarter's VAT paid to HMRC, or repaid by it, a month and seven days after
@@ -485,7 +486,7 @@ export async function l6(deps) {
   const beforeVatPayments = numbered(lines);
   const returns = [];
   for (const periodEnd of VAT_QUARTER_ENDS) returns.push(await deps.deriveVatReturn(book, beforeVatPayments, { periodEnd }));
-  return { book, lines: numbered([...lines, ...companyVatLines(returns)]), returns };
+  return { book, lines: matchedSettlements(numbered([...lines, ...companyVatLines(returns)])), returns };
 }
 
 // The second director, a cheesemaker paid monthly with a bonus in March, on
@@ -861,7 +862,7 @@ export async function l7(deps) {
   const beforeVatPayments = numbered(lines);
   const returns = [];
   for (const periodEnd of VAT_QUARTER_ENDS) returns.push(await deps.deriveVatReturn(book, beforeVatPayments, { periodEnd }));
-  const yearLines = numbered([...lines, ...companyVatLines(returns)]);
+  const yearLines = matchedSettlements(numbered([...lines, ...companyVatLines(returns)]));
   return { book: withAprilStatement(book, yearLines), lines: clearedToAprilStatement(book, yearLines), returns, benefits };
 }
 

@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
-import { captureOpenedWindows, openedBy, readSaveLink } from "./diya-gl-views.js";
+import { captureOpenedWindows, openedBy, readSaveLink, openView } from "./diya-gl-views.js";
 import { readBookSource, writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 
@@ -49,7 +49,7 @@ async function openBook(page, product, json, name) {
   await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
   await page.locator("#file-picker").setInputFiles({ name: "book.json", mimeType: "application/json", buffer: Buffer.from(json, "utf8") });
   await expect(page.locator("#app-title")).toContainText(name, { timeout: 30_000 });
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
 }
 
 test.describe("saving a book from diya-gl.co.uk", () => {
@@ -92,7 +92,7 @@ test.describe("saving a book from diya-gl.co.uk", () => {
     await name.fill("Marlow Brickwork");
     await name.press("Enter");
     await expect(page.locator("#app-title")).toContainText("Marlow Brickwork");
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     const { carried } = readSaveLink(
       await openedBy(page, () => page.getByRole("button", { name: "Save on DIY Accounting Submit" }).click()),
     );
@@ -146,7 +146,8 @@ test.describe("saving a book from diya-gl.co.uk", () => {
       expect(new URL(page.url()).origin).not.toBe(submitOrigin);
       if (signedIn) await expect(opened.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 60_000 });
       else await expect(opened.locator("#signedOutPanel")).toBeVisible({ timeout: 60_000 });
-      expect(opened.url()).toBe(`${submitOrigin}/accounting/se.html?open=${sent.bookId}`);
+      const shownAt = signedIn ? "&view=year&month=2025-04" : "";
+      await expect(opened).toHaveURL(`${submitOrigin}/accounting/se.html?open=${sent.bookId}${shownAt}`);
       const kept = await opened.evaluate((bookId) => window.DiyaGlAutosave.loadBook(bookId), sent.bookId);
       const details = (lines) => lines.map((line) => [line.entryNumber, line.detailComment]).sort();
       expect(details(kept.lines)).toEqual(details(JSON.parse(json).lines));

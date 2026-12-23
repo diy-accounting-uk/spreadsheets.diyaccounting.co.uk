@@ -250,8 +250,19 @@ jobs:
   app-test:
     needs: [green-check]
     if: needs.green-check.outputs.green != 'true'
+    name: 'app-test (${{ matrix.tier }} ${{ matrix.shard }})'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tier: unit, shard: "1/2" }
+          - { tier: unit, shard: "2/2" }
+          - { tier: calc, shard: "1/4" }
+          - { tier: calc, shard: "2/4" }
+          - { tier: calc, shard: "3/4" }
+          - { tier: calc, shard: "4/4" }
     steps:
 
       - name: Checkout
@@ -293,10 +304,12 @@ jobs:
         env:
           # The gate, browser and infra tiers have their own jobs, so this one
           # routes the app tiers. Anything it delegates prints as DELEGATED.
-          TEST_SCOPE_TIERS: unit,calc
+          TEST_SCOPE_TIERS: ${{ matrix.tier }}
+          TEST_SCOPE_SHARD: ${{ matrix.shard }}
           SCOPE_BASE: ${{ needs.green-check.outputs.scope-base }}
 
       - name: Run CI-only export-tuple check
+        if: matrix.tier == 'unit' && matrix.shard == '1/2'
         # Outside scripts/test-scope.mjs's routing, by filename convention --
         # see app/test/verify-roundtrip-export-tuple.ci.spec.js's own header.
         run: npx vitest run --project ci-only --reporter=tap-flat
@@ -583,8 +596,13 @@ jobs:
   browser-test:
     needs: [green-check]
     if: needs.green-check.outputs.green != 'true'
+    name: 'browser-test (${{ matrix.shard }})'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8"]
     steps:
 
       - name: Checkout
@@ -616,13 +634,14 @@ jobs:
           # The router builds the packages, provenance data, bundle and runners
           # before the specs it picks.
           TEST_SCOPE_TIERS: browser
+          TEST_SCOPE_SHARD: ${{ matrix.shard }}
           SCOPE_BASE: ${{ needs.green-check.outputs.scope-base }}
 
       - name: Upload artifacts
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: browser-test-results
+          name: browser-test-results-${{ strategy.job-index }}
           retention-days: 7
           path: target/browser-test-results/
 
@@ -687,6 +706,11 @@ jobs:
 
       - name: Symlink zips into public directory
         run: ln -sfn ../../../target/zips web/spreadsheets.diyaccounting.co.uk/public/zips
+
+      - name: Build the filled example workbooks and symlink them into the public directory
+        run: |
+          npm run build:example-workbooks
+          ln -sfn ../../../target/examples web/spreadsheets.diyaccounting.co.uk/public/examples
 
       - name: Start local server
         run: |

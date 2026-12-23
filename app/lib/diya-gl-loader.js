@@ -37,6 +37,7 @@ import {
   payslipFiguresOf,
   isZeroRatedOrExempt,
 } from "./scenario-extractor.js";
+import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
 import { compareLines } from "./diya-gl-canonical.js";
 import { tagEntry, entryOf } from "./entry-attribution.js";
@@ -47,6 +48,7 @@ import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js
 import { payrollSetOffsByMonth } from "./posting-rules.js";
 import { leaseOnBalanceSheet } from "./leases.js";
 import { withLoanYearEndLines } from "./loans.js";
+import { MATCH_FIELD, pence, settledPence } from "./diya-gl-match.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -132,13 +134,18 @@ function assertStatedAssetKinds(fixedAssets, product) {
 }
 
 // The fixedAssets entries a purchase line can state a kind, a pool or a
-// private use share for, by assetID.
+// private use share for, land among them, by assetID.
 function statedAssetsByID(fixedAssets) {
   return new Map(
     (fixedAssets || [])
       .filter(
         (asset) =>
-          asset.car || asset.van || asset.purposeBuiltTaxi || asset.capitalAllowancePool === "special" || asset.privateUseProportion > 0,
+          asset.car ||
+          asset.van ||
+          asset.purposeBuiltTaxi ||
+          asset.class === "landBuildings" ||
+          asset.capitalAllowancePool === "special" ||
+          asset.privateUseProportion > 0,
       )
       .map((asset) => [asset.assetID, asset]),
   );
@@ -153,7 +160,11 @@ function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
   for (const transactions of Object.values(purchasesByMonth)) {
     for (const transaction of transactions) {
       const asset = transaction.code === "fa" ? stated.get(assetIDByEntry.get(entryOf(transaction))) : undefined;
-      if (!asset?.car) continue;
+      if (!asset?.car) {
+        if (product === "se" && asset?.class === "landBuildings") transaction.asset_class = "land";
+        else if (product === "se" && asset?.privateUseProportion > 0) transaction.private_use = asset.privateUseProportion;
+        continue;
+      }
       transaction.asset_class = "car";
       if (!(asset.privateUseProportion > 0)) continue;
       if (product === "ltd") {
@@ -203,11 +214,16 @@ function markAssetDisposals(salesByMonth, lines, fixedAssets) {
 
 // A Company purchase line whose fixedAssets entry states its own depreciation
 // rate depreciates at that rate, on its entry's class block of the Schedule,
-// as an asset brought forward with a rate of its own does. A purchase whose
+// as an asset brought forward with a rate of its own does. Land goes on its own
+// block, which claims no capital allowance. Any other purchase whose
 // entry states no rate stays on the New Plant & Machinery rows at the plant
 // rate, where the writer puts every purchase.
 function markRatedPurchases(purchasesByMonth, lines, fixedAssets) {
-  const rated = new Map((fixedAssets || []).filter((asset) => asset.depreciationRate !== undefined).map((asset) => [asset.assetID, asset]));
+  const rated = new Map(
+    (fixedAssets || [])
+      .filter((asset) => asset.depreciationRate !== undefined || asset.class === "landBuildings")
+      .map((asset) => [asset.assetID, asset]),
+  );
   if (rated.size === 0) return;
   const assetIDByEntry = new Map(
     lines.filter((line) => line["diya-gl:assetID"]).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
@@ -221,7 +237,7 @@ function markRatedPurchases(purchasesByMonth, lines, fixedAssets) {
         throw new Error(`Fixed asset ${asset.assetID} declares class "${asset.class}", which the Schedule has no category for`);
       }
       transaction.asset_category = category;
-      transaction.depreciation_rate = asset.depreciationRate;
+      if (asset.depreciationRate !== undefined) transaction.depreciation_rate = asset.depreciationRate;
     }
   }
 }
@@ -234,6 +250,42 @@ function markExemptLoanFees(purchasesByMonth, lines) {
   if (fees.size === 0) return;
   for (const transactions of Object.values(purchasesByMonth)) {
     for (const transaction of transactions) if (fees.has(entryOf(transaction))) transaction.vat_exempt = true;
+  }
+}
+
+// What the bank books as received for a sale or paid for a purchase, which the
+// Company and Self Employed month tabs hold beside the invoice: the amount a bank line's
+// confirmed match names, and otherwise a bank line that quotes the invoice's own
+// reference and name on or after its day. A bank line with a confirmed match
+// settles only what the match names.
+function markSettledAmounts(journal, lines, { journalID, bankCode, debitCreditCode }) {
+  const settled = settledPence(lines);
+  const quoted = new Map();
+  const quoteKey = (line) => JSON.stringify([line.documentReference, line.detailComment]);
+  for (const line of lines) {
+    if (line.sourceJournalID !== "bank" || line["diya-gl:bankCode"] !== bankCode || line.debitCreditCode !== debitCreditCode) continue;
+    if (!line.documentReference || line[MATCH_FIELD]?.state === "confirmed") continue;
+    if (!quoted.has(quoteKey(line))) quoted.set(quoteKey(line), []);
+    quoted.get(quoteKey(line)).push({ day: line.postingDate, left: pence(line.amount) });
+  }
+  const received = new Map();
+  for (const line of lines) {
+    if (line.sourceJournalID !== journalID || line.documentType !== "invoice") continue;
+    const owed = pence(line.amount);
+    let paid = Math.min(owed, settled.get(line.entryNumber) || 0);
+    for (const quote of quoted.get(quoteKey(line)) || []) {
+      if (quote.day < line.postingDate) continue;
+      const taken = Math.min(owed - paid, quote.left);
+      quote.left -= taken;
+      paid += taken;
+    }
+    if (paid > 0) received.set(line.entryNumber, paid / 100);
+  }
+  for (const transactions of Object.values(journal)) {
+    for (const transaction of transactions) {
+      const amount = received.get(entryOf(transaction));
+      if (amount !== undefined && transaction.received === undefined) transaction.received = amount;
+    }
   }
 }
 
@@ -389,16 +441,23 @@ export const PURCHASE_CODE_MAPS = {
  * @param {string} product - 'bst' | 'taxi' | 'se' | 'ltd'
  * @returns {Object} scenario object
  */
-// The VAT Flat Rate Scheme percentage a VAT-registered Self Employed or
-// Company book declares, or undefined: a book that declares the scheme and
-// states no percentage carries the book-vat-flat-rate-percent warning and is
-// written as a standard rated business.
-function flatRatePercentOf(book, product) {
-  if (product !== "se" && product !== "ltd") return undefined;
-  const entity = book.entityInformation || {};
-  if (entity["diya-gl:vatRegistered"] !== true || entity["diya-gl:vatFlatRateScheme"] !== true) return undefined;
-  const percent = entity["diya-gl:vatFlatRatePercent"];
-  return typeof percent === "number" && percent > 0 ? percent : undefined;
+// The VAT Flat Rate Scheme a VAT-registered Self Employed or Company book
+// declares, or null: a book that declares the scheme and states no percentage
+// carries the book-vat-flat-rate-percent warning and is written as a standard
+// rated business.
+function writtenFlatRateScheme(book, product) {
+  if (product !== "se" && product !== "ltd") return null;
+  if (book.entityInformation?.["diya-gl:vatRegistered"] !== true) return null;
+  const scheme = flatRateSchemeOf(book);
+  return scheme?.stated ? scheme : null;
+}
+
+// The percentage of each month tab, in period order: the marker the tab holds.
+function flatRateByMonth(book, scheme) {
+  const start = new Date(book.documentInfo.periodCoveredStart);
+  return Array.from({ length: 12 }, (_, index) =>
+    scheme.percentOn(index === 0 ? start : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1))),
+  );
 }
 
 export function diyaGlToScenario(book, bookLines, product) {
@@ -410,7 +469,7 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (!filter) throw new Error(`Unknown product: ${product}`);
 
   const purchaseCodeMap = product === "bst" ? resolveBstPurchaseCodeMap(book) : PURCHASE_CODE_MAPS[product];
-  const flatRatePercent = flatRatePercentOf(book, product);
+  const flatRateScheme = writtenFlatRateScheme(book, product);
   // A line carrying diya-gl:vatPeriodEnd belongs to a VAT return period
   // either side of the accounting year. It reaches Vat.xlsx's own entry
   // sheets and no journal, so the year's own figures are built from the rest
@@ -465,12 +524,16 @@ export function diyaGlToScenario(book, bookLines, product) {
     carriesMileage,
     carriesPaymentLabels,
     marksLineVat: product === "ltd" || product === "se",
-    flatRatePercent,
+    flatRateScheme,
   });
   assertStatedAssetKinds(book.fixedAssets, product);
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
   if (product === "ltd") markExemptLoanFees(grouped.purchases, filteredLines);
+  if (product === "ltd" || product === "se") {
+    markSettledAmounts(grouped.sales, filteredLines, { journalID: "sales", bankCode: "DR", debitCreditCode: "D" });
+    markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
+  }
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
   if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
 
@@ -536,7 +599,7 @@ export function diyaGlToScenario(book, bookLines, product) {
     product,
     tax_regime: product === "ltd" ? "ltd" : "se",
     vat_registered: vatRegistered,
-    ...(flatRatePercent === undefined ? {} : { vat_flat_rate_percent: flatRatePercent }),
+    ...(flatRateScheme ? { vat_flat_rate_by_month: flatRateByMonth(book, flatRateScheme) } : {}),
   };
 
   const business = {
@@ -846,7 +909,7 @@ export function diyaGlToScenario(book, bookLines, product) {
         // A single asset pool is a fact the book states, never one the loader
         // infers: private use puts an asset in its own pool (CAA 2001 s.206),
         // so a private use share without the marker is a contradiction. The
-        // Schedule applies the private use share on the motor rows only. The
+        // Schedule claims nothing on land, so it has no use for either there. The
         // Company Schedule has a private use column (M) on its car rows, and
         // its writer does not fill it, so the loader refuses the share
         // instead of dropping it.
@@ -856,9 +919,9 @@ export function diyaGlToScenario(book, bookLines, product) {
               `Fixed asset ${asset.assetID} states a single asset pool or private use, which the Company Schedule writer does not carry`,
             );
           }
-          if (category !== "motor") {
+          if (category === "land") {
             throw new Error(
-              `Fixed asset ${asset.assetID} states a single asset pool or private use on class "${asset.class}", which the Schedule applies to motor vehicles only`,
+              `Fixed asset ${asset.assetID} states a single asset pool or private use on class "${asset.class}", on which the Schedule claims no capital allowance`,
             );
           }
           if (!asset.singleAssetPool) {
@@ -873,6 +936,35 @@ export function diyaGlToScenario(book, bookLines, product) {
         return opening;
       });
     if (openingFixedAssets.length > 0) scenario.opening_fixed_assets = openingFixedAssets;
+  }
+
+  // The single-file products' Fixed Assets sheet has a section for the assets
+  // held when the year began. Theirs is a register of cost and tax written
+  // down value alone, and a class is optional on it.
+  if (product === "bst" || product === "taxi") {
+    const day = (date) => (date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? "").slice(0, 10));
+    const boughtInYear = new Set(purchaseLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+    const held = (book.fixedAssets || []).filter(
+      (asset) =>
+        !boughtInYear.has(asset.assetID) &&
+        (asset.acquiredDate
+          ? day(asset.acquiredDate) < day(book.documentInfo?.periodCoveredStart)
+          : asset.taxWrittenDownValue !== undefined),
+    );
+    if (held.length > 0) {
+      scenario.opening_fixed_assets = held.map((asset) => {
+        const opening = { category: ASSET_CLASS_TO_CATEGORY[asset.class] ?? "plant", description: asset.description, cost: asset.cost };
+        if (asset.acquiredDate) opening.date = day(asset.acquiredDate);
+        if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
+        if (asset.car) opening.car = true;
+        if (asset.van) opening.van = true;
+        if (asset.purposeBuiltTaxi) opening.purpose_built_taxi = true;
+        if (asset.capitalAllowancePool === "special") opening.special_rate = true;
+        if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+        BOOK_ASSET_OF.set(opening, asset);
+        return opening;
+      });
+    }
   }
 
   // The lease register (Fixedassets.xlsx Leases, Ltd only), each lease on the
@@ -963,8 +1055,8 @@ export function diyaGlToScenario(book, bookLines, product) {
     }
     const from = new Date(periodStart);
     const to = new Date(periodEnd);
-    const sales = deriveStraddlingEntries(straddlingLines, "sales", "customer", from, to, flatRatePercent);
-    const purchases = deriveStraddlingEntries(straddlingLines, "purchases", "supplier", from, to, flatRatePercent);
+    const sales = deriveStraddlingEntries(straddlingLines, "sales", "customer", from, to, flatRateScheme);
+    const purchases = deriveStraddlingEntries(straddlingLines, "purchases", "supplier", from, to, flatRateScheme);
     if (sales.length > 0) scenario.vat_straddling_sales = sales;
     if (purchases.length > 0) scenario.vat_straddling_purchases = purchases;
   }
@@ -1035,6 +1127,7 @@ export function diyaGlToScenario(book, bookLines, product) {
           cost: l.amount,
         };
         const stated = statedAssets.get(l["diya-gl:assetID"]);
+        if (ASSET_CLASS_TO_CATEGORY[stated?.class] === "land") addition.category = "land";
         if (stated?.car) addition.car = true;
         if (stated?.capitalAllowancePool === "special") addition.special_rate = true;
         if (stated?.van) addition.van = true;

@@ -7,6 +7,60 @@ window.dataLayer = window.dataLayer || [];
 function gtag() {
   dataLayer.push(arguments);
 }
+
+// The address of a person's own DIYA-GL book names it (?open=<id>), and other parameters and the
+// hash can carry their figures. Only these parameters, and any utm_ one, go to an analytics service:
+// what the page shows, and the click ids an advert adds.
+const MEASURED_ADDRESS_PARAM_NAMES = ["example", "product", "view", "gclid", "gbraid", "wbraid", "msclkid"];
+
+function measuredAddress(address) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return "";
+  }
+  url.hash = "";
+  for (const name of [...url.searchParams.keys()]) {
+    if (!MEASURED_ADDRESS_PARAM_NAMES.includes(name) && !name.startsWith("utm_")) url.searchParams.delete(name);
+  }
+  return url.href;
+}
+
+// gtag.js and the RUM client each read document.referrer themselves, and a page of this site that
+// showed a book leaves its whole address there.
+const measuredReferrer = measuredAddress(document.referrer);
+Object.defineProperty(document, "referrer", { configurable: true, get: () => measuredReferrer });
+
+// The page's own history calls run this, so a fault in the tag must not reach them.
+function measurePageLocation() {
+  try {
+    gtag("set", { page_location: measuredAddress(window.location.href) });
+  } catch (error) {
+    console.warn("Failed to set the measured page address:", error);
+  }
+}
+
+// gtag.js sends events of its own (a page view on each history step, a form start, an outbound
+// click) with addresses that override page_location. It queues them here first, under these names.
+const TAG_ADDRESS_KEYS = ["gtm.newUrl", "gtm.oldUrl", "gtm.elementUrl"];
+window.dataLayer.push = function (...entries) {
+  for (const entry of entries) {
+    for (const key of TAG_ADDRESS_KEYS) {
+      if (typeof entry[key] === "string") entry[key] = measuredAddress(entry[key]);
+    }
+  }
+  return Array.prototype.push.apply(this, entries);
+};
+
+for (const method of ["pushState", "replaceState"]) {
+  window.history[method] = function (...step) {
+    // Looked up on each call, because the RUM client patches the prototype later.
+    History.prototype[method].apply(window.history, step);
+    measurePageLocation();
+  };
+}
+window.addEventListener("popstate", measurePageLocation);
 gtag("consent", "default", {
   analytics_storage: "denied",
   ad_storage: "denied",
@@ -28,6 +82,7 @@ try {
 const GA4_LINKER_DOMAINS = ["diyaccounting.co.uk", "spreadsheets.diyaccounting.co.uk", "submit.diyaccounting.co.uk"];
 
 gtag("js", new Date());
+measurePageLocation();
 gtag("config", "G-X4ZPD99X2K", { linker: { domains: GA4_LINKER_DOMAINS } });
 
 // This is a plain script, loaded before any module, so it keeps its own copy of the same

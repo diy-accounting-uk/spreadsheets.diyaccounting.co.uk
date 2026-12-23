@@ -15,7 +15,7 @@
 //
 // Each sheet is rendered by LibreOffice to PDF and rasterised by pdftoppm, then ImageMagick trims
 // the page margin, crops where a sheet runs past one page and scales the image down to MAX_WIDTH.
-// A VAT shot prints the box rows alone, is framed, and is written as WebP at each of VAT_WIDTHS,
+// A VAT shot prints the box rows alone, each with a short label, is framed, and is written as WebP at each of VAT_WIDTHS,
 // with a JSON file that names each box's cell and each shot's VAT period. An Income Tax shot is
 // framed and written the same way, with a JSON file that names the cells its figures come from.
 // The figures are those of the example workbooks in examples/, never a customer's.
@@ -28,6 +28,7 @@ import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { format, resolveConfig } from "prettier";
 import { renderSheetScreenshot } from "./build-reconciliation-pages.js";
+import { loadSharedStrings, readCellValue } from "../lib/xlsx-parts.js";
 import { QUARTER_MONTH_COLUMNS, QUARTERLY_PROFIT_AND_LOSS_ROWS } from "../lib/calculators/se-derivations.js";
 import sa103Mapping from "../data/hmrc/sa103-mtd-mapping.json" with { type: "json" };
 import singleFileMapping from "../data/hmrc/sa103-single-file-mapping.json" with { type: "json" };
@@ -48,10 +49,27 @@ const VAT_RENDER_WIDTH = 1600;
 // The frame sits on a white margin round the boxes; its blue stands apart from the black cell
 // borders, at 10:1 against white (a graphic needs 3:1).
 const VAT_FRAME_COLOUR = "#0b3d91";
-// The render copy narrows two columns, which sets the boxes about a fifth larger at each width:
-// column G holds a figure of at most twelve characters, and the merged label cells B:E keep room
-// for the longest label, "VAT due on purchases from other EU states".
-const VAT_COLUMN_WIDTHS = { 5: 7, 7: 11 };
+// The picture is scaled to a set width, so the narrower the columns, the larger its words. In the
+// render copy the merged label cells B:E hold the longest of the short labels and column G a
+// figure of at most ten characters, which sets the words at 20 pixels in the 480 picture.
+const VAT_COLUMN_WIDTHS = { 2: 8, 3: 5, 5: 6, 7: 10.5 };
+// The space in points between one box's row and the next.
+const VAT_ROW_GAP = 4;
+const VAT_ROW_HEIGHT = 15;
+// The tab's label for each box, in the fewest words that still name the figure.
+const VAT_SHORT_LABELS = {
+  "VAT due on sales": "VAT due on sales",
+  "VAT due on purchases from other EU states": "VAT due on EU purchases",
+  "Total VAT due": "Total VAT due",
+  "VAT reclaimed on purchases": "VAT reclaimed on purchases",
+  "Net VAT to be PAID to HMRC": "Net VAT to pay",
+  "Net VAT to be RECLAIMED from HMRC": "Net VAT to reclaim",
+  "Total value of sales excluding VAT": "Sales excluding VAT",
+  "Total value of sales including VAT": "Sales including VAT",
+  "Total value of purchases excluding VAT": "Purchases excluding VAT",
+  "Goods supplied to EU states excluding VAT": "Goods supplied to the EU",
+  "Goods acquired from EU states excluding VAT": "Goods acquired from the EU",
+};
 const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
 const DAY_MS = 86400000;
 
@@ -67,7 +85,6 @@ export const WORKBOOK_SHOTS = {
     name: "Self Employed",
     sheets: VAT_QUARTER_SHEETS,
     printArea: "$B$9:$G$23",
-    hiddenRows: [],
     boxes: { 1: "G9", 2: "G11", 3: "G13", 4: "G15", 5: "G17", 6: "G21", 7: "G23" },
   },
   "vat-ltd": {
@@ -76,7 +93,6 @@ export const WORKBOOK_SHOTS = {
     name: "Company",
     sheets: VAT_QUARTER_SHEETS,
     printArea: "$B$9:$G$36",
-    hiddenRows: [24, 25, 26, 27, 28, 29, 30, 31, 32],
     boxes: { 1: "G9", 2: "G11", 3: "G13", 4: "G15", 5: "G17", 6: "G21", 7: "G23", 8: "G34", 9: "G36" },
   },
   "itsa-se": { examples: "se-latest", file: "Financialaccounts.xlsx", income: "se", sheets: ["Profit & Loss Account"] },
@@ -156,7 +172,60 @@ export function vatCaption(name, sheet, periodEnd, boxCount) {
   return `${name} VAT return, quarter to ${date} (tab ${sheet}): boxes 1 to ${boxCount}`;
 }
 
-// A copy of the workbook that prints the tab's box rows alone.
+export function vatShortLabel(label) {
+  const short = VAT_SHORT_LABELS[label.replace(/\s+/g, " ").trim()];
+  if (!short) throw new Error(`No short label for "${label}"`);
+  return short;
+}
+
+// The box rows of a VAT tab at one height, a narrow gap above each but the first, and every other
+// row hidden.
+export function vatRowLayout(boxes) {
+  const boxRows = Object.values(boxes).map((cell) => Number(cell.slice(1)));
+  const layout = new Map();
+  for (let row = Math.min(...boxRows); row <= Math.max(...boxRows); row++) {
+    if (boxRows.includes(row)) layout.set(row, VAT_ROW_HEIGHT);
+    else layout.set(row, boxRows.includes(row + 1) ? VAT_ROW_GAP : 0);
+  }
+  return layout;
+}
+
+function setRowHeight(sheetXml, row, height) {
+  const size = height === 0 ? 'hidden="true"' : `ht="${height}" customHeight="true"`;
+  const existing = new RegExp(`<row r="${row}"([^>]*?)(/?)>`);
+  if (existing.test(sheetXml)) {
+    return sheetXml.replace(existing, (_, attrs, close) => {
+      return `<row r="${row}"${attrs.replace(/\s*\b(?:hidden|ht|customHeight)="[^"]*"/g, "")} ${size}${close}>`;
+    });
+  }
+  const next = [...sheetXml.matchAll(/<row r="(\d+)"/g)].find((match) => Number(match[1]) > row);
+  if (!next) throw new Error(`No row after row ${row}`);
+  return `${sheetXml.slice(0, next.index)}<row r="${row}" ${size}/>${sheetXml.slice(next.index)}`;
+}
+
+function cellPattern(cell) {
+  return new RegExp(`<c r="${cell}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`);
+}
+
+function styleOf(sheetXml, cell) {
+  return / s="(\d+)"/.exec(cellPattern(cell).exec(sheetXml)[1])[1];
+}
+
+// The stylesheet with one cell style's text set one step in from the cell's left border.
+export function indentCellStyle(stylesXml, style) {
+  let index = -1;
+  return stylesXml.replace(/<cellXfs\b[\s\S]*?<\/cellXfs>/, (block) =>
+    block.replace(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g, (xf) => {
+      index += 1;
+      if (index !== Number(style)) return xf;
+      if (!/<alignment\b[^>]*\bhorizontal="[^"]*"[^>]*\bindent="\d+"/.test(xf)) throw new Error(`No indent on cell style ${style}`);
+      return xf.replace(/\bhorizontal="[^"]*"/, 'horizontal="left"').replace(/\bindent="\d+"/, 'indent="1"');
+    }),
+  );
+}
+
+// A copy of the workbook that prints the tab's box rows alone, each with its short label. Boxes 8
+// and 9 have no border round their figure on the tab, so they take box 1's.
 async function boxesOnlyCopy(sourcePath, sheet, shot, targetPath) {
   const zip = await JSZip.loadAsync(readFileSync(sourcePath));
   let workbookXml = await zip.file("xl/workbook.xml").async("string");
@@ -171,17 +240,27 @@ async function boxesOnlyCopy(sourcePath, sheet, shot, targetPath) {
   zip.file("xl/workbook.xml", workbookXml);
   let sheetXml = await zip.file(sheetPath).async("string");
   const periodEnd = vatPeriodEnd(sheetXml);
-  for (const row of shot.hiddenRows) {
-    sheetXml = sheetXml.replace(new RegExp(`<row r="${row}"([^>]*?)(/?)>`), (_, attrs, close) => {
-      return `<row r="${row}"${attrs.replace(/\s*hidden="[^"]*"/, "")} hidden="true"${close}>`;
-    });
+  const sharedStrings = await loadSharedStrings(zip);
+  const figureStyle = styleOf(sheetXml, shot.boxes[1]);
+  let stylesXml = await zip.file("xl/styles.xml").async("string");
+  for (const [box, cell] of Object.entries(shot.boxes)) {
+    const labelCell = `B${cell.slice(1)}`;
+    const label = vatShortLabel(String(readCellValue(sheetXml, labelCell, sharedStrings)));
+    const labelStyle = styleOf(sheetXml, labelCell);
+    stylesXml = indentCellStyle(stylesXml, labelStyle);
+    sheetXml = sheetXml.replace(cellPattern(labelCell), `<c r="${labelCell}" s="${labelStyle}" t="inlineStr"><is><t>${label}</t></is></c>`);
+    if (box === "8" || box === "9") {
+      sheetXml = sheetXml.replace(new RegExp(`(<c r="${cell}"[^>]*? s=")\\d+"`), `$1${figureStyle}"`);
+    }
   }
+  for (const [row, height] of vatRowLayout(shot.boxes)) sheetXml = setRowHeight(sheetXml, row, height);
   for (const [column, width] of Object.entries(VAT_COLUMN_WIDTHS)) {
     sheetXml = sheetXml.replace(new RegExp(`<col\\b[^>]*\\bmin="${column}"[^>]*\\/>`), (col) =>
       col.replace(/\bwidth="[0-9.]+"/, `width="${width}"`),
     );
   }
   zip.file(sheetPath, sheetXml);
+  zip.file("xl/styles.xml", stylesXml);
   writeFileSync(targetPath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   return periodEnd;
 }

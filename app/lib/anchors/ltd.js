@@ -407,8 +407,9 @@ export async function validateLtdAnchors(set) {
 // column, AK is Purchases' own CIS column, both written only where a
 // transaction carries a cis_deduction.
 // G is a row's VAT, a formula the writer replaces with nil for a zero-rated
-// or exempt line and for a loan's arrangement fee.
-const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", ACCOUNT_ID_COLUMN];
+// or exempt line and for a loan's arrangement fee. K is what the bank settled
+// of the row.
+const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "K", ACCOUNT_ID_COLUMN];
 const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
 // The first Sales month tab's own VAT-rate cell, turned off for a business
@@ -417,8 +418,9 @@ const VAT_RATE_CELL = "G2";
 
 // Both journals also keep an opening and a closing ledger sheet, one entry a
 // row from row 5: date, counterparty, invoice and the amount including VAT in
-// A/B/C/F, the column F1 totals (see writeLedger() in the Company writer).
-const LEDGER_COLUMNS = ["A", "B", "C", "F"];
+// A/B/C/F, the column F1 totals, and what the bank settled of an opening entry
+// in K (see writeLedger() in the Company writer).
+const LEDGER_COLUMNS = ["A", "B", "C", "F", "K"];
 const LEDGER_LAST_ROW = 54;
 
 function isSalesInputCell(sheet, monthTabs, cellRef) {

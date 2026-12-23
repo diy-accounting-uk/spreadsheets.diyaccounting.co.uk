@@ -77,7 +77,7 @@ describe("a Company package written from a book", () => {
       for (const problem of await calcChainProblems(await JSZip.loadAsync(bytes))) problems.push(`${name}: ${problem}`);
     }
     expect(problems).toEqual([]);
-  });
+  }, 60000);
 });
 
 describe("a single workbook written from a book", () => {

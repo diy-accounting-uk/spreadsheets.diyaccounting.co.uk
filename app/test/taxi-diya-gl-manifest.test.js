@@ -7,6 +7,7 @@
 // is written from. The manifest is a classic script that assigns one global,
 // so it is imported for its side effect and read back off globalThis.
 
+import { lockingFiling } from "../lib/diya-gl-filings.js";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
@@ -22,12 +23,13 @@ const ROOT = resolve(__dirname, "..", "..");
 const MANIFEST_FILE = resolve(ROOT, "web", "diya-gl.co.uk", "public", "products", "taxi.js");
 const taxData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "se-2025-2026.toml"), "utf8"));
 
+await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "words.js"));
 const globalsBefore = new Set(Object.keys(globalThis));
 await import(MANIFEST_FILE);
 const globalsAfter = Object.keys(globalThis).filter((key) => !globalsBefore.has(key));
 const manifest = globalThis.DiyaGlProducts.taxi;
 
-const engine = { TAXI_PURCHASE_CODE_MAP, calculateExpectedTax };
+const engine = { TAXI_PURCHASE_CODE_MAP, calculateExpectedTax, lockingFiling };
 
 const BOOKS = [
   { name: "basic-taxi-driver", dir: "basic-taxi-driver" },
@@ -109,7 +111,7 @@ describe("the Taxi view manifest", () => {
     ]);
     const cellMapOrder = taxi.CELL_MAP.filter((row) => row[4] === "Profit & Loss Account").map((row) => row[1]);
     expect(cellMapOrder.slice(0, 20)).toEqual(CATEGORIES.map((c) => c.cell));
-    expect(CATEGORIES.find((c) => c.key === "repairs").label).toBe("Repairs & Servicing");
+    expect(CATEGORIES.find((c) => c.key === "repairs").label).toBe("Repairs & servicing");
   });
 
   it("monthlyCell() keys the four monthly rows and nothing else", () => {
@@ -339,7 +341,7 @@ function takingsFor(dir, mutate) {
   const fixture = calculated(dir);
   if (mutate) mutate(fixture);
   const ctx = ctxFor(fixture);
-  return { fixture, takings: manifest.internals.groupTakings(fixture.lines, ctx.months) };
+  return { fixture, takings: manifest.internals.groupTakings(fixture.lines, ctx.months, () => null) };
 }
 
 describe("groupTakings lays the fares out as the Sales sheet holds them", () => {
@@ -369,7 +371,7 @@ describe("groupTakings lays the fares out as the Sales sheet holds them", () => 
     const results = calculated("basic-taxi-driver").results["Profit & Loss Acc"];
     for (const month of Object.values(takings.months)) {
       const col = manifest.yearTable.monthlyCell(month.label, taxi, "sales")[1].replace(/[0-9]/g, "");
-      expect(Math.floor(month.takings + month.rental), `${month.key} takings`).toBe(results[`${col}5`]);
+      expect(month.takings + month.rental, `${month.key} takings`).toBeCloseTo(results[`${col}5`], 2);
       expect(month.otherIncome, `${month.key} other income`).toBeCloseTo(results[`${col}24`], 2);
     }
   });
@@ -418,7 +420,9 @@ describe("takings the grid cannot hold, and days that should carry miles", () =>
       const fare = fixture.lines.find((line) => line.entryNumber === "TXN-0002");
       fixture.lines = fixture.lines.map((line) => (line === fare ? { ...line, postingDate: "2026-04-07" } : line));
     });
-    expect(takings.offGrid).toEqual([{ entryNumber: "TXN-0002", postingDate: "2026-04-07", amount: 200, detail: "Daily fares" }]);
+    expect(takings.offGrid).toEqual([
+      { entryNumber: "TXN-0002", postingDate: "2026-04-07", amount: 200, detail: "Daily fares", standing: null },
+    ]);
     const placed = Object.values(takings.months).flatMap((month) =>
       month.weeks.flatMap((week) => week.days.flatMap((day) => day.lines.map((line) => line.entryNumber))),
     );
@@ -531,7 +535,7 @@ describe("the snapshot's product half", () => {
   });
 
   it("the quarterly rows are three figures across five columns", () => {
-    expect(snapshot.quarterly.rows.map((row) => row.label)).toEqual(["Turnover", "Other income", "Total Allowable Expenses"]);
+    expect(snapshot.quarterly.rows.map((row) => row.label)).toEqual(["Turnover", "Other income", "Total allowable expenses"]);
     for (const row of snapshot.quarterly.rows) {
       expect(row.cells).toHaveLength(5);
       for (const cell of row.cells) expect(cell.value).toBe(results[cell.sheet][cell.cell] || 0);

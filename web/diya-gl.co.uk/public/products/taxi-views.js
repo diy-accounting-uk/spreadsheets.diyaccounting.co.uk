@@ -21,6 +21,7 @@
   var PL_SHEET = "Profit & Loss Acc";
   var PURCHASE_ANALYSIS_SHEET = "PurchasesMar";
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  var VEHICLE_PURCHASES_ACCOUNT = "7000";
 
   // The P&L cells the sheet prints in bold: its two subtotals and its two
   // profit lines.
@@ -90,7 +91,7 @@
   }
 
   function count(n) {
-    return Math.round(n).toLocaleString("en-GB");
+    return Math.round(n).toLocaleString("en-GB", { signDisplay: "negative" });
   }
 
   // ============================== the comparison panel ==============================
@@ -111,7 +112,7 @@
       '</span><span class="figure-value"' +
       keyed(snapshot, helpers, figure.sheet, figure.cell) +
       ">" +
-      helpers.esc(figure.count ? count(value) : helpers.fmtMoney(value)) +
+      helpers.esc(figure.count ? count(value) : helpers.fmtCell(figure.sheet, figure.cell, value)) +
       "</span></div>"
     );
   }
@@ -196,7 +197,12 @@
     var rows = "";
     snapshot.categories.forEach(function (category) {
       var row = byCell[category.cell];
-      var valueHtml = "<td" + keyed(snapshot, helpers, category.sheet, category.cell) + ">" + helpers.fmtMoney(row.value || 0) + "</td>";
+      var valueHtml =
+        "<td" +
+        keyed(snapshot, helpers, category.sheet, category.cell) +
+        ">" +
+        helpers.fmtCell(category.sheet, category.cell, row.value || 0) +
+        "</td>";
       if (category.cell === BELOW_THE_LINE_CELL) {
         rows += '<tr class="below-the-line"><td colspan="2">Below the line</td></tr>';
       }
@@ -229,9 +235,7 @@
         helpers,
         HEALTH_CHECK_WEEK_LABELS[index],
         0,
-        '<td><input class="readonly-input" disabled value="—" aria-label="' +
-          helpers.esc(HEALTH_CHECK_WEEK_LABELS[index]) +
-          '" />' +
+        '<td><span aria-hidden="true">–</span><span class="sr-only">Not in your records</span>' +
           (index === 0 ? '<span class="field-hint">' + HEALTH_CHECK_DRAWINGS_HINT + "</span>" : "") +
           "</td>",
       );
@@ -259,7 +263,11 @@
 
   function renderProfitLoss(snapshot, state, helpers) {
     return (
-      "<h2>P&amp;L</h2>" + renderComparison(snapshot, helpers) + renderStatement(snapshot, helpers) + renderHealthCheck(snapshot, helpers)
+      "<h2>P&amp;L</h2>" +
+      helpers.wholePoundsNote() +
+      renderComparison(snapshot, helpers) +
+      renderStatement(snapshot, helpers) +
+      renderHealthCheck(snapshot, helpers)
     );
   }
 
@@ -328,8 +336,11 @@
     var register = snapshot.register;
     var notes = "";
     if (!register.assets.length && !register.unregistered.length) {
-      notes += '<p class="entries-note">This book records no vehicles.</p>';
+      notes += '<p class="entries-note">No vehicles yet.</p>';
     }
+    notes += window.DiyaGlEntryForms.wayIn("A vehicle you buy goes in Purchases. Then register it on the Checks page.", [
+      { label: "Add a vehicle you bought", journal: "purchases", account: VEHICLE_PURCHASES_ACCOUNT },
+    ]);
     if (register.unregistered.length) {
       notes +=
         '<p class="entries-note">' +
@@ -490,10 +501,7 @@
         });
       })
       .join("");
-    return (
-      rows +
-      '<p class="computation-note">Each payment is half of last year&#39;s liability, which is what the sheet&#39;s E24 copies from E17.</p>'
-    );
+    return rows + '<p class="computation-note">Each payment is half of the tax for this year.</p>';
   }
 
   function renderComputation(snapshot, state, helpers) {
@@ -517,7 +525,7 @@
       '<p class="view-lede">Follows HMRC&#39;s SA110 working sheet, top to bottom.</p>' +
       form.render(
         "Tax computation",
-        "This section an indication and for your information only",
+        "This is an indication, for your information only",
         form.section("Income", wholeRow(cells.profit, "Profit from self-employment (SA103S box 31)", "D1", computation.profit)) +
           form.section(
             "Allowances",
@@ -606,7 +614,7 @@
       .join("");
     return (
       "<h2>Quarterly</h2>" +
-      '<p class="view-lede">The shape a cumulative period summary takes.</p>' +
+      '<p class="view-lede">Each quarter&#39;s totals, for the quarterly updates of Making Tax Digital for Income Tax.</p>' +
       '<div class="quarterly-scroll"><table class="quarterly-table"><thead><tr><th>Quarter</th>' +
       head +
       "</tr></thead><tbody>" +

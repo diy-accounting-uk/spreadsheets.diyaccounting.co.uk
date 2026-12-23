@@ -37,6 +37,7 @@ import { getLibreOffice } from "../lib/spreadsheet-runner.js";
 import { PROVENANCE_DATA } from "../lib/provenance-data.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
 import { SPEC_URL } from "../lib/library-site.js";
+import { shareTags } from "../lib/share-tags.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -985,6 +986,7 @@ function pageShell({ title, description, canonical, body }) {
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title, description })}
     <link rel="canonical" href="${escapeHtml(canonical)}" />
     <link rel="stylesheet" href="../spreadsheets.css" />
     <style>

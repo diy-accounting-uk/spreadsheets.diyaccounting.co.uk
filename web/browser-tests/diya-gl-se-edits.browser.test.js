@@ -30,7 +30,7 @@ import { applyNamedEdit, parseFigure } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { changeLineAmount } from "../../app/lib/diya-gl-edits.js";
 import { loadTaxDataForBook } from "../../app/lib/product-workbook.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -130,11 +130,6 @@ async function cellValue(page, key) {
     return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" ? el.value : el.textContent;
   }, key);
   return parseFigure(text).value;
-}
-
-async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
 }
 
 async function openMonthEntries(page, monthKey) {
@@ -264,7 +259,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await openView(page, "bank");
     await expect.poll(() => cellValue(page, "cell/Bank.xlsx!Mar!A2")).toBe(closingBefore + delta);
@@ -345,7 +340,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const newAmount = was + delta;
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await openView(page, "payroll");
     await expect.poll(() => cellValue(page, "cell/Financialaccounts.xlsx!Wagesinterface!C4")).toBe(wagesBefore + delta);
@@ -373,7 +368,7 @@ test.describe("DIYA-GL Self Employed page — E1: an edit moves the figure it sh
     const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     const afterEdit = await downloadDiyaGlReport(page);
     expect(afterEdit).not.toBe(before);
@@ -437,7 +432,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     const newRow = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(newRow.locator(".entry-amount-input")).toHaveValue("£120.00");
     await expect(newRow.locator(".entry-account-select")).toHaveValue("1200");
-    await expect(newRow.locator(".entry-detail")).toHaveText("Recruit-a-Coder plc");
+    await expect(newRow.locator(".entry-detail")).toHaveValue("Recruit-a-Coder plc");
 
     const line = await newestLine(page);
     expect(line).toMatchObject({
@@ -562,7 +557,7 @@ test.describe("DIYA-GL Self Employed page — E1: a line added through the grid'
     await expect(select).toHaveValue("1200");
 
     await select.selectOption("1220");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber + "'s account to 1220");
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)) + "'s account to 1220");
 
     const line = await page.evaluate(
       (entryNumber) => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.entryNumber === entryNumber),
@@ -968,7 +963,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a sale of £480.00 for Acme Builders.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -988,7 +983,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a purchase of £320.00 for Timber Merchants Ltd.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -1008,7 +1003,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a receipt of £900.00 for Riverside Homes.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -1028,7 +1023,7 @@ test.describe("DIYA-GL Self Employed page — E2: each settlement helper's previ
 
     const before = await lineCount(page);
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a payment of £275.00 for Cement Supplies Ltd.");
     await expect.poll(() => lineCount(page)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -1093,7 +1088,7 @@ async function editAmountBy(page, monthKey, journal, entryNumber, delta) {
   const was = Number((await field.inputValue()).replace(/[£,]/g, ""));
   await field.fill(String(was + delta));
   await field.press("Enter");
-  await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+  await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 }
 
 test.describe("DIYA-GL Self Employed page — E3: an uploaded package's lines are edited one at a time", () => {
@@ -1118,5 +1113,33 @@ test.describe("DIYA-GL Self Employed page — E3: an uploaded package's lines ar
     expect(moved.sort()).toEqual([entries.bank, entries.payroll].sort());
     expect(after[entries.bank]).toBe(before[entries.bank] + 250);
     expect(after[entries.payroll]).toBe(before[entries.payroll] + 100);
+  });
+});
+
+test.describe("DIYA-GL SE page — correct a whole line", () => {
+  test("a purchase's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openAdvanced(page);
+    await openMonthEntries(page, "2025-04");
+    await switchJournal(page, "purchases");
+    const row = page.locator('.entries-table[data-journal="purchases"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

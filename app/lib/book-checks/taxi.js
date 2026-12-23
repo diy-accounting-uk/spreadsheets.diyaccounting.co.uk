@@ -18,8 +18,7 @@ const ROUTE_CELL = "C1";
 const MILEAGE_ROUTE_TEXT = "MILEAGE ALLOWANCE";
 
 function formatMoney(value) {
-  const sign = value < 0 ? "-" : "";
-  return sign + "£" + Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { style: "currency", currency: "GBP", signDisplay: "negative" });
 }
 
 function byEntryNumber(a, b) {
@@ -135,9 +134,7 @@ function vehicleNotOnRegisterWarning(ctx) {
     label: "Every vehicle bought is on the Fixed Assets register",
     result: warn ? "warn" : "pass",
     actual: offenders.length,
-    consequence: warn
-      ? "A vehicle bought but not entered on the Fixed Assets register earns no capital allowance, and PurchasesMar!T2 has nothing to schedule against it."
-      : null,
+    consequence: warn ? "A vehicle bought but not entered on the Fixed Assets register earns no capital allowance." : null,
     offenders: offenders.map(offenderOf),
   };
   if (warn) result.helper = { id: "book-taxi-vehicle-register", label: "Register these vehicles", kind: "book" };

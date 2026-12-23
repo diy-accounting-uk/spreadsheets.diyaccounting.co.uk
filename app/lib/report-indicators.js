@@ -9,7 +9,7 @@
 // registration, and the profit bridge residue. Everything here is read straight out of the
 // report markdown, so the judge weighs figures the run actually produced.
 
-const money = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "negative" });
 
 const CHECK_HEADER = "Check";
 const SEPARATOR = /^:?-+:?$/;

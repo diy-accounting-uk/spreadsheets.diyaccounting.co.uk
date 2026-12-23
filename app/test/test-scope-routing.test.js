@@ -21,6 +21,7 @@ import {
   workingTreeHash,
   writeGreenMarker,
   tiersAfterGates,
+  shardFlags,
 } from "../../scripts/test-scope.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -280,4 +281,45 @@ describe("workingTreeHash({ withoutDocs: true })", () => {
   it("prints a 40-hex hash, the same shape as --tree-hash", () => {
     expect(workingTreeHash({ withoutDocs: true })).toMatch(/^[0-9a-f]{40}$/);
   }, 20_000);
+});
+
+describe("shardFlags", () => {
+  it("adds no flag when no shard is named", () => {
+    expect(shardFlags("")).toEqual({ vitest: [], playwright: [] });
+  });
+
+  it("gives each runner its part, and lets a part with no file pass", () => {
+    expect(shardFlags("2/8")).toEqual({
+      vitest: ["--shard=2/8", "--passWithNoTests"],
+      playwright: ["--shard=2/8", "--pass-with-no-tests"],
+    });
+  });
+
+  it.each(["0/4", "5/4", "2", "a/b"])("refuses %s", (raw) => {
+    expect(() => shardFlags(raw)).toThrow("TEST_SCOPE_SHARD must be");
+  });
+});
+
+describe("the test workflow's parts", () => {
+  const workflow = readFileSync(join(ROOT, ".github", "workflows", "test.yml"), "utf8");
+  const parts = (job) => {
+    const start = workflow.indexOf(`\n  ${job}:\n`);
+    const body = workflow.slice(start, workflow.indexOf("\n    steps:", start));
+    return [...body.matchAll(/"(\d+)\/(\d+)"/g)].map(([, index, count]) => [Number(index), Number(count)]);
+  };
+
+  it("runs every part of the browser tier", () => {
+    expect(parts("browser-test")).toEqual(Array.from({ length: 8 }, (_, i) => [i + 1, 8]));
+  });
+
+  it("runs every part of the unit tier and of the calc tier", () => {
+    expect(parts("app-test")).toEqual([
+      [1, 2],
+      [2, 2],
+      [1, 4],
+      [2, 4],
+      [3, 4],
+      [4, 4],
+    ]);
+  });
 });

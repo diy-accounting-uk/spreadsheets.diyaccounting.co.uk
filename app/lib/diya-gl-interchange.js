@@ -41,7 +41,7 @@ import { validateLtdAnchors } from "./anchors/ltd.js";
 import { AnchorError, validateAnchors } from "./anchors/run.js";
 import { workbookSetFromWorkbook, workbookSetFromZipBytes, workbookBaseName, isWorkbookEntry } from "./workbook-set.js";
 import { buildSheetMap } from "./spreadsheet-runner.js";
-import { validateBook, validateLines } from "./diya-gl-schema.js";
+import { isUnknownField, validateBook, validateLines } from "./diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl, compareLines, orderedBookTopLevel, orderedLine } from "./diya-gl-canonical.js";
 import { serializeReportDocument } from "./report-serializer.js";
 import { readDiyaGlFiles } from "./diya-gl-loader.js";
@@ -91,7 +91,7 @@ export class XlsBookSourceError extends Error {
 /** One workbook out of a package, uploaded on its own. */
 export class PackagePartError extends Error {
   constructor(name, part) {
-    super(`${name ? `"${name}"` : "This file"} is ${part}; upload the package zip.`);
+    super(`${name ? `"${name}"` : "This file"} is ${part}. Put all the workbooks of the package in one .zip file and open that.`);
     this.name = "PackagePartError";
   }
 }
@@ -108,7 +108,12 @@ export class ProductNotAvailableError extends Error {
 /** A diya-gl zip or JSON whose book or lines fail the published v2 schemas. */
 export class InvalidDiyaGlBookError extends Error {
   constructor(errors) {
-    super(`This diya-gl book does not conform to the published v2 schemas:\n${errors.map((e) => `  - ${e}`).join("\n")}`);
+    const faults = errors.map((e) => `  - ${e}`).join("\n");
+    super(
+      errors.some(isUnknownField)
+        ? `This DIYA-GL book was made with a newer version of DIYA-GL, or holds a field that no version knows. Reload this page, or update DIYA-GL, and open the book again. The schema's words:\n${faults}`
+        : `This diya-gl book does not conform to the published schemas:\n${faults}`,
+    );
     this.name = "InvalidDiyaGlBookError";
     this.errors = errors;
   }

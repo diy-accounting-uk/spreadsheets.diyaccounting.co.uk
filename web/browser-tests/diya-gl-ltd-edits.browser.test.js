@@ -41,7 +41,7 @@ import { addSaleLine, addPurchaseLine, addBankLine } from "../../app/lib/diya-gl
 import { changePayrollLine } from "../../app/lib/diya-gl-edits-ltd.js";
 import { bankLayout, BANK_ACCOUNT_FILES } from "../../app/lib/ltd-layout.js";
 import { LTD_WARNINGS } from "../../app/lib/book-checks/ltd.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView, lineName } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -117,11 +117,6 @@ async function openNewLtdBook(page, businessName) {
 }
 
 // ── The Year view's entries grid ───────────────────────────────────────────
-
-async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
-}
 
 // April is the month the fixture opens on and carries entries for, so every
 // hand edit below is made in a grid that is already showing.
@@ -414,7 +409,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const currentAccountBefore = await reportValue(page, EJ22_CURRENT_ACCOUNT);
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await expect.poll(() => reportValue(page, EJ22_CURRENT_ACCOUNT)).toBe(currentAccountBefore + delta);
     await allChecksPassExcept(page, ["Published balance sheet: trade debtors = closing debtors"]);
@@ -446,7 +441,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const currentAccountBefore = await reportValue(page, EJ22_CURRENT_ACCOUNT);
     await amountField.fill(String(newAmount));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     await expect.poll(() => reportValue(page, EJ22_CURRENT_ACCOUNT)).toBe(currentAccountBefore - delta);
     await allChecksPass(page);
@@ -525,7 +520,7 @@ test.describe("DIYA-GL Ltd page — E1: an edit moves the figure it should", () 
     const was = Number((await amountField.inputValue()).replace(/[£,]/g, ""));
     await amountField.fill(String(was + 250));
     await amountField.press("Enter");
-    await expect(page.locator("#toast")).toContainText("Changed " + entryNumber);
+    await expect(page.locator("#toast")).toContainText("Changed " + (await lineName(page, entryNumber)));
 
     const afterEdit = await downloadDiyaGlReport(page);
     expect(afterEdit).not.toBe(before);
@@ -574,7 +569,7 @@ test.describe("DIYA-GL Ltd page — E1: the settlement helper previews then appl
 
     // Apply is the one undoable step.
     await page.locator(`[data-settlement-apply="${id}"]`).click();
-    await expect(page.locator("#toast")).toContainText("Added the missing half of " + id);
+    await expect(page.locator("#toast")).toContainText("Added a sale of £480.00 for Acme Builders.");
     await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.length)).toBe(before + 1);
     await expect(page.locator(`[data-settlement-preview="${id}"]`)).toHaveCount(0);
     await allChecksPass(page);
@@ -758,14 +753,14 @@ test.describe("DIYA-GL Ltd page — the bank add row's direction and code contro
         const texts = await row.locator('[data-add-field="code"] option').allTextContents();
         expect(texts.length, `${file} ${direction}`).toBe(codes.length);
         codes.forEach((code, index) => {
-          expect(texts[index], `${file} ${direction} ${code}`).toMatch(new RegExp(`^${code} — [A-Z][A-Za-z ,]+$`));
+          expect(texts[index], `${file} ${direction} ${code}`).toMatch(new RegExp(`^[A-Z][A-Za-z ,]+ \\(${code}\\)$`));
         });
       }
     }
     await row.locator('[data-add-field="direction"]').selectOption("C");
     await row.locator('[data-add-field="account"]').selectOption("1200");
-    await expect(row.locator('[data-add-field="code"] option[value="B"]')).toHaveText("B — Bank charges paid");
-    await expect(row.locator('[data-add-field="code"] option[value="RP"]')).toHaveText("RP — HMRC PAYE payments");
+    await expect(row.locator('[data-add-field="code"] option[value="B"]')).toHaveText("Bank charges paid (B)");
+    await expect(row.locator('[data-add-field="code"] option[value="RP"]')).toHaveText("HMRC PAYE payments (RP)");
   });
 });
 
@@ -856,18 +851,18 @@ test.describe("DIYA-GL Ltd page — the sales and purchases add rows in a VAT-re
 });
 
 test.describe("DIYA-GL Ltd page — the payroll add row's employee and deduction controls", () => {
-  test("the employee select lists the book's own payroll register, and each deduction defaults to nil", async ({ page }) => {
+  test("the employee box offers the book's own payroll register, and each deduction starts empty", async ({ page }) => {
     await openFull(page);
     await openAprilEntries(page);
     await switchJournal(page, "payroll");
 
     const { book } = loadDiyaGlData(path.resolve(ROOT, LTD_FULL_DIR));
     const row = page.locator('.entry-add-row[data-add-journal="payroll"]');
-    expect(await row.locator('[data-add-field="employee"] option').allTextContents()).toEqual(
+    expect(await row.locator("#payslip-employees option").evaluateAll((options) => options.map((option) => option.value))).toEqual(
       book.employees.map((employee) => employee.name),
     );
     for (const field of ["incomeTax", "employeeNI", "employerNI"]) {
-      await expect(row.locator(`[data-add-field="${field}"]`)).toHaveValue("0");
+      await expect(row.locator(`[data-add-field="${field}"]`)).toHaveValue("");
     }
   });
 });
@@ -895,7 +890,7 @@ test.describe("DIYA-GL Ltd page — the bank journal's Add button posts through 
 
     const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row[data-entry="NEW-0001"]');
     await expect(row.locator(".entry-account-select option:checked")).toHaveText("1200 — Current account");
-    await expect(row.locator(".entry-detail")).toContainText("Ad hoc receipt");
+    await expect(row.locator(".entry-detail")).toHaveValue("Ad hoc receipt");
     await expect(row.locator(".entry-amount-input")).toHaveValue("£245.60");
 
     const browserReport = await downloadDiyaGlReport(page);
@@ -960,7 +955,7 @@ test.describe("DIYA-GL Ltd page — the entries grid", () => {
     await row.locator('[data-delete-entry="NEW-0001"]').click();
     await row.locator('[data-delete-reason="NEW-0001"]').fill("Entered twice");
     await row.locator('[data-delete-confirm="NEW-0001"]').click();
-    await expect(page.locator("#toast")).toContainText("Removed NEW-0001.");
+    await expect(page.locator("#toast")).toContainText("Removed “Extra Product A licence”.");
 
     const original = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001"]');
     const reversal = page.locator('.entries-table[data-journal="sales"] tr.entry-row[data-entry="NEW-0001-R1"]');
@@ -1058,7 +1053,6 @@ test.describe("DIYA-GL Ltd page — a second payslip for one employee in a month
       date: "2025-04-28",
       account: "5101",
       employee: "EMP002",
-      detail: "Apr overtime",
       amount: 500,
     });
     await expect(page.locator("#toast")).toContainText("£500.00");
@@ -1078,9 +1072,60 @@ test.describe("DIYA-GL Ltd page — Business details shows each cell's own value
   test("franked investment income reads as the workbook's figure, and the first director's name as the director", async ({ page }) => {
     await openFull(page);
     await openView(page, "business-details");
-    const field = (label) => page.locator(`.editable-field:has(label:text-is("${label}")) input`);
-    await expect(field("Franked investment income")).toHaveValue(/^£\d/);
-    await expect(field("First Director's Name")).not.toHaveValue("");
-    await expect(field("First Director's Name")).not.toHaveValue(/^£/);
+    const detail = (label) => page.locator(`.read-only-field:has(dt:text-is("${label}")) dd`).first();
+    await expect(detail("Franked investment income")).toHaveText(/^£\d/);
+    await expect(detail("First director's name")).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+  });
+});
+
+test.describe("DIYA-GL Ltd page — the materials percentage", () => {
+  test("3% and 3 are each three per cent, and the book keeps the workbook's fraction", async ({ page }) => {
+    await openFull(page);
+    await openView(page, "stock");
+    const box = page.locator("#ltd-materials-percent");
+    const stored = () => page.evaluate(() => window.DiyaGlPage.currentBook().book.stock?.materialsPercent);
+    for (const [typed, fraction, shown] of [
+      ["3", 0.03, "3%"],
+      ["12.5%", 0.125, "12.5%"],
+      ["3%", 0.03, "3%"],
+    ]) {
+      await box.fill(typed);
+      await box.blur();
+      await expect.poll(stored).toBe(fraction);
+      await expect(box).toHaveValue(shown);
+    }
+    await box.fill("three");
+    await box.blur();
+    await expect(page.locator("#toast")).toContainText("That is not a percentage, such as 3%.");
+    await expect(box).toHaveValue("3%");
+    expect(await stored()).toBe(0.03);
+  });
+});
+
+test.describe("DIYA-GL Ltd page — correct a whole line", () => {
+  test("a bank line's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openFull(page);
+    await openAprilEntries(page);
+    await switchJournal(page, "bank");
+    const row = page.locator('.entries-table[data-journal="bank"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

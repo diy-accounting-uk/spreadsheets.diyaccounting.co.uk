@@ -11,7 +11,7 @@ videos: {}
 
 The Basic Sole Trader workbook keeps the accounts of a self-employed business for one tax year, 6 April to 5 April. You enter two lists: sales on the twelve sales sheets and purchases on the twelve purchase sheets. The workbook works out the monthly profit and loss account, the money owed to and by the business, the capital allowances, the figures for the self-employment (short) pages of the tax return, and an estimate of the Income Tax and Class 4 National Insurance on the profit.
 
-A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the companion document "Basic Sole Trader - Getting Started". Each section below gives the job, the sheet and cells, what to type, the cell that shows it worked, and the rule with its source.
+A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the companion guide [Basic Sole Trader - Getting Started](https://spreadsheets.diyaccounting.co.uk/guides/bst-getting-started.html). The package holds it as a PDF. Each section below gives the job, the sheet and cells, what to type, the cell that shows it worked, and the rule with its source.
 
 ## Contents {#bst-contents}
 
@@ -39,7 +39,7 @@ A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the 
 2. Choose Basic Sole Trader and the tax year, then download the zip file.
 3. Save the zip file in your Documents folder.
 4. Right click the zip file and choose Extract All.
-5. Open the extracted folder. It holds the workbook and this guide. The workbook's name carries the last day of the tax year: `Financialaccountsto050427.xlsx` is the 2026-27 workbook, which ends on 5 April 2027.
+5. Open the extracted folder. It holds the workbook, this guide and the Getting Started guide. The workbook's name carries the last day of the tax year: `Financialaccountsto050427.xlsx` is the 2026-27 workbook, which ends on 5 April 2027.
 
 ### Open the Workbook {#bst-open-the-spreadsheet}
 
@@ -48,7 +48,7 @@ A first-year walk-through on a worked example, the Curdwell Cheese Shop, is the 
 3. The **Home** sheet links to every sheet. Click a link to go to the first entry cell of that sheet.
 4. To come back, click the **Home** tab at the bottom of the window.
 
-![Home sheet: one link for each sheet, in four groups](screenshots/home.png)
+![Home sheet: one link for each sheet, in the four groups Preparation, Sales, Purchases and Results](screenshots/home.png)
 
 | Preparation | Sales | Purchases | Results |
 |-------------|-------|-----------|---------|
@@ -93,7 +93,7 @@ The job: give the business details that the tax return pages print.
 
 The start and end dates of the year and the date the accounts are made up to come from the Admin sheet.
 
-![Business Details sheet: your name, the description of the business and the postcode](screenshots/business-details.png)
+![Business Details sheet of the Curdwell Cheese Shop: its name, its tax reference, the description of the business and the postcode BD24 9ZZ](screenshots/business-details.png)
 
 ### Money Owed at the Start of the Year {#bst-opening-debtors-and-creditors}
 
@@ -110,7 +110,7 @@ The two cells hold the figures for the whole year. When an amount owed at the st
 The job: bring forward the assets on which capital allowances were claimed in earlier years.
 
 - Where: **Fixed Assets**, the first section, EXISTING FIXED ASSETS, rows 6 to 57. It has one block for each kind of asset. Cars bought earlier go in rows 38 to 42 or 44 to 48, and vans in rows 50 to 54.
-- Do: on one row for each asset, enter the date bought in column B, the description in column C, the purchase reference in column D and the written down value in column I, as in last year's workbook (column M of last year's row). For a vehicle also used privately, enter the private use share in column G, for example 0.25 for 25%.
+- Do: on one row for each asset, enter the date bought in column B, the description in column C, the purchase reference in column D and the written down value in column I, as in last year's workbook (column M of last year's row). For an asset also used privately, enter the private use share in column G, for example 0.25 for 25%.
 - Check: `Fixed Assets!I57` shows the total written down value brought forward, and column L shows this year's writing down allowance on each row.
 
 The written down value is the cost less the capital allowances already claimed. It is not the value after depreciation in the accounts.
@@ -139,7 +139,7 @@ The print area of each sales and purchase sheet is its first 68 rows. To print m
 
 Record each sale on the sheet of the month it happened, from April to March. Sales from 1 to 5 April at the end of the tax year go on **SalesMar**.
 
-![SalesApr sheet: date, customer, reference, payment method, mileage and value](screenshots/sales-apr.png)
+![SalesApr sheet: four weeks of shop takings from row 4, each with its date, customer, reference, payment method and value, and the month's total of 4,320.00 in row 1](screenshots/sales-apr.png)
 
 ### Entering a Sale {#bst-sales-entry}
 
@@ -172,7 +172,7 @@ Row 1 totals each column to row 300. **Profit & Loss Acc** reads each month's to
 
 Record each purchase on the sheet of the month it happened, from April to March. Purchases from 1 to 5 April at the end of the tax year go on **PurchasesMar**.
 
-![PurchasesApr sheet: date, supplier, reference, payment method, expense code and value](screenshots/purchases-apr.png)
+![PurchasesApr sheet: five purchases from row 5, each with its date, supplier, reference, payment method, expense code and value, and the month's total of 3,383.00 in row 1](screenshots/purchases-apr.png)
 
 ### Entering a Purchase {#bst-purchases-entry}
 
@@ -218,7 +218,9 @@ You cannot claim the mileage rate for a vehicle whose running costs or capital a
 
 The job: adjust the purchases of stock to the cost of the goods sold, using the stock held at each end of the year.
 
-![PurchasesStock sheet: the stock at the start of the year, each month end and the year end](screenshots/purchases-stock.png)
+![PurchasesStock sheet at the start of the year: opening stock of 4,000 on 6 April 2026, repeated at the end of April](screenshots/purchases-stock.png)
+
+![PurchasesStock sheet at the end of the year: closing stock of 5,200 on 5 April 2027, with January and February still at the opening 4,000](screenshots/purchases-stock-closing.png)
 
 - Where: **PurchasesStock**.
 - Do: enter the value of the stock held on the first day of the year in `PurchasesStock!D5`, and the value of the stock held on the last day in `PurchasesStock!D30`. Value stock at what it cost you.
@@ -244,7 +246,7 @@ Keep the records of all business income and spending, with receipts, for at leas
 
 A fixed asset is something the business keeps and uses, such as equipment or a vehicle. Its cost is not an expense in the profit and loss account. Instead the business claims capital allowances on it, and depreciation in the accounts is not allowed for tax.[^REF193]
 
-![Fixed Assets sheet: assets brought forward, assets bought in the year and their allowances](screenshots/fixed-assets.png)
+![Fixed Assets sheet: a used van bought on 12 May 2026 for 7,500.00 on the Vans & Lorries rows, with an allowance of 7,500.00 and nothing left to carry forward](screenshots/fixed-assets.png)
 
 Items you would normally use for less than 2 years are expenses, not fixed assets. Equipment you keep for the business is a capital allowance under traditional accounting.[^REF675] The heading of purchase column W, "items over £100", is the workbook's suggestion for small items, not an HMRC limit: choose a policy and keep to it.
 
@@ -252,7 +254,7 @@ The Annual Investment Allowance claims the whole cost of equipment, machinery an
 
 {{rates capital-allowances}}
 
-When a vehicle is also used privately, enter the private use share in column G of its row, and the workbook reduces its allowances by that share.[^REF676]
+When an asset is also used privately, enter the private use share in column G of its row, and the workbook reduces its allowances by that share.[^REF676] The written down value in column M still falls by the whole allowance.
 
 #### Where a Car Goes {#bst-where-a-car-goes}
 
@@ -270,7 +272,7 @@ The section headed NEW FIXED ASSETS Bought AFTER, from row 59 of the Fixed Asset
 
 A car goes on the Cars rows, the two Motor Vehicles blocks that carry a cost heading. A car never goes on a Plant row: a Plant row claims the Annual Investment Allowance, and cars do not qualify for it.[^REF626] A van or a lorry is not a car, and nor is a motorcycle bought from 6 April 2009. Put a van or a lorry on the Vans & Lorries rows, where it claims the Annual Investment Allowance.[^REF634][^REF660] In a DIYA-GL book, state a van as a van, and the workbook written from your records puts it on these rows.
 
-The Cars rows claim the main rate of writing down allowance on the cost of the car: 14% for Income Tax from 6 April 2026, 18% before. Column G, the private use share, reduces the claim by the same share.[^REF010][^REF676]
+The Cars rows claim the main rate of writing down allowance on the cost of the car: 14% for Income Tax from 6 April 2026, 18% before. Column G, the private use share, reduces the claim by the same share, and column M still falls by the whole allowance.[^REF010][^REF676]
 
 The rate for a car depends on its CO2 emissions. Check the figure for your car, then find the case:
 
@@ -303,7 +305,7 @@ The job: record what the asset cost and how it was paid.
 The job: put the asset on the row that claims the right allowance.
 
 - Where: **Fixed Assets**, the block for the kind of asset in [Where a Car Goes](#bst-where-a-car-goes).
-- Do: on the block's first free row, enter the date bought in column B, the description in column C, the purchase reference in column D and the cost in column E. For a vehicle also used privately, enter the private use share in column G.
+- Do: on the block's first free row, enter the date bought in column B, the description in column C, the purchase reference in column D and the cost in column E. For an asset also used privately, enter the private use share in column G.
 - Check: the row's allowance shows in column K (Annual Investment Allowance) or column L (writing down allowance), `Fixed Assets!E110` includes the cost, and cell X2 on the purchase sheet shows its column heading again.
 
 When an asset is sold or scrapped, enter the money received on the sales sheet. On the asset's row of the Fixed Assets sheet, enter the date sold in column O and the amount received in column P.
@@ -321,7 +323,7 @@ When an asset is sold or scrapped, enter the money received on the sales sheet. 
 
 No entries. The sheet adds up the sales and purchase sheets month by month and for the year.
 
-![Profit & Loss Acc sheet: each month and the year to date](screenshots/profit-loss.png)
+![Profit & Loss Acc sheet: the year, April and March, from sales turnover of 63,000 to a net profit of 26,097 and a net income after tax of 17,030](screenshots/profit-loss.png)
 
 | Row | What it shows |
 |-----|---------------|
@@ -343,7 +345,7 @@ Column C is the year, and columns D to O are April to March.
 
 No entries apart from row 3 (see [Money Owed at the Start of the Year](#bst-opening-debtors-and-creditors)). Each month's row shows the month's sales still unpaid (column C) and purchases still to be paid (column F), read from column H of the month's sales and purchase sheets. The figures are right only when column D is kept up to date.
 
-![Debtors & Creditors sheet: each month's unpaid sales and purchases](screenshots/debtors-creditors.png)
+![Debtors & Creditors sheet at the year end: 940.00 owed by customers and 3,840.00 owed to suppliers, each with the amount owed at the start of the year and March's unpaid items](screenshots/debtors-creditors.png)
 
 `Debtors & Creditors!C29` is the total owed by customers and `Debtors & Creditors!F29` the total owed to suppliers, both including the amounts owed at the start.
 
@@ -351,7 +353,9 @@ No entries apart from row 3 (see [Money Owed at the Start of the Year](#bst-open
 
 No entries. **SE Short** lays out the figures for the self-employment (short) pages of the tax return, SA103S, with the same box numbers.[^REF221]
 
-![SE Short sheet: the SA103S boxes filled in from the workbook](screenshots/se-short.png)
+![SE Short sheet, boxes 9 to 22: turnover of 63,000, total allowable expenses of 36,903 in box 20 alone, and a net profit of 26,097](screenshots/se-short.png)
+
+![SE Short sheet, boxes 23 to 32: an Annual Investment Allowance of 7,500 and total taxable profits of 18,597](screenshots/se-short-2.png)
 
 | Box | What it holds | Cell |
 |-----|---------------|------|
@@ -374,7 +378,7 @@ The box numbers match the SA103S for 2025-26, the latest form HMRC has published
 
 The **Income Tax** sheet estimates the Income Tax and Class 4 National Insurance on the business profit alone. The tax you pay also depends on your other income and allowances.
 
-![Income Tax sheet: the estimated Income Tax, Class 4 National Insurance and payments on account](screenshots/income-tax.png)
+![Income Tax sheet: a profit of 18,597.00, Income Tax of 1,205.40, Class 4 National Insurance of 361.62, a total of 1,567.02 and two payments on account of 783.51](screenshots/income-tax.png)
 
 | Cell | What it shows | Rate or limit read from |
 |------|---------------|-------------------------|

@@ -51,7 +51,8 @@ export class RegisterBookError extends Error {
 }
 
 const money = (value) => Math.round(value * 100) / 100;
-const pounds = (value) => money(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pounds = (value) =>
+  money(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "negative" });
 const present = (value) => typeof value === "string" && value.trim() !== "";
 const isDay = (value) => typeof value === "string" && ISO_DAY.test(value);
 

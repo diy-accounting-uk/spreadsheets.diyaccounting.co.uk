@@ -14,7 +14,7 @@ import { readFileSync } from "fs";
 import { basename, extname, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
-import { engineClosure } from "../../diya-gl/scripts/engine-closure.mjs";
+import { ENTRY_POINTS, engineClosure } from "../../diya-gl/scripts/engine-closure.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -164,6 +164,39 @@ describe("licence headers", () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  describe("LICENSING.md's engine boundary", () => {
+    const document = readFileSync(resolve(ROOT, "LICENSING.md"), "utf8");
+    const boundary = document.slice(document.indexOf("### The engine boundary"), document.indexOf("### Files that carry no comment"));
+    const modules = (dir) => trackedFiles(ROOT).filter((path) => path.startsWith(`${dir}/`) && path.endsWith(".js"));
+    const layerOf = (path) => parseSpdxLine(headerLines(resolve(ROOT, path), styleFor(path))[0], styleFor(path));
+    const oneLine = boundary.replace(/\s+/g, " ");
+
+    it.each([
+      ["app/lib", /The (\d+) `app\/lib` modules outside the closure are PolyForm: (.*?)\. The/],
+      ["app/bin", /The (\d+) `app\/bin` build scripts outside the closure are PolyForm: (.*?)\. The/],
+    ])("counts and lists the PolyForm modules of %s as their headers say", (dir, pattern) => {
+      const [, count, list] = pattern.exec(oneLine);
+      const listed = [...list.matchAll(/`([^`]+)`/g)].map((match) => `${dir}/${match[1]}`);
+      expect(listed).toEqual(modules(dir).filter((path) => layerOf(path) === POLYFORM));
+      expect(Number(count)).toBe(listed.length);
+    });
+
+    it("counts the Apache-2.0 modules as their headers say", () => {
+      const [, apache, all] = /That closure is (\d+) of the (\d+) modules in `app\/lib`/.exec(oneLine);
+      expect(Number(all)).toBe(modules("app/lib").length);
+      expect(Number(apache)).toBe(modules("app/lib").filter((path) => layerOf(path) === APACHE).length);
+      const [, products] = /all (\d+) modules in `app\/products`/.exec(oneLine);
+      expect(modules("app/products").filter((path) => layerOf(path) === APACHE)).toHaveLength(Number(products));
+      expect(modules("app/products")).toHaveLength(Number(products));
+    });
+
+    it("names the package's entry points", () => {
+      const [, count, list] = /The diya-gl package has (\d+) entry points: (.*?) \(`ENTRY_POINTS`/.exec(oneLine);
+      expect([...list.matchAll(/`([^`]+)`/g)].map((match) => match[1])).toEqual(ENTRY_POINTS);
+      expect(Number(count)).toBe(ENTRY_POINTS.length);
+    });
   });
 
   it("prepack.mjs ships exactly the closure engine-closure.mjs computes, not a separately maintained list", () => {

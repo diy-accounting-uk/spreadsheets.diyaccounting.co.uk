@@ -3,7 +3,9 @@ title: DIY Accounting Company Accounts User Guide
 product: ltd
 taxData: ltd
 docs: Company Accounts User Guide
-videos: {}
+videos:
+  ltd-filing-vat: JP2YiRIN0p4
+  ltd-filing-accounts: SfDGXi-mZx4
 ---
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -31,6 +33,7 @@ Corporation Tax is worked out at the small profits rate, the main rate, or the m
 - [Corporation Tax](#ltd-corporation-tax)
 - [The Company Tax Return (CT600)](#ltd-ct600)
 - [Filing](#ltd-filing)
+- [Start Next Year's Workbook](#ltd-next-year)
 - [Sales invoices](#ltd-sales-invoice)
 - [What the workbooks do not do](#ltd-scope)
 - [Contact Information](#ltd-contact-information)
@@ -45,7 +48,13 @@ The examples in this guide follow Curdwell Cheese Ltd, a cheese shop in Settle t
 | L6 | Registers for VAT. Sells zero-rated cheese and standard-rated wine and kitchenware. | 117,140 | 24,372.20 | 4,653.52 |
 | L7 | Takes on a second director and a shop assistant, fits out the shop, buys a van and a car, sells the old van, and closes with year-end journals. | 179,500 | 16,518 | 1,401.82 |
 
-Each step is a DIYA-GL book in the source repository, `examples/cheese-shop/l5`, `l6` and `l7`, with a README that lists every expected figure. Each step opens on the closing figures of the step before. Write a step's workbooks from its DIYA-GL book with the command its README gives, then open them beside this guide.
+Each step opens on the closing figures of the step before. Download a step's workbooks, filled in for the whole year, and open them beside this guide. The README in each download lists the figures to expect. The same step opens as a DIYA-GL book on diya-gl.co.uk:
+
+| Step | Workbooks | DIYA-GL book |
+|---|---|---|
+| L5 | [Filled workbooks of L5](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l5.zip) | [L5 on diya-gl.co.uk](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l5) |
+| L6 | [Filled workbooks of L6](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l6.zip) | [L6 on diya-gl.co.uk](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l6) |
+| L7 | [Filled workbooks of L7](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l7.zip) | [L7 on diya-gl.co.uk](https://diya-gl.co.uk/ltd.html?example=cheese-shop-l7) |
 
 ## Before you start {#ltd-before-you-start}
 
@@ -97,6 +106,19 @@ No sheet is protected. Type only in the cells this guide names. Every other cell
 
 Copy the whole folder somewhere else at least once a week: another drive, a cloud folder, or an email to yourself.
 
+### Month end {#ltd-month-end}
+
+At the end of each month, work through this list. It names April's cells: every month's tab has the same ones.
+
+1. Enter every line of each bank, savings, credit card and cash statement on the month's tab. See [Cash and bank](#ltd-cash-and-bank).
+2. Type each statement's closing balance in cell A3 of its tab. `Apr!A4` must read 0.
+3. Check that `Apr!A1` reads 0 on the month's tabs of `Sales.xlsx` and `Purchases.xlsx`. Another figure means that a line has no code letter.
+4. Read the amounts still unpaid: column L of both tabs. Ask for the late payments.
+5. Run the payroll, and pay HMRC the month's PAYE and NI. See [Payroll](#ltd-payroll).
+6. If a VAT quarter ends, read the return and file it. See [VAT returns by spreadsheet drop](#ltd-filing-vat).
+7. Check the [director's loan account](#ltd-directors-loan), `TrialBalance!EJ39`. A plus figure means that the director owes the company money.
+8. Check that `TrialBalance!EJ91` reads 0, and read the month's column on `MnthP&L`. Then back up the folder.
+
 ## Set up the company {#ltd-company-setup}
 
 ### Corporate details {#ltd-corporate-details}
@@ -114,7 +136,7 @@ Do:
 5. Type the Corporation Tax reference from HMRC's CT603 notice in `OpenAccounts!O3`: 2345678901.
 6. Type the company's principal activity in `OpenAccounts!E8`.
 
-![Open Accounts -- enter corporate details and opening balance sheet](screenshots/open-accounts.png)
+![OpenAccounts tab in step L5: the company's name, number, telephone number, director, registered office, tax reference and principal activity](screenshots/open-accounts.png)
 
 Check: the company name shows at the top of `CorporationTax` and `CT600`.
 
@@ -134,9 +156,22 @@ Do, with the L5 figures:
 6. Type the share capital in `OpenAccounts!E33` (100) and the retained profit in `OpenAccounts!E34`.
 7. Type last year's profit and loss account in rows 43 to 84. The published accounts print it as the comparative year. L5 is the company's first year, so it leaves them empty.
 
+![OpenAccounts tab in step L5: the opening balance sheet, with the fixed assets by class, the two bank balances, the director's loan account and an accuracy check of 0.00](screenshots/open-accounts-balance-sheet.png)
+
 Check: `OpenAccounts!E37` reads 0. `OpenAccounts!B13`, `OpenAccounts!B18` and `OpenAccounts!B26` read 0 when the analysis in columns G to R adds up to column E.
 
 When `OpenAccounts!E37` is not 0, the balance sheet does not balance: the figure is the difference to find.
+
+**From this year's workbooks to next year's.** [Start Next Year's Workbook](#ltd-next-year) gives the closing cell behind each opening cell.
+
+**From the accounts filed at Companies House.** When last year's accounts are on the public register, the download page can fill in this sheet:
+
+1. Open the [download page](https://spreadsheets.diyaccounting.co.uk/download.html?product=Company) with the product Company.
+2. Type the company's name or number under "Find your company to see its year ends" and select "Find company".
+3. Select your company, then the period to keep records for.
+4. Select the button that starts with "Generate". Choose a donation, or "Download without donating".
+
+The package holds the company's name, number and registered office, its directors, and the opening balance sheet from the last filed accounts. The page lists what to check. When it cannot read the filed accounts it says so, and you type the sheet as above. Check each opening figure against your own records. The filed accounts name no unpaid invoice and no fixed asset, so list those yourself.
 
 ### Opening fixed assets {#ltd-opening-fixed-assets}
 
@@ -211,7 +246,7 @@ Do: during the year, enter each sale and purchase in the month it is paid. At th
 
 Record every sale and other income on the month tab of `Sales.xlsx`, except bank interest, which goes on the bank tab.
 
-![Sales Apr sheet -- enter sales transactions with date, customer, code letter, and gross value](screenshots/sales-apr.png)
+![Sales Apr tab in step L5: five sales from row 5, each with its date, customer, reference, description, code letter A, value and the amount received](screenshots/sales-apr.png)
 
 Where: `Sales.xlsx`, the month's tab, one line a sale from row 5.
 
@@ -249,7 +284,7 @@ A sale paid later stays in column L, Sales Value not yet received, until its pay
 
 Record every purchase and expense on the month tab of `Purchases.xlsx`, except bank interest and charges, which go on the bank tab.
 
-![Purchases Apr sheet -- enter purchase transactions with date, supplier, code letter, and gross value](screenshots/purchases-apr.png)
+![Purchases Apr tab in step L6: five purchases from row 5, each with its date, supplier, reference, description, code letter, value, VAT and the amount paid. Only the wine carries VAT](screenshots/purchases-apr.png)
 
 Where: `Purchases.xlsx`, the month's tab, one line a purchase from row 5. Columns A to K are as on the sales tabs.
 
@@ -282,7 +317,7 @@ Every code is in the drop-down of column E, entertainment included. The Corporat
 
 Column AK, Contractors, takes the CIS tax a contractor deducted from your company's invoice, with the certificate number in column AL.
 
-Do, with L6's first lines on `Apr`: 03/04/26, Dan Okafor, DO-001, Week's deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 06/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.
+Do, with two of L6's lines on `Apr`: 03/04/26, Dan Okafor, DO-001, Week's deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 10/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.
 
 Check: `Apr!A1` of `Purchases.xlsx` reads 0.
 
@@ -298,7 +333,9 @@ Pay the claim from the bank, and enter the payment on the purchases tab under th
 
 ## Cash and bank {#ltd-cash-and-bank}
 
-![Current Account -- bank reconciliation with receipts and payments](screenshots/bank-current.png)
+![Current account, Apr tab in step L5: the opening balance of 62,673.56 and three receipts from row 6, before the statement's balance is typed in A3](screenshots/bank-current.png)
+
+![Current account, Apr tab in step L5: four payments from row 6, each with its date, payee, reference, code letter and amount](screenshots/bank-current-payments.png)
 
 Each of the four account workbooks has a tab a month. Receipts go on the left, from column A; payments on the right, from column S of the bank workbooks and column P of the cash workbook. One line a statement entry, from row 6.
 
@@ -310,6 +347,8 @@ Each of the four account workbooks has a tab a month. Receipts go on the left, f
 | A2 | The closing balance, worked out |
 | A3 | The balance on the bank statement at the month end |
 | A4 | The difference, worked out |
+
+![Current account, Apr tab in step L7: the closing balance and the statement's balance are both 13,647.84, so the difference is 0.00](screenshots/bank-reconciliation.png)
 
 Check: `Apr!A4` reads 0 and `Apr!B4` says the bank and the statement balance. For L5's current account the year opens at 62,673.56.
 
@@ -412,7 +451,7 @@ The CT600 sheet does not work out this tax: its box for it, `CT600!AJ149`, is em
 
 ## Fixed assets {#ltd-fixed-assets}
 
-![Fixed Assets Schedule -- asset categories with depreciation and capital allowances](screenshots/fixed-assets.png)
+![Schedule tab at the end of step L7: the assets owned at the start of the year and the four bought in it, each with its cost, its rate, the year's depreciation and its book value](screenshots/fixed-assets.png)
 
 ### Depreciation {#ltd-depreciation}
 
@@ -520,7 +559,7 @@ The Year column reads "Outside the year" for a row dated before the first day or
 
 ### Closing debtors and creditors {#ltd-closing-debtors-creditors}
 
-On the `ClosingDebtors` tab of `Sales.xlsx` and the `ClosingCreditors` tab of `Purchases.xlsx`, list each invoice still unpaid at the year end. Next year's package takes them as its opening debtors and creditors.
+On the `ClosingDebtors` tab of `Sales.xlsx` and the `ClosingCreditors` tab of `Purchases.xlsx`, list each invoice still unpaid at the year end. Next year's package takes them as its opening debtors and creditors: see [Start Next Year's Workbook](#ltd-next-year).
 
 ### The trial balance check {#ltd-trial-balance}
 
@@ -586,9 +625,9 @@ The workbooks prepare the figures. They send nothing to HMRC or Companies House.
 
 ### VAT returns by spreadsheet drop {#ltd-filing-vat}
 
-![VAT Return -- automated quarterly return from Sales and Purchases](screenshots/vat-return.png)
+![VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC](screenshots/vat-return.png)
 
-Where: `Vatreturns.xlsx`, tabs `VATQtr1` to `VATQtr5`.
+Where: `Vatreturns.xlsx`, tabs `VATQtr1` to `VATQtr5`. The video [File a company VAT return from an Excel spreadsheet](https://www.youtube.com/watch?v=JP2YiRIN0p4) shows each step.
 
 Do:
 
@@ -607,12 +646,13 @@ Do:
 | 8 Goods supplied to the EU | `VATQtr1!G34` | 0 |
 | 9 Goods acquired from the EU | `VATQtr1!G36` | 0 |
 
-3. Open the VAT return page of Submit, <https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html>, and drop the package's folder or zip on it. Submit reads the nine boxes from `Vatreturns.xlsx`. Check them against the sheet, tick the declaration and file.
-4. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. Enter the payment, or HMRC's repayment, on the bank tab with code RV.
+3. Save and close every workbook, then zip the package folder.
+4. Open Submit's VAT return form, <https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html>. Enter the company's VAT registration number and the period of the return.
+5. Drop the zip file on the box that says "Drop a file here". Submit fills in the nine boxes from `Vatreturns.xlsx`.
+6. Check the nine boxes against the sheet. You cannot type in them: to change a figure, correct the workbook and drop a new zip file. Then tick the declaration and file.
+7. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. Enter the payment, or HMRC's repayment, on the bank tab with code RV.
 
 Dropping the workbook keeps the digital link Making Tax Digital asks for. Copying the figures by hand into another form does not: HMRC does not accept copy and paste as a digital link[^REF798].
-
-From an AI assistant, `derive_vat_return` works out a quarter's boxes from your DIYA-GL book and `prepare_vat_return` opens the same form with them filled in. Nothing is filed until you file it yourself.
 
 ### Accounts to Companies House {#ltd-filing-accounts}
 
@@ -625,17 +665,115 @@ Every company files accounts with Companies House each year, by nine months afte
 
 A company that has not traded files dormant company accounts: <https://submit.diyaccounting.co.uk/dormant-company-accounts.html>.
 
-Submit takes the figures of `PubBalSht`, `PubP&L` and `PubNotes`. From an AI assistant, `prepare_micro_entity_accounts` or `prepare_small_company_accounts` opens the form with the figures filled in from your DIYA-GL book.
+The video [File company accounts and the CT600 from an Excel spreadsheet](https://www.youtube.com/watch?v=SfDGXi-mZx4) shows one filing from the package's zip file: the accounts go to Companies House, then the Company Tax Return goes to HMRC.
+
+Submit takes the figures of `PubBalSht`, `PubP&L` and `PubNotes`.
 
 ### Company Tax Return to HMRC {#ltd-filing-company-tax-return}
 
-The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html>. From an AI assistant, `prepare_company_tax_return` opens the return with the figures filled in from your DIYA-GL book. Check every box against the CT600 sheet before you file.
+The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html>. Check every box against the CT600 sheet before you file.
 
 A late return costs £200, and another £200 at three months late. At six months late HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at twelve months[^REF794].
 
 ### Confirmation statement {#ltd-filing-confirmation-statement}
 
 Once a year a company confirms its details at Companies House: its registered office, directors, shareholders and people with significant control. Submit files it: <https://submit.diyaccounting.co.uk/confirmation-statement.html>. The company number it asks for is in `OpenAccounts!E3`.
+
+### With an AI assistant {#ltd-filing-assistant}
+
+An AI assistant connected to Submit works from your DIYA-GL book. It fills in the form, and nothing is filed until you file it yourself.
+
+| Filing | The assistant calls |
+|---|---|
+| A quarter's nine VAT boxes | `derive_vat_return` |
+| The VAT return form | `prepare_vat_return` |
+| Micro-entity accounts | `prepare_micro_entity_accounts` |
+| Small company accounts | `prepare_small_company_accounts` |
+| The Company Tax Return | `prepare_company_tax_return` |
+
+## Start Next Year's Workbook {#ltd-next-year}
+
+The job: open next year's workbooks on this year's closing balance sheet.
+
+Before you start, finish the [year end](#ltd-year-end). `TrialBalance!EJ91` must read 0, and `Mar!A4` must read 0 on each bank workbook. The cells below are those of a 31 March year end, whose last month tab is `Mar` and first is `Apr`.
+
+1. Download the Company package for next year's end from the [download page](https://spreadsheets.diyaccounting.co.uk/download.html?product=Company). Extract it to a new folder. Do not copy this year's workbooks into it.
+2. Type the [corporate details](#ltd-corporate-details) again, and the employees and directors on the `Employee` tab of `Payslips.xlsx`.
+3. Type this year's closing figures in next year's cells, from the table.
+4. Check the VAT rate, the accounts framework and the associated companies on the Admin sheet.
+
+Column EJ of `TrialBalance` holds the final balances. It shows depreciation, creditors, share capital and retained profit with a minus sign. Type each of those without the minus. When one of them has no minus sign, type it with one: VAT to be repaid, a loan account the director owes, or an accumulated loss.
+
+The example carries L5's closing figures to L6. A cell with no file name is in `Financialaccounts.xlsx`.
+
+| Figure | This year's cell | Next year's cell | L5 to L6 |
+|---|---|---|---:|
+| Cost: land, plant, fixtures, computers, vehicles | `TrialBalance!EJ6` to `TrialBalance!EJ10` | `OpenAccounts!G13` to `OpenAccounts!K13` | 0; 1,200; 0; 900; 7,500 |
+| Depreciation: the same five classes | `TrialBalance!EJ11` to `TrialBalance!EJ15` | `OpenAccounts!M13` to `OpenAccounts!Q13` | 0; 480; 0; 900; 7,500 |
+| Net book value of the fixed assets | `PubBalSht!F6` | `OpenAccounts!E13` | 720 |
+| Stock | `Stock!AB30` | `OpenAccounts!E15` | 6,200 |
+| Trade debtors | `TrialBalance!EJ20` | `OpenAccounts!E16` | 780 |
+| Prepayments and accrued income | `TrialBalance!EJ21` | `OpenAccounts!E17` | 0 |
+| Current, savings, credit card and cash accounts | `TrialBalance!EJ22` to `TrialBalance!EJ25` | `OpenAccounts!G18` to `OpenAccounts!J18` | 5,530.85; 0; 0; 150 |
+| Total of the four accounts | `PubBalSht!E12` | `OpenAccounts!E18` | 5,680.85 |
+| Trade creditors | `TrialBalance!EJ28` | `OpenAccounts!E20` | 3,330 |
+| Corporation Tax owed | `TrialBalance!EJ35` | `OpenAccounts!E24` | 2,696.52 |
+| PAYE and NI owed | `TrialBalance!EJ34` | `OpenAccounts!G26` | 94.65 |
+| VAT owed | `TrialBalance!EJ33` | `OpenAccounts!H26` | 0 |
+| CIS owed | `TrialBalance!EJ32` | `OpenAccounts!I26` | 0 |
+| Total of PAYE, VAT and CIS | `PubBalSht!E18` | `OpenAccounts!E26` | 94.65 |
+| Accruals and deferred income | `TrialBalance!EJ27` | `OpenAccounts!E27` | 0 |
+| Director's loan account | `TrialBalance!EJ39` | `OpenAccounts!E30` | 0 |
+| Share capital | `TrialBalance!EJ42` | `OpenAccounts!E33` | 100 |
+| Retained profit | `TrialBalance!EJ43` | `OpenAccounts!E34` | 7,159.68 |
+| Last year's turnover | `PubP&L!F7` | `OpenAccounts!E43` | 89,950 |
+| Last year's opening stock | `PubP&L!E12` | `OpenAccounts!E46` | 7,900 |
+| Last year's purchases | `PubP&L!E13` | `OpenAccounts!E47` | 41,410 |
+| Last year's subcontractors | `PubP&L!F15` | `OpenAccounts!E49` | 6,240 |
+| Last year's expenses, line by line | `PubP&L!E21` to `PubP&L!E43` | `OpenAccounts!E54` to `OpenAccounts!E76` | 26,743.80 in all |
+| Last year's Corporation Tax | `PubP&L!F50` | `OpenAccounts!E82` | 2,696.52 |
+| Last year's dividends | `PubP&L!F52` | `OpenAccounts!E84` | 4,000 |
+| Current account | `Currentaccount.xlsx`, `Mar!A2` | `Currentaccount.xlsx`, `Apr!A1` | 5,530.85 |
+| Cash account | `Cashaccount.xlsx`, `Mar!A2` | `Cashaccount.xlsx`, `Apr!A1` | 150 |
+| Each unpaid sale | `Sales.xlsx`, `ClosingDebtors!F5` and down | `Sales.xlsx`, `OpeningDebtors!F5` and down | 780 |
+| Each unpaid purchase | `Purchases.xlsx`, `ClosingCreditors!F5` and down | `Purchases.xlsx`, `OpeningCreditors!F5` and down | 3,330 |
+| The till's cost | `Fixedassets.xlsx`, `Schedule!E14` | `Fixedassets.xlsx`, `Schedule!E14` | 1,200 |
+| The till's depreciation to date | `Fixedassets.xlsx`, `Schedule!J14` | `Fixedassets.xlsx`, `Schedule!F14` | 480 |
+| The till's tax written down value | `Fixedassets.xlsx`, `Schedule!S14` | `Fixedassets.xlsx`, `Schedule!O14` | 0 |
+| The computer's cost | `Fixedassets.xlsx`, `Schedule!E33` | `Fixedassets.xlsx`, `Schedule!E33` | 900 |
+| The computer's depreciation to date | `Fixedassets.xlsx`, `Schedule!J33` | `Fixedassets.xlsx`, `Schedule!F33` | 900 |
+| The computer's tax written down value | `Fixedassets.xlsx`, `Schedule!S33` | `Fixedassets.xlsx`, `Schedule!O33` | 0 |
+| The van's cost | `Fixedassets.xlsx`, `Schedule!E50` | `Fixedassets.xlsx`, `Schedule!E50` | 7,500 |
+| The van's depreciation to date | `Fixedassets.xlsx`, `Schedule!J50` | `Fixedassets.xlsx`, `Schedule!F50` | 7,500 |
+| The van's tax written down value | `Fixedassets.xlsx`, `Schedule!S50` | `Fixedassets.xlsx`, `Schedule!O50` | 0 |
+
+For each unpaid invoice, copy the date, the name and the reference too. For an asset bought this year, read its row in the NEW FIXED ASSETS section, and type it in the [existing section](#ltd-opening-fixed-assets) of its class. An empty column S means 0. Leave out an asset that you sold.
+
+Do not type in `OpenAccounts!E48`, last year's closing stock. It reads `OpenAccounts!E15`.
+
+These lines are nil in the example. Carry each one that your company has:
+
+| Figure | This year's cell | Next year's cell |
+|---|---|---|
+| Intangible assets: cost | `TrialBalance!EJ4` | `OpenAccounts!L13` |
+| Intangible assets: amortisation | `TrialBalance!EJ5` | `OpenAccounts!R13` |
+| Net wages not yet paid | `TrialBalance!EJ29` | `OpenAccounts!E21` |
+| Pension contributions not yet paid | `TrialBalance!EJ30` | `OpenAccounts!E25` |
+| Dividends declared and not yet paid | `TrialBalance!EJ31` | `OpenAccounts!E23` |
+| Debtors due after more than one year | `TrialBalance!EJ37` | `OpenAccounts!E28` |
+| Loans, hire purchase and leases | `TrialBalance!EJ40` plus `TrialBalance!EJ41` | `OpenAccounts!E31`, with the part due within one year in `OpenAccounts!G31` |
+| Capital reserves | `TrialBalance!EJ44` | `OpenAccounts!E35` |
+| Provisions for liabilities | `TrialBalance!EJ38` | `OpenAccounts!E36` |
+| Deferred tax | `TrialBalance!EJ45` | `OpenAccounts!E38` |
+| Share capital not paid | `TrialBalance!EJ36` | `OpenAccounts!E39` |
+| Last year's investment grants | `PubP&L!F8` | `OpenAccounts!E44` |
+| Last year's other income | `PubP&L!F48` | `OpenAccounts!E80` |
+
+Copy each hire purchase agreement, intangible asset, lease and loan that still runs to its own tab of `Fixedassets.xlsx`. Type a trading loss still to use in `OpenAccounts!Q5`.
+
+Check: `OpenAccounts!E37` reads 0. `OpenAccounts!B13`, `OpenAccounts!B18` and `OpenAccounts!B26` read 0. `OpenAccounts!G85` equals this year's `PubP&L!F54`, 7,159.68. On the opening debtors and creditors tabs, F1 equals C1.
+
+Then pay what the company owed on the bank tab of the day: the PAYE with code RP, the VAT with code RV and the Corporation Tax with code RT. L6 pays L5's PAYE of 94.65 on 22 April and its Corporation Tax on 1 January 2027.
 
 ## Sales invoices {#ltd-sales-invoice}
 

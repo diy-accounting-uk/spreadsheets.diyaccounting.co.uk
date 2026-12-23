@@ -162,8 +162,8 @@ describe("the figures a book hands over", () => {
       { quarter: 2, periodEnd: "2025-09-30" },
     ];
     expect(await handoff.periodChoices(engine, "vat", book, lines, undefined, quarters)).toEqual([
-      { value: "2025-06-30", label: "Quarter 1, period ending 2025-06-30" },
-      { value: "2025-09-30", label: "Quarter 2, period ending 2025-09-30" },
+      { value: "2025-06-30", label: "Quarter 1, to 30 June 2025" },
+      { value: "2025-09-30", label: "Quarter 2, to 30 September 2025" },
     ]);
     expect(await handoff.periodChoices(engine, "vat", book, lines, undefined, [])).toBeNull();
     expect(await handoff.periodChoices(engine, "vat", book, lines)).toBeNull();

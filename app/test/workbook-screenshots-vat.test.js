@@ -12,7 +12,16 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../lib/xlsx-parts.js";
-import { WORKBOOK_SHOTS, incomeTaxCells, vatCaption, vatPeriodEnd, vatShotName } from "../bin/build-workbook-screenshots.js";
+import {
+  WORKBOOK_SHOTS,
+  incomeTaxCells,
+  indentCellStyle,
+  vatCaption,
+  vatPeriodEnd,
+  vatRowLayout,
+  vatShortLabel,
+  vatShotName,
+} from "../bin/build-workbook-screenshots.js";
 import { QUARTERLY_PROFIT_AND_LOSS_ROWS } from "../lib/calculators/se-derivations.js";
 
 const TEMPLATES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "templates");
@@ -75,10 +84,41 @@ describe("the VAT shots", () => {
         for (const [box, cell] of Object.entries(WORKBOOK_SHOTS[product].boxes)) {
           const label = String(readCellValue(sheet, `B${cell.slice(1)}`, sharedStrings) ?? "");
           expect(label, `${sheetName} box ${box}`).toMatch(/VAT/);
+          const short = vatShortLabel(label);
+          expect(short, `${sheetName} box ${box}`).toMatch(/VAT|EU/);
+          expect(short.length, `${sheetName} box ${box}: "${short}" fits its cell`).toBeLessThanOrEqual(26);
         }
       }
     });
   }
+
+  it("names box 5 by which way the money goes, and refuses a label it does not know", () => {
+    expect(vatShortLabel("Net VAT to be PAID to HMRC")).toBe("Net VAT to pay");
+    expect(vatShortLabel("Net VAT to be RECLAIMED from HMRC")).toBe("Net VAT to reclaim");
+    expect(() => vatShortLabel("Total value of something else")).toThrow('No short label for "Total value of something else"');
+  });
+
+  it("sets a label's cell style in from the border, leaves the others, and refuses a style with no alignment", () => {
+    const flush = '<xf fontId="4"><alignment horizontal="general" vertical="center" indent="0"/></xf>';
+    const styles = `<cellStyleXfs count="1">${flush}</cellStyleXfs><cellXfs count="3"><xf fontId="0"/>${flush}${flush}</cellXfs>`;
+    const indented = '<xf fontId="4"><alignment horizontal="left" vertical="center" indent="1"/></xf>';
+    expect(indentCellStyle(styles, "1")).toBe(
+      `<cellStyleXfs count="1">${flush}</cellStyleXfs><cellXfs count="3"><xf fontId="0"/>${indented}${flush}</cellXfs>`,
+    );
+    expect(() => indentCellStyle(styles, "0")).toThrow("No indent on cell style 0");
+  });
+
+  it("shows the box rows at one height with a gap above each, and hides the rest", () => {
+    expect([...vatRowLayout({ 7: "G23", 8: "G27", 9: "G29" })]).toEqual([
+      [23, 15],
+      [24, 0],
+      [25, 0],
+      [26, 4],
+      [27, 15],
+      [28, 4],
+      [29, 15],
+    ]);
+  });
 
   it("captions a shot with the quarter end its tab's G5 holds", () => {
     const end = vatPeriodEnd('<c r="G5" s="12"><v>46203</v></c>');

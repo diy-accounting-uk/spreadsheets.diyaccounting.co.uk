@@ -1,0 +1,5563 @@
+{
+  "step": "L7",
+  "layout": "Company",
+  "package": "Company.zip",
+  "pictures": [
+    {
+      "file": "first-companyDetails.webp",
+      "width": 2450,
+      "height": 268,
+      "period": "first",
+      "name": "companyDetails",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "OpenAccounts",
+      "cells": {
+        "columns": "C:Q",
+        "rows": "2:8"
+      },
+      "entries": [
+        {
+          "cell": "E2",
+          "heading": "Company Name (including Limited)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "E3",
+          "heading": "Company registration number",
+          "typed": "29999999"
+        },
+        {
+          "cell": "E4",
+          "heading": "Telephone number (including STD Code)",
+          "typed": "01729 555 014"
+        },
+        {
+          "cell": "E5",
+          "heading": "First Director's Name",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "E8",
+          "heading": "The principal activity of the company is",
+          "typed": "Cheese, wine and kitchenware: a shop and deliveries to cafes"
+        },
+        {
+          "cell": "J3",
+          "heading": "Registered Office Address",
+          "typed": "4 Tanners Yard, Market Place"
+        },
+        {
+          "cell": "J4",
+          "heading": "Registered Office Address",
+          "typed": "Settle"
+        },
+        {
+          "cell": "N6",
+          "heading": "Postcode",
+          "typed": "BD24 9ZZ"
+        },
+        {
+          "cell": "O3",
+          "heading": "Tax Reference per CT603 Notice",
+          "typed": "2345678901"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "first-openingBalanceSheet.webp",
+      "width": 2610,
+      "height": 1012,
+      "period": "first",
+      "name": "openingBalanceSheet",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "OpenAccounts",
+      "cells": {
+        "columns": "C:R",
+        "rows": "10:37"
+      },
+      "entries": [
+        {
+          "cell": "E13",
+          "heading": "Tangible assets (note 1)",
+          "typed": "600"
+        },
+        {
+          "cell": "E15",
+          "heading": "Stock at cost",
+          "typed": "7800"
+        },
+        {
+          "cell": "E16",
+          "heading": "Trade Debtors",
+          "typed": "780"
+        },
+        {
+          "cell": "E18",
+          "heading": "Cash and Bank Balances",
+          "typed": "18215.73"
+        },
+        {
+          "cell": "E20",
+          "heading": "Trade Creditors",
+          "typed": "3700"
+        },
+        {
+          "cell": "E33",
+          "heading": "Called up share capital",
+          "typed": "100"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "first-openingDebtors-01.webp",
+      "width": 1694,
+      "height": 242,
+      "period": "first",
+      "name": "openingDebtors",
+      "workbook": "Sales.xlsx",
+      "sheet": "OpeningDebtors",
+      "cells": {
+        "columns": "A:H",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Sales Date",
+          "typed": "31/03/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Customer Name",
+          "typed": "Lantern Tea Room"
+        },
+        {
+          "cell": "C5",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "CCS-112"
+        },
+        {
+          "cell": "F5",
+          "heading": "Sales Value including Vat",
+          "typed": "780"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "OpeningDebtors",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 780
+        }
+      ]
+    },
+    {
+      "file": "first-openingCreditors-01.webp",
+      "width": 1698,
+      "height": 240,
+      "period": "first",
+      "name": "openingCreditors",
+      "workbook": "Purchases.xlsx",
+      "sheet": "OpeningCreditors",
+      "cells": {
+        "columns": "A:H",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "31/03/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier Name",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "BCW-4212"
+        },
+        {
+          "cell": "F5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "3700"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "OpeningCreditors",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 3700
+        }
+      ]
+    },
+    {
+      "file": "first-openingAssets-01.webp",
+      "width": 2034,
+      "height": 244,
+      "period": "first",
+      "name": "openingAssets",
+      "workbook": "Fixedassets.xlsx",
+      "sheet": "Schedule",
+      "cells": {
+        "columns": "B:K",
+        "rows": "1:4,13:14"
+      },
+      "entries": [
+        {
+          "cell": "C14",
+          "heading": "Asset Description",
+          "typed": "Shop till and card reader"
+        },
+        {
+          "cell": "E14",
+          "heading": "Original Cost",
+          "typed": "1200"
+        },
+        {
+          "cell": "F14",
+          "heading": "Accumulated Depreciation",
+          "typed": "600"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Schedule",
+          "cell": "E1",
+          "heading": "Original Cost",
+          "value": 33800
+        }
+      ]
+    },
+    {
+      "file": "first-openingAssets-02.webp",
+      "width": 2034,
+      "height": 244,
+      "period": "first",
+      "name": "openingAssets",
+      "workbook": "Fixedassets.xlsx",
+      "sheet": "Schedule",
+      "cells": {
+        "columns": "B:K",
+        "rows": "1:4,32:33"
+      },
+      "entries": [
+        {
+          "cell": "C33",
+          "heading": "Asset Description",
+          "typed": "Shop computer"
+        },
+        {
+          "cell": "E33",
+          "heading": "Original Cost",
+          "typed": "900"
+        },
+        {
+          "cell": "F33",
+          "heading": "Accumulated Depreciation",
+          "typed": "900"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Schedule",
+          "cell": "E1",
+          "heading": "Original Cost",
+          "value": 33800
+        }
+      ]
+    },
+    {
+      "file": "first-openingAssets-03.webp",
+      "width": 2034,
+      "height": 244,
+      "period": "first",
+      "name": "openingAssets",
+      "workbook": "Fixedassets.xlsx",
+      "sheet": "Schedule",
+      "cells": {
+        "columns": "B:K",
+        "rows": "1:4,49:50"
+      },
+      "entries": [
+        {
+          "cell": "C50",
+          "heading": "Asset Description",
+          "typed": "Used delivery van"
+        },
+        {
+          "cell": "E50",
+          "heading": "Original Cost",
+          "typed": "7500"
+        },
+        {
+          "cell": "F50",
+          "heading": "Accumulated Depreciation",
+          "typed": "7500"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Schedule",
+          "cell": "E1",
+          "heading": "Original Cost",
+          "value": 33800
+        }
+      ]
+    },
+    {
+      "file": "first-openingBank.webp",
+      "width": 750,
+      "height": 228,
+      "period": "first",
+      "name": "openingBank",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:C",
+        "rows": "1:4"
+      },
+      "entries": [
+        {
+          "cell": "A1",
+          "heading": "< Opening Bank Balance",
+          "typed": "18065.73"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "A2",
+          "heading": "< Closing Bank Balance",
+          "value": 13647.84
+        }
+      ]
+    },
+    {
+      "file": "first-openingCash.webp",
+      "width": 750,
+      "height": 228,
+      "period": "first",
+      "name": "openingCash",
+      "workbook": "Cashaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:C",
+        "rows": "1:4"
+      },
+      "entries": [
+        {
+          "cell": "A1",
+          "heading": "< Opening Cash Balance",
+          "typed": "150"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "A2",
+          "heading": "< Closing Cash Balance",
+          "value": 150
+        }
+      ]
+    },
+    {
+      "file": "first-sales-01.webp",
+      "width": 2386,
+      "height": 242,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Sales Date",
+          "typed": "04/04/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C5",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-01"
+        },
+        {
+          "cell": "D5",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E5",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F5",
+          "heading": "Sales Value including Vat",
+          "typed": "2520"
+        },
+        {
+          "cell": "G5",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K5",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2520"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 11200
+        }
+      ]
+    },
+    {
+      "file": "first-sales-02.webp",
+      "width": 2386,
+      "height": 282,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Sales Date",
+          "typed": "04/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W01"
+        },
+        {
+          "cell": "D6",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F6",
+          "heading": "Sales Value including Vat",
+          "typed": "240"
+        },
+        {
+          "cell": "K6",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "240"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "first-sales-03.webp",
+      "width": 2386,
+      "height": 320,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Sales Date",
+          "typed": "11/04/2026"
+        },
+        {
+          "cell": "B7",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C7",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-02"
+        },
+        {
+          "cell": "D7",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F7",
+          "heading": "Sales Value including Vat",
+          "typed": "2580"
+        },
+        {
+          "cell": "G7",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K7",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2580"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 11200
+        }
+      ]
+    },
+    {
+      "file": "first-sales-04.webp",
+      "width": 2386,
+      "height": 358,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Sales Date",
+          "typed": "11/04/2026"
+        },
+        {
+          "cell": "B8",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C8",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W02"
+        },
+        {
+          "cell": "D8",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F8",
+          "heading": "Sales Value including Vat",
+          "typed": "270"
+        },
+        {
+          "cell": "K8",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "270"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "first-sales-05.webp",
+      "width": 2386,
+      "height": 396,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Sales Date",
+          "typed": "15/04/2026"
+        },
+        {
+          "cell": "B9",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C9",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-K01"
+        },
+        {
+          "cell": "D9",
+          "heading": "Sales Description",
+          "typed": "Month's kitchenware sales"
+        },
+        {
+          "cell": "E9",
+          "heading": "Enter Income Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F9",
+          "heading": "Sales Value including Vat",
+          "typed": "540"
+        },
+        {
+          "cell": "K9",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "540"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "Q1",
+          "heading": "Product C",
+          "value": 450
+        }
+      ]
+    },
+    {
+      "file": "first-sales-06.webp",
+      "width": 2386,
+      "height": 394,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Sales Date",
+          "typed": "18/04/2026"
+        },
+        {
+          "cell": "B10",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C10",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-03"
+        },
+        {
+          "cell": "D10",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E10",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F10",
+          "heading": "Sales Value including Vat",
+          "typed": "2740"
+        },
+        {
+          "cell": "G10",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K10",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2740"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 11200
+        }
+      ]
+    },
+    {
+      "file": "first-sales-07.webp",
+      "width": 2386,
+      "height": 392,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,7:11"
+      },
+      "entries": [
+        {
+          "cell": "A11",
+          "heading": "Sales Date",
+          "typed": "18/04/2026"
+        },
+        {
+          "cell": "B11",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C11",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W03"
+        },
+        {
+          "cell": "D11",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E11",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F11",
+          "heading": "Sales Value including Vat",
+          "typed": "300"
+        },
+        {
+          "cell": "K11",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "300"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "first-sales-08.webp",
+      "width": 2386,
+      "height": 392,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,8:12"
+      },
+      "entries": [
+        {
+          "cell": "A12",
+          "heading": "Sales Date",
+          "typed": "25/04/2026"
+        },
+        {
+          "cell": "B12",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C12",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-04"
+        },
+        {
+          "cell": "D12",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E12",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F12",
+          "heading": "Sales Value including Vat",
+          "typed": "2640"
+        },
+        {
+          "cell": "G12",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K12",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2640"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 11200
+        }
+      ]
+    },
+    {
+      "file": "first-sales-09.webp",
+      "width": 2386,
+      "height": 392,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,9:13"
+      },
+      "entries": [
+        {
+          "cell": "A13",
+          "heading": "Sales Date",
+          "typed": "25/04/2026"
+        },
+        {
+          "cell": "B13",
+          "heading": "Customer Name",
+          "typed": "Lantern Tea Room"
+        },
+        {
+          "cell": "C13",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "CCS-101"
+        },
+        {
+          "cell": "D13",
+          "heading": "Sales Description",
+          "typed": "Month's cheese for the cafe"
+        },
+        {
+          "cell": "E13",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F13",
+          "heading": "Sales Value including Vat",
+          "typed": "720"
+        },
+        {
+          "cell": "G13",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K13",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "720"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 11200
+        }
+      ]
+    },
+    {
+      "file": "first-sales-10.webp",
+      "width": 2386,
+      "height": 392,
+      "period": "first",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,10:14"
+      },
+      "entries": [
+        {
+          "cell": "A14",
+          "heading": "Sales Date",
+          "typed": "25/04/2026"
+        },
+        {
+          "cell": "B14",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C14",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W04"
+        },
+        {
+          "cell": "D14",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E14",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F14",
+          "heading": "Sales Value including Vat",
+          "typed": "330"
+        },
+        {
+          "cell": "K14",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "330"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 12880
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-01.webp",
+      "width": 2744,
+      "height": 240,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "03/04/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-001"
+        },
+        {
+          "cell": "D5",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E5",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G5",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K5",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-02.webp",
+      "width": 2744,
+      "height": 278,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Purchase Date",
+          "typed": "06/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Supplier Name",
+          "typed": "Ostler Row Estates"
+        },
+        {
+          "cell": "C6",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "OR-RENT-13"
+        },
+        {
+          "cell": "D6",
+          "heading": "Purchase Description",
+          "typed": "Shop rent"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Expense Code Letter",
+          "typed": "R"
+        },
+        {
+          "cell": "F6",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "850"
+        },
+        {
+          "cell": "G6",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K6",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "850"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "T1",
+          "heading": "Premises Rent & Rates",
+          "value": 850
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-03.webp",
+      "width": 2744,
+      "height": 316,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Purchase Date",
+          "typed": "08/04/2026"
+        },
+        {
+          "cell": "B7",
+          "heading": "Supplier Name",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "C7",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "BCW-4201"
+        },
+        {
+          "cell": "D7",
+          "heading": "Purchase Description",
+          "typed": "Cheese for resale"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Expense Code Letter",
+          "typed": "S"
+        },
+        {
+          "cell": "F7",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6120"
+        },
+        {
+          "cell": "G7",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K7",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "6120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Purchases Cost of Sales Direct Materials",
+          "value": 8220
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-04.webp",
+      "width": 2744,
+      "height": 354,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Purchase Date",
+          "typed": "10/04/2026"
+        },
+        {
+          "cell": "B8",
+          "heading": "Supplier Name",
+          "typed": "Brackwater Wines"
+        },
+        {
+          "cell": "C8",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "BW-301"
+        },
+        {
+          "cell": "D8",
+          "heading": "Purchase Description",
+          "typed": "Wine for resale"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Expense Code Letter",
+          "typed": "S"
+        },
+        {
+          "cell": "F8",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "1080"
+        },
+        {
+          "cell": "K8",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "1080"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Purchases Cost of Sales Direct Materials",
+          "value": 8220
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-05.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Purchase Date",
+          "typed": "10/04/2026"
+        },
+        {
+          "cell": "B9",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C9",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-002"
+        },
+        {
+          "cell": "D9",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E9",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F9",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G9",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K9",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-06.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Purchase Date",
+          "typed": "10/04/2026"
+        },
+        {
+          "cell": "B10",
+          "heading": "Supplier Name",
+          "typed": "Market Traders Mutual"
+        },
+        {
+          "cell": "C10",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "MTM-26-0410"
+        },
+        {
+          "cell": "D10",
+          "heading": "Purchase Description",
+          "typed": "Shop contents and public liability insurance"
+        },
+        {
+          "cell": "E10",
+          "heading": "Enter Expense Code Letter",
+          "typed": "N"
+        },
+        {
+          "cell": "F10",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "420"
+        },
+        {
+          "cell": "G10",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K10",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "420"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AD1",
+          "heading": "Insurance Costs",
+          "value": 420
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-07.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,7:11"
+      },
+      "entries": [
+        {
+          "cell": "A11",
+          "heading": "Purchase Date",
+          "typed": "12/04/2026"
+        },
+        {
+          "cell": "B11",
+          "heading": "Supplier Name",
+          "typed": "Hearth and Ladle"
+        },
+        {
+          "cell": "C11",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "HL-51"
+        },
+        {
+          "cell": "D11",
+          "heading": "Purchase Description",
+          "typed": "Kitchenware for resale"
+        },
+        {
+          "cell": "E11",
+          "heading": "Enter Expense Code Letter",
+          "typed": "S"
+        },
+        {
+          "cell": "F11",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "1440"
+        },
+        {
+          "cell": "K11",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "1440"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "O1",
+          "heading": "Purchases Cost of Sales Direct Materials",
+          "value": 8220
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-08.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,8:12"
+      },
+      "entries": [
+        {
+          "cell": "A12",
+          "heading": "Purchase Date",
+          "typed": "14/04/2026"
+        },
+        {
+          "cell": "B12",
+          "heading": "Supplier Name",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C12",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "FUEL-13"
+        },
+        {
+          "cell": "D12",
+          "heading": "Purchase Description",
+          "typed": "Van fuel"
+        },
+        {
+          "cell": "E12",
+          "heading": "Enter Expense Code Letter",
+          "typed": "V"
+        },
+        {
+          "cell": "F12",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "114"
+        },
+        {
+          "cell": "K12",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "114"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AC1",
+          "heading": "Motor Vehicle Expenses",
+          "value": 95
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-09.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,9:13"
+      },
+      "entries": [
+        {
+          "cell": "A13",
+          "heading": "Purchase Date",
+          "typed": "17/04/2026"
+        },
+        {
+          "cell": "B13",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C13",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-003"
+        },
+        {
+          "cell": "D13",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E13",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F13",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G13",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K13",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-10.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,10:14"
+      },
+      "entries": [
+        {
+          "cell": "A14",
+          "heading": "Purchase Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B14",
+          "heading": "Supplier Name",
+          "typed": "Shop phone and card machine"
+        },
+        {
+          "cell": "C14",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "PHONE-13"
+        },
+        {
+          "cell": "D14",
+          "heading": "Purchase Description",
+          "typed": "Telephone and card terminal rental"
+        },
+        {
+          "cell": "E14",
+          "heading": "Enter Expense Code Letter",
+          "typed": "G"
+        },
+        {
+          "cell": "F14",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "45.6"
+        },
+        {
+          "cell": "K14",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "45.6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AA1",
+          "heading": "Telephone Postage & Stationery",
+          "value": 38
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-11.webp",
+      "width": 2744,
+      "height": 392,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,11:15"
+      },
+      "entries": [
+        {
+          "cell": "A15",
+          "heading": "Purchase Date",
+          "typed": "24/04/2026"
+        },
+        {
+          "cell": "B15",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C15",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-004"
+        },
+        {
+          "cell": "D15",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E15",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F15",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G15",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K15",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 10549.6
+        },
+        {
+          "sheet": "Apr",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "first-bankReceipts-01.webp",
+      "width": 2472,
+      "height": 316,
+      "period": "first",
+      "name": "bankReceipts",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Source of Funds Received",
+          "typed": "Lantern Tea Room"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice",
+          "typed": "CCS-112"
+        },
+        {
+          "cell": "D6",
+          "heading": "Deposit Bank Reference",
+          "typed": "Invoice outstanding at the start of the year, received"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Code Letters",
+          "typed": "DR"
+        },
+        {
+          "cell": "F6",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "typed": "780"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "value": 13660
+        },
+        {
+          "sheet": "Apr",
+          "cell": "J1",
+          "heading": "Amount Received Debtors",
+          "value": 8440
+        }
+      ]
+    },
+    {
+      "file": "first-bankReceipts-02.webp",
+      "width": 2472,
+      "height": 356,
+      "period": "first",
+      "name": "bankReceipts",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "B7",
+          "heading": "Source of Funds Received",
+          "typed": "Customers"
+        },
+        {
+          "cell": "C7",
+          "heading": "Sales Invoice",
+          "typed": "ST-202604-BI"
+        },
+        {
+          "cell": "D7",
+          "heading": "Deposit Bank Reference",
+          "typed": "Card takings and customer payments for the month"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Code Letters",
+          "typed": "DR"
+        },
+        {
+          "cell": "F7",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "typed": "7660"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "value": 13660
+        },
+        {
+          "sheet": "Apr",
+          "cell": "J1",
+          "heading": "Amount Received Debtors",
+          "value": 8440
+        }
+      ]
+    },
+    {
+      "file": "first-bankReceipts-03.webp",
+      "width": 2472,
+      "height": 396,
+      "period": "first",
+      "name": "bankReceipts",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "B8",
+          "heading": "Source of Funds Received",
+          "typed": "Cash"
+        },
+        {
+          "cell": "C8",
+          "heading": "Sales Invoice",
+          "typed": "ST-202604-XB"
+        },
+        {
+          "cell": "D8",
+          "heading": "Deposit Bank Reference",
+          "typed": "Cash takings paid in from the till"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Code Letters",
+          "typed": "BC"
+        },
+        {
+          "cell": "F8",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "typed": "5220"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "value": 13660
+        },
+        {
+          "sheet": "Apr",
+          "cell": "I1",
+          "heading": "Transfers From Cash",
+          "value": 5220
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-01.webp",
+      "width": 2628,
+      "height": 316,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "S6",
+          "heading": "Payment Date",
+          "typed": "10/04/2026"
+        },
+        {
+          "cell": "T6",
+          "heading": "Suppliers paid",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "U6",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "BCW-4212"
+        },
+        {
+          "cell": "V6",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Invoice unpaid at the start of the year, paid"
+        },
+        {
+          "cell": "W6",
+          "heading": "Enter Code Letters",
+          "typed": "CR"
+        },
+        {
+          "cell": "X6",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "3700"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AB1",
+          "heading": "Amount Paid Creditors",
+          "value": 14249.6
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-02.webp",
+      "width": 2628,
+      "height": 356,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "S7",
+          "heading": "Payment Date",
+          "typed": "22/04/2026"
+        },
+        {
+          "cell": "T7",
+          "heading": "Suppliers paid",
+          "typed": "HMRC"
+        },
+        {
+          "cell": "U7",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "PAYE-BF"
+        },
+        {
+          "cell": "V7",
+          "heading": "Cheque number Direct Debit",
+          "typed": "PAYE and NI for the last month of the year before"
+        },
+        {
+          "cell": "W7",
+          "heading": "Enter Code Letters",
+          "typed": "RP"
+        },
+        {
+          "cell": "X7",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "94.65"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AH1",
+          "heading": "HMRC Paye Payments",
+          "value": 94.65
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-03.webp",
+      "width": 2628,
+      "height": 396,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "S8",
+          "heading": "Payment Date",
+          "typed": "26/04/2026"
+        },
+        {
+          "cell": "T8",
+          "heading": "Suppliers paid",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "U8",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "L7-DL-01"
+        },
+        {
+          "cell": "V8",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Drawn by the director on her loan account"
+        },
+        {
+          "cell": "W8",
+          "heading": "Enter Code Letters",
+          "typed": "DL"
+        },
+        {
+          "cell": "X8",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "300"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AM1",
+          "heading": "Directors Loan Account",
+          "value": 300
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-04.webp",
+      "width": 2628,
+      "height": 436,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:9"
+      },
+      "entries": [
+        {
+          "cell": "S9",
+          "heading": "Payment Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "T9",
+          "heading": "Suppliers paid",
+          "typed": "Suppliers"
+        },
+        {
+          "cell": "U9",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "ST-202604-BO"
+        },
+        {
+          "cell": "V9",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Supplier payments for the month"
+        },
+        {
+          "cell": "W9",
+          "heading": "Enter Code Letters",
+          "typed": "CR"
+        },
+        {
+          "cell": "X9",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "10549.6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AB1",
+          "heading": "Amount Paid Creditors",
+          "value": 14249.6
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-05.webp",
+      "width": 2628,
+      "height": 476,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:10"
+      },
+      "entries": [
+        {
+          "cell": "S10",
+          "heading": "Payment Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "T10",
+          "heading": "Suppliers paid",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "U10",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "W-CS-DIR-1-2026-04"
+        },
+        {
+          "cell": "V10",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Net wages"
+        },
+        {
+          "cell": "W10",
+          "heading": "Enter Code Letters",
+          "typed": "W"
+        },
+        {
+          "cell": "X10",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "1048"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AC1",
+          "heading": "Net Wages Paid",
+          "value": 3433.64
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-06.webp",
+      "width": 2628,
+      "height": 476,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:5,7:11"
+      },
+      "entries": [
+        {
+          "cell": "S11",
+          "heading": "Payment Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "T11",
+          "heading": "Suppliers paid",
+          "typed": "Owen Garsdale"
+        },
+        {
+          "cell": "U11",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "W-CS-DIR-2-2026-04"
+        },
+        {
+          "cell": "V11",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Net wages"
+        },
+        {
+          "cell": "W11",
+          "heading": "Enter Code Letters",
+          "typed": "W"
+        },
+        {
+          "cell": "X11",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "1048"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AC1",
+          "heading": "Net Wages Paid",
+          "value": 3433.64
+        }
+      ]
+    },
+    {
+      "file": "first-bankPayments-07.webp",
+      "width": 2628,
+      "height": 476,
+      "period": "first",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:5,8:12"
+      },
+      "entries": [
+        {
+          "cell": "S12",
+          "heading": "Payment Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "T12",
+          "heading": "Suppliers paid",
+          "typed": "Megan Lowther"
+        },
+        {
+          "cell": "U12",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "W-CS-EMP-1-2026-04"
+        },
+        {
+          "cell": "V12",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Net wages"
+        },
+        {
+          "cell": "W12",
+          "heading": "Enter Code Letters",
+          "typed": "W"
+        },
+        {
+          "cell": "X12",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "1337.64"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 18077.89
+        },
+        {
+          "sheet": "Apr",
+          "cell": "AC1",
+          "heading": "Net Wages Paid",
+          "value": 3433.64
+        }
+      ]
+    },
+    {
+      "file": "first-cashReceipts-01.webp",
+      "width": 1892,
+      "height": 316,
+      "period": "first",
+      "name": "cashReceipts",
+      "workbook": "Cashaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Source of Funds Received",
+          "typed": "Customers"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice",
+          "typed": "ST-202604-CI"
+        },
+        {
+          "cell": "D6",
+          "heading": "Deposit Cash Reference",
+          "typed": "Cash takings for the month"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Code Letters",
+          "typed": "DR"
+        },
+        {
+          "cell": "F6",
+          "heading": "CASH RECEIPTS Amounts received from each Source",
+          "typed": "5220"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "F1",
+          "heading": "CASH RECEIPTS Amounts received from each Source",
+          "value": 5220
+        },
+        {
+          "sheet": "Apr",
+          "cell": "J1",
+          "heading": "Amount Received Debtors",
+          "value": 5220
+        }
+      ]
+    },
+    {
+      "file": "first-cashPayments-01.webp",
+      "width": 1938,
+      "height": 316,
+      "period": "first",
+      "name": "cashPayments",
+      "workbook": "Cashaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "P:U",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "P6",
+          "heading": "Payment Date",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "Q6",
+          "heading": "Suppliers paid",
+          "typed": "Bank"
+        },
+        {
+          "cell": "R6",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "ST-202604-CB"
+        },
+        {
+          "cell": "S6",
+          "heading": "Optional cash payment reference",
+          "typed": "Cash takings paid into the bank"
+        },
+        {
+          "cell": "T6",
+          "heading": "Enter Code Letters",
+          "typed": "BB"
+        },
+        {
+          "cell": "U6",
+          "heading": "CASH PAYMENTS Amount Cash Payment",
+          "typed": "5220"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "U1",
+          "heading": "CASH PAYMENTS Amount Cash Payment",
+          "value": 5220
+        },
+        {
+          "sheet": "Apr",
+          "cell": "V1",
+          "heading": "Transfers To Current",
+          "value": 5220
+        }
+      ]
+    },
+    {
+      "file": "first-statementBalance.webp",
+      "width": 750,
+      "height": 228,
+      "period": "first",
+      "name": "statementBalance",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "A:C",
+        "rows": "1:4"
+      },
+      "entries": [
+        {
+          "cell": "A3",
+          "heading": "< Statement Bank Balance",
+          "typed": "13647.84"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "A2",
+          "heading": "< Closing Bank Balance",
+          "value": 13647.84
+        }
+      ]
+    },
+    {
+      "file": "first-payroll-01.webp",
+      "width": 1852,
+      "height": 462,
+      "period": "first",
+      "name": "payroll",
+      "workbook": "Payslips.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "B:F,M:R,T",
+        "rows": "1:6,48:49,51"
+      },
+      "entries": [
+        {
+          "cell": "M49",
+          "heading": "Date Wages paid",
+          "typed": "28/04/2026"
+        },
+        {
+          "cell": "D51",
+          "heading": "Tax Code",
+          "typed": "1257L"
+        },
+        {
+          "cell": "F51",
+          "heading": "Employee Name",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "M51",
+          "heading": "GROSS WAGES",
+          "typed": "1048"
+        },
+        {
+          "cell": "N51",
+          "heading": "Income Tax",
+          "typed": "0"
+        },
+        {
+          "cell": "O51",
+          "heading": "Employees National Insurance Date Wages paid One Click to repeat previous month",
+          "typed": "0"
+        },
+        {
+          "cell": "R51",
+          "heading": "NET PAY",
+          "typed": "1048"
+        },
+        {
+          "cell": "T51",
+          "heading": "Employers National Insurance Month 1",
+          "typed": "94.65"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "M1",
+          "heading": "GROSS WAGES",
+          "value": 3546
+        }
+      ]
+    },
+    {
+      "file": "first-payroll-02.webp",
+      "width": 1852,
+      "height": 518,
+      "period": "first",
+      "name": "payroll",
+      "workbook": "Payslips.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "B:F,M:R,T",
+        "rows": "1:6,48:49,51:52"
+      },
+      "entries": [
+        {
+          "cell": "D52",
+          "heading": "Tax Code",
+          "typed": "1257L"
+        },
+        {
+          "cell": "F52",
+          "heading": "Employee Name",
+          "typed": "Owen Garsdale"
+        },
+        {
+          "cell": "M52",
+          "heading": "GROSS WAGES",
+          "typed": "1048"
+        },
+        {
+          "cell": "N52",
+          "heading": "Income Tax",
+          "typed": "0"
+        },
+        {
+          "cell": "O52",
+          "heading": "Employees National Insurance Date Wages paid One Click to repeat previous month",
+          "typed": "0"
+        },
+        {
+          "cell": "R52",
+          "heading": "NET PAY",
+          "typed": "1048"
+        },
+        {
+          "cell": "T52",
+          "heading": "Employers National Insurance Month 1",
+          "typed": "0"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "M1",
+          "heading": "GROSS WAGES",
+          "value": 3546
+        }
+      ]
+    },
+    {
+      "file": "first-payroll-03.webp",
+      "width": 1852,
+      "height": 576,
+      "period": "first",
+      "name": "payroll",
+      "workbook": "Payslips.xlsx",
+      "sheet": "Apr",
+      "cells": {
+        "columns": "B:F,M:R,T",
+        "rows": "1:6,48:49,51:53"
+      },
+      "entries": [
+        {
+          "cell": "D53",
+          "heading": "Tax Code",
+          "typed": "1257L"
+        },
+        {
+          "cell": "F53",
+          "heading": "Employee Name",
+          "typed": "Megan Lowther"
+        },
+        {
+          "cell": "M53",
+          "heading": "GROSS WAGES",
+          "typed": "1450"
+        },
+        {
+          "cell": "N53",
+          "heading": "Income Tax",
+          "typed": "80.2"
+        },
+        {
+          "cell": "O53",
+          "heading": "Employees National Insurance Date Wages paid One Click to repeat previous month",
+          "typed": "32.16"
+        },
+        {
+          "cell": "R53",
+          "heading": "NET PAY",
+          "typed": "1337.64"
+        },
+        {
+          "cell": "T53",
+          "heading": "Employers National Insurance Month 1",
+          "typed": "154.95"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Apr",
+          "cell": "M1",
+          "heading": "GROSS WAGES",
+          "value": 3546
+        }
+      ]
+    },
+    {
+      "file": "first-employmentAllowanceFirst.webp",
+      "width": 710,
+      "height": 232,
+      "period": "first",
+      "name": "employmentAllowanceFirst",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "WagesInterface",
+      "cells": {
+        "columns": "B:C,H,P",
+        "rows": "2:4"
+      },
+      "entries": [
+        {
+          "cell": "P4",
+          "heading": "Employment Allowance used",
+          "typed": "249.6"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-sales-01.webp",
+      "width": 2558,
+      "height": 242,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Sales Date",
+          "typed": "06/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C5",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-49"
+        },
+        {
+          "cell": "D5",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E5",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F5",
+          "heading": "Sales Value including Vat",
+          "typed": "3080"
+        },
+        {
+          "cell": "G5",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K5",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "3080"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 12370
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-02.webp",
+      "width": 2558,
+      "height": 282,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Sales Date",
+          "typed": "06/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W49"
+        },
+        {
+          "cell": "D6",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F6",
+          "heading": "Sales Value including Vat",
+          "typed": "240"
+        },
+        {
+          "cell": "K6",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "240"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-03.webp",
+      "width": 2558,
+      "height": 320,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Sales Date",
+          "typed": "13/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C7",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-50"
+        },
+        {
+          "cell": "D7",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F7",
+          "heading": "Sales Value including Vat",
+          "typed": "2870"
+        },
+        {
+          "cell": "G7",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K7",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2870"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 12370
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-04.webp",
+      "width": 2558,
+      "height": 358,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Sales Date",
+          "typed": "13/03/2027"
+        },
+        {
+          "cell": "B8",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C8",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W50"
+        },
+        {
+          "cell": "D8",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F8",
+          "heading": "Sales Value including Vat",
+          "typed": "270"
+        },
+        {
+          "cell": "K8",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "270"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-05.webp",
+      "width": 2558,
+      "height": 396,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Sales Date",
+          "typed": "15/03/2027"
+        },
+        {
+          "cell": "B9",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C9",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-K12"
+        },
+        {
+          "cell": "D9",
+          "heading": "Sales Description",
+          "typed": "Month's kitchenware sales"
+        },
+        {
+          "cell": "E9",
+          "heading": "Enter Income Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F9",
+          "heading": "Sales Value including Vat",
+          "typed": "660"
+        },
+        {
+          "cell": "K9",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "660"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "Q1",
+          "heading": "Product C",
+          "value": 550
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-06.webp",
+      "width": 2558,
+      "height": 394,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Sales Date",
+          "typed": "20/03/2027"
+        },
+        {
+          "cell": "B10",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C10",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-51"
+        },
+        {
+          "cell": "D10",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E10",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F10",
+          "heading": "Sales Value including Vat",
+          "typed": "2750"
+        },
+        {
+          "cell": "G10",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K10",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2750"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 12370
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-07.webp",
+      "width": 2558,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,7:11"
+      },
+      "entries": [
+        {
+          "cell": "A11",
+          "heading": "Sales Date",
+          "typed": "20/03/2027"
+        },
+        {
+          "cell": "B11",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C11",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W51"
+        },
+        {
+          "cell": "D11",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E11",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F11",
+          "heading": "Sales Value including Vat",
+          "typed": "300"
+        },
+        {
+          "cell": "K11",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "300"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-08.webp",
+      "width": 2558,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,8:12"
+      },
+      "entries": [
+        {
+          "cell": "A12",
+          "heading": "Sales Date",
+          "typed": "25/03/2027"
+        },
+        {
+          "cell": "B12",
+          "heading": "Customer Name",
+          "typed": "Lantern Tea Room"
+        },
+        {
+          "cell": "C12",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "CCS-112"
+        },
+        {
+          "cell": "D12",
+          "heading": "Sales Description",
+          "typed": "Month's cheese for the cafe, on 30 days' credit"
+        },
+        {
+          "cell": "E12",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F12",
+          "heading": "Sales Value including Vat",
+          "typed": "780"
+        },
+        {
+          "cell": "G12",
+          "heading": "Vat Output",
+          "typed": "0"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 12370
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-09.webp",
+      "width": 2558,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,9:13"
+      },
+      "entries": [
+        {
+          "cell": "A13",
+          "heading": "Sales Date",
+          "typed": "27/03/2027"
+        },
+        {
+          "cell": "B13",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C13",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-52"
+        },
+        {
+          "cell": "D13",
+          "heading": "Sales Description",
+          "typed": "Week's cheese sales over the counter"
+        },
+        {
+          "cell": "E13",
+          "heading": "Enter Income Code Letter",
+          "typed": "A"
+        },
+        {
+          "cell": "F13",
+          "heading": "Sales Value including Vat",
+          "typed": "2890"
+        },
+        {
+          "cell": "G13",
+          "heading": "Vat Output",
+          "typed": "0"
+        },
+        {
+          "cell": "K13",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "2890"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Sales Net of Vat Product A",
+          "value": 12370
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-10.webp",
+      "width": 2558,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "Sales.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,10:14"
+      },
+      "entries": [
+        {
+          "cell": "A14",
+          "heading": "Sales Date",
+          "typed": "27/03/2027"
+        },
+        {
+          "cell": "B14",
+          "heading": "Customer Name",
+          "typed": "Shop takings"
+        },
+        {
+          "cell": "C14",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "TILL-W52"
+        },
+        {
+          "cell": "D14",
+          "heading": "Sales Description",
+          "typed": "Week's wine sales over the counter"
+        },
+        {
+          "cell": "E14",
+          "heading": "Enter Income Code Letter",
+          "typed": "B"
+        },
+        {
+          "cell": "F14",
+          "heading": "Sales Value including Vat",
+          "typed": "330"
+        },
+        {
+          "cell": "K14",
+          "heading": "Receipts from Customers Actual amount received",
+          "typed": "330"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 14170
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Product B",
+          "value": 950
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-01.webp",
+      "width": 2922,
+      "height": 240,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "05/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-049"
+        },
+        {
+          "cell": "D5",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E5",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G5",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K5",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-02.webp",
+      "width": 2922,
+      "height": 278,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Purchase Date",
+          "typed": "06/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Supplier Name",
+          "typed": "Ostler Row Estates"
+        },
+        {
+          "cell": "C6",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "OR-RENT-24"
+        },
+        {
+          "cell": "D6",
+          "heading": "Purchase Description",
+          "typed": "Shop rent"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Expense Code Letter",
+          "typed": "R"
+        },
+        {
+          "cell": "F6",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "850"
+        },
+        {
+          "cell": "G6",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K6",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "850"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "T1",
+          "heading": "Premises Rent & Rates",
+          "value": 850
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-03.webp",
+      "width": 2922,
+      "height": 316,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Purchase Date",
+          "typed": "08/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Supplier Name",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "C7",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "BCW-4212"
+        },
+        {
+          "cell": "D7",
+          "heading": "Purchase Description",
+          "typed": "Cheese for resale, on credit until April"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Expense Code Letter",
+          "typed": "S"
+        },
+        {
+          "cell": "F7",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6290"
+        },
+        {
+          "cell": "G7",
+          "heading": "Vat Input",
+          "typed": "0"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Purchases Cost of Sales Direct Materials",
+          "value": 7190
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-04.webp",
+      "width": 2922,
+      "height": 354,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Purchase Date",
+          "typed": "10/03/2027"
+        },
+        {
+          "cell": "B8",
+          "heading": "Supplier Name",
+          "typed": "Brackwater Wines"
+        },
+        {
+          "cell": "C8",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "BW-312"
+        },
+        {
+          "cell": "D8",
+          "heading": "Purchase Description",
+          "typed": "Wine for resale"
+        },
+        {
+          "cell": "E8",
+          "heading": "Enter Expense Code Letter",
+          "typed": "S"
+        },
+        {
+          "cell": "F8",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "1080"
+        },
+        {
+          "cell": "K8",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "1080"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "O1",
+          "heading": "Purchases Cost of Sales Direct Materials",
+          "value": 7190
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-05.webp",
+      "width": 2922,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,5:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Purchase Date",
+          "typed": "12/03/2027"
+        },
+        {
+          "cell": "B9",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C9",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-050"
+        },
+        {
+          "cell": "D9",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E9",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F9",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G9",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K9",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-06.webp",
+      "width": 2922,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Purchase Date",
+          "typed": "14/03/2027"
+        },
+        {
+          "cell": "B10",
+          "heading": "Supplier Name",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C10",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "FUEL-24"
+        },
+        {
+          "cell": "D10",
+          "heading": "Purchase Description",
+          "typed": "Van fuel"
+        },
+        {
+          "cell": "E10",
+          "heading": "Enter Expense Code Letter",
+          "typed": "V"
+        },
+        {
+          "cell": "F10",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "114"
+        },
+        {
+          "cell": "K10",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "114"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AC1",
+          "heading": "Motor Vehicle Expenses",
+          "value": 95
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-07.webp",
+      "width": 2922,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,7:11"
+      },
+      "entries": [
+        {
+          "cell": "A11",
+          "heading": "Purchase Date",
+          "typed": "19/03/2027"
+        },
+        {
+          "cell": "B11",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C11",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-051"
+        },
+        {
+          "cell": "D11",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E11",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F11",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G11",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K11",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-08.webp",
+      "width": 2922,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,8:12"
+      },
+      "entries": [
+        {
+          "cell": "A12",
+          "heading": "Purchase Date",
+          "typed": "20/03/2027"
+        },
+        {
+          "cell": "B12",
+          "heading": "Supplier Name",
+          "typed": "Shop phone and card machine"
+        },
+        {
+          "cell": "C12",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "PHONE-24"
+        },
+        {
+          "cell": "D12",
+          "heading": "Purchase Description",
+          "typed": "Telephone and card terminal rental"
+        },
+        {
+          "cell": "E12",
+          "heading": "Enter Expense Code Letter",
+          "typed": "G"
+        },
+        {
+          "cell": "F12",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "45.6"
+        },
+        {
+          "cell": "K12",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "45.6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AA1",
+          "heading": "Telephone Postage & Stationery",
+          "value": 38
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-09.webp",
+      "width": 2922,
+      "height": 392,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "Purchases.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:H,K:L",
+        "rows": "1:3,9:13"
+      },
+      "entries": [
+        {
+          "cell": "A13",
+          "heading": "Purchase Date",
+          "typed": "26/03/2027"
+        },
+        {
+          "cell": "B13",
+          "heading": "Supplier Name",
+          "typed": "Dan Okafor"
+        },
+        {
+          "cell": "C13",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "DO-052"
+        },
+        {
+          "cell": "D13",
+          "heading": "Purchase Description",
+          "typed": "Week's deliveries to cafes and customers"
+        },
+        {
+          "cell": "E13",
+          "heading": "Enter Expense Code Letter",
+          "typed": "C"
+        },
+        {
+          "cell": "F13",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "120"
+        },
+        {
+          "cell": "G13",
+          "heading": "Vat Input",
+          "typed": "0"
+        },
+        {
+          "cell": "K13",
+          "heading": "Payments Made to Creditors Actual Amount Paid",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 8859.6
+        },
+        {
+          "sheet": "Mar",
+          "cell": "P1",
+          "heading": "Sub Contractors",
+          "value": 480
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankReceipts-01.webp",
+      "width": 2472,
+      "height": 316,
+      "period": "yearEnd",
+      "name": "bankReceipts",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Source of Funds Received",
+          "typed": "Customers"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice",
+          "typed": "ST-202703-BI"
+        },
+        {
+          "cell": "D6",
+          "heading": "Deposit Bank Reference",
+          "typed": "Card takings and customer payments for the month"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Code Letters",
+          "typed": "DR"
+        },
+        {
+          "cell": "F6",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "typed": "7630"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "value": 13390
+        },
+        {
+          "sheet": "Mar",
+          "cell": "J1",
+          "heading": "Amount Received Debtors",
+          "value": 7630
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankReceipts-02.webp",
+      "width": 2472,
+      "height": 356,
+      "period": "yearEnd",
+      "name": "bankReceipts",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Source of Funds Received",
+          "typed": "Cash"
+        },
+        {
+          "cell": "C7",
+          "heading": "Sales Invoice",
+          "typed": "ST-202703-XB"
+        },
+        {
+          "cell": "D7",
+          "heading": "Deposit Bank Reference",
+          "typed": "Cash takings paid in from the till"
+        },
+        {
+          "cell": "E7",
+          "heading": "Enter Code Letters",
+          "typed": "BC"
+        },
+        {
+          "cell": "F7",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "typed": "5760"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Amounts received from each Source",
+          "value": 13390
+        },
+        {
+          "sheet": "Mar",
+          "cell": "I1",
+          "heading": "Transfers From Cash",
+          "value": 5760
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-01.webp",
+      "width": 2628,
+      "height": 316,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "S6",
+          "heading": "Payment Date",
+          "typed": "15/03/2027"
+        },
+        {
+          "cell": "T6",
+          "heading": "Suppliers paid",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "U6",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "L7-DIV-1"
+        },
+        {
+          "cell": "V6",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Final dividend, 30 pounds a share"
+        },
+        {
+          "cell": "W6",
+          "heading": "Enter Code Letters",
+          "typed": "DV"
+        },
+        {
+          "cell": "X6",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "3000"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AL1",
+          "heading": "Dividends Paid",
+          "value": 3000
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-02.webp",
+      "width": 2628,
+      "height": 356,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "S7",
+          "heading": "Payment Date",
+          "typed": "22/03/2027"
+        },
+        {
+          "cell": "T7",
+          "heading": "Suppliers paid",
+          "typed": "HMRC"
+        },
+        {
+          "cell": "U7",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "PAYE-2027-02"
+        },
+        {
+          "cell": "V7",
+          "heading": "Cheque number Direct Debit",
+          "typed": "PAYE and NI for 2027-02"
+        },
+        {
+          "cell": "W7",
+          "heading": "Enter Code Letters",
+          "typed": "RP"
+        },
+        {
+          "cell": "X7",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "112.36"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AH1",
+          "heading": "HMRC Paye Payments",
+          "value": 112.36
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-03.webp",
+      "width": 2628,
+      "height": 396,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "S8",
+          "heading": "Payment Date",
+          "typed": "26/03/2027"
+        },
+        {
+          "cell": "T8",
+          "heading": "Suppliers paid",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "U8",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "L7-DL-12"
+        },
+        {
+          "cell": "V8",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Drawn by the director on her loan account"
+        },
+        {
+          "cell": "W8",
+          "heading": "Enter Code Letters",
+          "typed": "DL"
+        },
+        {
+          "cell": "X8",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "300"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AM1",
+          "heading": "Directors Loan Account",
+          "value": 300
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-04.webp",
+      "width": 2628,
+      "height": 436,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:9"
+      },
+      "entries": [
+        {
+          "cell": "S9",
+          "heading": "Payment Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "T9",
+          "heading": "Suppliers paid",
+          "typed": "Suppliers"
+        },
+        {
+          "cell": "U9",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "ST-202703-BO"
+        },
+        {
+          "cell": "V9",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Supplier payments for the month"
+        },
+        {
+          "cell": "W9",
+          "heading": "Enter Code Letters",
+          "typed": "CR"
+        },
+        {
+          "cell": "X9",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "2569.6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AB1",
+          "heading": "Amount Paid Creditors",
+          "value": 2569.6
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-05.webp",
+      "width": 2628,
+      "height": 476,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:10"
+      },
+      "entries": [
+        {
+          "cell": "S10",
+          "heading": "Payment Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "T10",
+          "heading": "Suppliers paid",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "U10",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "W-CS-DIR-1-2027-03"
+        },
+        {
+          "cell": "V10",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Net wages"
+        },
+        {
+          "cell": "W10",
+          "heading": "Enter Code Letters",
+          "typed": "W"
+        },
+        {
+          "cell": "X10",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "1048"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AC1",
+          "heading": "Net Wages Paid",
+          "value": 5593.76
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-06.webp",
+      "width": 2628,
+      "height": 476,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:5,7:11"
+      },
+      "entries": [
+        {
+          "cell": "S11",
+          "heading": "Payment Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "T11",
+          "heading": "Suppliers paid",
+          "typed": "Owen Garsdale"
+        },
+        {
+          "cell": "U11",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "W-CS-DIR-2-2027-03"
+        },
+        {
+          "cell": "V11",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Net wages"
+        },
+        {
+          "cell": "W11",
+          "heading": "Enter Code Letters",
+          "typed": "W"
+        },
+        {
+          "cell": "X11",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "3208.12"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AC1",
+          "heading": "Net Wages Paid",
+          "value": 5593.76
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-bankPayments-07.webp",
+      "width": 2628,
+      "height": 476,
+      "period": "yearEnd",
+      "name": "bankPayments",
+      "workbook": "Currentaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "S:X",
+        "rows": "1:5,8:12"
+      },
+      "entries": [
+        {
+          "cell": "S12",
+          "heading": "Payment Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "T12",
+          "heading": "Suppliers paid",
+          "typed": "Megan Lowther"
+        },
+        {
+          "cell": "U12",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "W-CS-EMP-1-2027-03"
+        },
+        {
+          "cell": "V12",
+          "heading": "Cheque number Direct Debit",
+          "typed": "Net wages"
+        },
+        {
+          "cell": "W12",
+          "heading": "Enter Code Letters",
+          "typed": "W"
+        },
+        {
+          "cell": "X12",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "typed": "1337.64"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "X1",
+          "heading": "CURRENT ACCOUNT STATEMENT PAYMENTS Amounts Paid by invoice number",
+          "value": 11575.72
+        },
+        {
+          "sheet": "Mar",
+          "cell": "AC1",
+          "heading": "Net Wages Paid",
+          "value": 5593.76
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-cashReceipts-01.webp",
+      "width": 1892,
+      "height": 316,
+      "period": "yearEnd",
+      "name": "cashReceipts",
+      "workbook": "Cashaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Source of Funds Received",
+          "typed": "Customers"
+        },
+        {
+          "cell": "C6",
+          "heading": "Sales Invoice",
+          "typed": "ST-202703-CI"
+        },
+        {
+          "cell": "D6",
+          "heading": "Deposit Cash Reference",
+          "typed": "Cash takings for the month"
+        },
+        {
+          "cell": "E6",
+          "heading": "Enter Code Letters",
+          "typed": "DR"
+        },
+        {
+          "cell": "F6",
+          "heading": "CASH RECEIPTS Amounts received from each Source",
+          "typed": "5760"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "F1",
+          "heading": "CASH RECEIPTS Amounts received from each Source",
+          "value": 5760
+        },
+        {
+          "sheet": "Mar",
+          "cell": "J1",
+          "heading": "Amount Received Debtors",
+          "value": 5760
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-cashPayments-01.webp",
+      "width": 1940,
+      "height": 316,
+      "period": "yearEnd",
+      "name": "cashPayments",
+      "workbook": "Cashaccount.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "P:U",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "P6",
+          "heading": "Payment Date",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "Q6",
+          "heading": "Suppliers paid",
+          "typed": "Bank"
+        },
+        {
+          "cell": "R6",
+          "heading": "Enter Purchase Invoice No.",
+          "typed": "ST-202703-CB"
+        },
+        {
+          "cell": "S6",
+          "heading": "Optional cash payment reference",
+          "typed": "Cash takings paid into the bank"
+        },
+        {
+          "cell": "T6",
+          "heading": "Enter Code Letters",
+          "typed": "BB"
+        },
+        {
+          "cell": "U6",
+          "heading": "CASH PAYMENTS Amount Cash Payment",
+          "typed": "5760"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "U1",
+          "heading": "CASH PAYMENTS Amount Cash Payment",
+          "value": 5760
+        },
+        {
+          "sheet": "Mar",
+          "cell": "V1",
+          "heading": "Transfers To Current",
+          "value": 5760
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-payroll-01.webp",
+      "width": 1852,
+      "height": 468,
+      "period": "yearEnd",
+      "name": "payroll",
+      "workbook": "Payslips.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "B:F,M:R,T",
+        "rows": "1:6,68:69,71"
+      },
+      "entries": [
+        {
+          "cell": "M69",
+          "heading": "Date Wages paid",
+          "typed": "28/03/2027"
+        },
+        {
+          "cell": "D71",
+          "heading": "Tax Code",
+          "typed": "1257L"
+        },
+        {
+          "cell": "F71",
+          "heading": "Employee Name",
+          "typed": "Rosa Curdwell"
+        },
+        {
+          "cell": "M71",
+          "heading": "GROSS WAGES",
+          "typed": "1048"
+        },
+        {
+          "cell": "N71",
+          "heading": "Income Tax",
+          "typed": "0"
+        },
+        {
+          "cell": "O71",
+          "heading": "Employees National Insurance Date Wages paid One Click to repeat previous month Enter Y",
+          "typed": "0"
+        },
+        {
+          "cell": "R71",
+          "heading": "NET PAY",
+          "typed": "1048"
+        },
+        {
+          "cell": "T71",
+          "heading": "Employers National Insurance",
+          "typed": "94.65"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "M1",
+          "heading": "GROSS WAGES",
+          "value": 6546
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-payroll-02.webp",
+      "width": 1852,
+      "height": 524,
+      "period": "yearEnd",
+      "name": "payroll",
+      "workbook": "Payslips.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "B:F,M:R,T",
+        "rows": "1:6,68:69,71:72"
+      },
+      "entries": [
+        {
+          "cell": "D72",
+          "heading": "Tax Code",
+          "typed": "1257L"
+        },
+        {
+          "cell": "F72",
+          "heading": "Employee Name",
+          "typed": "Owen Garsdale"
+        },
+        {
+          "cell": "M72",
+          "heading": "GROSS WAGES",
+          "typed": "4048"
+        },
+        {
+          "cell": "N72",
+          "heading": "Income Tax",
+          "typed": "599.4"
+        },
+        {
+          "cell": "O72",
+          "heading": "Employees National Insurance Date Wages paid One Click to repeat previous month Enter Y",
+          "typed": "240.48"
+        },
+        {
+          "cell": "R72",
+          "heading": "NET PAY",
+          "typed": "3208.12"
+        },
+        {
+          "cell": "T72",
+          "heading": "Employers National Insurance",
+          "typed": "607.2"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "M1",
+          "heading": "GROSS WAGES",
+          "value": 6546
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-payroll-03.webp",
+      "width": 1852,
+      "height": 582,
+      "period": "yearEnd",
+      "name": "payroll",
+      "workbook": "Payslips.xlsx",
+      "sheet": "Mar",
+      "cells": {
+        "columns": "B:F,M:R,T",
+        "rows": "1:6,68:69,71:73"
+      },
+      "entries": [
+        {
+          "cell": "D73",
+          "heading": "Tax Code",
+          "typed": "1257L"
+        },
+        {
+          "cell": "F73",
+          "heading": "Employee Name",
+          "typed": "Megan Lowther"
+        },
+        {
+          "cell": "M73",
+          "heading": "GROSS WAGES",
+          "typed": "1450"
+        },
+        {
+          "cell": "N73",
+          "heading": "Income Tax",
+          "typed": "80.2"
+        },
+        {
+          "cell": "O73",
+          "heading": "Employees National Insurance Date Wages paid One Click to repeat previous month Enter Y",
+          "typed": "32.16"
+        },
+        {
+          "cell": "R73",
+          "heading": "NET PAY",
+          "typed": "1337.64"
+        },
+        {
+          "cell": "T73",
+          "heading": "Employers National Insurance",
+          "typed": "154.95"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Mar",
+          "cell": "M1",
+          "heading": "GROSS WAGES",
+          "value": 6546
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-employmentAllowanceLast.webp",
+      "width": 710,
+      "height": 308,
+      "period": "yearEnd",
+      "name": "employmentAllowanceLast",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "WagesInterface",
+      "cells": {
+        "columns": "B:C,H,P",
+        "rows": "2:3,13:15"
+      },
+      "entries": [
+        {
+          "cell": "P15",
+          "heading": "Employment Allowance used",
+          "typed": "856.8"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-dividend.webp",
+      "width": 1318,
+      "height": 388,
+      "period": "yearEnd",
+      "name": "dividend",
+      "workbook": "Companysecretary.xlsx",
+      "sheet": "Boardmeeting",
+      "cells": {
+        "columns": "A:G",
+        "rows": "1:11"
+      },
+      "entries": [
+        {
+          "cell": "F2",
+          "heading": "Minutes of Board Meeting held on",
+          "typed": "15/03/2027"
+        },
+        {
+          "cell": "E4",
+          "heading": "1. Amount of dividend declared",
+          "typed": "3000"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-journals-01.webp",
+      "width": 2466,
+      "height": 88,
+      "period": "yearEnd",
+      "name": "journals",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Journals",
+      "cells": {
+        "columns": "A:G",
+        "rows": "4:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Reference",
+          "typed": "JNL-PRE-001"
+        },
+        {
+          "cell": "C5",
+          "heading": "Account",
+          "typed": "1350"
+        },
+        {
+          "cell": "D5",
+          "heading": "Debit",
+          "typed": "540"
+        },
+        {
+          "cell": "F5",
+          "heading": "Reason",
+          "typed": "Van insurance paid for October 2026 to September 2027"
+        },
+        {
+          "cell": "G5",
+          "heading": "Reverse on",
+          "typed": "01/04/2027"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-journals-02.webp",
+      "width": 2466,
+      "height": 128,
+      "period": "yearEnd",
+      "name": "journals",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Journals",
+      "cells": {
+        "columns": "A:G",
+        "rows": "4:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Reference",
+          "typed": "JNL-ACC-001"
+        },
+        {
+          "cell": "C6",
+          "heading": "Account",
+          "typed": "2350"
+        },
+        {
+          "cell": "E6",
+          "heading": "Credit",
+          "typed": "1500"
+        },
+        {
+          "cell": "F6",
+          "heading": "Reason",
+          "typed": "Accounts and Company Tax Return for the year, invoiced after the year end"
+        },
+        {
+          "cell": "G6",
+          "heading": "Reverse on",
+          "typed": "01/04/2027"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-journals-03.webp",
+      "width": 2466,
+      "height": 168,
+      "period": "yearEnd",
+      "name": "journals",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Journals",
+      "cells": {
+        "columns": "A:G",
+        "rows": "4:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Reference",
+          "typed": "JNL-ACC-002"
+        },
+        {
+          "cell": "C7",
+          "heading": "Account",
+          "typed": "2350"
+        },
+        {
+          "cell": "E7",
+          "heading": "Credit",
+          "typed": "354"
+        },
+        {
+          "cell": "F7",
+          "heading": "Reason",
+          "typed": "Class 1A NI on the directors' car and van benefits"
+        },
+        {
+          "cell": "G7",
+          "heading": "Reverse on",
+          "typed": "01/04/2027"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-journals-04.webp",
+      "width": 2466,
+      "height": 208,
+      "period": "yearEnd",
+      "name": "journals",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Journals",
+      "cells": {
+        "columns": "A:G",
+        "rows": "4:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B8",
+          "heading": "Reference",
+          "typed": "JNL-ACC-002"
+        },
+        {
+          "cell": "C8",
+          "heading": "Account",
+          "typed": "5100"
+        },
+        {
+          "cell": "D8",
+          "heading": "Debit",
+          "typed": "354"
+        },
+        {
+          "cell": "F8",
+          "heading": "Reason",
+          "typed": "Class 1A NI on the directors' car and van benefits"
+        },
+        {
+          "cell": "G8",
+          "heading": "Reverse on",
+          "typed": "01/04/2027"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-journals-05.webp",
+      "width": 2466,
+      "height": 248,
+      "period": "yearEnd",
+      "name": "journals",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Journals",
+      "cells": {
+        "columns": "A:G",
+        "rows": "4:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B9",
+          "heading": "Reference",
+          "typed": "JNL-PRE-001"
+        },
+        {
+          "cell": "C9",
+          "heading": "Account",
+          "typed": "5700"
+        },
+        {
+          "cell": "E9",
+          "heading": "Credit",
+          "typed": "540"
+        },
+        {
+          "cell": "F9",
+          "heading": "Reason",
+          "typed": "Van insurance paid for October 2026 to September 2027"
+        },
+        {
+          "cell": "G9",
+          "heading": "Reverse on",
+          "typed": "01/04/2027"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-journals-06.webp",
+      "width": 2466,
+      "height": 248,
+      "period": "yearEnd",
+      "name": "journals",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Journals",
+      "cells": {
+        "columns": "A:G",
+        "rows": "4,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B10",
+          "heading": "Reference",
+          "typed": "JNL-ACC-001"
+        },
+        {
+          "cell": "C10",
+          "heading": "Account",
+          "typed": "5800"
+        },
+        {
+          "cell": "D10",
+          "heading": "Debit",
+          "typed": "1500"
+        },
+        {
+          "cell": "F10",
+          "heading": "Reason",
+          "typed": "Accounts and Company Tax Return for the year, invoiced after the year end"
+        },
+        {
+          "cell": "G10",
+          "heading": "Reverse on",
+          "typed": "01/04/2027"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "yearEnd-closingStock.webp",
+      "width": 554,
+      "height": 340,
+      "period": "yearEnd",
+      "name": "closingStock",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "Stock",
+      "cells": {
+        "columns": "B:D,AB",
+        "rows": "2:3,26:30"
+      },
+      "entries": [
+        {
+          "cell": "AB30",
+          "heading": "ACTUAL STOCK VALUE",
+          "typed": "9400"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "MnthP&L",
+          "cell": "B11",
+          "heading": "Purchases",
+          "value": 92210
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-closingDebtors-01.webp",
+      "width": 1694,
+      "height": 242,
+      "period": "yearEnd",
+      "name": "closingDebtors",
+      "workbook": "Sales.xlsx",
+      "sheet": "ClosingDebtors",
+      "cells": {
+        "columns": "A:H",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Sales Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Customer Name",
+          "typed": "Lantern Tea Room"
+        },
+        {
+          "cell": "C5",
+          "heading": "Sales Invoice Number or reference",
+          "typed": "CCS-112"
+        },
+        {
+          "cell": "F5",
+          "heading": "Sales Value including Vat",
+          "typed": "780"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "ClosingDebtors",
+          "cell": "F1",
+          "heading": "Sales Value including Vat",
+          "value": 780
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-closingCreditors-01.webp",
+      "width": 1698,
+      "height": 240,
+      "period": "yearEnd",
+      "name": "closingCreditors",
+      "workbook": "Purchases.xlsx",
+      "sheet": "ClosingCreditors",
+      "cells": {
+        "columns": "A:H",
+        "rows": "1:3,5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "31/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier Name",
+          "typed": "Big Cheese Wholesale"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Invoice Number or Reference",
+          "typed": "BCW-4212"
+        },
+        {
+          "cell": "F5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6290"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "ClosingCreditors",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 6290
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-depreciation.webp",
+      "width": 2034,
+      "height": 900,
+      "period": "yearEnd",
+      "name": "depreciation",
+      "workbook": "Fixedassets.xlsx",
+      "sheet": "Schedule",
+      "cells": {
+        "columns": "B:K",
+        "rows": "1:4,11,14,22,30,33,41,50,55,57,64,67,75,78,83,94,97,103,108,110"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Schedule",
+          "cell": "E1",
+          "heading": "Original Cost",
+          "value": 33800
+        },
+        {
+          "sheet": "Schedule",
+          "cell": "I1",
+          "heading": "Depreciation Charge current year",
+          "value": 5390
+        },
+        {
+          "sheet": "Schedule",
+          "cell": "K1",
+          "heading": "Written Down BOOK Value",
+          "value": 19410
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-vatReturn.webp",
+      "width": 1310,
+      "height": 992,
+      "period": "yearEnd",
+      "name": "vatReturn",
+      "workbook": "Vatreturns.xlsx",
+      "sheet": "VATQtr4",
+      "cells": {
+        "columns": "B:G",
+        "rows": "2:23"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "VATQtr4",
+          "cell": "G9",
+          "heading": "VAT due on sales",
+          "value": 925
+        },
+        {
+          "sheet": "VATQtr4",
+          "cell": "G13",
+          "heading": "Total VAT due",
+          "value": 925
+        },
+        {
+          "sheet": "VATQtr4",
+          "cell": "G15",
+          "heading": "VAT reclaimed on purchases",
+          "value": 955.8
+        },
+        {
+          "sheet": "VATQtr4",
+          "cell": "G17",
+          "heading": "Net VAT to be RECLAIMED from HMRC",
+          "value": -30.8
+        },
+        {
+          "sheet": "VATQtr4",
+          "cell": "G21",
+          "heading": "Total value of sales excluding VAT",
+          "value": 43165
+        },
+        {
+          "sheet": "VATQtr4",
+          "cell": "G23",
+          "heading": "Total value of purchases excluding VAT",
+          "value": 36069
+        }
+      ]
+    },
+    {
+      "file": "results-monthlyProfitAndLoss.webp",
+      "width": 1032,
+      "height": 1680,
+      "period": "results",
+      "name": "monthlyProfitAndLoss",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "MnthP&L",
+      "cells": {
+        "columns": "A:C,N",
+        "rows": "1:45"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "MnthP&L",
+          "cell": "B9",
+          "heading": "Sales Turnover",
+          "value": 179500
+        },
+        {
+          "sheet": "MnthP&L",
+          "cell": "B14",
+          "heading": "Cost of Sales",
+          "value": 98450
+        },
+        {
+          "sheet": "MnthP&L",
+          "cell": "B16",
+          "heading": "Gross Profit",
+          "value": 81050
+        },
+        {
+          "sheet": "MnthP&L",
+          "cell": "B41",
+          "heading": "Administrative Expenses",
+          "value": 64532
+        },
+        {
+          "sheet": "MnthP&L",
+          "cell": "B43",
+          "heading": "Operating Profit",
+          "value": 16518
+        },
+        {
+          "sheet": "MnthP&L",
+          "cell": "B45",
+          "heading": "Profit (Loss) before Tax",
+          "value": 16518
+        }
+      ]
+    },
+    {
+      "file": "results-profitAndLoss.webp",
+      "width": 1572,
+      "height": 2022,
+      "period": "results",
+      "name": "profitAndLoss",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "PubP&L",
+      "cells": {
+        "columns": "A:F",
+        "rows": "2:54"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "PubP&L",
+          "cell": "F9",
+          "heading": "Sales Turnover",
+          "value": 179500
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F16",
+          "heading": "Cost of Sales",
+          "value": 98450
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F18",
+          "heading": "Gross Profit",
+          "value": 81050
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F44",
+          "heading": "Administrative Expenses",
+          "value": 64532
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F46",
+          "heading": "Operating Profit",
+          "value": 16518
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F49",
+          "heading": "Profit (Loss) before Tax",
+          "value": 16518
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F50",
+          "heading": "Tax on profit",
+          "value": 1401.82,
+          "shown": 1402
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F51",
+          "heading": "Profit (Loss) after Tax",
+          "value": 15116.18,
+          "shown": 15116
+        },
+        {
+          "sheet": "PubP&L",
+          "cell": "F54",
+          "heading": "Retained Profit (Loss) for the year",
+          "value": 12116.18,
+          "shown": 12116
+        }
+      ]
+    },
+    {
+      "file": "results-balanceSheet.webp",
+      "width": 1730,
+      "height": 1490,
+      "period": "results",
+      "name": "balanceSheet",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "PubBalSht",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:39"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "PubBalSht",
+          "cell": "F6",
+          "heading": "Fixed Assets",
+          "value": 19410
+        },
+        {
+          "sheet": "PubBalSht",
+          "cell": "E13",
+          "heading": "Current Assets",
+          "value": 18011.8,
+          "shown": 18012
+        },
+        {
+          "sheet": "PubBalSht",
+          "cell": "E20",
+          "heading": "Current Liabilities",
+          "value": 8613.26,
+          "shown": 8613
+        },
+        {
+          "sheet": "PubBalSht",
+          "cell": "F22",
+          "heading": "Net Current Assets",
+          "value": 9938.54,
+          "shown": 9939
+        },
+        {
+          "sheet": "PubBalSht",
+          "cell": "F33",
+          "heading": "Net Assets",
+          "value": 31094.54,
+          "shown": 31095
+        },
+        {
+          "sheet": "PubBalSht",
+          "cell": "F37",
+          "heading": "Retained Profit and Loss account",
+          "value": 30994.54,
+          "shown": 30995
+        },
+        {
+          "sheet": "PubBalSht",
+          "cell": "F39",
+          "heading": "Shareholders' Funds",
+          "value": 31094.54,
+          "shown": 31095
+        }
+      ]
+    },
+    {
+      "file": "results-corporationTax.webp",
+      "width": 1968,
+      "height": 1536,
+      "period": "results",
+      "name": "corporationTax",
+      "workbook": "Financialaccounts.xlsx",
+      "sheet": "CorporationTax",
+      "cells": {
+        "columns": "A:L",
+        "rows": "2:39"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "CorporationTax",
+          "cell": "K5",
+          "heading": "Operating profit before tax for the 12 months",
+          "value": 16518
+        },
+        {
+          "sheet": "CorporationTax",
+          "cell": "K12",
+          "heading": "Operational profit chargeable to corporation tax",
+          "value": 21908
+        },
+        {
+          "sheet": "CorporationTax",
+          "cell": "K20",
+          "heading": "Deduct Capital Allowances",
+          "value": 14530
+        },
+        {
+          "sheet": "CorporationTax",
+          "cell": "K28",
+          "heading": "Amount chargeable to Corporation Tax for the year to",
+          "value": 7378
+        },
+        {
+          "sheet": "CorporationTax",
+          "cell": "K35",
+          "heading": "Corporation Tax chargeable",
+          "value": 1401.82
+        },
+        {
+          "sheet": "CorporationTax",
+          "cell": "K39",
+          "heading": "TAX OUTSTANDING",
+          "value": 1401.82
+        }
+      ]
+    }
+  ]
+}

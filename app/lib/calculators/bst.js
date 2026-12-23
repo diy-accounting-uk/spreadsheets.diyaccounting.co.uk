@@ -8,10 +8,11 @@
 
 import { BST_SALES_ACCOUNTS, CIS_DEDUCTION_FIELD, MONTH_ORDER, getMonthKey, signedAmount } from "../scenario-extractor.js";
 import { resolveBstPurchaseCodeMap } from "../scenario-extractor.js";
-import { fixedAssetAdditions } from "../scenario-loader.js";
+import { fixedAssetAdditions, isLand } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance, scenarioBusinessMiles } from "../tax/mileage.js";
+import { sheetRound } from "../sheet-rounding.js";
 import { aggregateByCode } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf } from "../entry-attribution.js";
 
@@ -39,53 +40,70 @@ const BST_MONTH_COLS = {
 // schedule's own written down value and never separately claimed as WDA).
 // An addition the book states is a car goes on the Cars rows instead, which
 // claim the main writing down rate and no AIA (L97 =
-// IF(E97>0,E97*L$4*(1-G97)," "), M97 = IF(E97>0,E97-L97," ")), where G97 is
-// the private use share and L4 = Admin!G5. An addition the book states is a
+// IF(E97>0,E97*L$4*(1-G97)," "), M97 = IF(E97>0,E97-E97*L$4," ")), where G97
+// is the private use share and L4 = Admin!G5. An addition the book states is a
 // van goes on the Vans & Lorries rows, which claim the AIA as the plant rows
-// do (K103 = IF(E103>0,E103*J103," "), M103 = IF(E103>0,E103-K103," ")).
+// do (K103 = IF(E103>0,E103*J103*(1-G103)," "), M103 =
+// IF(E103>0,E103-E103*J103," ")). Private use reduces what is claimed, and the
+// value carried forward falls by the whole allowance (CAA 2001 s.205, s.207).
+// An asset held when the year began sits on the existing rows and claims the
+// main writing down rate on the value it was written down to (L14 =
+// IF(I14>0,I14*L$4*(1-N(G14))," "), M14 = IF(I14>0,I14-I14*L$4," ")). A land
+// row, bought or held, has neither formula, so land claims nothing and its
+// value is in no total of column M.
 const CAR_ROWS = [97, 98, 99, 100, 101];
 const VAN_ROWS = [103, 104, 105, 106, 107];
 
-function calculateFixedAssetSchedule(additions, taxData) {
+function calculateFixedAssetSchedule(additions, held, taxData) {
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
-  const schedule = { E1: 0, K1: 0, L1: 0, M1: 0, Q1: 0, R1: 0 };
+  const schedule = { E1: 0, K1: 0, L1: 0, M1: 0, Q1: 0, R1: 0, pooledL: 0, pooledM: 0 };
   let plantCount = 0;
   let carCount = 0;
   let vanCount = 0;
+  // One asset's row: its claim in column K or L, and what column M leaves. A
+  // share of private use makes the asset a pool of its own, so the small pools
+  // write-off leaves its row out.
+  const claim = (asset, value, rate, column) => {
+    const businessShare = 1 - (asset.private_use || 0);
+    const allowance = value * rate;
+    const claimed = allowance * businessShare;
+    const writtenDown = value - allowance;
+    schedule[`${column}1`] += claimed;
+    schedule.M1 += writtenDown;
+    if (businessShare === 1) {
+      schedule.pooledM += writtenDown;
+      if (column === "L") schedule.pooledL += claimed;
+    }
+    return { claimed, writtenDown };
+  };
   for (const asset of additions) {
     schedule.E1 += asset.cost;
-    if (asset.car) {
-      const wda = asset.cost * wdaRate * (1 - (asset.private_use || 0));
-      const row = CAR_ROWS[carCount++];
-      schedule.L1 += wda;
-      schedule.M1 += asset.cost - wda;
-      if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`L${row}`]: wda, [`M${row}`]: asset.cost - wda });
-    } else if (asset.van) {
-      const aia = asset.cost * aiaRate;
-      const row = VAN_ROWS[vanCount++];
-      schedule.K1 += aia;
-      schedule.M1 += asset.cost - aia;
-      if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`K${row}`]: aia, [`M${row}`]: asset.cost - aia });
-    } else {
-      const aia = asset.cost * aiaRate;
-      schedule.K1 += aia;
-      schedule.M1 += asset.cost - aia;
-      if (plantCount++ === 0) schedule.E67 = asset.cost;
-    }
+    if (isLand(asset)) continue;
+    const column = asset.car ? "L" : "K";
+    const { claimed, writtenDown } = claim(asset, asset.cost, asset.car ? wdaRate : aiaRate, column);
+    const row = asset.car ? CAR_ROWS[carCount++] : asset.van ? VAN_ROWS[vanCount++] : undefined;
+    if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`${column}${row}`]: claimed, [`M${row}`]: writtenDown });
+    if (!asset.car && !asset.van && plantCount++ === 0) schedule.E67 = asset.cost;
+  }
+  for (const asset of held) {
+    schedule.E1 += asset.cost;
+    if (!isLand(asset)) claim(asset, asset.tax_wdv || 0, wdaRate, "L");
   }
   return schedule;
 }
 
 // The SE Short capital allowance chain (verified against the template: 'SE
 // Short'!D80 = IF(K1>0,K1,0), O80 = IF((L1+Q1)>0,L1+Q1,0), D85 =
-// IF((M1+L1)<1000,M1,0), O85 = IF(R1>0,R1,0)), and the Profit & Loss
+// the small pools write-off, IF((M1+L1)<1000,M1,0) over the rows with no
+// private use share, each of which is a pool of its own (CAA 2001 s.56A,
+// s.206), O85 = IF(R1>0,R1,0)), and the Profit & Loss
 // account's own Capital Allowances line (C26 = -O85+D80+D85+O80), which
 // this same chain feeds.
 function seShortCapitalAllowances(fa) {
   const d80 = fa.K1 > 0 ? fa.K1 : 0;
   const o80 = fa.L1 + fa.Q1 > 0 ? fa.L1 + fa.Q1 : 0;
-  const d85 = fa.M1 + fa.L1 < 1000 ? fa.M1 : 0;
+  const d85 = fa.pooledM + fa.pooledL < 1000 ? fa.pooledM : 0;
   const o85 = fa.R1 > 0 ? fa.R1 : 0;
   return { d80, o80, d85, o85, total: -o85 + d80 + d85 + o80 };
 }
@@ -115,19 +133,31 @@ function outstandingTotal(transactions) {
  * @returns {Object} { "SheetName": { "CellRef": value } }
  */
 /**
- * Each fixed asset bought in the year beside the tax written-down value the
- * Fixed Assets sheet carries forward for it: the pool a book rolled forward
- * brings into its next year.
+ * Each fixed asset the year ends with beside the tax written-down value it
+ * takes into the next year: those bought in the year, and those held when it
+ * began. The value is what the asset's row of the Fixed Assets sheet leaves
+ * in column M, or nothing when SE Short!D85 claims all that column M leaves.
+ * D85 leaves out an asset with a private use share, which keeps its value.
+ * Land keeps the value it came with, or its cost, because its row claims nothing.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {Array<{entryNumber: string, cost: number, writtenDownValue: number}>}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
  */
-export function bstAdditionsWrittenDown(scenario, taxData) {
-  return fixedAssetAdditions(scenario, "f").map((asset) => ({
-    entryNumber: entryOf(asset),
-    cost: asset.cost,
-    writtenDownValue: calculateFixedAssetSchedule([asset], taxData).M1,
-  }));
+export function bstAssetsWrittenDown(scenario, taxData) {
+  const additions = fixedAssetAdditions(scenario, "f");
+  const held = scenario.opening_fixed_assets || [];
+  const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
+  const left = (asset, bought, heldAsset) =>
+    claimsWhatIsLeft && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).M1;
+  return {
+    additions: additions.map((asset) => ({
+      entryNumber: entryOf(asset),
+      cost: asset.cost,
+      land: isLand(asset),
+      writtenDownValue: isLand(asset) ? asset.cost : left(asset, [asset], []),
+    })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]) })),
+  };
 }
 
 export function calculateBstResults(book, lines, taxData, scenario, attribution) {
@@ -143,7 +173,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   const purchaseLines = lines.filter((l) => l.sourceJournalID === "purchases" && purchaseCodeMap[l.accountMainID] !== undefined);
 
   // Total sales (BST: gross, no VAT split)
-  const totalSales = Math.round(salesLines.reduce((s, l) => s + signedAmount(l), 0));
+  const totalSales = sheetRound(salesLines.reduce((s, l) => s + signedAmount(l), 0));
 
   // Monthly sales
   const monthlySales = {};
@@ -181,27 +211,28 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   const directCosts = byCode.d || 0;
 
   // P&L
-  const grossProfit = Math.round(totalSales - costOfSales - directCosts);
-  const employee = Math.round(byCode.e || 0);
-  const premises = Math.round(byCode.p || 0);
-  const repairs = Math.round(byCode.r || 0);
-  const genAdmin = Math.round(byCode.g || 0);
-  const motor = Math.round((byCode.m || 0) + mileageAllowance);
-  const travel = Math.round(byCode.t || 0);
-  const advertising = Math.round(byCode.a || 0);
-  const legal = Math.round(byCode.l || 0);
-  const badDebts = Math.round(byCode.b || 0);
-  const interest = Math.round(byCode.i || 0);
-  const other = Math.round(byCode.o || 0);
+  const grossProfit = sheetRound(totalSales - costOfSales - directCosts);
+  const employee = sheetRound(byCode.e || 0);
+  const premises = sheetRound(byCode.p || 0);
+  const repairs = sheetRound(byCode.r || 0);
+  const genAdmin = sheetRound(byCode.g || 0);
+  const motor = sheetRound((byCode.m || 0) + mileageAllowance);
+  const travel = sheetRound(byCode.t || 0);
+  const advertising = sheetRound(byCode.a || 0);
+  const legal = sheetRound(byCode.l || 0);
+  const badDebts = sheetRound(byCode.b || 0);
+  const interest = sheetRound(byCode.i || 0);
+  const other = sheetRound(byCode.o || 0);
   // Fixed assets (code f) flow to Fixed Assets sheet → capital allowances, NOT to P&L expense total
   const totalExpenses = employee + premises + repairs + genAdmin + motor + travel + advertising + legal + badDebts + interest + other;
-  const netProfit = Math.round(grossProfit - totalExpenses);
+  const netProfit = sheetRound(grossProfit - totalExpenses);
 
   // Capital allowances, from the fixed asset register cellWrites registers
-  // on the Fixed Assets sheet (the same additions cellWrites itself derives
-  // via fixedAssetAdditions()).
+  // on the Fixed Assets sheet: the same additions cellWrites itself derives
+  // via fixedAssetAdditions(), and the assets held when the year began.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
-  const fa = calculateFixedAssetSchedule(assetAdditions, taxData);
+  const heldAssets = scenario.opening_fixed_assets || [];
+  const fa = calculateFixedAssetSchedule(assetAdditions, heldAssets, taxData);
   const seShortCA = seShortCapitalAllowances(fa);
   const capitalAllowances = seShortCA.total;
   const taxableProfit = netProfit - capitalAllowances;
@@ -213,11 +244,12 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   // pipeline never sets, so they and the loss/carry-forward boxes they feed
   // are nil in every fixture.
   const otherBusinessIncomeBox10 = 0;
-  const seShortNetProfitRaw = totalSales + otherBusinessIncomeBox10 - (Math.round(costOfSales) + directCosts + totalExpenses);
+  const seShortNetProfitRaw = totalSales + otherBusinessIncomeBox10 - (sheetRound(costOfSales) + directCosts + totalExpenses);
   const seShortNetProfit = Math.max(0, Math.round(seShortNetProfitRaw * 100) / 100);
   const seShortNetLoss = Math.max(0, Math.round(-seShortNetProfitRaw * 100) / 100);
   const seShortD99Raw = seShortNetProfit + seShortCA.o85 + 0 /* box 27 */ - seShortNetLoss - seShortCA.d80 - seShortCA.d85 - seShortCA.o80;
   const seShortD99 = Math.max(0, Math.round(seShortD99Raw * 100) / 100);
+  const seShortO106 = Math.max(0, Math.round(-seShortD99Raw * 100) / 100);
   // Other business income received (verified against the template: Profit &
   // Loss Acc!C30 = ROUND(SUM(D30:O30),0), each month reading that month's own
   // Sales sheet "other income" column G1; the diya-gl pipeline has no
@@ -254,7 +286,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     "Business Details": {},
     "Profit & Loss Acc": {
       C4: totalSales,
-      C6: Math.round(costOfSales),
+      C6: sheetRound(costOfSales),
       C7: directCosts,
       C9: grossProfit,
       C11: employee,
@@ -279,7 +311,8 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     },
     "Income Tax": {
       E5: seShortD106,
-      E6: personalAllowance,
+      // Nil with no profit to set it against (E6 = IF(E5<=0,0,...)).
+      E6: seShortD106 > 0 ? personalAllowance : 0,
       E7: taxableIncome,
       D8: taxData.income_tax.basic_rate,
       C9: taxData.income_tax.basic_band_end,
@@ -325,10 +358,10 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     },
   };
 
-  // Monthly sales columns
+  // Monthly sales columns: the sheet rounds the year's C4 and not its months.
   for (const month of MONTH_ORDER) {
     const col = BST_MONTH_COLS[month];
-    results["Profit & Loss Acc"][`${col}4`] = Math.round(monthlySales[month]);
+    results["Profit & Loss Acc"][`${col}4`] = monthlySales[month];
   }
 
   // Business details (from book.toml or scenario)
@@ -350,7 +383,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   seShort.D38 = totalSales;
   const showExpenseBoxes = totalSales >= results.Admin.F26;
   if (showExpenseBoxes) {
-    seShort.D46 = Math.round(costOfSales) + directCosts; // Box: cost of goods bought
+    seShort.D46 = sheetRound(costOfSales) + directCosts; // Box: cost of goods bought
     seShort.D51 = motor + travel; // Box: car, van and travel expenses
     seShort.D55 = employee; // Box: wages, salaries and other staff costs
     seShort.D60 = premises; // Box: rent, rates, power and insurance costs
@@ -370,9 +403,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   seShort.O94 = 0; // Loss brought forward — Business Details' own carry-forward cell, unset in every fixture
   seShort.O99 = otherIncomeReceived;
   seShort.D106 = seShortD106;
-  // O106 (the loss carried forward) is not in CELL_MAP or any check, so it is
-  // left uncomputed rather than adding a value the Excel side's read set
-  // never covers.
+  seShort.O106 = seShortO106;
   // A7, D8 and A32 are permanently blank in the template: A7 is a spacer row
   // (the business name actually sits at 'Business Details'!C5, not this
   // sheet), D8 is a spacer beside it, and A32 is one row above the caption
@@ -413,7 +444,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   ledger.F29 = ledger.F3 + creditorsForYear;
 
   // Fixed Assets schedule
-  if (assetAdditions.length > 0) {
+  if (assetAdditions.length > 0 || heldAssets.length > 0) {
     results["Fixed Assets"].E1 = Math.round(fa.E1 * 100) / 100;
     if (fa.E67 !== undefined) results["Fixed Assets"].E67 = fa.E67;
     for (const row of CAR_ROWS) {
@@ -517,6 +548,7 @@ function attributeBstResults(attribution, { results, scenario, salesLines, purch
   a.set(SE, "D94");
   a.set(SE, "O94");
   a.set(SE, "D99", a.cells(SE, "D71", "O71", "D80", "D85", "O80", "O85"));
+  a.set(SE, "O106", a.get(SE, "D99"));
   a.set(SE, "O99", a.get(PL, "C30"));
   a.set(SE, "D106", a.cells(SE, "D99", "O99"));
 

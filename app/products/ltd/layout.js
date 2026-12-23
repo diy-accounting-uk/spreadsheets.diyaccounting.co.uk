@@ -228,7 +228,7 @@ export const FIXED_ASSET_BANDS = ["fixed_asset_cost", "fixed_asset_depreciation"
 // the van capital-allowance formulas. An asset the book marks as a car goes to
 // the cars rows below instead.
 export const SCHEDULE_ASSET_CLASSES = {
-  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newRows: [60, 61, 62, 63], newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
+  land: { existingRows: [8, 9, 10], existingTotalRow: 11, newRows: [61, 62, 63], newTotalRow: 64, noteColumn: "B", rateCell: "H7" },
   plant: {
     existingRows: [14, 15, 16, 17, 18, 19, 20, 21],
     existingTotalRow: 22,

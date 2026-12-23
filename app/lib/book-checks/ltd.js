@@ -74,8 +74,7 @@ const ASSET_PURCHASE_CODE = "fa";
 const ASSET_SALE_CODE = "fs";
 
 function formatMoney(value) {
-  const sign = value < 0 ? "-" : "";
-  return sign + "£" + Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { style: "currency", currency: "GBP", signDisplay: "negative" });
 }
 
 function byEntryNumber(a, b) {
@@ -207,7 +206,7 @@ export const LTD_CHECK_SPECS = [
         ctx.period.start +
         " to " +
         ctx.period.end +
-        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry, and it still lands on the month tab of the same calendar month, so it is counted in a year it does not belong to."
+        " belongs to this book only as part of a VAT quarter that straddles the year end. Without a VAT period end it is not a straddling entry: no month lists it, and the year's totals still count it."
       );
     },
     buildHelper: function (ctx, offenders) {
@@ -301,7 +300,7 @@ export const LTD_CHECK_SPECS = [
       }
 
       // Assets bought in the year, as the writer places them: a car on the
-      // new-car rows, an asset stating a rate of its own on its class's
+      // new-car rows, land and an asset stating a rate of its own on its class's
       // new-asset rows, any other on the New Plant & Machinery rows.
       const newUsed = {};
       let newPlaced = 0;
@@ -309,7 +308,11 @@ export const LTD_CHECK_SPECS = [
         const asset = assetsByID.get(line["diya-gl:assetID"]);
         let block = SCHEDULE_NEW_ASSET_CLASS;
         if (asset && asset.car) block = SCHEDULE_CAR_BLOCK;
-        else if (asset && asset.depreciationRate !== undefined && SCHEDULE_CATEGORY_OF_CLASS[asset.class]) {
+        else if (
+          asset &&
+          (asset.depreciationRate !== undefined || asset.class === "landBuildings") &&
+          SCHEDULE_CATEGORY_OF_CLASS[asset.class]
+        ) {
           block = SCHEDULE_CATEGORY_OF_CLASS[asset.class];
         }
         const rows = block === SCHEDULE_CAR_BLOCK ? SCHEDULE_NEW_CAR_ROWS : SCHEDULE_ASSET_CLASSES[block].newRows;

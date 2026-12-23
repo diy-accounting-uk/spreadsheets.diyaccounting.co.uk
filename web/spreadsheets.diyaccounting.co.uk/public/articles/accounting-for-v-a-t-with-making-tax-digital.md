@@ -46,8 +46,6 @@ Support is available by contacting VitalTax directly on their [website](https://
 
 Yes, [this one](https://www.youtube.com/watch?v=8OpkmJEHPag)is a bit longer and not designed for DIY Accounting but gives a general idea of how it all works. **Happy Watching!**
 
-**
-
 **Editor's note (2026):** The VAT registration threshold is now £90,000. See [GOV.UK: when to register for VAT](https://www.gov.uk/vat-registration/when-to-register) for current thresholds.
 
 **DIY Accounting Submit:** DIY Accounting provides a Making Tax Digital VAT submission service at [submit.diyaccounting.co.uk](https://submit.diyaccounting.co.uk/), which connects to HMRC's Making Tax Digital API. A free day pass gives you 3 VAT returns to try it. After that, the Resident VAT bundle costs £9.99 a year or £0.99 a month. See [how to file a VAT return from a spreadsheet](https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html).

@@ -88,7 +88,7 @@
           "heading": "Total taxable profits or net business loss",
           "boxes": [
             { "box": "31", "label": "Total taxable profits from this business", "cell": "D106", "total": true },
-            { "box": "32", "label": "Net business loss for tax purposes", "cell": null, "total": true }
+            { "box": "32", "label": "Net business loss for tax purposes", "cell": "O106", "total": true }
           ]
         },
         {
@@ -107,7 +107,12 @@
             },
             { "box": "36", "label": "Voluntary Class 2 NICs", "cell": null },
             { "box": "37", "label": "Exempt from Class 4 NICs", "cell": null },
-            { "box": "38", "label": "Total CIS deductions taken from your payments by contractors", "cell": null }
+            {
+              "box": "38",
+              "label": "Total CIS deductions taken from your payments by contractors",
+              "cell": null,
+              "derived": "deducted:E12"
+            }
           ]
         }
       ]

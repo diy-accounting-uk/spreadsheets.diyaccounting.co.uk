@@ -60,25 +60,36 @@ name.
 
 ### The engine boundary inside `app/`
 
-The engine layer is drawn by the code, not by directory. The diya-gl package has nine entry points:
+The engine layer is drawn by the code, not by directory. The diya-gl package has 14 entry points:
 `app/bin/export.js`, `app/bin/report.js`, `app/bin/write-workbook.js`, `app/bin/link.js`,
-`app/bin/new-book.js`, `app/bin/roll-forward.js`, `app/bin/view.js`, `app/bin/diya-gl-mcp.js` and
-`app/lib/derivations/index.js` (`ENTRY_POINTS` in `diya-gl/scripts/engine-closure.mjs`). Everything those
-nine import, directly or through another module, is Apache-2.0. That closure is 79 of the 86 modules in
-`app/lib` (with the shared sheet builders in `app/lib/product-sheets`), all 28 modules in `app/products`
-(the four product facades and the `se` and `ltd` modules under them), the runtime data in `app/data` and
-the two published schemas.
+`app/bin/new-book.js`, `app/bin/roll-forward.js`, `app/bin/edit.js`, `app/bin/attach.js`,
+`app/bin/history.js`, `app/bin/view.js`, `app/bin/diya-gl-mcp.js`, `app/lib/derivations/index.js`,
+`app/lib/diya-gl-sample-book.js` and `app/lib/diya-gl-tutorials.js` (`ENTRY_POINTS` in
+`diya-gl/scripts/engine-closure.mjs`). Everything those 14 import, directly or through another
+module, is Apache-2.0. That closure is 140 of the 175 modules in `app/lib` and its folders, all 30
+modules in `app/products` (the four product facades and the modules under them), the runtime data in
+`app/data` and the published schemas.
 
-The seven `app/lib` modules outside the closure are PolyForm:
+The 35 `app/lib` modules outside the closure are PolyForm:
 
-`compliance-report.js`, `diya-gl-engine.js`, `guide.js`, `headlines.js`, `package-builder.js`,
-`report-indicators.js`, `sitemap-builder.js`.
+`atom-feed.js`, `check-units.js`, `cheese-shop-company.js`, `cheese-shop-driver.js`,
+`cheese-shop.js`, `compliance-report.js`, `course-pages.js`, `diya-gl-engine.js`,
+`example-workbooks.js`, `figure-lines.js`, `guide.js`, `headlines.js`, `help-jobs.js`,
+`help-page.js`, `knowledge-base.js`, `ladder-pages.js`, `library-site.js`, `llms-txt.js`,
+`ltd-admin-cell-names.js`, `manual.js`, `package-builder.js`, `package-help.js`, `package-plan.js`, `pinned.js`,
+`product-pages.js`, `references.js`, `report-indicators.js`, `share-tags.js`, `sitemap-builder.js`,
+`structured-data-checks.js`, `submit-step.js`, `tax-rate-update.js`,
+`workbook-formula-allow-lists.js`, `workbook-integrity.js`, `workbook-recalc.js`.
 
-The twelve `app/bin` build scripts outside the closure are PolyForm:
+The 28 `app/bin` build scripts outside the closure are PolyForm:
 
-`build-diya-gl-spec.js`, `build-packages.js`, `build-reconciliation-pages.js`, `build-sitemaps.js`,
-`compliance-report.js`, `cross-package-reconciliation.js`, `extract-scenarios.js`, `generate.js`,
-`judge-reconciliation.js`, `reconcile.js`, `verify-roundtrip.js`, `verify-stability.js`.
+`build-article-steps.js`, `build-cheese-shop.js`, `build-course-pages.js`, `build-diya-gl-spec.js`,
+`build-example-workbooks.js`, `build-feed.js`, `build-knowledge-base.js`, `build-ladder-pages.js`, `build-llms-txt.js`,
+`build-ltd-admin-names.js`, `build-manuals.js`, `build-packages.js`, `build-product-pages.js`,
+`build-reconciliation-pages.js`, `build-references.js`, `build-sitemaps.js`,
+`build-workbook-screenshots.js`, `compliance-report.js`, `cross-package-reconciliation.js`,
+`extract-scenarios.js`, `generate.js`, `judge-reconciliation.js`, `recalc-set.js`, `reconcile.js`,
+`update-tax-rates.js`, `verify-roundtrip.js`, `verify-stability.js`, `write-sweep-set.js`.
 
 The workbook templates under `app/templates/` stay PolyForm and do not ship in the npm package or
 the image. The package fetches the template it needs from

@@ -5,9 +5,11 @@
 // How the manual pages read: on a phone no table cell breaks a word in two
 // and a wide table scrolls in its own box, two notes cited together are
 // separated by a comma and a note after text gets none, a picture that
-// arrives late does not move the page, and links are the brand colour.
+// arrives late does not move the page, and links are the brand colour. Each
+// manual and help page passes axe at three widths, in both colour schemes.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 
@@ -105,6 +107,37 @@ test("pictures that load late move the page by less than 0.1", async ({ page }) 
   expect(shift).toBeLessThan(0.1);
 });
 
+for (const width of [1440, 390]) {
+  test(`at ${width}, two pictures in a row stand apart, and a wide one opens at full size`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const manual of ["bst", "se", "taxi", "ltd"]) {
+      await page.goto(`${server.baseUrl}/guides/${manual}.html`, { waitUntil: "load" });
+      const pairs = await page
+        .locator("article.manual figure + figure")
+        .evaluateAll((figures) =>
+          figures.map((figure) =>
+            Math.round(figure.getBoundingClientRect().top - figure.previousElementSibling.getBoundingClientRect().bottom),
+          ),
+        );
+      expect(pairs.length, manual).toBeGreaterThan(0);
+      expect(
+        pairs.filter((gap) => gap < 16),
+        manual,
+      ).toEqual([]);
+    }
+    const link = page.locator("article.manual a.full-size").first();
+    const cue = link.locator(".full-size-cue");
+    await expect(link).toHaveAccessibleName(/^OpenAccounts tab.* Open this picture at full size$/);
+    const cueWidth = (await cue.boundingBox()).width;
+    if (width < 700) expect(cueWidth).toBeGreaterThan(100);
+    else expect(cueWidth).toBeLessThanOrEqual(1);
+    const shown = (await link.locator("img").boundingBox()).width;
+    await link.click();
+    await expect(page).toHaveURL(/guides\/ltd\/screenshots\/open-accounts\.png$/);
+    expect(await page.locator("img").evaluate((picture) => picture.naturalWidth)).toBeGreaterThan(shown * 2);
+  });
+}
+
 test("links are the brand colour on the home page, a manual and the knowledge base", async ({ page }) => {
   for (const [url, link] of [
     ["index.html", "main a:not(.btn-download):not(.btn)"],
@@ -117,15 +150,42 @@ test("links are the brand colour on the home page, a manual and the knowledge ba
   }
 });
 
-test("a manual's code is 0.95 of its text, and a section heading is larger than the text with space above it", async ({ page }) => {
+test("a manual's cell addresses are the size of its text, and a chapter heading is larger than the text with space above it", async ({
+  page,
+}) => {
   await page.goto(`${server.baseUrl}/guides/se.html`, { waitUntil: "load" });
   const sizes = await page.evaluate(() => {
     const px = (el) => parseFloat(getComputedStyle(el).fontSize);
     const code = document.querySelector("article.manual p code");
-    const h2 = document.querySelector("article.manual h2");
-    return { code: px(code), text: px(code.parentElement), h2: px(h2), h2Top: parseFloat(getComputedStyle(h2).marginTop) };
+    const chapter = document.querySelector("article.manual h3");
+    return {
+      code: px(code),
+      text: px(code.parentElement),
+      chapter: px(chapter),
+      chapterTop: parseFloat(getComputedStyle(chapter).marginTop),
+    };
   });
-  expect(sizes.code / sizes.text).toBeCloseTo(0.95, 2);
-  expect(sizes.h2).toBeGreaterThan(sizes.text);
-  expect(sizes.h2Top).toBeGreaterThan(sizes.text);
+  expect(sizes.code / sizes.text).toBeCloseTo(1, 2);
+  expect(sizes.chapter).toBeGreaterThan(sizes.text);
+  expect(sizes.chapterTop).toBeGreaterThan(sizes.text);
 });
+
+const HELP_PAGES = ["index", "tasks", "bst/index", "se/index", "ltd/index", "taxi/index", "payslip/index"];
+for (const page of [...MANUALS, ...HELP_PAGES]) {
+  test(`guides/${page}.html meets WCAG 2.2 AA at 1440, 390 and 320 wide in both colour schemes`, async ({ browser }) => {
+    for (const colorScheme of ["light", "dark"]) {
+      for (const width of [1440, 390, 320]) {
+        const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme });
+        const tab = await context.newPage();
+        await tab.goto(`${server.baseUrl}/guides/${page}.html`, { waitUntil: "load" });
+        const { violations } = await new AxeBuilder({ page: tab })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+          .analyze();
+        const faults = violations.map((violation) => `${violation.id}: ${violation.nodes[0].html}`);
+        expect(faults, `${colorScheme}, ${width} wide`).toEqual([]);
+        expect(await tab.evaluate(() => document.documentElement.scrollWidth), `${width} wide`).toBeLessThanOrEqual(width);
+        await context.close();
+      }
+    }
+  });
+}

@@ -276,7 +276,7 @@ describe("a statement that arrives", () => {
   let result;
   beforeAll(() => {
     bookLines = provisionalLines(book, lines, { bankAccountID: ACCOUNT, through: "2026-02-28", taxData, results }).bookLines;
-    result = importStatement(book, bookLines, { text: FEBRUARY }, { bankAccountID: ACCOUNT, openingBalance: 10000 });
+    result = importStatement(book, bookLines, { text: FEBRUARY }, { bankAccountID: ACCOUNT, dateOrder: "dmy", openingBalance: 10000 });
   });
 
   it("replaces the provisional line each of its lines matches, by amount or by name, within a week", () => {

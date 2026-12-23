@@ -19,7 +19,7 @@ authority = "primary"
 id = "REF110"
 claim = "Cars do not qualify for Annual Investment Allowance"
 category = "capital-allowances"
-articles = ["annual-investment-allowance"]
+articles = ["annual-investment-allowance", "basic-sole-trader-last-year-figures-brought-forward"]
 
 [[reference.source]]
 id = "SRC-GOVUK-CA-CARS"

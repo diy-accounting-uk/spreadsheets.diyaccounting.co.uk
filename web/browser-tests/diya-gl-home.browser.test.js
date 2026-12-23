@@ -4,11 +4,11 @@
 // web/browser-tests/diya-gl-home.browser.test.js
 //
 // The DIYA-GL homepage, index.html: a bare address opens the start page with
-// no book loaded. Opening a book sits on the left, the examples of every
-// product on the right behind a four-button switch, where the page's own
-// examples load in place and another product's are links to its page. A
-// saved book is listed there, the URL's own ?example= still loads
-// its book, and the offline runners sit in a closed disclosure.
+// no book loaded and no kind of business chosen. It offers a file, a new book
+// and an example. A new book asks for the kind of business first, and that
+// kind also filters the examples. A saved book is listed there, the URL's own
+// ?example= still loads its book, and the offline runners sit in a closed
+// disclosure.
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { contrastUnderPointer } from "./button-contrast.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -52,7 +53,7 @@ async function expectBookLoaded(page, name) {
 // its business's name.
 async function seedSavedBook(page) {
   await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /ltd-scenario-full/ }).click();
+  await page.locator('[data-example="ltd-scenario-full"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
   const april = page.locator('.year-row[data-month$="-04"]');
   if ((await april.getAttribute("aria-expanded")) !== "true") await april.click();
@@ -97,7 +98,11 @@ test.describe("DIYA-GL homepage — the start page on a bare address", () => {
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".empty-state")).toBeVisible();
     await expect(page.locator("#app-title")).toHaveText("Open a DIYA-GL book");
-    await expect(page.getByRole("heading", { name: "Open a book" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Open a file" })).toBeVisible();
+    await expect(page.locator(".start-lede")).toHaveText(
+      "Keep the records of a small UK business in your browser. DIYA-GL works out the accounts and the tax, and nothing is uploaded.",
+    );
+    expect(await page.locator(".start-choice h2").allTextContents()).toEqual(["Open a file", "New book", "Look at an example"]);
     await expect(page.locator('label[for="file-picker"]')).toHaveText("Choose a file");
     await expect(page.locator(".tab-btn")).toHaveCount(0);
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
@@ -113,11 +118,11 @@ test.describe("DIYA-GL homepage — the start page on a bare address", () => {
     ["390", PHONE],
     ["320", PHONE_320],
   ]) {
-    test(`at ${name} wide the first screen shows Open a book and Choose a file with no scrolling`, async ({ page }) => {
+    test(`at ${name} wide the first screen shows Open a file and Choose a file with no scrolling`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
 
-      const heading = page.getByRole("heading", { name: "Open a book" });
+      const heading = page.getByRole("heading", { name: "Open a file" });
       const picker = page.locator('label[for="file-picker"]');
       await expect(heading).toBeInViewport({ ratio: 1 });
       await expect(picker).toBeInViewport({ ratio: 1 });
@@ -188,45 +193,90 @@ for (const colorScheme of ["light", "dark"]) {
   });
 }
 
-test.describe("DIYA-GL homepage — examples by product", () => {
-  test("lists the page's own Limited Company examples first, as buttons that load in place", async ({ page }) => {
+// Each kind of business: the radio's name, the tab only that kind has, and one more view to open.
+const KINDS = [
+  { id: "bst", radio: /^Sole trader Basic Sole Trader/, tabs: ["stock", "sa103s"], without: "bank" },
+  { id: "se", radio: /^Sole trader with bank and VAT/, tabs: ["bank", "vat"], without: "ct600" },
+  { id: "taxi", radio: /^Taxi driver/, tabs: ["forecast", "sa103s"], without: "stock" },
+  { id: "ltd", radio: /^Limited company/, tabs: ["ct600", "trial-balance"], without: "sa103s" },
+];
+
+test.describe("DIYA-GL homepage — a new book asks for the kind of business first", () => {
+  for (const kind of KINDS) {
+    test(`${kind.id}: the kind's own form makes a book with that kind's tabs, and each opens`, async ({ page }) => {
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await page.setViewportSize(DESKTOP_LANDSCAPE);
+      await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "Start a new book" }).click();
+
+      await expect(page.getByRole("group", { name: "What kind of business is it?" })).toBeVisible();
+      await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+      await expect(page.locator("#new-book-form")).toHaveCount(0);
+      await expect(page.getByRole("radio").first()).toBeFocused();
+
+      await page.getByRole("radio", { name: kind.radio }).check();
+      await expect(page.locator(`[data-start-product="${kind.id}"]`)).toHaveAttribute("aria-pressed", "true");
+      const labels = await page.evaluate((id) => window.DiyaGlProducts[id].newBook.fields.map((field) => field.label), kind.id);
+      expect((await page.locator("#new-book-form label").allInnerTexts()).map((text) => text.trim())).toEqual(labels);
+
+      await page.locator("#new-book-name").fill("Alder Joinery");
+      await page.locator("#new-book-year-end").fill(kind.id === "ltd" ? "2026-03-31" : "2026-04-05");
+      await page.getByRole("button", { name: "Create book" }).click();
+      await expectBookLoaded(page, "Alder Joinery");
+      expect(await page.evaluate(() => window.DiyaGlPage.manifest.id)).toBe(kind.id);
+      await expect(page.locator(`.tab-btn[data-view="${kind.without}"]`)).toHaveCount(0);
+
+      const views = await page.locator(".tab-btn").evaluateAll((tabs) => tabs.map((tab) => tab.dataset.view));
+      for (const tab of kind.tabs) expect(views).toContain(tab);
+      for (const view of views) {
+        await openView(page, view);
+        await expect(page.locator(`.tab-btn[data-view="${view}"]`)).toHaveAttribute("aria-current", "page");
+        await expect(page.locator("#view-root h2").first()).toBeVisible();
+      }
+      expect(pageErrors).toEqual([]);
+    });
+  }
+
+  test("a company is looked up from the homepage too", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-
-    const switchButtons = page.locator("[data-start-product]");
-    expect(await switchButtons.evaluateAll((buttons) => buttons.map((b) => b.textContent))).toEqual([
-      "Limited Company",
-      "Self Employed",
-      "Basic Sole Trader",
-      "Taxi Driver",
-    ]);
-    await expect(page.locator('[data-start-product="ltd"]')).toHaveAttribute("aria-pressed", "true");
-
-    const ltdKeys = await page.evaluate(() => window.DiyaGlExamples.ltd.map((example) => example.key));
-    const shownKeys = await page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example));
-    expect(shownKeys).toEqual(ltdKeys);
-
-    await page.getByRole("button", { name: /ltd-brickwork-pro-vat/ }).click();
-    await expectBookLoaded(page, "BrickWork Pro Ltd");
-    await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-brickwork-pro-vat");
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await page.getByRole("radio", { name: /^Limited company/ }).check();
+    await expect(page.getByRole("textbox", { name: "Company name or number" })).toBeVisible();
+    await page.getByRole("button", { name: "Find company" }).click();
+    await expect(page.locator("#company-book-status")).toContainText("Type at least");
   });
+});
 
-  test("another product's examples are links to that product's page, which loads the example", async ({ page }) => {
+test.describe("DIYA-GL homepage — examples by kind of business", () => {
+  test("with no kind chosen there is one example of each, and a kind lists its own, which load in place", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
+
+    const kinds = page.locator("[data-start-product]");
+    expect(await kinds.evaluateAll((buttons) => buttons.map((b) => [b.textContent, b.getAttribute("aria-pressed")]))).toEqual([
+      ["Sole trader", "false"],
+      ["Sole trader with bank and VAT", "false"],
+      ["Taxi driver", "false"],
+      ["Limited company", "false"],
+    ]);
+    const shown = () => page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example));
+    const keys = await page.evaluate(() =>
+      Object.fromEntries(Object.entries(window.DiyaGlExamples).map(([id, examples]) => [id, examples.map((example) => example.key)])),
+    );
+    expect(await shown()).toEqual([keys.bst[0], keys.se[0], keys.taxi[0], keys.ltd[0]]);
 
     await page.locator('[data-start-product="se"]').click();
     await expect(page.locator('[data-start-product="se"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator('[data-start-product="se"]')).toBeFocused();
-    await expect(page.locator(".example-list [data-example]")).toHaveCount(0);
+    expect(await shown()).toEqual(keys.se);
 
-    const seExamples = await page.evaluate(() => window.DiyaGlExamples.se.map((example) => ({ key: example.key, name: example.name })));
-    const hrefs = await page.locator(".example-list a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(seExamples.map((example) => `se.html?example=${example.key}`));
-
-    await page.locator(".example-list a").first().click();
-    await expect(page).toHaveURL(new RegExp(`/se\\.html\\?example=${seExamples[0].key}`));
-    await expectBookLoaded(page, seExamples[0].name);
+    await page.locator('[data-example="se-brickwork-pro-vat"]').click();
+    await expectBookLoaded(page, "BrickWork Pro Trading");
+    await expect.poll(() => new URL(page.url()).search).toContain("example=se-brickwork-pro-vat");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expectBookLoaded(page, "BrickWork Pro Trading");
   });
 
   test("?example= in the URL loads that book and is kept in the address bar", async ({ page }) => {
@@ -286,17 +336,6 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     await expect(page.locator("#book-account")).toHaveCount(0);
   });
 
-  test("the footer says company books can start from Companies House and links Submit's company page", async ({ page }) => {
-    await page.setViewportSize(DESKTOP_LANDSCAPE);
-    await page.goto(homeUrl(), { waitUntil: "domcontentloaded" });
-    const line = page.locator(".app-footer .footer-companies-house");
-    await expect(line).toContainText("Company books can start from the accounts on file at Companies House.");
-    await expect(line.getByRole("link", { name: "Start from what Companies House holds" })).toHaveAttribute(
-      "href",
-      "https://submit.diyaccounting.co.uk/companies-house/companySearch.html?utm_source=diya-gl&utm_medium=home",
-    );
-  });
-
   test("keeps the four runners in a closed disclosure, and fills sizes and the engine version once it opens", async ({ page }) => {
     await page.setViewportSize(DESKTOP_LANDSCAPE);
     let manifestRequests = 0;
@@ -327,7 +366,7 @@ test.describe("DIYA-GL homepage — where the book is kept, and offline", () => 
     expect(manifestRequests).toBe(0);
 
     await offline.locator("summary").click();
-    await expect(offline.locator("summary")).toHaveText("Use it offline (four runner files, engine v9.8.7)");
+    await expect(offline.locator("summary")).toHaveText("Use it offline (one file for each kind of business, version 9.8.7)");
     await expect(offline.locator('a[data-product="bst"]')).toHaveText("Basic Sole Trader (5.0 MB)");
     await expect(offline.locator('a[data-product="ltd"]')).toHaveText("Limited Company (8.0 MB)");
     expect(manifestRequests).toBe(1);

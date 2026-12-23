@@ -79,11 +79,11 @@ test.describe("DIYA-GL PWA offline", () => {
 
       // The shell itself, served from cache with no network at all.
       await expect(page.locator("#app")).toBeAttached();
-      await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeAttached();
+      await expect(page.locator('[data-example="bst-scenario-basic"]')).toBeAttached();
 
       // Loading an example needs the engine bundle, both schemas and the
       // tax year data on top of the shell -- all cache-served offline.
-      await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+      await page.locator('[data-example="bst-scenario-basic"]').click();
       await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
     } finally {
       await context.setOffline(false);
@@ -126,7 +126,7 @@ test.describe("DIYA-GL PWA under Submit's /accounting/", () => {
     expect(await page.evaluate(() => navigator.serviceWorker.ready.then((registration) => registration.scope))).toBe(
       `${server.accountingUrl}/`,
     );
-    expect(new URL(page.url()).search).toBe(`?open=${BOOK_ID}`);
+    expect(new URL(page.url()).search).toBe(`?open=${BOOK_ID}&view=year&month=2025-04`);
     // Submit's sheet is what makes its header narrower than the page.
     const headerWidth = () => page.evaluate(() => document.querySelector(".submit-header").getBoundingClientRect().width);
     const headerWidthOnline = await headerWidth();

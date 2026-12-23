@@ -17,12 +17,19 @@
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png" />
+    <meta property="og:image:alt" content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip" />
+    <meta name="twitter:title" content="DIY Accounting Company Accounts User Guide - DIY Accounting Spreadsheets" />
+    <meta name="twitter:description" content="The Company package keeps the records of a UK limited company in linked Excel workbooks. You enter sales, purchases and bank lines. The workbooks post the double entries, and produce monthly profit an" />
+    <meta name="twitter:image" content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png" />
+    <meta name="twitter:image:alt" content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip" />
     <link rel="stylesheet" href="../spreadsheets.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"DIY Accounting Company Accounts User Guide","item":"https://spreadsheets.diyaccounting.co.uk/guides/ltd.html"}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"Company","item":"https://spreadsheets.diyaccounting.co.uk/guides/ltd/"},{"@type":"ListItem","position":4,"name":"DIY Accounting Company Accounts User Guide","item":"https://spreadsheets.diyaccounting.co.uk/guides/ltd.html"}]}</script>
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>
+    <script src="../lib/manual-contents.js" defer></script>
   </head>
-  <body>
+  <body class="manual-page">
     <a href="#mainContent" class="skip-link">Skip to main content</a>
     <nav class="top-nav" aria-label="Main navigation">
       <a href="../index.html">Products</a>
@@ -39,39 +46,94 @@
       <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
     </header>
     <main id="mainContent">
-      <nav class="nav-back" aria-label="Breadcrumb">
-        <a href="../download.html">&larr; Download</a>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="index.html">Help</a></li><li><a href="ltd/index.html">Company</a></li><li aria-current="page">Manual</li></ol>
       </nav>
-      <p class="manual-downloads">Download this manual: <a href="../docs/Company%20Accounts%20User%20Guide.pdf">PDF</a> &middot; <a href="../docs/Company%20Accounts%20User%20Guide.docx">DOCX</a></p>
-      <p class="manual-video"><a href="https://www.youtube.com/watch?v=yjLk6bHKTII">Watch the manual</a>: the Company manual video on YouTube</p>
-      <article class="manual">
-<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
-<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-<h2 id="ltd-user-guide">DIY Accounting Company Accounts User Guide</h2>
-<p>The Company package keeps the records of a UK limited company in linked Excel workbooks. You enter sales, purchases and bank lines. The workbooks post the double entries, and produce monthly profit and loss accounts, debtor and creditor lists, quarterly VAT returns, the published accounts, the Corporation Tax computation and the figures for the Company Tax Return.</p>
-<p>Corporation Tax is worked out at the small profits rate, the main rate, or the main rate less marginal relief, whichever the company’s profits call for (see <a href="#ltd-corporation-tax">Corporation Tax</a>).</p>
-<h3 id="ltd-contents">Contents</h3>
-<ul>
+      <details class="manual-contents" id="ltd-contents">
+        <summary>Contents<span class="contents-now"></span></summary>
+        <nav aria-label="Contents">
+<ul class="contents-tree">
 <li><a href="#ltd-worked-example">The worked example</a></li>
-<li><a href="#ltd-before-you-start">Before you start</a></li>
-<li><a href="#ltd-company-setup">Set up the company</a></li>
-<li><a href="#ltd-vat">VAT</a></li>
+<li><details><summary>Before you start</summary><ul>
+<li><a href="#ltd-before-you-start">Go to Before you start</a></li>
+<li><a href="#ltd-package-contents">Package contents</a></li>
+<li><a href="#ltd-linked-files">Keep the files together</a></li>
+<li><a href="#ltd-dates">Choose the package and its dates</a></li>
+<li><a href="#ltd-protection-and-parameters">Which cells take input</a></li>
+<li><a href="#ltd-back-up">Back up</a></li>
+<li><a href="#ltd-month-end">Month end</a></li>
+</ul></details></li>
+<li><details><summary>Set up the company</summary><ul>
+<li><a href="#ltd-company-setup">Go to Set up the company</a></li>
+<li><a href="#ltd-corporate-details">Corporate details</a></li>
+<li><a href="#ltd-opening-balance-sheet">Opening balance sheet</a></li>
+<li><a href="#ltd-opening-fixed-assets">Opening fixed assets</a></li>
+<li><a href="#ltd-opening-debtors-creditors">Opening debtors and creditors</a></li>
+<li><a href="#ltd-accounts-framework">Accounts framework</a></li>
+<li><a href="#ltd-interest-received">Interest received</a></li>
+<li><a href="#ltd-associated-companies">Associated companies, franked income and losses</a></li>
+</ul></details></li>
+<li><details><summary>VAT</summary><ul>
+<li><a href="#ltd-vat">Go to VAT</a></li>
+<li><a href="#ltd-vat-settings">VAT settings</a></li>
+<li><a href="#ltd-vat-flat-rate">Flat Rate Scheme</a></li>
+<li><a href="#ltd-vat-cash-accounting">VAT cash accounting</a></li>
+</ul></details></li>
 <li><a href="#ltd-sales">Sales</a></li>
 <li><a href="#ltd-purchases">Purchases</a></li>
 <li><a href="#ltd-expenses-claim-form">Expenses claim form</a></li>
-<li><a href="#ltd-cash-and-bank">Cash and bank</a></li>
+<li><details><summary>Cash and bank</summary><ul>
+<li><a href="#ltd-cash-and-bank">Go to Cash and bank</a></li>
+<li><a href="#ltd-bank-reconciliation">Bank reconciliation</a></li>
+<li><a href="#ltd-bank-codes">Code letters</a></li>
+</ul></details></li>
 <li><a href="#ltd-payroll">Payroll</a></li>
-<li><a href="#ltd-directors">Directors</a></li>
-<li><a href="#ltd-fixed-assets">Fixed assets</a></li>
-<li><a href="#ltd-year-end">Year end</a></li>
+<li><details><summary>Directors</summary><ul>
+<li><a href="#ltd-directors">Go to Directors</a></li>
+<li><a href="#ltd-dividends">Dividends</a></li>
+<li><a href="#ltd-directors-loan">Director's loan account</a></li>
+<li><a href="#ltd-statutory-registers">Statutory registers</a></li>
+</ul></details></li>
+<li><details><summary>Fixed assets</summary><ul>
+<li><a href="#ltd-fixed-assets">Go to Fixed assets</a></li>
+<li><a href="#ltd-depreciation">Depreciation</a></li>
+<li><a href="#ltd-fixed-asset-additions">Assets bought in the year</a></li>
+<li><a href="#ltd-capital-allowances">Capital allowances</a></li>
+<li><a href="#ltd-fixed-asset-disposals">Assets sold</a></li>
+<li><a href="#ltd-other-fixed-asset-sheets">Other fixed asset sheets</a></li>
+</ul></details></li>
+<li><details><summary>Year end</summary><ul>
+<li><a href="#ltd-year-end">Go to Year end</a></li>
+<li><a href="#ltd-stock">Stock</a></li>
+<li><a href="#ltd-journals">Journals</a></li>
+<li><a href="#ltd-closing-debtors-creditors">Closing debtors and creditors</a></li>
+<li><a href="#ltd-trial-balance">The trial balance check</a></li>
+</ul></details></li>
 <li><a href="#ltd-financial-accounts">The accounts</a></li>
 <li><a href="#ltd-corporation-tax">Corporation Tax</a></li>
 <li><a href="#ltd-ct600">The Company Tax Return (CT600)</a></li>
-<li><a href="#ltd-filing">Filing</a></li>
+<li><details><summary>Filing</summary><ul>
+<li><a href="#ltd-filing">Go to Filing</a></li>
+<li><a href="#ltd-filing-vat">VAT returns by spreadsheet drop</a></li>
+<li><a href="#ltd-filing-accounts">Accounts to Companies House</a></li>
+<li><a href="#ltd-filing-company-tax-return">Company Tax Return to HMRC</a></li>
+<li><a href="#ltd-filing-confirmation-statement">Confirmation statement</a></li>
+<li><a href="#ltd-filing-assistant">With an AI assistant</a></li>
+</ul></details></li>
+<li><a href="#ltd-next-year">Start Next Year's Workbook</a></li>
 <li><a href="#ltd-sales-invoice">Sales invoices</a></li>
 <li><a href="#ltd-scope">What the workbooks do not do</a></li>
 <li><a href="#ltd-contact-information">Contact Information</a></li>
 </ul>
+        </nav>
+      </details>
+      <article class="manual">
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
+<h2 id="ltd-user-guide">DIY Accounting Company Accounts User Guide</h2>
+<p class="manual-links"><a href="../docs/Company%20Accounts%20User%20Guide.pdf">PDF</a> &middot; <a href="../docs/Company%20Accounts%20User%20Guide.docx">Word file</a> &middot; <a href="https://www.youtube.com/watch?v=yjLk6bHKTII">Video</a> &middot; <a href="../download.html?product=Company">Download the Company package</a></p>
+<p>The Company package keeps the records of a UK limited company in linked Excel workbooks. You enter sales, purchases and bank lines. The workbooks post the double entries, and produce monthly profit and loss accounts, debtor and creditor lists, quarterly VAT returns, the published accounts, the Corporation Tax computation and the figures for the Company Tax Return.</p>
+<p>Corporation Tax is worked out at the small profits rate, the main rate, or the main rate less marginal relief, whichever the company’s profits call for (see <a href="#ltd-corporation-tax">Corporation Tax</a>).</p>
 <h3 id="ltd-worked-example">The worked example</h3>
 <p>The examples in this guide follow Curdwell Cheese Ltd, a cheese shop in Settle that sells to the public over the counter and delivers to cafes. The company and every name in it are made up. Its year runs from 1 April 2026 to 31 March 2027, on the Company package for a 31 March 2027 year end, so its month tabs run <code>Apr</code> to <code>Mar</code>. The example grows in three steps:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -108,7 +170,34 @@
 </tr>
 </tbody>
 </table></div>
-<p>Each step is a DIYA-GL book in the source repository, <code>examples/cheese-shop/l5</code>, <code>l6</code> and <code>l7</code>, with a README that lists every expected figure. Each step opens on the closing figures of the step before. Write a step’s workbooks from its DIYA-GL book with the command its README gives, then open them beside this guide.</p>
+<p>Each step opens on the closing figures of the step before. Download a step’s workbooks, filled in for the whole year, and open them beside this guide. The README in each download lists the figures to expect. The same step opens as a DIYA-GL book on diya-gl.co.uk:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Workbooks</th>
+<th><span class="nobr">DIYA-GL</span> book</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="nobr">L5</span></td>
+<td><a href="https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l5.zip">Filled workbooks of <span class="nobr">L5</span></a></td>
+<td><a href="https://diya-gl.co.uk/ltd.html?example=cheese-shop-l5"><span class="nobr">L5</span> on <span class="nobr">diya-gl.co.uk</span></a></td>
+</tr>
+<tr class="even">
+<td><span class="nobr">L6</span></td>
+<td><a href="https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l6.zip">Filled workbooks of <span class="nobr">L6</span></a></td>
+<td><a href="https://diya-gl.co.uk/ltd.html?example=cheese-shop-l6"><span class="nobr">L6</span> on <span class="nobr">diya-gl.co.uk</span></a></td>
+</tr>
+<tr class="odd">
+<td><span class="nobr">L7</span></td>
+<td><a href="https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l7.zip">Filled workbooks of <span class="nobr">L7</span></a></td>
+<td><a href="https://diya-gl.co.uk/ltd.html?example=cheese-shop-l7"><span class="nobr">L7</span> on <span class="nobr">diya-gl.co.uk</span></a></td>
+</tr>
+</tbody>
+</table></div>
+<p class="chapter-links"><a href="#ltd-before-you-start">Next: Before you start</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-before-you-start">Before you start</h3>
 <h4 id="ltd-package-contents">Package contents</h4>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -301,10 +390,23 @@
 </ul>
 <h4 id="ltd-back-up">Back up</h4>
 <p>Copy the whole folder somewhere else at least once a week: another drive, a cloud folder, or an email to yourself.</p>
+<h4 id="ltd-month-end">Month end</h4>
+<p>At the end of each month, work through this list. It names April’s cells: every month’s tab has the same ones.</p>
+<ol type="1">
+<li>Enter every line of each bank, savings, credit card and cash statement on the month’s tab. See <a href="#ltd-cash-and-bank">Cash and bank</a>.</li>
+<li>Type each statement’s closing balance in cell A3 of its tab. <code>Apr!A4</code> must read 0.</li>
+<li>Check that <code>Apr!A1</code> reads 0 on the month’s tabs of <code>Sales.xlsx</code> and <code>Purchases.xlsx</code>. Another figure means that a line has no code letter.</li>
+<li>Read the amounts still unpaid: column L of both tabs. Ask for the late payments.</li>
+<li>Run the payroll, and pay HMRC the month’s PAYE and NI. See <a href="#ltd-payroll">Payroll</a>.</li>
+<li>If a VAT quarter ends, read the return and file it. See <a href="#ltd-filing-vat">VAT returns by spreadsheet drop</a>.</li>
+<li>Check the <a href="#ltd-directors-loan">director’s loan account</a>, <code>TrialBalance!EJ39</code>. A plus figure means that the director owes the company money.</li>
+<li>Check that <code>TrialBalance!EJ91</code> reads 0, and read the month’s column on <code>MnthP&amp;L</code>. Then back up the folder.</li>
+</ol>
+<p class="chapter-links"><a href="#ltd-company-setup">Next: Set up the company</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-company-setup">Set up the company</h3>
 <h4 id="ltd-corporate-details">Corporate details</h4>
 <p>The workbooks print the company’s details on the accounts, the CT600 and the payslips.</p>
-<p>Where: <code>Financialaccounts.xlsx</code>, tab <code>OpenAccounts</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Financialaccounts.xlsx</span>, tab <code class="strip-tab">OpenAccounts</code>.</p>
 <p>Do:</p>
 <ol type="1">
 <li>Type the company name in <code>OpenAccounts!E2</code>: Curdwell Cheese Ltd.</li>
@@ -315,13 +417,13 @@
 <li>Type the company’s principal activity in <code>OpenAccounts!E8</code>.</li>
 </ol>
 <figure>
-<img src="ltd/screenshots/open-accounts.png" alt="Open Accounts – enter corporate details and opening balance sheet" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Open Accounts – enter corporate details and opening balance sheet</figcaption>
+<a class="full-size" href="ltd/screenshots/open-accounts.png"><img src="ltd/screenshots/open-accounts.png" alt="OpenAccounts tab in step L5: the company’s name, number, telephone number, director, registered office, tax reference and principal activity" width="2450" height="268" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">OpenAccounts tab in step L5: the company’s name, number, telephone number, director, registered office, tax reference and principal activity</figcaption>
 </figure>
 <p>Check: the company name shows at the top of <code>CorporationTax</code> and <code>CT600</code>.</p>
 <h4 id="ltd-opening-balance-sheet">Opening balance sheet</h4>
 <p>The opening balance sheet carries last year’s closing balances into this year. A new company starts from its share capital alone. Curdwell Cheese Ltd took over the sole trader’s shop on its first day, so it starts from the shop’s closing figures.</p>
-<p>Where: <code>OpenAccounts</code>, column E, with the analysis in columns G to R.</p>
+<p class="cell-strip"><strong>Where:</strong> <code class="strip-tab">OpenAccounts</code>, column E, with the analysis in columns G to R.</p>
 <p>Do, with the L5 figures:</p>
 <ol type="1">
 <li>Type the cost of the fixed assets by class in <code>OpenAccounts!G13</code> to <code>OpenAccounts!L13</code> and their depreciation to date in <code>OpenAccounts!M13</code> to <code>OpenAccounts!R13</code>: plant 1,200 and 360, computers 900 and 684, motor vehicles 7,500 and 7,500. Type the net book value in <code>OpenAccounts!E13</code>: 1,056.</li>
@@ -332,10 +434,23 @@
 <li>Type the share capital in <code>OpenAccounts!E33</code> (100) and the retained profit in <code>OpenAccounts!E34</code>.</li>
 <li>Type last year’s profit and loss account in rows 43 to 84. The published accounts print it as the comparative year. L5 is the company’s first year, so it leaves them empty.</li>
 </ol>
+<figure>
+<a class="full-size" href="ltd/screenshots/open-accounts-balance-sheet.png"><img src="ltd/screenshots/open-accounts-balance-sheet.png" alt="OpenAccounts tab in step L5: the opening balance sheet, with the fixed assets by class, the two bank balances, the director’s loan account and an accuracy check of 0.00" width="2610" height="1012" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">OpenAccounts tab in step L5: the opening balance sheet, with the fixed assets by class, the two bank balances, the director’s loan account and an accuracy check of 0.00</figcaption>
+</figure>
 <p>Check: <code>OpenAccounts!E37</code> reads 0. <code>OpenAccounts!B13</code>, <code>OpenAccounts!B18</code> and <code>OpenAccounts!B26</code> read 0 when the analysis in columns G to R adds up to column E.</p>
 <p>When <code>OpenAccounts!E37</code> is not 0, the balance sheet does not balance: the figure is the difference to find.</p>
+<p><strong>From this year’s workbooks to next year’s.</strong> <a href="#ltd-next-year">Start Next Year’s Workbook</a> gives the closing cell behind each opening cell.</p>
+<p><strong>From the accounts filed at Companies House.</strong> When last year’s accounts are on the public register, the download page can fill in this sheet:</p>
+<ol type="1">
+<li>Open the <a href="https://spreadsheets.diyaccounting.co.uk/download.html?product=Company">download page</a> with the product Company.</li>
+<li>Type the company’s name or number under “Find your company to see its year ends” and select “Find company”.</li>
+<li>Select your company, then the period to keep records for.</li>
+<li>Select the button that starts with “Generate”. Choose a donation, or “Download without donating”.</li>
+</ol>
+<p>The package holds the company’s name, number and registered office, its directors, and the opening balance sheet from the last filed accounts. The page lists what to check. When it cannot read the filed accounts it says so, and you type the sheet as above. Check each opening figure against your own records. The filed accounts name no unpaid invoice and no fixed asset, so list those yourself.</p>
 <h4 id="ltd-opening-fixed-assets">Opening fixed assets</h4>
-<p>Where: <code>Fixedassets.xlsx</code>, tab <code>Schedule</code>, the section headed EXISTING FIXED ASSETS.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Fixedassets.xlsx</span>, tab <code class="strip-tab">Schedule</code>, the section headed EXISTING FIXED ASSETS.</p>
 <p>Do: for each asset, type its date, description, cost, depreciation to date and tax written down value on a row of its class. L5 puts the till on the Plant &amp; Machinery rows (14 to 21), the computer on the Computers rows (33 to 40) and the van on the Vans &amp; Lorries rows (50 to 54).</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -373,7 +488,7 @@
 </table></div>
 <p>Check: the total row of each class names the class, at <code>Schedule!B11</code>, <code>Schedule!B22</code>, <code>Schedule!B30</code>, <code>Schedule!B41</code> and <code>Schedule!B55</code>. It reads “Check Opening Balance Sheet figures agree” when the class’s cost less depreciation differs from its figures in <code>OpenAccounts!G13</code> to <code>OpenAccounts!R13</code>.</p>
 <h4 id="ltd-opening-debtors-creditors">Opening debtors and creditors</h4>
-<p>Where: <code>Sales.xlsx</code>, tab <code>OpeningDebtors</code>; <code>Purchases.xlsx</code>, tab <code>OpeningCreditors</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, tab <code class="strip-tab">OpeningDebtors</code>; <span class="strip-file">Purchases.xlsx</span>, tab <code class="strip-tab">OpeningCreditors</code>.</p>
 <p>Do: list each invoice still unpaid at the start of the year, one a row from row 5, with the date, the name and the amount. Record its payment on the month tab of the bank workbook that received or paid it, with code DR or CR.</p>
 <p>Check: <code>OpeningDebtors!F1</code> equals <code>OpeningDebtors!C1</code>, which reads the trade debtors from <code>OpenAccounts!E16</code>. <code>OpeningCreditors!F1</code> equals <code>OpeningCreditors!C1</code>, which reads the creditors from the opening balance sheet.</p>
 <h4 id="ltd-accounts-framework">Accounts framework</h4>
@@ -387,9 +502,10 @@
 <li>Type trading losses brought forward from earlier years in <code>OpenAccounts!Q5</code>. <code>CorporationTax!K26</code> sets them against this year’s profit.</li>
 </ul>
 <p>Curdwell Cheese Ltd has none of the three.</p>
+<p class="chapter-links"><a href="#ltd-vat">Next: VAT</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-vat">VAT</h3>
 <h4 id="ltd-vat-settings">VAT settings</h4>
-<p>Where: <code>Admin!M19</code> holds the VAT rate for the first part of the year and <code>Admin!M21</code> the rest; the package sets both to 20. The first month’s <code>Apr!G2</code> in <code>Sales.xlsx</code> reads it, and <code>Purchases.xlsx</code> follows.</p>
+<p class="cell-strip"><strong>Where:</strong> <code class="strip-cell"><span class="strip-tab">Admin</span><span class="strip-mark">!</span><span class="strip-name">M19</span></code> holds the VAT rate for the first part of the year and <code class="strip-cell"><span class="strip-tab">Admin</span><span class="strip-mark">!</span><span class="strip-name">M21</span></code> the rest; the package sets both to 20. The first month’s <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">G2</span></code> in <span class="strip-file">Sales.xlsx</span> reads it, and <span class="strip-file">Purchases.xlsx</span> follows.</p>
 <p>Do:</p>
 <ul>
 <li>A company that is not registered for VAT types 0 in <code>Admin!M19</code> and <code>Admin!M21</code>. L5 does this: its sales and purchases are entered at their full value with no VAT.</li>
@@ -404,13 +520,14 @@
 <h4 id="ltd-vat-cash-accounting">VAT cash accounting</h4>
 <p>A company with VAT taxable turnover of £1.35 million or less can account for VAT when it is paid, not when it is invoiced<a href="#fn12" class="footnote-ref" id="fnref12" role="doc-noteref"><sup>12</sup></a>.</p>
 <p>Do: during the year, enter each sale and purchase in the month it is paid. At the year end, enter every invoice still unpaid on the last month’s tab, so the accounts include all the year’s sales and purchases. Those invoices then fall into the next VAT quarter after they are paid, not this one: take their VAT out of the last return of the year yourself.</p>
+<p class="chapter-links"><a href="#ltd-sales">Next: Sales</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-sales">Sales</h3>
 <p>Record every sale and other income on the month tab of <code>Sales.xlsx</code>, except bank interest, which goes on the bank tab.</p>
 <figure>
-<img src="ltd/screenshots/sales-apr.png" alt="Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Sales Apr sheet – enter sales transactions with date, customer, code letter, and gross value</figcaption>
+<a class="full-size" href="ltd/screenshots/sales-apr.png"><img src="ltd/screenshots/sales-apr.png" alt="Sales Apr tab in step L5: five sales from row 5, each with its date, customer, reference, description, code letter A, value and the amount received" width="2386" height="396" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Sales Apr tab in step L5: five sales from row 5, each with its date, customer, reference, description, code letter A, value and the amount received</figcaption>
 </figure>
-<p>Where: <code>Sales.xlsx</code>, the month’s tab, one line a sale from row 5.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, the month’s tab, one line a sale from row 5.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -506,13 +623,14 @@
 <p>Do, with L5’s first line: on <code>Apr</code>, type 04/04/26, Shop takings, TILL-01, Week’s cheese sales over the counter, code A, 1,330 in column F and 1,330 in column K.</p>
 <p>Check: <code>Apr!A1</code> reads 0. A figure there means a line has no code letter, or a code the sheet does not know: the cell’s message says to check the code letters.</p>
 <p>A sale paid later stays in column L, Sales Value not yet received, until its payment is entered on the bank tab with code DR. At the year end, list the sales still unpaid on the <code>ClosingDebtors</code> tab.</p>
+<p class="chapter-links"><a href="#ltd-purchases">Next: Purchases</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-purchases">Purchases</h3>
 <p>Record every purchase and expense on the month tab of <code>Purchases.xlsx</code>, except bank interest and charges, which go on the bank tab.</p>
 <figure>
-<img src="ltd/screenshots/purchases-apr.png" alt="Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Purchases Apr sheet – enter purchase transactions with date, supplier, code letter, and gross value</figcaption>
+<a class="full-size" href="ltd/screenshots/purchases-apr.png"><img src="ltd/screenshots/purchases-apr.png" alt="Purchases Apr tab in step L6: five purchases from row 5, each with its date, supplier, reference, description, code letter, value, VAT and the amount paid. Only the wine carries VAT" width="2744" height="392" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Purchases Apr tab in step L6: five purchases from row 5, each with its date, supplier, reference, description, code letter, value, VAT and the amount paid. Only the wine carries VAT</figcaption>
 </figure>
-<p>Where: <code>Purchases.xlsx</code>, the month’s tab, one line a purchase from row 5. Columns A to K are as on the sales tabs.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Purchases.xlsx</span>, the month’s tab, one line a purchase from row 5. Columns A to K are as on the sales tabs.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -613,8 +731,9 @@
 </table></div>
 <p>Every code is in the drop-down of column E, entertainment included. The Corporation Tax computation adds entertainment back to the profit, because it is not allowed for tax (<code>CorporationTax!K10</code>).</p>
 <p>Column AK, Contractors, takes the CIS tax a contractor deducted from your company’s invoice, with the certificate number in column AL.</p>
-<p>Do, with L6’s first lines on <code>Apr</code>: 03/04/26, Dan Okafor, DO-001, Week’s deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 06/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.</p>
+<p>Do, with two of L6’s lines on <code>Apr</code>: 03/04/26, Dan Okafor, DO-001, Week’s deliveries, code C, 120, with 0 in column G because he is not registered for VAT; 10/04/26, Brackwater Wines, BW-301, Wine for resale, code S, 1,080, which keeps the formula in column G and works out 180 of VAT.</p>
 <p>Check: <code>Apr!A1</code> of <code>Purchases.xlsx</code> reads 0.</p>
+<p class="chapter-links"><a href="#ltd-expenses-claim-form">Next: Expenses claim form</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-expenses-claim-form">Expenses claim form</h3>
 <p><code>expensesform.xlsx</code> holds one claim form a month, <code>Month 01</code> to <code>Month 12</code>, for the expenses a director or an employee paid personally. Enter each expense with its type and VAT, and the business miles driven in their own car or van. The form pays the miles at the approved mileage rate in <code>Month 01!C30</code>, and each later month takes the rate of the month before<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a><sup class="footnote-sep">,</sup><a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a>:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Approved mileage rates for cars and vans (Admin!O16, Admin!O17)"><table>
@@ -671,10 +790,15 @@
 </table></div>
 <p>The rate rose from 45p to 55p on 6 April 2026. The workbook uses one rate for the whole period, set by the financial year in which the period ends. To claim the months that end before 6 April 2026 at 45p, type 0.45 in cell C30 on sheet Month 01, then type 0.55 in cell C30 on the sheet of the first month from April 2026. The table in <a href="#ltd-dates">Choose the package and its dates</a> gives that month as <code>Month nn</code> for each year end. The note under the mileage line on each sheet names both sheets. Business miles driven on 1 to 5 April 2026 belong to the April 2026 sheet, which claims 55p, but the rate on those five days was 45p: reduce that month’s claim by 10p for each of those miles. This applies to every period that holds April 2026, including a year that starts on 1 April 2026.</p>
 <p>Pay the claim from the bank, and enter the payment on the purchases tab under the expense codes the form shows.</p>
+<p class="chapter-links"><a href="#ltd-cash-and-bank">Next: Cash and bank</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-cash-and-bank">Cash and bank</h3>
 <figure>
-<img src="ltd/screenshots/bank-current.png" alt="Current Account – bank reconciliation with receipts and payments" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Current Account – bank reconciliation with receipts and payments</figcaption>
+<a class="full-size" href="ltd/screenshots/bank-current.png"><img src="ltd/screenshots/bank-current.png" alt="Current account, Apr tab in step L5: the opening balance of 62,673.56 and three receipts from row 6, before the statement’s balance is typed in A3" width="2472" height="396" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Current account, Apr tab in step L5: the opening balance of 62,673.56 and three receipts from row 6, before the statement’s balance is typed in A3</figcaption>
+</figure>
+<figure>
+<a class="full-size" href="ltd/screenshots/bank-current-payments.png"><img src="ltd/screenshots/bank-current-payments.png" alt="Current account, Apr tab in step L5: four payments from row 6, each with its date, payee, reference, code letter and amount" width="2628" height="436" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Current account, Apr tab in step L5: four payments from row 6, each with its date, payee, reference, code letter and amount</figcaption>
 </figure>
 <p>Each of the four account workbooks has a tab a month. Receipts go on the left, from column A; payments on the right, from column S of the bank workbooks and column P of the cash workbook. One line a statement entry, from row 6.</p>
 <h4 id="ltd-bank-reconciliation">Bank reconciliation</h4>
@@ -704,6 +828,10 @@
 </tr>
 </tbody>
 </table></div>
+<figure>
+<a class="full-size" href="ltd/screenshots/bank-reconciliation.png"><img src="ltd/screenshots/bank-reconciliation.png" alt="Current account, Apr tab in step L7: the closing balance and the statement’s balance are both 13,647.84, so the difference is 0.00" width="500" height="152" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Current account, Apr tab in step L7: the closing balance and the statement’s balance are both 13,647.84, so the difference is 0.00</figcaption>
+</figure>
 <p>Check: <code>Apr!A4</code> reads 0 and <code>Apr!B4</code> says the bank and the statement balance. For L5’s current account the year opens at 62,673.56.</p>
 <h4 id="ltd-bank-codes">Code letters</h4>
 <p>A transfer between the company’s own accounts takes the code of the other account: BB for the current account, BS for savings, BD for the credit card and BC for cash. Enter it on both accounts.</p>
@@ -830,6 +958,7 @@
 </tbody>
 </table></div>
 <p>Check: <code>Apr!E1</code> and <code>Apr!W1</code> of a bank workbook read 0. A figure there means a receipt or a payment has no code letter, or one the account does not take. The cash workbook’s payment check is <code>Apr!T1</code>.</p>
+<p class="chapter-links"><a href="#ltd-payroll">Next: Payroll</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-payroll">Payroll</h3>
 <p><code>Payslips.xlsx</code> works out each payslip and passes the totals to <code>Financialaccounts.xlsx</code> through the WagesInterface sheet. Its tabs are <code>Employee</code> for each person’s details, a tab a month, <code>Payslips</code> to print, <code>Payment</code> and <code>Admin</code>. The <code>Payslip User Guide.pdf</code> in the package explains them. Keep <code>Payslips.xlsx</code> in the same folder as the other workbooks.</p>
 <p>A company that runs payroll elsewhere types each month’s totals on the WagesInterface sheet instead:</p>
@@ -893,10 +1022,11 @@
 </table></div>
 <p>Rows 4 to 15 are the employees and rows 17 to 28 the directors. Pay the net wages from the bank with code W, and PAYE, NI, student loans and Class 1A to HMRC with code RP. Both pensions stay owed to the pension scheme until a payment coded PN clears them.</p>
 <p>In L5, Rosa Curdwell is the only employee: 1,048 a month, with employer’s NI of 94.65. A company whose one director is its only employee cannot claim the Employment Allowance<a href="#fn15" class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a>. In L7 the company employs a shop assistant too, so it claims the allowance and pays no employer’s NI to HMRC that year. Owen Garsdale, the second director, has his NI worked out on his earnings for the year to date, whatever his pay period<a href="#fn16" class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a>.</p>
+<p class="chapter-links"><a href="#ltd-directors">Next: Directors</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-directors">Directors</h3>
 <h4 id="ltd-dividends">Dividends</h4>
 <p>A company pays dividends out of its profits available for distribution: the retained profits less any losses. It must not pay more<a href="#fn17" class="footnote-ref" id="fnref17" role="doc-noteref"><sup>17</sup></a>. The directors declare a dividend at a board meeting, minute it, and give each shareholder a voucher<a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup>18</sup></a>.</p>
-<p>Where: <code>Companysecretary.xlsx</code>, tab <code>Boardmeeting</code>; the bank tab; <code>Dividend Voucher.docx</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Companysecretary.xlsx</span>, tab <code class="strip-tab">Boardmeeting</code>; the bank tab; <span class="strip-file">Dividend Voucher.docx</span>.</p>
 <p>Do, with L5’s final dividend of 4,000:</p>
 <ol type="1">
 <li>Type the date of the meeting in <code>Boardmeeting!F2</code> (15/03/27) and the dividend in <code>Boardmeeting!E4</code> (4,000).</li>
@@ -942,10 +1072,11 @@
 </tr>
 </tbody>
 </table></div>
+<p class="chapter-links"><a href="#ltd-fixed-assets">Next: Fixed assets</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-fixed-assets">Fixed assets</h3>
 <figure>
-<img src="ltd/screenshots/fixed-assets.png" alt="Fixed Assets Schedule – asset categories with depreciation and capital allowances" width="1754" height="1241" loading="lazy" />
-<figcaption aria-hidden="true">Fixed Assets Schedule – asset categories with depreciation and capital allowances</figcaption>
+<a class="full-size" href="ltd/screenshots/fixed-assets.png"><img src="ltd/screenshots/fixed-assets.png" alt="Schedule tab at the end of step L7: the assets owned at the start of the year and the four bought in it, each with its cost, its rate, the year’s depreciation and its book value" width="2034" height="900" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Schedule tab at the end of step L7: the assets owned at the start of the year and the four bought in it, each with its cost, its rate, the year’s depreciation and its book value</figcaption>
 </figure>
 <h4 id="ltd-depreciation">Depreciation</h4>
 <p>Depreciation spreads an asset’s cost over its life in the accounts. The rates are the company’s accounting policy, not a tax rule, and the Corporation Tax computation adds depreciation back (<code>CorporationTax!K10</code>). The package uses these rates, on the reducing balance:</p>
@@ -980,7 +1111,7 @@
 </tbody>
 </table></div>
 <h4 id="ltd-fixed-asset-additions">Assets bought in the year</h4>
-<p>Where: the purchases tab of the month, with code FA; then <code>Fixedassets.xlsx</code>, tab <code>Schedule</code>, from the heading NEW FIXED ASSETS at <code>Schedule!B59</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> the purchases tab of the month, with code FA; then <span class="strip-file">Fixedassets.xlsx</span>, tab <code class="strip-tab">Schedule</code>, from the heading NEW FIXED ASSETS at <code class="strip-cell"><span class="strip-tab">Schedule</span><span class="strip-mark">!</span><span class="strip-name">B59</span></code>.</p>
 <p>Do: enter the purchase on the purchases tab with code FA. Then enter the date, description and cost before VAT on a row of its block on the Schedule:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -1170,9 +1301,10 @@
 </tr>
 </tbody>
 </table></div>
+<p class="chapter-links"><a href="#ltd-year-end">Next: Year end</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-year-end">Year end</h3>
 <h4 id="ltd-stock">Stock</h4>
-<p>Where: <code>Financialaccounts.xlsx</code>, tab <code>Stock</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Financialaccounts.xlsx</span>, tab <code class="strip-tab">Stock</code>.</p>
 <p>Do: count the stock on the last day of the year and type its value at cost in <code>Stock!AB30</code>. In L5 that is 6,200.</p>
 <p>During the year the sheet can estimate the stock each month from the share of each product’s sales that is materials. Type that percentage in <code>Stock!H4</code> for product A, <code>Stock!N4</code> for B and <code>Stock!T4</code> for C. At 0 the sheet makes no estimate.</p>
 <h4 id="ltd-journals">Journals</h4>
@@ -1236,10 +1368,11 @@
 </table></div>
 <p>The Year column reads “Outside the year” for a row dated before the first day or after the last day of the year: move it into the year, or enter it in the year it belongs to. The table at the right lists every account the sheet accepts.</p>
 <h4 id="ltd-closing-debtors-creditors">Closing debtors and creditors</h4>
-<p>On the <code>ClosingDebtors</code> tab of <code>Sales.xlsx</code> and the <code>ClosingCreditors</code> tab of <code>Purchases.xlsx</code>, list each invoice still unpaid at the year end. Next year’s package takes them as its opening debtors and creditors.</p>
+<p>On the <code>ClosingDebtors</code> tab of <code>Sales.xlsx</code> and the <code>ClosingCreditors</code> tab of <code>Purchases.xlsx</code>, list each invoice still unpaid at the year end. Next year’s package takes them as its opening debtors and creditors: see <a href="#ltd-next-year">Start Next Year’s Workbook</a>.</p>
 <h4 id="ltd-trial-balance">The trial balance check</h4>
-<p>Where: <code>TrialBalance</code>. No entries.</p>
+<p class="cell-strip"><strong>Where:</strong> <code class="strip-tab">TrialBalance</code>. No entries.</p>
 <p>Check: <code>TrialBalance!EJ91</code> reads 0. Every entry the workbooks post has two sides, so the trial balance adds to nothing. When it does not, look for a sales, purchases or bank tab whose check cell is not 0, and for a journal whose debits and credits differ.</p>
+<p class="chapter-links"><a href="#ltd-financial-accounts">Next: The accounts</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-financial-accounts">The accounts</h3>
 <p>No sheet below takes input, except the director’s signature.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -1273,8 +1406,9 @@
 </tbody>
 </table></div>
 <p>Check, for L7: turnover 179,500, cost of sales 98,450, gross profit 81,050, administrative expenses 64,532, profit before tax 16,518, Corporation Tax 1,401.82, profit after tax 15,116.18, dividends 3,000, fixed assets 19,410 and net assets 31,094.54.</p>
+<p class="chapter-links"><a href="#ltd-corporation-tax">Next: Corporation Tax</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-corporation-tax">Corporation Tax</h3>
-<p>Where: <code>Financialaccounts.xlsx</code>, tab <code>CorporationTax</code>. No entries, except the settings in <a href="#ltd-associated-companies">Associated companies, franked income and losses</a>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Financialaccounts.xlsx</span>, tab <code class="strip-tab">CorporationTax</code>. No entries, except the settings in <a href="#ltd-associated-companies">Associated companies, franked income and losses</a>.</p>
 <p>How the sheet works:</p>
 <ol type="1">
 <li><code>CorporationTax!K5</code> takes the profit before tax from the published profit and loss account.</li>
@@ -1367,6 +1501,7 @@
 </table></div>
 <p>For L7, the profit before tax of 16,518 becomes 7,378 chargeable: depreciation of 5,390 is added back, 14,530 of capital allowances is deducted (the Annual Investment Allowance of 14,700, the car’s writing down allowance of 1,330, less the van’s balancing charge of 1,500). The profit is below £50,000, so the rate is 19% and the Corporation Tax 1,401.82. In L5 it is 2,696.52 on 14,192.20; in L6 4,653.52 on 24,492.20.</p>
 <p>Pay the tax with code RT on the bank tab by the date in <a href="#ltd-dates">Choose the package and its dates</a><a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a>. L6 pays L5’s 2,696.52 on 1 January 2027.</p>
+<p class="chapter-links"><a href="#ltd-ct600">Next: The Company Tax Return (CT600)</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-ct600">The Company Tax Return (CT600)</h3>
 <p>Every company files a Company Tax Return for each accounting period, with its accounts and its tax computation, by 12 months after the period ends<a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a>. HMRC’s own online service closed on 31 March 2026: a company now files through commercial software<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a>.</p>
 <p>The CT600 sheet of <code>Financialaccounts.xlsx</code> sets out the return’s figures from the Corporation Tax sheet. It takes no entries. Its layout is that of the 2008 paper form, so the box numbers printed on it are not today’s. This table gives the box of today’s form for each cell the sheet fills:</p>
@@ -1544,14 +1679,15 @@
 <li>The tax on a director’s loan still owed nine months after the year end, box 480, and the supplementary page CT600A (see <a href="#ltd-directors-loan">Director’s loan account</a>).</li>
 </ul>
 <p>To file, see <a href="#ltd-filing-company-tax-return">Company Tax Return to HMRC</a>.</p>
+<p class="chapter-links"><a href="#ltd-filing">Next: Filing</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-filing">Filing</h3>
 <p>The workbooks prepare the figures. They send nothing to HMRC or Companies House. DIY Accounting Submit files the VAT return, the accounts and the Company Tax Return from them<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a>.</p>
 <h4 id="ltd-filing-vat">VAT returns by spreadsheet drop</h4>
 <figure>
-<img src="ltd/screenshots/vat-return.png" alt="VAT Return – automated quarterly return from Sales and Purchases" width="1241" height="1754" loading="lazy" />
-<figcaption aria-hidden="true">VAT Return – automated quarterly return from Sales and Purchases</figcaption>
+<a class="full-size" href="ltd/screenshots/vat-return.png"><img src="ltd/screenshots/vat-return.png" alt="VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC" width="1310" height="992" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">VATQtr1 tab in step L6, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC</figcaption>
 </figure>
-<p>Where: <code>Vatreturns.xlsx</code>, tabs <code>VATQtr1</code> to <code>VATQtr5</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Vatreturns.xlsx</span>, tabs <code class="strip-tab">VATQtr1</code> to <code class="strip-tab">VATQtr5</code>. The video <a href="https://www.youtube.com/watch?v=JP2YiRIN0p4">File a company VAT return from an Excel spreadsheet</a> shows each step.</p>
 <p>Do:</p>
 <ol type="1">
 <li>Click <code>VATQtr1!G5</code> and choose the quarter’s end date from the drop-down. L6’s first quarter ends on 30/06/26.</li>
@@ -1614,11 +1750,13 @@
 </tbody>
 </table></div>
 <ol start="3" type="1">
-<li>Open the VAT return page of Submit, <a href="https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html" class="uri">https://submit.diyaccounting.co.uk/vat-return-from-a-spreadsheet.html</a>, and drop the package’s folder or zip on it. Submit reads the nine boxes from <code>Vatreturns.xlsx</code>. Check them against the sheet, tick the declaration and file.</li>
+<li>Save and close every workbook, then zip the package folder.</li>
+<li>Open Submit’s VAT return form, <a href="https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html" class="uri">https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html</a>. Enter the company’s VAT registration number and the period of the return.</li>
+<li>Drop the zip file on the box that says “Drop a file here”. Submit fills in the nine boxes from <code>Vatreturns.xlsx</code>.</li>
+<li>Check the nine boxes against the sheet. You cannot type in them: to change a figure, correct the workbook and drop a new zip file. Then tick the declaration and file.</li>
 <li>Pay HMRC by the due date in <code>VATQtr1!G7</code>. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a><sup class="footnote-sep">,</sup><a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a> GOV.UK lists the other ways to pay and the details for a payment from abroad: <a href="https://www.gov.uk/pay-vat/pay-using-another-payment-method" class="uri">https://www.gov.uk/pay-vat/pay-using-another-payment-method</a>. Enter the payment, or HMRC’s repayment, on the bank tab with code RV.</li>
 </ol>
 <p>Dropping the workbook keeps the digital link Making Tax Digital asks for. Copying the figures by hand into another form does not: HMRC does not accept copy and paste as a digital link<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a>.</p>
-<p>From an AI assistant, <code>derive_vat_return</code> works out a quarter’s boxes from your DIYA-GL book and <code>prepare_vat_return</code> opens the same form with them filled in. Nothing is filed until you file it yourself.</p>
 <h4 id="ltd-filing-accounts">Accounts to Companies House</h4>
 <p>Every company files accounts with Companies House each year, by nine months after the year end<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a>. Late accounts cost £150 up to a month late, £375 up to three months, £750 up to six months and £1,500 after that<a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -1643,14 +1781,383 @@
 </tbody>
 </table></div>
 <p>A company that has not traded files dormant company accounts: <a href="https://submit.diyaccounting.co.uk/dormant-company-accounts.html" class="uri">https://submit.diyaccounting.co.uk/dormant-company-accounts.html</a>.</p>
-<p>Submit takes the figures of <code>PubBalSht</code>, <code>PubP&amp;L</code> and <code>PubNotes</code>. From an AI assistant, <code>prepare_micro_entity_accounts</code> or <code>prepare_small_company_accounts</code> opens the form with the figures filled in from your DIYA-GL book.</p>
+<p>The video <a href="https://www.youtube.com/watch?v=SfDGXi-mZx4">File company accounts and the CT600 from an Excel spreadsheet</a> shows one filing from the package’s zip file: the accounts go to Companies House, then the Company Tax Return goes to HMRC.</p>
+<p>Submit takes the figures of <code>PubBalSht</code>, <code>PubP&amp;L</code> and <code>PubNotes</code>.</p>
 <h4 id="ltd-filing-company-tax-return">Company Tax Return to HMRC</h4>
-<p>The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <a href="https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html" class="uri">https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html</a>. From an AI assistant, <code>prepare_company_tax_return</code> opens the return with the figures filled in from your DIYA-GL book. Check every box against the CT600 sheet before you file.</p>
+<p>The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <a href="https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html" class="uri">https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html</a>. Check every box against the CT600 sheet before you file.</p>
 <p>A late return costs £200, and another £200 at three months late. At six months late HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at twelve months<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a>.</p>
 <h4 id="ltd-filing-confirmation-statement">Confirmation statement</h4>
 <p>Once a year a company confirms its details at Companies House: its registered office, directors, shareholders and people with significant control. Submit files it: <a href="https://submit.diyaccounting.co.uk/confirmation-statement.html" class="uri">https://submit.diyaccounting.co.uk/confirmation-statement.html</a>. The company number it asks for is in <code>OpenAccounts!E3</code>.</p>
+<h4 id="ltd-filing-assistant">With an AI assistant</h4>
+<p>An AI assistant connected to Submit works from your DIYA-GL book. It fills in the form, and nothing is filed until you file it yourself.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Filing</th>
+<th>The assistant calls</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A <span class="nobr">quarter’s</span> nine VAT boxes</td>
+<td><code><span class="nobr">derive_vat_return</span></code></td>
+</tr>
+<tr class="even">
+<td>The VAT return form</td>
+<td><code><span class="nobr">prepare_vat_return</span></code></td>
+</tr>
+<tr class="odd">
+<td><span class="nobr">Micro-entity</span> accounts</td>
+<td><code><span class="nobr">prepare_micro_entity_accounts</span></code></td>
+</tr>
+<tr class="even">
+<td>Small company accounts</td>
+<td><code><span class="nobr">prepare_small_company_accounts</span></code></td>
+</tr>
+<tr class="odd">
+<td>The Company Tax Return</td>
+<td><code><span class="nobr">prepare_company_tax_return</span></code></td>
+</tr>
+</tbody>
+</table></div>
+<p class="chapter-links"><a href="#ltd-next-year">Next: Start Next Year's Workbook</a> <a href="#ltd-contents">Contents</a></p>
+<h3 id="ltd-next-year">Start Next Year’s Workbook</h3>
+<p>The job: open next year’s workbooks on this year’s closing balance sheet.</p>
+<p>Before you start, finish the <a href="#ltd-year-end">year end</a>. <code>TrialBalance!EJ91</code> must read 0, and <code>Mar!A4</code> must read 0 on each bank workbook. The cells below are those of a 31 March year end, whose last month tab is <code>Mar</code> and first is <code>Apr</code>.</p>
+<ol type="1">
+<li>Download the Company package for next year’s end from the <a href="https://spreadsheets.diyaccounting.co.uk/download.html?product=Company">download page</a>. Extract it to a new folder. Do not copy this year’s workbooks into it.</li>
+<li>Type the <a href="#ltd-corporate-details">corporate details</a> again, and the employees and directors on the <code>Employee</code> tab of <code>Payslips.xlsx</code>.</li>
+<li>Type this year’s closing figures in next year’s cells, from the table.</li>
+<li>Check the VAT rate, the accounts framework and the associated companies on the Admin sheet.</li>
+</ol>
+<p>Column EJ of <code>TrialBalance</code> holds the final balances. It shows depreciation, creditors, share capital and retained profit with a minus sign. Type each of those without the minus. When one of them has no minus sign, type it with one: VAT to be repaid, a loan account the director owes, or an accumulated loss.</p>
+<p>The example carries L5’s closing figures to L6. A cell with no file name is in <code>Financialaccounts.xlsx</code>.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Figure</th>
+<th>This <span class="nobr">year’s</span> cell</th>
+<th>Next <span class="nobr">year’s</span> cell</th>
+<th style="text-align: right;"><span class="nobr">L5</span> to <span class="nobr">L6</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="nobr">Cost:</span> <span class="nobr">land,</span> <span class="nobr">plant,</span> <span class="nobr">fixtures,</span> <span class="nobr">computers,</span> vehicles</td>
+<td><code><span class="nobr">TrialBalance!EJ6</span></code> to <code><span class="nobr">TrialBalance!EJ10</span></code></td>
+<td><code><span class="nobr">OpenAccounts!G13</span></code> to <code><span class="nobr">OpenAccounts!K13</span></code></td>
+<td style="text-align: right;"><span class="nobr">0;</span> <span class="nobr">1,200;</span> <span class="nobr">0;</span> <span class="nobr">900;</span> <span class="nobr">7,500</span></td>
+</tr>
+<tr class="even">
+<td><span class="nobr">Depreciation:</span> the same five classes</td>
+<td><code><span class="nobr">TrialBalance!EJ11</span></code> to <code><span class="nobr">TrialBalance!EJ15</span></code></td>
+<td><code><span class="nobr">OpenAccounts!M13</span></code> to <code><span class="nobr">OpenAccounts!Q13</span></code></td>
+<td style="text-align: right;"><span class="nobr">0;</span> <span class="nobr">480;</span> <span class="nobr">0;</span> <span class="nobr">900;</span> <span class="nobr">7,500</span></td>
+</tr>
+<tr class="odd">
+<td>Net book value of the fixed assets</td>
+<td><code><span class="nobr">PubBalSht!F6</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E13</span></code></td>
+<td style="text-align: right;"><span class="nobr">720</span></td>
+</tr>
+<tr class="even">
+<td>Stock</td>
+<td><code><span class="nobr">Stock!AB30</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E15</span></code></td>
+<td style="text-align: right;"><span class="nobr">6,200</span></td>
+</tr>
+<tr class="odd">
+<td>Trade debtors</td>
+<td><code><span class="nobr">TrialBalance!EJ20</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E16</span></code></td>
+<td style="text-align: right;"><span class="nobr">780</span></td>
+</tr>
+<tr class="even">
+<td>Prepayments and accrued income</td>
+<td><code><span class="nobr">TrialBalance!EJ21</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E17</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="odd">
+<td><span class="nobr">Current,</span> <span class="nobr">savings,</span> credit card and cash accounts</td>
+<td><code><span class="nobr">TrialBalance!EJ22</span></code> to <code><span class="nobr">TrialBalance!EJ25</span></code></td>
+<td><code><span class="nobr">OpenAccounts!G18</span></code> to <code><span class="nobr">OpenAccounts!J18</span></code></td>
+<td style="text-align: right;"><span class="nobr">5,530.85;</span> <span class="nobr">0;</span> <span class="nobr">0;</span> <span class="nobr">150</span></td>
+</tr>
+<tr class="even">
+<td>Total of the four accounts</td>
+<td><code><span class="nobr">PubBalSht!E12</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E18</span></code></td>
+<td style="text-align: right;"><span class="nobr">5,680.85</span></td>
+</tr>
+<tr class="odd">
+<td>Trade creditors</td>
+<td><code><span class="nobr">TrialBalance!EJ28</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E20</span></code></td>
+<td style="text-align: right;"><span class="nobr">3,330</span></td>
+</tr>
+<tr class="even">
+<td>Corporation Tax owed</td>
+<td><code><span class="nobr">TrialBalance!EJ35</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E24</span></code></td>
+<td style="text-align: right;"><span class="nobr">2,696.52</span></td>
+</tr>
+<tr class="odd">
+<td>PAYE and NI owed</td>
+<td><code><span class="nobr">TrialBalance!EJ34</span></code></td>
+<td><code><span class="nobr">OpenAccounts!G26</span></code></td>
+<td style="text-align: right;"><span class="nobr">94.65</span></td>
+</tr>
+<tr class="even">
+<td>VAT owed</td>
+<td><code><span class="nobr">TrialBalance!EJ33</span></code></td>
+<td><code><span class="nobr">OpenAccounts!H26</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="odd">
+<td>CIS owed</td>
+<td><code><span class="nobr">TrialBalance!EJ32</span></code></td>
+<td><code><span class="nobr">OpenAccounts!I26</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="even">
+<td>Total of <span class="nobr">PAYE,</span> VAT and CIS</td>
+<td><code><span class="nobr">PubBalSht!E18</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E26</span></code></td>
+<td style="text-align: right;"><span class="nobr">94.65</span></td>
+</tr>
+<tr class="odd">
+<td>Accruals and deferred income</td>
+<td><code><span class="nobr">TrialBalance!EJ27</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E27</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="even">
+<td><span class="nobr">Director’s</span> loan account</td>
+<td><code><span class="nobr">TrialBalance!EJ39</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E30</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="odd">
+<td>Share capital</td>
+<td><code><span class="nobr">TrialBalance!EJ42</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E33</span></code></td>
+<td style="text-align: right;"><span class="nobr">100</span></td>
+</tr>
+<tr class="even">
+<td>Retained profit</td>
+<td><code><span class="nobr">TrialBalance!EJ43</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E34</span></code></td>
+<td style="text-align: right;"><span class="nobr">7,159.68</span></td>
+</tr>
+<tr class="odd">
+<td>Last <span class="nobr">year’s</span> turnover</td>
+<td><code><span class="nobr">PubP&amp;L!F7</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E43</span></code></td>
+<td style="text-align: right;"><span class="nobr">89,950</span></td>
+</tr>
+<tr class="even">
+<td>Last <span class="nobr">year’s</span> opening stock</td>
+<td><code><span class="nobr">PubP&amp;L!E12</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E46</span></code></td>
+<td style="text-align: right;"><span class="nobr">7,900</span></td>
+</tr>
+<tr class="odd">
+<td>Last <span class="nobr">year’s</span> purchases</td>
+<td><code><span class="nobr">PubP&amp;L!E13</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E47</span></code></td>
+<td style="text-align: right;"><span class="nobr">41,410</span></td>
+</tr>
+<tr class="even">
+<td>Last <span class="nobr">year’s</span> subcontractors</td>
+<td><code><span class="nobr">PubP&amp;L!F15</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E49</span></code></td>
+<td style="text-align: right;"><span class="nobr">6,240</span></td>
+</tr>
+<tr class="odd">
+<td>Last <span class="nobr">year’s</span> <span class="nobr">expenses,</span> line by line</td>
+<td><code><span class="nobr">PubP&amp;L!E21</span></code> to <code><span class="nobr">PubP&amp;L!E43</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E54</span></code> to <code><span class="nobr">OpenAccounts!E76</span></code></td>
+<td style="text-align: right;"><span class="nobr">26,743.80</span> in all</td>
+</tr>
+<tr class="even">
+<td>Last <span class="nobr">year’s</span> Corporation Tax</td>
+<td><code><span class="nobr">PubP&amp;L!F50</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E82</span></code></td>
+<td style="text-align: right;"><span class="nobr">2,696.52</span></td>
+</tr>
+<tr class="odd">
+<td>Last <span class="nobr">year’s</span> dividends</td>
+<td><code><span class="nobr">PubP&amp;L!F52</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E84</span></code></td>
+<td style="text-align: right;"><span class="nobr">4,000</span></td>
+</tr>
+<tr class="even">
+<td>Current account</td>
+<td><code><span class="nobr">Currentaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Mar!A2</span></code></td>
+<td><code><span class="nobr">Currentaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Apr!A1</span></code></td>
+<td style="text-align: right;"><span class="nobr">5,530.85</span></td>
+</tr>
+<tr class="odd">
+<td>Cash account</td>
+<td><code><span class="nobr">Cashaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Mar!A2</span></code></td>
+<td><code><span class="nobr">Cashaccount.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Apr!A1</span></code></td>
+<td style="text-align: right;"><span class="nobr">150</span></td>
+</tr>
+<tr class="even">
+<td>Each unpaid sale</td>
+<td><code><span class="nobr">Sales.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">ClosingDebtors!F5</span></code> and down</td>
+<td><code><span class="nobr">Sales.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">OpeningDebtors!F5</span></code> and down</td>
+<td style="text-align: right;"><span class="nobr">780</span></td>
+</tr>
+<tr class="odd">
+<td>Each unpaid purchase</td>
+<td><code><span class="nobr">Purchases.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">ClosingCreditors!F5</span></code> and down</td>
+<td><code><span class="nobr">Purchases.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">OpeningCreditors!F5</span></code> and down</td>
+<td style="text-align: right;"><span class="nobr">3,330</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">till’s</span> cost</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!E14</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!E14</span></code></td>
+<td style="text-align: right;"><span class="nobr">1,200</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">till’s</span> depreciation to date</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!J14</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!F14</span></code></td>
+<td style="text-align: right;"><span class="nobr">480</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">till’s</span> tax written down value</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!S14</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!O14</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">computer’s</span> cost</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!E33</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!E33</span></code></td>
+<td style="text-align: right;"><span class="nobr">900</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">computer’s</span> depreciation to date</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!J33</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!F33</span></code></td>
+<td style="text-align: right;"><span class="nobr">900</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">computer’s</span> tax written down value</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!S33</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!O33</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">van’s</span> cost</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!E50</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!E50</span></code></td>
+<td style="text-align: right;"><span class="nobr">7,500</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">van’s</span> depreciation to date</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!J50</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!F50</span></code></td>
+<td style="text-align: right;"><span class="nobr">7,500</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">van’s</span> tax written down value</td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!S50</span></code></td>
+<td><code><span class="nobr">Fixedassets.xlsx</span></code><span class="nobr">,</span> <code><span class="nobr">Schedule!O50</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>For each unpaid invoice, copy the date, the name and the reference too. For an asset bought this year, read its row in the NEW FIXED ASSETS section, and type it in the <a href="#ltd-opening-fixed-assets">existing section</a> of its class. An empty column S means 0. Leave out an asset that you sold.</p>
+<p>Do not type in <code>OpenAccounts!E48</code>, last year’s closing stock. It reads <code>OpenAccounts!E15</code>.</p>
+<p>These lines are nil in the example. Carry each one that your company has:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Figure</th>
+<th>This <span class="nobr">year’s</span> cell</th>
+<th>Next <span class="nobr">year’s</span> cell</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Intangible <span class="nobr">assets:</span> cost</td>
+<td><code><span class="nobr">TrialBalance!EJ4</span></code></td>
+<td><code><span class="nobr">OpenAccounts!L13</span></code></td>
+</tr>
+<tr class="even">
+<td>Intangible <span class="nobr">assets:</span> amortisation</td>
+<td><code><span class="nobr">TrialBalance!EJ5</span></code></td>
+<td><code><span class="nobr">OpenAccounts!R13</span></code></td>
+</tr>
+<tr class="odd">
+<td>Net wages not yet paid</td>
+<td><code><span class="nobr">TrialBalance!EJ29</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E21</span></code></td>
+</tr>
+<tr class="even">
+<td>Pension contributions not yet paid</td>
+<td><code><span class="nobr">TrialBalance!EJ30</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E25</span></code></td>
+</tr>
+<tr class="odd">
+<td>Dividends declared and not yet paid</td>
+<td><code><span class="nobr">TrialBalance!EJ31</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E23</span></code></td>
+</tr>
+<tr class="even">
+<td>Debtors due after more than one year</td>
+<td><code><span class="nobr">TrialBalance!EJ37</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E28</span></code></td>
+</tr>
+<tr class="odd">
+<td><span class="nobr">Loans,</span> hire purchase and leases</td>
+<td><code><span class="nobr">TrialBalance!EJ40</span></code> plus <code><span class="nobr">TrialBalance!EJ41</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E31</span></code><span class="nobr">,</span> with the part due within one year in <code><span class="nobr">OpenAccounts!G31</span></code></td>
+</tr>
+<tr class="even">
+<td>Capital reserves</td>
+<td><code><span class="nobr">TrialBalance!EJ44</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E35</span></code></td>
+</tr>
+<tr class="odd">
+<td>Provisions for liabilities</td>
+<td><code><span class="nobr">TrialBalance!EJ38</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E36</span></code></td>
+</tr>
+<tr class="even">
+<td>Deferred tax</td>
+<td><code><span class="nobr">TrialBalance!EJ45</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E38</span></code></td>
+</tr>
+<tr class="odd">
+<td>Share capital not paid</td>
+<td><code><span class="nobr">TrialBalance!EJ36</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E39</span></code></td>
+</tr>
+<tr class="even">
+<td>Last <span class="nobr">year’s</span> investment grants</td>
+<td><code><span class="nobr">PubP&amp;L!F8</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E44</span></code></td>
+</tr>
+<tr class="odd">
+<td>Last <span class="nobr">year’s</span> other income</td>
+<td><code><span class="nobr">PubP&amp;L!F48</span></code></td>
+<td><code><span class="nobr">OpenAccounts!E80</span></code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Copy each hire purchase agreement, intangible asset, lease and loan that still runs to its own tab of <code>Fixedassets.xlsx</code>. Type a trading loss still to use in <code>OpenAccounts!Q5</code>.</p>
+<p>Check: <code>OpenAccounts!E37</code> reads 0. <code>OpenAccounts!B13</code>, <code>OpenAccounts!B18</code> and <code>OpenAccounts!B26</code> read 0. <code>OpenAccounts!G85</code> equals this year’s <code>PubP&amp;L!F54</code>, 7,159.68. On the opening debtors and creditors tabs, F1 equals C1.</p>
+<p>Then pay what the company owed on the bank tab of the day: the PAYE with code RP, the VAT with code RV and the Corporation Tax with code RT. L6 pays L5’s PAYE of 94.65 on 22 April and its Corporation Tax on 1 January 2027.</p>
+<p class="chapter-links"><a href="#ltd-sales-invoice">Next: Sales invoices</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-sales-invoice">Sales invoices</h3>
 <p><code>Salesinvoice.xlsx</code> stands apart from the other workbooks. Fill in <code>Business Details</code>, <code>Customer Details</code> and <code>Product Details</code>, then use <code>Invoice Database</code> to make each invoice and <code>Invoice Template</code> to print it. Enter each invoice on the sales tab as well.</p>
+<p class="chapter-links"><a href="#ltd-scope">Next: What the workbooks do not do</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-scope">What the workbooks do not do</h3>
 <ul>
 <li>Send anything to HMRC or Companies House. Submit files the returns and accounts.</li>
@@ -1659,11 +2166,13 @@
 <li>Work out benefits in kind or the P11D.</li>
 <li>Keep groups of companies, or accounts in a currency other than pounds.</li>
 </ul>
+<p class="chapter-links"><a href="#ltd-contact-information">Next: Contact Information</a> <a href="#ltd-contents">Contents</a></p>
 <h3 id="ltd-contact-information">Contact Information</h3>
 <p>Our website: https://diyaccounting.co.uk/</p>
 <p>These spreadsheets are free to use, and the source is available to read. Use them for your own accounts, or for your clients’ accounts if you are an accountant or bookkeeper. Please do not redistribute them. Point people at the download page instead. Copyright (C) 2006-2026 DIY Accounting Limited. Licensed under the PolyForm Internal Use License 1.0.0 with an additional grant for accountants. Downloads: https://spreadsheets.diyaccounting.co.uk/. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk.</p>
 <p>Discussion forum: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/discussions</p>
 <p>Donate: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW</p>
+<p class="chapter-links"><a href="#ltd-contents">Contents</a></p>
 <aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr />
 <ol>

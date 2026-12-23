@@ -30,6 +30,7 @@
 
 import JSZip from "jszip";
 import { buildSheetMap, loadSharedStrings } from "./xlsx-parts.js";
+import { sheetRound, sheetRoundUp, sheetRoundDown } from "./sheet-rounding.js";
 
 const MAX_ROW = 1048576;
 const MAX_COL = 16384;
@@ -1326,19 +1327,6 @@ class Evaluator {
   }
 }
 
-function roundHalfAwayFromZero(n, digits) {
-  const sign = n < 0 ? -1 : 1;
-  const shifted = Number(`${Number(Math.abs(n).toPrecision(15))}e${digits}`);
-  return sign * Number(`${Math.round(shifted)}e${-digits}`) || 0;
-}
-
-function roundTowards(n, digits, away) {
-  const sign = n < 0 ? -1 : 1;
-  const shifted = Number(Number(`${Math.abs(n)}e${digits}`).toPrecision(15));
-  const whole = away ? Math.ceil(shifted) : Math.floor(shifted);
-  return sign * Number(`${whole}e${-digits}`) || 0;
-}
-
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -1356,7 +1344,7 @@ function formatText(value, format) {
     const decimals = (format.split(".")[1] || "").length;
     const minWhole = (format.split(".")[0].match(/0/g) || []).length;
     const grouped = format.includes(",");
-    const fixed = roundHalfAwayFromZero(Math.abs(value), decimals).toFixed(decimals);
+    const fixed = sheetRound(Math.abs(value), decimals).toFixed(decimals);
     let [whole, frac] = fixed.split(".");
     if (whole === "0" && minWhole === 0) whole = "";
     whole = whole.padStart(minWhole, "0");
@@ -1487,21 +1475,21 @@ const FUNCTIONS = {
     const d = this.argNumber(args[1], ctx);
     if (isError(n)) return n;
     if (isError(d)) return d;
-    return roundHalfAwayFromZero(n, Math.trunc(d));
+    return sheetRound(n, Math.trunc(d));
   },
   ROUNDUP(args, ctx) {
     const n = this.argNumber(args[0], ctx);
     const d = this.argNumber(args[1], ctx);
     if (isError(n)) return n;
     if (isError(d)) return d;
-    return roundTowards(n, Math.trunc(d), true);
+    return sheetRoundUp(n, Math.trunc(d));
   },
   ROUNDDOWN(args, ctx) {
     const n = this.argNumber(args[0], ctx);
     const d = this.argNumber(args[1], ctx);
     if (isError(n)) return n;
     if (isError(d)) return d;
-    return roundTowards(n, Math.trunc(d), false);
+    return sheetRoundDown(n, Math.trunc(d));
   },
   // The remainder after division, with the sign of the divisor, as Excel
   // gives it: MOD(-1, 100) is 99.
@@ -1512,6 +1500,21 @@ const FUNCTIONS = {
     if (isError(d)) return d;
     if (d === 0) return ERRORS.div0;
     return n - d * Math.floor(n / d);
+  },
+  INT(args, ctx) {
+    const n = this.argNumber(args[0], ctx);
+    return isError(n) ? n : Math.floor(n);
+  },
+  // PV(rate, periods, payment, [future value], [1 when paid in advance])
+  PV(args, ctx) {
+    const given = args.map((arg) => (arg.kind === "missing" ? 0 : this.argNumber(arg, ctx)));
+    const error = given.find(isError);
+    if (error) return error;
+    const [rate, periods, payment, futureValue = 0, inAdvance = 0] = given;
+    if (rate === 0) return -(futureValue + payment * periods);
+    const growth = Math.pow(1 + rate, periods);
+    const value = -(futureValue + (payment * (1 + (inAdvance ? rate : 0)) * (growth - 1)) / rate) / growth;
+    return Number.isFinite(value) ? value : ERRORS.num;
   },
   N(args, ctx) {
     const v = this.scalar(this.evaluate(args[0], ctx), ctx);
@@ -1631,6 +1634,29 @@ const FUNCTIONS = {
     if (resultRef.c1 === resultRef.c2) return this.cellValue(resultRef.sheet, resultRef.r1 + offset, resultRef.c1, ctx.depth) ?? 0;
     if (resultRef.r1 === resultRef.r2) return this.cellValue(resultRef.sheet, resultRef.r1, resultRef.c1 + offset, ctx.depth) ?? 0;
     throw new Unevaluable("LOOKUP into a two-dimensional range");
+  },
+  // An exact match in the table's first column; an approximate one is not worked out.
+  VLOOKUP(args, ctx) {
+    const wanted = this.scalar(this.evaluate(args[0], ctx), ctx);
+    if (isError(wanted)) return wanted;
+    const table = this.evaluate(args[1], ctx);
+    if (isError(table)) return table;
+    if (!(table instanceof Ref)) throw new Unevaluable("VLOOKUP over an array");
+    const column = this.argNumber(args[2], ctx);
+    if (isError(column)) return column;
+    const approximate = args.length > 3 ? toBoolean(this.scalar(this.evaluate(args[3], ctx), ctx)) : true;
+    if (isError(approximate)) return approximate;
+    if (approximate) throw new Unevaluable("VLOOKUP for an approximate match");
+    if (typeof wanted === "string" && /[*?~]/.test(wanted)) throw new Unevaluable("VLOOKUP wildcard");
+    if (column < 1) return ERRORS.value;
+    const resultColumn = table.c1 + Math.trunc(column) - 1;
+    if (resultColumn > table.c2) return ERRORS.ref;
+    if (wanted === null) return ERRORS.na;
+    const kind = typeof wanted;
+    const keys = this.vector(new Ref(table.sheet, table.r1, table.c1, table.r2, table.c1), ctx);
+    const found = keys.find(({ value }) => typeof value === kind && compareValues(value, wanted) === 0);
+    if (!found) return ERRORS.na;
+    return this.cellValue(table.sheet, table.r1 + found.offset, resultColumn, ctx.depth) ?? 0;
   },
   SUMIF(args, ctx) {
     const range = this.evaluate(args[0], ctx);

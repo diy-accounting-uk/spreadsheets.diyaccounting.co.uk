@@ -29,9 +29,7 @@ table.offgrid-list th {
   padding: 0.35rem 0.4rem;
   border-bottom: 1px solid var(--rule);
   font-family: var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   color: var(--pencil);
   text-align: right;
   white-space: nowrap;
@@ -153,6 +151,10 @@ table.offgrid-list td.num {
   font-family: var(--font-ui);
   width: 100%;
 }
+table.day-grid tr:not(.fare-draft) .entry-miles-input {
+  display: block;
+  margin-left: auto;
+}
 .entry-miles-input {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -216,10 +218,16 @@ table.fare-list .btn,
 .fare-draft-form .entry-amount-input,
 .fare-draft-form .entry-detail-input,
 .fare-draft-form .entry-miles-input {
-  border-color: var(--rule-faint);
+  min-height: 1.8rem;
+  border-color: var(--hint);
   background: var(--paper-raised);
 }
+.fare-draft-form .entry-amount-input {
+  width: 9rem;
+}
 .fare-draft-form .entry-miles-input {
+  display: inline-block;
+  margin-left: 0;
   width: 9rem;
 }
 .fare-draft-hint {

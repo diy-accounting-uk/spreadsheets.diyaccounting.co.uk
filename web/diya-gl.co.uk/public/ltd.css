@@ -125,12 +125,6 @@
   content: none;
 }
 
-.form-row-note {
-  margin: 0 0 0.5rem;
-  font-size: 0.78rem;
-  color: var(--hint);
-}
-
 .form-statement {
   margin: 0 0 0.5rem;
   font-size: 0.86rem;
@@ -202,6 +196,12 @@
 
 .trial-balance-picker select {
   max-width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
   font: inherit;
 }
 
@@ -248,22 +248,6 @@
 
 .trial-balance-account-btn[aria-expanded="true"] .trial-balance-chevron::before {
   transform: rotate(90deg);
-}
-
-.trial-balance-lines-row > td {
-  padding: 0.5rem 0 0.75rem 1rem;
-  background: var(--paper);
-}
-
-/* The heading takes focus when the lines open; the margin keeps it clear of
-   the sticky topbar and tab strip when it scrolls into view. */
-.trial-balance-lines h3 {
-  margin: 0 0 0.5rem;
-  scroll-margin-top: calc(var(--topbar-h) + var(--tabstrip-h) + 0.5rem);
-}
-
-.trial-balance-lines .btn {
-  margin-top: 0.5rem;
 }
 
 #trial-balance-apart ul {

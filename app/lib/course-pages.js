@@ -10,6 +10,7 @@ import { LADDER_BOOKS } from "./diya-gl-sample-ladder.js";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SITE_URL } from "./manual.js";
+import { shareTags } from "./share-tags.js";
 
 export const COURSE_DIR = "courses";
 export const SIDECAR_FILE = `${COURSE.id}.index.json`;
@@ -151,6 +152,7 @@ function coursePage({ title, description, pageUrl, breadcrumbs, main }) {
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title, description })}
     <link rel="stylesheet" href="../spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="../lib/analytics.js"></script>

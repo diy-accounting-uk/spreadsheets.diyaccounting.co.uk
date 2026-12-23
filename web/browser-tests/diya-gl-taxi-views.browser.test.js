@@ -21,6 +21,7 @@ import { startStaticServer } from "./serve.js";
 import { s2, SCENARIOS_TAXI, parseFigure, canonical } from "./r-sources.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { productModule } from "../../app/lib/products.js";
+import { openView } from "./diya-gl-views.js";
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -61,13 +62,8 @@ function kestrelExample() {
 async function openBook(page, example) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${baseUrl}/taxi.html`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example.button }).click();
+  await page.locator(`[data-example="${example.button}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-}
-
-async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
 }
 
 function num(s2Map, sheet, cell) {
@@ -99,7 +95,8 @@ function quarterlyRowLabel(label) {
 }
 function expectedQuarterlyLabel(rowDigits) {
   const row = TAXI_CELL_MAP.find((r) => r[4] === "Quarterly Summary" && r[1].replace(/[^0-9]/g, "") === rowDigits);
-  return quarterlyRowLabel(row[2]);
+  const label = quarterlyRowLabel(row[2]);
+  return label.charAt(0) + label.slice(1).toLowerCase();
 }
 function expectedForecastLabel(cell) {
   const row = TAXI_CELL_MAP.find((r) => r[0] === WAGES_FORECAST && r[1] === cell && r[4] === "Wages Forecast");

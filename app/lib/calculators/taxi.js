@@ -12,10 +12,11 @@ import {
   buildTaxMonthByDate,
   signedAmount,
 } from "../scenario-extractor.js";
-import { fixedAssetAdditions, onCommercialBlock } from "../scenario-loader.js";
+import { fixedAssetAdditions, isLand, onCommercialBlock } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
+import { sheetRound, sheetRoundUp, sheetRoundDown } from "../sheet-rounding.js";
 import { aggregateByCode } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf } from "../entry-attribution.js";
 
@@ -48,7 +49,8 @@ function carriesBusinessMiles(line) {
 // The Fixed Assets schedule. A capital addition lands in the "Cars bought in
 // the year" block, which claims a Writing Down Allowance and never Annual
 // Investment Allowance (verified against the template: Fixed Assets!J47 =
-// IF(D47>0,D47*IF(R47="S",R$4,J$4)*(1-F47)," "), K47 = IF(D47>0,D47-J47," "),
+// IF(D47>0,D47*IF(R47="S",R$4,J$4)*(1-F47)," "), K47 =
+// IF(D47>0,D47-D47*IF(R47="S",R$4,J$4)," "),
 // where J4 = Admin!G5 and R4 = Admin!G6): the main rate, or the special rate
 // for a car the book puts in the special pool. That is right for a car. An
 // addition the book states is a purpose-built taxi or a van is not a car, so
@@ -58,48 +60,79 @@ function carriesBusinessMiles(line) {
 // = Admin!G4). On either block the private use share in column F reduces
 // the allowance claimed. commercial is the allowance the commercial block
 // claims, which the mileage comparison leaves out.
-function calculateFixedAssetSchedule(additions, taxData) {
+//
+// A vehicle held when the year began claims on the value it was written down
+// to. The commercial rows claim the main rate (J7 = IF((H7>0),
+// H7*J$4*(1-F7)," "), K7 = IF(H7>0,H7-H7*J$4," ")). The car rows claim as a car
+// bought in the year does (J18 = IF(H18>0,H18*IF(R18="S",R$4,J$4)*(1-F18)," "),
+// K18 = IF(H18>0,H18-H18*IF(R18="S",R$4,J$4)," ")). Every row writes the value
+// down by the whole allowance, whatever the private use (CAA 2001 s.205, s.207).
+// heldCommercial is the commercial rows' claim, the sheet's J15. The sheet has no row for land, which claims nothing here.
+function calculateFixedAssetSchedule(additions, held, taxData) {
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
   const specialRate = taxData.capital_allowances.writing_down_allowance_special;
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
-  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0, commercial: 0 };
+  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0, commercial: 0, heldCommercial: 0, pooledJ: 0, pooledK: 0 };
+  const carRate = (asset) => {
+    if (asset.special_rate && specialRate === undefined) {
+      throw new Error("A car in the special pool needs the tax year's capital_allowances.writing_down_allowance_special");
+    }
+    return asset.special_rate ? specialRate : wdaRate;
+  };
   let vehicleCount = 0;
   let plantCount = 0;
-  for (const asset of additions) {
+  for (const asset of additions.filter((one) => !isLand(one))) {
     const businessShare = 1 - (asset.private_use || 0);
     if (onCommercialBlock(asset)) {
       const aia = asset.cost * aiaRate;
       schedule.I1 += aia * businessShare;
       schedule.commercial += aia * businessShare;
       schedule.K1 += asset.cost - aia;
+      if (businessShare === 1) schedule.pooledK += asset.cost - aia;
       if (plantCount++ === 0) schedule.D36 = asset.cost;
     } else {
-      if (asset.special_rate && specialRate === undefined) {
-        throw new Error("A car in the special pool needs the tax year's capital_allowances.writing_down_allowance_special");
-      }
-      const wda = asset.cost * (asset.special_rate ? specialRate : wdaRate) * businessShare;
-      schedule.J1 += wda;
+      const wda = asset.cost * carRate(asset);
+      schedule.J1 += wda * businessShare;
       schedule.K1 += asset.cost - wda;
+      if (businessShare === 1) {
+        schedule.pooledJ += wda;
+        schedule.pooledK += asset.cost - wda;
+      }
       if (vehicleCount++ === 0) schedule.D47 = asset.cost;
+    }
+  }
+  for (const asset of held.filter((one) => !isLand(one))) {
+    const value = asset.tax_wdv || 0;
+    const businessShare = 1 - (asset.private_use || 0);
+    const wda = value * (onCommercialBlock(asset) ? wdaRate : carRate(asset));
+    schedule.J1 += wda * businessShare;
+    if (onCommercialBlock(asset)) schedule.heldCommercial += wda * businessShare;
+    schedule.K1 += value - wda;
+    if (businessShare === 1) {
+      schedule.pooledJ += wda;
+      schedule.pooledK += value - wda;
     }
   }
   return schedule;
 }
 
-// The rows cellWrites fills: the "Cars bought in the year" block, and the
-// commercial block bought in the year.
+// The rows cellWrites fills: the "Cars bought in the year" block, the
+// commercial block bought in the year, and the commercial block held before it.
 const FIXED_ASSET_CAR_ROWS = [47, 48, 49, 50, 51];
 const FIXED_ASSET_COMMERCIAL_ROWS = [36, 37, 38, 39, 40, 41, 42, 43];
+const HELD_COMMERCIAL_ROWS = [7, 8, 9, 10, 11, 12, 13, 14];
 
 // The SE Short capital allowance chain (verified against the template: 'SE
 // Short'!D80 = IF(I1>0,I1,0), O80 = IF((J1+P1)>0,J1+P1,0), D85 =
-// IF((K1+J1)<1000,K1,0), O85 = IF(Q1>0,Q1,0)), and the Profit & Loss
+// the small pools write-off, IF((K1+J1)<1000,K1,0) over the rows with no
+// private use share, each of which is a pool of its own (CAA 2001 s.56A,
+// s.206), O85 = IF(Q1>0,Q1,0)), and the Profit & Loss
 // account's own Capital Allowances line (B10 = FixedAssets!I1+J1+P1-Q1,
 // when the mileage allowance is not the route taken).
 function seShortCapitalAllowances(fa) {
   const d80 = fa.I1 > 0 ? fa.I1 : 0;
   const o80 = fa.J1 + fa.P1 > 0 ? fa.J1 + fa.P1 : 0;
-  const d85 = fa.K1 + fa.J1 < 1000 ? fa.K1 : 0;
+  const d85 = fa.pooledK + fa.pooledJ < 1000 ? fa.pooledK : 0;
   const o85 = fa.Q1 > 0 ? fa.Q1 : 0;
   return { d80, o80, d85, o85 };
 }
@@ -135,32 +168,44 @@ function aggregateByCodeAndMonth(lines, codeMap, entriesByMonth) {
  * @returns {Object} { "SheetName": { "CellRef": value } }
  */
 /**
- * The writing down allowance the "Cars bought in the year" block claims at
- * the special rate: the part of SE Short!O80 that belongs to the special rate
+ * The writing down allowance the car blocks claim at the special rate: the part of SE Short!O80 that belongs to the special rate
  * pool, the rest being the main pool's.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
  * @returns {number}
  */
 export function taxiSpecialRateAllowance(scenario, taxData) {
-  const specialRateCars = fixedAssetAdditions(scenario, "f").filter((asset) => asset.special_rate && !asset.purpose_built_taxi);
-  return calculateFixedAssetSchedule(specialRateCars, taxData).J1;
+  const specialRateCars = (assets) => assets.filter((asset) => asset.special_rate && !onCommercialBlock(asset));
+  const bought = specialRateCars(fixedAssetAdditions(scenario, "f"));
+  return calculateFixedAssetSchedule(bought, specialRateCars(scenario.opening_fixed_assets || []), taxData).J1;
 }
 
 /**
- * Each fixed asset bought in the year beside the tax written-down value the
- * Fixed Assets sheet carries forward for it: the pool a book rolled forward
- * brings into its next year.
+ * Each fixed asset the year ends with beside the tax written-down value it
+ * takes into the next year: those bought in the year, and those held when it
+ * began. The value is what the asset's row of the Fixed Assets sheet leaves
+ * in column K, or nothing when SE Short!D85 claims all that column K leaves.
+ * D85 leaves out an asset with a private use share, which keeps its value.
+ * Land keeps the value it came with, or its cost.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {Array<{entryNumber: string, cost: number, writtenDownValue: number}>}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
  */
-export function taxiAdditionsWrittenDown(scenario, taxData) {
-  return fixedAssetAdditions(scenario, "f").map((asset) => ({
-    entryNumber: entryOf(asset),
-    cost: asset.cost,
-    writtenDownValue: calculateFixedAssetSchedule([asset], taxData).K1,
-  }));
+export function taxiAssetsWrittenDown(scenario, taxData) {
+  const additions = fixedAssetAdditions(scenario, "f");
+  const held = scenario.opening_fixed_assets || [];
+  const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
+  const left = (asset, bought, heldAsset) =>
+    claimsWhatIsLeft && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).K1;
+  return {
+    additions: additions.map((asset) => ({
+      entryNumber: entryOf(asset),
+      cost: asset.cost,
+      land: isLand(asset),
+      writtenDownValue: isLand(asset) ? asset.cost : left(asset, [asset], []),
+    })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]) })),
+  };
 }
 
 export function calculateTaxiResults(book, lines, taxData, scenario, attribution) {
@@ -188,7 +233,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   const byCode = aggregateByCode(cashPurchaseLines, TAXI_PURCHASE_CODE_MAP, purchaseEntries);
   const byCodeAndMonth = aggregateByCodeAndMonth(cashPurchaseLines, TAXI_PURCHASE_CODE_MAP, purchaseEntriesByMonth);
 
-  const totalSales = Math.floor(salesLines.reduce((s, l) => s + signedAmount(l), 0));
+  const totalSales = sheetRoundDown(salesLines.reduce((s, l) => s + signedAmount(l), 0));
   const monthlySales = {};
   for (const month of MONTH_ORDER) monthlySales[month] = 0;
   for (const line of salesLines) monthlySales[byDate.get(line.postingDate)] += signedAmount(line);
@@ -201,9 +246,11 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   for (const line of otherIncomeLines) monthlyOther[byDate.get(line.postingDate)] += signedAmount(line);
 
   // Capital allowances, from the fixed asset register cellWrites registers
-  // (the same additions cellWrites itself derives via fixedAssetAdditions()).
+  // (the same additions cellWrites itself derives via fixedAssetAdditions(),
+  // and the assets held when the year began).
   const assetAdditions = fixedAssetAdditions(scenario, "f");
-  const fa = calculateFixedAssetSchedule(assetAdditions, taxData);
+  const heldAssets = scenario.opening_fixed_assets || [];
+  const fa = calculateFixedAssetSchedule(assetAdditions, heldAssets, taxData);
   const seShortCA = seShortCapitalAllowances(fa);
   const capitalAllowances = fa.I1 + fa.J1 + fa.P1 - fa.Q1;
 
@@ -246,39 +293,39 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   // that claims capital allowances, so either on the schedule keeps the
   // actual costs.
   const vehicleRunningCosts = (byCode.d || 0) + (byCode.h || 0) + (byCode.r || 0) + (byCode.t || 0);
-  const comparisonFigure = Math.round(vehicleRunningCosts + capitalAllowances - fa.commercial);
-  const keepsActualCosts = assetAdditions.some(onCommercialBlock);
-  const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparisonFigure;
+  const comparisonFigure = sheetRound(vehicleRunningCosts + capitalAllowances - fa.commercial - fa.heldCommercial);
+  const keepsActualCosts = [...assetAdditions, ...heldAssets].some(onCommercialBlock);
+  const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparisonFigure;
 
   // Vehicle running costs: fuel, car hire, repairs and servicing, road tax
   // and insurance (verified against the template: Profit & Loss Acc!B6:B9,
   // each ROUNDUP(SUM(...month columns...),0)).
-  const fuel = takesMileageRoute ? 0 : Math.ceil(byCode.d || 0);
-  const carHire = takesMileageRoute ? 0 : Math.ceil(byCode.h || 0);
-  const repairsServicing = takesMileageRoute ? 0 : Math.ceil(byCode.r || 0);
-  const roadTaxInsurance = takesMileageRoute ? 0 : Math.ceil(byCode.t || 0);
+  const fuel = takesMileageRoute ? 0 : sheetRoundUp(byCode.d || 0);
+  const carHire = takesMileageRoute ? 0 : sheetRoundUp(byCode.h || 0);
+  const repairsServicing = takesMileageRoute ? 0 : sheetRoundUp(byCode.r || 0);
+  const roadTaxInsurance = takesMileageRoute ? 0 : sheetRoundUp(byCode.t || 0);
   const capitalAllowancesCharged = takesMileageRoute ? 0 : capitalAllowances;
-  const mileageAllowance = takesMileageRoute ? Math.ceil(mileageClaim) : 0;
+  const mileageAllowance = takesMileageRoute ? sheetRoundUp(mileageClaim) : 0;
 
   const totalVehicleCosts = fuel + carHire + repairsServicing + roadTaxInsurance;
-  const costOfSales = Math.ceil(totalVehicleCosts + capitalAllowancesCharged + mileageAllowance);
-  const grossProfit = Math.floor(totalSales - costOfSales);
+  const costOfSales = sheetRoundUp(totalVehicleCosts + capitalAllowancesCharged + mileageAllowance);
+  const grossProfit = sheetRoundDown(totalSales - costOfSales);
 
   // General expenses
-  const employee = Math.ceil(byCode.e || 0);
-  const premises = Math.ceil(byCode.p || 0);
-  const genAdmin = Math.ceil(byCode.g || 0);
-  const advertising = Math.ceil(byCode.a || 0);
-  const legal = Math.ceil(byCode.l || 0);
-  const interest = Math.ceil(byCode.i || 0);
-  const bankCharges = Math.ceil(byCode.b || 0);
-  const otherExpenses = Math.ceil(byCode.o || 0);
-  const totalGenExpenses = Math.ceil(employee + premises + genAdmin + advertising + legal + interest + bankCharges + otherExpenses);
-  const netProfit = Math.floor(grossProfit - totalGenExpenses);
+  const employee = sheetRoundUp(byCode.e || 0);
+  const premises = sheetRoundUp(byCode.p || 0);
+  const genAdmin = sheetRoundUp(byCode.g || 0);
+  const advertising = sheetRoundUp(byCode.a || 0);
+  const legal = sheetRoundUp(byCode.l || 0);
+  const interest = sheetRoundUp(byCode.i || 0);
+  const bankCharges = sheetRoundUp(byCode.b || 0);
+  const otherExpenses = sheetRoundUp(byCode.o || 0);
+  const totalGenExpenses = sheetRoundUp(employee + premises + genAdmin + advertising + legal + interest + bankCharges + otherExpenses);
+  const netProfit = sheetRoundDown(grossProfit - totalGenExpenses);
   // "Any other business income" (B24), verified against the template:
   // 'Profit & Loss Acc'!B24 = ROUNDDOWN(SUM(C24:N24),0), the same floor the
   // turnover total (B5) takes over its own monthly row.
-  const otherBusinessIncome = Math.floor(MONTH_ORDER.reduce((sum, month) => sum + monthlyOther[month], 0));
+  const otherBusinessIncome = sheetRoundDown(MONTH_ORDER.reduce((sum, month) => sum + monthlyOther[month], 0));
 
   // SE Short (SA103S), computed ahead of the Draft Tax calculation sheet
   // because that sheet's own profit input reads this form's box 28
@@ -296,6 +343,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   const seShortNetLoss = Math.max(0, -seShortNetProfitRaw);
   const seShortD99Raw = seShortNetProfit + seShortCA.o85 + 0 /* box 27 */ - seShortNetLoss - seShortCA.d80 - seShortCA.d85 - seShortCA.o80;
   const seShortD99 = Math.max(0, seShortD99Raw);
+  const seShortO106 = Math.max(0, -seShortD99Raw);
   const seShortOtherIncomeBox30 = otherBusinessIncome; // O99 = P&L!B24
   const seShortD106 = Math.max(0, seShortD99 + seShortOtherIncomeBox30 - 0 /* loss brought forward */);
 
@@ -359,10 +407,12 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       O94: 0,
       O99: seShortOtherIncomeBox30,
       D106: seShortD106,
+      O106: Math.round(seShortO106 * 100) / 100,
     },
     "Draft Tax calculation": {
       E5: seShortD106,
-      E6: personalAllowance,
+      // Nil with no profit to set it against (E6 = IF(E5<=0,0,...)).
+      E6: seShortD106 > 0 ? personalAllowance : 0,
       E7: taxableIncome,
       D8: taxData.income_tax.basic_rate,
       C9: taxData.income_tax.basic_band_end,
@@ -379,12 +429,12 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       E25: totalTaxAndNI / 2,
       E26: totalTaxAndNI / 2,
     },
-    // The commercial blocks' totals: nothing is brought forward (row 15), and
-    // the in-year block (row 44) claims a purpose-built taxi's investment
-    // allowance and nothing else.
+    // The commercial blocks' totals: the vehicles held when the year began
+    // claim a writing down allowance (row 15), and the in-year block (row 44)
+    // claims the annual investment allowance and nothing else.
     "Fixed Assets": {
       I15: 0,
-      J15: 0,
+      J15: Math.round(fa.heldCommercial * 100) / 100,
       P15: 0,
       Q15: 0,
       I44: Math.round(fa.commercial * 100) / 100,
@@ -436,6 +486,9 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   // left unset rather than carrying that space across.
   if (takesMileageRoute) results["Profit & Loss Acc"].C1 = "MILEAGE ALLOWANCE";
 
+  heldAssets.filter(onCommercialBlock).forEach((_, index) => {
+    results["Fixed Assets"][`R${HELD_COMMERCIAL_ROWS[index]}`] = "T";
+  });
   if (assetAdditions.length > 0) {
     results["Fixed Assets"].D47 = fa.D47;
     if (assetAdditions.some(onCommercialBlock)) {
@@ -450,6 +503,8 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
       if (onCommercialBlock(asset)) results["Fixed Assets"][`R${row}`] = "T";
       else if (asset.special_rate) results["Fixed Assets"][`R${row}`] = "S";
     }
+  }
+  if (assetAdditions.length > 0 || heldAssets.length > 0) {
     results["Fixed Assets"].I1 = Math.round(fa.I1 * 100) / 100;
     results["Fixed Assets"].J1 = Math.round(fa.J1 * 100) / 100;
     results["Fixed Assets"].K1 = Math.round(fa.K1 * 100) / 100;
@@ -459,6 +514,8 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
 
   // P&L monthly columns (rows 5, 12, 22 and 24 — the four rows VitalTax's
   // quarterly re-sum and the Wages Forecast both read a month at a time).
+  // The sheet rounds the year's column B and not the months: 'Profit & Loss
+  // Acc'!C5 = SalesApr!$E$1 and C22 = SUM(C14:C21).
   const monthlyCapitalAllowance = capitalAllowancesCharged / 12;
   for (const month of MONTH_ORDER) {
     const col = MONTH_COLS[month];
@@ -466,10 +523,10 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
     const monthVehicleCosts = (codes.d || 0) + (codes.h || 0) + (codes.r || 0) + (codes.t || 0);
     const monthGenExpenses =
       (codes.e || 0) + (codes.p || 0) + (codes.g || 0) + (codes.a || 0) + (codes.l || 0) + (codes.i || 0) + (codes.b || 0) + (codes.o || 0);
-    results["Profit & Loss Acc"][`${col}5`] = Math.floor(monthlySales[month]);
+    results["Profit & Loss Acc"][`${col}5`] = monthlySales[month];
     const monthCostOfSales = takesMileageRoute ? monthlyMileageClaim[month] : monthVehicleCosts + monthlyCapitalAllowance;
     results["Profit & Loss Acc"][`${col}12`] = Math.round(monthCostOfSales * 100) / 100;
-    results["Profit & Loss Acc"][`${col}22`] = Math.ceil(monthGenExpenses);
+    results["Profit & Loss Acc"][`${col}22`] = monthGenExpenses;
     // The sheet's own monthly other-income cell reads SalesXxx!$F$1 straight
     // through with no ROUND wrapping it, unlike B24's own floor -- verified
     // against the template: 'Profit & Loss Acc'!C24 = SalesApr!$F$1.
@@ -552,7 +609,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
     forecast.C34 = forecast.C30; // C33, the financial-health check's own manual cell, is nil in every fixture
     const forecastIncomeTax = calculateIncomeTax(forecast.C34, taxData.income_tax);
     const forecastNI = calculateNIClass4(forecast.C34, taxData.national_insurance);
-    forecast.C35 = forecastIncomeTax.personalAllowance;
+    forecast.C35 = forecast.C34 > 0 ? forecastIncomeTax.personalAllowance : 0;
     forecast.C36 = forecastIncomeTax.taxableIncome;
     forecast.C37 = forecastIncomeTax.basicRateTax;
     forecast.C38 = forecastIncomeTax.higherRateTax;
@@ -632,6 +689,7 @@ function attributeTaxiResults(attribution, context) {
   a.set(SE, "D94");
   a.set(SE, "O94");
   a.set(SE, "D99", a.cells(SE, "D71", "O71", "D80", "D85", "O80", "O85"));
+  a.set(SE, "O106", a.get(SE, "D99"));
   a.set(SE, "O99", a.get(PL, "B24"));
   a.set(SE, "D106", a.cells(SE, "D99", "O99"));
 

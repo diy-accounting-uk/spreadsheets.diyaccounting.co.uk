@@ -36,7 +36,7 @@
   // the P&L view rules off as totals.
   var PL_KEYS = {
     C4: { key: "sales" },
-    C6: { key: "costOfSales", label: "Cost of Sales" },
+    C6: { key: "costOfSales", label: "Cost of sales" },
     C7: { key: "directCosts" },
     C9: { key: "grossProfit", total: true },
     C11: { key: "employeeCosts" },
@@ -111,6 +111,18 @@
       source: "Gross profit less total expenses after their adjustments, rounded to whole pounds (" + BST_PL_SHEET + "!C24)",
     },
   ];
+  // The year's P&L cells that hold whole pounds: each is a ROUND(..., 0), and
+  // C22 adds up cells that are. C26 to C28 and C32 to C35 keep their pence.
+  var WHOLE_POUNDS = {
+    sheet: BST_PL_SHEET,
+    cells: ["C4", "C6", "C7", "C9"].concat(
+      ["C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22"],
+      ["C24", "C30"],
+    ),
+    note: "The workbook rounds the year's sales and costs to whole pounds, so a cost of £24.99 shows as £25. Months and entries shows each month with its pence.",
+    yearNote: "The Year total is in whole pounds, as the workbook rounds it. The months show the pence.",
+    summaryNote: "The year's sales and costs are in whole pounds, as the workbook rounds them.",
+  };
   var EXPENSE_KEYS = [
     "employeeCosts",
     "premisesCosts",
@@ -150,6 +162,8 @@
   var TAXABLE_PROFIT_CELL = "C28";
 
   var FIXED_ASSETS_SHEET = "Fixed Assets";
+  var STOCK_PURCHASES_ACCOUNT = "5000";
+  var ASSET_PURCHASES_ACCOUNT = "5900";
   var FIXED_ASSET_CELLS = { totalCost: "E1", aia: "K1", wda: "L1", writtenDownValue: "M1", disposals: "Q1", balancingCharge: "R1" };
 
   var STOCK_SECTION = "Stock";
@@ -167,9 +181,10 @@
   // a figure derived from the book's lines, so they never read as drift.
   var DRIFT_EXCLUDED_SECTIONS = {};
   DRIFT_EXCLUDED_SECTIONS[ADMIN_SECTION] = 1;
-  // The four Admin cells whose CELL_MAP unit misdescribes how they print:
-  // the mileage limits are miles, the mileage rates are pence.
-  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence" };
+  // The Admin cells whose CELL_MAP unit misdescribes how they print: the
+  // mileage limits are miles, the mileage rates are pence, and Class 2 is an
+  // amount a week.
+  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence", L17: "weekly" };
   var UNIT_FORMATS = { money: "currency", rate: "rate", count: "number" };
 
   // The Income Tax sheet's cells, named once so the snapshot and the form
@@ -193,7 +208,7 @@
   // ============================== CELL_MAP readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function columnOf(cell) {
@@ -362,8 +377,7 @@
 
   // "Apr sales not yet received" -> "Sales not yet received"
   function monthlyCaption(label) {
-    var rest = plainLabel(label).replace(/^\S+\s+/, "");
-    return rest.charAt(0).toUpperCase() + rest.slice(1);
+    return plainLabel(String(label).replace(/^\S+\s+/, ""));
   }
 
   // The fixed-asset additions list. Examples carry the full register on
@@ -476,23 +490,58 @@
           total: true,
         };
       }
-      return { label: label, value: row.value || 0, rKeyAttr: helpers.rkFor(row.sheet, row.cell), total: !!meta.total };
+      return {
+        label: label,
+        value: row.value || 0,
+        rKeyAttr: helpers.rkFor(row.sheet, row.cell),
+        total: !!meta.total,
+        sheet: row.sheet,
+        cell: row.cell,
+      };
     });
-    return "<h2>P&amp;L</h2>" + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
+    return "<h2>P&amp;L</h2>" + helpers.wholePoundsNote() + '<div class="panel-card panel-form-width">' + helpers.kvRows(rows) + "</div>";
   }
 
   function renderStock(snap, state, helpers) {
+    var forms = window.DiyaGlEntryForms;
     var s = snap.stock;
-    var rows = helpers
+    var boxes = helpers
       .sectionRows(STOCK_SECTION)
       .filter(function (row) {
         return row.cell !== STOCK_CARRIED_CELL;
       })
       .map(function (row, index) {
-        return { label: row.label, value: index === 0 ? s.opening : s.closing, rKeyAttr: helpers.rkFor(row.sheet, row.cell) };
-      });
-    rows.push({ label: "Stock movement (cost of sales adjustment)", value: s.opening - s.closing, total: true });
-    return "<h2>Stock</h2>" + '<div class="panel-card">' + helpers.kvRows(rows) + "</div>";
+        var opening = index === 0;
+        return forms.stockField(
+          helpers,
+          opening ? "bst-stock-opening" : "bst-stock-closing",
+          row.label,
+          opening ? "openingValue" : "closingValue",
+          opening ? s.opening : s.closing,
+          helpers.rkFor(row.sheet, row.cell),
+        );
+      })
+      .join("");
+    return (
+      "<h2>Stock</h2>" +
+      '<div class="panel-card panel-form-width">' +
+      boxes +
+      helpers.readOnlyField("Stock movement (cost of sales adjustment)", helpers.fmtMoney(s.opening - s.closing)) +
+      "</div>" +
+      forms.wayIn("Count the stock at the start and the end of the year, and type what it cost. Stock you buy goes in Purchases.", [
+        { label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT },
+      ])
+    );
+  }
+
+  function bindStock(root, state, helpers) {
+    window.DiyaGlEntryForms.bindStockFields(
+      root,
+      function () {
+        return state.book;
+      },
+      helpers,
+    );
   }
 
   function renderDebtorsCreditors(snap, state, helpers) {
@@ -509,15 +558,15 @@
       return (
         '<div class="panel-card"><h3>' +
         title +
-        "</h3>" +
-        helpers.kvRows(rows) +
-        '<p class="caps-label">' +
+        '</h3><p class="caps-label">' +
         helpers.esc(side.monthlyLabel) +
-        ", month by month</p></div>"
+        ", month by month</p>" +
+        helpers.kvRows(rows) +
+        "</div>"
       );
     }
     return (
-      "<h2>Debtors/Creditors</h2>" +
+      "<h2>Debtors and creditors</h2>" +
       '<div class="panel-grid">' +
       ledger("Debtors", snap.debtors) +
       ledger("Creditors", snap.creditors) +
@@ -529,7 +578,7 @@
   // what is left to carry forward.
   function renderAssetRegister(register, totalCost, helpers) {
     if (!register.length) {
-      return '<p class="entries-note">This book records no fixed assets.</p>';
+      return '<p class="entries-note">No fixed assets yet.</p>';
     }
     return (
       '<table class="register-table"><thead><tr><th>Asset</th><th>Cost</th><th>AIA</th><th>WDA</th><th>Written down</th></tr></thead><tbody>' +
@@ -567,14 +616,17 @@
       "<h2>Fixed assets</h2>" +
       '<div class="panel-card"><h3>The register</h3>' +
       renderAssetRegister(f.register, f.totalCost, helpers) +
+      window.DiyaGlEntryForms.wayIn("A tool, van or computer you buy for the business goes in Purchases, and shows here.", [
+        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+      ]) +
       "</div>" +
       '<div class="panel-card"><h3>Capital allowances</h3>' +
       helpers.kvRows([
         allowance("Annual Investment Allowance", "aia"),
-        allowance("Writing Down Allowance", "wda"),
-        allowance("Written Down Tax Value", "writtenDownValue"),
+        allowance("Writing down allowance", "wda"),
+        allowance("Written down tax value", "writtenDownValue"),
         allowance("Disposals", "disposals"),
-        allowance("Balancing Charge", "balancingCharge"),
+        allowance("Balancing charge", "balancingCharge"),
       ]) +
       "</div>"
     );
@@ -708,7 +760,7 @@
             }),
         ) +
         form.row({
-          label: "Total Tax + NI",
+          label: "Total tax + NI",
           amount: helpers.fmtBoxMoney(t.totalTaxAndNi),
           rKeyAttr: key(INCOME_TAX_CELLS.totalTaxAndNi),
           total: true,
@@ -737,12 +789,15 @@
       "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityFields +
-      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date" }) +
+      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date", periodEdge: "start" }) +
       helpers.field("Year end", "periodCoveredEnd", bd.periodCoveredEnd, {
         type: "date",
+        periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
-      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting)) +
+      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
+        hint: helpers.basisOfAccountingHint(bd.basisOfAccounting),
+      }) +
       helpers.readOnlyField("VAT registered", bd.vatRegistered ? "Yes" : "No") +
       "</div>"
     );
@@ -760,9 +815,11 @@
           ? helpers.fmtRate(r.value)
           : r.format === "pence"
             ? helpers.fmtPence(r.value)
-            : r.format === "number"
-              ? r.value.toLocaleString("en-GB")
-              : helpers.fmtMoney(r.value);
+            : r.format === "weekly"
+              ? helpers.fmtMoney(r.value) + " a week"
+              : r.format === "number"
+                ? r.value.toLocaleString("en-GB", { signDisplay: "negative" })
+                : helpers.fmtMoney(r.value);
       return { label: r.label, ref: r.sheet + "!" + r.cell, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
     });
     return (
@@ -837,15 +894,11 @@
     page: "bst.html",
     stylesheet: "bst.css",
     multiFile: false,
-    emptyState: {
-      intro:
-        "Open a Basic Sole Trader workbook as an editable DIYA-GL book in your browser. Nothing is uploaded; the file never leaves your machine.",
-    },
     views: [
-      { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
+      { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: renderProfitLoss },
-      { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock },
-      { id: "debtors-creditors", label: "Debtors/Creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
+      { id: "stock", label: "Stock", sheets: "PurchasesStock", render: renderStock, bind: bindStock },
+      { id: "debtors-creditors", label: "Debtors and creditors", sheets: "Debtors & Creditors", render: renderDebtorsCreditors },
       { id: "fixed-assets", label: "Fixed assets", sheets: "Fixed Assets", render: renderFixedAssets },
       {
         id: "income-tax",
@@ -880,23 +933,25 @@
       categories: categories,
       classify: classify,
       derive: derive,
+      deriveOutside: derive,
       closeYear: closeYear,
     },
+    wholePounds: WHOLE_POUNDS,
     yearTable: {
       adjustments: BST_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "totalExpenses", "netProfit"],
       alwaysHidden: ["costOfSales", "directCosts", "grossProfit"],
-      composite: [{ key: "costOfSalesComposite", label: "Cost of Sales", from: ["costOfSales", "directCosts"] }],
+      composite: [{ key: "costOfSalesComposite", label: "Cost of sales", from: ["costOfSales", "directCosts"] }],
       monthlyCell: monthlyCell,
       summary: [
-        ["Sales Turnover", "sales", true],
-        ["Gross Profit", "grossProfit"],
-        ["Total Expenses", "totalExpenses"],
-        ["Net Profit", "netProfit"],
+        ["Sales turnover", "sales", true],
+        ["Gross profit", "grossProfit"],
+        ["Total expenses", "totalExpenses"],
+        ["Net profit", "netProfit"],
       ],
       sticky: [
-        ["Sales Turnover", "sales"],
-        ["Net Profit", "netProfit"],
+        ["Sales turnover", "sales"],
+        ["Net profit", "netProfit"],
       ],
       card: {
         headline: "netProfit",
@@ -910,7 +965,7 @@
     newBook: {
       fields: [
         { id: "new-book-name", name: "businessName", label: "Business name", type: "text", required: "Enter a business name." },
-        { id: "new-book-year-end", name: "yearEnd", label: "Year end", type: "date", required: "Enter a real year-end date." },
+        { id: "new-book-year-end", name: "yearEnd", label: "Year end (5 April)", type: "date", required: "Enter a real year-end date." },
       ],
       build: buildNewBook,
       label: function (values) {

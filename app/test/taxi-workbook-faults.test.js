@@ -51,7 +51,7 @@ describe("the Taxi Driver template", () => {
     expect(await valueOf("Admin", "D6")).toBe("Special rate writing down allowance");
     expect(await valueOf("Admin", "G6")).toBe(0.06);
     expect(await formulaOf("Fixed Assets", "R4")).toBe("Admin!G$6");
-    expect(await valueOf("Fixed Assets", "R2")).toBe("Special rate car S, purpose-built taxi T");
+    expect(await valueOf("Fixed Assets", "R2")).toBe("Special rate car S, purpose-built taxi or van T");
     for (const row of [18, 22, 26, 30]) {
       expect(await formulaOf("Fixed Assets", `J${row}`)).toBe(`IF(H${row}>0,H${row}*IF(R${row}="S",R$4,J$4)*(1-F${row})," ")`);
     }
@@ -65,8 +65,8 @@ describe("the Taxi Driver template", () => {
     expect(await formulaOf("Fixed Assets", "J8")).toBe('IF((H8>0),H8*J$4*(1-F8)," ")');
     expect(await formulaOf("Fixed Assets", "I36")).toBe('IF((D36>0),D36*I$4*(1-F36)," ")');
     expect(await formulaOf("Fixed Assets", "I37")).toBe('IF((D37>0),D37*I$4*(1-F37)," ")');
-    expect(await formulaOf("Fixed Assets", "P37")).toBe('IF((M37+N37)>0,IF(N37<K37,(K37-N37)*(1-F37)," ")," ")');
-    expect(await formulaOf("Fixed Assets", "Q8")).toBe('IF((M8+N8)>0,IF(N8>K8,(N8-K8)*(1-F8)," ")," ")');
+    expect(await formulaOf("Fixed Assets", "P37")).toBe('IF((M37+N37)>0,IF(N37<N(K37),(N(K37)-N37)*(1-F37)," ")," ")');
+    expect(await formulaOf("Fixed Assets", "Q8")).toBe('IF((M8+N8)>0,IF(N8>N(K8),(N8-N(K8))*(1-F8)," ")," ")');
     const style = async (cell) => (await xmlOf("Fixed Assets")).match(new RegExp(`<c r="${cell}" s="(\\d+)"`))[1];
     expect(await style("F36")).toBe(await style("F47"));
     expect(await style("F7")).toBe(await style("F18"));
@@ -150,7 +150,7 @@ describe("a car in the special pool", () => {
 
   it("claims the business share only when the car has private use", () => {
     const shared = bookWith("basic-taxi-driver", { car: true, capitalAllowancePool: "special", privateUseProportion: 0.25 });
-    expect(shared.results["Fixed Assets"]).toMatchObject({ J1: 360, K1: 7640 });
+    expect(shared.results["Fixed Assets"]).toMatchObject({ J1: 360, K1: 7520 });
     expect(cellWrites(shared.scenario)["Fixed Assets"]).toMatchObject({ F47: 0.25, R47: "S" });
     expect(failing(shared.checks)).toEqual([]);
   });

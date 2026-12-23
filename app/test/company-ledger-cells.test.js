@@ -61,4 +61,22 @@ describe("the ledgers of a written Company package", () => {
       expect(read("H5")).not.toBe(String(entry.amount));
     },
   );
+
+  it.each([
+    ["Sales.xlsx", "OpeningDebtors", "debtors"],
+    ["Purchases.xlsx", "OpeningCreditors", "creditors"],
+  ])(
+    "%s %s: an invoice the bank settles in the year states the amount in K, so no days outstanding count",
+    async (file, sheetName, ledger) => {
+      const entry = book[ledger].find((one) => one.timing === "opening");
+      expect(Number((await sheet(file, sheetName))("K5"))).toBe(entry.amount);
+    },
+  );
+
+  it.each([
+    ["Sales.xlsx", "ClosingDebtors"],
+    ["Purchases.xlsx", "ClosingCreditors"],
+  ])("%s %s: an invoice unpaid at the year end leaves K empty", async (file, sheetName) => {
+    expect((await sheet(file, sheetName))("K5")).toBeNull();
+  });
 });

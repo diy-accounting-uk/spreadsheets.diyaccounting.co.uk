@@ -3,7 +3,7 @@
 
 // web/diya-gl.co.uk/public/company-book.js
 //
-// "New book from a company" on the Ltd page. The reader types a company name or number, picks a
+// The first field of a company's new book. The reader types a company name or number, picks a
 // match, picks a period, and the page builds the book from what Companies House holds. The
 // lookup and the register answer come from DIY Accounting Submit's public routes through
 // lib/company-register.js; this page never calls Companies House and holds no shareholders, and
@@ -51,7 +51,7 @@
     label.htmlFor = query.id;
     var field = element("div", "editable-field");
     field.append(label, query);
-    var searchButton = element("button", "btn btn-primary", "Find company");
+    var searchButton = element("button", "btn", "Find company");
     searchButton.type = "button";
     var search = element("div", "company-book-search");
     search.append(field, searchButton);
@@ -110,7 +110,7 @@
         .then(function (sniffed) {
           if (!sniffed || ticket !== latest) return null;
           return options.openBook(sniffed).then(function (snapshot) {
-            if (!snapshot && ticket === latest) say("The book could not be opened. The reason is shown below.", true);
+            if (!snapshot && ticket === latest) say("The book could not be opened. The reason is shown above.", true);
           });
         })
         .catch(function (error) {
@@ -200,8 +200,6 @@
       query.value = options.start.companyNumber;
       if (options.start.yearEnd) openCompanyBook(options.start.companyNumber, options.start.yearEnd);
       else lookUpNumber(options.start.companyNumber);
-    } else {
-      query.focus();
     }
   }
 

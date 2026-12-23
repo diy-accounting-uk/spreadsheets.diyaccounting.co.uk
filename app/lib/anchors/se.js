@@ -29,6 +29,7 @@ import {
   BUSINESS_DESCRIPTION_CELL,
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
+  BUSINESS_UTR_CELL,
   DISALLOWABLE_PERCENT_CELLS,
   ANNUAL_ALLOWANCE_CELLS,
   ANNUAL_ADJUSTMENT_CELLS,
@@ -45,6 +46,7 @@ import {
   SALESINVOICE_INVOICE_DATABASE_COLUMNS,
   SALESINVOICE_SAMPLE_PRODUCT_ROW,
   EXISTING_ASSET_ROWS,
+  NEW_LAND_ROWS,
   NEW_PLANT_ROWS,
   NEW_CAR_ROWS,
   HP_AGREEMENT_ROWS,
@@ -287,13 +289,13 @@ const VAT_RATE_CELL = "H2";
 
 // H is a row's VAT, a formula the writer replaces with nil for a zero-rated
 // or exempt line.
-const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "W", ACCOUNT_ID_COLUMN];
-const PURCHASES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "AD", ACCOUNT_ID_COLUMN];
+const SALES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "L", "W", ACCOUNT_ID_COLUMN];
+const PURCHASES_MONTH_TAB_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H", "L", "AD", ACCOUNT_ID_COLUMN];
 // Sales and Purchases both keep an opening and a closing ledger sheet, one
-// entry a row from row 5, counterparty/invoice/amount in B/C/G -- the same
+// entry a row from row 5, date/counterparty/invoice/amount/settled in A/B/C/G/L -- the same
 // fifty rows (5 to 54) as xlsx-exporter.js's own LEDGER_ENTRY_ROWS, restated
 // here rather than imported so this module never touches that file.
-const LEDGER_COLUMNS = ["B", "C", "G"];
+const LEDGER_COLUMNS = ["A", "B", "C", "G", "L"];
 const LEDGER_LAST_ROW = 54;
 
 function isSalesInputCell(sheet, cellRef) {
@@ -373,13 +375,13 @@ function isPayslipsInputCell(sheet, cellRef) {
 // its private use share (M), its special rate pool marker (AB) and its single
 // asset pool marker (AD) on its existing-asset row, or an
 // in-year disposal's date/proceeds (U, V) on that same row; a new purchase's
-// date/supplier/cost (B, C, E) on a New Plant & Machinery row, or on a Cars
+// date/supplier/cost (B, C, E) on a New Land & Property or New Plant & Machinery row, or on a Cars
 // row with its private use share and single asset pool marker (M, AD); a Structures
 // and Buildings Allowance claim's date/building/expenditure/postcode/tax
 // site/ceased date (B, C, D, E, F, G, I) on an SBA claim row. See
 // app/products/se.js's cellWrites() Schedule writer.
-const EXISTING_SCHEDULE_ROWS = new Set([...EXISTING_ASSET_ROWS.motor, ...EXISTING_ASSET_ROWS.computer]);
-const NEW_SCHEDULE_ROWS = new Set(NEW_PLANT_ROWS);
+const EXISTING_SCHEDULE_ROWS = new Set(Object.values(EXISTING_ASSET_ROWS).flat());
+const NEW_SCHEDULE_ROWS = new Set([...NEW_LAND_ROWS, ...NEW_PLANT_ROWS]);
 const NEW_CAR_SCHEDULE_ROWS = new Set(NEW_CAR_ROWS);
 const EXISTING_SCHEDULE_COLUMNS = [
   "C",
@@ -392,8 +394,8 @@ const EXISTING_SCHEDULE_COLUMNS = [
   SPECIAL_RATE_POOL_MARKER_COLUMN,
   SINGLE_ASSET_POOL_MARKER_COLUMN,
 ];
-const NEW_SCHEDULE_COLUMNS = ["B", "C", "E"];
-const NEW_CAR_SCHEDULE_COLUMNS = [...NEW_SCHEDULE_COLUMNS, PRIVATE_USE_COLUMN, SINGLE_ASSET_POOL_MARKER_COLUMN];
+const NEW_SCHEDULE_COLUMNS = ["B", "C", "E", PRIVATE_USE_COLUMN];
+const NEW_CAR_SCHEDULE_COLUMNS = [...NEW_SCHEDULE_COLUMNS, SINGLE_ASSET_POOL_MARKER_COLUMN];
 const SBA_SCHEDULE_ROWS = new Set(SBA_CLAIM_ROWS);
 const SBA_SCHEDULE_COLUMNS = Object.values(SBA_CLAIM_COLUMNS);
 const HP_ROWS = new Set(HP_AGREEMENT_ROWS);
@@ -444,6 +446,7 @@ function isHubInputCell(sheet, cellRef) {
       cellRef === BUSINESS_NAME_CELL ||
       cellRef === BUSINESS_ADDRESS_CELL ||
       cellRef === BUSINESS_POSTCODE_CELL ||
+      cellRef === BUSINESS_UTR_CELL ||
       cellRef === GOODS_FOR_OWN_USE_CELL ||
       BUSINESS_DETAILS_BASIS_PERIOD_CELLS.has(cellRef)
     );

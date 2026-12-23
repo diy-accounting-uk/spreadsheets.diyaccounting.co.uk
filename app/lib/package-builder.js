@@ -133,22 +133,34 @@ export const HELP_URL = "https://spreadsheets.diyaccounting.co.uk/guides/";
 
 /**
  * The display name for a licence, taken from the first non-blank line of its
- * text. build-packages.js reads this from whatever the root LICENSE file
+ * text, without the heading mark that Markdown puts before it. build-packages.js reads this from whatever the root LICENSE file
  * holds at build time, so the name always matches the text copied beside it.
  */
 export function licenceNameFromText(licenceText) {
   const firstLine = licenceText.split(/\r?\n/).find((line) => line.trim().length > 0);
-  return firstLine ? firstLine.trim() : "";
+  return firstLine ? firstLine.replace(/^#+\s*/, "").trim() : "";
 }
 
 /**
- * README.txt content for a package zip: what the package is, its licence,
- * where to find the source and the latest download, and the help page.
+ * README.txt content for a package zip: what the package is, the workbook to
+ * open first, where its manual is, a filled workbook to look at, then its
+ * licence and where to find the source and the latest download.
+ * @param {string} productName
+ * @param {string} date - the year end, YYYY-MM-DD
+ * @param {string} licenceName
+ * @param {Object} help - packageHelp() of app/lib/package-help.js
  */
-export function buildReadmeText(productName, date, licenceName) {
+export function buildReadmeText(productName, date, licenceName, help) {
   const label = dateToLabel(date);
   return [
     `${productName} — for the year to ${label}`,
+    "",
+    ...(help.linked ? ["Extract every file to one folder first. The workbooks read each other from that folder."] : []),
+    `Open first: ${help.firstWorkbook}, sheet ${help.firstSheet}`,
+    ...help.guides.map((guide) => `Guide in this folder: ${guide}`),
+    `Manual on the web: ${help.manualUrl}`,
+    `Video of the manual: ${help.videoUrl}`,
+    `Example to look at, filled in for the made-up ${help.example.business}: ${help.example.url}`,
     "",
     `Licence: ${licenceName}`,
     "",

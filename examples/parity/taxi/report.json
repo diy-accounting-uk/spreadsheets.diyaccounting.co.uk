@@ -5,9 +5,9 @@
   "yearEnd": "2027-04-05",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.120+231bc619",
-    "taxDataHash": "fb3a73120dfc",
-    "templateHash": "d1d98d99a444",
+    "engineVersion": "1.2.122+0165afc6",
+    "taxDataHash": "eb89200ea8a4",
+    "templateHash": "3debbc14b527",
     "templateScorecard": "708 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -54,7 +54,7 @@
     },
     {
       "key": "cell/Admin!L16",
-      "unit": "rate",
+      "unit": "money",
       "value": "3.65"
     },
     {
@@ -688,6 +688,11 @@
       "key": "cell/SE Short!D99",
       "unit": "money",
       "value": "28565"
+    },
+    {
+      "key": "cell/SE Short!O106",
+      "unit": "money",
+      "value": "0"
     },
     {
       "key": "cell/SE Short!O71",
@@ -1561,6 +1566,13 @@
       "tolerance": "1"
     },
     {
+      "key": "section/accounting-profit-to-tax-profit-bridge/add-back-the-year-s-loss-carried-forward-box-32",
+      "label": "Add back the year's loss, carried forward (box 32)",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/SE Short!O106"
+    },
+    {
       "key": "section/accounting-profit-to-tax-profit-bridge/add-balancing-charges-box-26",
       "label": "Add balancing charges (box 26)",
       "unit": "money",
@@ -1610,13 +1622,6 @@
       "source": "cell/SE Short!O94"
     },
     {
-      "key": "section/accounting-profit-to-tax-profit-bridge/less-net-loss-for-the-year-box-22",
-      "label": "Less net loss for the year (box 22)",
-      "unit": "money",
-      "value": "0",
-      "source": "cell/SE Short!O71"
-    },
-    {
       "key": "section/accounting-profit-to-tax-profit-bridge/less-other-capital-allowances-box-25",
       "label": "Less other capital allowances (box 25)",
       "unit": "money",
@@ -1652,12 +1657,12 @@
         "section/accounting-profit-to-tax-profit-bridge/net-profit-per-the-profit-and-loss-account",
         "section/accounting-profit-to-tax-profit-bridge/add-capital-allowances-charged-in-cost-of-sales",
         "section/accounting-profit-to-tax-profit-bridge/add-other-business-income-box-10",
-        "section/accounting-profit-to-tax-profit-bridge/less-net-loss-for-the-year-box-22",
         "section/accounting-profit-to-tax-profit-bridge/less-annual-investment-allowance-box-23",
         "section/accounting-profit-to-tax-profit-bridge/less-small-balance-allowance-box-24",
         "section/accounting-profit-to-tax-profit-bridge/less-other-capital-allowances-box-25",
         "section/accounting-profit-to-tax-profit-bridge/add-balancing-charges-box-26",
         "section/accounting-profit-to-tax-profit-bridge/add-goods-and-services-for-own-use-box-27",
+        "section/accounting-profit-to-tax-profit-bridge/add-back-the-year-s-loss-carried-forward-box-32",
         "section/accounting-profit-to-tax-profit-bridge/add-other-business-income-box-30",
         "section/accounting-profit-to-tax-profit-bridge/less-loss-brought-forward-box-29"
       ]
@@ -1756,7 +1761,7 @@
     {
       "key": "section/admin-generator-injected/ni-class-2-weekly-rate",
       "label": "NI Class 2 Weekly Rate",
-      "unit": "rate",
+      "unit": "money",
       "value": "3.65",
       "source": "cell/Admin!L16"
     },
@@ -2625,6 +2630,13 @@
       "unit": "money",
       "value": "0",
       "source": "cell/SE Short!O94"
+    },
+    {
+      "key": "section/self-assessment-sa103s/net-business-loss-for-tax-purposes-box-32",
+      "label": "Net business loss for tax purposes (box 32)",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/SE Short!O106"
     },
     {
       "key": "section/self-assessment-sa103s/net-business-profit-box-28",

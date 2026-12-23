@@ -16,7 +16,7 @@
 //         app/lib/book-checks.js, run over one example book per product
 //         web/spreadsheets.diyaccounting.co.uk/public/reconciliation/*.json
 //         web/spreadsheets.diyaccounting.co.uk/public/schema/ (copied beside the page)
-//         web/diya-gl.co.uk/public/{diya-gl.css,theme.js,icon.svg} (copied beside the page)
+//         web/diya-gl.co.uk/public/{diya-gl.css,css/,fonts/,theme.js,icon.svg} (copied beside the page)
 // Writes: target/library/, the folder .github/workflows/publish-library.yml puts on GitHub Pages
 //
 // The site is served under a path prefix, so every address on the page is
@@ -26,13 +26,14 @@
 // page cannot claim a field, a box or a check the code does not carry. The
 // prose sits in this file; the numbers in it are counted from the tables.
 
-import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
+import { shareTags } from "../lib/share-tags.js";
 import { LIBRARY_URL, SPEC_URL } from "../lib/library-site.js";
 import { buildLibrarySitemapXml } from "../lib/sitemap-builder.js";
 
@@ -46,7 +47,7 @@ const HMRC_DIR = resolve(ROOT, "app", "data", "hmrc");
 const EXAMPLES_DIR = resolve(ROOT, "examples");
 const OUT_DIR = resolve(ROOT, "target", "library");
 // The files of the diya-gl.co.uk site that the page loads.
-const PAGE_ASSETS = ["diya-gl.css", "theme.js", "icon.svg"];
+const PAGE_ASSETS = ["diya-gl.css", "css", "fonts", "theme.js", "icon.svg"];
 
 const CANONICAL_URL = SPEC_URL;
 const BREADCRUMBS_JSON_LD = JSON.stringify(
@@ -562,6 +563,11 @@ function buildPage() {
         <a href="schema/diya-gl-book-v4.schema.json">diya-gl-book-v4.schema.json</a> and
         <a href="schema/diya-gl-lines-v4.schema.json">diya-gl-lines-v4.schema.json</a>, both JSON Schema draft 2020-12. A longer commentary
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
+      </p>
+      <p>
+        The schemas allow no field they do not name, so a reader refuses a book that holds a field added after it was published. The field
+        <code>diya-gl:vatFlatRatePeriods</code> came after version 1.2.121 of the <code>diya-gl</code> package: that version and earlier ones
+        refuse a book that holds it. Only a business whose VAT flat rate percentage changes during the period has it.
       </p>`);
 
   for (const group of groups) {
@@ -761,7 +767,9 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
         A bank statement comes into a book through the package's <code>importStatement</code> function: a bank's CSV export (with a
         preset for each of the common UK banks, and header detection for the rest) or the same columns in an Excel workbook, OFX, QIF,
         camt.053 or MT940, or a PDF statement's text read with pdf.js, or a scanned page read with Tesseract.js. Lines are added only when the statement's opening balance and
-        its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. Each new
+        its lines come to its closing balance, and a line the book already holds from an overlapping statement is left out. What only the person can say comes back in
+        <code>questions</code>, and nothing is added until each is answered: a line close to one of the book's
+        (<code>possiblyInBook</code>), or a file whose dates read day first and month first alike (<code>dateOrder</code>). Each new
         line is a proposed bank line until the person answers it, with a suggested match to the sale or purchase it settles.
         Each import, accepted or refused, leaves an entry in the book's <code>diya-gl:importLog</code>: the file's SHA-256 digest,
         its rows, the dates it covers and the balance check, and the earlier import it repeats when the same file is read again.
@@ -827,6 +835,7 @@ docker run --rm ghcr.io/diy-accounting-uk/diya-gl:latest</code></pre>
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title: PAGE_TITLE, description: PAGE_DESCRIPTION })}
     <link rel="canonical" href="${CANONICAL_URL}" />
     <script src="theme.js"></script>
     <link rel="stylesheet" href="diya-gl.css" />
@@ -939,7 +948,7 @@ export function writeLibrarySite(outDir) {
   writeFileSync(join(outDir, "index.html"), indexHtml(), "utf8");
   writeFileSync(join(outDir, "sitemap.xml"), buildLibrarySitemapXml(LIBRARY_URL, ["spec.html"]).xml, "utf8");
   cpSync(SCHEMA_DIR, join(outDir, "schema"), { recursive: true });
-  for (const file of PAGE_ASSETS) copyFileSync(resolve(DIYA_GL_DIR, file), join(outDir, file));
+  for (const asset of PAGE_ASSETS) cpSync(resolve(DIYA_GL_DIR, asset), join(outDir, asset), { recursive: true });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

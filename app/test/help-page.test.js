@@ -15,8 +15,11 @@ import {
   readVideos,
   youtubeUrl,
   downloadUrl,
+  exampleWorkbookUrl,
   diyaGlBookUrl,
+  walkthroughPage,
 } from "../lib/help-page.js";
+import { searchField } from "../lib/knowledge-base.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GUIDES_DIR = join(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides");
@@ -35,27 +38,29 @@ describe("the help page, guides/index.html", () => {
     expect(inputs.manuals.map((entry) => entry.info.product)).toEqual(HELP_PRODUCTS.map((info) => info.product));
   });
 
-  it("links every manual section and every Getting Started section, and each anchor is an id on its page", () => {
+  it("links every manual section and every Getting Started section in the contents tree, and each anchor is an id on its page", () => {
     let count = 0;
     for (const { manual, gettingStarted } of inputs.manuals) {
       for (const sidecar of [manual, gettingStarted].filter(Boolean)) {
         const page = new URL(sidecar.url).pathname.split("/").pop();
         const html = readFileSync(join(GUIDES_DIR, page), "utf8");
         for (const section of sidecar.sections) {
-          expect(hrefs.has(`${page}#${encodeURIComponent(section.anchor)}`), `${page}#${section.anchor} linked`).toBe(true);
+          // The title is the product's own link, the tree is the contents, and every manual ends on the same contact chapter.
+          const listed = section.level > 1 && !["Contents", "Contact Information"].includes(section.title);
+          expect(hrefs.has(`${page}#${encodeURIComponent(section.anchor)}`), `${page}#${section.anchor} linked`).toBe(listed);
           expect(html, `${page} has id ${section.anchor}`).toContain(`id="${section.anchor}"`);
           count++;
         }
       }
     }
-    expect(count).toBe(51 + 29 + 66 + 54 + 53 + 21);
+    expect(count).toBe(51 + 29 + 78 + 57 + 55 + 21);
   });
 
   it("links the Basic Sole Trader Getting Started walk-through", () => {
     expect(hrefs.has("bst-getting-started.html")).toBe(true);
   });
 
-  it("gives each of the 8 ladder steps a workbook download and a DIYA-GL book on diya-gl.co.uk", () => {
+  it("gives each of the 8 ladder steps its filled workbook and a DIYA-GL book on diya-gl.co.uk", () => {
     expect(inputs.ladder.map((step) => step.step)).toEqual(["L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8"]);
     expect(inputs.ladder.map((step) => step.page)).toEqual([
       "bst.html",
@@ -68,20 +73,29 @@ describe("the help page, guides/index.html", () => {
       "taxi.html",
     ]);
     for (const step of inputs.ladder) {
-      expect(hrefs.has(downloadUrl(step.info.catalogueId)), `${step.step} download`).toBe(true);
+      expect(hrefs.has(exampleWorkbookUrl(step.key)), `${step.step} filled workbook`).toBe(true);
       expect(hrefs.has(diyaGlBookUrl(step.page, step.key)), `${step.step} DIYA-GL book`).toBe(true);
+      expect(hrefs.has(walkthroughPage(step)), `${step.step} walkthrough`).toBe(true);
+      const row = committed.slice(committed.indexOf(`<tr id="ladder-${step.step.toLowerCase()}">`)).split("</tr>")[0];
+      expect(row.toLowerCase(), `${step.step} says what it adds`).toContain(`<td>${step.adds.toLowerCase()}</td>`);
       expect(step.key).toBe(`cheese-shop-${step.step.toLowerCase()}`);
     }
   });
 
+  it("keeps the blank package of each product in its card, and none in the ladder", () => {
+    const ladder = committed.slice(committed.indexOf('<section id="ladder"'), committed.indexOf('<section id="videos"'));
+    expect(ladder).not.toContain("download.html");
+    for (const info of HELP_PRODUCTS) expect(hrefs.has(downloadUrl(info.catalogueId)), info.name).toBe(true);
+  });
+
   it("links every video that has a YouTube id", () => {
     const published = readVideos(GUIDES_DIR).filter((video) => video.youtubeId);
-    expect(published.length).toBe(11);
+    expect(published.length).toBe(14);
     for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
   });
 
-  it("links the knowledge base search", () => {
-    expect(hrefs.has("../knowledge-base.html")).toBe(true);
+  it("holds the search field", () => {
+    expect(committed).toContain(searchField());
   });
 
   it("says your records, never your books", () => {
@@ -100,7 +114,6 @@ describe("the help page's courses", () => {
     for (const unit of COURSE_UNITS) {
       expect(section).toContain(`<a href="../courses/${unitPageName(unit)}">${unit.title}</a>, ${unit.code}, ${unitLevel(unit)}:`);
     }
-    expect(committed).toContain('<li><a href="#courses">Courses</a></li>');
   });
 });
 

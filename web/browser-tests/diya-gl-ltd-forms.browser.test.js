@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
+import { openView as openTab } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -104,8 +105,7 @@ async function openPackage(page, corrupt) {
 }
 
 async function openView(page, viewId) {
-  await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
-  await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
+  await openTab(page, viewId);
   await expect(page.locator("#view-root .form-render").first()).toBeVisible();
 }
 
@@ -202,7 +202,7 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
     const errors = watchForErrors(page);
     await openPackage(page);
     for (const viewId of ["accounts", "corporation-tax", "ct600", "vat-returns", "payroll", "company"]) {
-      await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
+      await openTab(page, viewId);
       await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
       const root = page.locator("#view-root");
       await expect(root).toBeVisible();
@@ -222,7 +222,7 @@ test.describe("DIYA-GL page — the six Ltd form views (LT-T8)", () => {
 
   test("the Company view splits the declared dividend across the members to the penny", async ({ page }) => {
     await openPackage(page);
-    await page.locator('.tab-btn[data-view="company"]').click();
+    await openTab(page, "company");
     await expect(page.locator("#view-root .dividend-voucher").first()).toBeVisible();
     const amounts = await page
       .locator("#view-root .dividend-voucher")
@@ -297,8 +297,8 @@ test.describe("DIYA-GL Ltd VAT returns view — VAT registration", () => {
       const printedStart = `1 ${months[start.getUTCMonth()]} ${start.getUTCFullYear()}`;
       expect(item).toBe(`Quarter ${index + 1}: ${printedStart} to ${ends[index]}.`);
     });
-    await expect(page.locator("#view-root .panel-card", { hasText: "What the five returns cover" })).toContainText(
-      "overlap the accounting year because the VAT quarters follow the company's VAT stagger",
+    await expect(page.locator("#view-root .panel-card", { hasText: "What the returns cover" })).toContainText(
+      "HMRC sets when your VAT quarters end, so a quarter can start or end outside the year.",
     );
   });
 });

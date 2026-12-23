@@ -127,8 +127,8 @@ describeCalc("SA103F box 68: the s.7A apportionment for a non-31-March accountin
   it("passes the self-referential form box 68 feeds -- boxes 68, 73 and 77", () => {
     const box68Chain = [
       "SA103F box 68 adjustment where the accounting period was not 12 months long (D197) = the s.7A apportionment",
-      "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71, floored at nil",
-      "SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71, floored at nil",
+      "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71",
+      "SA103F box 77 adjusted loss (D219) = box 65 less boxes 64 and 68, floored at nil",
     ];
     for (const name of box68Chain) {
       const check = checks.find((c) => c.name === name);

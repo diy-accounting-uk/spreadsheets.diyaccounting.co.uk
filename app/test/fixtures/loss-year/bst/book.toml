@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2025-04-06
+periodCoveredEnd = 2026-04-05
+defaultCurrency = "GBP"
+entriesComment = "A first year whose costs are more than its sales"
+"diya-gl:formatVersion" = "diya-gl/4"
+
+[entityInformation]
+organizationIdentifier = "Fallow Lane"
+"diya-gl:product" = "BasicSoleTrader"
+"diya-gl:vatRegistered" = false
+"diya-gl:basisOfAccounting" = "cash"
+
+[accounts.sales."4000"]
+accountMainDescription = "Sales"
+"diya-gl:accountClass" = "income"
+
+[accounts.purchases."5000"]
+accountMainDescription = "Cost of sales"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5001"]
+accountMainDescription = "Direct costs"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5002"]
+accountMainDescription = "Other expenses"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5101"]
+accountMainDescription = "Employee costs"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5200"]
+accountMainDescription = "Premises costs"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5400"]
+accountMainDescription = "Repairs and maintenance"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5500"]
+accountMainDescription = "Advertising"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5501"]
+accountMainDescription = "General admin"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5600"]
+accountMainDescription = "Travel and subsistence"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5601"]
+accountMainDescription = "Motor expenses"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5800"]
+accountMainDescription = "Legal and professional fees"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5801"]
+accountMainDescription = "Bad debts written off"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5803"]
+accountMainDescription = "Interest and finance charges"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."5900"]
+accountMainDescription = "Fixed asset purchases"
+"diya-gl:accountClass" = "asset"
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.50
+class2SmallProfitsThreshold = 6845.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+
+[tax.capitalAllowances]
+mainRateWDA = 0.1800
+
+[tax.mileage]
+carFirst10000 = 0.45
+carOver10000 = 0.25
+
+[[fixedAssets]]
+assetID = "FL-1"
+class = "computerTechnology"
+description = "Shop computer"
+cost = 1000.00
+acquiredDate = 2025-06-02

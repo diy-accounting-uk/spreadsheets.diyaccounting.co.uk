@@ -23,6 +23,7 @@ import {
   SE_YEAR_END_MONTH,
   SBA_CLAIM_ROWS,
   NEW_CAR_ROWS,
+  NEW_LAND_ROWS,
   EXISTING_ASSET_ROWS,
   existingAssetBlock,
   NO_CAPITAL_ALLOWANCE_CATEGORY,
@@ -44,7 +45,7 @@ import {
   VATINTERFACE_FIRST_ROW,
   VATINTERFACE_LAST_ROW,
 } from "../tax/vat.js";
-import { transactionVatRate, vatFlatRateFor } from "../product-sheets/vat-rate.js";
+import { transactionVatRate, vatFlatRates } from "../product-sheets/vat-rate.js";
 import {
   monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
@@ -559,12 +560,15 @@ function scheduleRow({
   privateUse = 0,
   disposal,
   newCar = false,
+  newLand = false,
   capitalAllowances = true,
 }) {
   const written = cost > 0;
-  const isNewAsset = aiaRate !== undefined || newCar;
-  // The car rows multiply the allowances by (1-M), the business share; M is
-  // nil on every other row, so the factor is 1 there.
+  const isNewAsset = aiaRate !== undefined || newCar || newLand;
+  // Every row multiplies the allowance it claims by (1-M), the business share,
+  // and its written-down value falls by the whole allowance (CAA 2001 s.205,
+  // s.207). A share also makes the asset a pool of its own (s.206).
+  const ownPool = singleAssetPool || privateUse > 0;
   const businessShare = 1 - privateUse;
   const row = { E: cost, F: accDep, H: depRate };
   // A New asset block has no opening net book value column at all, so the row
@@ -584,7 +588,10 @@ function scheduleRow({
     const claimsWritingDown = typeof row.O === "number" && row.O > 0;
     row.R = claimsWritingDown && !specialPool ? row.O * wdaRate * businessShare : SHEET_BLANK;
     row.AC = claimsWritingDown && specialPool ? row.O * specialRate * businessShare : SHEET_BLANK;
-    row.S = claimsWritingDown ? row.O - sheetNumber(row.R) - sheetNumber(row.AC) : SHEET_BLANK;
+    row.S = claimsWritingDown ? row.O - row.O * (specialPool ? specialRate : wdaRate) : SHEET_BLANK;
+  } else if (newLand) {
+    // The Land & Property rows hold no capital allowance formula at all.
+    for (const column of ["O", "Q", "R", "AC", "S"]) row[column] = SHEET_BLANK;
   } else if (newCar) {
     // A car bought in the year claims the main writing down rate on its cost
     // and no annual investment allowance: the Cars rows hold no formula in Q.
@@ -592,25 +599,26 @@ function scheduleRow({
     row.Q = SHEET_BLANK;
     row.R = written ? cost * wdaRate * businessShare : SHEET_BLANK;
     row.AC = SHEET_BLANK;
-    row.S = written ? cost - sheetNumber(row.R) : SHEET_BLANK;
+    row.S = written ? cost - cost * wdaRate : SHEET_BLANK;
   } else {
     row.O = SHEET_BLANK;
     row.P = aiaRate;
-    row.Q = written ? cost * aiaRate : SHEET_BLANK;
+    row.Q = written ? cost * aiaRate * businessShare : SHEET_BLANK;
     row.R = SHEET_BLANK;
     row.AC = SHEET_BLANK;
-    row.S = written ? cost - sheetNumber(row.Q) : SHEET_BLANK;
+    row.S = written ? cost - cost * aiaRate : SHEET_BLANK;
   }
-  // Column AD marks a row "P" for a single asset pool: AE and AF repeat its
+  // Column AD marks a row "P" for a single asset pool, and a private use share
+  // makes it one: AE and AF repeat its
   // allowance by rate and AG its written-down value, so the small pools
   // test can leave the row out. The row's own R, AC and S do not change.
-  row.AE = singleAssetPool && !specialPool ? sheetNumber(row.R) : SHEET_BLANK;
-  row.AF = singleAssetPool && specialPool ? sheetNumber(row.AC) : SHEET_BLANK;
-  row.AG = singleAssetPool ? sheetNumber(row.S) : SHEET_BLANK;
+  row.AE = ownPool && !specialPool ? sheetNumber(row.R) : SHEET_BLANK;
+  row.AF = ownPool && specialPool ? sheetNumber(row.AC) : SHEET_BLANK;
+  row.AG = ownPool ? sheetNumber(row.S) : SHEET_BLANK;
   // AH and AI split the pooled written-down value by rate pool, single asset
   // pool rows left out, so the small pools test can run on each pool alone.
-  row.AH = !singleAssetPool && !specialPool ? sheetNumber(row.S) : SHEET_BLANK;
-  row.AI = !singleAssetPool && specialPool ? sheetNumber(row.S) : SHEET_BLANK;
+  row.AH = !ownPool && !specialPool ? sheetNumber(row.S) : SHEET_BLANK;
+  row.AI = !ownPool && specialPool ? sheetNumber(row.S) : SHEET_BLANK;
 
   row.V = disposal ? disposal.proceeds : SHEET_BLANK;
   row.W = disposal ? cost : SHEET_BLANK;
@@ -756,7 +764,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
         specialRate,
         pool: asset.pool,
         singleAssetPool: asset.single_asset_pool === true,
-        privateUse: category === "motor" ? asset.private_use || 0 : 0,
+        privateUse: asset.private_use || 0,
         disposal: disposalByAsset.get(asset),
       });
       existingRows.push(row);
@@ -772,14 +780,31 @@ function buildSchedule(scenario, taxData, rate, entries) {
     });
   }
 
-  // A purchase the book states is a car lands on the Cars rows, any other on
-  // the New Plant & Machinery rows.
-  const plantPurchases = capitalPurchases.filter((tx) => tx.asset_class !== "car").slice(0, NEW_PLANT_ROW_COUNT);
+  // A purchase the book states is a car lands on the Cars rows, land on the
+  // Land & Property rows, which claim nothing, and any other on the New Plant &
+  // Machinery rows.
+  const landPurchases = capitalPurchases.filter((tx) => tx.asset_class === "land").slice(0, NEW_LAND_ROWS.length);
+  const plantPurchases = capitalPurchases
+    .filter((tx) => tx.asset_class !== "car" && tx.asset_class !== "land")
+    .slice(0, NEW_PLANT_ROW_COUNT);
   const carPurchases = capitalPurchases.filter((tx) => tx.asset_class === "car").slice(0, NEW_CAR_ROWS.length);
-  const newPurchases = [...plantPurchases, ...carPurchases];
+  const newPurchases = [...landPurchases, ...plantPurchases, ...carPurchases];
   const newRows = [
+    ...landPurchases.map((tx) =>
+      scheduleRow({
+        cost: roundedNetOfVat(tx.amount, rate),
+        depRate: depreciation[EXISTING_ASSET_BLOCKS.land.rateKey] ?? 0,
+        newLand: true,
+        capitalAllowances: false,
+      }),
+    ),
     ...plantPurchases.map((tx) =>
-      scheduleRow({ cost: roundedNetOfVat(tx.amount, rate), depRate: depreciation.plant_and_machinery ?? 0, aiaRate }),
+      scheduleRow({
+        cost: roundedNetOfVat(tx.amount, rate),
+        depRate: depreciation.plant_and_machinery ?? 0,
+        aiaRate,
+        privateUse: tx.private_use || 0,
+      }),
     ),
     ...carPurchases.map((tx) =>
       scheduleRow({
@@ -811,7 +836,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
   // new car's row, with that row's AE and AG.
   carPurchases.forEach((tx, index) => {
     const rowNumber = NEW_CAR_ROWS[index];
-    const row = newRows[plantPurchases.length + index];
+    const row = newRows[landPurchases.length + plantPurchases.length + index];
     motorRowCells[`E${rowNumber}`] = row.E;
     motorRowCells[`R${rowNumber}`] = row.R;
     motorRowCells[`S${rowNumber}`] = row.S;
@@ -1080,10 +1105,11 @@ function buildPayrollCalendar(startYear, taxYearStartSerial) {
  */
 export function calculateSeCells(book, lines, taxData, scenario = {}, attribution) {
   const rate = vatRateFor(scenario);
-  // The Flat Rate Scheme marker on the first Sales tab (nil off the scheme),
-  // and the rate the Purchases sheets read off it: nil once the marker is set.
-  const flatRateMarker = vatFlatRateFor(scenario) ?? 0;
-  const purchasesRatePercent = flatRateMarker > 0 ? 0 : rate * 100;
+  // The Flat Rate Scheme marker on each Sales month tab (nil off the scheme),
+  // and the rate the Purchases tab of the month reads off it: nil once it is set.
+  const flatRateMarkers = vatFlatRates(scenario);
+  const flatRateMarker = flatRateMarkers[0];
+  const purchasesRatePercents = flatRateMarkers.map((marker) => (marker > 0 ? 0 : rate * 100));
   const startYear = taxData?.tax_year?.start ? new Date(taxData.tax_year.start).getUTCFullYear() : extractTaxYearStart(scenario);
   const dateSerials = adminDateSerials(startYear);
   // The writer dates a posting onto the tax year it is writing into, whole
@@ -1606,15 +1632,10 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
   seFull.O169 = carry([seFull.O154], () => sheetNumber(seFull.O154) + sheetNumber(seFull.D179));
   seFull.D174 = carry([seFull.O160], () => sheetNumber(seFull.O122) + sheetNumber(seFull.O160) + sheetNumber(seFull.D169));
   seFull.O174 = carry([seFull.D129, seFull.D174, seFull.O169, seFull.O129], () => {
-    const fromNetProfit = seFull.D129 + seFull.D174 - seFull.O169;
-    return fromNetProfit > 0 ? fromNetProfit : Math.max(0, -seFull.O129 + seFull.D174 - seFull.O169);
+    return Math.max(0, seFull.D129 - seFull.O129 + seFull.D174 - seFull.O169);
   });
-  seFull.O179 = carry([seFull.O174, seFull.D129, seFull.D174, seFull.O169, seFull.O129], () => {
-    if (seFull.O174 > 0) return 0;
-    const fromNetProfit = seFull.D129 + seFull.D174 - seFull.O169;
-    if (fromNetProfit < 0) return -fromNetProfit;
-    const fromNetLoss = -seFull.O129 + seFull.D174 - seFull.O169;
-    return fromNetLoss < 0 ? -fromNetLoss : 0;
+  seFull.O179 = carry([seFull.D129, seFull.D174, seFull.O169, seFull.O129], () => {
+    return Math.max(0, seFull.O129 - seFull.D129 + seFull.O169 - seFull.D174);
   });
   // Box 68 (D197), s.7A(2)-(3): nil under s.7C(1)(c), an accounting date of
   // 31 March to 5 April; otherwise this period's profit (box 64 less box
@@ -1634,21 +1655,22 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     const nextPeriodShare = (admin.B17 - periodEnd) / (followingPeriodEnd - periodEnd);
     return thisPeriodShare * periodProfit + nextPeriodShare * sheetNumber(businessDetails.D74) - periodProfit;
   });
-  // HMRC's SA103F working sheet for boxes 73 and 77 takes one figure, box
-  // 64 less box 65 plus boxes 68, 71 and 72: box 73 is that figure when it
-  // is positive and box 77 is its negation when it is not. The sheet reads
-  // O174-O179+N(D197)+D210+N(O190); box 72 has no input cell on this
-  // template, so its printed dash cell (O190) contributes nil.
-  const adjustedProfitBeforeFloor = carry(
+  // HMRC's SA103F working sheet for boxes 73 and 77 (SA103F Notes 2026, page
+  // SEFN 13) takes box 64 less box 65 plus box 68. A loss there goes to box
+  // 77 whole, and box 73 is then boxes 71 and 72 alone; a profit adds them.
+  // Box 72 has no input cell on this template, so its printed dash cell
+  // (O190) contributes nil.
+  const profitAfterBasisAdjustment = carry(
     [seFull.O174, seFull.O179, seFull.D197],
-    () => seFull.O174 - seFull.O179 + sheetNumber(seFull.D197) + sheetNumber(seFull.D210),
+    () => seFull.O174 - seFull.O179 + sheetNumber(seFull.D197),
   );
-  seFull.O194 = carry([adjustedProfitBeforeFloor], () => Math.max(0, adjustedProfitBeforeFloor));
+  seFull.O194 = carry([profitAfterBasisAdjustment], () => Math.max(0, Math.max(0, profitAfterBasisAdjustment) + sheetNumber(seFull.D210)));
   seFull.O204 = pl.B11;
-  seFull.O199 = carry([seFull.O194], () => (sheetNumber(seFull.D179) > 0 ? 0 : Math.min(seFull.O194 + seFull.O204, lossesBroughtForward)));
+  seFull.O199 = carry([seFull.O194], () => Math.min(seFull.O194, lossesBroughtForward));
   seFull.O210 = carry([seFull.O194, seFull.O199], () => seFull.O194 - seFull.O199 + seFull.O204);
-  seFull.D219 = carry([adjustedProfitBeforeFloor], () => Math.max(0, -adjustedProfitBeforeFloor));
-  seFull.O224 = seFull.D219;
+  seFull.D219 = carry([profitAfterBasisAdjustment], () => Math.max(0, -profitAfterBasisAdjustment));
+  // Box 80 counts the losses brought forward that box 74 did not use.
+  seFull.O224 = carry([seFull.D219, seFull.O199], () => seFull.D219 + lossesBroughtForward - seFull.O199);
   // Box 73.3 (D201), para 73(1)-(4): the transition profit treated as
   // arising this year, before election (O64) plus the elected addition
   // (O69).
@@ -1801,9 +1823,9 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
     ...bankMonthTabs("Cash.xlsx", cash),
     "Sales.xlsx!OpeningDebtors": { G1: ledgerTotal(scenario.opening_debtors), H2: rate * 100 },
     // H4 quotes Mar!H4, the flat-rate marker, which reads nil off the scheme.
-    "Sales.xlsx!ClosingDebtors": { G1: ledgerTotal(scenario.closing_debtors), H2: rate * 100, H4: flatRateMarker },
-    "Purchases.xlsx!OpeningCreditors": { G1: ledgerTotal(scenario.opening_creditors), H2: purchasesRatePercent },
-    "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: purchasesRatePercent },
+    "Sales.xlsx!ClosingDebtors": { G1: ledgerTotal(scenario.closing_debtors), H2: rate * 100, H4: flatRateMarkers.at(-1) },
+    "Purchases.xlsx!OpeningCreditors": { G1: ledgerTotal(scenario.opening_creditors), H2: purchasesRatePercents[0] },
+    "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: purchasesRatePercents.at(-1) },
   };
 
   const rostered = rosteredEmployees(scenario, startYear, monthOffset);
@@ -1849,14 +1871,15 @@ export function calculateSeCells(book, lines, taxData, scenario = {}, attributio
       ...analysisTotals(sales, SALES_ANALYSIS_COLUMNS),
     };
     // H4, the flat-rate marker, is the book's flat rate on the April tab (blank
-    // off the scheme) and every later tab quotes the one before it.
-    if (index > 0 || flatRateMarker > 0) results[`Sales.xlsx!${tab}`].H4 = flatRateMarker;
+    // off the scheme) and every later tab quotes the one before it, until a
+    // tab where the percentage changes.
+    if (index > 0 || flatRateMarker > 0) results[`Sales.xlsx!${tab}`].H4 = flatRateMarkers[index];
     results[`Purchases.xlsx!${tab}`] = {
       G1: purchases.gross,
       H1: purchases.vat,
       I1: purchases.net,
       J1: purchases.vatBearingNet,
-      H2: purchasesRatePercent,
+      H2: purchasesRatePercents[index],
       AD1: purchases.cis,
       C2: mileage[index].miles,
       G2: mileage[index].claim,
@@ -2242,6 +2265,7 @@ function attributeSeResults(attribution, context) {
   short("O106", a.get(S, "D99"));
   short("O94", a.cells(S, "O106", "D99"));
   short("D106", a.cells(S, "D99", "O99", "O94"));
+  short("D124", a.cells(S, "O94", "O106"));
   short("O124", contractorDeductions);
 
   // ── Self assessment, full return ──
@@ -2279,15 +2303,14 @@ function attributeSeResults(attribution, context) {
   full("O169", a.cells(F, "O154", "D179"));
   full("D174", a.cells(F, "O122", "O160", "D169"));
   full("O174", a.cells(F, "D129", "D174", "O169", "O129"));
-  full("O179", a.cells(F, "O174", "D129", "D174", "O169", "O129"));
+  full("O179", a.cells(F, "D129", "D174", "O169", "O129"));
   full("D197", a.cells(F, "O174", "O179"));
-  const adjustedProfit = a.cells(F, "O174", "O179", "D197", "D210");
-  full("O194", adjustedProfit);
+  full("O194", a.cells(F, "O174", "O179", "D197", "D210"));
   full("O204", B(11));
-  full("O199", a.cells(F, "O194", "O204", "D179"));
+  full("O199", a.cells(F, "O194"));
   full("O210", a.cells(F, "O194", "O199", "O204"));
-  full("D219", adjustedProfit);
-  full("O224", a.get(F, "D219"));
+  full("D219", a.cells(F, "O174", "O179", "D197"));
+  full("O224", a.cells(F, "D219", "O199"));
   full("D231", contractorDeductions);
 
   // ── Income tax ──

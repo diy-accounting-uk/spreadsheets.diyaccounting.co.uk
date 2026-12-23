@@ -49,6 +49,7 @@ web/diya-gl.co.uk/public/llms-full.txt
 # Product pages built from catalogue.toml by app/bin/build-product-pages.js
 web/spreadsheets.diyaccounting.co.uk/public/products/
 web/spreadsheets.diyaccounting.co.uk/public/knowledge-base.toml
+web/spreadsheets.diyaccounting.co.uk/public/search-index.json
 # Merged citation records built by app/bin/build-references.js
 web/spreadsheets.diyaccounting.co.uk/public/references.toml
 
@@ -84,6 +85,8 @@ target/zips/
 
 # Symlink for local dev (points to target/zips/)
 web/spreadsheets.diyaccounting.co.uk/public/zips
+# The same for target/examples/, the ladder's filled workbooks
+web/spreadsheets.diyaccounting.co.uk/public/examples
 
 # Test output and reports
 web/spreadsheets.diyaccounting.co.uk/public/tests/
@@ -106,6 +109,7 @@ diya-gl/*.tgz
 # Written into each package directory by app/bin/build-packages.js at zip time
 packages/*/LICENCE.txt
 packages/*/README.txt
+packages/*/Basic Sole Trader - Getting Started.pdf
 
 # Hand-made worktrees (named, with a node_modules symlink)
 .worktrees/

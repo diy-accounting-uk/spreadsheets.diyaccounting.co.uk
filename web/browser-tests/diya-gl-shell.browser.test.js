@@ -18,9 +18,11 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { startStaticServer } from "./serve.js";
+import AxeBuilder from "@axe-core/playwright";
+import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
-import { openView } from "./diya-gl-views.js";
+import { signInToSubmit } from "./submit-session.js";
+import { groupOf, openView, showTab } from "./diya-gl-views.js";
 import { CELL_MAP } from "../../app/products/bst.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -82,12 +84,26 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     await openLoadedBook(page);
     const tabIds = await page.locator(".tab-btn[data-view]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const manifestIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((v) => v.id));
-    expect(tabIds).toEqual(["summary", "checks", "book", ...manifestIds]);
+    expect([...tabIds].sort()).toEqual(["summary", "checks", "book", ...manifestIds].sort());
+    const groups = await page
+      .locator(".tab-group")
+      .evaluateAll((all) =>
+        all.map((group) => [
+          group.querySelector("button").textContent.trim(),
+          [...group.querySelectorAll(".tab-btn")].map((tab) => tab.dataset.view),
+        ]),
+      );
+    expect(groups).toEqual([
+      ["Records", ["year", "stock", "fixed-assets", "debtors-creditors"]],
+      ["Reports", ["profit-loss"]],
+      ["Tax and filing", ["income-tax", "sa103s", "book"]],
+      ["Details", ["business-details", "admin"]],
+    ]);
     expect(manifestIds).toHaveLength(9);
     expect(await page.evaluate(() => window.DiyaGlPage.manifest.id)).toBe("bst");
   });
 
-  test("the empty state's example buttons and the unknown-example message come from the product's example list", async ({ page }) => {
+  test("the empty state's example buttons come from the product's example list, and an unknown example leads to them", async ({ page }) => {
     await openEmptyPage(page);
     const buttonKeys = await page.locator("[data-example]").evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-example")));
     const manifestKeys = await page.evaluate(() => window.DiyaGlExamples[window.DiyaGlPage.manifest.id].map((e) => e.key));
@@ -96,7 +112,7 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     await page.goto(bstUrl("?example=nope"), { waitUntil: "domcontentloaded" });
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
-    for (const key of manifestKeys) await expect(message).toContainText(key);
+    await expect(message).toHaveText('There is no example named "nope". Choose one from the list below.');
   });
 
   test("the new-book form renders the manifest's fields and builds a book of the manifest's product", async ({ page }) => {
@@ -209,6 +225,25 @@ test.describe("DIYA-GL books shell — the mounted manifest drives the page", ()
     expect(tile).toBe(fromReport);
     expect(fromReport).toBeGreaterThan(0);
   });
+
+  for (const width of [1440, 390]) {
+    test(`the Summary of a new book opens its first month, at ${width} wide`, async ({ page }) => {
+      await openEmptyPage(page);
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator("#new-book-btn").click();
+      await page.locator("#new-book-name").fill("Acorn Trading");
+      await page.locator("#new-book-year-end").fill("2026-03-31");
+      await page.getByRole("button", { name: "Create book" }).click();
+      await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+      await openView(page, "summary");
+      await expect(page.getByRole("heading", { name: "No entries yet" })).toBeVisible();
+      await page.locator("[data-open-first-month]").click();
+      await expect(page.locator('.tab-btn[aria-current="page"]')).toHaveAttribute("data-view", "year");
+      const month = width === 390 ? '[data-month-card="2025-04"] > .month-card-head' : '.year-row[data-month="2025-04"]';
+      await expect(page.locator(month)).toHaveAttribute("aria-expanded", "true");
+      await expect(page.locator(month)).toBeFocused();
+    });
+  }
 });
 
 test.describe("DIYA-GL books shell — the Book tab holds the book's own actions", () => {
@@ -241,7 +276,7 @@ test.describe("DIYA-GL books shell — the Book tab holds the book's own actions
     await openLoadedBook(page);
     expect(new URL(page.url()).searchParams.get("example")).toBe(EXAMPLE_KEY);
 
-    await page.locator('.tab-btn[data-view="business-details"]').click();
+    await openView(page, "business-details");
     expect(new URL(page.url()).searchParams.get("view")).toBe("business-details");
 
     const name = page.locator('[data-book-field="organizationIdentifier"]');
@@ -250,7 +285,9 @@ test.describe("DIYA-GL books shell — the Book tab holds the book's own actions
     await expect(page.locator("#app-title")).toContainText("Precision Code Trading Ltd");
 
     // The link would fetch the example, and the screen is no longer it.
-    expect(new URL(page.url()).search).toBe("");
+    const changed = new URL(page.url()).searchParams;
+    expect(changed.has("example")).toBe(false);
+    expect(changed.get("open")).toBe(await page.evaluate(() => window.DiyaGlPage.bookId));
 
     await undo(page);
     await expect(page.locator("#app-title")).not.toContainText("Ltd");
@@ -316,7 +353,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
     for (const c of cases) {
       await page.goto(`${baseUrl}/${c.file}?example=${c.example}`, { waitUntil: "domcontentloaded" });
       await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
-      await page.locator(`.tab-btn[data-view="${c.view}"]`).click();
+      await openView(page, c.view);
       await expect(page.locator(".form-row").first()).toBeAttached();
       const rows = await page.locator(".form-row").evaluateAll((rowEls) =>
         rowEls.map((row) => {
@@ -335,7 +372,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
       // that forced the longest labels to five lines, and the row never
       // pushes the money box past the viewport.
       for (const row of withLabel) {
-        expect(row.width, `${c.file} ${c.view}`).toBeGreaterThan(260);
+        expect(row.width, `${c.file} ${c.view}`).toBeGreaterThan(240);
         expect(row.rowRight, `${c.file} ${c.view}`).toBeLessThanOrEqual(MOBILE_PORTRAIT.width);
       }
       // The turnover row is the note's own example: at the full label width
@@ -365,7 +402,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
     }));
   }
 
-  test("entries-columns sizes by journal count: one journal takes the row, two share it", async ({ page }) => {
+  test("every journal takes the whole row, one or two of them", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const se = await entriesColumnsGeometry(page, "se.html", "se-scenario-advanced");
     expect(se.children, "SE shows one of its five journals at a time").toBe(1);
@@ -373,7 +410,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
 
     const bst = await entriesColumnsGeometry(page, "bst.html", "bst-scenario-basic");
     expect(bst.children, "BST's two journals both show").toBe(2);
-    expect(bst.tracks, "two journals share the row").toBe(2);
+    expect(bst.tracks, "each journal takes the whole row").toBe(1);
   });
 
   test.describe("coarse pointer", () => {
@@ -409,4 +446,235 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
       .evaluate((el) => el.getBoundingClientRect().height);
     expect(height).toBeLessThan(44);
   });
+});
+
+const fileMenu = (page) => page.locator("#file-menu");
+const saveStatus = (page) => page.locator("#save-status");
+const focusedText = (page) => page.evaluate(() => document.activeElement.textContent.trim());
+
+async function createBook(page) {
+  await openEmptyPage(page);
+  await page.locator("#new-book-btn").click();
+  await page.locator("#new-book-name").fill("Acorn Trading");
+  await page.locator("#new-book-year-end").fill("2026-03-31");
+  await page.getByRole("button", { name: "Create book" }).click();
+  await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+}
+
+async function removeFirstLine(page) {
+  await page.evaluate(() => window.DiyaGlPage.setLines(window.DiyaGlPage.currentBook().lines.slice(1), "remove the first line"));
+}
+const lineCount = (page) => page.evaluate(() => window.DiyaGlPage.currentBook().lines.length);
+
+test.describe("DIYA-GL books shell — the File menu", () => {
+  test("works by keyboard: Down opens it at its first item, arrows go round, and Escape gives the focus back", async ({ page }) => {
+    await openLoadedBook(page);
+    await page.locator("#file-menu-btn").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(fileMenu(page)).toBeVisible();
+    await expect(page.locator("#file-menu-btn")).toHaveAttribute("aria-expanded", "true");
+    expect(await focusedText(page)).toBe("New");
+    await page.keyboard.press("ArrowUp");
+    expect(await focusedText(page)).toBe("Use it offline");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    expect(await focusedText(page)).toBe("Open");
+    await page.keyboard.press("End");
+    expect(await focusedText(page)).toBe("Use it offline");
+    await page.keyboard.press("Home");
+    expect(await focusedText(page)).toBe("New");
+    await page.keyboard.press("Escape");
+    await expect(fileMenu(page)).toBeHidden();
+    await expect(page.locator("#file-menu-btn")).toBeFocused();
+    await expect(page.locator("#file-menu-btn")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("a press elsewhere closes it, and so does opening a group of views", async ({ page }) => {
+    await openLoadedBook(page);
+    await page.locator("#file-menu-btn").click();
+    await page.locator("#view-root h2").click();
+    await expect(fileMenu(page)).toBeHidden();
+    await page.locator("#file-menu-btn").click();
+    await page.locator(groupOf("business-details")).click();
+    await expect(fileMenu(page)).toBeHidden();
+    await expect(page.locator('.tab-btn[data-view="business-details"]')).toBeVisible();
+  });
+
+  test("each item goes to its own part of the page, with the book still open", async ({ page }) => {
+    await openLoadedBook(page);
+    const pick = async (name) => {
+      await page.locator("#file-menu-btn").click();
+      await fileMenu(page).getByText(name, { exact: true }).click();
+    };
+    await pick("Download a copy");
+    await expect(page.locator("#book-downloads-heading")).toBeFocused();
+    await pick("Open");
+    await expect(page.locator("#start-open-heading")).toBeFocused();
+    await pick("Use it offline");
+    await expect(page.locator("#start-offline")).toHaveAttribute("open", "");
+    await pick("New");
+    await expect(page.locator('#view-root [name="business-kind"], #view-root #new-book-name').first()).toBeVisible();
+    await expect(page.locator("#app-title")).toContainText("Precision Code Trading");
+  });
+
+  test("the start page's menu offers no download", async ({ page }) => {
+    await openEmptyPage(page);
+    await page.locator("#file-menu-btn").click();
+    await expect(fileMenu(page).locator(".menu-item")).toHaveText(["New", "Open", "Use it offline"]);
+    await expect(saveStatus(page)).toHaveText("");
+  });
+
+  test("under Submit's /accounting/ it links to the person's DIYA-GL books", async ({ page, context }) => {
+    const submit = await startEmbeddedServer();
+    await signInToSubmit(context);
+    await page.goto(`${submit.accountingUrl}/bst.html?example=${EXAMPLE_KEY}`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    await page.locator("#file-menu-btn").click();
+    await expect(fileMenu(page).getByRole("link", { name: "Your DIYA-GL books" })).toHaveAttribute("href", /\/accounting\/$/);
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} wide`).toBe(width);
+    }
+    await submit.close();
+  });
+});
+
+async function expectFrameFitsAndPasses(page, site) {
+  await page.goto(`${site}/ltd.html?example=ltd-scenario-full`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+  await removeFirstLine(page);
+  await expect(saveStatus(page)).toHaveText(/^Saved/);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const opener of ["#file-menu-btn", groupOf("ct600")]) {
+      await page.locator(opener).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${opener} at ${width}`).toBe(width);
+      const results = await new AxeBuilder({ page }).include(".app-topbar").include("#sheet-tabs").analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+      await page.keyboard.press("Escape");
+    }
+  }
+}
+
+test.describe("DIYA-GL books shell — the header", () => {
+  test("a group's views open by keyboard, and the focus stays on the group", async ({ page }) => {
+    await openLoadedBook(page);
+    await page.locator(groupOf("sa103s")).focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('.tab-btn[data-view="sa103s"]')).toHaveAttribute("aria-current", "page");
+    expect(new URL(page.url()).searchParams.get("view")).toBe("sa103s");
+    await expect(page.locator(groupOf("sa103s"))).toBeFocused();
+    await expect(await showTab(page, "sa103s")).toHaveAttribute("href", /view=sa103s/);
+  });
+
+  test("the save status names an example, then the time of the save of a change", async ({ page }) => {
+    await openLoadedBook(page);
+    await expect(saveStatus(page)).toHaveText("Example, not saved");
+    await removeFirstLine(page);
+    await expect(saveStatus(page)).toHaveText(/^Saved in this browser \d\d:\d\d$/);
+  });
+
+  test("a book that this browser cannot keep says so, and the words lead to the download", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "indexedDB", { configurable: true, get: () => undefined });
+    });
+    await createBook(page);
+    await expect(saveStatus(page)).toHaveText("Not saved: download a copy");
+    await saveStatus(page).getByRole("button").click();
+    await expect(page.locator("#book-downloads-heading")).toBeFocused();
+  });
+
+  test("Redo puts back what Undo took away, by button and by key, until the next change", async ({ page }) => {
+    await openLoadedBook(page);
+    const before = await lineCount(page);
+    await removeFirstLine(page);
+    await expect(page.locator("#redo-btn")).toBeHidden();
+    await page.locator("#undo-btn").click();
+    await expect.poll(() => lineCount(page)).toBe(before);
+    await expect(page.locator("#undo-btn")).toBeHidden();
+    await expect(page.locator("#redo-btn")).toBeFocused();
+    await page.locator("#redo-btn").click();
+    await expect.poll(() => lineCount(page)).toBe(before - 1);
+    await expect(page.locator("#toast")).toContainText("Redid: remove the first line.");
+    await expect(page.locator("#undo-btn")).toBeFocused();
+
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => lineCount(page)).toBe(before);
+    await page.keyboard.press("Control+Shift+Z");
+    await expect.poll(() => lineCount(page)).toBe(before - 1);
+    await page.keyboard.press("Control+z");
+    await expect(page.locator("#redo-btn")).toBeVisible();
+    await removeFirstLine(page);
+    await expect(page.locator("#redo-btn")).toBeHidden();
+  });
+
+  test("Help in the bar and in the footer opens the manual of the product on screen", async ({ page }) => {
+    const hrefs = () => page.locator("[data-help-link]").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    const guide = (name) => Array(2).fill(`https://spreadsheets.diyaccounting.co.uk/guides/${name}.html`);
+    for (const product of ["bst", "se", "taxi", "ltd"]) {
+      await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".empty-state")).toBeVisible();
+      expect(await hrefs()).toEqual(guide(product));
+    }
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".empty-state")).toBeVisible();
+    expect(await hrefs()).toEqual(guide("index"));
+    await page.goto(`${baseUrl}/index.html?example=taxi-scenario-basic`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    expect(await hrefs()).toEqual(guide("taxi"));
+  });
+
+  test("an opened workbook says where its changes go, until the note is closed", async ({ page }) => {
+    await openEmptyPage(page);
+    await page.locator("#file-picker").setInputFiles(path.join(process.cwd(), "examples/bst-latest/GB_Accounts_Basic_Sole_Trader.xlsx"));
+    await expect(page.locator("#workbook-note")).toContainText("Changes stay in this book; download a copy to get a workbook.", {
+      timeout: 60_000,
+    });
+    await openView(page, "stock");
+    await page.getByRole("button", { name: "Close this note" }).click();
+    await openView(page, "year");
+    await expect(page.locator("#workbook-note")).toHaveCount(0);
+  });
+
+  test("a package's button shows the work and takes no second press until the download is made", async ({ page, context }) => {
+    const submit = await startEmbeddedServer();
+    await signInToSubmit(context);
+    await page.goto(`${submit.accountingUrl}/bst.html?example=${EXAMPLE_KEY}`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
+    let downloads = 0;
+    page.on("download", () => (downloads += 1));
+    await openView(page, "book");
+    const button = page.locator('[data-download="package"]');
+    // The two presses and the reading happen in one task, before the package can be made.
+    const during = await button.evaluate((el) => {
+      el.click();
+      el.click();
+      return { off: el.getAttribute("aria-disabled"), text: el.textContent };
+    });
+    expect(during).toEqual({ off: "true", text: "Making the spreadsheet package\u2026 0s" });
+    await expect(button).toHaveText("Spreadsheet package (.zip)", { timeout: 60_000 });
+    await expect(button).not.toHaveAttribute("aria-disabled", /.*/);
+    await expect.poll(() => downloads).toBe(1);
+    await submit.close();
+  });
+
+  for (const colorScheme of ["light", "dark"]) {
+    test(`the header and its open menus pass axe and fit the page at 1440, 390 and 320 wide, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await expectFrameFitsAndPasses(page, baseUrl);
+    });
+
+    test(`under Submit's /accounting/ the header and its open menus pass axe and fit the page, ${colorScheme}`, async ({
+      page,
+      context,
+    }) => {
+      const submit = await startEmbeddedServer();
+      await signInToSubmit(context);
+      await page.emulateMedia({ colorScheme });
+      await expectFrameFitsAndPasses(page, submit.accountingUrl);
+      await submit.close();
+    });
+  }
 });

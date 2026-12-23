@@ -21,7 +21,7 @@ import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { applyNamedEdit } from "./r-sources.js";
 import { addSaleLine, changeLineQuantity } from "../../app/lib/diya-gl-edits.js";
-import { checksTab, yearTab, downloadFromBookTab } from "./diya-gl-views.js";
+import { checksTab, yearTab, downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 
@@ -56,7 +56,7 @@ async function waitForLoaded(page) {
 async function openBook(page, example) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: example }).click();
+  await page.locator(`[data-example="${example}"]`).click();
   await waitForLoaded(page);
 }
 
@@ -150,7 +150,7 @@ async function annualSales(page) {
 
 test.describe("DIYA-GL Taxi books page — E1: add a fare on a day that has one", () => {
   test("the day, June, Q1 and the year all move by the fare, and the browser agrees with Node", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
 
@@ -158,9 +158,9 @@ test.describe("DIYA-GL Taxi books page — E1: add a fare on a day that has one"
     const juneSalesBefore = await monthSales(page, "2025-06");
     const yearSalesBefore = await annualSales(page);
 
-    await page.locator('.tab-btn[data-view="quarterly"]').click();
+    await openView(page, "quarterly");
     const q1Before = await readMoney(page, '[data-r-key*="VitalTax!C5"]');
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
 
@@ -173,7 +173,7 @@ test.describe("DIYA-GL Taxi books page — E1: add a fare on a day that has one"
     expect(await monthSales(page, "2025-06")).toBe(juneSalesBefore + 45);
     expect(await annualSales(page)).toBe(yearSalesBefore + 45);
 
-    await page.locator('.tab-btn[data-view="quarterly"]').click();
+    await openView(page, "quarterly");
     expect(await readMoney(page, '[data-r-key*="VitalTax!C5"]')).toBe(q1Before + 45);
 
     const browserReport = await downloadDiyaGlReport(page);
@@ -201,32 +201,32 @@ test.describe("DIYA-GL Taxi books page — E1: add a fare on a day that has one"
 
 test.describe("DIYA-GL Taxi books page — E1: add other income", () => {
   test("B24, VitalTax Q1 other income and SE Short box 30 move; turnover does not", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     const b5Before = await readMoney(page, '[data-r-key*="Profit & Loss Acc!B5"]');
     const b24Before = await readMoney(page, '[data-r-key*="Profit & Loss Acc!B24"]');
-    await page.locator('.tab-btn[data-view="quarterly"]').click();
+    await openView(page, "quarterly");
     const c6Before = await readMoney(page, '[data-r-key*="VitalTax!C6"]');
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     const o99Before = await readMoney(page, '[data-r-key*="SE Short!O99"]');
 
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     await openMonth(page, "2025-06");
     await openWeek(page, "2025-06-09");
     await addCaptionViaUI(page, "other-income", "2025-06-09", 80);
     await expect(page.locator("#toast")).toContainText("Added other income of £80.00");
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect.poll(async () => readMoney(page, '[data-r-key*="Profit & Loss Acc!B24"]')).toBe(b24Before + 80);
     expect(await readMoney(page, '[data-r-key*="Profit & Loss Acc!B5"]')).toBe(b5Before);
 
-    await page.locator('.tab-btn[data-view="quarterly"]').click();
+    await openView(page, "quarterly");
     expect(await readMoney(page, '[data-r-key*="VitalTax!C6"]')).toBe(c6Before + 80);
 
-    await page.locator('.tab-btn[data-view="sa103s"]').click();
+    await openView(page, "sa103s");
     expect(await readMoney(page, '[data-r-key*="SE Short!O99"]')).toBe(o99Before + 80);
 
     const browserReport = await downloadDiyaGlReport(page);
@@ -265,15 +265,15 @@ test.describe("DIYA-GL Taxi books page — E1: add other income", () => {
 
 test.describe("DIYA-GL Taxi books page — E1: change a day's miles", () => {
   test("PurchasesMar!A1 and A2 move by the changed miles, and the browser agrees with Node", async ({ page }) => {
-    await openBook(page, /taxi-scenario-sp-sixty/);
+    await openBook(page, "taxi-scenario-sp-sixty");
     await openMonth(page, "2025-04");
     await openWeek(page, "2025-04-07");
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     const milesBefore = await readMoney(page, '[data-figure="miles"] .figure-value');
     const allowanceBefore = await readMoney(page, '[data-figure="allowance"] .figure-value');
 
-    await page.locator('.tab-btn[data-view="year"]').click();
+    await openView(page, "year");
     await openMonth(page, "2025-04");
     await openWeek(page, "2025-04-07");
     const milesInput = page.locator('[data-miles-entry="TXN-0001"]');
@@ -281,7 +281,7 @@ test.describe("DIYA-GL Taxi books page — E1: change a day's miles", () => {
     await milesInput.press("Enter");
     await expect(page.locator("#toast")).toContainText("miles");
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect.poll(async () => readMoney(page, '[data-figure="miles"] .figure-value')).toBe(milesBefore + 56);
     const allowanceAfter = await readMoney(page, '[data-figure="allowance"] .figure-value');
     expect(allowanceAfter).not.toBe(allowanceBefore);
@@ -307,7 +307,7 @@ test.describe("DIYA-GL Taxi books page — E1: change a day's miles", () => {
 
 test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () => {
   test("a purchases entry dated outside the period is caught and moved back into it", async ({ page }) => {
-    await openBook(page, /taxi-scenario-kestrel/);
+    await openBook(page, "taxi-scenario-kestrel");
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
 
     await page.evaluate(async () => {
@@ -332,14 +332,14 @@ test.describe("DIYA-GL Taxi books page — E2: dates in period (purchases)", () 
     await check.locator("[data-helper-preview]").click();
     await expect(check.locator(".helper-changes li")).toContainText("date 10 May 2024 →");
     await check.locator("[data-helper-apply]").click();
-    await expect(page.locator("#toast")).toContainText("applied");
+    await expect(page.locator("#toast")).toHaveText("Move these entries into the period — applied.");
     await expect(await bookCheck(page, "book-dates-in-period")).toHaveClass(/pass/);
   });
 });
 
 test.describe("DIYA-GL Taxi books page — E2: a fare day has no miles", () => {
   test("clearing a fare day's miles trips the warning; the helper focuses it, and typing new miles clears it", async ({ page }) => {
-    await openBook(page, /taxi-scenario-sp-sixty/);
+    await openBook(page, "taxi-scenario-sp-sixty");
     await expect(await bookCheck(page, "book-taxi-fare-miles")).toHaveClass(/pass/);
 
     await openMonth(page, "2025-04");
@@ -366,7 +366,7 @@ test.describe("DIYA-GL Taxi books page — E2: a fare day has no miles", () => {
 
 test.describe("DIYA-GL Taxi books page — check offender lines", () => {
   test("every offender line names its month or its date and amount, and none reads undefined or NaN", async ({ page }) => {
-    await openBook(page, /taxi-scenario-sp-sixty/);
+    await openBook(page, "taxi-scenario-sp-sixty");
 
     const band = await bookCheck(page, "book-taxi-miles-band");
     await expect(band).toHaveClass(/warn/);
@@ -396,7 +396,7 @@ test.describe("DIYA-GL Taxi books page — check offender lines", () => {
 
 test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the register", () => {
   test("a second 7000 line with no matching register entry warns; the helper registers it", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await expect(await bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
 
     await page.evaluate(async () => {
@@ -423,14 +423,14 @@ test.describe("DIYA-GL Taxi books page — E2: a vehicle bought is not on the re
     await check.locator("[data-helper-apply]").click();
     await expect(await bookCheck(page, "book-taxi-vehicle-register")).toHaveClass(/pass/);
 
-    await page.locator('.tab-btn[data-view="fixed-assets"]').click();
+    await openView(page, "fixed-assets");
     await expect(page.locator("table.register-table tbody tr")).toHaveCount(2);
   });
 });
 
 test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts to 6200, never 5100", () => {
   test("a line posted to 5002 is caught and reposted to 6200", async ({ page }) => {
-    await openBook(page, /taxi-scenario-basic/);
+    await openBook(page, "taxi-scenario-basic");
     await expect(await bookCheck(page, "book-accounts-in-chart")).toHaveClass(/pass/);
 
     await page.evaluate(async () => {
@@ -461,5 +461,32 @@ test.describe("DIYA-GL Taxi books page — E2: an out-of-chart account reposts t
     await openEntries(page);
     const movedRow = page.locator('tr.entry-row[data-entry="E2-5002"] .entry-account-select');
     await expect(movedRow).toHaveValue("6200");
+  });
+});
+
+test.describe("DIYA-GL Taxi books page — correct a whole line", () => {
+  test("a purchase's name and reference change where they stand, and undo and redo carry both", async ({ page }) => {
+    await openBook(page, "taxi-scenario-basic");
+    await openEntries(page);
+    const row = page.locator('.entries-table[data-journal="purchases"] tr.entry-row').first();
+    const entryNumber = await row.getAttribute("data-entry");
+    const line = () =>
+      page.evaluate((number) => window.DiyaGlPage.currentBook().lines.find((one) => one.entryNumber === number), entryNumber);
+    const before = await line();
+
+    await row.locator("[data-name-entry]").fill("Corrected name");
+    await row.locator("[data-name-entry]").press("Enter");
+    await expect.poll(async () => (await line()).detailComment).toBe("Corrected name");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).fill("REF-77");
+    await page.locator(`[data-reference-entry="${entryNumber}"]`).press("Enter");
+    await expect.poll(async () => (await line()).documentReference).toBe("REF-77");
+    await expect(page.locator(`[data-name-entry="${entryNumber}"]`)).toHaveValue("Corrected name");
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect(await line()).toEqual(before);
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    await page.evaluate(() => window.DiyaGlPage.redo());
+    expect(await line()).toMatchObject({ detailComment: "Corrected name", documentReference: "REF-77" });
   });
 });

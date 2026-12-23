@@ -15,7 +15,7 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { startStaticServer } from "./serve.js";
-import { waitForSettledToast } from "./settled-toast.js";
+import { waitForSettledToast, unfixConsentBanner } from "./settled-toast.js";
 import { waitForRenderSettled } from "./render-settled.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -48,6 +48,7 @@ async function openView(page, product, view, width) {
 
 async function expectAxeClean(page, label) {
   await waitForSettledToast(page);
+  await unfixConsentBanner(page);
   const results = await new AxeBuilder({ page }).include("#view-root").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(
     results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`),
@@ -66,7 +67,7 @@ for (const width of WIDTHS) {
     const labels = page.locator("#view-root table.kv-table td:first-child");
     await expect(labels.filter({ hasText: "Corporation Tax small profits rate, financial year 2025" })).toHaveCount(1);
     await expect(labels.filter({ hasText: "Plant & Machinery" }).locator(".cell-ref")).toHaveText("Admin!G16");
-    await expect(labels.filter({ hasText: "Standard Vat Rate" }).locator(".cell-ref")).toHaveText("Admin!M19");
+    await expect(labels.filter({ hasText: "Standard VAT rate" }).locator(".cell-ref")).toHaveText("Admin!M19");
     const bareReferences = await labels.evaluateAll((cells) =>
       cells.map((cell) => cell.firstChild && cell.firstChild.textContent.trim()).filter((text) => /^Admin!/.test(text)),
     );
@@ -171,10 +172,21 @@ async function entryBoxValues(page, selector) {
 for (const width of WIDTHS) {
   test(`at ${width}, the entries grid prints every date as 5 Apr 2026 and every amount as £1,200.00`, async ({ page }) => {
     await openView(page, "bst", "year", width);
+    if (width < 900) {
+      await expect(page.locator("#view-root .line-press").first()).toBeVisible({ timeout: 30_000 });
+      const lines = await page
+        .locator("#view-root .line-press")
+        .evaluateAll((presses) => presses.map((press) => [...press.children].map((part) => part.textContent)));
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.filter(([date]) => !/^\d{1,2} [A-Z][a-z]{2}$/.test(date))).toEqual([]);
+      expect(lines.filter(([, , amount]) => !/^-?£[\d,]+\.\d\d$/.test(amount))).toEqual([]);
+      await page.locator('[data-open-line="TXN-0049"]').click();
+    }
     await expect(page.locator("#view-root table.entries-table").first()).toBeVisible({ timeout: 30_000 });
     const dates = await entryBoxValues(page, "[data-date-entry]");
     const amounts = await entryBoxValues(page, "[data-amount-entry]");
-    expect(dates.length).toBeGreaterThan(10);
+    // A phone shows the boxes of one line at a time.
+    expect(dates.length).toBeGreaterThan(width < 900 ? 0 : 10);
     expect(dates.filter((value) => !PRINTED_DATE.test(value))).toEqual([]);
     expect(amounts.filter((value) => !PRINTED_AMOUNT.test(value))).toEqual([]);
     await expect(page.locator('[data-amount-entry="TXN-0049"]')).toHaveValue("£25,000.00");
@@ -194,17 +206,17 @@ test("the entry box being edited holds the stored form, and the book keeps it", 
 
   await amount.fill("1,300");
   await amount.press("Enter");
-  await expect(page.locator("#toast")).toContainText("Changed TXN-0016 to £1,300.00");
+  await expect(page.locator("#toast")).toContainText("Changed INV-1301 to £1,300.00");
   await expect(page.locator('[data-amount-entry="TXN-0016"]')).toHaveValue(/^(1300\.00|£1,300\.00)$/);
   await page.locator("#view-root h2").first().click();
   await expect(page.locator('[data-amount-entry="TXN-0016"]')).toHaveValue("£1,300.00");
 
   const date = page.locator('[data-date-entry="TXN-0016"]');
   await date.focus();
-  await expect(date).toHaveValue("2025-04-01");
+  await expect(date).toHaveValue("01/04/2025");
   await date.fill("2 Apr 2025");
   await date.press("Enter");
-  await expect(page.locator("#toast")).toContainText("Changed TXN-0016's date to 2 Apr 2025");
+  await expect(page.locator("#toast")).toContainText("Changed INV-1301's date to 2 Apr 2025");
   await page.locator("#view-root h2").first().click();
   await expect(page.locator('[data-date-entry="TXN-0016"]')).toHaveValue("2 Apr 2025");
 

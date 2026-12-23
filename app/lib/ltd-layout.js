@@ -234,4 +234,25 @@ export const PRIOR_YEAR_PROFIT_AND_LOSS_ROWS = {
   dividends: 84,
 };
 
+// A month tab of a bank workbook adds up rows 6 to 200, in the Self Employed
+// package as in this one. A line under row 200 is on the sheet and in no total.
+export const BANK_SHEET_FIRST_ROW = 6;
+const BANK_SHEET_LAST_ROW = 200;
+/** The receipts, and the payments, that one month tab of a bank workbook takes. */
+export const BANK_SHEET_LINES = BANK_SHEET_LAST_ROW - BANK_SHEET_FIRST_ROW + 1;
+
+/**
+ * Refuse a package whose bank sheets would lose lines from their totals.
+ * @param {Object<string, number>} nextRows - the next free row, by "<file>:<month tab>"
+ * @param {string} kind - "receipts" or "payments"
+ */
+export function refuseFullBankSheets(nextRows, kind) {
+  for (const [key, nextRow] of Object.entries(nextRows)) {
+    const count = nextRow - BANK_SHEET_FIRST_ROW;
+    if (count <= BANK_SHEET_LINES) continue;
+    const [file, tab] = key.split(":");
+    throw new Error(`The book has ${count} ${kind} in ${tab} for ${file}; the month's sheet takes ${BANK_SHEET_LINES}`);
+  }
+}
+
 export { BANK_ACCOUNT_FILES, BANK_LAYOUTS, BANK_TRANSFER_CODES, BANK_TRANSFER_COLUMN_ORDER, bankLayout, OPENING_FIXED_ASSET_COLUMNS };

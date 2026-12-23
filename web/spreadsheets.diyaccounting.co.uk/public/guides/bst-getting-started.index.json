@@ -350,7 +350,7 @@
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/bst-getting-started.html#bst-start-next-year",
       "title": "15. The Next Year",
       "level": 2,
-      "text": "When the 2027-28 Basic Sole Trader workbook is on the download page, download it and carry the shop's position across: | Next year's cell | Type | From this year's | | PurchasesStock!D5 | 5200 | Closing stock, PurchasesStock!D30 | | Debtors & Creditors!C3 | 640 | Lantern Tea Room's unpaid March invoice | | Debtors & Creditors!F3 | 3700 | Big Cheese Wholesale's unpaid March invoice | The van's whole cost was claimed this year, so its written down value is 0 (Fixed Assets!M103). Enter it in the existing section of next year's Fixed Assets sheet, on the Vans & Lorries rows (50 to 54), with a written down value of 0 in column I, so a later sale of the van works out its balancing charge.",
+      "text": "When the 2027-28 Basic Sole Trader workbook is on the download page, download it and carry the shop's position across: | Next year's cell | Type | From this year's | | PurchasesStock!D5 | 5200 | Closing stock, PurchasesStock!D30 | | Debtors & Creditors!C3 | 640 | Lantern Tea Room's unpaid March invoice | | Debtors & Creditors!F3 | 2040 | Big Cheese Wholesale's unpaid March invoice | The van's whole cost was claimed this year, so its written down value is 0 (Fixed Assets!M103). Enter it in the existing section of next year's Fixed Assets sheet, on the Vans & Lorries rows (50 to 54), with its cost of 7,500 in column E and a written down value of 0 in column I. In the year you sell the van, the balancing charge in column R shows the sale price.",
       "sheets": [
         "PurchasesStock",
         "Debtors & Creditors",

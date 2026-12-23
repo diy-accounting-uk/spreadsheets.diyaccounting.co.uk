@@ -319,7 +319,7 @@ describe("a multi-file package, sniffed by the files and sheets it carries", () 
     const bytes = readFileSync(resolve(SE_TEMPLATE_DIR, "Financialaccounts.xlsx"));
     await expect(readBookSource(bytes, "Financialaccounts.xlsx", { products: EVERY_PRODUCT })).rejects.toThrow(PackagePartError);
     await expect(readBookSource(bytes, "Financialaccounts.xlsx", { products: EVERY_PRODUCT })).rejects.toThrow(
-      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package. Put all the workbooks of the package in one .zip file and open that.',
     );
   });
 
@@ -327,14 +327,14 @@ describe("a multi-file package, sniffed by the files and sheets it carries", () 
     const bytes = await zipOf({ "Payslips.xlsx": readFileSync(resolve(SE_TEMPLATE_DIR, "Payslips.xlsx")) });
     expect(await detectBookSource(bytes, "payslips.zip")).toBe("package-zip");
     await expect(readBookSource(bytes, "payslips.zip", { products: EVERY_PRODUCT })).rejects.toThrow(
-      '"Payslips.xlsx" is the payslips workbook of a package, or of the Payslip package; upload the package zip.',
+      '"Payslips.xlsx" is the payslips workbook of a package, or of the Payslip package. Put all the workbooks of the package in one .zip file and open that.',
     );
   });
 
   it("refuses a bank book, which carries twelve month tabs and nothing else", async () => {
     const bytes = readFileSync(resolve(SE_TEMPLATE_DIR, "Bank.xlsx"));
     await expect(readBookSource(bytes, "Bank.xlsx", { products: EVERY_PRODUCT })).rejects.toThrow(
-      '"Bank.xlsx" is a bank or cash book of a multi-file package; upload the package zip.',
+      '"Bank.xlsx" is a bank or cash book of a multi-file package. Put all the workbooks of the package in one .zip file and open that.',
     );
   });
 
@@ -575,6 +575,13 @@ describe("breakability: a corrupted diya-gl book fails validation by name", () =
     // the one corrupted account is the only thing that fails.
     const cleanBytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": referenceLinesJsonl });
     await expect(readBookSource(cleanBytes, "clean.zip")).resolves.toBeDefined();
+  });
+
+  it("says a book with a field no published schema names was made with a newer version", async () => {
+    const newer = writtenBookToml.replace("[entityInformation]\n", '[entityInformation]\n"diya-gl:notYetPublished" = true\n');
+    expect(newer).not.toBe(writtenBookToml);
+    const bytes = await zipOf({ "book.toml": newer, "lines.jsonl": referenceLinesJsonl });
+    await expect(readBookSource(bytes, "newer.zip")).rejects.toThrow(/^This DIYA-GL book was made with a newer version of DIYA-GL/);
   });
 
   it("fails a diya-gl zip missing book.toml, naming the missing file", async () => {

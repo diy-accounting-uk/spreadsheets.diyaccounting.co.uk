@@ -13,6 +13,7 @@ import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -57,36 +58,86 @@ test.describe("DIYA-GL page — one decision on the card", () => {
       page.locator("#new-book-btn").evaluate((el) => getComputedStyle(el).backgroundColor),
     ]);
     expect(pickerBackground).not.toBe(newBookBackground);
-    expect(pickerBackground).toBe("rgb(21, 132, 132)");
+    expect(pickerBackground).toBe("rgb(44, 90, 160)");
 
     // The card is the drop zone and says so.
     await expect(page.locator(".empty-state #drop-hint")).toContainText("drop");
   });
 
-  test("a product page lists its own examples first, and the other products' as links to their pages", async ({ page }) => {
+  test("while the new-book form is open, or a book is kept here, that button is the filled one", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    const filled = () =>
+      page
+        .locator(".empty-state button:visible, .empty-state label.file-picker-label")
+        .evaluateAll((controls) =>
+          controls
+            .filter((el) => getComputedStyle(el).backgroundColor === getComputedStyle(el).borderTopColor)
+            .map((el) => el.textContent.trim()),
+        );
+    await expect.poll(filled).toEqual(["Choose a file"]);
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await expect.poll(filled).toEqual(["Create book"]);
+    await page.locator("#new-book-name").fill("Acorn Trading");
+    await page.locator("#new-book-year-end").fill("2026-03-31");
+    await page.getByRole("button", { name: "Create book" }).click();
+    await expect(page.locator("#app-title")).toContainText("Acorn Trading", { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.length))).toBe(1);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".saved-book")).toBeVisible();
+    await expect.poll(filled).toEqual(["Open"]);
+  });
+
+  test("a product page has its kind of business chosen, and another kind's examples open in the page", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    expect(await page.locator("[data-start-product]").evaluateAll((buttons) => buttons.map((b) => b.dataset.startProduct))).toEqual([
-      "bst",
-      "ltd",
-      "se",
-      "taxi",
+    const kinds = page.locator("[data-start-product]");
+    expect(await kinds.evaluateAll((buttons) => buttons.map((b) => [b.dataset.startProduct, b.getAttribute("aria-pressed")]))).toEqual([
+      ["bst", "true"],
+      ["se", "false"],
+      ["taxi", "false"],
+      ["ltd", "false"],
     ]);
-    const bstKeys = await page.evaluate(() => window.DiyaGlExamples.bst.map((example) => example.key));
-    expect(await page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example))).toEqual(
-      bstKeys,
-    );
+    const keys = (product) => page.evaluate((id) => window.DiyaGlExamples[id].map((example) => example.key), product);
+    const shown = () => page.locator(".example-list [data-example]").evaluateAll((buttons) => buttons.map((b) => b.dataset.example));
+    expect(await shown()).toEqual(await keys("bst"));
 
     await page.locator('[data-start-product="taxi"]').click();
-    const taxiKeys = await page.evaluate(() => window.DiyaGlExamples.taxi.map((example) => example.key));
-    expect(await page.locator(".example-list a").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(
-      taxiKeys.map((key) => `taxi.html?example=${key}`),
-    );
+    await expect(page.locator('[data-start-product="taxi"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-start-product="taxi"]')).toBeFocused();
+    expect(await shown()).toEqual(await keys("taxi"));
+    await page.locator('[data-example="taxi-scenario-basic"]').click();
+    await expect(page.locator("#app-title")).toContainText("Basic Taxi Driver", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="forecast"]')).toBeAttached();
+
+    // The address names an example of another kind than the page's, and a reload opens it.
+    await openView(page, "sa103s");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator('.tab-btn[data-view="sa103s"]')).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
+    await expect(page.locator("#app-title")).toContainText("Basic Taxi Driver");
   });
 });
 
 test.describe("DIYA-GL page — new-book form", () => {
+  test("the kind of business is the page's own, and what was typed stays when the kind changes", async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
+    await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Start a new book" }).click();
+    await expect(page.getByRole("radio", { name: /^Sole trader Basic/ })).toBeChecked();
+    await expect(page.locator("#new-book-name")).toBeFocused();
+    await expect(page.locator("#new-book-vat")).toHaveCount(0);
+    await page.locator("#new-book-name").fill("Acorn Trading");
+    await page.locator("#new-book-year-end").fill("2026-04-05");
+
+    await page.getByRole("radio", { name: /^Sole trader with bank and VAT/ }).check();
+    await expect(page.locator("#new-book-vat")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Sole trader with bank and VAT/ })).toBeFocused();
+    await expect(page.locator("#new-book-name")).toHaveValue("Acorn Trading");
+    await expect(page.locator("#new-book-year-end")).toHaveValue("2026-04-05");
+    await expect(page.locator('[data-start-product="se"]')).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("the form creates and renders an empty, honest book", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
@@ -105,7 +156,7 @@ test.describe("DIYA-GL page — new-book form", () => {
     // Twelve month rows, the year totals row reading zero -- an empty book
     // renders honestly, not as a blank page.
     await expect(page.locator(".year-table tbody tr.year-row")).toHaveCount(12);
-    await expect(page.locator(".year-totals td").first()).toContainText("£0.00");
+    await expect(page.locator(".year-totals td").first()).toHaveText("£0");
 
     // No as-read layer to compare against, so no drift is possible, and
     // every check on a book with no lines to fail passes.
@@ -167,8 +218,8 @@ async function changeFirstSale(page) {
     .toBe(true);
 }
 
-async function openExample(page, name) {
-  await page.getByRole("button", { name }).click();
+async function openExample(page, key) {
+  await page.locator(`[data-example="${key}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
@@ -186,17 +237,18 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".saved-books")).toHaveCount(0);
 
-    await openExample(page, /bst-scenario-basic/);
-    await page.locator('.tab-btn[data-view="book"]').click();
-    await expect(page.locator("#book-autosaved-at")).toHaveText("Not saved in this browser yet.");
+    await openExample(page, "bst-scenario-basic");
+    await openView(page, "book");
+    await expect(page.locator(".start-kept")).toContainText("Example, not saved");
+    await expect(page.locator(".start-kept")).not.toContainText("Saved in this browser");
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".empty-state")).toBeVisible();
     await expect(page.locator(".saved-books")).toHaveCount(0);
 
-    await openExample(page, /bst-scenario-basic/);
+    await openExample(page, "bst-scenario-basic");
     await changeFirstSale(page);
-    await page.locator('.tab-btn[data-view="book"]').click();
-    await expect(page.locator("#book-autosaved-at")).toContainText("Saved in this browser on ");
+    await openView(page, "book");
+    await expect(page.locator("#book-autosaved-at")).toHaveText(/^Saved in this browser \d\d:\d\d$/);
 
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
@@ -216,13 +268,13 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
   test("the site keeps one book: the next one takes its place, and the toast goes back to it", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await openExample(page, /bst-scenario-basic/);
+    await openExample(page, "bst-scenario-basic");
     await changeFirstSale(page);
 
     // An example that is not changed is not kept, so the kept book stays.
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
-    await openExample(page, /bst-sp-sixty/);
+    await openExample(page, "bst-sp-sixty");
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
     await expect(page.getByRole("heading", { name: "Your book in this browser" })).toBeVisible();
@@ -248,7 +300,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
   test("several books kept from before all stay, whichever one is changed and when a new one is kept", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await openExample(page, /bst-scenario-basic/);
+    await openExample(page, "bst-scenario-basic");
     await changeFirstSale(page);
     const stored = () => page.evaluate(() => window.DiyaGlAutosave.listBooks().then((books) => books.map((book) => book.name).sort()));
     await expect.poll(stored).toEqual(["Precision Code Trading"]);
@@ -283,7 +335,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
   test("Delete takes a book out of the list, and Undo in the toast puts it back", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await openExample(page, /bst-scenario-basic/);
+    await openExample(page, "bst-scenario-basic");
     await changeFirstSale(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
@@ -304,7 +356,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
   test("a second tab that saves the same book says so here and offers to load it", async ({ page, context }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await openExample(page, /bst-scenario-basic/);
+    await openExample(page, "bst-scenario-basic");
     await changeFirstSale(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Open Precision Code Trading" }).click();
@@ -329,7 +381,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
   test("a book saved before the store kept many is listed after the upgrade", async ({ page, browser }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await openExample(page, /bst-sp-sixty/);
+    await openExample(page, "bst-sp-sixty");
     const held = await page.evaluate(() => window.DiyaGlPage.currentBook());
 
     const earlier = await browser.newContext();
@@ -369,7 +421,7 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
   test("the list of saved books passes axe at 1440, 390 and 320 wide, with no sideways scroll", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await openExample(page, /bst-scenario-basic/);
+    await openExample(page, "bst-scenario-basic");
     await changeFirstSale(page);
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
     await expectSavedBooks(page, ["Precision Code Trading"]);
@@ -415,10 +467,10 @@ test.describe("DIYA-GL page — the books kept in this browser", () => {
     page.on("pageerror", (error) => consoleErrors.push(String(error)));
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
+    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a file");
     await expect(page.locator(".saved-books")).toHaveCount(0);
 
-    await page.getByRole("button", { name: /bst-sp-sixty/ }).click();
+    await page.locator('[data-example="bst-sp-sixty"]').click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
     expect(consoleErrors, "a broken IndexedDB never raises an uncaught page error").toEqual([]);

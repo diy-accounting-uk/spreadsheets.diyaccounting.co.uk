@@ -17,12 +17,19 @@
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png" />
+    <meta property="og:image:alt" content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip" />
+    <meta name="twitter:title" content="DIY Accounting Taxi Driver User Guide - DIY Accounting Spreadsheets" />
+    <meta name="twitter:description" content="The Taxi Driver workbook keeps the records of a self-employed driver: a taxi or private hire driver, or a delivery or courier driver who owns a van. It is for a sole trader who is not registered for V" />
+    <meta name="twitter:image" content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png" />
+    <meta name="twitter:image:alt" content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip" />
     <link rel="stylesheet" href="../spreadsheets.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"DIY Accounting Taxi Driver User Guide","item":"https://spreadsheets.diyaccounting.co.uk/guides/taxi.html"}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"Taxi Driver","item":"https://spreadsheets.diyaccounting.co.uk/guides/taxi/"},{"@type":"ListItem","position":4,"name":"DIY Accounting Taxi Driver User Guide","item":"https://spreadsheets.diyaccounting.co.uk/guides/taxi.html"}]}</script>
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>
+    <script src="../lib/manual-contents.js" defer></script>
   </head>
-  <body>
+  <body class="manual-page">
     <a href="#mainContent" class="skip-link">Skip to main content</a>
     <nav class="top-nav" aria-label="Main navigation">
       <a href="../index.html">Products</a>
@@ -39,15 +46,94 @@
       <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
     </header>
     <main id="mainContent">
-      <nav class="nav-back" aria-label="Breadcrumb">
-        <a href="../download.html">&larr; Download</a>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="index.html">Help</a></li><li><a href="taxi/index.html">Taxi Driver</a></li><li aria-current="page">Manual</li></ol>
       </nav>
-      <p class="manual-downloads">Download this manual: <a href="../docs/Taxi%20Driver%20User%20Guide.pdf">PDF</a> &middot; <a href="../docs/Taxi%20Driver%20User%20Guide.docx">DOCX</a></p>
-      <p class="manual-video"><a href="https://www.youtube.com/watch?v=gd7-XuT3PUg">Watch the manual</a>: the Taxi Driver manual video on YouTube</p>
+      <details class="manual-contents" id="taxi-contents">
+        <summary>Contents<span class="contents-now"></span></summary>
+        <nav aria-label="Contents">
+<ul class="contents-tree">
+<li><details><summary>Getting Started</summary><ul>
+<li><a href="#taxi-getting-started">Go to Getting Started</a></li>
+<li><a href="#taxi-download-and-install">Download and Install</a></li>
+<li><a href="#taxi-open-the-workbook">Open the Workbook</a></li>
+<li><a href="#taxi-first-entries">First Entries</a></li>
+<li><a href="#taxi-back-up">Back Up</a></li>
+<li><a href="#taxi-month-end">Month End</a></li>
+</ul></details></li>
+<li><details><summary>Before the First Entry</summary><ul>
+<li><a href="#taxi-before-the-first-entry">Go to Before the First Entry</a></li>
+<li><a href="#taxi-business-details">Business Details</a></li>
+<li><a href="#taxi-existing-vehicles">Vehicles You Already Own</a></li>
+</ul></details></li>
+<li><details><summary>Formulas, Rows and Printing</summary><ul>
+<li><a href="#taxi-formulas-rows-and-printing">Go to Formulas, Rows and Printing</a></li>
+<li><a href="#taxi-formula-cells">Formula Cells</a></li>
+<li><a href="#taxi-rows-and-totals">Rows and Totals</a></li>
+<li><a href="#taxi-printing">Printing</a></li>
+</ul></details></li>
+<li><details><summary>Takings: the Sales Sheets</summary><ul>
+<li><a href="#taxi-sales-sheets">Go to Takings: the Sales Sheets</a></li>
+<li><a href="#taxi-sales-entry">Data Entry</a></li>
+<li><a href="#taxi-rental-and-other-income">Rental Due and Any Other Income</a></li>
+<li><a href="#taxi-sales-flow">What Happens to the Takings</a></li>
+</ul></details></li>
+<li><details><summary>Expenses: the Purchases Sheets</summary><ul>
+<li><a href="#taxi-purchases-sheets">Go to Expenses: the Purchases Sheets</a></li>
+<li><a href="#taxi-purchases-entry">Data Entry</a></li>
+<li><a href="#taxi-analysis-columns">Analysis Columns</a></li>
+<li><a href="#taxi-purchases-mileage">Mileage</a></li>
+</ul></details></li>
+<li><details><summary>Vehicles and Capital Allowances</summary><ul>
+<li><a href="#taxi-fixed-assets">Go to Vehicles and Capital Allowances</a></li>
+<li><a href="#taxi-which-block">Which Block a Vehicle Goes In</a></li>
+<li><a href="#taxi-car-rates">Car Rates</a></li>
+<li><a href="#taxi-fixed-assets-entry">Data Entry</a></li>
+</ul></details></li>
+<li><a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a></li>
+<li><details><summary>Financial Accounts</summary><ul>
+<li><a href="#taxi-financial-accounts">Go to Financial Accounts</a></li>
+<li><a href="#taxi-profit-and-loss">Profit and Loss Account</a></li>
+<li><a href="#taxi-vitaltax">VitalTax</a></li>
+<li><a href="#taxi-draft-tax">Draft Tax Calculation</a></li>
+<li><a href="#taxi-wages-forecast">Wages Forecast</a></li>
+<li><a href="#taxi-se-short">SE Short: the Self-Employment Return</a></li>
+</ul></details></li>
+<li><a href="#taxi-messages">What the Messages Mean</a></li>
+<li><details><summary>The Year End</summary><ul>
+<li><a href="#taxi-year-end">Go to The Year End</a></li>
+<li><a href="#taxi-dates">Dates</a></li>
+<li><a href="#taxi-allowances-not-applied">Allowances and Rates the Workbook Does Not Apply</a></li>
+<li><a href="#taxi-making-tax-digital">Making Tax Digital for Income Tax</a></li>
+<li><a href="#taxi-vat">VAT</a></li>
+</ul></details></li>
+<li><a href="#taxi-next-year">Start Next Year's Workbook</a></li>
+<li><details><summary>Allowable Expenses</summary><ul>
+<li><a href="#taxi-allowable-expenses">Go to Allowable Expenses</a></li>
+<li><a href="#taxi-records-to-keep">Records to Keep</a></li>
+<li><a href="#taxi-what-you-can-claim">What You Can Claim</a></li>
+<li><a href="#taxi-meals">Meals and Overnight Stays</a></li>
+<li><a href="#taxi-working-from-home">Working From Home</a></li>
+</ul></details></li>
+<li><details><summary>Delivery and Courier Drivers</summary><ul>
+<li><a href="#taxi-delivery-drivers">Go to Delivery and Courier Drivers</a></li>
+<li><a href="#taxi-delivery-van">Your Van</a></li>
+<li><a href="#taxi-delivery-mileage">Mileage or Actual Costs for a Van</a></li>
+<li><a href="#taxi-employment-status">Employment Status</a></li>
+<li><a href="#taxi-one-customer">One Customer</a></li>
+<li><a href="#taxi-okafor-courier">Worked Example: Okafor Courier</a></li>
+</ul></details></li>
+<li><a href="#taxi-scope">What the Workbook Does Not Do</a></li>
+<li><a href="#taxi-contact-information">Contact Information</a></li>
+<li><a href="#taxi-glossary">Glossary: Expense Codes</a></li>
+</ul>
+        </nav>
+      </details>
       <article class="manual">
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
 <h2 id="taxi-user-guide">DIY Accounting Taxi Driver User Guide</h2>
+<p class="manual-links"><a href="../docs/Taxi%20Driver%20User%20Guide.pdf">PDF</a> &middot; <a href="../docs/Taxi%20Driver%20User%20Guide.docx">Word file</a> &middot; <a href="https://www.youtube.com/watch?v=gd7-XuT3PUg">Video</a> &middot; <a href="../download.html?product=TaxiDriver">Download the Taxi Driver package</a></p>
 <p>The Taxi Driver workbook keeps the records of a self-employed driver: a taxi or private hire driver, or a delivery or courier driver who owns a van. It is for a sole trader who is not registered for VAT. The workbook was called Cabsmart before, and its Profit &amp; Loss sheet still prints that name.</p>
 <p>You enter your records in 3 lists:</p>
 <ul>
@@ -56,25 +142,7 @@
 <li>Vehicles you buy and sell on the <strong>Fixed Assets</strong> sheet.</li>
 </ul>
 <p>The workbook then makes a monthly profit and loss account, compares the mileage rates with the actual costs of your vehicle, works out a draft of your Income Tax and National Insurance, and fills a copy of the self-employment pages of the Self Assessment return (SA103S).</p>
-<p>The examples in this guide come from the <code>examples/</code> folder of the source: the workbook <code>taxi-latest</code>, written from the DIYA-GL book <code>basic-taxi-driver</code> of an owner-driver taxi, and the DIYA-GL book <code>cheese-shop/l8</code> of Okafor Courier, a van driver who delivers for a cheese shop. Both businesses are made up.</p>
-<h3 id="taxi-contents">Contents</h3>
-<ul>
-<li><a href="#taxi-getting-started">Getting Started</a></li>
-<li><a href="#taxi-before-the-first-entry">Before the First Entry</a></li>
-<li><a href="#taxi-formulas-rows-and-printing">Formulas, Rows and Printing</a></li>
-<li><a href="#taxi-sales-sheets">Takings: the Sales Sheets</a></li>
-<li><a href="#taxi-purchases-sheets">Expenses: the Purchases Sheets</a></li>
-<li><a href="#taxi-fixed-assets">Vehicles and Capital Allowances</a></li>
-<li><a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a></li>
-<li><a href="#taxi-financial-accounts">Financial Accounts</a></li>
-<li><a href="#taxi-messages">What the Messages Mean</a></li>
-<li><a href="#taxi-year-end">The Year End</a></li>
-<li><a href="#taxi-allowable-expenses">Allowable Expenses</a></li>
-<li><a href="#taxi-delivery-drivers">Delivery and Courier Drivers</a></li>
-<li><a href="#taxi-scope">What the Workbook Does Not Do</a></li>
-<li><a href="#taxi-contact-information">Contact Information</a></li>
-<li><a href="#taxi-glossary">Glossary: Expense Codes</a></li>
-</ul>
+<p>The examples in this guide come from two made-up businesses. One is an owner-driver’s taxi, which opens as a DIYA-GL book on <a href="https://diya-gl.co.uk/taxi.html?example=taxi-scenario-basic">diya-gl.co.uk</a>. The other is Okafor Courier, a van driver who delivers for a cheese shop: download <a href="https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l8.zip">the filled workbook of Okafor Courier</a>.</p>
 <h3 id="taxi-getting-started">Getting Started</h3>
 <h4 id="taxi-download-and-install">Download and Install</h4>
 <ol type="1">
@@ -93,8 +161,8 @@
 <li>Click a link to go to that sheet. Use the sheet tabs to reach <strong>VitalTax</strong>, <strong>Wages Forecast</strong> and <strong>Admin</strong>, which have no link on Home.</li>
 </ol>
 <figure>
-<img src="taxi/screenshots/home.png" alt="Home sheet: links to the sheets you use" width="1700" height="2200" loading="lazy" />
-<figcaption aria-hidden="true">Home sheet: links to the sheets you use</figcaption>
+<a class="full-size" href="taxi/screenshots/home.png"><img src="taxi/screenshots/home.png" alt="Home sheet: links to the sheets you use, in the four groups Preparation, Taxi Receipts, Expenses and Results" width="1542" height="880" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Home sheet: links to the sheets you use, in the four groups Preparation, Taxi Receipts, Expenses and Results</figcaption>
 </figure>
 <p>The Home sheet puts its links in four groups:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -137,12 +205,24 @@
 </ol>
 <h4 id="taxi-back-up">Back Up</h4>
 <p>Keep a second copy of the workbook each week on a different drive or in a cloud folder. The workbook holds your tax reference, so keep the copy where only you can open it. A copy also lets you put back a formula that you type over by mistake.</p>
+<h4 id="taxi-month-end">Month End</h4>
+<p>At the end of each month, work through this list. It names April’s cells: every month’s tab has the same ones.</p>
+<ol type="1">
+<li>Check the bank statement and your cash against the month’s takings and expenses. Add anything missing, for example card fees and bank charges.</li>
+<li>Check that each working day has its takings in column E and its business miles in column D of the Sales sheet.</li>
+<li>Check that <code>PurchasesApr!D1</code> is blank on the month’s Purchases sheet. An amount there has no code letter.</li>
+<li>Check that <code>PurchasesApr!T2</code> does not ask for vehicle changes. When it does, enter the vehicle on the <strong>Fixed Assets</strong> sheet.</li>
+<li>Read the month’s column on <strong>Profit &amp; Loss Acc</strong>. Enter the money you took out of the business in rows 28 to 31.</li>
+<li>If you send quarterly updates, check the quarter on the <strong>VitalTax</strong> sheet. See <a href="#taxi-making-tax-digital">Making Tax Digital for Income Tax</a>.</li>
+<li>Make a back-up copy of the workbook.</li>
+</ol>
+<p class="chapter-links"><a href="#taxi-before-the-first-entry">Next: Before the First Entry</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-before-the-first-entry">Before the First Entry</h3>
 <h4 id="taxi-business-details">Business Details</h4>
 <p>The <strong>Business Details</strong> sheet holds the details that the SE Short sheet copies to the return.</p>
 <figure>
-<img src="taxi/screenshots/business-details.png" alt="Business Details sheet: enter your business information here" width="1654" height="2339" loading="lazy" />
-<figcaption aria-hidden="true">Business Details sheet: enter your business information here</figcaption>
+<a class="full-size" href="taxi/screenshots/business-details.png"><img src="taxi/screenshots/business-details.png" alt="Business Details sheet of Okafor Courier: the name, the tax reference, the description of the business and the postcode" width="2136" height="602" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Business Details sheet of Okafor Courier: the name, the tax reference, the description of the business and the postcode</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -197,6 +277,7 @@
 <li>Column R: S for a car in the special rate pool, T for a purpose-built taxi or a van on the commercial block. <a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a> says what the T does.</li>
 </ol>
 <p>A vehicle with a written down value has claimed capital allowances, so it cannot use the mileage rates.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p class="chapter-links"><a href="#taxi-formulas-rows-and-printing">Next: Formulas, Rows and Printing</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-formulas-rows-and-printing">Formulas, Rows and Printing</h3>
 <h4 id="taxi-formula-cells">Formula Cells</h4>
 <p>No sheet in the workbook is protected. A value you type in a cell that holds a formula replaces the formula. Enter data only in the input columns that this guide names. When you type over a formula, copy the cell back from your back-up copy. If you keep a DIYA-GL book of your records, write a new workbook from the book.</p>
@@ -205,14 +286,15 @@
 <p>Row 1 of each Sales sheet totals the month’s days. Do not change the totals in row 1.</p>
 <h4 id="taxi-printing">Printing</h4>
 <p>Each Purchases sheet prints rows 1 to 68. To print more rows, change the print area: <strong>Page Layout &gt; Print Area</strong>. The Sales sheets have no print area set, so Excel prints the used rows.</p>
+<p class="chapter-links"><a href="#taxi-sales-sheets">Next: Takings: the Sales Sheets</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-sales-sheets">Takings: the Sales Sheets</h3>
 <p>There are 12 Sales sheets, <strong>SalesApr</strong> to <strong>SalesMar</strong>. Each day of the tax year has its row, with its date already in column A. The days are in weeks, Monday to Sunday. The tax year runs from 6 April to 5 April.</p>
 <figure>
-<img src="taxi/screenshots/sales-apr.png" alt="SalesApr sheet: daily dates with weekly subtotals" width="1654" height="2339" loading="lazy" />
-<figcaption aria-hidden="true">SalesApr sheet: daily dates with weekly subtotals</figcaption>
+<a class="full-size" href="taxi/screenshots/sales-apr.png"><img src="taxi/screenshots/sales-apr.png" alt="SalesApr sheet of Okafor Courier: the first week, a row for each day with takings and miles on the Tuesday and the Friday, and the week’s subtotal of 460.00" width="1474" height="644" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">SalesApr sheet of Okafor Courier: the first week, a row for each day with takings and miles on the Tuesday and the Friday, and the week’s subtotal of 460.00</figcaption>
 </figure>
 <h4 id="taxi-sales-entry">Data Entry</h4>
-<p>Where: the row of the day, columns C to F (<code>SalesApr!E6</code> is the first Tuesday in April).</p>
+<p class="cell-strip"><strong>Where:</strong> the row of the day, columns C to F (<code class="strip-cell"><span class="strip-tab">SalesApr</span><span class="strip-mark">!</span><span class="strip-name">E6</span></code> is the first Tuesday in April).</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -255,14 +337,15 @@
 <p>The subtotal row after them adds the week’s columns E and F.</p>
 <h4 id="taxi-sales-flow">What Happens to the Takings</h4>
 <p>Row 1 totals the month. The Profit &amp; Loss sheet takes the month’s takings (column E) to turnover and its other income (column F) to “Any Other Business Income” (<code>Profit &amp; Loss Acc!B24</code>). The sales miles (column D) go to the Purchases sheet of the same month, which adds them to the purchase miles.</p>
+<p class="chapter-links"><a href="#taxi-purchases-sheets">Next: Expenses: the Purchases Sheets</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-purchases-sheets">Expenses: the Purchases Sheets</h3>
 <p>There are 12 Purchases sheets, <strong>PurchasesApr</strong> to <strong>PurchasesMar</strong>.</p>
 <figure>
-<img src="taxi/screenshots/purchases-apr.png" alt="PurchasesApr sheet: enter expenses with date, supplier, expense code and amount" width="2339" height="1654" loading="lazy" />
-<figcaption aria-hidden="true">PurchasesApr sheet: enter expenses with date, supplier, expense code and amount</figcaption>
+<a class="full-size" href="taxi/screenshots/purchases-apr.png"><img src="taxi/screenshots/purchases-apr.png" alt="PurchasesApr sheet of Okafor Courier: the van, its insurance, road tax, parking and diesel in late April, each with its date, supplier, reference, expense code and amount" width="1376" height="478" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">PurchasesApr sheet of Okafor Courier: the van, its insurance, road tax, parking and diesel in late April, each with its date, supplier, reference, expense code and amount</figcaption>
 </figure>
 <h4 id="taxi-purchases-entry">Data Entry</h4>
-<p>Where: the next empty row from row 5, columns A to F and T.</p>
+<p class="cell-strip"><strong>Where:</strong> the next empty row from row 5, columns A to F and T.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -367,11 +450,12 @@
 </tr>
 </tbody>
 </table></div>
+<p class="chapter-links"><a href="#taxi-fixed-assets">Next: Vehicles and Capital Allowances</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-fixed-assets">Vehicles and Capital Allowances</h3>
 <p>The accounts do not charge depreciation on a vehicle. Depreciation is not allowable for tax.<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> The workbook claims capital allowances on the Fixed Assets sheet in its place.</p>
 <figure>
-<img src="taxi/screenshots/fixed-assets.png" alt="Fixed Assets sheet: vehicles with their capital allowances" width="2339" height="1654" loading="lazy" />
-<figcaption aria-hidden="true">Fixed Assets sheet: vehicles with their capital allowances</figcaption>
+<a class="full-size" href="taxi/screenshots/fixed-assets.png"><img src="taxi/screenshots/fixed-assets.png" alt="Fixed Assets sheet of Okafor Courier: a used panel van bought on 20 April 2026 for 11,400.00, with an Annual Investment Allowance of 11,400.00 and nothing left to carry forward" width="1794" height="366" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Fixed Assets sheet of Okafor Courier: a used panel van bought on 20 April 2026 for 11,400.00, with an Annual Investment Allowance of 11,400.00 and nothing left to carry forward</figcaption>
 </figure>
 <h4 id="taxi-which-block">Which Block a Vehicle Goes In</h4>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -588,7 +672,7 @@
 <tr class="odd">
 <td>K</td>
 <td>W Down Net Value</td>
-<td>The value carried to next year</td>
+<td>The value carried to next <span class="nobr">year.</span> It falls by the whole <span class="nobr">allowance,</span> before the private use share</td>
 </tr>
 <tr class="even">
 <td>P</td>
@@ -603,6 +687,7 @@
 </tbody>
 </table></div>
 <p><code>Profit &amp; Loss Acc!B10</code> adds columns I, J and P and takes off column Q.</p>
+<p class="chapter-links"><a href="#taxi-mileage-or-actual-costs">Next: Mileage or Actual Costs</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-mileage-or-actual-costs">Mileage or Actual Costs</h3>
 <p>There are two ways to claim the cost of a vehicle:</p>
 <ul>
@@ -646,11 +731,12 @@
 <p>The arrows of <code>Profit &amp; Loss Acc!D1</code> point at the route the accounts use. A T in column R of a commercial row keeps the accounts on the actual costs. Use it for a hackney carriage and for a van that claims capital allowances.</p>
 <p>The workbook makes the comparison again each year, but the rule binds the vehicle. When you changed vehicle in the year, or you claimed capital allowances on the vehicle before, check that the route the workbook shows is the one the rule allows. A vehicle with a written down value in column H has claimed capital allowances: keep it on the actual costs.</p>
 <p>Keep entering both the running costs and the miles for the whole year. The comparison needs both.</p>
+<p class="chapter-links"><a href="#taxi-financial-accounts">Next: Financial Accounts</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-financial-accounts">Financial Accounts</h3>
 <h4 id="taxi-profit-and-loss">Profit and Loss Account</h4>
 <figure>
-<img src="taxi/screenshots/profit-loss.png" alt="Profit &amp; Loss Acc sheet: the monthly profit and loss with the vehicle cost comparison" width="2339" height="1654" loading="lazy" />
-<figcaption aria-hidden="true">Profit &amp; Loss Acc sheet: the monthly profit and loss with the vehicle cost comparison</figcaption>
+<a class="full-size" href="taxi/screenshots/profit-loss.png"><img src="taxi/screenshots/profit-loss.png" alt="Profit &amp; Loss Acc sheet of Okafor Courier: the year, April and March, from sales turnover of 23,800 to a net profit of 6,663" width="936" height="932" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Profit &amp; Loss Acc sheet of Okafor Courier: the year, April and March, from sales turnover of 23,800 to a net profit of 6,663</figcaption>
 </figure>
 <p>The Profit &amp; Loss sheet takes its figures from the Sales and Purchases sheets and the Fixed Assets sheet. It shows each month and the year:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -695,13 +781,13 @@
 </tr>
 </tbody>
 </table></div>
-<p>Example (<code>taxi-latest</code>): <code>Profit &amp; Loss Acc!B5</code> 36,045, <code>Profit &amp; Loss Acc!B10</code> 1,120, <code>Profit &amp; Loss Acc!B23</code> 28,565.</p>
+<p>Example (Okafor Courier): <code>Profit &amp; Loss Acc!B5</code> 23,800, <code>Profit &amp; Loss Acc!B10</code> 11,400, <code>Profit &amp; Loss Acc!B23</code> 6,663.</p>
 <p>Rows 27 to 33 are the Financial Health Check. Row 27 is the forecast profit. Enter the money you take out of the business each week in rows 28 to 31 of the month’s column (“Drawings Week 1” to “Drawings Week 4”, <code>Profit &amp; Loss Acc!C28</code> to <code>Profit &amp; Loss Acc!N31</code>). Row 33 (<code>Profit &amp; Loss Acc!C33</code> for April) shows the forecast profit less the drawings and the tax: what is left in the business.</p>
 <h4 id="taxi-vitaltax">VitalTax</h4>
 <p>No entries. The VitalTax sheet puts the year’s figures in quarters: Q1 is April to June. It is a summary for you to read. It does not send anything to HMRC (<a href="#taxi-making-tax-digital">Making Tax Digital</a>).</p>
 <figure>
-<img src="taxi/screenshots/vital-tax.png" alt="VitalTax sheet: the year in quarters" width="2339" height="1654" loading="lazy" />
-<figcaption aria-hidden="true">VitalTax sheet: the year in quarters</figcaption>
+<a class="full-size" href="taxi/screenshots/vital-tax.png"><img src="taxi/screenshots/vital-tax.png" alt="VitalTax sheet of Okafor Courier: turnover of 23,800.00 and total allowable expenses of 17,137 for the year, with a column for each quarter" width="1232" height="1168" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">VitalTax sheet of Okafor Courier: turnover of 23,800.00 and total allowable expenses of 17,137 for the year, with a column for each quarter</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -753,67 +839,78 @@
 <h4 id="taxi-draft-tax">Draft Tax Calculation</h4>
 <p>No entries. The sheet works out the Income Tax and Class 4 National Insurance on the profit, at the rates on the Admin sheet for England, Wales and Northern Ireland.</p>
 <figure>
-<img src="taxi/screenshots/draft-tax.png" alt="Draft Tax calculation sheet: the Income Tax and National Insurance" width="1654" height="2339" loading="lazy" />
-<figcaption aria-hidden="true">Draft Tax calculation sheet: the Income Tax and National Insurance</figcaption>
+<a class="full-size" href="taxi/screenshots/draft-tax.png"><img src="taxi/screenshots/draft-tax.png" alt="Draft Tax calculation sheet of Okafor Courier: a profit of 6,663.00 is under the Personal Allowance of 12,570, so the Income Tax and the National Insurance are 0.00" width="1622" height="1054" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Draft Tax calculation sheet of Okafor Courier: a profit of 6,663.00 is under the Personal Allowance of 12,570, so the Income Tax and the National Insurance are 0.00</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
 <th>Cell</th>
 <th>Holds</th>
-<th>Example <span class="nobr">(</span><code><span class="nobr">taxi-latest</span></code><span class="nobr">)</span></th>
+<th style="text-align: right;">Okafor Courier</th>
+<th style="text-align: right;">The <span class="nobr">owner-driver</span></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>Draft Tax <span class="nobr">calculation!E5</span></code></td>
 <td>Profit from <span class="nobr">self-employment</span> <span class="nobr">(SE</span> Short box <span class="nobr">31)</span></td>
-<td><span class="nobr">29,065</span></td>
+<td style="text-align: right;"><span class="nobr">6,663</span></td>
+<td style="text-align: right;"><span class="nobr">29,065</span></td>
 </tr>
 <tr class="even">
 <td><code>Draft Tax <span class="nobr">calculation!E6</span></code></td>
 <td>Personal <span class="nobr">Allowance,</span> reduced above <span class="nobr">£100,000</span></td>
-<td><span class="nobr">12,570</span></td>
+<td style="text-align: right;"><span class="nobr">12,570</span></td>
+<td style="text-align: right;"><span class="nobr">12,570</span></td>
 </tr>
 <tr class="odd">
 <td><code>Draft Tax <span class="nobr">calculation!E8</span></code></td>
 <td>Tax at the basic rate</td>
-<td><span class="nobr">3,299</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">3,299</span></td>
 </tr>
 <tr class="even">
 <td><code>Draft Tax <span class="nobr">calculation!E9</span></code></td>
 <td>Tax at the higher rate</td>
-<td><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 <tr class="odd">
 <td><code>Draft Tax <span class="nobr">calculation!E10</span></code></td>
 <td>Tax at the additional rate</td>
-<td><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 <tr class="even">
 <td><code>Draft Tax <span class="nobr">calculation!E14</span></code></td>
 <td>Class <span class="nobr">4</span> at the main rate</td>
-<td><span class="nobr">989.70</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">989.70</span></td>
 </tr>
 <tr class="odd">
 <td><code>Draft Tax <span class="nobr">calculation!E15</span></code></td>
 <td>Class <span class="nobr">4</span> at the upper rate</td>
-<td><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
 </tr>
 <tr class="even">
 <td><code>Draft Tax <span class="nobr">calculation!E17</span></code></td>
 <td>Total Income Tax and National Insurance</td>
-<td><span class="nobr">4,288.70</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">4,288.70</span></td>
 </tr>
 <tr class="odd">
 <td><code>Draft Tax <span class="nobr">calculation!E25</span></code></td>
 <td>First payment on <span class="nobr">account,</span> <span class="nobr">31</span> January</td>
-<td><span class="nobr">2,144.35</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">2,144.35</span></td>
 </tr>
 <tr class="even">
 <td><code>Draft Tax <span class="nobr">calculation!E26</span></code></td>
 <td>Second payment on <span class="nobr">account,</span> <span class="nobr">31</span> July</td>
-<td><span class="nobr">2,144.35</span></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+<td style="text-align: right;"><span class="nobr">2,144.35</span></td>
 </tr>
 </tbody>
 </table></div>
@@ -821,14 +918,18 @@
 <h4 id="taxi-wages-forecast">Wages Forecast</h4>
 <p>No entries. The Wages Forecast sheet takes the actual profit of each month that has entries, spreads the average over the months to come, and works out the tax and National Insurance on the forecast profit. The Profit &amp; Loss sheet’s Financial Health Check uses the forecast.</p>
 <figure>
-<img src="taxi/screenshots/wages-forecast.png" alt="Wages Forecast sheet: the forecast year with its tax" width="1654" height="2339" loading="lazy" />
-<figcaption aria-hidden="true">Wages Forecast sheet: the forecast year with its tax</figcaption>
+<a class="full-size" href="taxi/screenshots/wages-forecast.png"><img src="taxi/screenshots/wages-forecast.png" alt="Wages Forecast sheet of Okafor Courier: the actual and the forecast profit of 6,663 for the year, the first six months, and a forecast tax and National Insurance of 0" width="1428" height="1362" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">Wages Forecast sheet of Okafor Courier: the actual and the forecast profit of 6,663 for the year, the first six months, and a forecast tax and National Insurance of 0</figcaption>
 </figure>
 <h4 id="taxi-se-short">SE Short: the Self-Employment Return</h4>
 <p>No entries. The SE Short sheet lays out the boxes of the SA103S, the short self-employment pages of the Self Assessment return, with the box numbers of the form. Copy each figure to the same box when you file. <code>SE Short!G1</code> gives the online filing deadline.</p>
 <figure>
-<img src="taxi/screenshots/se-short.png" alt="SE Short sheet: the self-employment pages filled from the workbook" width="1654" height="2339" loading="lazy" />
-<figcaption aria-hidden="true">SE Short sheet: the self-employment pages filled from the workbook</figcaption>
+<a class="full-size" href="taxi/screenshots/se-short.png"><img src="taxi/screenshots/se-short.png" alt="SE Short sheet of Okafor Courier, boxes 9 to 22: turnover of 23,800, total allowable expenses of 5,737 in box 20 alone, and a net profit of 18,063" width="1986" height="1494" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">SE Short sheet of Okafor Courier, boxes 9 to 22: turnover of 23,800, total allowable expenses of 5,737 in box 20 alone, and a net profit of 18,063</figcaption>
+</figure>
+<figure>
+<a class="full-size" href="taxi/screenshots/se-short-2.png"><img src="taxi/screenshots/se-short-2.png" alt="SE Short sheet of Okafor Courier, boxes 23 to 32: an Annual Investment Allowance of 11,400 and total taxable profits of 6,663" width="1986" height="1360" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
+<figcaption aria-hidden="true">SE Short sheet of Okafor Courier, boxes 23 to 32: an Annual Investment Allowance of 11,400 and total taxable profits of 6,663</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -911,7 +1012,8 @@
 </tr>
 </tbody>
 </table></div>
-<p>Example (<code>taxi-latest</code>): box 9 36,045, box 20 6,360, box 21 29,685, box 28 28,565, box 30 500, box 31 29,065.</p>
+<p>Example (Okafor Courier): box 9 23,800, box 20 5,737, box 21 18,063, box 23 11,400, box 28 6,663, box 30 0, box 31 6,663.</p>
+<p class="chapter-links"><a href="#taxi-messages">Next: What the Messages Mean</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-messages">What the Messages Mean</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -961,6 +1063,7 @@
 </tr>
 </tbody>
 </table></div>
+<p class="chapter-links"><a href="#taxi-year-end">Next: The Year End</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-year-end">The Year End</h3>
 <h4 id="taxi-dates">Dates</h4>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -1001,22 +1104,79 @@
 <p>The workbook does not send anything to HMRC. The VitalTax sheet shows the figures of each quarter for you to check. Software that connects to records kept in spreadsheets (bridging software) can send them.<a href="#fn29" class="footnote-ref" id="fnref29" role="doc-noteref"><sup>29</sup></a> <a href="https://submit.diyaccounting.co.uk/">DIY Accounting Submit</a> and the knowledge base article <a href="https://spreadsheets.diyaccounting.co.uk/articles/cumulative-quarterly-updates-making-tax-digital-income-tax.html">cumulative quarterly updates</a> say more.</p>
 <h4 id="taxi-vat">VAT</h4>
 <p>You must register for VAT when your taxable turnover in the last 12 months goes over £90,000.<a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a> The workbook has no VAT columns, and the SE Short sheet fills the expense boxes 11 to 19 when turnover reaches <code>Admin!F26</code>. A driver who is registered for VAT enters each takings and each expense without its VAT, and keeps the VAT records in other software.</p>
+<p class="chapter-links"><a href="#taxi-next-year">Next: Start Next Year's Workbook</a> <a href="#taxi-contents">Contents</a></p>
+<h3 id="taxi-next-year">Start Next Year’s Workbook</h3>
+<p>The job: open next year’s workbook on this year’s closing figures. The workbook keeps no bank balance, stock or unpaid invoices, so only your details, your vehicles and any losses carry.</p>
+<ol type="1">
+<li>Enter every day’s takings and every expense to 5 April in this year’s workbook.</li>
+<li>Download next year’s Taxi Driver package from the <a href="https://spreadsheets.diyaccounting.co.uk/download.html?product=TaxiDriver">download page</a>. Extract it to a new folder.</li>
+<li>Type your details again on <strong>Business Details</strong>.</li>
+<li>Type this year’s closing figures in next year’s cells, from the table.</li>
+</ol>
+<p>The example is Okafor Courier’s van (L8), bought in the year:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
+<thead>
+<tr class="header">
+<th>Figure</th>
+<th>This <span class="nobr">year’s</span> cell</th>
+<th>Next <span class="nobr">year’s</span> cell</th>
+<th style="text-align: right;">Example <span class="nobr">(L8)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The <span class="nobr">van’s</span> description</td>
+<td><code>Fixed <span class="nobr">Assets!B36</span></code></td>
+<td><code>Fixed <span class="nobr">Assets!B7</span></code></td>
+<td style="text-align: right;">Used small panel van</td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">van’s</span> cost</td>
+<td><code>Fixed <span class="nobr">Assets!D36</span></code></td>
+<td><code>Fixed <span class="nobr">Assets!D7</span></code></td>
+<td style="text-align: right;"><span class="nobr">11,400</span></td>
+</tr>
+<tr class="odd">
+<td>The <span class="nobr">van’s</span> written down value</td>
+<td><code>Fixed <span class="nobr">Assets!K36</span></code></td>
+<td><code>Fixed <span class="nobr">Assets!H7</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+<tr class="even">
+<td>The <span class="nobr">van’s</span> <span class="nobr">mark,</span> S or T</td>
+<td><code>Fixed <span class="nobr">Assets!R36</span></code></td>
+<td><code>Fixed <span class="nobr">Assets!R7</span></code></td>
+<td style="text-align: right;">T</td>
+</tr>
+<tr class="odd">
+<td>Losses still to use</td>
+<td><code>Business <span class="nobr">Details!O34</span></code></td>
+<td><code>Business <span class="nobr">Details!D29</span></code></td>
+<td style="text-align: right;"><span class="nobr">0</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each vehicle moves from the “bought in the year” rows to the “bought before” rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a “bought before” row stays in that block. Type the private use share in column F again. Leave out a vehicle that you sold.</p>
+<p>Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.<a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a> In the year you sell it, the balancing charge in column Q shows the sale price.</p>
+<p>Check: <code>Fixed Assets!D62</code> reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles’ rows. <code>Fixed Assets!H33</code> shows this year’s <code>Fixed Assets!K1</code>, less any vehicle sold. Example: 0.</p>
+<p>The business miles start again at 0 in <code>PurchasesApr!A1</code>, so the first 10,000 miles of the new year take the higher rate again.</p>
+<p class="chapter-links"><a href="#taxi-allowable-expenses">Next: Allowable Expenses</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-allowable-expenses">Allowable Expenses</h3>
 <h4 id="taxi-records-to-keep">Records to Keep</h4>
 <ul>
-<li>Keep a receipt or an invoice for each expense, and a record of all your takings.<a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a></li>
+<li>Keep a receipt or an invoice for each expense, and a record of all your takings.<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a></li>
 <li>Keep a mileage log: the date, the purpose and the miles of each business journey.</li>
-<li>Keep your records for at least 5 years after the 31 January deadline of the year.<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a></li>
+<li>Keep your records for at least 5 years after the 31 January deadline of the year.<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a></li>
 </ul>
 <h4 id="taxi-what-you-can-claim">What You Can Claim</h4>
-<p>For a vehicle, the allowable costs include fuel, servicing, insurance, the vehicle licence fee and breakdown cover.<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a> A taxi or private hire licence fee goes under code L. You cannot claim:</p>
+<p>For a vehicle, the allowable costs include fuel, servicing, insurance, the vehicle licence fee and breakdown cover.<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a> A taxi or private hire licence fee goes under code L. You cannot claim:</p>
 <ul>
-<li>the private share of a cost that is partly private, for example a phone you also use at home;<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a></li>
-<li>fines and penalty charges, parking and speeding fines included;<a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a></li>
-<li>your own drawings or wages.<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a></li>
+<li>the private share of a cost that is partly private, for example a phone you also use at home;<a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a></li>
+<li>fines and penalty charges, parking and speeding fines included;<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a></li>
+<li>your own drawings or wages.<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a></li>
 </ul>
 <h4 id="taxi-meals">Meals and Overnight Stays</h4>
-<p>Your own food and drink is not an allowable expense in general. Everyone must eat.<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a> Reasonable costs are allowable when:</p>
+<p>Your own food and drink is not an allowable expense in general. Everyone must eat.<a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a> Reasonable costs are allowable when:</p>
 <ul>
 <li>your trade is itinerant: you travel to different places as your work, with no fixed base;</li>
 <li>you make an occasional journey outside your normal pattern of work; or</li>
@@ -1026,10 +1186,11 @@
 <h4 id="taxi-working-from-home">Working From Home</h4>
 <p>If you do the business’s work at home, for example your bookings and your records, you can claim in one of two ways:</p>
 <ul>
-<li>a flat rate a month for 25 hours or more of business use: £10, £18 or £26 by the hours;<a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a> or</li>
-<li>a part of the home’s costs, when part of the home is set aside for the business only: the costs shared by area and by time.<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a></li>
+<li>a flat rate a month for 25 hours or more of business use: £10, £18 or £26 by the hours;<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a> or</li>
+<li>a part of the home’s costs, when part of the home is set aside for the business only: the costs shared by area and by time.<a href="#fn40" class="footnote-ref" id="fnref40" role="doc-noteref"><sup>40</sup></a></li>
 </ul>
 <p>Enter the claim with code P.</p>
+<p class="chapter-links"><a href="#taxi-delivery-drivers">Next: Delivery and Courier Drivers</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-delivery-drivers">Delivery and Courier Drivers</h3>
 <p>The workbook serves a self-employed delivery or courier driver who uses one vehicle. Its labels name a taxi. This table says what each one means for a delivery driver:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -1053,7 +1214,7 @@
 <td>Rent another driver pays you for your <span class="nobr">vehicle.</span> Leave it blank if nobody rents <span class="nobr">it.</span></td>
 </tr>
 <tr class="even">
-<td><span class="nobr">Purpose-built</span> taxi T <span class="nobr">(Fixed</span> Assets column <span class="nobr">R)</span></td>
+<td><span class="nobr">Purpose-built</span> taxi or van T <span class="nobr">(Fixed</span> Assets column <span class="nobr">R)</span></td>
 <td>T on the row of your van when you claim capital allowances on it</td>
 </tr>
 <tr class="odd">
@@ -1068,13 +1229,13 @@
 </table></div>
 <h4 id="taxi-delivery-van">Your Van</h4>
 <ul>
-<li>A van is a goods vehicle. It goes on the commercial block, rows 36 to 43 for a van bought in the year, and takes the Annual Investment Allowance.<a href="#fn40" class="footnote-ref" id="fnref40" role="doc-noteref"><sup>40</sup></a> <a href="#fn41" class="footnote-ref" id="fnref41" role="doc-noteref"><sup>41</sup></a></li>
-<li>A double cab pick-up bought from 6 April 2025 is most often a car.<a href="#fn42" class="footnote-ref" id="fnref42" role="doc-noteref"><sup>42</sup></a> It goes on the Cars blocks.</li>
+<li>A van is a goods vehicle. It goes on the commercial block, rows 36 to 43 for a van bought in the year, and takes the Annual Investment Allowance.<a href="#fn41" class="footnote-ref" id="fnref41" role="doc-noteref"><sup>41</sup></a> <a href="#fn42" class="footnote-ref" id="fnref42" role="doc-noteref"><sup>42</sup></a></li>
+<li>A double cab pick-up bought from 6 April 2025 is most often a car.<a href="#fn43" class="footnote-ref" id="fnref43" role="doc-noteref"><sup>43</sup></a> It goes on the Cars blocks.</li>
 <li>Enter the private use share of the van in column F. The allowance is reduced by it.</li>
-<li>Mark the van’s row with T in column R when you claim the capital allowance. The accounts then stay on the actual costs for as long as you use the van.<a href="#fn43" class="footnote-ref" id="fnref43" role="doc-noteref"><sup>43</sup></a></li>
+<li>Mark the van’s row with T in column R when you claim the capital allowance. The accounts then stay on the actual costs for as long as you use the van.<a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a></li>
 </ul>
 <h4 id="taxi-delivery-mileage">Mileage or Actual Costs for a Van</h4>
-<p>The mileage rates are the same for a van as for a car.<a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a> The choice binds the van, as it binds a car (<a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a>). Parking is allowed on either route, on top of the vehicle costs.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a> Enter it with code O, so that the comparison leaves it out.</p>
+<p>The mileage rates are the same for a van as for a car.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a> The choice binds the van, as it binds a car (<a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a>). Parking is allowed on either route, on top of the vehicle costs.<a href="#fn46" class="footnote-ref" id="fnref46" role="doc-noteref"><sup>46</sup></a> Enter it with code O, so that the comparison leaves it out.</p>
 <h4 id="taxi-employment-status">Employment Status</h4>
 <p>A driver who works for one business can be its employee for tax, whatever the contract says. Answer these questions before your first entry:</p>
 <ol type="1">
@@ -1084,7 +1245,7 @@
 <li>Do you invoice for the work and carry the risk of a loss?</li>
 <li>Can you work for other customers?</li>
 </ol>
-<p>Answers of “no” point towards employment. Self-employment indicators include no direct supervision, invoices for the work and your own responsibility for tax and National Insurance.<a href="#fn46" class="footnote-ref" id="fnref46" role="doc-noteref"><sup>46</sup></a> HMRC’s Check Employment Status for Tax (CEST) tool gives HMRC’s view.<a href="#fn47" class="footnote-ref" id="fnref47" role="doc-noteref"><sup>47</sup></a> This guide does not decide your status. When you work through your own limited company, the off-payroll working rules (IR35) apply,<a href="#fn48" class="footnote-ref" id="fnref48" role="doc-noteref"><sup>48</sup></a> and this workbook is not for that case.</p>
+<p>Answers of “no” point towards employment. Self-employment indicators include no direct supervision, invoices for the work and your own responsibility for tax and National Insurance.<a href="#fn47" class="footnote-ref" id="fnref47" role="doc-noteref"><sup>47</sup></a> HMRC’s Check Employment Status for Tax (CEST) tool gives HMRC’s view.<a href="#fn48" class="footnote-ref" id="fnref48" role="doc-noteref"><sup>48</sup></a> This guide does not decide your status. When you work through your own limited company, the off-payroll working rules (IR35) apply,<a href="#fn49" class="footnote-ref" id="fnref49" role="doc-noteref"><sup>49</sup></a> and this workbook is not for that case.</p>
 <h4 id="taxi-one-customer">One Customer</h4>
 <ul>
 <li>Send one invoice for each period, for example each week.</li>
@@ -1093,7 +1254,7 @@
 <li>A business that is your only customer is one of the facts of the status questions above.</li>
 </ul>
 <h4 id="taxi-okafor-courier">Worked Example: Okafor Courier</h4>
-<p>Dan Okafor trades as Okafor Courier. He delivers the orders of Curdwell Cheese Ltd in his own van and drives a weekly collection round for Dalesway Dairy. The DIYA-GL book is <code>examples/cheese-shop/l8</code> in the source. Its README holds each line.</p>
+<p>Dan Okafor trades as Okafor Courier. He delivers the orders of Curdwell Cheese Ltd in his own van and drives a weekly collection round for Dalesway Dairy. Download <a href="https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l8.zip">the filled workbook of the year</a>, with a README of the figures to expect, or open <a href="https://diya-gl.co.uk/taxi.html?example=cheese-shop-l8">Okafor Courier on diya-gl.co.uk</a>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -1182,7 +1343,8 @@
 </tr>
 </tbody>
 </table></div>
-<p>The mileage claim (5,395.50) is more than the running costs alone (4,735). The van claims the Annual Investment Allowance, so the T in column R keeps the accounts on the actual costs, and the rule keeps the van there in later years. The profit is under the Personal Allowance and under the Class 2 small profits threshold, so Class 2 is voluntary for him.<a href="#fn49" class="footnote-ref" id="fnref49" role="doc-noteref"><sup>49</sup></a></p>
+<p>The mileage claim (5,395.50) is more than the running costs alone (4,735). The van claims the Annual Investment Allowance, so the T in column R keeps the accounts on the actual costs, and the rule keeps the van there in later years. The profit is under the Personal Allowance and under the Class 2 small profits threshold, so Class 2 is voluntary for him.<a href="#fn50" class="footnote-ref" id="fnref50" role="doc-noteref"><sup>50</sup></a></p>
+<p class="chapter-links"><a href="#taxi-scope">Next: What the Workbook Does Not Do</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-scope">What the Workbook Does Not Do</h3>
 <ul>
 <li>It does not send anything to HMRC. Copy the SE Short figures to your return, or use software that connects to it.</li>
@@ -1192,11 +1354,13 @@
 <li>It does not work out Class 2 National Insurance or the trading allowance.</li>
 <li>It does not run a payroll.</li>
 </ul>
+<p class="chapter-links"><a href="#taxi-contact-information">Next: Contact Information</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-contact-information">Contact Information</h3>
 <p>Our website is the first place to look for any information: https://spreadsheets.diyaccounting.co.uk/</p>
 <p>These spreadsheets are free to use, and the source is available to read. Use them for your own accounts, or for your clients’ accounts if you are an accountant or bookkeeper. Please do not redistribute them. Point people at the download page instead. Copyright (C) 2006-2026 DIY Accounting Limited. Licensed under the PolyForm Internal Use License 1.0.0 with an additional grant for accountants. Downloads: https://spreadsheets.diyaccounting.co.uk/. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk.</p>
 <p>Please raise a question in our discussion forum here: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/discussions</p>
 <p>Or donate to help keep the packages updated here: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW</p>
+<p class="chapter-links"><a href="#taxi-glossary">Next: Glossary: Expense Codes</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-glossary">Glossary: Expense Codes</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -1289,6 +1453,7 @@
 </tbody>
 </table></div>
 <p>Codes D, H, R and T are the vehicle running costs (<code>PurchasesMar!I2</code>). On the mileage route the accounts leave them out and claim the mileage rates in their place, so a hire purchase interest entered with code H is also left out.</p>
+<p class="chapter-links"><a href="#taxi-contents">Contents</a></p>
 <aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr />
 <ol>
@@ -1322,25 +1487,26 @@
 <li id="fn28"><p>MTD for ITSA requires use of compatible software to keep digital records of income and expenses. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-02-05.<a href="#fnref28" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn29"><p>Bridging software connects to records kept in spreadsheets. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref29" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn30"><p>A business must register for VAT when taxable turnover for the last 12 months goes over 90,000 pounds. Register for VAT: When to register, <a href="https://www.gov.uk/vat-registration/when-to-register" class="uri">https://www.gov.uk/vat-registration/when-to-register</a>, accessed 2026-11-13.<a href="#fnref30" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn31"><p>Self-employed must keep records of all business income and expenses including receipts. Self-employed records, <a href="https://www.gov.uk/self-employed-records" class="uri">https://www.gov.uk/self-employed-records</a>, accessed 2026-02-06.<a href="#fnref31" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn32"><p>Self-employed people must keep records for at least 5 years after the 31 January submission deadline. Self-employed records: How long to keep your records, <a href="https://www.gov.uk/self-employed-records/how-long-to-keep-your-records" class="uri">https://www.gov.uk/self-employed-records/how-long-to-keep-your-records</a>, accessed 2026-02-06.<a href="#fnref32" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn33"><p>Travel expenses including vehicle running costs, fuel, servicing, insurance, vehicle licence fees, breakdown cover, public transport fares, hotel rooms, and meals on overnight business trips are allowable. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref33" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn34"><p>Private use expenses are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref34" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn35"><p>Fines for breaking the law including motoring fines are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref35" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn36"><p>Self-employed proprietor’s own wages and drawings are not allowable business expenses. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref36" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn37"><p>A trader’s own food, drink and accommodation are not in general allowable, except reasonable costs in an itinerant trade, on an occasional journey outside the normal pattern, or on a business trip with a night away from home. BIM47705 - Specific deductions - travel and subsistence: expenditure on meals and accommodation, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705</a>, accessed 2026-12-14.<a href="#fnref37" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn38"><p>A self-employed person working from home 25 hours or more a month can claim a flat £10, £18 or £26 a month by hours worked. Simplified expenses if you’re self-employed: Working from home, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home</a>, accessed 2026-12-13.<a href="#fnref38" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn39"><p>When part of the home is set aside solely for the trade, a part of the fixed costs of the home is allowable, normally apportioned by area and time. BIM47820 - Specific deductions: use of home: specific expenses, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820</a>, accessed 2026-12-14.<a href="#fnref39" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn40"><p>Vans, lorries and trucks do not count as cars, so they qualify for the annual investment allowance of £1 million. Claim capital allowances: Business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-12-13.<a href="#fnref40" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn41"><p>Lorries, vans, trucks and motorcycles bought from 6 April 2009 do not count as cars. Claim capital allowances: business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-11-13.<a href="#fnref41" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn42"><p>Most double cab pick-ups bought on or after 6 April 2025 (1 April 2025 for Corporation Tax) are cars for capital allowances. CA23511 - Plant and Machinery Allowances (PMA): cars: double cab pick-ups, <a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511" class="uri">https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511</a>, accessed 2026-12-13.<a href="#fnref42" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn43"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref43" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn44"><p>A sole trader’s flat rate for cars and goods vehicles is 55p a mile for the first 10,000 business miles from 6 April 2026 (45p before) and 25p after. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref44" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn45"><p>A self-employed person who uses the mileage flat rates can claim parking and other travel expenses on top of the vehicle expenses. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-14.<a href="#fnref45" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn46"><p>Self-employment indicators include not being under direct supervision, submitting invoices, being responsible for own tax and NI, and not receiving holiday or sick pay. Employment status: Self-employed and contractor, <a href="https://www.gov.uk/employment-status/selfemployed-contractor" class="uri">https://www.gov.uk/employment-status/selfemployed-contractor</a>, accessed 2026-02-06.<a href="#fnref46" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn47"><p>HMRC provides a Check Employment Status for Tax (CEST) tool to determine if a worker should be classed as employed or self-employed. Check employment status for tax, <a href="https://www.gov.uk/guidance/check-employment-status-for-tax" class="uri">https://www.gov.uk/guidance/check-employment-status-for-tax</a>, accessed 2026-02-06.<a href="#fnref47" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn48"><p>Under IR35 off-payroll working rules, the deemed employer must deduct Income Tax and employee National Insurance from fees paid to the worker’s intermediary. Understanding off-payroll working (IR35), <a href="https://www.gov.uk/guidance/understanding-off-payroll-working-ir35" class="uri">https://www.gov.uk/guidance/understanding-off-payroll-working-ir35</a>, accessed 2026-02-06.<a href="#fnref48" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn49"><p>With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-12-14.<a href="#fnref49" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn31"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref31" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn32"><p>Self-employed must keep records of all business income and expenses including receipts. Self-employed records, <a href="https://www.gov.uk/self-employed-records" class="uri">https://www.gov.uk/self-employed-records</a>, accessed 2026-02-06.<a href="#fnref32" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn33"><p>Self-employed people must keep records for at least 5 years after the 31 January submission deadline. Self-employed records: How long to keep your records, <a href="https://www.gov.uk/self-employed-records/how-long-to-keep-your-records" class="uri">https://www.gov.uk/self-employed-records/how-long-to-keep-your-records</a>, accessed 2026-02-06.<a href="#fnref33" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn34"><p>Travel expenses including vehicle running costs, fuel, servicing, insurance, vehicle licence fees, breakdown cover, public transport fares, hotel rooms, and meals on overnight business trips are allowable. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref34" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn35"><p>Private use expenses are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref35" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn36"><p>Fines for breaking the law including motoring fines are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref36" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn37"><p>Self-employed proprietor’s own wages and drawings are not allowable business expenses. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref37" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn38"><p>A trader’s own food, drink and accommodation are not in general allowable, except reasonable costs in an itinerant trade, on an occasional journey outside the normal pattern, or on a business trip with a night away from home. BIM47705 - Specific deductions - travel and subsistence: expenditure on meals and accommodation, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705</a>, accessed 2026-12-14.<a href="#fnref38" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn39"><p>A self-employed person working from home 25 hours or more a month can claim a flat £10, £18 or £26 a month by hours worked. Simplified expenses if you’re self-employed: Working from home, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home</a>, accessed 2026-12-13.<a href="#fnref39" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn40"><p>When part of the home is set aside solely for the trade, a part of the fixed costs of the home is allowable, normally apportioned by area and time. BIM47820 - Specific deductions: use of home: specific expenses, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820</a>, accessed 2026-12-14.<a href="#fnref40" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn41"><p>Vans, lorries and trucks do not count as cars, so they qualify for the annual investment allowance of £1 million. Claim capital allowances: Business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-12-13.<a href="#fnref41" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn42"><p>Lorries, vans, trucks and motorcycles bought from 6 April 2009 do not count as cars. Claim capital allowances: business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-11-13.<a href="#fnref42" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn43"><p>Most double cab pick-ups bought on or after 6 April 2025 (1 April 2025 for Corporation Tax) are cars for capital allowances. CA23511 - Plant and Machinery Allowances (PMA): cars: double cab pick-ups, <a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511" class="uri">https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511</a>, accessed 2026-12-13.<a href="#fnref43" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn44"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref44" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn45"><p>A sole trader’s flat rate for cars and goods vehicles is 55p a mile for the first 10,000 business miles from 6 April 2026 (45p before) and 25p after. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref45" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn46"><p>A self-employed person who uses the mileage flat rates can claim parking and other travel expenses on top of the vehicle expenses. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-14.<a href="#fnref46" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn47"><p>Self-employment indicators include not being under direct supervision, submitting invoices, being responsible for own tax and NI, and not receiving holiday or sick pay. Employment status: Self-employed and contractor, <a href="https://www.gov.uk/employment-status/selfemployed-contractor" class="uri">https://www.gov.uk/employment-status/selfemployed-contractor</a>, accessed 2026-02-06.<a href="#fnref47" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn48"><p>HMRC provides a Check Employment Status for Tax (CEST) tool to determine if a worker should be classed as employed or self-employed. Check employment status for tax, <a href="https://www.gov.uk/guidance/check-employment-status-for-tax" class="uri">https://www.gov.uk/guidance/check-employment-status-for-tax</a>, accessed 2026-02-06.<a href="#fnref48" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn49"><p>Under IR35 off-payroll working rules, the deemed employer must deduct Income Tax and employee National Insurance from fees paid to the worker’s intermediary. Understanding off-payroll working (IR35), <a href="https://www.gov.uk/guidance/understanding-off-payroll-working-ir35" class="uri">https://www.gov.uk/guidance/understanding-off-payroll-working-ir35</a>, accessed 2026-02-06.<a href="#fnref49" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn50"><p>With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-12-14.<a href="#fnref50" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </aside>
       </article>

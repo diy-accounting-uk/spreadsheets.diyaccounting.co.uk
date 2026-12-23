@@ -26,7 +26,7 @@ import { signInToSubmit } from "./submit-session.js";
 import { parseDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { saveWorkbookFiles } from "../../app/lib/product-workbook.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -188,7 +188,7 @@ test.describe("DIYA-GL Company books page — every way in", () => {
       const snapshotTotal = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.annual.sales);
       expect(snapshotTotal, `${kind} snapshot total`).toBeCloseTo(YEAR_TOTAL, 6);
 
-      await page.locator('.tab-btn[data-view="year"]').click();
+      await openView(page, "year");
       const salesCell = page.locator('.year-totals [data-r-key*="MnthP&L!B9"]').first();
       expect(money(await salesCell.textContent()), `${kind} DOM total`).toBeCloseTo(money(YEAR_TOTAL_TEXT), 2);
     }
@@ -321,7 +321,7 @@ test.describe("DIYA-GL Company books page — refusals (E4)", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Financialaccounts.xlsx" is the hub workbook of a multi-file Company package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a multi-file Company package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });

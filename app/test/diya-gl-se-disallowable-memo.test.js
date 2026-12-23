@@ -26,6 +26,7 @@ const MANIFEST_FILE = resolve(ROOT, "web", "diya-gl.co.uk", "public", "products"
 
 const TAX_DATA = parseTOML(readFileSync(resolve(APP_DIR, "data", "se-2025-2026.toml"), "utf8"));
 
+await import(resolve(ROOT, "web", "diya-gl.co.uk", "public", "words.js"));
 await import(MANIFEST_FILE);
 const manifest = globalThis.DiyaGlProducts.se;
 const profitLossView = manifest.views.find((view) => view.id === "profit-loss");
@@ -99,7 +100,7 @@ describe("the SE Profit & Loss view's disallowable-expenses memo (CQ-25)", () =>
     const html = profitLossView.render(snap, {}, helpers);
     expect(html).toContain("Disallowable expenses (memo)");
     expect(html).toContain("Cost of goods bought for resale or goods used");
-    expect(html).toContain("Business Entertainment (memo)");
+    expect(html).toContain("Business entertainment (memo)");
     expect(html).toContain("Advertising and business entertainment costs (box 39)");
     expect(html).toContain("Depreciation and loss or profit on sale of assets (box 44)");
   });

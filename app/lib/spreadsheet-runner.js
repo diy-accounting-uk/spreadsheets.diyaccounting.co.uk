@@ -153,12 +153,45 @@ function insertCellIntoRow(xml, cellRef, cellXml) {
   return xml.replace(fullRow, newRow);
 }
 
+// The style a cell takes that the sheet's XML leaves out: that of the two cells
+// below it when they share one, because they are the entry rows it heads; then
+// its column's, then the row's own, then that of the nearest cell above. A cell
+// written with no style shows a date as its serial number.
+function styleOfAbsentCell(xml, cellRef) {
+  const [, column, row] = cellRef.match(/^([A-Z]+)(\d+)$/);
+  const styleAt = (ref) => Number(xml.match(new RegExp(`<c r="${ref}"([^>]*)>`))?.[1].match(/\bs="(\d+)"/)?.[1] ?? 0);
+  const [next, afterNext] = [1, 2].map((offset) => styleAt(`${column}${Number(row) + offset}`));
+  if (next > 0 && next === afterNext) return next;
+
+  const columnNumber = colToNum(column);
+  const cols = xml.match(/<cols>[\s\S]*?<\/cols>/)?.[0] ?? "";
+  for (const [col] of cols.matchAll(/<col\b[^>]*>/g)) {
+    const attribute = (name) => Number(col.match(new RegExp(`\\b${name}="(\\d+)"`))?.[1] ?? 0);
+    if (attribute("min") <= columnNumber && columnNumber <= attribute("max") && attribute("style") > 0) return attribute("style");
+  }
+
+  const rowTag = xml.match(new RegExp(`<row\\s+r="${row}"[^>]*>`))?.[0] ?? "";
+  if (/\bcustomFormat="(?:1|true)"/.test(rowTag)) return Number(rowTag.match(/\bs="(\d+)"/)?.[1] ?? 0);
+
+  let nearest = { row: 0, style: 0 };
+  for (const [, aboveRow, attributes] of xml.matchAll(new RegExp(`<c r="${column}(\\d+)"([^>]*)>`, "g"))) {
+    if (Number(aboveRow) >= Number(row) || Number(aboveRow) <= nearest.row) continue;
+    nearest = { row: Number(aboveRow), style: Number(attributes.match(/\bs="(\d+)"/)?.[1] ?? 0) };
+  }
+  return nearest.style;
+}
+
+function openAbsentCell(xml, cellRef) {
+  const style = styleOfAbsentCell(xml, cellRef);
+  return `<c r="${cellRef}"${style ? ` s="${style}"` : ""}`;
+}
+
 function insertCell(xml, cellRef, value) {
-  return insertCellIntoRow(xml, cellRef, `<c r="${cellRef}"><v>${value}</v></c>`);
+  return insertCellIntoRow(xml, cellRef, `${openAbsentCell(xml, cellRef)}><v>${value}</v></c>`);
 }
 
 function insertCellString(xml, cellRef, str) {
-  return insertCellIntoRow(xml, cellRef, `<c r="${cellRef}" t="inlineStr"><is><t>${escapeXml(str)}</t></is></c>`);
+  return insertCellIntoRow(xml, cellRef, `${openAbsentCell(xml, cellRef)} t="inlineStr"><is><t>${escapeXml(str)}</t></is></c>`);
 }
 
 // ── Core: write data, recalculate, read results ─────────────────────────────
@@ -230,6 +263,20 @@ async function recalculateWorkbook(xlsxBuffer, cellWrites, destination) {
   }
 }
 
+// LibreOffice leaves an empty defined name, _xlfn_SUMIFS, in a workbook whose
+// formulas use a function newer than the xls format it recalculates through.
+// Excel does not open a workbook with such a name, so a saved copy drops it.
+async function saveRecalculated(from, to) {
+  if (!from.endsWith(".xlsx")) return cpSync(from, to);
+  const zip = await JSZip.loadAsync(readFileSync(from));
+  const part = zip.file("xl/workbook.xml");
+  const xml = await part.async("string");
+  const named = xml.replace(/<definedName\b[^>]*(?:\/>|>\s*<\/definedName>)/g, "");
+  if (named === xml) return cpSync(from, to);
+  zip.file("xl/workbook.xml", named, { date: part.date, createFolders: false });
+  writeFileSync(to, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } }));
+}
+
 export async function runSpreadsheet(xlsxBuffer, cellWrites, cellReads, options = {}) {
   const material = { kind: "single-file", workbook: bufferDigest(xlsxBuffer), writes: cellWrites };
   const handle = await withRecalculatedFiles(material, CACHE_WORKBOOK, (destination) =>
@@ -241,7 +288,7 @@ export async function runSpreadsheet(xlsxBuffer, cellWrites, cellReads, options 
 
     if (options.saveRecalculatedTo) {
       mkdirSync(dirname(options.saveRecalculatedTo), { recursive: true });
-      cpSync(recalcPath, options.saveRecalculatedTo);
+      await saveRecalculated(recalcPath, options.saveRecalculatedTo);
     }
 
     return await readWorkbookCells(recalcPath, cellReads, (sheetName) => `Sheet "${sheetName}" not found in recalculated workbook`);
@@ -733,7 +780,7 @@ export async function runMultiFileSpreadsheet(fileBuffers, fileWrites, cellReads
     if (options.saveRecalculatedTo) {
       mkdirSync(options.saveRecalculatedTo, { recursive: true });
       for (const filename of Object.keys(fileBuffers)) {
-        cpSync(resolve(handle.dir, filename), resolve(options.saveRecalculatedTo, filename));
+        await saveRecalculated(resolve(handle.dir, filename), resolve(options.saveRecalculatedTo, filename));
       }
     }
     return await readPackageResults(handle.dir, cellReads, readFile, options.additionalReads);

@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { openView as openTab } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const EXAMPLES = { bst: "bst-scenario-basic", se: "se-scenario-advanced", taxi: "taxi-scenario-basic", ltd: "ltd-scenario-full" };
@@ -101,7 +102,7 @@ for (const product of Object.keys(EXAMPLES)) {
     const views = await page.locator(".tab-btn").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const found = [];
     for (const view of views) {
-      await page.locator(`.tab-btn[data-view="${view}"]`).click();
+      await openTab(page, view);
       await expect(page.locator("#view-root .view-loading")).toHaveCount(0, { timeout: 30_000 });
       const shown = await page.locator("#view-root").evaluate((root) => {
         const texts = [];
@@ -133,7 +134,7 @@ test("a date box shows the stored form while it is edited and prints the typed d
   await openView(page, "bst", "year");
   const addDate = page.locator("#view-root .entry-add-date").first();
   await addDate.focus();
-  await expect(addDate).toHaveValue("2025-04-01");
+  await expect(addDate).toHaveValue("01/04/2025");
   await addDate.fill("2/4/2025");
   await addDate.blur();
   await expect(addDate).toHaveValue("2 Apr 2025");

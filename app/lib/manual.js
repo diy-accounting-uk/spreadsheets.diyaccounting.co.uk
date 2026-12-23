@@ -16,6 +16,7 @@ import { parse as parseTOML } from "smol-toml";
 import JSZip from "jszip";
 import { mergeReferences } from "./references.js";
 import { buildSheetMap } from "./xlsx-parts.js";
+import { shareTags } from "./share-tags.js";
 
 export const SITE_URL = "https://spreadsheets.diyaccounting.co.uk";
 export const MANIFEST_FILE = "manifest.json";
@@ -491,13 +492,13 @@ export function sidecarOf(body, { meta, pageUrl }) {
 const FORMATS = { ".pdf": "PDF", ".docx": "DOCX", ".doc": "DOC", ".xlsx": "XLSX" };
 
 /**
- * The manifest of a docs folder: each document by title, with its files and
- * their formats, and whether the manual build writes it.
+ * The manifest of a docs folder: each document by title, with its web page and
+ * its files and their formats, and whether the manual build writes it.
  * @param {string[]} files - the folder's file names
- * @param {Set<string>} builtTitles - the titles the manual build writes
- * @returns {{documents: Array<{title: string, built: boolean, files: Array<{format: string, filename: string}>}>}}
+ * @param {Map<string, string>} builtPages - the title of each document the manual build writes, and its page under public/
+ * @returns {{documents: Array<{title: string, built: boolean, files: Array<{format: string, filename?: string, page?: string}>}>}}
  */
-export function docsManifest(files, builtTitles) {
+export function docsManifest(files, builtPages) {
   const byTitle = new Map();
   for (const filename of [...files].sort()) {
     if (filename === MANIFEST_FILE || filename.startsWith(".")) continue;
@@ -513,21 +514,17 @@ export function docsManifest(files, builtTitles) {
       .sort(([first], [second]) => first.localeCompare(second))
       .map(([title, list]) => ({
         title,
-        built: builtTitles.has(title),
-        files: list.sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format)),
+        built: builtPages.has(title),
+        files: [
+          ...(builtPages.has(title) ? [{ format: "Web page", page: builtPages.get(title) }] : []),
+          ...list.sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format)),
+        ],
       })),
   };
 }
 
 const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/**
- * A manual's web page: the site's head, navigation and footer around the
- * HTML pandoc made from the manual, with a link to each download.
- * @param {string} fragment - pandoc's HTML of the manual
- * @param {{meta: Object, pageUrl: string, source: string, description: string, downloads: Array<{format: string, filename: string}>}} context
- * @returns {string}
- */
 /**
  * A comma between two footnote references that touch, so notes cited
  * together read "4,5" and a note after other text gets none.
@@ -615,7 +612,149 @@ export function sizedImages(html, sizeOf) {
   });
 }
 
-export function manualPage(fragment, { meta, pageUrl, source, description, downloads, video }) {
+// The width of a common phone's screen. A wider picture shrinks to fit it, and its small print with it.
+const PHONE_WIDTH = 390;
+
+/**
+ * Each picture wider than a phone as a link to its own file, which the browser
+ * opens at full size.
+ * @param {string} html - with each picture's size, as sizedImages gives it
+ * @returns {string}
+ */
+export function fullSizeLinks(html) {
+  return html.replace(/<img src="([^"]+)"[^>]*? width="(\d+)"[^>]*>/g, (picture, src, width) =>
+    Number(width) > PHONE_WIDTH
+      ? `<a class="full-size" href="${src}">${picture}<span class="full-size-cue">Open this picture at full size</span></a>`
+      : picture,
+  );
+}
+
+/** The sections of a manual its contents tree lists: every heading but the title and the Contents list itself. */
+const isListed = (section) => section.level > 1 && !(section.level === 2 && section.title === "Contents");
+
+/**
+ * A manual's sections as a tree by heading level, with the title and the
+ * Contents list left out.
+ * @param {Array<{anchor: string, title: string, level: number}>} sections - in the manual's order
+ * @returns {Array<{anchor: string, title: string, level: number, children: Array}>}
+ */
+export function sectionTree(sections) {
+  const root = { level: 1, children: [] };
+  const open = [root];
+  for (const { anchor, title, level } of sections.filter(isListed)) {
+    while (open.length > 1 && open.at(-1).level >= level) open.pop();
+    const node = { anchor, title, level, children: [] };
+    open.at(-1).children.push(node);
+    open.push(node);
+  }
+  return root.children;
+}
+
+/**
+ * The contents tree as nested lists. A section that holds others is a twisty,
+ * and its first link opens the section itself, because a link inside a summary
+ * cannot be told apart from the twisty by a keyboard or a screen reader.
+ * @param {Array} nodes - from sectionTree
+ * @param {string} [page] - the manual's page, or nothing on the manual's own page
+ * @returns {string}
+ */
+export function contentsTree(nodes, page = "") {
+  const link = (node, text) => `<a href="${page}#${encodeURIComponent(node.anchor)}">${escapeHtml(text)}</a>`;
+  const item = (node) =>
+    node.children.length
+      ? `<li><details><summary>${escapeHtml(node.title)}</summary><ul>
+<li>${link(node, `Go to ${node.title}`)}</li>
+${node.children.map(item).join("\n")}
+</ul></details></li>`
+      : `<li>${link(node, node.title)}</li>`;
+  return `<ul class="contents-tree">
+${nodes.map(item).join("\n")}
+</ul>`;
+}
+
+/**
+ * The page's text without the manual's own Contents list, which the contents
+ * tree replaces on the web page, and the id that list's heading had.
+ * @param {string} fragment - pandoc's HTML of the manual
+ * @returns {{fragment: string, contentsId: string}}
+ */
+export function withoutContentsList(fragment) {
+  const list = fragment.match(/<h3 id="([a-z0-9-]+)">Contents<\/h3>\s*<ul>(?:(?!<h[1-6][ >])[\s\S])*?<\/ul>\s*(?=<h3 )/);
+  return list ? { fragment: fragment.replace(list[0], ""), contentsId: list[1] } : { fragment, contentsId: "contents" };
+}
+
+/**
+ * At the end of each chapter, a link to the next chapter and a link to the
+ * contents.
+ * @param {string} fragment
+ * @param {Array<{anchor: string, title: string}>} chapters - in the page's order
+ * @param {string} contentsId
+ * @returns {string}
+ */
+export function withChapterLinks(fragment, chapters, contentsId) {
+  const startOf = (chapter) => {
+    const at = fragment.indexOf(`<h3 id="${chapter.anchor}">`);
+    if (at < 0) throw new Error(`The page has no chapter heading with the id ${chapter.anchor}`);
+    return at;
+  };
+  const notes = fragment.indexOf('<aside id="footnotes"');
+  let html = fragment.slice(0, chapters.length ? startOf(chapters[0]) : fragment.length);
+  chapters.forEach((chapter, index) => {
+    const next = chapters[index + 1];
+    const end = next ? startOf(next) : notes < 0 ? fragment.length : notes;
+    const onward = next ? `<a href="#${next.anchor}">Next: ${escapeHtml(next.title)}</a> ` : "";
+    html += `${fragment.slice(startOf(chapter), end).trimEnd()}
+<p class="chapter-links">${onward}<a href="#${contentsId}">Contents</a></p>
+`;
+  });
+  return chapters.length && notes >= 0 ? html + fragment.slice(notes) : html;
+}
+
+/**
+ * Each "Where:" line as a strip that shows a file, a tab and a cell as Excel
+ * does: the cell's address in a name box beside its tab. The words of the line
+ * and their order stay as the manual has them.
+ * @param {string} fragment
+ * @returns {string}
+ */
+export function cellStrips(fragment) {
+  const file = (name) => `<span class="strip-file">${name}</span>`;
+  return fragment.replace(/<p>Where: ([\s\S]*?)<\/p>/g, (_line, inner) => {
+    const strip = inner
+      .split(/(<code>[^<]*<\/code>|<[^>]+>)/)
+      .map((part) => {
+        const code = part.match(/^<code>([^<]*)<\/code>$/)?.[1];
+        if (code === undefined) return part.startsWith("<") ? part : part.replace(/\b[A-Z][a-z]+\.xlsx\b/g, file);
+        if (/\.(xlsx|docx)$/.test(code)) return file(code);
+        const [tab, cell] = code.split("!");
+        if (!cell) return `<code class="strip-tab">${tab}</code>`;
+        return `<code class="strip-cell"><span class="strip-tab">${tab}</span><span class="strip-mark">!</span><span class="strip-name">${cell}</span></code>`;
+      })
+      .join("");
+    return `<p class="cell-strip"><strong>Where:</strong> ${strip}</p>`;
+  });
+}
+
+/**
+ * A manual's web page: the site's head, navigation and footer around the HTML
+ * pandoc made from the manual, with the contents tree beside it.
+ * @param {string} fragment - pandoc's HTML of the manual
+ * @param {{meta: Object, pageUrl: string, source: string, description: string,
+ *   sections: Array<{anchor: string, title: string, level: number}>,
+ *   trail: Array<{name: string, href?: string, url?: string}>, links: Array<{text: string, href: string}>}} context -
+ *   trail is the breadcrumb after Help, whose last entry is the page itself; links go under the title
+ * @returns {string}
+ */
+export function manualPage(fragment, { meta, pageUrl, source, description, sections, trail, links }) {
+  const tree = sectionTree(sections);
+  const { fragment: text, contentsId } = withoutContentsList(cellStrips(fragment));
+  const linkLine = `<p class="manual-links">${links.map((one) => `<a href="${one.href}">${escapeHtml(one.text)}</a>`).join(" &middot; ")}</p>`;
+  const article = withChapterLinks(text, tree, contentsId).replace(/(<h2 [^>]*>[\s\S]*?<\/h2>)/, (heading) => `${heading}\n${linkLine}`);
+  const crumbs = trail
+    .map((one) =>
+      one.href ? `<li><a href="${one.href}">${escapeHtml(one.name)}</a></li>` : `<li aria-current="page">${escapeHtml(one.name)}</li>`,
+    )
+    .join("");
   const title = `${meta.title} - DIY Accounting Spreadsheets`;
   const breadcrumbs = JSON.stringify({
     "@context": "https://schema.org",
@@ -623,12 +762,10 @@ export function manualPage(fragment, { meta, pageUrl, source, description, downl
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "DIY Accounting Spreadsheets", "item": `${SITE_URL}/` },
       { "@type": "ListItem", "position": 2, "name": "Help", "item": `${SITE_URL}/guides/` },
-      { "@type": "ListItem", "position": 3, "name": meta.title, "item": pageUrl },
+      ...trail.slice(0, -1).map((one, index) => ({ "@type": "ListItem", "position": index + 3, "name": one.name, "item": one.url })),
+      { "@type": "ListItem", "position": trail.length + 2, "name": meta.title, "item": pageUrl },
     ],
   });
-  const links = downloads
-    .map((file) => `<a href="../docs/${encodeURIComponent(file.filename)}">${escapeHtml(file.format)}</a>`)
-    .join(" &middot; ");
   return `<!doctype html>
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -648,12 +785,14 @@ export function manualPage(fragment, { meta, pageUrl, source, description, downl
     <meta property="og:site_name" content="DIY Accounting" />
     <meta property="og:type" content="article" />
     <meta name="twitter:card" content="summary" />
+${shareTags({ title, description })}
     <link rel="stylesheet" href="../spreadsheets.css" />
     <script type="application/ld+json">${breadcrumbs.replaceAll("<", "\\u003c")}</script>
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>
+    <script src="../lib/manual-contents.js" defer></script>
   </head>
-  <body>
+  <body class="manual-page">
     <a href="#mainContent" class="skip-link">Skip to main content</a>
     <nav class="top-nav" aria-label="Main navigation">
       <a href="../index.html">Products</a>
@@ -670,12 +809,17 @@ export function manualPage(fragment, { meta, pageUrl, source, description, downl
       <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
     </header>
     <main id="mainContent">
-      <nav class="nav-back" aria-label="Breadcrumb">
-        <a href="../download.html">&larr; Download</a>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="index.html">Help</a></li>${crumbs}</ol>
       </nav>
-      <p class="manual-downloads">Download this manual: ${links}</p>
-${video ? `      <p class="manual-video"><a href="${video.href}">Watch the manual</a>: the ${escapeHtml(video.title)} video on YouTube</p>\n` : ""}      <article class="manual">
-${fragment.trimEnd()}
+      <details class="manual-contents" id="${contentsId}">
+        <summary>Contents<span class="contents-now"></span></summary>
+        <nav aria-label="Contents">
+${contentsTree(tree)}
+        </nav>
+      </details>
+      <article class="manual">
+${article.trimEnd()}
       </article>
     </main>
     <footer>

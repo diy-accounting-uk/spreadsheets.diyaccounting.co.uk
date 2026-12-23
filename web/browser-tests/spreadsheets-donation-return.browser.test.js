@@ -75,7 +75,7 @@ async function saveChosenPackage(page) {
 async function expectThanksAndShareLinks(page) {
   await expect(page.locator("#donation-thanks")).toBeVisible();
   await expect(page.locator("#donation-thanks-text")).toHaveText(/^Thank you for your donation/);
-  await expect(page.locator("#donation-thanks h3")).toHaveText("Tell someone who keeps their own records");
+  await expect(page.locator("#donation-thanks > h3")).toHaveText("Tell someone who keeps their own records");
   const expected = {
     x: `https://twitter.com/intent/tweet?url=${encodeURIComponent(`${SHARE_HOME}?utm_source=share&utm_medium=x`)}&text=`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${SHARE_HOME}?utm_source=share&utm_medium=facebook`)}`,

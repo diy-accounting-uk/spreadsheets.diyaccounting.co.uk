@@ -11,11 +11,13 @@ import {
   payrollRecordOpened,
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
+import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import { VAT_RATE, netOfVat, vatFlatRateMarkers, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
 import { MONTH_SHEETS, parseDate } from "../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { taxYearFileName } from "../../lib/tax-year.js";
@@ -33,6 +35,7 @@ import {
   BUSINESS_DESCRIPTION_CELL,
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
+  BUSINESS_UTR_CELL,
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
   EXISTING_ASSET_ROWS,
@@ -42,6 +45,7 @@ import {
   HP_AGREEMENT_ROWS,
   MONTH_KEYS,
   NEW_CAR_ROWS,
+  NEW_LAND_ROWS,
   NEW_PLANT_ROWS,
   PRIVATE_USE_COLUMN,
   SBA_CLAIM_COLUMNS,
@@ -92,6 +96,10 @@ export function composeWrites(scenario, targetStartYear) {
   const bankWrites = {};
   const cashWrites = {};
 
+  // L is the amount received or paid, on the month tabs and the ledgers. The
+  // sheet counts the days a row with G - L not nil stays unpaid.
+  const SETTLED_COLUMN = "L";
+
   const monthOffset = targetStartYear ? periodShiftMonths(scenario, targetStartYear, SE_YEAR_END_MONTH) : 0;
   const shiftDate = (d) => shiftMonths(d, monthOffset);
 
@@ -127,6 +135,7 @@ export function composeWrites(scenario, targetStartYear) {
         // is nil and the row's net is its gross; a sale that states its VAT
         // carries that.
         if (writtenVatCell(tx) !== undefined) sheet[`H${row}`] = writtenVatCell(tx);
+        if (tx.received !== undefined) sheet[`${SETTLED_COLUMN}${row}`] = tx.received;
         // W is the sheet's "Sub contractors only / CIS Tax Deducted" column,
         // where a sub-contractor records the tax its contractor customer
         // withheld from this invoice. W1 totals the month and X1 runs the
@@ -143,11 +152,11 @@ export function composeWrites(scenario, targetStartYear) {
   // H4 on the first Sales tab is the VAT Flat Rate Scheme marker: every later
   // tab quotes it, a sale's VAT becomes its gross times the marker / 100, the
   // Purchases rate cells read nil and the VAT returns put the gross turnover in
-  // box 6. Nil leaves the sheet standard rated.
-  const flatRate = vatFlatRateFor(scenario);
-  if (flatRate !== undefined) {
-    const firstTab = MONTH_SHEETS[MONTH_KEYS[0]];
-    salesWrites[firstTab] = { H4: flatRate, ...salesWrites[firstTab] };
+  // box 6. Nil leaves the sheet standard rated, and a tab where the percentage
+  // changes takes its own.
+  for (const [index, percent] of vatFlatRateMarkers(scenario)) {
+    const tab = MONTH_SHEETS[MONTH_KEYS[index]];
+    salesWrites[tab] = { H4: percent, ...salesWrites[tab] };
   }
 
   if (scenario.purchases) {
@@ -176,6 +185,7 @@ export function composeWrites(scenario, targetStartYear) {
         // A zero-rated or exempt purchase carries no input VAT; a purchase
         // that states its VAT carries that.
         if (writtenVatCell(tx) !== undefined && !tx.mileage) sheet[`H${row}`] = writtenVatCell(tx);
+        if (tx.received !== undefined) sheet[`${SETTLED_COLUMN}${row}`] = tx.received;
         // AD is the sheet's "CIS Certificates / Tax Paid" column, where a
         // contractor records the tax it withheld from a subcontractor's
         // invoice. It sits outside the month's own analysis check total, so
@@ -241,7 +251,7 @@ export function composeWrites(scenario, targetStartYear) {
 
         const rowKey = `${fileName}:${sheetName}`;
         const rows = isReceipt ? receiptRows : paymentRows;
-        if (!rows[rowKey]) rows[rowKey] = 6;
+        if (!rows[rowKey]) rows[rowKey] = BANK_SHEET_FIRST_ROW;
         const row = rows[rowKey]++;
         const d = shiftDate(parseDate(tx.date));
         const serial = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
@@ -253,56 +263,19 @@ export function composeWrites(scenario, targetStartYear) {
         sheet[`${block.amount}${row}`] = tx.amount;
       }
     }
+    refuseFullBankSheets(receiptRows, "receipts");
+    refuseFullBankSheets(paymentRows, "payments");
   }
 
-  // Opening/closing debtors — column G is "Sales Value including Vat", the
-  // only column the sheet's own G1 total (SUM(G5:G300)) reads. Column D
-  // carries no header and no formula anywhere in the workbook.
-  if (scenario.opening_debtors) {
-    if (!salesWrites.OpeningDebtors) salesWrites.OpeningDebtors = {};
-    let row = 5;
-    for (const d of scenario.opening_debtors) {
-      salesWrites.OpeningDebtors[`B${row}`] = d.customer;
-      salesWrites.OpeningDebtors[`C${row}`] = d.invoice;
-      salesWrites.OpeningDebtors[`G${row}`] = d.amount;
-      row++;
-    }
-  }
-
-  if (scenario.closing_debtors) {
-    if (!salesWrites.ClosingDebtors) salesWrites.ClosingDebtors = {};
-    let row = 5;
-    for (const d of scenario.closing_debtors) {
-      salesWrites.ClosingDebtors[`B${row}`] = d.customer;
-      salesWrites.ClosingDebtors[`C${row}`] = d.invoice;
-      salesWrites.ClosingDebtors[`G${row}`] = d.amount;
-      row++;
-    }
-  }
-
-  // Opening/closing creditors — column G is "Total Purchase Value incl Vat",
-  // the column the sheet's own G1 total (SUM(G5:G300)) reads.
-  if (scenario.opening_creditors) {
-    if (!purchasesWrites.OpeningCreditors) purchasesWrites.OpeningCreditors = {};
-    let row = 5;
-    for (const c of scenario.opening_creditors) {
-      purchasesWrites.OpeningCreditors[`B${row}`] = c.supplier;
-      purchasesWrites.OpeningCreditors[`C${row}`] = c.invoice;
-      purchasesWrites.OpeningCreditors[`G${row}`] = c.amount;
-      row++;
-    }
-  }
-
-  if (scenario.closing_creditors) {
-    if (!purchasesWrites.ClosingCreditors) purchasesWrites.ClosingCreditors = {};
-    let row = 5;
-    for (const c of scenario.closing_creditors) {
-      purchasesWrites.ClosingCreditors[`B${row}`] = c.supplier;
-      purchasesWrites.ClosingCreditors[`C${row}`] = c.invoice;
-      purchasesWrites.ClosingCreditors[`G${row}`] = c.amount;
-      row++;
-    }
-  }
+  // The opening and closing ledgers. G is the amount including VAT, the only
+  // column each sheet's own G1 total reads. The year runs to 5 April.
+  const yearEndDay = (year) => (targetStartYear ? toExcelSerial(year, 4, 5) : undefined);
+  writeLedgerSheets(
+    scenario,
+    { sales: salesWrites, purchases: purchasesWrites },
+    { amount: "G", settled: SETTLED_COLUMN },
+    { opening: yearEndDay(targetStartYear), closing: yearEndDay(targetStartYear + 1) },
+  );
 
   // Business Details (in Financialaccounts.xlsx hub)
   const hubWrites = {};
@@ -339,6 +312,7 @@ export function composeWrites(scenario, targetStartYear) {
     if (biz.name) bd[BUSINESS_NAME_CELL] = biz.name;
     if (biz.address) bd[BUSINESS_ADDRESS_CELL] = biz.address;
     if (biz.postcode) bd[BUSINESS_POSTCODE_CELL] = biz.postcode;
+    if (biz.utr) bd[BUSINESS_UTR_CELL] = biz.utr;
   }
   // The annual SA103F figures the trader states rather than the books
   // compute. Each lands on the box the return prints for it; the sheet's own
@@ -497,9 +471,7 @@ export function composeWrites(scenario, targetStartYear) {
       if (asset.description) fa[`C${row}`] = asset.description;
       fa[`E${row}`] = asset.cost;
       if (asset.acc_dep) fa[`F${row}`] = asset.acc_dep;
-      // The private use share reads on the car rows alone; the loader has
-      // already refused it on any other class.
-      if (asset.private_use !== undefined && asset.category === "motor") fa[`${PRIVATE_USE_COLUMN}${row}`] = asset.private_use;
+      if (asset.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = asset.private_use;
       // Column O is the written down TAX value brought forward, the figure
       // the capital allowance columns work from. The schedule computes a
       // disposal's balancing allowance as that value less the sale proceeds,
@@ -515,9 +487,10 @@ export function composeWrites(scenario, targetStartYear) {
 
   // New fixed asset purchases (Purchases.xlsx code "fa") land on the New Plant
   // & Machinery rows, except a purchase the book states is a car, which lands
-  // on the Cars rows. FAreconciliation only checks the aggregate New-asset
-  // total against Purchases.xlsx's cumulative fa total, not which category
-  // holds it, so either block is a faithful tie-out target.
+  // on the Cars rows, or land, which lands on the Land & Property rows.
+  // FAreconciliation only checks the aggregate New-asset total against
+  // Purchases.xlsx's cumulative fa total, not which category holds it, so any
+  // block is a faithful tie-out target.
   const faPurchases = [];
   if (scenario.purchases) {
     for (const transactions of Object.values(scenario.purchases)) {
@@ -528,7 +501,13 @@ export function composeWrites(scenario, targetStartYear) {
     if (!fixedAssetsWrites.Schedule) fixedAssetsWrites.Schedule = {};
     const fa = fixedAssetsWrites.Schedule;
     const carPurchases = faPurchases.filter((tx) => tx.asset_class === "car");
-    const plantPurchases = faPurchases.filter((tx) => tx.asset_class !== "car");
+    const landPurchases = faPurchases.filter((tx) => tx.asset_class === "land");
+    const plantPurchases = faPurchases.filter((tx) => tx.asset_class !== "car" && tx.asset_class !== "land");
+    if (landPurchases.length > NEW_LAND_ROWS.length) {
+      throw new Error(
+        `${landPurchases.length} "fa" land purchases exceed the Schedule's ${NEW_LAND_ROWS.length} new-asset rows for that class`,
+      );
+    }
     for (const tx of plantPurchases.slice(NEW_PLANT_ROWS.length)) {
       skips.push(skipped("assetPurchase", tx, `the Schedule holds ${NEW_PLANT_ROWS.length} assets bought during the year`));
     }
@@ -542,12 +521,13 @@ export function composeWrites(scenario, targetStartYear) {
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (tx.supplier) fa[`C${row}`] = tx.supplier;
       fa[`E${row}`] = netOfVat(tx.amount, rate);
+      if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };
+    landPurchases.forEach((tx, i) => writeNewAsset(tx, NEW_LAND_ROWS[i]));
     plantPurchases.slice(0, NEW_PLANT_ROWS.length).forEach((tx, i) => writeNewAsset(tx, NEW_PLANT_ROWS[i]));
     carPurchases.slice(0, NEW_CAR_ROWS.length).forEach((tx, i) => {
       const row = NEW_CAR_ROWS[i];
       writeNewAsset(tx, row);
-      if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
       if (tx.single_asset_pool) fa[`${SINGLE_ASSET_POOL_MARKER_COLUMN}${row}`] = SINGLE_ASSET_POOL_MARKER;
     });
   }

@@ -254,6 +254,9 @@ async function mountStrip(page, snapshotJson) {
         formatMoney: function (n) {
           return fmt.format(n);
         },
+        openFirstMonth: function () {
+          window.__openedFirstMonth = (window.__openedFirstMonth || 0) + 1;
+        },
       });
     },
     { snapshot: snapshotJson, headlines: HEADLINES },
@@ -357,6 +360,156 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
     expect(legendLeft, "the legend sits beside the pie, not under it").toBeGreaterThanOrEqual(svgRight - 1);
   });
 
+  test("an outgoings pie with the engine's own Other group and a large rest shows one Other slice, and still sums to the tile", async ({
+    page,
+  }) => {
+    const snapshot = snapshotFromReport(realReport);
+    const amounts = [1000, 990, 980, 970, 960, 950, 940, 930, 920, 910];
+    const lines = [
+      "employeeCosts",
+      "premisesCosts",
+      "repairs",
+      "generalAdmin",
+      "motorExpenses",
+      "travel",
+      "advertising",
+      "legalProfessional",
+      "interestFinance",
+      "otherExpenses",
+    ];
+    snapshot.annual = { ...snapshot.annual, costOfSales: 0, directCosts: 0, badDebts: 0, totalExpenses: 9550 };
+    lines.forEach((name, i) => (snapshot.annual[name] = amounts[i]));
+    await mountStrip(page, snapshot);
+
+    const labels = await page.locator('[data-pie-table="outgoings"] tbody th').allTextContents();
+    expect(labels).toHaveLength(5);
+    expect(labels.filter((label) => /^other/i.test(label))).toEqual(["Other"]);
+    const values = await page.locator('[data-pie-table="outgoings"] tbody tr td:nth-of-type(1)').allTextContents();
+    expect(values.reduce((sum, value) => sum + parseMoney(value), 0)).toBeCloseTo(9550, 2);
+  });
+
+  test("a book with no lines says so in place of the charts, and its button opens the first month", async ({ page }) => {
+    const snapshot = { ...lossSnapshot(), lines: [] };
+    for (const key of Object.keys(snapshot.annual)) snapshot.annual[key] = 0;
+    await mountStrip(page, snapshot);
+    await expect(page.locator(".headline-no-entries h3")).toHaveText("No entries yet");
+    await expect(page.locator(".headline-tiles .headline-tile")).toHaveCount(4);
+    await expect(page.locator(".headlines-strip svg")).toHaveCount(0);
+    await page.getByRole("button", { name: "Open April 2025" }).click();
+    expect(await page.evaluate(() => window.__openedFirstMonth)).toBe(1);
+  });
+
+  test("a chart whose amounts are all nothing draws no ring", async ({ page }) => {
+    const snapshot = { ...lossSnapshot(), lines: [{ entryNumber: "1" }] };
+    for (const key of Object.keys(snapshot.annual)) snapshot.annual[key] = 0;
+    for (const row of Object.values(snapshot.monthly)) for (const key of Object.keys(row)) row[key] = 0;
+    await mountStrip(page, snapshot);
+    for (const id of ["turnover", "outgoings"]) {
+      await expect(page.locator(`[data-pie-block="${id}"]`)).toContainText("No amounts to show yet.");
+      await expect(page.locator(`[data-pie-block="${id}"] svg`)).toHaveCount(0);
+    }
+  });
+
+  test("the month chart carries a pound scale that its bars are drawn to, a loss below the line", async ({ page }) => {
+    await mountStrip(page, lossSnapshot());
+    const chart = page.locator('[data-chart="months"]');
+    expect(await chart.locator(".headline-month-scale text").allTextContents()).toEqual(["-£500", "£0", "£500", "£1,000", "£1,500"]);
+    const lineYs = await chart
+      .locator(".headline-month-plot line")
+      .evaluateAll((lines) => lines.map((line) => Number(line.getAttribute("y1"))));
+    const [sales, costs, profit] = await chart
+      .locator(".headline-month-bar")
+      .evaluateAll((bars) =>
+        bars.slice(0, 3).map((bar) => ({ y: Number(bar.getAttribute("y")), height: Number(bar.getAttribute("height")) })),
+      );
+    const zero = lineYs[1];
+    const pixelsPerPound = (lineYs[1] - lineYs[4]) / 1500;
+    expect(sales.y).toBeCloseTo(lineYs[3], 0);
+    expect(costs.height).toBeCloseTo(1400 * pixelsPerPound, 0);
+    expect(profit.y).toBeCloseTo(zero, 0);
+    expect(profit.height).toBeCloseTo(400 * pixelsPerPound, 0);
+  });
+
+  test("the months' bars and their legend take Submit's chart colours, which change with the scheme", async ({ page }) => {
+    const seen = [];
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      await mountStrip(page, snapshotFromReport(realReport));
+      const { bars, legend, tokens } = await page.evaluate(() => {
+        const swatch = document.body.appendChild(document.createElement("span"));
+        const tokens = ["--chart-3", "--chart-2", "--chart-1"].map((name) => {
+          swatch.style.color = `var(${name})`;
+          return getComputedStyle(swatch).color;
+        });
+        const chart = document.querySelector('[data-chart="months"]');
+        const colours = (selector, property) => [
+          ...new Set([...chart.querySelectorAll(selector)].map((element) => getComputedStyle(element)[property])),
+        ];
+        return { bars: colours(".headline-month-bar", "fill"), legend: colours(".headline-legend-swatch", "backgroundColor"), tokens };
+      });
+      expect(bars).toEqual(tokens);
+      expect(legend).toEqual(tokens);
+      seen.push(tokens.join());
+    }
+    expect(seen[0]).not.toBe(seen[1]);
+  });
+
+  test("the pound scale stays level with the bars and in view while a phone scrolls the months", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mountStrip(page, snapshotFromReport(realReport));
+    const scroller = page.locator(".headline-chart-scroll");
+    const topOf = (selector) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().top);
+    await scroller.evaluate((el) => {
+      const hint = document.createElement("p");
+      hint.textContent = "Scroll for more";
+      el.insertBefore(hint, el.firstChild);
+      el.scrollLeft = 200;
+    });
+    expect(await scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    expect(await topOf(".headline-month-scale")).toBe(await topOf(".headline-month-plot"));
+    const scaleLeft = await page.locator(".headline-month-scale").evaluate((el) => el.getBoundingClientRect().left);
+    expect(scaleLeft).toBeCloseTo(await scroller.evaluate((el) => el.getBoundingClientRect().left), 0);
+  });
+
+  test("the costs and the cumulative profit keep their words at 12 pixels and long names whole, at 320 and at 1440 wide", async ({
+    page,
+  }) => {
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await mountStrip(page, snapshotFromReport(realReport));
+      const words = page.locator(
+        '[data-chart="costs"] li > span:not(.headline-cost-track), [data-chart="cumulative"] .headline-chart-value',
+      );
+      const sizes = await words.evaluateAll((spans) => spans.map((span) => getComputedStyle(span).fontSize));
+      expect(new Set(sizes), `${width} wide`).toEqual(new Set(["12px"]));
+      const names = await page.locator(".headline-cost-name").allTextContents();
+      expect(names).toEqual(await page.locator('[data-pie-table="outgoings"] tbody th').allTextContents());
+      const cut = await words.evaluateAll((spans) => spans.filter((span) => span.scrollWidth > span.clientWidth + 1).length);
+      expect(cut, `${width} wide`).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
+
+  test("the month chart keeps its height and its label size at every width", async ({ page }) => {
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await mountStrip(page, snapshotFromReport(realReport));
+      const box = await page.locator(".headline-month-plot").boundingBox();
+      expect(box.height, `${width} wide`).toBeLessThanOrEqual(280);
+      const label = await page
+        .locator(".headline-month-plot text")
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().height);
+      expect(label, `${width} wide`).toBeLessThan(18);
+    }
+  });
+
+  test("no view of the strip, its hidden tables included, is wider than a 320 pixel page", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await mountStrip(page, snapshotFromReport(realReport));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test("the through-the-year charts are open under their own heading", async ({ page }) => {
     await mountStrip(page, snapshotFromReport(realReport));
     await expect(page.locator(".headline-through-year h3")).toHaveText("Through the year");
@@ -372,6 +525,15 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
 });
 
 test.describe("DIYA-GL headlines strip — the loss branch draws a bar, not a pie", () => {
+  test("a refund too small to show as a share of the turnover prints 0.0% with no minus sign", async ({ page }) => {
+    const snapshot = lossSnapshot();
+    Object.assign(snapshot.annual, { sales: 340000, costOfSales: -10, directCosts: 0 });
+    await mountStrip(page, snapshot);
+    const block = page.locator('[data-pie-block="turnover"]');
+    await expect(block).toContainText("-£10.00 (0.0%)");
+    await expect(block).not.toContainText("-0.0%");
+  });
+
   test("a net loss puts the turnover chart in bar mode with the module's own reason", async ({ page }) => {
     await mountStrip(page, lossSnapshot());
     await expect(page.locator('[data-pie-block="turnover"] .headline-bar-svg')).toBeVisible();
@@ -385,13 +547,21 @@ test.describe("DIYA-GL headlines strip — the loss branch draws a bar, not a pi
 });
 
 test.describe("DIYA-GL headlines strip — accessibility", () => {
-  test("axe reports zero serious or critical violations on the loaded strip", async ({ page }) => {
-    test.skip(!axeAvailable, "@axe-core/playwright is not present under node_modules; not installing it for this check.");
-    await mountStrip(page, snapshotFromReport(realReport));
-    const results = await new AxeBuilder({ page }).include(".headlines-strip").analyze();
-    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(serious, JSON.stringify(serious, null, 2)).toHaveLength(0);
-  });
+  for (const colorScheme of ["light", "dark"]) {
+    test(`axe reports zero serious or critical violations, with and without entries, in the ${colorScheme} scheme`, async ({ page }) => {
+      test.skip(!axeAvailable, "@axe-core/playwright is not present under node_modules; not installing it for this check.");
+      await page.emulateMedia({ colorScheme });
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const snapshot of [snapshotFromReport(realReport), { ...lossSnapshot(), lines: [] }]) {
+          await mountStrip(page, snapshot);
+          const results = await new AxeBuilder({ page }).include(".headlines-strip").analyze();
+          const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+          expect(serious, JSON.stringify(serious, null, 2)).toHaveLength(0);
+        }
+      }
+    });
+  }
 });
 
 test.describe("DIYA-GL headlines strip — four layouts", () => {

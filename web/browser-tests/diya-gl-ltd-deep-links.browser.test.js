@@ -19,6 +19,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { startStaticServer } from "./serve.js";
 import { encodeBookFragment } from "../../app/lib/diya-gl-link.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -82,15 +83,14 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await expect(page.locator(".month-detail-row")).toHaveCount(1);
   });
 
-  test("an unknown example id shows the empty state and names the three known ones", async ({ page }) => {
+  test("an unknown example id shows the empty state and leads to the list of examples", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(ltdUrl("?example=nope"), { waitUntil: "domcontentloaded" });
 
     await expect(page.locator(".empty-state")).toBeVisible();
     const message = page.locator("#empty-state-message");
-    await expect(message).toContainText("ltd-scenario-full");
-    await expect(message).toContainText("ltd-brickwork-pro-vat");
-    await expect(message).toContainText("ltd-brickwork-pro-nonvat");
+    await expect(message).toHaveText('There is no example named "nope". Choose one from the list below.');
+    await expect(page.locator("[data-example]").first()).toBeVisible();
   });
 
   test("clicking a tab after a link load updates the URL to match", async ({ page }) => {
@@ -98,13 +98,13 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await page.goto(ltdUrl("?example=ltd-scenario-full"), { waitUntil: "domcontentloaded" });
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
     await expect.poll(() => new URL(page.url()).search).toContain("view=profit-loss");
     await expect.poll(() => new URL(page.url()).search).toContain("example=ltd-scenario-full");
   });
 
-  test("an uploaded or new book never gets an example id written into the URL", async ({ page }) => {
+  test("a new book is named in the address by its own id, never by an example's", async ({ page }) => {
     await page.setViewportSize(VIEWPORTS["desktop-landscape"]);
     await page.goto(ltdUrl(), { waitUntil: "domcontentloaded" });
 
@@ -114,9 +114,10 @@ test.describe("DIYA-GL page — Ltd deep links load an example on arrival", () =
     await page.getByRole("button", { name: "Create book" }).click();
     await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
-    await page.locator('.tab-btn[data-view="profit-loss"]').click();
+    await openView(page, "profit-loss");
     await expect(page.locator('.tab-btn[data-view="profit-loss"]')).toHaveAttribute("aria-current", "page");
-    expect(new URL(page.url()).search).toBe("");
+    const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
+    expect(new URL(page.url()).search).toBe(`?open=${bookId}&view=profit-loss&month=2025-04`);
   });
 });
 

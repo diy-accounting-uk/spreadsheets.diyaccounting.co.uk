@@ -17,6 +17,7 @@
   "use strict";
 
   var FRAGMENT_KEY = "filing";
+  var KEPT_KEY = "diya-gl.filingLink";
   var MAX_ENCODED_LENGTH = 32768;
   var MAX_TEXT_LENGTH = 200;
   var KINDS = {
@@ -25,17 +26,6 @@
     ct600: "Company Tax Return",
   };
   var VAT_BOXES = ["box1", "box2", "box3", "box4", "box5", "box6", "box7", "box8", "box9"];
-  var VAT_BOX_LABELS = {
-    box1: "Box 1, VAT due on sales",
-    box2: "Box 2, VAT due on acquisitions",
-    box3: "Box 3, total VAT due",
-    box4: "Box 4, VAT reclaimed on purchases",
-    box5: "Box 5, net VAT to pay or reclaim",
-    box6: "Box 6, total sales excluding VAT",
-    box7: "Box 7, total purchases excluding VAT",
-    box8: "Box 8, goods supplied to the EU",
-    box9: "Box 9, acquisitions from the EU",
-  };
 
   function encodeBase64Url(text) {
     var bytes = new TextEncoder().encode(text);
@@ -95,6 +85,37 @@
     return new URLSearchParams(String(hash || "").replace(/^#/, "")).get(FRAGMENT_KEY);
   }
 
+  // A sign-in under Submit's /accounting/ returns to the path and the query and drops the
+  // fragment, so this tab keeps the filing's data, and the book the address names, until then.
+  function keepFiling(hash, bookId) {
+    var data = fragmentData(hash);
+    if (data === null) return;
+    try {
+      global.sessionStorage.setItem(KEPT_KEY, JSON.stringify({ data: data, bookId: bookId }));
+    } catch (e) {
+      /* storage blocked: the filing lasts as long as the fragment does */
+    }
+  }
+
+  /** The data of the filing kept for this book, or for any when its link named none; else null. */
+  function keptFiling(bookId) {
+    var kept = null;
+    try {
+      kept = JSON.parse(global.sessionStorage.getItem(KEPT_KEY));
+    } catch (e) {
+      return null;
+    }
+    return kept && (kept.bookId === null || kept.bookId === bookId) ? kept.data : null;
+  }
+
+  function forgetKeptFiling() {
+    try {
+      global.sessionStorage.removeItem(KEPT_KEY);
+    } catch (e) {
+      /* nothing was kept */
+    }
+  }
+
   /** The filing a fragment's data carries, checked; throws a message naming the problem. */
   function decodeFiling(data) {
     if (typeof data !== "string" || data.length === 0) throw new Error("The filing link is empty.");
@@ -140,7 +161,7 @@
     var differences = VAT_BOXES.filter(function (box) {
       return Math.abs(derived.boxes[box] - filing.figures[box]) >= 0.005;
     }).map(function (box) {
-      return { box: box, label: VAT_BOX_LABELS[box], filed: filing.figures[box], derived: derived.boxes[box] };
+      return { box: box, label: engine.vatReturnBox(box).label, filed: filing.figures[box], derived: derived.boxes[box] };
     });
     return { error: null, differences: differences };
   }
@@ -149,9 +170,11 @@
     FRAGMENT_KEY: FRAGMENT_KEY,
     KINDS: KINDS,
     VAT_BOXES: VAT_BOXES,
-    VAT_BOX_LABELS: VAT_BOX_LABELS,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
     fragmentData: fragmentData,
+    keepFiling: keepFiling,
+    keptFiling: keptFiling,
+    forgetKeptFiling: forgetKeptFiling,
     decodeFiling: decodeFiling,
     encodeFiling: encodeFiling,
     differencesFromBook: differencesFromBook,

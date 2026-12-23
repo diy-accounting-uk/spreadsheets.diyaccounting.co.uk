@@ -110,8 +110,8 @@ function turnoverPie(turnover, costOfSales, costOfSalesLabel, runningCosts, runn
   if (negative.length > 0) {
     const reason =
       kept < 0
-        ? "the year ran at a loss, so turnover cannot be split into positive slices"
-        : "one of the turnover slices is negative, so it cannot be split into positive slices";
+        ? "The year made a loss, so this is a bar and not a ring."
+        : "One of these amounts is below nil, so this is a bar and not a ring.";
     return { mode: "bar", reason, slices: withShares };
   }
   return { mode: "pie", slices: withShares };

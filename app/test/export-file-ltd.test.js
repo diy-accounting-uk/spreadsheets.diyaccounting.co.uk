@@ -113,7 +113,7 @@ describe("export.js --file mode: a Company package", () => {
     expect(err.status).toBe(1);
     expect(err.stderr).toContain('"Financialaccounts.xlsx"');
     expect(err.stderr).toContain("is the hub workbook of a multi-file Company package");
-    expect(err.stderr).toContain("upload the package zip");
+    expect(err.stderr).toContain("Put all the workbooks of the package in one .zip file");
     expect(existsSync(resolve(dirname(xlsxPath), "book.toml"))).toBe(false);
   }, 30000);
 

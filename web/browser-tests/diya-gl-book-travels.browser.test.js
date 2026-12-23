@@ -17,6 +17,7 @@ import { startStaticServer } from "./serve.js";
 import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const SUBMIT_ORIGIN = "https://submit.test.invalid";
@@ -96,7 +97,7 @@ async function arrive(page, payload, name, product = "se") {
 
 // Files the quarterly update from the Book tab and returns what the link sent.
 async function fileQuarterly(page) {
-  await page.locator('.tab-btn[data-view="book"]').click();
+  await openView(page, "book");
   await page.getByRole("button", { name: "File with DIY Accounting Submit: Income Tax quarterly update" }).click();
   await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
   await page.locator("#submit-handoff-go").click();
@@ -175,11 +176,9 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/precision-code-ltd/full"));
     await arrive(page, { bookId: BOOK_ID, product: "ltd", book: JSON.parse(writeBookJson(book, lines)) }, "Precision Code Ltd", "ltd");
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
-    await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
-    await page.locator("#submit-handoff-go").click();
-    // The boxes follow the lines' tax codes, so the dialog says so and asks again.
+    // The boxes follow the lines' tax codes, so the dialog says so.
     await expect(page.locator("#submit-handoff-go")).toHaveText("Open Submit with these figures", { timeout: 30_000 });
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0, { timeout: 30_000 });
@@ -192,12 +191,12 @@ test.describe("the DIYA-GL book travels with the figures", () => {
     expect(Object.keys(sent.figures)).toHaveLength(7);
   });
 
-  test("?open=<bookId> opens the book kept under that id, and leaves the address", async ({ page }) => {
+  test("?open=<bookId> opens the book kept under that id, and stays in the address", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await arrive(page, { bookId: BOOK_ID, product: "se", book: bookDocument("Marlow Joinery", 1200) }, "Marlow Joinery");
     await page.goto(`${baseUrl}/se.html?open=${BOOK_ID}`, { waitUntil: "domcontentloaded" });
     await expect(page.locator("#app-title")).toContainText("Marlow Joinery", { timeout: 30_000 });
-    expect(new URL(page.url()).searchParams.has("open")).toBe(false);
+    expect(new URL(page.url()).searchParams.get("open")).toBe(BOOK_ID);
     expect(await keptBooks(page)).toEqual([{ bookId: BOOK_ID, name: "Marlow Joinery" }]);
   });
 

@@ -31,6 +31,8 @@
   var PL_SHEET = "Profit & Loss Account";
   var PL_SECTION = "Profit & Loss Account";
   var STOCK_SHEET = "StockControl";
+  var STOCK_PURCHASES_ACCOUNT = "5000";
+  var ASSET_PURCHASES_ACCOUNT = "5900";
   var WAGES_SHEET = "Wagesinterface";
   var BUSINESS_DETAILS_SHEET = "Business Details";
   var BUSINESS_DETAILS_SECTION = "Business Details";
@@ -214,7 +216,7 @@
   // ============================== product module readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function rowNumber(cell) {
@@ -488,12 +490,19 @@
         pool: asset.capitalAllowancePool === "special" ? "special" : "main",
       };
     });
+    // A bought asset costs the business what it paid less the VAT it takes back, which on the
+    // Flat Rate Scheme is none for an asset under £2,000.
+    var vatIn = ctx.engine.vatInSheetOf(ctx.book, PRODUCT_ID);
     var additions = ctx.lines
       .filter(function (line) {
         return line.sourceJournalID === "purchases" && codeMaps(ctx).purchases[String(line.accountMainID)] === FIXED_ASSET_PURCHASE_CODE;
       })
       .map(function (line) {
-        return { description: line.detailComment || "Fixed asset", cost: line.amount, postingDate: line.postingDate };
+        return {
+          description: line.detailComment || "Fixed asset",
+          cost: line.amount - Math.abs(vatIn(line)),
+          postingDate: line.postingDate,
+        };
       });
     var agreements = (ctx.book.hpAgreements || []).map(function (agreement, index) {
       return {
@@ -662,7 +671,7 @@
     var side = DIRECTION_ANALYSIS_SIDE[direction] ? direction : "D";
     var names = BANK_CODE_NAMES[found.file][side];
     return found.analysis[DIRECTION_ANALYSIS_SIDE[side]].map(function (code) {
-      return { value: code, label: code + " — " + names[code] };
+      return { value: code, label: names[code] + " (" + code + ")" };
     });
   }
 
@@ -687,10 +696,10 @@
   ];
 
   var PAYROLL_ADD_FIELDS = [
-    { id: "employee", label: "Employee", type: "select" },
-    { id: "incomeTax", label: "Income Tax", type: "number", default: 0 },
-    { id: "employeeNI", label: "Employee NI", type: "number", default: 0 },
-    { id: "employerNI", label: "Employer NI", type: "number", default: 0 },
+    { id: "employee", label: "Employee", type: "employee" },
+    { id: "incomeTax", label: "Income Tax", type: "number" },
+    { id: "employeeNI", label: "Employee NI", type: "number" },
+    { id: "employerNI", label: "Employer NI", type: "number" },
   ];
 
   function snapshot(ctx) {
@@ -729,7 +738,7 @@
     if (typeof value !== "number") return helpers.esc(String(value));
     if (unit === "rate") return helpers.fmtRate(value);
     if (unit === "pence") return helpers.fmtPence(value);
-    if (unit === "count") return value.toLocaleString("en-GB");
+    if (unit === "count") return value.toLocaleString("en-GB", { signDisplay: "negative" });
     if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);
   }
@@ -761,11 +770,11 @@
   // ============================== the views ==============================
 
   // The Profit & Loss Account's own entertainment memo row (verified against
-  // the template: A49 = "Business Entertainment (memo)"). Wholly
+  // the template: A49 = "Business entertainment (memo)"). Wholly
   // disallowable, so VitalTax row 44 echoes it rather than taking a
   // percentage of its own -- see PLAN_SE_TEMPLATE_GAPS.md section 3.2.
   var ENTERTAINMENT_MEMO_CELL = "B49";
-  var ENTERTAINMENT_MEMO_LABEL = "Business Entertainment (memo)";
+  var ENTERTAINMENT_MEMO_LABEL = "Business entertainment (memo)";
 
   // The disallowable percentage per expense category (VitalTax column I,
   // DISALLOWABLE_PERCENT_CELLS in app/products/se.js) and the SA103F box
@@ -973,60 +982,43 @@
 
   function renderStock(snap, state, helpers) {
     var stock = snap.stock;
+    var forms = window.DiyaGlEntryForms;
     return (
       "<h2>Stock</h2>" +
       '<p class="view-lede">The stock the year opened and closed with. Changing either recalculates the whole book: the movement lands in the last month\'s purchases row.</p>' +
       '<div class="panel-card panel-form-width">' +
-      '<div class="editable-field"><label for="se-stock-opening">' +
-      helpers.esc(labelFor(snap.context.productMod, STOCK_SHEET, stock.openingCell, "Opening stock")) +
-      '</label><input id="se-stock-opening" type="text" inputmode="decimal" data-stock-field="openingValue" data-stored="' +
-      stock.opening.toFixed(2) +
-      '" value="' +
-      helpers.esc(helpers.fmtMoney(stock.opening)) +
-      '"' +
-      cellRk(snap, helpers, STOCK_SHEET, stock.openingCell) +
-      " /></div>" +
-      '<div class="editable-field"><label for="se-stock-closing">' +
-      helpers.esc(labelFor(snap.context.productMod, STOCK_SHEET, stock.closingCell, "Closing stock")) +
-      '</label><input id="se-stock-closing" type="text" inputmode="decimal" data-stock-field="closingValue" data-stored="' +
-      stock.closing.toFixed(2) +
-      '" value="' +
-      helpers.esc(helpers.fmtMoney(stock.closing)) +
-      '"' +
-      cellRk(snap, helpers, STOCK_SHEET, stock.closingCell) +
-      " /></div>" +
+      forms.stockField(
+        helpers,
+        "se-stock-opening",
+        labelFor(snap.context.productMod, STOCK_SHEET, stock.openingCell, "Opening stock"),
+        "openingValue",
+        stock.opening,
+        cellRk(snap, helpers, STOCK_SHEET, stock.openingCell),
+      ) +
+      forms.stockField(
+        helpers,
+        "se-stock-closing",
+        labelFor(snap.context.productMod, STOCK_SHEET, stock.closingCell, "Closing stock"),
+        "closingValue",
+        stock.closing,
+        cellRk(snap, helpers, STOCK_SHEET, stock.closingCell),
+      ) +
       helpers.readOnlyField("Stock movement (cost of sales adjustment)", helpers.fmtMoney(stock.opening - stock.closing)) +
-      "</div>"
+      "</div>" +
+      forms.wayIn("Count the stock at the start and the end of the year, and type what it cost. Stock you buy goes in Purchases.", [
+        { label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT },
+      ])
     );
   }
 
-  // The stock figures are amounts, so they commit as numbers rather than
-  // through the shared text-field binding.
   function bindStock(root, state, helpers) {
-    Array.prototype.forEach.call(root.querySelectorAll("[data-stock-field]"), function (input) {
-      var field = input.getAttribute("data-stock-field");
-      var committed = input.getAttribute("data-stored");
-      helpers.showStoredFormWhileEditing(input, function (stored) {
-        return helpers.fmtMoney(Number(stored));
-      });
-      input.addEventListener("input", function () {
-        input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
-      });
-      input.addEventListener("change", function () {
-        var value = Number(String(input.value).replace(/[£,\s]/g, ""));
-        input.setAttribute("data-dirty", "false");
-        if (!isFinite(value)) {
-          input.value = committed;
-          helpers.showToast("That is not an amount. The book is unchanged.");
-          return;
-        }
-        if (Math.abs(value - Number(committed)) < 1e-9) return;
-        var next = JSON.parse(JSON.stringify(liveSnapshot().book));
-        if (!next.stock) next.stock = { openingValue: 0, closingValue: 0 };
-        next.stock[field] = value;
-        helpers.commitBook(next, "change the " + field, "Changed the stock figures.");
-      });
-    });
+    window.DiyaGlEntryForms.bindStockFields(
+      root,
+      function () {
+        return liveSnapshot().book;
+      },
+      helpers,
+    );
   }
 
   function renderLedgers(snap, state, helpers) {
@@ -1063,7 +1055,7 @@
     }
     var ledgers = snap.ledgers;
     return (
-      "<h2>Ledgers</h2>" +
+      "<h2>Debtors and creditors</h2>" +
       '<p class="view-lede">Who owed the business and who it owed, at the start of the year and at the end.</p>' +
       '<div class="panel-grid">' +
       side("Debtors brought forward", ledgers.debtors.opening) +
@@ -1103,7 +1095,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="6">This book brought no assets into the year.</td></tr>';
+      : '<tr><td colspan="6">No assets came into the year.</td></tr>';
 
     var additions = assets.additions.length
       ? assets.additions
@@ -1119,7 +1111,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="3">This book bought no assets during the year.</td></tr>';
+      : '<tr><td colspan="3">No assets bought during the year.</td></tr>';
 
     var scheduleRows = SCHEDULE_CELLS.map(function (cell) {
       var label = labelFor(productMod, SCHEDULE_SHEET, cell, SCHEDULE_CELL_LABEL_OVERRIDES[cell] || SCHEDULE_SHEET + "!" + cell);
@@ -1184,11 +1176,19 @@
           broughtForward +
           "</tbody></table>",
       ) +
+      window.DiyaGlEntryForms.wayIn(
+        "An asset you owned when the year began goes on the Schedule sheet of Fixedassets.xlsx. Type it there, then open the workbooks here.",
+        [{ label: "Open your workbooks", open: "file" }],
+      ) +
       "</div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
       '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
       additions +
-      "</tbody></table></div>" +
+      "</tbody></table>" +
+      window.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
+        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+      ]) +
+      "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
       helpers.kvRows(scheduleRows) +
       "</div>" +
@@ -1245,7 +1245,7 @@
         .join("") +
       "</div>";
     return (
-      "<h2>Bank book</h2>" +
+      "<h2>Bank</h2>" +
       switchHtml +
       renderBalances(snap, helpers, account) +
       renderAnalysis(snap, helpers, account) +
@@ -1257,7 +1257,8 @@
     for (var i = 0; i < snap.months.length; i++) {
       if (snap.months[i].key === monthKey) return snap.months[i].label;
     }
-    return monthKey;
+    // A year to 5 April ends in a second April.
+    return new Date(monthKey + "-01").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
   }
 
   // The month tabs' own opening and closing balances. Each month's opening is
@@ -1302,15 +1303,17 @@
     );
   }
 
-  // The workbook's own analysis columns: one column per code letter its
+  // The workbook's own analysis columns: one column per code its
   // month tabs carry as a heading, receipts and payments apart.
   function renderAnalysis(snap, helpers, account) {
     function table(title, codes, side) {
+      var names = BANK_CODE_NAMES[account.file][side === "receipts" ? "D" : "C"];
       var head =
         "<tr><th>Month</th>" +
         codes
           .map(function (code) {
-            return "<th>" + helpers.esc(code) + "</th>";
+            var name = names[code];
+            return "<th>" + helpers.esc(name ? name + " (" + code + ")" : code) + "</th>";
           })
           .join("") +
         "</tr>";
@@ -1340,28 +1343,48 @@
     }
     return (
       '<div class="panel-grid">' +
-      table("Receipts by code letter", account.analysis.receiptCodes, "receipts") +
-      table("Payments by code letter", account.analysis.paymentCodes, "payments") +
+      table("Receipts by code", account.analysis.receiptCodes, "receipts") +
+      table("Payments by code", account.analysis.paymentCodes, "payments") +
       "</div>"
     );
   }
 
   var SETTLEMENTS_SHOWN = 8;
 
-  // Every half of a settlement the book is missing: a banked receipt with no
-  // sale behind it, a payment with no purchase, an invoice that never
-  // reached the bank. Applying one adds the missing line as a single
-  // undoable step.
-  function renderSettlements(snap, helpers, view) {
-    var settlements = snap.bank.settlements;
-    if (!settlements.length) {
-      return '<div class="panel-card"><h3>Settlements</h3><p class="entries-note">Every sale and purchase in this book has its bank line, and every bank line has its invoice.</p></div>';
-    }
+  // What each kind of suggestion says about the bank line or invoice behind
+  // it: the money that carries more than was owed, and the invoice with
+  // money still to come or go.
+  var SETTLEMENT_WORDS = {
+    "sale-from-receipt": { party: " from ", over: true },
+    "purchase-from-payment": { party: " to ", over: true },
+    "receipt-for-sale": { party: " to " },
+    "payment-for-purchase": { party: " from " },
+  };
+
+  function settlementSentence(settlement, helpers) {
+    var words = SETTLEMENT_WORDS[settlement.kind];
+    var change = settlement.changes[0];
+    var party = change.counterparty ? words.party + change.counterparty : "";
+    var on = " on " + helpers.fmtDate(change.postingDate);
+    var part = change.amount < change.of ? helpers.fmtMoney(change.amount) + " of the " : "";
+    var whole = helpers.fmtMoney(change.of);
+    if (words.over) return part + whole + party + on + (part ? " is more than was owed" : " has no invoice");
+    return part + whole + " invoice" + party + on + " is unpaid";
+  }
+
+  function settlementAdded(change, helpers) {
+    return (
+      "Added a " + change.what + " of " + helpers.fmtMoney(change.amount) + (change.counterparty ? " for " + change.counterparty : "") + "."
+    );
+  }
+
+  function settlementList(settlements, helpers, view) {
     var shown = settlements.slice(0, SETTLEMENTS_SHOWN);
     var items = shown
       .map(function (settlement) {
         var open = view.settlement === settlement.id;
         var change = settlement.changes[0];
+        var sentence = settlementSentence(settlement, helpers);
         var controls = open
           ? '<ul class="helper-changes"><li>' +
             helpers.esc(change.what) +
@@ -1381,16 +1404,16 @@
             '<button type="button" class="btn" data-settlement-cancel="' +
             helpers.esc(settlement.id) +
             '">Cancel</button></div>'
-          : '<button type="button" class="btn" data-settlement-preview="' + helpers.esc(settlement.id) + '">Preview</button>';
+          : '<button type="button" class="btn" data-settlement-preview="' +
+            helpers.esc(settlement.id) +
+            '" aria-label="' +
+            helpers.esc("Preview: " + settlement.title + ", " + sentence) +
+            '">Preview</button>';
         return (
           '<li class="settlement"><p class="settlement-title">' +
           helpers.esc(settlement.title) +
           '</p><p class="settlement-meta">' +
-          helpers.esc(settlement.entryNumber) +
-          " · " +
-          helpers.esc(change.counterparty) +
-          " · " +
-          helpers.fmtMoney(change.amount) +
+          helpers.esc(sentence) +
           "</p>" +
           controls +
           "</li>"
@@ -1398,15 +1421,38 @@
       })
       .join("");
     return (
-      '<div class="panel-card"><h3>Settlements</h3>' +
-      '<p class="view-lede">' +
-      settlements.length +
-      (settlements.length === 1 ? " half is missing its other side." : " halves are missing their other side.") +
-      "</p>" +
       '<ul class="settlement-list">' +
       items +
       "</ul>" +
-      (settlements.length > shown.length ? '<p class="entries-note">and ' + (settlements.length - shown.length) + " more</p>" : "") +
+      (settlements.length > shown.length ? '<p class="entries-note">and ' + (settlements.length - shown.length) + " more</p>" : "")
+    );
+  }
+
+  // Two cards: the money in or out that is more than the invoices and
+  // opening balances it could pay, and the invoices no money has paid yet.
+  // Applying a suggestion adds its entry as a single undoable step.
+  function renderSettlements(snap, helpers, view) {
+    var over = [];
+    var unpaid = [];
+    snap.bank.settlements.forEach(function (settlement) {
+      (SETTLEMENT_WORDS[settlement.kind].over ? over : unpaid).push(settlement);
+    });
+    return (
+      '<div class="panel-card"><h3>Payments to match</h3>' +
+      (over.length
+        ? '<p class="view-lede">' +
+          (over.length === 1 ? "1 receipt or payment is" : over.length + " receipts and payments are") +
+          " more than your invoices and opening balances account for.</p>" +
+          settlementList(over, helpers, view)
+        : '<p class="entries-note">Your invoices and opening balances account for every receipt and payment.</p>') +
+      "</div>" +
+      '<div class="panel-card"><h3>Invoices still unpaid</h3>' +
+      (unpaid.length
+        ? '<p class="view-lede">' +
+          (unpaid.length === 1 ? "1 invoice has" : unpaid.length + " invoices have") +
+          " money still to come in or go out.</p>" +
+          settlementList(unpaid, helpers, view)
+        : '<p class="entries-note">Every invoice in your records is paid.</p>') +
       "</div>"
     );
   }
@@ -1439,13 +1485,16 @@
         var engine = snap.context.engine;
         var book = snap.book;
         var lines = snap.lines;
+        var change = snap.bank.settlements.filter(function (settlement) {
+          return settlement.id === id;
+        })[0].changes[0];
         view.settlement = null;
         helpers.commit(
           function () {
             return engine.applySettlement({ book: book, lines: lines }, id);
           },
-          "settle " + id,
-          "Added the missing half of " + id + ".",
+          "add a " + change.what + " of " + helpers.fmtMoney(change.amount),
+          settlementAdded(change, helpers),
         );
       });
     });
@@ -1477,10 +1526,13 @@
             );
           })
           .join("")
-      : '<tr><td colspan="7">This book runs no payroll.</td></tr>';
+      : '<tr><td colspan="7">No payslips yet.</td></tr>';
 
     return (
       "<h2>Payroll</h2>" +
+      window.DiyaGlEntryForms.wayIn("Each payslip goes in the Payroll entries of its month. A new name on a payslip adds the employee.", [
+        { label: "Add a payslip", journal: "payroll" },
+      ]) +
       renderEmployees(snap, helpers) +
       '<div class="panel-card"><h3>Every payslip</h3>' +
       scrollBox(
@@ -1714,7 +1766,11 @@
       body += "<tr>" + vatInterfaceRow(snap, helpers, productMod, row) + "</tr>";
     }
     return (
-      '<details class="vat-interface"><summary>The interface table behind these five returns</summary>' +
+      '<details class="vat-interface"><summary>' +
+      (snap.book.entityInformation["diya-gl:vatRegistered"] === true
+        ? "The interface table behind these five returns"
+        : "The workbook's own VAT table, with no VAT in it") +
+      "</summary>" +
       '<p class="view-lede">Read-only. Each return looks its boxes up against the row whose period it names.</p>' +
       scrollBox(
         helpers,
@@ -1767,18 +1823,21 @@
       },
     ]);
     return (
-      "<h2>Book details</h2>" +
+      "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       nameRow +
       helpers.field("Description", "organizationDescription", details.organizationDescription) +
       helpers.field("Telephone", "organizationTelephone", entity.organizationTelephone || "") +
       helpers.field("VAT number", "vatNumber", entity["diya-gl:vatNumber"] || "", { path: "entityInformation.diya-gl:vatNumber" }) +
-      helpers.field("Period start", "periodCoveredStart", details.periodCoveredStart, { type: "date" }) +
+      helpers.field("Period start", "periodCoveredStart", details.periodCoveredStart, { type: "date", periodEdge: "start" }) +
       helpers.field("Year end", "periodCoveredEnd", details.periodCoveredEnd, {
         type: "date",
+        periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
-      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(details.basisOfAccounting)) +
+      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(details.basisOfAccounting), {
+        hint: helpers.basisOfAccountingHint(details.basisOfAccounting),
+      }) +
       helpers.readOnlyField("VAT registered", details.vatRegistered ? "Yes" : "No") +
       helpers.flatRateFields(entity) +
       "</div>" +
@@ -1831,19 +1890,15 @@
     submitActivities: ["vat", "itsa-quarterly", "itsa-annual"],
     vatQuickEntry: true,
     hub: HUB_FILE,
-    emptyState: {
-      intro:
-        "Open a Self Employed package as an editable DIYA-GL book in your browser. Nothing is uploaded; the files never leave your machine.",
-    },
     views: [
-      { id: "year", label: "Year", sheets: "Sales, Purchases, Bank, Cash, Payslips Apr–Mar", shared: "year" },
-      { id: "bank", label: "Bank book", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },
+      { id: "year", label: "Months and entries", sheets: "Sales, Purchases, Bank, Cash, Payslips Apr–Mar", shared: "year" },
+      { id: "bank", label: "Bank", sheets: "Bank, Cash Apr–Mar", render: renderBank, bind: bindBank },
       { id: "payroll", label: "Payroll", sheets: "Payslips, Payment, Wagesinterface", render: renderPayroll },
       { id: "profit-loss", label: "P&L", sheets: PL_SHEET, render: renderProfitLoss, bind: bindProfitLoss },
       { id: "quarterly", label: "Quarterly", sheets: "VitalTax", render: renderQuarterly },
       { id: "forecast", label: "Forecast", sheets: "Profit Forecast", render: renderForecast },
       { id: "stock", label: "Stock", sheets: STOCK_SHEET, render: renderStock, bind: bindStock },
-      { id: "ledgers", label: "Ledgers", sheets: "Opening/Closing Debtors & Creditors", render: renderLedgers },
+      { id: "ledgers", label: "Debtors and creditors", sheets: "Opening/Closing Debtors & Creditors", render: renderLedgers },
       { id: "fixed-assets", label: "Fixed assets", sheets: "Schedule, HPfinance", render: renderFixedAssets },
       {
         id: "income-tax",
@@ -1871,7 +1926,7 @@
       },
       {
         id: "vat",
-        label: "VAT return",
+        label: "VAT returns",
         sheets: "VATQtr1–5, Vatinterface",
         render: function (snap, state, helpers) {
           return global.DiyaGlSeForms.renderVat(snap, state, helpers) + renderVatInterface(snap, helpers);
@@ -1879,7 +1934,7 @@
       },
       {
         id: "business-details",
-        label: "Book details",
+        label: "Business details",
         sheets: BUSINESS_DETAILS_SHEET,
         render: renderBusinessDetails,
         bind: bindBusinessDetails,
@@ -1906,13 +1961,13 @@
       monthlyCell: monthlyCell,
       monthCardRows: monthCardRows,
       summary: [
-        ["Sales Turnover", "sales", true],
-        ["Gross Profit", "grossProfit"],
-        ["Administrative Expenses", "totalExpenses"],
+        ["Sales turnover", "sales", true],
+        ["Gross profit", "grossProfit"],
+        ["Administrative expenses", "totalExpenses"],
         ["Profit before Tax", "netProfit"],
       ],
       sticky: [
-        ["Sales Turnover", "sales"],
+        ["Sales turnover", "sales"],
         ["Profit before Tax", "netProfit"],
       ],
       card: {

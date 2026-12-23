@@ -8,7 +8,10 @@
 // link on the site to a page of the site opens.
 
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { buildExampleWorkbooks } from "../../app/bin/build-example-workbooks.js";
 import { COURSE_UNITS } from "../../app/lib/diya-gl-course-definitions.js";
 import { unitPageName } from "../../app/lib/course-pages.js";
 import { startStaticServer } from "./serve.js";
@@ -86,12 +89,17 @@ test("the help page links the course index and each unit", async ({ page }) => {
 
 test("every link from a page of the site to a page of the site opens", async ({ page, request }) => {
   test.setTimeout(240_000);
+  // The deployment writes the filled workbooks beside the pages, so they are not in the document root here.
+  const deployed = fs.mkdtempSync(path.join(os.tmpdir(), "example-workbooks-"));
+  const written = await buildExampleWorkbooks(path.join(deployed, "examples"));
+  const deployedServer = await startStaticServer(deployed);
   const seen = new Set(["/index.html"]);
   const queue = ["/index.html"];
   const broken = [];
   while (queue.length) {
     const pathname = queue.shift();
-    const response = await request.get(`${server.baseUrl}${pathname}`);
+    const source = pathname.startsWith("/examples/") ? deployedServer : server;
+    const response = await request.get(`${source.baseUrl}${pathname}`);
     if (response.status() !== 200) {
       broken.push(`${pathname}: ${response.status()}`);
       continue;
@@ -106,6 +114,10 @@ test("every link from a page of the site to a page of the site opens", async ({ 
       }
     }
   }
+  await deployedServer.close();
   expect(broken).toEqual([]);
+  expect([...seen].filter((pathname) => pathname.startsWith("/examples/")).sort()).toEqual(
+    written.map((file) => `/examples/${path.basename(file)}`).sort(),
+  );
   expect(seen.size).toBeGreaterThan(150);
 });

@@ -19,6 +19,7 @@ import { signInToSubmit, submitToken } from "./submit-session.js";
 import { contrastUnderPointer } from "./button-contrast.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { openView } from "./diya-gl-views.js";
 
 const BOOK_ID = "5d0c7a34-1f6e-4c92-a7b8-2e9f4d6c1b03";
 const SIGN_IN_KEYS = ["cognitoIdToken", "cognitoAccessToken", "userInfo"];
@@ -108,15 +109,15 @@ test.describe("a book that arrives in a link", () => {
     await signInThroughThePanel(page);
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
     expect((await downloading).suggestedFilename()).toMatch(/\.zip$/);
-    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}`);
+    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
   });
 
   test("signed in: it opens, stays the address's book through a reload, and keeps a change", async ({ page }) => {
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
-    expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}`);
-    await page.locator('.tab-btn[data-view="business-details"]').click();
+    expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
+    await openView(page, "business-details");
     const name = page.locator('[data-book-field="organizationIdentifier"]');
     await name.fill("Marlow Brickwork");
     await name.press("Enter");
@@ -125,6 +126,7 @@ test.describe("a book that arrives in a link", () => {
       .toEqual([[BOOK_ID, "Marlow Brickwork"]]);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("Marlow Brickwork", { timeout: 30_000 });
+    await expect(page.locator('.tab-btn[data-view="business-details"]')).toHaveAttribute("aria-current", "page");
   });
 
   test("signed out on the quick entry's address: the totals open from the kept book after the sign-in", async ({ page }) => {
@@ -189,7 +191,7 @@ test.describe("the addresses under /accounting/", () => {
     const saved = await JSZip.loadAsync(fs.readFileSync(await (await downloading).path()));
     expect(Object.keys(saved.files)).toEqual(expect.arrayContaining(["book.toml", "lines.jsonl", "report.json"]));
     expect(asked).toEqual([[`${server.baseUrl}/api/v1/books/${BOOK_ID}/versions/latest`, `Bearer ${idToken}`]]);
-    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}`);
+    await expect.poll(() => address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=year&month=2025-04`);
   });
 
   test("?open= for a book held nowhere says so and links all the person's books", async ({ page }) => {
@@ -211,7 +213,7 @@ test.describe("the addresses under /accounting/", () => {
     await page.getByRole("button", { name: "Create book" }).click();
     await expect(title(page)).toContainText("Hartley Kitchens", { timeout: 30_000 });
     const bookId = await page.evaluate(() => window.DiyaGlPage.bookId);
-    expect(address(page)).toBe(`/accounting/se.html?open=${bookId}`);
+    expect(address(page)).toBe(`/accounting/se.html?open=${bookId}&view=year&month=2026-04`);
   });
 
   test("the pages keep several books, and Submit's own page lists them through autosave.js alone", async ({ page }) => {
@@ -317,7 +319,7 @@ test.describe("the page is one of Submit's", () => {
     await expect(page.locator("footer")).toHaveCount(1);
     await expect(page.locator("#signedOutPanel")).toHaveCount(0);
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "DIYA-GL book (.zip)", exact: true }).click(),
@@ -331,13 +333,16 @@ test.describe("the page is one of Submit's", () => {
     await signInToSubmit(page);
     await page.goto(`${server.accountingUrl}/se.html${arrival()}`, { waitUntil: "domcontentloaded" });
     await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     await expect(page.locator("#book-submit-heading")).toHaveText("File from this book");
     await expect(page.locator(".book-downloads-lede")).toHaveCount(0);
     await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
-    const dialog = page.getByRole("dialog", { name: "File with DIY Accounting Submit" });
-    await expect(dialog).toContainText("The figures are worked out in this browser and put in the form.");
-    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"]);
+    const dialog = page.getByRole("dialog", { name: "File your VAT return" });
+    await expect(dialog).toContainText(
+      "They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
+    );
+    await expect(dialog).toContainText("To file, you need a bundle that files VAT returns");
+    await expect(dialog.getByRole("button")).toHaveText(["Cancel", "Open the form"], { timeout: 30_000 });
   });
 
   for (const colorScheme of ["light", "dark"]) {
@@ -427,6 +432,8 @@ test.describe("the page is one of Submit's", () => {
         for (const width of [1440, 390, 320]) {
           await page.setViewportSize({ width, height: 900 });
           await settled(page);
+          // A toast that fades out has a colour of its own at each moment.
+          await expect(page.locator("#toast")).toHaveCSS("opacity", "0", { timeout: 15_000 });
           const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
           expect(results.violations.map((v) => `${name} ${width}: ${v.id} ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -443,7 +450,7 @@ test.describe("the page is one of Submit's", () => {
       await signInThroughThePanel(page);
       await expect(title(page)).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
       await look("year");
-      await page.locator('.tab-btn[data-view="book"]').click();
+      await openView(page, "book");
       await expect(page.locator("#book-account")).toContainText("Resident Pro");
       await look("book");
       await page.goto(`${server.accountingUrl}/se.html`, { waitUntil: "domcontentloaded" });

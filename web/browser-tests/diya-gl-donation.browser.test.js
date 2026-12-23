@@ -12,7 +12,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
-import { captureOpenedWindows, openedBy } from "./diya-gl-views.js";
+import { captureOpenedWindows, openedBy, openView } from "./diya-gl-views.js";
 
 const PUBLIC_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -51,7 +51,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function loadExample(page) {
-  await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+  await page.locator('[data-example="bst-scenario-basic"]').click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 }
 
@@ -65,14 +65,14 @@ test.describe("DIYA-GL page — the donation line", () => {
     await expect(page.locator(".donation-prompt, #donation-line")).toHaveCount(0);
     await loadExample(page);
     await expect(page.locator(".donation-prompt, #donation-line")).toHaveCount(0);
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     await expect(page.locator("#view-root .book-downloads")).toBeVisible();
     await expect(page.locator(".donation-prompt, #donation-line")).toHaveCount(0);
   });
 
   test("the first download shows one line under the button pressed, linking the Stripe donation", async ({ page }) => {
     await loadExample(page);
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     await triggerSave(page, "Spreadsheet package (.zip)");
 
     const line = page.locator("#donation-line");

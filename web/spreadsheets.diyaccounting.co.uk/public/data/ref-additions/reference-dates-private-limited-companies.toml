@@ -14,7 +14,7 @@
 id = "REF339"
 claim = "A new company's first accounting reference date is the last day of the month in which the anniversary of incorporation falls"
 category = "company-accounts"
-articles = ["reference-dates-private-limited-companies"]
+articles = ["reference-dates-private-limited-companies", "month-end-year-end"]
 
 [[reference.source]]
 id = "SRC-GOVUK-LIFE-OF-CO-ACCOUNTS"
@@ -38,7 +38,7 @@ authority = "primary"
 id = "REF340"
 claim = "A company can change its accounting reference date by filing online or sending form AA01 to Companies House"
 category = "company-accounts"
-articles = ["reference-dates-private-limited-companies"]
+articles = ["reference-dates-private-limited-companies", "month-end-year-end"]
 
 [[reference.source]]
 id = "SRC-GOVUK-CHANGE-YEAR-END"

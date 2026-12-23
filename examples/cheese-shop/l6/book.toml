@@ -58,6 +58,9 @@ accountMainDescription = "Other Income"
 [accounts.sales."4004"]
 accountMainDescription = "Investment Grants received"
 
+[accounts.sales."4005"]
+accountMainDescription = "Bad Debts written off"
+
 [accounts.purchases."5000"]
 accountMainDescription = "Materials / Stock"
 "diya-gl:accountClass" = "expense"
@@ -65,6 +68,11 @@ accountMainDescription = "Materials / Stock"
 
 [accounts.purchases."5001"]
 accountMainDescription = "Delivery"
+
+[accounts.purchases."5002"]
+accountMainDescription = "Other Direct Costs"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "CostSales"
 
 [accounts.purchases."5100"]
 accountMainDescription = "Directors Wages"
@@ -79,8 +87,28 @@ accountMainDescription = "Premises"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
+[accounts.purchases."5201"]
+accountMainDescription = "Light, Heat, Power"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5300"]
+accountMainDescription = "Distribution"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5301"]
+accountMainDescription = "Equipment Hire"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
 [accounts.purchases."5400"]
 accountMainDescription = "Repairs & Maintenance"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5401"]
+accountMainDescription = "Consumables"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
@@ -111,8 +139,23 @@ accountMainDescription = "Insurance"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 
+[accounts.purchases."5701"]
+accountMainDescription = "Leasing"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
 [accounts.purchases."5800"]
 accountMainDescription = "Legal & Professional"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5801"]
+accountMainDescription = "Charitable Donations"
+"diya-gl:accountClass" = "expense"
+"diya-gl:summaryConcept" = "AdministrativeExpenses"
+
+[accounts.purchases."5802"]
+accountMainDescription = "Goodwill written off"
 "diya-gl:accountClass" = "expense"
 "diya-gl:summaryConcept" = "AdministrativeExpenses"
 

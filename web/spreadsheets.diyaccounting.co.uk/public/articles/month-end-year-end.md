@@ -1,14 +1,21 @@
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
-How to find your Month End for a UK Limited Company using the Companies House Website.
+Your company's year end is its accounting reference date. Companies House shows it on the company's page.
 
-Our Limited Company accounts package is sold by Year End aligned to each Month End. We update the tax rules for each year and a new purchase is required for each accounting period.
-Many of our customers are expanding businesses and a recent move from Self Employed to Limited results in confusion between the Accounting Period and the Financial Year End.
-A WebCHeck on the Companies House web site will show your accounting reference date. Check this for yourself...
-        Go here [http://www.companieshouse.gov.uk/](http://www.companieshouse.gov.uk/)
-    1. Select the option to do a "Find Company Information"
-    2. Enter <Your company name> in the company name section
-    3. Click the company number highlighted.
-    4. You will see the following information:   Accounting Reference Date: ...
-This probably is your Year End unless HMRC have changed it and it hasn't been updated with Companies House yet.
-If you’ve been trading right from the start you’ll usually end up with an accounting period that starts on formation, but runs to a month end resulting in more that 12 months for the first year. This is fine with Companies House but HMRC will want 2 returns. You can still use our package and split the year into two but the easiest thing to do, if you haven’t been actively trading right away, is to notify HMRC that you didn’t start trading right away and have your first accounts running for a period no more than 12 months to the same Year End on the Companies House website.
+**Find the date**
+
+1. Open the [Companies House company search](https://find-and-update.company-information.service.gov.uk/).
+2. Search for the company's name or number, and select the company.
+3. Under Accounts, read the date after "Next accounts made up to". That date is the end of the company's current financial year.
+
+**Choose the package for that date**
+
+There is a Company package for each month end. Its name carries the year end, for example "GB Accounts Company 2027-03-31 (Mar27)". [Download the package](../download.html?product=Company) for your company's year end, and a new one for each year, because the months, the dates and the tax rates change.
+
+**The first year**
+
+A new company's year end is the last day of the month in which the anniversary of its incorporation falls. The first accounts usually cover more than 12 months, because they start on the day the company was set up. A Corporation Tax accounting period cannot be longer than 12 months, so a company may have to file two Company Tax Returns for its first accounts. [Accounting Period Over 12 Months](accounting-period-over12-months.html) explains how to split the records.
+
+**Change the year end**
+
+You can change your company's year end online, or with form AA01 to Companies House. Use [Change your company's year end](https://www.gov.uk/change-your-companys-year-end) on GOV.UK. Then download the package for the new date.

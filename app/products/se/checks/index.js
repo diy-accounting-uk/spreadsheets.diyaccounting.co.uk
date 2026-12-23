@@ -3,7 +3,7 @@
 
 import { periodShiftMonths, shiftMonths } from "../../../lib/period-shift.js";
 import { checkSalesinvoice } from "../../../lib/product-sheets/salesinvoice.js";
-import { netOfVat, transactionVatRate, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
+import { netOfVat, transactionVatRate, vatFlatRates, vatRateFor } from "../../../lib/product-sheets/vat-rate.js";
 import { PROFIT_BRIDGE_CHECK, categoryNettingCheckName } from "../../../lib/report-generator.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { checkForecastTaxAndNi } from "../../../lib/tax/income-tax.js";
@@ -67,13 +67,16 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // The rate cell itself, month by month on both journals. A non-registered
   // scenario writes 0 into April's Sales tab and nothing else; every other
   // month has to arrive at the same rate down the template's own chain of
-  // references, so a month that broke away from it shows up here.
-  for (const tab of Object.values(MONTH_SHEETS)) {
+  // references, so a month that broke away from it shows up here. The
+  // Purchases cells read nil on the Flat Rate Scheme.
+  const flatRates = vatFlatRates(expected);
+  for (const [index, tab] of Object.values(MONTH_SHEETS).entries()) {
+    const ratePercentOf = { "Sales.xlsx": rate * 100, "Purchases.xlsx": flatRates[index] > 0 ? 0 : rate * 100 };
     for (const journal of ["Sales.xlsx", "Purchases.xlsx"]) {
       const month = results[`${journal}!${tab}`];
       if (month) {
         const read = month[VAT_RATE_CELL];
-        check(`${journal} ${tab}: VAT rate charged (${VAT_RATE_CELL})`, typeof read === "number" ? read : 0, rate * 100, 0);
+        check(`${journal} ${tab}: VAT rate charged (${VAT_RATE_CELL})`, typeof read === "number" ? read : 0, ratePercentOf[journal], 0);
       }
     }
   }
@@ -324,21 +327,25 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       // Income Tax!E5 reads 'SE Full'!O210, so the short return's box 31
       // reaches it only through the full return: the two agree exactly when
       // no box the trader states or claims on SE Full alone (52, 52.1, 53,
-      // 53.1, 54, 62 and 71) carries a figure, and stand apart by those
+      // 53.1, 54, 62, 68 and 71) carries a figure, and stand apart by those
       // figures otherwise.
       const fullOnly = results["SE Full"] || {};
       const fullReturnOnlyBoxes =
-        num(fullOnly.D150) +
-        num(fullOnly.D152) +
-        num(fullOnly.D156) +
-        num(fullOnly.D160) +
-        num(fullOnly.O139) +
-        num(fullOnly.D179) -
-        num(fullOnly.D210);
+        num(fullOnly.D150) + num(fullOnly.D152) + num(fullOnly.D156) + num(fullOnly.D160) + num(fullOnly.O139) + num(fullOnly.D179);
       if (seShort.D106) {
         check(
-          "SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71 = Income Tax E5",
-          Math.max(0, num(seShort.D106) - fullReturnOnlyBoxes),
+          "SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71 = Income Tax E5",
+          // Each return takes off the losses brought forward that its own
+          // profit can use, and adds box 75's other income after them.
+          Math.max(
+            0,
+            Math.max(
+              0,
+              num(seShort.D106) + num(seShort.O94) - num(seShort.O99) - num(seShort.O106) - fullReturnOnlyBoxes + num(fullOnly.D197),
+            ) + num(fullOnly.D210),
+          ) +
+            num(seShort.O99) -
+            num(fullOnly.O199),
           tax.E5,
         );
       }

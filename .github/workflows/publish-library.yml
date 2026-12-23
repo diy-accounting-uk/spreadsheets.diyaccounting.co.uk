@@ -23,6 +23,8 @@ on:
       - 'web/spreadsheets.diyaccounting.co.uk/public/schema/**'
       - 'web/spreadsheets.diyaccounting.co.uk/public/reconciliation/*.json'
       - 'web/diya-gl.co.uk/public/diya-gl.css'
+      - 'web/diya-gl.co.uk/public/css/**'
+      - 'web/diya-gl.co.uk/public/fonts/**'
       - 'web/diya-gl.co.uk/public/theme.js'
       - 'web/diya-gl.co.uk/public/icon.svg'
       - 'package-lock.json'

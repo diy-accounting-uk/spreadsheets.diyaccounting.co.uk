@@ -140,16 +140,16 @@ const NET_PROFIT = "SA103F box 47 net profit (D129) = boxes 15 and 16 less box 3
 const TOTAL_ADDITIONS = "SA103F box 61 total additions to net profit (D174) = boxes 46, 59 and 60";
 const TOTAL_DEDUCTIONS = "SA103F box 63 total deductions from net profit (O169) = boxes 57 and 62";
 const TAXABLE_PROFIT = "SA103F box 64 net business profit for tax purposes (O174) = box 47 or box 48, plus box 61, less box 63";
-const ADJUSTED_PROFIT = "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71, floored at nil";
+const ADJUSTED_PROFIT = "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71";
 const ADJUSTED_PROFIT_STATED =
-  "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71 the book states, floored at nil";
+  "SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus the box 68 the book states, floored at nil, plus the box 71 it states";
 const TOTAL_TAXABLE_PROFITS = "SA103F box 76 total taxable profits (O210) = box 73 less box 74 plus box 75";
 const STATED_ALLOWANCES =
   "SA103F box 57 total capital allowances (O154) less the schedule-fed boxes 49, 50, 51, 53, 53.1, 55 and 56 = the allowances the book states (boxes 52, 52.1 and 54)";
 const STATED_BOX_62 = "SA103F box 63 total deductions from net profit (O169) less box 57 = the box 62 figure the book states";
 const STATED_BOX_60 = "SA103F box 61 total additions to net profit (D174) less boxes 46 and 59 = the box 60 figure the book states";
-const ADJUSTED_LOSS = "SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71, floored at nil";
-const ADJUSTED_LOSS_STATED = "SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71 the book states, floored at nil";
+const ADJUSTED_LOSS = "SA103F box 77 adjusted loss (D219) = box 65 less boxes 64 and 68, floored at nil";
+const ADJUSTED_LOSS_STATED = "SA103F box 77 adjusted loss (D219) = box 65 less box 64 and the box 68 the book states, floored at nil";
 const BASIS_ADJUSTMENT = "SA103F box 68 adjustment where the accounting period was not 12 months long (D197) = the s.7A apportionment";
 const TRANSITION_PROFIT_SPREAD = "SA103F box 73.3 spread of the transition profit treated as arising (D201) = box O64 plus box O69";
 const TRANSITION_PROFIT_TAX = "Income Tax on transition profit (box 73.3)";
@@ -158,11 +158,11 @@ const TOTAL_TAX_AND_NI = "Total Tax + NI, less the CIS already deducted";
 const SHORT_TAXABLE_PROFIT =
   "SA103F box 64 net business profit for tax purposes: full return (O174) = short return (D99) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62";
 const SHORT_TOTAL_TAXABLE_PROFITS =
-  "SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71, with each return's own loss set-off";
+  "SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71, with each return's own loss set-off";
 const SHORT_CAPITAL_ALLOWANCES =
   "SA103F box 57 total capital allowances (O154) = the short return's allowance boxes 23, 24 and 25 plus the SE Full-only boxes 52, 52.1, 53, 53.1 and 54";
 const SHORT_PROFIT_FOR_TAX =
-  "SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71 = Income Tax E5";
+  "SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71 = Income Tax E5";
 const BRIDGE = "Accounting profit to tax profit bridge closes to zero";
 const SMALL_POOLS_RULE =
   "SA103F box 55 100% and other enhanced capital allowances (O144) = each pool's Schedule written-down value (AH1, AI1) while that pool's balance is under £1,000";
@@ -211,7 +211,13 @@ const FULL_RETURN_ONLY_SBA_FAILURES = (linkCheck, fixtureAnchor) => [
 ];
 const SHORT_TOTAL_EXPENSES =
   "SA103F box 31 total expenses (D122) = the short return's total expenses with box 46 disallowable depreciation added back";
-const SHORT_NET_PROFIT = "SA103F box 47 net profit (D129) = the short return's net profit less box 46 disallowable depreciation";
+const SHORT_NET_PROFIT =
+  "SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation";
+const LOSS_CARRIED_FORWARD = "SA103F box 80 loss to carry forward (O224) = box 77 plus the losses brought forward that box 74 does not use";
+const NET_LOSS = "SA103F box 48 net loss (O129) = box 31 less boxes 15 and 16";
+const TAXABLE_LOSS = "SA103F box 65 net business loss for tax purposes (O179) = box 48 or box 47, plus box 63, less box 61";
+const SHORT_TAXABLE_LOSS =
+  "SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) plus the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62";
 const SHORT_ALLOWABLE_EXPENSES = "SA103S: total expenses = cost of sales + admin expenses less depreciation";
 
 // Each corruption and the exact set of checks it must flip.
@@ -328,7 +334,7 @@ const SA103F_CORRUPTIONS = [
     ],
   ],
   ["D129", 175892.058333333, [NET_PROFIT, TAXABLE_PROFIT, SHORT_NET_PROFIT]],
-  ["O129", 1000, ["SA103F box 48 net loss: full return (O129) = short return (O71)"]],
+  ["O129", 1000, [NET_LOSS, TAXABLE_PROFIT, SHORT_NET_PROFIT]],
   [
     "D139",
     33500,
@@ -408,14 +414,14 @@ const SA103F_CORRUPTIONS = [
       BRIDGE,
     ],
   ],
-  ["D219", 4000, [ADJUSTED_LOSS, ADJUSTED_LOSS_STATED]],
+  ["D219", 4000, [ADJUSTED_LOSS, LOSS_CARRIED_FORWARD, ADJUSTED_LOSS_STATED, BRIDGE]],
   // Box 68 reaches box 73's own self-referential form (box 64 less box 65
   // plus boxes 68 and 71) but not box 77: this fixture's a profit year, so
   // box 77 is already floored at nil and stays there whatever box 68 holds
   // -- the same reason box 71's own corruption above leaves it out. Neither
   // book-stated pair moves: those anchor on the fixture's own s.7A figure
   // (nil on this fixture's 31 March accounting date), not on this cell.
-  ["D197", 4000, [ADJUSTED_PROFIT, BASIS_ADJUSTMENT]],
+  ["D197", 4000, [SHORT_PROFIT_FOR_TAX, ADJUSTED_PROFIT, BASIS_ADJUSTMENT, SHORT_TOTAL_TAXABLE_PROFITS, BRIDGE]],
   // Box 73.3 reaches the top-slice income tax charge and the upper Class 4
   // NIC band, both recomputed independently from this cell and raised
   // earlier in the check order than box 73.3's own anchor. The lower band
@@ -461,24 +467,18 @@ const SA103F_CORRUPTIONS = [
   ["O174", 143632.058333333, [TAXABLE_PROFIT, ADJUSTED_PROFIT, ADJUSTED_PROFIT_STATED, SHORT_TAXABLE_PROFIT]],
   // A box 65 figure smaller than box 64 leaves the working sheet's figure
   // positive, so box 73 moves and box 77 stays at nil.
-  [
-    "O179",
-    1000,
-    [
-      ADJUSTED_PROFIT,
-      ADJUSTED_PROFIT_STATED,
-      "SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106)",
-      BRIDGE,
-    ],
-  ],
+  ["O179", 1000, [TAXABLE_LOSS, ADJUSTED_PROFIT, ADJUSTED_PROFIT_STATED, SHORT_TAXABLE_LOSS]],
   ["O194", 143632.058333333, [ADJUSTED_PROFIT, TOTAL_TAXABLE_PROFITS, ADJUSTED_PROFIT_STATED]],
   [
     "O199",
     1000,
     [
+      SHORT_PROFIT_FOR_TAX,
+      "SA103F box 74 loss brought forward set against this year (O199) = the losses the book states, up to box 73",
+      LOSS_CARRIED_FORWARD,
       TOTAL_TAXABLE_PROFITS,
       SHORT_TOTAL_TAXABLE_PROFITS,
-      "SA103F box 74 loss brought forward set against this year: full return (O199) = short return (O94)",
+      BRIDGE,
     ],
   ],
   ["O210", 145715.391666666, [TOTAL_TAXABLE_PROFITS, SHORT_TOTAL_TAXABLE_PROFITS]],
@@ -670,15 +670,15 @@ describeCalc("SA103F checks catch a broken full return", () => {
     ["AD40", "S", ["Fixed assets: Schedule single asset pool marker (AD40) = P for the scenario's motor asset 3"]],
   ];
 
-  it("carries the single asset pool car on Schedule row 40: marked P, 30% private use, 1,008 allowance and 6,992 written down", () => {
+  it("carries the single asset pool car on Schedule row 40: marked P, 30% private use, 1,008 allowance and 6,560 written down", () => {
     const schedule = results["Fixedassets.xlsx!Schedule"];
     expect(schedule.AD40.trim()).toBe("P");
     expect(schedule.M40).toBe(0.3);
     expect(schedule.AE40).toBeCloseTo(1008, 6);
-    expect(schedule.AG40).toBeCloseTo(6992, 6);
+    expect(schedule.AG40).toBeCloseTo(6560, 6);
     expect(schedule.AE1).toBeCloseTo(1008, 6);
     expect(schedule.AF1).toBe(0);
-    expect(schedule.AG1).toBeCloseTo(6992, 6);
+    expect(schedule.AG1).toBeCloseTo(6560, 6);
     // The van's 24,000 less its 4,320 main pool allowance; the estate car's
     // 9,000 less its 540 special rate allowance, each pool over the £1,000
     // test on its own.

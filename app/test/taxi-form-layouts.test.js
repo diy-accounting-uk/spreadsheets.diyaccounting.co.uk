@@ -119,7 +119,7 @@ describe("every cell the layout names", () => {
   const cellBoxes = boxes.filter((box) => box.cell);
 
   it("is a bare A1 reference on the form's own sheet", () => {
-    expect(cellBoxes).toHaveLength(13);
+    expect(cellBoxes).toHaveLength(14);
     for (const box of cellBoxes) expect(box.cell, `box ${box.box}`).toMatch(/^[A-Z]+\d+$/);
   });
 
@@ -137,10 +137,10 @@ describe("every cell the layout names", () => {
 });
 
 describe("every CELL_MAP SE Short row is named by exactly one box", () => {
-  it("thirteen rows, thirteen boxes", () => {
+  it("fourteen rows, fourteen boxes", () => {
     const named = boxes.filter((box) => box.cell).map((box) => box.cell);
     expect(new Set(named).size).toBe(named.length);
-    expect(seShortCellMapCells.size).toBe(13);
+    expect(seShortCellMapCells.size).toBe(14);
     for (const cell of seShortCellMapCells) {
       expect(named.includes(cell), `SE Short!${cell} is in CELL_MAP but no box names it`).toBe(true);
     }

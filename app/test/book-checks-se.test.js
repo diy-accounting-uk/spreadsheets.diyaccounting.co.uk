@@ -342,6 +342,16 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
     expect(result.consequence).toContain("Tom Davies has no payslip in 2025-06");
   });
 
+  it("book-employee-paid-every-month: a payslip dated 2031 reports no month after the year end", () => {
+    const mutated = brickworkNonVat();
+    const lastPayslip = mutated.lines.filter((line) => line.sourceJournalID === "payroll" && line.detailComment === "Tom Davies").pop();
+    mutated.lines = mutated.lines.concat({ ...lastPayslip, entryNumber: "TXN-9001", postingDate: "2031-03-28" });
+
+    const results = runBookChecks(mutated).results;
+    expect(resultFor(results, "book-employee-paid-every-month").offenders).toEqual([]);
+    expect(resultFor(results, "book-dates-in-period").offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-9001"]);
+  });
+
   it("book-fixed-asset-rows-fit: a sixth asset purchase, past the Schedule's five new-asset rows", () => {
     const mutated = brickworkNonVat();
     mutated.lines = mutated.lines.concat(
@@ -366,7 +376,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
 
     const result = resultFor(runBookChecks(mutated).results, "book-fixed-asset-rows-fit");
     expect(result.offenders.map((o) => o.entryNumber)).toEqual(["BREAK-FA-5"]);
-    expect(result.consequence).toContain("5 rows for assets bought in the year");
+    expect(result.consequence).toContain("rows for assets bought in the year (3 land, 5 plant, 5 car)");
   });
 
   it("book-fixed-asset-rows-fit: a motor block that fills up, counting only the assets brought forward", () => {
@@ -530,6 +540,7 @@ describe("the add-the-employee helper", () => {
       payFrequency: "monthly",
       taxCode: "",
       niCategory: "A",
+      startDate: "2025-07-01",
       isDirector: false,
     });
 
@@ -544,6 +555,17 @@ describe("the add-the-employee helper", () => {
     ]);
 
     expect(applyBookHelper(fixture, "book-payslip-names-employee").employees).toHaveLength(2);
+  });
+
+  it("starts the employee on the first day of the first month of the year they are paid in", () => {
+    const fixture = unnamedPayslipFixture();
+    const payslip = fixture.lines[fixture.lines.length - 1];
+    fixture.lines = fixture.lines.concat([
+      { ...payslip, entryNumber: "BREAK-PAYSLIP-2", postingDate: "2025-05-28" },
+      { ...payslip, entryNumber: "BREAK-PAYSLIP-3", postingDate: "2021-05-28" },
+    ]);
+
+    expect(applyBookHelper(fixture, "book-payslip-names-employee").employees[1].startDate).toBe("2025-05-01");
   });
 
   it("returns null for a passing check and throws for an unknown id", () => {

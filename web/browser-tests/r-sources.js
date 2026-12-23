@@ -31,19 +31,19 @@ export const SCENARIOS = [
     scenario: "bst-scenario-basic",
     fixture: "app/test/fixtures/bst-scenario-basic.toml",
     bookDir: "examples/precision-code-ltd/bst",
-    button: /bst-scenario-basic/,
+    button: "bst-scenario-basic",
   },
   {
     scenario: "bst-brickwork-pro-nonvat",
     fixture: "app/test/fixtures/bst-brickwork-pro-nonvat.toml",
     bookDir: "examples/brickwork-pro/bst-nonvat",
-    button: /bst-brickwork-pro-nonvat/,
+    button: "bst-brickwork-pro-nonvat",
   },
   {
     scenario: "bst-sp-sixty",
     fixture: "app/test/fixtures/bst-sp-sixty.toml",
     bookDir: "examples/sp-sixty-driving/bst",
-    button: /bst-sp-sixty/,
+    button: "bst-sp-sixty",
   },
 ];
 
@@ -81,7 +81,7 @@ export const SCENARIOS_TAXI = [
     scenario: "taxi-scenario-basic",
     fixture: "app/test/fixtures/taxi-scenario-basic.toml",
     bookDir: "examples/basic-taxi-driver/taxi",
-    button: /taxi-scenario-basic/,
+    button: "taxi-scenario-basic",
     product: "taxi",
     page: "taxi.html",
   },
@@ -89,7 +89,7 @@ export const SCENARIOS_TAXI = [
     scenario: "taxi-scenario-sp-sixty",
     fixture: "app/test/fixtures/taxi-scenario-sp-sixty.toml",
     bookDir: "examples/sp-sixty-driving/taxi",
-    button: /taxi-scenario-sp-sixty/,
+    button: "taxi-scenario-sp-sixty",
     product: "taxi",
     page: "taxi.html",
   },
@@ -97,7 +97,7 @@ export const SCENARIOS_TAXI = [
     scenario: "taxi-scenario-kestrel",
     fixture: "app/test/fixtures/taxi-scenario-kestrel.toml",
     bookDir: "examples/kestrel-executive-cars/taxi",
-    button: /taxi-scenario-kestrel/,
+    button: "taxi-scenario-kestrel",
     product: "taxi",
     page: "taxi.html",
   },
@@ -399,7 +399,10 @@ export function applyNamedEdit(bookDir, edit, product = "bst", taxData) {
  * @returns {{value: number, unit: "money"|"rate"|"count"|"text"}}
  */
 export function parseFigure(text) {
-  const trimmed = String(text ?? "").trim();
+  // An amount paid by the week says so after its figure.
+  const trimmed = String(text ?? "")
+    .trim()
+    .replace(/ a week$/, "");
 
   const percent = /^(-?[\d,]+(?:\.\d+)?)%$/.exec(trimmed);
   if (percent) return { value: Number(percent[1].replace(/,/g, "")) / 100, unit: "rate" };

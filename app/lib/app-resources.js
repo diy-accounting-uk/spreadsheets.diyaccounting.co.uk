@@ -139,11 +139,11 @@ async function fetchTemplate(path) {
 }
 
 /**
- * A resource read attempted where the file system is not reachable.
+ * A workbook template that the site did not give and this computer has no copy of.
  */
 export class ResourceUnavailableError extends Error {
   constructor(path, why) {
-    super(`cannot read resource "${path}": ${why}`);
+    super(`The workbook template ${path} could not be downloaded: ${why}. Check the internet connection, then try again.`);
     this.name = "ResourceUnavailableError";
     this.path = path;
   }

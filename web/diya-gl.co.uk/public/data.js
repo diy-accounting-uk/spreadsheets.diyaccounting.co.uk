@@ -114,7 +114,7 @@
     return manifest.months.keyOf ? manifest.months.keyOf(line) : monthKeyOf(line.postingDate);
   }
 
-  function entryOf(line, posted, addressable, reversedBy) {
+  function entryOf(line, posted, addressable, reversedBy, lock) {
     return {
       entryNumber: line.entryNumber,
       date: line.postingDate,
@@ -126,8 +126,20 @@
       taxRate: typeof line.taxRate === "number" ? line.taxRate : null,
       taxAmount: typeof line.taxAmount === "number" ? line.taxAmount : null,
       creditNote: line.documentType === "credit-note",
+      // The values of the columns a journal's manifest names, by its add field.
+      own: {
+        paymentMethod: line.paymentMethod,
+        direction: line.debitCreditCode,
+        code: line["diya-gl:bankCode"],
+        employee: line["diya-gl:employeeID"],
+        incomeTax: line["diya-gl:incomeTax"],
+        employeeNI: line["diya-gl:employeeNI"],
+        employerNI: line["diya-gl:employerNI"],
+      },
       posted: posted,
       addressable: addressable,
+      // What holds the line as it stands: a filing made from it, a close of its period, or null.
+      lockedBy: lock ? (lock.kind === "close" ? "close" : "filing") : null,
       reverses: line["diya-gl:reversesEntry"] || null,
       reversedBy: reversedBy[line.entryNumber] || null,
     };
@@ -177,6 +189,8 @@
       for (j = 0; j < journals.length; j++) monthEntries[journals[j].id] = [];
       entries[months[i].key] = monthEntries;
     }
+    // The lines no month row holds, which the year's figures may still count.
+    var outside = { count: 0, row: emptyRow() };
     var lastKey = months[months.length - 1].key;
     var entryNumberCounts = addressableEntryNumbers(lines);
     var reversedBy = {};
@@ -188,9 +202,14 @@
       var line = lines[i];
       var addressable = !!line.entryNumber && entryNumberCounts[line.entryNumber] === 1;
       var monthKey = monthKeyFor(line, manifest);
-      if (!monthly[monthKey]) continue; // outside the declared period
       var placed = manifest.months.classify(line, book, ctx);
-      if (!placed.journal || !entries[monthKey][placed.journal]) continue;
+      if (!placed.journal || !entries[lastKey][placed.journal]) continue;
+      var signedAmount = line.documentType === "credit-note" ? -line.amount : line.amount;
+      if (!monthly[monthKey]) {
+        outside.count += 1;
+        if (placed.key !== null) outside.row[placed.key] += signedAmount;
+        continue;
+      }
       // A line whose account the chart does not carry reaches no total in
       // the workbook -- the money simply goes nowhere. It still belongs in
       // the month's entries so the reader can see it and fix it, marked for
@@ -198,8 +217,8 @@
       // A credit note reverses its sale or purchase, a bad debt written off
       // among them, so it comes off the month's figure.
       var posted = placed.key !== null;
-      if (posted) monthly[monthKey][placed.key] += line.documentType === "credit-note" ? -line.amount : line.amount;
-      entries[monthKey][placed.journal].push(entryOf(line, posted, addressable, reversedBy));
+      if (posted) monthly[monthKey][placed.key] += signedAmount;
+      entries[monthKey][placed.journal].push(entryOf(line, posted, addressable, reversedBy, ctx.engine.lockingFiling(book, line)));
     }
 
     if (manifest.months.closeYear) manifest.months.closeYear(monthly[lastKey], book);
@@ -210,10 +229,14 @@
       for (j = 0; j < journals.length; j++) entries[key][journals[j].id].sort(byDate);
     }
 
-    return { monthly: monthly, entries: entries };
+    // A product whose year counts these lines says how their row adds up.
+    outside.counted = !!manifest.months.deriveOutside;
+    if (outside.counted) manifest.months.deriveOutside(outside.row);
+
+    return { monthly: monthly, entries: entries, outside: outside };
   }
 
-  function buildChecks(checkResults) {
+  function buildChecks(checkResults, engine) {
     return checkResults.map(function (c, i) {
       return {
         id:
@@ -226,6 +249,7 @@
         label: c.name,
         expected: c.expected,
         actual: c.actual,
+        unit: engine.unitOfCheck(c.name),
         result: c.pass ? "pass" : c.severity === "warning" ? "warn" : "fail",
       };
     });
@@ -434,9 +458,10 @@
       categories: ctx.manifest.months.categories(ctx.productMod),
       monthly: monthlyAndEntries.monthly,
       entries: monthlyAndEntries.entries,
+      outsideYear: monthlyAndEntries.outside,
       results: ctx.results,
       drift: ctx.drift,
-      checks: buildChecks(ctx.checks),
+      checks: buildChecks(ctx.checks, ctx.engine),
       businessDetails: buildBusinessDetails(book),
     };
     return Object.assign(shared, ctx.manifest.snapshot(ctx));

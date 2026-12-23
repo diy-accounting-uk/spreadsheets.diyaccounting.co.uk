@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { encodeBookFragment } from "../../app/lib/diya-gl-link.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const BOOK_DIR = path.join(process.cwd(), "examples/brickwork-pro/ltd-vat");
@@ -38,8 +39,8 @@ function ledgerCard(page, title) {
 async function openLedgers(page, url) {
   await page.setViewportSize(DESKTOP_LANDSCAPE);
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.locator('.tab-btn[data-view="ledgers"]').click({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Ledgers", exact: true })).toBeVisible({ timeout: 30_000 });
+  await openView(page, "ledgers");
+  await expect(page.getByRole("heading", { name: "Debtors and creditors", exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe("DIYA-GL page — Ltd ledgers against the trial balance", () => {

@@ -16,6 +16,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { waitForRenderSettled } from "./render-settled.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const targetDir = path.join(process.cwd(), "target", "render-coverage");
@@ -55,9 +56,9 @@ test.afterAll(async () => {
 // The three examples the page's own buttons load, each paired with the
 // report.js --data path that produces the same book's S2.
 const BST_EXAMPLES = [
-  { button: /bst-scenario-basic/, dataDir: "examples/precision-code-ltd/bst", outDir: "basic" },
-  { button: /bst-brickwork-pro-nonvat/, dataDir: "examples/brickwork-pro/bst-nonvat", outDir: "brickwork" },
-  { button: /bst-sp-sixty/, dataDir: "examples/sp-sixty-driving/bst", outDir: "sp-sixty" },
+  { button: "bst-scenario-basic", dataDir: "examples/precision-code-ltd/bst", outDir: "basic" },
+  { button: "bst-brickwork-pro-nonvat", dataDir: "examples/brickwork-pro/bst-nonvat", outDir: "brickwork" },
+  { button: "bst-sp-sixty", dataDir: "examples/sp-sixty-driving/bst", outDir: "sp-sixty" },
 ];
 
 // The three example books all cover 2025-04-01 to 2026-03-31 (se-2025-2026).
@@ -70,9 +71,9 @@ const BST_EXAMPLES = [
 // keeps S2 and the page computing the same checks.
 const SE_YEARS = "se-2025-2026";
 const SE_EXAMPLES = [
-  { button: /se-scenario-advanced/, dataDir: "examples/precision-code-ltd/advanced", outDir: "se-advanced" },
-  { button: /se-brickwork-pro-nonvat/, dataDir: "examples/brickwork-pro/se-nonvat", outDir: "se-brickwork-nonvat", vatRegistered: false },
-  { button: /se-brickwork-pro-vat/, dataDir: "examples/brickwork-pro/se-vat", outDir: "se-brickwork-vat" },
+  { button: "se-scenario-advanced", dataDir: "examples/precision-code-ltd/advanced", outDir: "se-advanced" },
+  { button: "se-brickwork-pro-nonvat", dataDir: "examples/brickwork-pro/se-nonvat", outDir: "se-brickwork-nonvat", vatRegistered: false },
+  { button: "se-brickwork-pro-vat", dataDir: "examples/brickwork-pro/se-vat", outDir: "se-brickwork-vat" },
 ];
 
 const BST_DECLARED = JSON.parse(fs.readFileSync(path.join(process.cwd(), "app/data/render-unrepresentable/bst.json"), "utf-8"));
@@ -213,12 +214,12 @@ async function openEveryAccount(page, runningKeys) {
 async function sweepPage(page, exampleButton, htmlFile, views) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${baseUrl}/${htmlFile}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: exampleButton }).click();
+  await page.locator(`[data-example="${exampleButton}"]`).click();
   await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 30_000 });
 
   const runningKeys = new Set();
   for (const view of views) {
-    await page.locator(`.tab-btn[data-view="${view}"]`).click();
+    await openView(page, view);
     await openMonthsToggleIfPresent(page);
     await collectRenderedKeys(page, runningKeys);
     if (view === "year") {

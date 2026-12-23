@@ -4,9 +4,11 @@
 import {
   BANK_ACCOUNT_FILES,
   BANK_LAYOUTS,
+  BANK_SHEET_FIRST_ROW,
   OPENING_FIXED_ASSET_COLUMNS,
   isLtdOpeningBankLine,
   ltdBankPlacement,
+  refuseFullBankSheets,
 } from "../../lib/ltd-layout.js";
 import {
   PAYROLL_WEEKS_PER_MONTH,
@@ -20,9 +22,17 @@ import {
 } from "../../lib/payslips-layout.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
-import { VAT_RATE, netOfVat, transactionVatRate, vatFlatRateFor, vatRateFor, writtenVatCell } from "../../lib/product-sheets/vat-rate.js";
+import {
+  VAT_RATE,
+  netOfVat,
+  transactionVatRate,
+  vatFlatRateMarkers,
+  vatRateFor,
+  writtenVatCell,
+} from "../../lib/product-sheets/vat-rate.js";
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
@@ -275,9 +285,10 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // Rate Scheme marker: every later tab quotes it, a sale's VAT becomes its
   // gross times the marker / 100, the Purchases rate cells read nil and the VAT
   // returns put the gross turnover in box 6. Nil leaves the sheet standard
-  // rated.
-  const flatRate = vatFlatRateFor(scenario);
-  if (flatRate !== undefined) salesWrites[SHORT_MONTHS[targetStartMonth]] = { G4: flatRate };
+  // rated, and a tab where the percentage changes takes its own.
+  for (const [index, percent] of vatFlatRateMarkers(scenario)) {
+    salesWrites[SHORT_MONTHS[(targetStartMonth + index) % 12]] = { G4: percent };
+  }
 
   if (scenario.sales) {
     processJournal(scenario.sales, salesWrites, "customer", "a", (sheet, row, tx) => {
@@ -512,37 +523,21 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     };
   }
 
-  // The opening and closing ledgers (Sales.xlsx and Purchases.xlsx). Each
-  // sheet takes an entry a row from row 5: A the date, B the counterparty, C
-  // the invoice and F the amount including VAT, which C1 ("Total in C1
-  // should equal F1") checks against the balance sheet. G and H work out the
-  // VAT and the net amount from F. The opening entries are dated the day
-  // before the package's period opens, the closing entries its last day.
+  // The opening and closing ledgers (Sales.xlsx and Purchases.xlsx). F is the
+  // amount including VAT, which C1 ("Total in C1 should equal F1") checks
+  // against the balance sheet; G and H work out the VAT and the net from it.
   const periodStartIndex = targetStartYear ? (targetStartYear + 1) * 12 + (yem - 1) - 11 : null;
-  const ledgerDate = (timing) => {
+  const dayBefore = (monthIndex) => {
     if (periodStartIndex === null) return undefined;
-    const year = Math.floor(periodStartIndex / 12);
-    const month = periodStartIndex % 12;
-    const day = timing === "opening" ? new Date(Date.UTC(year, month, 0)) : new Date(Date.UTC(year, month + 12, 0));
+    const day = new Date(Date.UTC(Math.floor(monthIndex / 12), monthIndex % 12, 0));
     return toExcelSerial(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
   };
-  const writeLedger = (writes, sheetName, entries, nameField, timing) => {
-    if (!entries) return;
-    if (!writes[sheetName]) writes[sheetName] = {};
-    const sheet = writes[sheetName];
-    const date = ledgerDate(timing);
-    entries.forEach((entry, index) => {
-      const row = 5 + index;
-      if (date !== undefined) sheet[`A${row}`] = date;
-      sheet[`B${row}`] = entry[nameField];
-      if (entry.invoice) sheet[`C${row}`] = entry.invoice;
-      sheet[`F${row}`] = entry.amount;
-    });
-  };
-  writeLedger(salesWrites, "OpeningDebtors", scenario.opening_debtors, "customer", "opening");
-  writeLedger(salesWrites, "ClosingDebtors", scenario.closing_debtors, "customer", "closing");
-  writeLedger(purchasesWrites, "OpeningCreditors", scenario.opening_creditors, "supplier", "opening");
-  writeLedger(purchasesWrites, "ClosingCreditors", scenario.closing_creditors, "supplier", "closing");
+  writeLedgerSheets(
+    scenario,
+    { sales: salesWrites, purchases: purchasesWrites },
+    { amount: "F", settled: RECEIVED_COLUMN },
+    { opening: dayBefore(periodStartIndex), closing: dayBefore(periodStartIndex + 12) },
+  );
 
   // Stock (Financialaccounts.xlsx Stock sheet). The opening figure reaches the
   // sheet from the opening balance sheet (D6 and AB6 both read
@@ -559,10 +554,12 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // materials sold as that percentage of the month's net sales. With all
   // three left at zero the sheet buys and sells nothing and the calculated
   // stock never leaves the opening figure.
-  if (scenario.stock && scenario.stock.closing !== undefined) {
+  // Without a count the sheet's own formula carries the calculated value into
+  // the count column, so the percentage is written on its own.
+  if (scenario.stock && (scenario.stock.closing !== undefined || scenario.stock.materials_percent !== undefined)) {
     if (!hubWrites.Stock) hubWrites.Stock = {};
     if (scenario.stock.materials_percent !== undefined) hubWrites.Stock[STOCK_MATERIALS_PERCENT_CELL] = scenario.stock.materials_percent;
-    hubWrites.Stock[STOCK_FINAL_COUNT_CELL] = scenario.stock.closing;
+    if (scenario.stock.closing !== undefined) hubWrites.Stock[STOCK_FINAL_COUNT_CELL] = scenario.stock.closing;
     if (scenario.stock.closing_selling_price !== undefined)
       hubWrites.Stock[STOCK_SELLING_PRICE_CELL] = scenario.stock.closing_selling_price;
   }
@@ -985,7 +982,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
 
         const rowKey = `${fileName}:${tabName}`;
         const rows = isReceipt ? receiptRows : paymentRows;
-        if (!rows[rowKey]) rows[rowKey] = 6;
+        if (!rows[rowKey]) rows[rowKey] = BANK_SHEET_FIRST_ROW;
         const row = rows[rowKey]++;
         sheet[`${block.date}${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
         if (tx.source) sheet[`${block.source}${row}`] = tx.source;
@@ -995,6 +992,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         sheet[`${block.amount}${row}`] = placement.amount;
       }
     }
+    refuseFullBankSheets(receiptRows, "receipts");
+    refuseFullBankSheets(paymentRows, "payments");
   }
 
   // A3 of a month tab is the balance on the bank statement at the month's

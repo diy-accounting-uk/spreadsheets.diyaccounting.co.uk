@@ -15,7 +15,7 @@
 // own path where a test needs a real download afterwards; every one of
 // them is expected to land on the same book -- bst-latest's workbook and
 // examples/precision-code-ltd/bst are the same underlying scenario, so the
-// year's turnover reads £409,180.00 whichever door it came through.
+// year's turnover reads £409,180 whichever door it came through.
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -44,7 +44,7 @@ const SE_WORKBOOK_PATH = path.join(ROOT, "app/templates/se/Financialaccounts.xls
 const SE_PACKAGE_DIR = path.join(ROOT, "examples/se-latest");
 
 const YEAR_TOTAL = 409180;
-const YEAR_TOTAL_TEXT = "£409,180.00";
+const YEAR_TOTAL_TEXT = "£409,180";
 
 fs.mkdirSync(TARGET_DIR, { recursive: true });
 
@@ -251,14 +251,14 @@ test.describe("DIYA-GL page — every way in", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });
 
   test("dropping onto a loaded book is refused; its own control returns to the empty state", async ({ page }) => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await waitForLoaded(page);
 
     await dropFile(page, FIXTURES.workbook.bytes, FIXTURES.workbook.name);
@@ -266,10 +266,10 @@ test.describe("DIYA-GL page — every way in", () => {
     await expect(toast).toContainText("Close this book first");
 
     await toast.locator(".toast-action-btn").click();
-    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a book");
+    await expect(page.locator(".empty-state h2").first()).toHaveText("Open a file");
     // An example that was never changed was never saved, so nothing is listed.
     await expect(page.locator(".saved-books")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /bst-scenario-basic/ })).toBeVisible();
+    await expect(page.locator('[data-example="bst-scenario-basic"]')).toBeVisible();
   });
 });
 
@@ -309,7 +309,7 @@ function withoutUploadOnlyGaps(book) {
 test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON downloads", () => {
   test("A1: the diya-gl zip's book.toml and lines.jsonl equal the served example, byte for byte", async ({ page }) => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await waitForLoaded(page);
 
     const { bytes } = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
@@ -324,7 +324,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
 
   test("A2: the diya-gl zip's report.json equals report.js --data's, byte for byte", async ({ page }) => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await waitForLoaded(page);
 
     const { bytes } = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
@@ -347,7 +347,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
 
   test("E5: both downloads are well-formed", async ({ page }) => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await waitForLoaded(page);
 
     const diyaGlZip = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
@@ -397,7 +397,7 @@ test.describe("DIYA-GL page — every way out: the diya-gl zip and JSON download
 test.describe("DIYA-GL page — breakability", () => {
   test("an edited amount moves the report, so A2 fails on the moved keys", async ({ page }) => {
     await page.goto(bstUrl(), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /bst-scenario-basic/ }).click();
+    await page.locator('[data-example="bst-scenario-basic"]').click();
     await waitForLoaded(page);
 
     const before = await triggerSaveDownload(page, "DIYA-GL book (.zip)");

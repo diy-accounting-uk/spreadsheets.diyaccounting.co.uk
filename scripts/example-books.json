@@ -3,7 +3,7 @@
     {
       "key": "bst-scenario-basic",
       "name": "Precision Code Trading",
-      "note": "full ledger; turnover over the VAT threshold",
+      "note": "a full year's records; turnover over the VAT threshold",
       "dir": "precision-code-ltd",
       "product": "bst",
       "attention": ["book-vat-threshold"]
@@ -18,7 +18,7 @@
     {
       "key": "bst-sp-sixty",
       "name": "SP Sixty Driving",
-      "note": "no ledger, mileage route; sales carry no invoice number",
+      "note": "a driver on the mileage claim; the sales have no invoice numbers",
       "dir": "sp-sixty-driving",
       "product": "bst",
       "attention": ["book-missing-document-reference"]
@@ -26,7 +26,7 @@
     {
       "key": "cheese-shop-l1",
       "name": "Curdwell Cheese Shop",
-      "note": "the cheese shop ladder, step L1: Basic Sole Trader",
+      "note": "a shop: sales and costs",
       "dir": "cheese-shop",
       "product": "l1"
     }
@@ -35,7 +35,7 @@
     {
       "key": "se-scenario-advanced",
       "name": "Precision Code Trading",
-      "note": "VAT, payroll, hire purchase; 5 checks show where the sheets' tax return figures part",
+      "note": "VAT, payroll, hire purchase; 5 checks show where the workbook's tax return sheets differ",
       "dir": "precision-code-ltd",
       "product": "advanced",
       "attention": [
@@ -56,28 +56,28 @@
     {
       "key": "se-brickwork-pro-vat",
       "name": "BrickWork Pro Trading",
-      "note": "VAT registered, trade 1.5x",
+      "note": "VAT registered",
       "dir": "brickwork-pro",
       "product": "se-vat"
     },
     {
       "key": "cheese-shop-l2",
       "name": "Curdwell Cheese Shop",
-      "note": "the cheese shop ladder, step L2: Self Employed",
+      "note": "a shop with a bank account",
       "dir": "cheese-shop",
       "product": "l2"
     },
     {
       "key": "cheese-shop-l3",
       "name": "Curdwell Cheese Shop",
-      "note": "the cheese shop ladder, step L3: Self Employed with VAT",
+      "note": "a shop, VAT registered",
       "dir": "cheese-shop",
       "product": "l3"
     },
     {
       "key": "cheese-shop-l4",
       "name": "Curdwell Cheese Shop",
-      "note": "the cheese shop ladder, step L4: Self Employed with an employee",
+      "note": "a shop, VAT registered, with an employee",
       "dir": "cheese-shop",
       "product": "l4"
     }
@@ -86,14 +86,14 @@
     {
       "key": "taxi-scenario-basic",
       "name": "Basic Taxi Driver",
-      "note": "actual-cost route",
+      "note": "claims the vehicle's actual costs",
       "dir": "basic-taxi-driver",
       "product": "taxi"
     },
     {
       "key": "taxi-scenario-sp-sixty",
       "name": "SP Sixty Driving",
-      "note": "mileage route; miles pass the higher-rate band",
+      "note": "claims mileage; the miles pass the higher-rate band",
       "dir": "sp-sixty-driving",
       "product": "taxi",
       "attention": ["book-taxi-miles-band"]
@@ -108,7 +108,7 @@
     {
       "key": "cheese-shop-l8",
       "name": "Okafor Courier",
-      "note": "the cheese shop ladder, step L8: the delivery driver on the Taxi Driver workbook",
+      "note": "a delivery driver",
       "dir": "cheese-shop",
       "product": "l8"
     }
@@ -117,7 +117,7 @@
     {
       "key": "ltd-scenario-full",
       "name": "Precision Code Ltd",
-      "note": "thirteen workbooks, VAT, payroll, dividends; 5 warnings: a stock journal, 23 purchases with no VAT code applied, goodwill written off, a directors' loan, loan interest in admin costs",
+      "note": "VAT, payroll, dividends; 5 warnings: a stock journal, 23 purchases with no VAT code applied, goodwill written off, a directors' loan, loan interest in admin costs",
       "dir": "precision-code-ltd",
       "product": "full",
       "attention": [
@@ -161,21 +161,21 @@
     {
       "key": "cheese-shop-l5",
       "name": "Curdwell Cheese Ltd",
-      "note": "the cheese shop ladder, step L5: Company",
+      "note": "a shop",
       "dir": "cheese-shop",
       "product": "l5"
     },
     {
       "key": "cheese-shop-l6",
       "name": "Curdwell Cheese Ltd",
-      "note": "the cheese shop ladder, step L6: Company with VAT",
+      "note": "a shop, VAT registered",
       "dir": "cheese-shop",
       "product": "l6"
     },
     {
       "key": "cheese-shop-l7",
       "name": "Curdwell Cheese Ltd",
-      "note": "the cheese shop ladder, step L7: Company with VAT, employees, directors, plant, machinery and vehicles; 2 warnings: an overdrawn director's loan, and the s455 tax on it",
+      "note": "a shop with VAT, employees, directors, plant, machinery and vehicles; 2 warnings: an overdrawn director's loan, and the s455 tax on it",
       "dir": "cheese-shop",
       "product": "l7",
       "attention": ["book-ltd-directors-loan-always-long-term", "book-ltd-directors-loan-s455"]

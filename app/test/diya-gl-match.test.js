@@ -410,6 +410,96 @@ describe("a VAT payment", () => {
   });
 });
 
+describe("what ties a suggested match to its bank line", () => {
+  const sale = (entryNumber, documentReference, detailComment) => ({
+    ...lines.find((line) => line.entryNumber === INVOICE),
+    entryNumber,
+    documentReference,
+    detailComment,
+    amount: 777.77,
+    postingDate: "2025-06-01",
+  });
+  const suggest = (sales, detailComment) => {
+    const paid = bankLine("TXN-9950", {
+      "postingDate": "2025-06-10",
+      "debitCreditCode": "D",
+      "amount": 777.77,
+      detailComment,
+      "diya-gl:bankCode": "DR",
+    });
+    return suggestMatches(book, [...lines, ...sales, paid], "TXN-9950").suggestions.map((one) => [
+      one.entries[0].entryNumber,
+      one.evidence,
+      one.ready,
+    ]);
+  };
+  const harbour = sale("S-1", "HF-901", "Harbour Fittings");
+  const quayside = sale("S-2", "QS-114", "Quayside Marine");
+
+  it("is the amount alone for a customer the bank does not name, which never stands ready", () => {
+    expect(suggest([harbour], "NORTHGATE CONTRACTS")).toEqual([["S-1", "amount", false]]);
+  });
+
+  it("is part of a name no more than the amount alone", () => {
+    expect(suggest([harbour], "HARBOUR TAXIS")).toEqual([["S-1", "amount", false]]);
+  });
+
+  it("stands ready for the customer or the invoice that the bank's text names", () => {
+    expect(suggest([harbour, quayside], "QUAYSIDE MARINE")).toEqual([
+      ["S-2", "name", true],
+      ["S-1", "amount", false],
+    ]);
+    expect(suggest([harbour, quayside], "FPI HF-901")[0]).toEqual(["S-1", "reference", true]);
+  });
+
+  it("does not stand ready for a bill of the same amount from a supplier the bank does not name", () => {
+    const bill = {
+      ...lines.find((line) => line.sourceJournalID === "purchases"),
+      entryNumber: "P-1",
+      documentReference: "PS-25",
+      detailComment: "Print Shop",
+      amount: 777.77,
+      postingDate: "2025-06-01",
+      taxCode: "NA",
+      taxRate: 0,
+    };
+    const paid = bankLine("TXN-9951", {
+      "postingDate": "2025-06-10",
+      "debitCreditCode": "C",
+      "amount": 777.77,
+      "detailComment": "Zoo Tickets",
+      "diya-gl:bankCode": "CR",
+    });
+    const { suggestions } = suggestMatches(book, [...lines, bill, paid], "TXN-9951");
+    expect(suggestions.map((one) => [one.evidence, one.ready])).toEqual([["amount", false]]);
+  });
+
+  it("does not offer an invoice that was paid in cash", () => {
+    expect(suggest([{ ...harbour, paymentMethod: "cash" }], "HARBOUR FITTINGS")).toEqual([]);
+  });
+
+  it("asks when a bank line without a match may have paid the invoice already", () => {
+    const earlier = bankLine("TXN-9949", {
+      "postingDate": "2025-06-04",
+      "debitCreditCode": "D",
+      "amount": 777.77,
+      "detailComment": "Harbour Fittings",
+      "diya-gl:bankCode": "DR",
+    });
+    expect(suggest([harbour, earlier], "HARBOUR FITTINGS")).toEqual([["S-1", "name", false]]);
+  });
+
+  it("takes a reference as a whole word, not a part of a longer one", () => {
+    expect(suggest([harbour], "FPI HF-9012")).toEqual([["S-1", "amount", false]]);
+  });
+
+  it("asks which of two invoices of one amount to one customer, until the text gives the number", () => {
+    const second = sale("S-3", "HF-902", "Harbour Fittings");
+    expect(suggest([harbour, second], "HARBOUR FITTINGS").map((one) => one[2])).toEqual([false, false]);
+    expect(suggest([harbour, second], "HARBOUR FITTINGS HF-902")[0]).toEqual(["S-3", "reference", true]);
+  });
+});
+
 describe("the saved match rules", () => {
   const FUEL = { ruleID: "R-1", contains: "shell", direction: "out", costKind: "Travel and fuel", accountMainID: "5300" };
   const withRule = setMatchRule(book, lines, { rule: FUEL });

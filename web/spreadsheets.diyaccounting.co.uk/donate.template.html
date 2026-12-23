@@ -28,6 +28,23 @@
       property="og:image"
       content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
     />
+    <meta
+      property="og:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
+    <meta name="twitter:title" content="Donate - DIY Accounting Spreadsheets" />
+    <meta
+      name="twitter:description"
+      content="Make a voluntary donation to support DIY Accounting's free Excel spreadsheets for UK small businesses."
+    />
+    <meta
+      name="twitter:image"
+      content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
     <link rel="stylesheet" href="spreadsheets.css" />
     <script src="lib/analytics.js"></script>
     <script src="lib/consent-banner.js"></script>
@@ -94,6 +111,9 @@
         <p class="donate-skip hidden" id="download-link-container">
           <a href="#" id="skip-donate-link"> Download without donating </a>
         </p>
+        <p class="after-download-status" id="after-download-status" role="status"></p>
+        <div class="after-download hidden" id="after-download"></div>
+        <div id="after-download-filing"></div>
         <p class="donate-skip" id="browse-products-container">
           <a href="index.html"> Browse products to download </a>
         </p>
@@ -122,6 +142,7 @@
     </footer>
 
     <script src="lib/linked-package-note.js"></script>
+    <script src="lib/download-submit-step.js"></script>
     <script src="lib/donate-page.js"></script>
     <script type="application/ld+json">
       {

@@ -5,9 +5,9 @@
   "yearEnd": "2027-03-31",
   "provenance": {
     "formatVersion": "diya-gl/4",
-    "engineVersion": "1.2.120+231bc619",
-    "taxDataHash": "fb3a73120dfc",
-    "templateHash": "b6e23e3bb69b",
+    "engineVersion": "1.2.122+0165afc6",
+    "taxDataHash": "eb89200ea8a4",
+    "templateHash": "6a1543ba7aab",
     "templateScorecard": "8189 passed, 0 warnings, 0 failed",
     "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
   },
@@ -3045,12 +3045,12 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!AG1",
       "unit": "money",
-      "value": "7216"
+      "value": "6880"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!AG40",
       "unit": "money",
-      "value": "7216"
+      "value": "6880"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!AH1",
@@ -3205,7 +3205,7 @@
     {
       "key": "cell/Fixedassets.xlsx!Schedule!S1",
       "unit": "money",
-      "value": "36316"
+      "value": "35980"
     },
     {
       "key": "cell/Fixedassets.xlsx!Schedule!V1",
@@ -7234,8 +7234,8 @@
       "key": "check/Fixed assets: Schedule single asset pool written down value (AG1) = the scenario's single asset pool assets' tax written-down values less this year's allowance",
       "unit": "verdict",
       "value": "pass",
-      "expected": "7216",
-      "actual": "7216",
+      "expected": "6880",
+      "actual": "6880",
       "tolerance": "1"
     },
     {
@@ -11285,7 +11285,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 47 net profit (D129) = the short return's net profit less box 46 disallowable depreciation",
+      "key": "check/SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation",
       "unit": "verdict",
       "value": "pass",
       "expected": "161236.516666667",
@@ -11293,7 +11293,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 48 net loss: full return (O129) = short return (O71)",
+      "key": "check/SA103F box 48 net loss (O129) = box 31 less boxes 15 and 16",
       "unit": "verdict",
       "value": "pass",
       "expected": "0",
@@ -11549,7 +11549,15 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106)",
+      "key": "check/SA103F box 65 net business loss for tax purposes (O179) = box 48 or box 47, plus box 63, less box 61",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) plus the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62",
       "unit": "verdict",
       "value": "pass",
       "expected": "0",
@@ -11573,7 +11581,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71 the book states, floored at nil",
+      "key": "check/SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71",
       "unit": "verdict",
       "value": "pass",
       "expected": "121303.44263242",
@@ -11581,7 +11589,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus boxes 68 and 71, floored at nil",
+      "key": "check/SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus the box 68 the book states, floored at nil, plus the box 71 it states",
       "unit": "verdict",
       "value": "pass",
       "expected": "121303.44263242",
@@ -11597,7 +11605,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 74 loss brought forward set against this year: full return (O199) = short return (O94)",
+      "key": "check/SA103F box 74 loss brought forward set against this year (O199) = the losses the book states, up to box 73",
       "unit": "verdict",
       "value": "pass",
       "expected": "0",
@@ -11629,7 +11637,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71, with each return's own loss set-off",
+      "key": "check/SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71, with each return's own loss set-off",
       "unit": "verdict",
       "value": "pass",
       "expected": "123386.775965753",
@@ -11637,7 +11645,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71 the book states, floored at nil",
+      "key": "check/SA103F box 77 adjusted loss (D219) = box 65 less box 64 and the box 68 the book states, floored at nil",
       "unit": "verdict",
       "value": "pass",
       "expected": "0",
@@ -11645,7 +11653,15 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103F box 77 adjusted loss (D219) = box 65 less box 64, 68 and 71, floored at nil",
+      "key": "check/SA103F box 77 adjusted loss (D219) = box 65 less boxes 64 and 68, floored at nil",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/SA103F box 80 loss to carry forward (O224) = box 77 plus the losses brought forward that box 74 does not use",
       "unit": "verdict",
       "value": "pass",
       "expected": "0",
@@ -11717,6 +11733,14 @@
       "tolerance": "0.01"
     },
     {
+      "key": "check/SA103S box 29 loss brought forward set against this year (O94) = the losses the book states, up to box 28",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
       "key": "check/SA103S: Capital allowances (AIA/FYA) = Schedule Q1",
       "unit": "verdict",
       "value": "pass",
@@ -11725,7 +11749,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus box 71 = Income Tax E5",
+      "key": "check/SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71 = Income Tax E5",
       "unit": "verdict",
       "value": "pass",
       "expected": "123386.775965753",
@@ -13301,6 +13325,46 @@
       "tolerance": "1"
     },
     {
+      "key": "check/Vatinterface O11: quarter capital goods = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "22549.1666666667",
+      "actual": "22549.1666666667",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O14: quarter capital goods = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "49035",
+      "actual": "49035",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O17: quarter capital goods = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "10421.6666666667",
+      "actual": "10421.6666666667",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O20: quarter capital goods = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "0",
+      "actual": "0",
+      "tolerance": "1"
+    },
+    {
+      "key": "check/Vatinterface O8: quarter capital goods = its three period rows",
+      "unit": "verdict",
+      "value": "pass",
+      "expected": "28767.5",
+      "actual": "28767.5",
+      "tolerance": "1"
+    },
+    {
       "key": "check/VitalTax annual sales (G5) excludes the Other Income sales that SA103F box 15 (D55) includes",
       "unit": "verdict",
       "value": "warn",
@@ -13721,7 +13785,7 @@
       "label": "Add back the year's loss, carried forward rather than reducing tax below nil",
       "unit": "money",
       "value": "0",
-      "source": "cell/Financialaccounts.xlsx!SE Full!O179"
+      "source": "cell/Financialaccounts.xlsx!SE Full!D219"
     },
     {
       "key": "section/accounting-profit-to-tax-profit-bridge/add-balancing-charges-box-26",
@@ -13752,6 +13816,13 @@
       "source": "cell/Financialaccounts.xlsx!SE Short!O99"
     },
     {
+      "key": "section/accounting-profit-to-tax-profit-bridge/add-the-full-return-s-own-box-68-adjustment-where-the-accounting-period-was-not-12-months-long",
+      "label": "Add the full return's own box 68 adjustment where the accounting period was not 12 months long",
+      "unit": "money",
+      "value": "0",
+      "source": "cell/Financialaccounts.xlsx!SE Full!D197"
+    },
+    {
       "key": "section/accounting-profit-to-tax-profit-bridge/add-the-full-return-s-own-box-71-adjustment-for-change-of-accounting-practice",
       "label": "Add the full return's own box 71 adjustment for change of accounting practice",
       "unit": "money",
@@ -13773,11 +13844,11 @@
       "source": "cell/Financialaccounts.xlsx!Profit & Loss Account!B11"
     },
     {
-      "key": "section/accounting-profit-to-tax-profit-bridge/less-loss-brought-forward-box-29",
-      "label": "Less loss brought forward (box 29)",
+      "key": "section/accounting-profit-to-tax-profit-bridge/less-loss-brought-forward-box-74",
+      "label": "Less loss brought forward (box 74)",
       "unit": "money",
       "value": "0",
-      "source": "cell/Financialaccounts.xlsx!SE Short!O94"
+      "source": "cell/Financialaccounts.xlsx!SE Full!O199"
     },
     {
       "key": "section/accounting-profit-to-tax-profit-bridge/less-other-capital-allowances-box-25",
@@ -13868,9 +13939,10 @@
         "section/accounting-profit-to-tax-profit-bridge/less-the-full-return-s-own-freeport-and-investment-zone-structures-and-buildings-allowance-box-53-1",
         "section/accounting-profit-to-tax-profit-bridge/less-the-full-return-s-own-electric-charge-point-allowance-box-54",
         "section/accounting-profit-to-tax-profit-bridge/less-the-full-return-s-own-box-62-adjustment",
+        "section/accounting-profit-to-tax-profit-bridge/add-the-full-return-s-own-box-68-adjustment-where-the-accounting-period-was-not-12-months-long",
         "section/accounting-profit-to-tax-profit-bridge/add-the-full-return-s-own-box-71-adjustment-for-change-of-accounting-practice",
         "section/accounting-profit-to-tax-profit-bridge/add-back-the-year-s-loss-carried-forward-rather-than-reducing-tax-below-nil",
-        "section/accounting-profit-to-tax-profit-bridge/less-loss-brought-forward-box-29",
+        "section/accounting-profit-to-tax-profit-bridge/less-loss-brought-forward-box-74",
         "section/accounting-profit-to-tax-profit-bridge/add-grants-as-other-business-income-box-30"
       ]
     },

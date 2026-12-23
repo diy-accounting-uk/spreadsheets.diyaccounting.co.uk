@@ -48,7 +48,7 @@ describe("buildProductPageHtml", () => {
       it("links the help page at the product's own section", () => {
         const help = HELP_PRODUCTS.find((one) => one.catalogueId === id);
         expect(help, `${id} has a help page section`).toBeTruthy();
-        expect(html).toContain(`href="../guides/index.html#${help.product}"`);
+        expect(html).toContain(`href="../guides/${help.product}/index.html"`);
       });
 
       it("links Submit with the tagged source and medium", () => {

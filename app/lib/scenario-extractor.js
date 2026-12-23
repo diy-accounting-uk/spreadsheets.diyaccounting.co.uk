@@ -543,11 +543,10 @@ export function straddlingPeriodLabel(vatPeriodEnd, periodCoveredStart, periodCo
  * @param {string} nameField - "customer" or "supplier"
  * @param {Date} periodCoveredStart - the book's documentInfo.periodCoveredStart
  * @param {Date} periodCoveredEnd - the book's documentInfo.periodCoveredEnd
- * @param {number} [flatRatePercent] - the Flat Rate Scheme percentage of a book on the scheme
+ * @param {{percentOn: Function}|null} [flatRateScheme] - flatRateSchemeOf() of a book on the Flat Rate Scheme
  * @returns {Array} {period, date, [nameField], invoice, amount}
  */
-export function deriveStraddlingEntries(straddlingLines, journalType, nameField, periodCoveredStart, periodCoveredEnd, flatRatePercent) {
-  const flatRate = flatRatePercent === undefined ? undefined : { percent: flatRatePercent, straddling: true };
+export function deriveStraddlingEntries(straddlingLines, journalType, nameField, periodCoveredStart, periodCoveredEnd, flatRateScheme) {
   return straddlingLines
     .filter((l) => l.sourceJournalID === journalType)
     .sort((a, b) => (a.postingDate < b.postingDate ? -1 : a.postingDate > b.postingDate ? 1 : 0))
@@ -559,7 +558,7 @@ export function deriveStraddlingEntries(straddlingLines, journalType, nameField,
           [nameField]: line.detailComment,
           invoice: line.documentReference,
           amount: line.amount,
-          ...lineVatMarks(line, flatRate),
+          ...lineVatMarks(line, flatRateOf(line, flatRateScheme, { straddling: true })),
         },
         line.entryNumber,
       ),
@@ -996,7 +995,7 @@ const FLAT_RATE_CAPITAL_GOODS_THRESHOLD = 2000;
 
 /**
  * What a line tells the workbook about its VAT when the business is on the
- * Flat Rate Scheme, whose marker the writer sets on the first Sales tab. A sale
+ * Flat Rate Scheme, whose marker the writer sets on the Sales month tabs. A sale
  * coded OS, NA or RC is not flat rate turnover and carries none; a sale on a
  * straddling sheet, whose own marker the writer does not set, carries the flat
  * percentage of its amount as stated VAT; any other sale takes the marker
@@ -1023,6 +1022,15 @@ function flatRateVatMarks(line, { percent, purchaseCodeMap = {}, straddling = fa
     return { stated_vat: (sign * line.amount * rate) / (1 + rate) };
   }
   return { flat_rate_purchase: true };
+}
+
+/**
+ * The Flat Rate Scheme as it stands on a line's day, for lineVatMarks:
+ * undefined for a book that is not on it that day.
+ */
+export function flatRateOf(line, scheme, context) {
+  const percent = scheme ? scheme.percentOn(line.postingDate) : 0;
+  return percent > 0 ? { ...context, percent } : undefined;
 }
 
 /**
@@ -1057,10 +1065,9 @@ export function buildGrouped(
     carriesPaymentLabels = false,
     carriesMileage = "none",
     marksLineVat = false,
-    flatRatePercent,
+    flatRateScheme,
   } = {},
 ) {
-  const flatRate = flatRatePercent === undefined ? undefined : { percent: flatRatePercent, purchaseCodeMap };
   const sales = {};
   const purchases = {};
   const bank = {};
@@ -1085,7 +1092,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) sale.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) sale.received = signedAmount(line);
-      if (marksLineVat) Object.assign(sale, lineVatMarks(line, flatRate));
+      if (marksLineVat) Object.assign(sale, lineVatMarks(line, flatRateOf(line, flatRateScheme, { purchaseCodeMap })));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) sale.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const saleMileage = carriesMileage === "all" ? lineMileage(line) : undefined;
       if (saleMileage !== undefined) sale.mileage = saleMileage;
@@ -1107,7 +1114,7 @@ export function buildGrouped(
       }
       if (carriesPaymentLabels) purchase.payment = paymentLabel(line);
       if (line.documentType === RECEIPT_DOCUMENT_TYPE) purchase.received = signedAmount(line);
-      if (marksLineVat) Object.assign(purchase, lineVatMarks(line, flatRate));
+      if (marksLineVat) Object.assign(purchase, lineVatMarks(line, flatRateOf(line, flatRateScheme, { purchaseCodeMap })));
       if (carriesCisDeductions && line[CIS_DEDUCTION_FIELD]) purchase.cis_deduction = line[CIS_DEDUCTION_FIELD];
       const purchaseMileage = carriesMileage === "none" ? undefined : lineMileage(line);
       if (purchaseMileage !== undefined) purchase.mileage = purchaseMileage;

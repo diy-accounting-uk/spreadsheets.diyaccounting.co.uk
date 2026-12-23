@@ -26,6 +26,7 @@
   var LAYOUT_PATH = "assets/data/hmrc/form-layouts/bst.json";
   var SA103S_SHEET = "SE Short";
   var PL_SHEET = "Profit & Loss Acc";
+  var TAX_SHEET = "Income Tax";
 
   // The nine boxes the sheet's own £30,000 gate blanks together; box 11's
   // cell (D46) stands in for the gate itself, since it shares the exact
@@ -149,6 +150,11 @@
       var total = 0;
       for (var i = 0; i < cells.length; i++) total += v(snapshot, PL_SHEET, cells[i]);
       return { value: total, partsHtml: partsLine(snapshot, helpers, cells) };
+    }
+    if (rule.indexOf("deducted:") === 0) {
+      // The Income Tax sheet takes the figure off, so it holds it as a negative one.
+      var taken = -v(snapshot, TAX_SHEET, rule.slice(9));
+      return { value: taken > 0 ? taken : null };
     }
     throw new Error('bst-forms.js: unknown derived rule "' + rule + '"');
   }

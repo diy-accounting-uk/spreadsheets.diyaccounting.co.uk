@@ -252,6 +252,13 @@ const answer = await deriveVatReturn(book, lines, { periodStart: "2025-07-01", p
 console.log(answer.hmrc); // { vatDueSales, vatDueAcquisitions, totalVatDue, ..., totalAcquisitionsExVAT }
 ```
 
+### `VAT_RETURN_BOXES`, `vatReturnBox(box)`, `formatVatBox(box, value)`
+
+The nine boxes as `{ box, name, label, wholePounds }`: the number, the key in `boxes`, the words
+beside the number, and whether the box takes whole pounds. `vatReturnBox` finds one by its number
+or key. `formatVatBox` prints a figure with a pound sign and commas, with pence for boxes 1 to 5
+(£3,690.00) and none for boxes 6 to 9 (£21,092).
+
 ### `deriveItsaQuarterlyUpdate(book, lines, { periodEndDate?, quarterlyPeriodType?, taxYear? })`
 
 One period of HMRC's Self Employment Business API from a Self Employed, Basic Sole Trader or Taxi
@@ -399,6 +406,14 @@ redistribute them.
 This repository does not accept contributions.
 
 Copyright (C) 2006-2026 DIY Accounting Limited.
+
+## Fields added to format version 4
+
+The published schemas allow no field they do not name, so a version of this package refuses a book that holds a field added after it.
+
+- `diya-gl:vatFlatRatePeriods` (in `entityInformation`): the VAT Flat Rate Scheme percentage from each day it changes, for a business that
+  joins or leaves the scheme in the period or whose first-year discount ends in it. It stands in place of `diya-gl:vatFlatRatePercent`.
+  Versions 1.2.121 and earlier refuse a book that holds it.
 
 ## Format version 4, journal entries and reversal
 

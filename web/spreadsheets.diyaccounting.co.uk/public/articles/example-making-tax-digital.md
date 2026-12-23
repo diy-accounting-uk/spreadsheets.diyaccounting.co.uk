@@ -6,11 +6,9 @@ From April 2019 VAT submissions need to be automated and VitalTax has been desig
     **How do I get the add in?**
 The add in is available in Excel.  On the Insert menu click on get Add Ins. A window called office add-ins will appear.  Type in VitalTax and click "add".  When using the tool, you will need to select “DIY Accounting – VAT” in the templates window. 
     **Example VAT return submission using DIY Accounting:**
-    /**/
 div.rbtoc1617331327702 {padding: 0px;}
 div.rbtoc1617331327702 ul {list-style: disc;margin-left: 0px;}
 div.rbtoc1617331327702 li {margin-left: 0px;padding-left: 0px;}
-/**/
                 Once installed (see AccountingForVATWithMakingTaxDigitalArticle) the The Vital Tax add-in Excel is opened on the page of the VAT Return being submitted:
                 Excel's Office Add-ins page shows the installed VitalTax Making Tax Digital Add-in:
                 To submit your VAT return you must be signed in to Vital Tax and you must authorise VitalTax to submit your VAT Returns to HMRC:

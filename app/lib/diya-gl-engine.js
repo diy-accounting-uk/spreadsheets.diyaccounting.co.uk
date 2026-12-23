@@ -122,6 +122,7 @@ export {
 export { generateTaxYearWeeks, groupWeeksIntoMonths } from "./generator.js";
 
 // The checks and the report shape.
+export { unitOfCheck } from "./check-units.js";
 export {
   reportSections,
   checkCompliance,
@@ -166,6 +167,9 @@ export {
   changeLinePostingDate,
   changeLineAccount,
   changeLineBankAccount,
+  changeLineBankCode,
+  setLinePayment,
+  setLineReference,
   changeLineDetail,
   changeLineQuantity,
   addJournalEntry,
@@ -200,7 +204,7 @@ export { recordChange, recordedEdit, historyOf, yearEndAdjustments, HISTORY_FIEL
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.
-export { bankLayout } from "./ltd-layout.js";
+export { bankLayout, isLtdBookOpeningBankLine, BANK_SHEET_LINES } from "./ltd-layout.js";
 
 // The book checks and warnings over D itself, and their fix-it helpers.
 export {
@@ -217,6 +221,9 @@ export {
 // The owner's answers to the checks that do not pass.
 export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-answers.js";
 export { bankBalancesByMonth } from "./book-checks/se.js";
+
+// The lines behind a figure of R, and the part of it no line makes.
+export { figureLines, vatInSheetOf } from "./figure-lines.js";
 
 // The year-at-a-glance headline figures, derived from R.
 export { headlinesFromReport } from "./headlines.js";
@@ -257,6 +264,8 @@ export {
   detectStatementFormat,
   statementBalanceCheck,
   statementOverlap,
+  statementDateOrder,
+  StatementDateOrderError,
   parseCsvStatement,
   parseXlsxStatement,
   xlsxStatementRows,
@@ -293,6 +302,13 @@ export { connectSource, pullSource, localCredential, SOURCE_NAMES, SOURCES_DIREC
 // Matching over a whole book, the labels suggested for imported bank lines,
 // and the rules learned from confirmed matches.
 export { matchLines, suggestLabels, learnRules, transferCodeOf } from "./diya-gl-matching.js";
+export { MATCH_FIELD } from "./diya-gl-match.js";
+export { IMPORT_LOG_FIELD } from "./diya-gl-import-log.js";
+export { setMatch } from "./diya-gl-edits.js";
+export { setStatementBalance } from "./diya-gl-edits-ltd.js";
+
+// The accounts of a Company book that a register gives their figure, which a journal may not post to.
+export { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
 
 // The bank lines a book expects after its last statement, and their total,
 // which no figure takes.
@@ -349,5 +365,15 @@ export {
 } from "./app-resources.js";
 
 // The filing figures a book answers, and the engine build that derived them, for the page's handoff to Submit.
-export { deriveVatReturn, deriveItsaQuarterlyUpdate, deriveItsaAnnualSubmission } from "./derivations/index.js";
+export {
+  deriveVatReturn,
+  deriveItsaQuarterlyUpdate,
+  deriveItsaAnnualSubmission,
+  VAT_RETURN_BOXES,
+  vatReturnBox,
+  formatVatBox,
+} from "./derivations/index.js";
 export { PROVENANCE_DATA } from "./provenance-data.js";
+
+// What Submit charges, for the page's filing dialog.
+export { SUBMIT_PRICE } from "./submit-step.js";

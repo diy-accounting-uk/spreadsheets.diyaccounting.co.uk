@@ -29,7 +29,7 @@
 // extract_book call first.
 
 import { resolve as resolvePath, dirname, join } from "path";
-import { readFileSync, statSync, mkdirSync, writeFileSync } from "fs";
+import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "fs";
 import { extractBookFromFile, buildFileReportDocument, calculatedResultsFor } from "../../bin/export.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../diya-gl-canonical.js";
 import { stampV4 } from "../diya-gl-v4.js";
@@ -65,6 +65,7 @@ import { PAYROLL_JOURNAL_EDITS } from "../payroll-journal-import.js";
 import { DOCUMENT_LINE_EDITS, DOCUMENT_KINDS, documentsByEntry, documentFilesOf } from "../diya-gl-documents.js";
 import { documentFromBytes, readDocumentFolder } from "../diya-gl-documents-files.js";
 import { homedir } from "os";
+import { fileURLToPath } from "url";
 import { packContext, buildPack, PACKS } from "../packs.js";
 import { planDocumentImport, applyDocumentImport, documentOfFile } from "../document-import.js";
 import {
@@ -84,7 +85,6 @@ import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
-import { taxYearFileName } from "../tax-year.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
 import { p11dReport } from "../p11d-report.js";
@@ -259,16 +259,39 @@ async function extractBook(session, { path, product }) {
   };
 }
 
-// The rate data for the tax year a book's own period end falls in, refused by
-// name where app/data carries no file for that year.
+const DATA_DIR = resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
+const inWords = (date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+// The first and the last year end that a file in app/data covers, by regime: a
+// self-employment file is named by the 6 April its year starts on, a company's
+// by the 1 April (tax-year.js).
+function coveredYearEnds(taxRegime) {
+  const starts = readdirSync(DATA_DIR)
+    .map((file) => new RegExp(`^${taxRegime}-(\\d{4})(?:-\\d{4})?\\.toml$`).exec(file))
+    .filter(Boolean)
+    .map((match) => Number(match[1]));
+  const [firstDay, lastDay] = taxRegime === "ltd" ? [1, 31] : [6, 5];
+  const lastMonth = taxRegime === "ltd" ? 2 : 3;
+  return {
+    first: new Date(Date.UTC(Math.min(...starts), 3, firstDay)),
+    last: new Date(Date.UTC(Math.max(...starts) + 1, lastMonth, lastDay)),
+  };
+}
+
+// The rate data for the tax year a book's own period end falls in. A year with
+// no file is refused with the year ends that have one and what to do.
 async function rateDataForBook(book) {
   try {
     return await loadTaxDataForBook(book);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     const { taxRegime } = productModule(productOf(book)).PRODUCT;
-    const fileName = taxYearFileName(new Date(book.documentInfo.periodCoveredEnd), taxRegime);
-    throw new Error(`No tax tables for a year ending ${book.documentInfo.periodCoveredEnd}: app/data/${fileName}.toml is not carried yet`);
+    const yearEnd = new Date(book.documentInfo.periodCoveredEnd);
+    const { first, last } = coveredYearEnds(taxRegime);
+    const next = yearEnd > last ? ", or update DIYA-GL when it has the later rates" : "";
+    throw new Error(
+      `DIYA-GL has no tax rates for a year that ends on ${inWords(yearEnd)}. It has them for a year end from ${inWords(first)} to ${inWords(last)}. Use a year end between those dates${next}.`,
+    );
   }
 }
 
@@ -1214,7 +1237,7 @@ export const TOOLS = {
   pull_source: {
     name: "pull_source",
     description:
-      "Read a source's records for a period into the loaded book. Stripe and PayPal are read as the statement of a bank account the book declares (bankAccountID): the records already in the book are left out, the closing balance the service states is checked against the opening balance and the rows, and the lines are added only when it agrees. Fees come in as their own lines. The mailbox's bills and their attachments are kept as source files and logged; they add no line. Every pull is logged in the book's import log, and the records are kept under sources/<source>/<importID>/ beside a book read from a folder, or returned as base64.",
+      "Read a source's records for a period into the loaded book. Stripe and PayPal are read as the statement of a bank account the book declares (bankAccountID): the records already in the book are left out, a record close to a line of the book comes back as a question and no line is added until it is answered in possiblyInBook, the closing balance the service states is checked against the opening balance and the rows, and the lines are added only when it agrees. Fees come in as their own lines. The mailbox's bills and their attachments are kept as source files and logged; they add no line. Every pull is logged in the book's import log, and the records are kept under sources/<source>/<importID>/ beside a book read from a folder, or returned as base64.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1229,6 +1252,12 @@ export const TOOLS = {
         closingBalance: {
           type: "number",
           description: "Optional: the balance in pounds after the last record, when the service does not state it",
+        },
+        possiblyInBook: {
+          type: "object",
+          additionalProperties: { type: "string", enum: ["new", "held"] },
+          description:
+            "Optional: the person's answers to the questions named possiblyInBook that an earlier call returned, by each question's row: new for a payment the book does not hold, held for one it does. Ask the person; never guess.",
         },
         query: {
           type: "string",

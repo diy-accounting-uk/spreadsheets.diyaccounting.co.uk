@@ -11,7 +11,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
-import { separateTouchingFootnotes, scrollableTables, pngSize, sizedImages } from "../lib/manual.js";
+import { separateTouchingFootnotes, scrollableTables, pngSize, sizedImages, fullSizeLinks } from "../lib/manual.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const GUIDES = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "guides");
@@ -64,7 +64,7 @@ describe("scrollableTables", () => {
 
 describe("pictures", () => {
   it("reads a PNG's size from its header", () => {
-    expect(pngSize(readFileSync(resolve(GUIDES, "se", "screenshots", "business-details.png")))).toEqual({ width: 1241, height: 1754 });
+    expect(pngSize(readFileSync(resolve(GUIDES, "se", "screenshots", "business-details.png")))).toEqual({ width: 1284, height: 1060 });
     expect(() => pngSize(Buffer.from("GIF89a....................."))).toThrow("not a PNG file");
   });
 
@@ -72,6 +72,14 @@ describe("pictures", () => {
     const html = '<p><img src="se/screenshots/a.png" alt="A" /></p>';
     expect(sizedImages(html, () => ({ width: 640, height: 480 }))).toBe(
       '<p><img src="se/screenshots/a.png" alt="A" width="640" height="480" loading="lazy" /></p>',
+    );
+  });
+
+  it("makes a picture wider than a phone a link to its own file, and leaves a narrow one", () => {
+    const wide = '<img src="se/screenshots/a.png" alt="A" width="1284" height="1060" loading="lazy" />';
+    const narrow = '<img src="bst/screenshots/b.png" alt="B" width="332" height="180" loading="lazy" />';
+    expect(fullSizeLinks(`<figure>${wide}</figure><figure>${narrow}</figure>`)).toBe(
+      `<figure><a class="full-size" href="se/screenshots/a.png">${wide}<span class="full-size-cue">Open this picture at full size</span></a></figure><figure>${narrow}</figure>`,
     );
   });
 

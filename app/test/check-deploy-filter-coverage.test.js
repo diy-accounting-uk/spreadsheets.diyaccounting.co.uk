@@ -112,11 +112,22 @@ describe("extractSources against the real build-diya-gl-bundle.mjs", () => {
   });
 
   it("names exactly the call sites it cannot resolve statically, rather than dropping them", () => {
-    // These four are the PWA precache manifest re-reading its own already-copied
-    // output (a function parameter, not a resolve() chain) -- if this list ever
-    // grows, a real generator source may have become unresolvable too, silently.
+    // Each takes its path as a function parameter, not a resolve() chain. cssPath,
+    // htmlPath, urlToPath(url) and dir are the PWA precache manifest re-reading the
+    // site's own files. pinFile and file check Submit's design tokens: the pin itself
+    // is not deployed, and the copy it vouches for is under web/diya-gl.co.uk/. If this
+    // list ever grows, a real generator source may have become unresolvable too, silently.
     const calls = unresolved.map((u) => u.call).sort();
-    expect(calls).toEqual(["readFileSync(cssPath)", "readFileSync(htmlPath)", "readFileSync(urlToPath(url))", "readdirSync(dir)"]);
+    expect(calls).toEqual([
+      "readFileSync(cssPath)",
+      "readFileSync(cssPath)",
+      "readFileSync(file)",
+      "readFileSync(htmlPath)",
+      "readFileSync(pinFile)",
+      "readFileSync(pinFile)",
+      "readFileSync(urlToPath(url))",
+      "readdirSync(dir)",
+    ]);
   });
 
   it("routes a node_modules read through package-lock.json, since node_modules is never a diffable path", () => {

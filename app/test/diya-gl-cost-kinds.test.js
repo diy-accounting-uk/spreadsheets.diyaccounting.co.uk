@@ -10,8 +10,11 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { COST_KINDS, COST_KIND_TABLE, costKindAccount, costKindOfAccount } from "../lib/diya-gl-cost-kinds.js";
-import { NEW_BOOK_CHARTS } from "../lib/diya-gl-new-book.js";
-import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { parse as parseTOML } from "smol-toml";
+import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { NEW_BOOK_CHARTS, buildNewBook } from "../lib/diya-gl-new-book.js";
+import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
+import { productModule } from "../lib/products.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SCHEMA_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "schema");
@@ -53,6 +56,95 @@ describe("the cost kinds", () => {
   });
 });
 
+// What each kind posts to in a new book: the account's name, and the profit and loss line that a
+// cost on it moves. A fixed asset moves no expense line; the sole trader's statement goes on to its
+// capital allowances.
+const POSTINGS = {
+  bst: {
+    "Stock and materials": ["5000 Cost of sales", "Cost of Sales (stock + direct)"],
+    "Tools and equipment": ["5900 Fixed asset purchases", "Capital Allowances"],
+    "Travel and fuel": ["5601 Motor expenses", "Motor Expenses"],
+    "Phone and internet": ["5501 General admin", "General Admin"],
+    "Premises": ["5200 Premises costs", "Premises Costs"],
+    "Professional fees": ["5800 Legal and professional fees", "Legal & Professional"],
+    "Something else": ["5002 Other expenses", "Other Expenses"],
+  },
+  taxi: {
+    "Tools and equipment": ["7000 Fixed assets", null],
+    "Travel and fuel": ["5100 Fuel", "Fuel"],
+    "Phone and internet": ["5700 General admin", "General Admin"],
+    "Premises": ["5600 Premises costs", "Premises Costs"],
+    "Professional fees": ["5900 Legal and professional", "Legal & Professional"],
+    "Something else": ["6200 Other expenses", "Other Expenses"],
+  },
+  se: {
+    "Stock and materials": ["5000 Purchases after stock adjustment", "Materials / Stock"],
+    "Tools and equipment": ["5900 Fixed asset purchases", null],
+    "Travel and fuel": ["5601 Motor Expenses", "Motor Expenses"],
+    "Phone and internet": ["5501 General Administrative Expenses", "General Admin"],
+    "Premises": ["5201 Premises Rent Rates Power", "Premises Rent Rates Power"],
+    "Professional fees": ["5800 Legal & Professional Fees", "Legal & Professional"],
+    "Something else": ["5801 Other Expenses", "Other Expenses"],
+  },
+  ltd: {
+    "Stock and materials": ["5000 Materials / Stock", "Materials / Stock (code s)"],
+    "Tools and equipment": ["5900 Fixed asset purchases", null],
+    "Travel and fuel": ["5601 Motor Vehicle", "Motor Vehicle (code v)"],
+    "Phone and internet": ["5501 General Admin (Telephone, Postage & Stationery)", "Telephone, Postage & Stationery (code g)"],
+    "Premises": ["5200 Premises", "Premises (code r)"],
+    "Professional fees": ["5800 Legal & Professional", "Legal & Professional (code l)"],
+    "Something else": ["5501 General Admin (Telephone, Postage & Stationery)", "Telephone, Postage & Stationery (code g)"],
+  },
+};
+const STATEMENTS = {
+  bst: ["Profit & Loss Acc", "C"],
+  taxi: ["Profit & Loss Acc", "B"],
+  se: ["Profit & Loss Account", "B"],
+  ltd: ["MnthP&L", "B"],
+};
+
+// The first line of the statement's year column that the cost moves, by its label.
+function statementLineMoved(product, book, accountMainID, taxData) {
+  const [sheet, column] = STATEMENTS[product];
+  const statement = (lines) => calculateFromDiyaGl(book, lines, product, taxData, diyaGlToScenario(book, lines, product))[sheet];
+  const line = {
+    entryNumber: "COST-1",
+    sourceJournalID: "purchases",
+    postingDate: "2025-05-10",
+    accountMainID,
+    amount: 120,
+    documentType: "invoice",
+    detailComment: "A cost",
+    taxCode: "NA",
+    taxRate: 0,
+  };
+  const before = statement([]);
+  const after = statement([line]);
+  // A van or a tool reaches the statement through its depreciation alone, so a line counts when it takes the whole cost.
+  const moved = Object.keys(after)
+    .filter((cell) => cell.startsWith(column) && Math.abs(Math.abs(after[cell] - before[cell]) - 120) < 0.005)
+    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  if (moved.length === 0) return null;
+  return productModule(product).CELL_MAP.find((row) => row[0] === sheet && row[1] === moved[0])[2];
+}
+
+describe.each(Object.keys(POSTINGS))("what each cost kind posts to in a new %s book", (product) => {
+  const rates = product === "ltd" ? "ltd-2025" : "se-2025-2026";
+  const taxData = parseTOML(readFileSync(resolve(ROOT, "app", "data", `${rates}.toml`), "utf8"));
+  const yearEnd = product === "ltd" ? "2026-03-31" : "2026-04-05";
+  const book = buildNewBook({ product, businessName: "Alder Trading", yearEnd }, taxData);
+
+  it("names every kind the product holds", () => {
+    expect(Object.keys(POSTINGS[product])).toEqual(COST_KINDS.filter((kind) => costKindAccount(book, kind) !== undefined));
+  });
+
+  it.each(Object.entries(POSTINGS[product]))("%s", (costKind, [account, statementLine]) => {
+    const accountMainID = costKindAccount(book, costKind);
+    expect(`${accountMainID} ${book.accounts.purchases[accountMainID].accountMainDescription}`).toBe(account);
+    expect(statementLineMoved(product, book, accountMainID, taxData)).toBe(statementLine);
+  });
+});
+
 describe("a cost kind's account in a book", () => {
   it("is an account the new book's chart declares under purchases, for every kind a product's short chart holds", () => {
     const missing = [];
@@ -64,16 +156,15 @@ describe("a cost kind's account in a book", () => {
         else expect(book.accounts.purchases[account]).toBeDefined();
       }
     }
-    expect(missing).toEqual(["taxi: Stock and materials", "ltd: Phone and internet", "ltd: Something else"]);
+    expect(missing).toEqual(["taxi: Stock and materials"]);
   });
 
   it("takes the first account of the kind that the book's own chart declares", () => {
     const { book } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd"));
-    expect(costKindAccount(book, "Tools and equipment")).toBe("5301");
+    expect(costKindAccount(book, "Tools and equipment")).toBe("5900");
     expect(costKindAccount(book, "Phone and internet")).toBe("5501");
     expect(costKindAccount(book, "Travel and fuel")).toBe("5601");
-    expect(costKindAccount(newBook("ltd"), "Tools and equipment")).toBe("5900");
-    expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("5600");
+    expect(costKindAccount(newBook("ltd"), "Travel and fuel")).toBe("5601");
   });
 
   it("gives a taxi book's other expenses to Something else alone, and a company's other costs an overhead account", () => {

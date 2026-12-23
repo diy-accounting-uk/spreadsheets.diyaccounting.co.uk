@@ -55,15 +55,25 @@
     view: "year",
     openMonth: null,
     newBookFormOpen: false,
-    companyBookOpen: false,
+    // What the new-book form holds while the kind of business changes: values by field name.
+    newBookDraft: {},
     companyBookStart: null,
-    // The product whose examples the start page lists; null is the page's own.
-    startProduct: null,
+    // The kind of business chosen on the start page: a product id, or null where the page asks.
+    // It gives the new-book form its fields and the examples their list.
+    startKind: null,
+    // Set while a link opens a book: that book adds no step to the history.
+    openingFromLink: false,
+    // Set when the next book shown was opened from the start page, which keeps a step of its own.
+    startPageStep: false,
     startOfflineOpen: false,
     // The books kept in this browser, latest first, as autosave.js's listBooks gives them.
     savedBooks: [],
     // The id the live book is kept under in this browser; null until its first save.
     bookId: null,
+    // Names the open book in each step of the history, whatever its address says.
+    loadKey: null,
+    // The query of the address the open book was last drawn at.
+    drawnSearch: null,
     // Set when an opened saved book was already changed before this
     // session picked it up; isEdited() adds what this session has done.
     editedAtLoad: false,
@@ -76,8 +86,15 @@
     bookChecks: [],
     openHelper: null,
     committing: false,
+    // Changes made while another is being worked out, in the order they were made.
+    waitingEdits: [],
     focusEntry: null,
     focusField: null,
+    // The journal whose add row takes the focus once the line just added is drawn.
+    focusAddJournal: null,
+    heldFocus: null,
+    // Where the focus goes when a phone's sheet closes because its line has moved.
+    focusAfterSheet: null,
     // One bag per view id, created on first use and emptied on every load.
     views: {},
     // The format of this session's first download: the donation line shows
@@ -85,6 +102,14 @@
     donationAfter: null,
     // When the autosave last wrote the live book to this browser.
     autosavedAt: null,
+    // True from the start of a save to this browser until its answer, and after one that failed.
+    autosaving: false,
+    autosaveFailed: false,
+    // Set when the open book was read from a workbook, until the reader closes the note about it.
+    fromWorkbook: false,
+    autosaveDone: null, // the last autosave, resolved once the browser has answered
+    // The download being made, { format, startedAt }, which its button shows until it ends.
+    makingDownload: null,
     // The VAT quick entry (summary-entry.js) the address opened, until the reader opens the book.
     summaryEntry: null,
     // The address's ?summary= link when it could not be read: the start page says why.
@@ -111,19 +136,23 @@
   var FILING_WORDS = mode.embedded
     ? {
         heading: "File from this book",
-        figures: "The figures are worked out in this browser and put in the form. The book itself is not uploaded.",
+        figures:
+          "The figures are worked out in this browser. They go to the form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
         open: "Open the form",
         openChecked: "Open the form with these figures",
         check: " Check the figures, then open the form.",
         opening: "Opening your VAT return…",
+        needs: "To file, you need ",
       }
     : {
         heading: "Send to Submit",
-        figures: "The figures are worked out in this browser and sent to Submit in the link. The book itself is not uploaded.",
+        figures:
+          "The figures are worked out in this browser. They go to Submit's form inside it, with your entries when they fit, and nothing is sent to a server until you send the return.",
         open: "Open Submit",
         openChecked: "Open Submit with these figures",
         check: " Check the figures, then open Submit.",
         opening: "Opening your VAT return on Submit…",
+        needs: "To file, you sign in to Submit and need ",
       };
 
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
@@ -142,15 +171,24 @@
     els.appBody = document.querySelector(".app-body");
     els.toast = document.getElementById("toast");
     els.undoBtn = document.getElementById("undo-btn");
+    els.redoBtn = document.getElementById("redo-btn");
+    els.fileMenu = document.getElementById("file-menu");
+    els.fileMenuBtn = document.getElementById("file-menu-btn");
+    els.saveStatus = document.getElementById("save-status");
 
     bindGlobalControls();
     window.DiyaGlAutosave.onOtherTabChange(onOtherTabChange);
+    window.addEventListener("popstate", onHistoryStep);
 
     var productId = document.body.dataset.product;
     var manifest = window.DiyaGlProducts && window.DiyaGlProducts[productId];
     if (!manifest)
       throw new Error("body[data-product] names " + JSON.stringify(productId) + ", and no products/" + productId + ".js is loaded.");
     mount(manifest).then(function () {
+      if (document.body.hasAttribute("data-ask-kind")) {
+        state.startKind = null;
+        render();
+      }
       var deepLink = parseDeepLinkParams();
       state.returnTo = deepLink.returnTo;
       if (mode.embedded) bootEmbedded(deepLink);
@@ -165,6 +203,8 @@
   // arrival shows no offer, and a plain arrival shows it on the start
   // page.
   function bootLink(deepLink) {
+    var namesBook = deepLink.open !== null || deepLink.book !== null || deepLink.bookUrl || deepLink.example;
+    state.openingFromLink = !deepLink.summary && !!(namesBook || (deepLink.company && deepLink.company.yearEnd));
     if (deepLink.summary) {
       bootSummaryEntry(deepLink.summary, deepLink.book, deepLink.open);
     } else if (deepLink.open !== null) {
@@ -189,6 +229,7 @@
   // address names it as ?open=<bookId>; then Submit's scripts load, and draw the sign-in panel for
   // a person who is signed out. The rest of the address waits for the sign-in.
   function bootEmbedded(deepLink) {
+    if (window.DiyaGlFilingLink) window.DiyaGlFilingLink.keepFiling(window.location.hash, deepLink.open);
     var arrival = deepLink.book === null ? Promise.resolve() : keepArrivingBook(deepLink);
     return arrival.then(function () {
       var link = parseDeepLinkParams();
@@ -217,6 +258,7 @@
           savedAt: new Date().toISOString(),
         }).then(function (kept) {
           if (!kept) return;
+          if (arrived.isNamed) window.DiyaGlAutosave.noteNamedOnSubmit(arrived.bookId);
           clearBookFragmentFromUrl();
           setQuery({ open: arrived.bookId });
         });
@@ -226,7 +268,8 @@
       });
   }
 
-  // The { bookId, product, book, lines } of a #book= link, under the id it names or a new one.
+  // The { bookId, isNamed, product, book, lines } of a #book= link, under the id it names
+  // (isNamed) or a new one.
   function readBookFragment(data) {
     return decodeBookFragment(data).then(function (document) {
       var sniffing = document.book
@@ -235,6 +278,7 @@
       return sniffing.then(function (sniffed) {
         return {
           bookId: bookIdOf(document) || window.DiyaGlAutosave.newBookId(),
+          isNamed: bookIdOf(document) !== null,
           product: sniffed.productId,
           book: sniffed.book,
           lines: sniffed.lines,
@@ -259,7 +303,8 @@
     var query = params.toString();
     var next = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
     if (next !== window.location.pathname + window.location.search + window.location.hash) {
-      window.history.replaceState(null, "", next);
+      window.history.replaceState(window.history.state, "", next);
+      state.drawnSearch = window.location.search;
     }
   }
 
@@ -271,7 +316,7 @@
   var BOOK_VIEWS = [
     { id: "summary", label: "Summary", shared: "summary" },
     { id: "checks", label: "Checks", shared: "checks" },
-    { id: "book", label: "Book", shared: "book" },
+    { id: "book", label: "Filing and downloads", shared: "book" },
   ];
 
   function allViews() {
@@ -299,37 +344,81 @@
       return Promise.reject(error);
     }
     active = manifest;
+    state.startKind = manifest.id;
+    showStylesheetOf(manifest);
     render();
     return Promise.resolve(manifest);
   }
 
-  // The manifest for a product id: the one already on the page, else the
-  // script products/<id>.js and its stylesheet <id>.css appended to the
-  // document, resolving once the global appears. This is how a workbook of
-  // another product dropped on this page mounts that product's views, and
-  // how a saved book of another product continues.
-  function loadManifest(id) {
-    if (window.DiyaGlProducts && window.DiyaGlProducts[id]) return Promise.resolve(window.DiyaGlProducts[id]);
+  // One product's style sheet at a time: each styles the same class names its own way. The sheet
+  // in use stays until the new one has loaded.
+  function showStylesheetOf(manifest) {
+    var links = Array.prototype.filter.call(document.querySelectorAll('link[rel="stylesheet"]'), function (link) {
+      return /^(bst|se|taxi|ltd)\.css$/.test(link.getAttribute("href"));
+    });
+    var own = links.find(function (link) {
+      return link.getAttribute("href") === manifest.stylesheet;
+    });
+    if (!own) return;
+    own.disabled = false;
+    function showOwnAlone() {
+      if (active !== manifest) return;
+      links.forEach(function (link) {
+        link.disabled = link !== own;
+      });
+    }
+    if (own.sheet) showOwnAlone();
+    else own.addEventListener("load", showOwnAlone);
+  }
+
+  // The scripts each manifest's views call, in load order. A product's own page lists them.
+  var MANIFEST_SCRIPTS = {
+    bst: ["products/bst-forms.js"],
+    se: ["products/se-forms.js"],
+    taxi: ["products/taxi-views.js", "products/taxi-takings.js", "products/taxi-forms.js"],
+    ltd: ["products/ltd-ledger.js", "products/ltd-forms.js", "filing-link.js", "lib/company-register.js", "company-book.js"],
+  };
+
+  function loadScript(src) {
+    if (document.querySelector('script[src="' + src + '"]')) return Promise.resolve();
     return new Promise(function (resolve, reject) {
-      var src = "products/" + id + ".js";
       var script = document.createElement("script");
       script.src = src;
       script.addEventListener("load", function () {
-        var manifest = window.DiyaGlProducts && window.DiyaGlProducts[id];
-        if (manifest) {
-          var link = document.createElement("link");
-          link.rel = "stylesheet";
-          link.href = manifest.stylesheet || id + ".css";
-          document.head.appendChild(link);
-          resolve(manifest);
-        } else {
-          reject(new Error(src + " did not define DiyaGlProducts." + id));
-        }
+        resolve();
       });
       script.addEventListener("error", function () {
-        reject(new Error(src + " did not define DiyaGlProducts." + id));
+        script.remove();
+        reject(new Error(src + " did not load."));
       });
       document.head.appendChild(script);
+    });
+  }
+
+  // The manifest for a product id: the one already on the page, else the
+  // script products/<id>.js, the scripts its views call and its stylesheet
+  // <id>.css appended to the document. This is how a kind of business chosen
+  // on another page's start page, a workbook of another product dropped here
+  // and a saved book of another product mount that product's views.
+  function loadManifest(id) {
+    if (window.DiyaGlProducts && window.DiyaGlProducts[id]) return Promise.resolve(window.DiyaGlProducts[id]);
+    var src = "products/" + id + ".js";
+    return loadScript(src).then(function () {
+      var manifest = window.DiyaGlProducts && window.DiyaGlProducts[id];
+      if (!manifest) throw new Error(src + " did not define DiyaGlProducts." + id);
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = manifest.stylesheet || id + ".css";
+      document.head.appendChild(link);
+      return (MANIFEST_SCRIPTS[id] || [])
+        .reduce(function (loading, sibling) {
+          return loading.then(function () {
+            return loadScript(sibling);
+          });
+        }, Promise.resolve())
+        .then(function () {
+          return manifest;
+        });
     });
   }
 
@@ -359,7 +448,7 @@
 
   function yearState() {
     return viewState("year", function () {
-      return { entriesOpen: true, allCategories: loadAllCategoriesPreference(), addDraft: {}, journal: null };
+      return { entriesOpen: true, allCategories: loadAllCategoriesPreference(), addDraft: {}, journal: null, sort: {}, search: "" };
     });
   }
 
@@ -379,10 +468,12 @@
   // ?download=package or ?download=book beside ?open= starts that download of the book.
   // Unknown view/month values are ignored; an unknown example shows the
   // start page with a message naming the ids the manifest knows.
+  // step is the history step this address belongs to, which a reload keeps.
 
   function parseDeepLinkParams() {
     var params = new URLSearchParams(window.location.search);
     return {
+      step: window.history.state && window.history.state.loadKey ? window.history.state : null,
       book: bookFragmentData(),
       bookUrl: params.get("book"),
       example: params.get("example") || null,
@@ -411,7 +502,7 @@
     if (!params.has(BOOK_FRAGMENT_KEY)) return;
     params.delete(BOOK_FRAGMENT_KEY);
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
 
   // base64url of deflate-raw of UTF-8 JSON: Submit's { bookId, product,
@@ -469,11 +560,7 @@
   var LINK_DOWNLOADS = { package: "package", book: "diya-gl-zip" };
 
   function clearDownloadFromQuery() {
-    var params = new URLSearchParams(window.location.search);
-    if (!params.has("download")) return;
-    params.delete("download");
-    var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    setQuery({ download: null });
   }
 
   // A link from Submit carries { bookId, product, book }: the book is kept in this browser under
@@ -519,34 +606,35 @@
       });
   }
 
-  // ?open=<bookId>: the book kept in this browser under that id; under Submit's /accounting/, else
-  // the copy Submit's pages keep in this browser, else the one the account keeps (cloud.js). When
-  // none holds it the start page says so. Embedded, the address goes on naming the open book, so
-  // a reload or a sign-in returns to it.
+  // ?open=<bookId>: the book kept in this browser under that id. Under Submit's /accounting/ the
+  // browser's copy is also the one Submit's pages keep, and the account's copy (cloud.js) goes
+  // before it: with no question, or as the person picks when the browser's copy has changes that
+  // the account does not hold. When none holds the book the start page says so. The address goes
+  // on naming the open book, so a reload or a sign-in returns to it.
   function bootFromOpenLink(deepLink) {
     var bookId = deepLink.open;
-    if (!mode.embedded) clearOpenFromQuery();
     var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
     var valid = pattern.test(bookId);
-    var local = valid ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
-    return local
-      .then(function (saved) {
-        if (saved) return openSavedBook(bookId);
-        if (!valid || !mode.embedded) return null;
-        return openFromSubmitStore(bookId).then(function (snapshot) {
-          if (snapshot) return snapshot;
-          return window.DiyaGlCloud.openBookById(bookId).then(function (opened) {
-            return opened ? SNAPSHOT : null;
-          });
+    return (valid ? browserCopyOf(bookId) : Promise.resolve(null))
+      .then(function (browserCopy) {
+        if (!valid || !mode.embedded) return browserCopy && browserCopy.open();
+        return window.DiyaGlCloud.openBookById(bookId, browserCopy).then(function (opened) {
+          if (opened === "account") return SNAPSHOT;
+          if (opened === "browser") return browserCopy && browserCopy.open();
+          return undefined;
         });
       })
       .then(function (snapshot) {
+        // The person left the question about two copies by Back, which shows its own page.
+        if (snapshot === undefined) return;
         if (snapshot) {
           applyDeepLinkViewAndMonth(deepLink, snapshot);
           if (LINK_DOWNLOADS[deepLink.download]) runSave(currentBookAndLines(), LINK_DOWNLOADS[deepLink.download]);
           clearDownloadFromQuery();
           return;
         }
+        state.openingFromLink = false;
+        if (!mode.embedded) setQuery({ open: null, product: null });
         state.openMissing = { bookId: bookId, product: deepLink.product };
         render();
         var notice = document.getElementById("open-missing-heading");
@@ -554,9 +642,27 @@
       });
   }
 
+  // What this browser holds under a book id, { book, lines, savedAt, open }: this page's own
+  // record, else under Submit's /accounting/ the one a filing form or a receipt keeps, else null.
+  function browserCopyOf(bookId) {
+    return window.DiyaGlAutosave.loadBook(bookId).then(function (saved) {
+      if (saved) {
+        return {
+          book: saved.book,
+          lines: saved.lines,
+          savedAt: saved.savedAt,
+          open: function () {
+            return openSavedBook(bookId);
+          },
+        };
+      }
+      return mode.embedded ? submitStoreCopyOf(bookId) : null;
+    });
+  }
+
   // A book a filing form or a receipt keeps, read through Submit's own module. It stays in
   // Submit's store; the page keeps its own copy, under the same id, once the book is changed.
-  function openFromSubmitStore(bookId) {
+  function submitStoreCopyOf(bookId) {
     return import("/lib/book-store.js")
       .then(function (store) {
         return store.readBook(bookId);
@@ -564,14 +670,15 @@
       .then(
         function (kept) {
           if (!kept || !kept.book) return null;
-          var file = new File([JSON.stringify(kept.book)], "book.json", { type: "application/json" });
-          return loadFromAnySource(file, { bookId: bookId, skipAutosave: true }).then(function (snapshot) {
-            if (!snapshot) return null;
-            state.autosavedAt = kept.receivedAt;
-            loadedSourceName = null;
-            showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
-            return snapshot;
-          });
+          window.DiyaGlAutosave.noteNamedOnSubmit(bookId);
+          return {
+            book: kept.book.book,
+            lines: kept.book.lines,
+            savedAt: kept.receivedAt,
+            open: function () {
+              return openFromSubmitStore(bookId, kept);
+            },
+          };
         },
         function (error) {
           console.warn("Submit's books in this browser could not be read:", error);
@@ -580,8 +687,16 @@
       );
   }
 
-  function clearOpenFromQuery() {
-    setQuery({ open: null, product: null });
+  function openFromSubmitStore(bookId, kept) {
+    var file = new File([JSON.stringify(kept.book)], "book.json", { type: "application/json" });
+    return loadFromAnySource(file, { bookId: bookId, skipAutosave: true }).then(function (snapshot) {
+      if (!snapshot) return null;
+      state.autosavedAt = kept.receivedAt;
+      renderSaveStatus();
+      loadedSourceName = null;
+      showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
+      return snapshot;
+    });
   }
 
   // The same book under Submit's /accounting/, which also looks in Submit's own store and in the
@@ -633,7 +748,7 @@
     if (!params.has("book")) return;
     params.delete("book");
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
   }
 
   // A diya-gl zip, a diya-gl JSON file or { toml, lines } JSON. The sniffer
@@ -678,16 +793,15 @@
   function bootNewBookLink(newBook) {
     clearNewBookFromQuery();
     state.newBookFormOpen = true;
+    state.newBookDraft = { yearEnd: newBook.yearEnd || "" };
     render();
-    active.newBook.fields.forEach(function (field) {
-      if (field.type === "date" && newBook.yearEnd) document.getElementById(field.id).value = newBook.yearEnd;
-    });
-    document.getElementById(active.newBook.fields[0].id).focus();
+    focusNewBook();
   }
 
   function bootFromCompanyLink(deepLink) {
     clearNewBookFromQuery();
-    state.companyBookOpen = true;
+    state.newBookFormOpen = true;
+    state.startKind = active.id;
     state.companyBookStart = deepLink.company;
     render();
   }
@@ -695,6 +809,7 @@
   function bootFromBookUrl(deepLink) {
     var checked = window.DiyaGlLinkHosts.checkBookUrl(deepLink.bookUrl);
     if (!checked.ok) {
+      state.openingFromLink = false;
       clearBookUrlFromQuery();
       showEmptyStateMessage(checked.message, true);
       return;
@@ -716,102 +831,153 @@
     });
   }
 
-  function getExamples() {
-    return (window.DiyaGlExamples && window.DiyaGlExamples[active.id]) || [];
+  function examplesOf(productId) {
+    return (window.DiyaGlExamples && window.DiyaGlExamples[productId]) || [];
   }
 
-  function exampleKeys() {
-    return getExamples().map(function (example) {
-      return example.key;
-    });
+  function getExamples() {
+    return examplesOf(active.id);
+  }
+
+  // The product an example id belongs to, the page's own first, or null.
+  function productOfExample(key) {
+    var products = [active.id].concat(Object.keys(window.DiyaGlExamples || {}));
+    return (
+      products.filter(function (id) {
+        return examplesOf(id).some(function (example) {
+          return example.key === key;
+        });
+      })[0] || null
+    );
+  }
+
+  function exampleName(key, productId) {
+    return examplesOf(productId).filter(function (example) {
+      return example.key === key;
+    })[0].name;
   }
 
   function bootFromDeepLink(deepLink) {
-    if (exampleKeys().indexOf(deepLink.example) === -1) {
-      showEmptyStateMessage(
-        'Unknown example "' +
-          deepLink.example +
-          '". The ' +
-          countWord(getExamples().length) +
-          " this page knows are: " +
-          exampleKeys().join(", ") +
-          ".",
-        true,
-      );
+    var productId = productOfExample(deepLink.example);
+    if (!productId) {
+      state.openingFromLink = false;
+      showEmptyStateMessage('There is no example named "' + deepLink.example + '". Choose one from the list below.', true);
       return;
     }
-    loadExample(deepLink.example, { skipAutosave: true }).then(function (snapshot) {
+    loadExample(deepLink.example, productId, { skipAutosave: true }).then(function (snapshot) {
       if (snapshot) applyDeepLinkViewAndMonth(deepLink, snapshot);
     });
   }
 
-  var COUNT_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-  function countWord(n) {
-    return COUNT_WORDS[n] || String(n);
-  }
-
-  // Applied once the example has loaded: a valid view id lands on that view,
+  // Applied once the book has loaded: a valid view id lands on that view,
   // a valid month key opens that month (with its entries) in the year view
   // applyLoadedSnapshot already put the reader on by default. Neither
-  // overrides the other -- a reader can ask for both.
+  // overrides the other -- a reader can ask for both. A reload comes back to
+  // the step it left, so a month that was closed stays closed.
   function applyDeepLinkViewAndMonth(deepLink, snapshot) {
-    var changed = false;
-    if (deepLink.view && viewById(deepLink.view)) {
-      state.view = deepLink.view;
-      changed = true;
+    var step = deepLink.step;
+    state.loadKey = step ? step.loadKey : window.DiyaGlAutosave.newBookId();
+    if (deepLink.view && viewById(deepLink.view)) state.view = deepLink.view;
+    var monthKnown = snapshot.months.some(function (m) {
+      return m.key === deepLink.month;
+    });
+    if (monthKnown || step) {
+      state.openMonth = monthKnown ? deepLink.month : null;
+      yearState().entriesOpen = step ? step.entriesOpen : true;
     }
-    if (
-      deepLink.month &&
-      snapshot.months.some(function (m) {
-        return m.key === deepLink.month;
-      })
-    ) {
-      state.openMonth = deepLink.month;
-      yearState().entriesOpen = true;
-      changed = true;
-    }
-    if (changed) {
-      render();
-      scrollViewToTop();
-    }
+    render();
+    scrollViewToTop();
   }
 
-  // Keeps the URL current with the loaded example, the view and the open
-  // month, so the reader's own address bar is a link they can copy back
-  // out -- replaceState only, never a history entry per click. An uploaded
-  // or freshly-created book carries no example id and the URL is left as
-  // the reader navigated it.
-  function syncDeepLinkUrl() {
-    if (mode.embedded && state.loaded && state.bookId) setQuery({ open: state.bookId, example: null, month: null });
-    if (!state.loaded || !SNAPSHOT.source || SNAPSHOT.source.kind !== "example") return;
-    // A changed book is no longer the example the link would fetch, so the
-    // address bar stops offering it. An undo back to the example brings it
-    // back.
-    if (isEdited()) {
-      clearDeepLinkUrl();
-      return;
+  function showsUnchangedExample() {
+    return !!SNAPSHOT.source && SNAPSHOT.source.kind === "example" && !isEdited();
+  }
+
+  // The query that opens what the page shows. An unchanged example is named by
+  // its example id and a book of the reader's own by its book id. A book from
+  // a shared link has no id until it is changed, so its address stays as it is.
+  function searchForOpenBook() {
+    var params = new URLSearchParams(window.location.search);
+    if (showsUnchangedExample()) {
+      params = new URLSearchParams();
+      params.set("example", SNAPSHOT.source.label);
+    } else if (state.bookId) {
+      params.delete("example");
+      params.delete("product");
+      params.set("open", state.bookId);
+    } else {
+      return window.location.search;
     }
-    var params = new URLSearchParams();
-    params.set("example", SNAPSHOT.source.label);
     params.set("view", state.view);
     if (state.openMonth) params.set("month", state.openMonth);
-    var next = window.location.pathname + "?" + params.toString() + window.location.hash;
-    var current = window.location.pathname + window.location.search + window.location.hash;
-    if (next !== current) window.history.replaceState(null, "", next);
+    else params.delete("month");
+    return "?" + params.toString();
   }
 
-  // The reader has left the example the URL names, so the address bar stops
-  // claiming it. Any other parameter the reader arrived with is kept.
-  function clearDeepLinkUrl() {
-    var params = new URLSearchParams(window.location.search);
-    ["example", "view", "month"].forEach(function (key) {
-      params.delete(key);
-    });
-    var query = params.toString();
-    var next = window.location.pathname + (query ? "?" + query : "") + window.location.hash;
-    if (next !== window.location.pathname + window.location.search + window.location.hash) {
-      window.history.replaceState(null, "", next);
+  // Keeps the address current with the open book, the view and the open month,
+  // so the address bar is a link the reader can copy and a reload comes back
+  // to. A change of view or open month adds a step to the history, and so does
+  // a book opened from the start page; anything else changes the step the
+  // reader is on.
+  function syncDeepLinkUrl() {
+    var search = searchForOpenBook();
+    var address = window.location.pathname + search + window.location.hash;
+    var shown = window.history.state;
+    var step = { loadKey: state.loadKey, view: state.view, month: state.openMonth, entriesOpen: yearState().entriesOpen };
+    var sameBook = !!shown && shown.loadKey === step.loadKey;
+    if (state.startPageStep) {
+      state.startPageStep = false;
+      markStartPageStep();
+      window.history.pushState(step, "", address);
+    } else if (sameBook && (shown.view !== step.view || shown.month !== step.month)) window.history.pushState(step, "", address);
+    else if (!sameBook || shown.entriesOpen !== step.entriesOpen || search !== window.location.search)
+      window.history.replaceState(step, "", address);
+    state.drawnSearch = window.location.search;
+  }
+
+  // The start page's own step, told apart from one that a link to a place in the page adds.
+  function markStartPageStep() {
+    window.history.replaceState({ startPage: true }, "", window.location.href);
+  }
+
+  // Back and Forward. A step of the open book shows its view and month again. A step of another
+  // book opens it the way its address does on arrival, and a step with no book is the start page.
+  function onHistoryStep() {
+    if (state.summaryEntry) return;
+    var link = parseDeepLinkParams();
+    var step = link.step;
+    var isStartPage = !!window.history.state && !!window.history.state.startPage;
+    if (state.loaded && !step && !isStartPage && window.location.search === state.drawnSearch) {
+      // A link to a place in this page adds a step of its own, at the same view.
+      syncDeepLinkUrl();
+      return;
     }
+    document.querySelectorAll("#submit-handoff, #record-filing").forEach(function (dialog) {
+      dialog.remove();
+    });
+    if (state.loaded) {
+      yearState().sheet = null;
+      yearState().paste = null;
+    }
+    if (state.loaded && !isStartPage && isStepOfOpenBook(link)) {
+      state.view = viewById(link.view) ? link.view : "year";
+      state.openMonth = link.month;
+      if (step) {
+        state.view = step.view;
+        state.openMonth = step.month;
+        yearState().entriesOpen = step.entriesOpen;
+      }
+      render();
+      return;
+    }
+    if (!isStartPage && (link.open !== null || link.example)) window.location.reload();
+    else if (state.loaded) closeCurrentBook();
+  }
+
+  function isStepOfOpenBook(link) {
+    if (link.step && link.step.loadKey === state.loadKey) return true;
+    if (link.open !== null) return link.open === state.bookId;
+    return !!link.example && showsUnchangedExample() && link.example === SNAPSHOT.source.label;
   }
 
   // ============================== the VAT quick entry ==============================
@@ -872,6 +1038,8 @@
     els.sheetTabs.innerHTML = "";
     els.sheetTabs.classList.add("hidden");
     renderUndoControls();
+    renderFileMenu();
+    renderSaveStatus();
     state.summaryEntry.render(els.viewRoot);
   }
 
@@ -899,7 +1067,7 @@
         return window.DiyaGlAutosave.loadBook(bookId);
       },
       // Loads the book as the live book, which keeps it in this browser under bookId, or a new
-      // id for a new book.
+      // id for a new book. Resolves once the browser has answered, whether or not it kept the book.
       keepBook: function (book, lines, label, bookId) {
         return window.DiyaGlLoader.loadFromBookAndLines(book, lines, label, "summary", active)
           .then(function (snapshot) {
@@ -911,10 +1079,13 @@
             loadedSourceName = null;
             applyLoadedSnapshot(snapshot, { bookId: bookId });
             sendBookLoadedEvent(active.id, "summary");
+            return state.autosaveDone;
+          })
+          .then(function () {
             return { book: state.book, lines: state.lines, bookId: state.bookId };
           });
       },
-      autosavedAtText: autosavedAtText,
+      saveStatus: saveStatusNow,
       downloadNote: savesToSubmit() ? DOWNLOAD_ON_SUBMIT : "",
       onSubmit: mode.embedded,
       download: function (format) {
@@ -980,7 +1151,7 @@
       params.delete(key);
     });
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
   }
 
   // A book opened from Submit's VAT form (?return=vat&from=&to=): a band at the top whose button
@@ -989,6 +1160,8 @@
   function renderReturnBand() {
     var returnTo = state.returnTo;
     if (!returnTo) return "";
+    if (isSample())
+      return '<section class="return-band" aria-label="VAT return"><p class="return-band-lede">' + SAMPLE_NOT_FILED + "</p></section>";
     return (
       '<section class="return-band" aria-labelledby="return-band-button">' +
       '<button type="button" class="btn btn-primary" id="return-band-button">Back to your VAT return for ' +
@@ -1053,8 +1226,19 @@
 
   // ============================== formatting ==============================
 
-  var moneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
-  var moneyWholeFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+  // signDisplay "negative" prints a figure that is nil, or rounds to it, with no minus sign.
+  var moneyFmt = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: 2,
+    signDisplay: "negative",
+  });
+  var moneyWholeFmt = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    maximumFractionDigits: 0,
+    signDisplay: "negative",
+  });
 
   /* The reconciliation compares a money figure pre-rounded at a working
      precision to absorb float noise and then rounded half up to the penny
@@ -1067,6 +1251,25 @@
   }
   function fmtWhole(n) {
     return moneyWholeFmt.format(Math.round(n));
+  }
+  // Whether the workbook rounds a cell to whole pounds, by the manifest's list.
+  function roundsToWholePounds(sheet, cell) {
+    var rule = active.wholePounds;
+    return !!rule && rule.sheet === sheet && rule.cells.indexOf(cell) !== -1;
+  }
+  // A figure in the unit its cell holds: no pence where the workbook rounds it
+  // away. A cell typed over with pence still shows them.
+  function fmtCell(sheet, cell, n) {
+    return roundsToWholePounds(sheet, cell) && Number.isInteger(n) ? fmtWhole(n) : fmtMoney(n);
+  }
+  // The Summary's figures come with no cell. Where the workbook rounds the
+  // year's figures, one in whole pounds prints with no pence.
+  function fmtSummaryMoney(n) {
+    return active.wholePounds && Number.isInteger(n) ? fmtWhole(n) : fmtMoney(n);
+  }
+  function wholePoundsNote(words) {
+    if (!active.wholePounds) return "";
+    return '<p class="entries-note rounding-note">' + esc(words || active.wholePounds.note) + "</p>";
   }
   /* Inside a form-amount-box the pound sign is the box's own prefix cell,
      so the figure renders bare. */
@@ -1081,10 +1284,46 @@
     });
   }
   function fmtRate(n) {
-    return (n * 100).toFixed(n * 100 === Math.round(n * 100) ? 0 : 1) + "%";
+    return (n * 100).toFixed(n * 100 === Math.round(n * 100) ? 0 : 1).replace(/^-(?=0(\.0)?$)/, "") + "%";
   }
   function fmtPence(n) {
     return Math.round(n * 100) + "p";
+  }
+  function fmtPercent(n) {
+    return n.toLocaleString("en-GB", { maximumFractionDigits: 4 }) + "%";
+  }
+  function fmtLength(n, one, many) {
+    return n.toLocaleString("en-GB") + " " + (n === 1 ? one : many);
+  }
+  // One side of an engine check, in the unit the check compares. A cell of
+  // wording shows its words.
+  var CHECK_FORMATS = {
+    money: fmtMoney,
+    date: fmtDate,
+    days: function (n) {
+      return fmtLength(n, "day", "days");
+    },
+    months: function (n) {
+      return fmtLength(n, "month", "months");
+    },
+    miles: function (n) {
+      return fmtLength(n, "mile", "miles");
+    },
+    rate: function (n) {
+      return fmtPercent(n * 100);
+    },
+    percent: fmtPercent,
+    pence: function (n) {
+      return fmtPence(n) + " a mile";
+    },
+    weekly: function (n) {
+      return fmtMoney(n) + " a week";
+    },
+    number: String,
+  };
+  function fmtCheckValue(value, unit) {
+    if (typeof value === "number") return CHECK_FORMATS[unit](value);
+    return value === null || value === undefined || String(value).trim() === "" ? "blank" : String(value);
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -1155,7 +1394,7 @@
       var joined = {
         sheet: row[0],
         cell: row[1],
-        label: String(row[2]).replace(/\*\*/g, ""),
+        label: window.DiyaGlWords.sentenceCase(String(row[2]).replace(/\*\*/g, "")),
         path: row[3],
         value: results[row[0]] ? results[row[0]][row[1]] : undefined,
         indent: row[5],
@@ -1175,9 +1414,10 @@
   function pencilCorrection(computed, asRead, opts) {
     opts = opts || {};
     var rKeyAttr = opts.rKeyAttr || "";
+    var format = opts.format || fmtMoney;
     var drift = Math.round((computed - asRead) * 100) / 100;
     if (Math.abs(drift) < 0.005) {
-      return '<span class="mono num"' + rKeyAttr + ">" + esc(fmtMoney(computed)) + "</span>";
+      return '<span class="mono num"' + rKeyAttr + ">" + esc(format(computed)) + "</span>";
     }
     var sign = drift > 0 ? "+" : "−";
     var driftAbs = Math.abs(drift).toFixed(2);
@@ -1190,10 +1430,10 @@
       '<span class="computed-value"' +
       rKeyAttr +
       ">" +
-      esc(fmtMoney(computed)) +
+      esc(format(computed)) +
       "</span>" +
       '<span class="as-read">' +
-      esc(fmtMoney(asRead)) +
+      esc(format(asRead)) +
       "</span>" +
       '<span class="drift-amount">' +
       sign +
@@ -1264,6 +1504,7 @@
       state: driftEntry.state,
       leaf: driftEntry.leaf,
       rKeyAttr: opts.rKeyAttr,
+      format: fmtCell.bind(null, driftEntry.sheet, driftEntry.cell),
     });
   }
 
@@ -1275,9 +1516,14 @@
       return;
     }
     document.body.classList.toggle("is-loaded", state.loaded);
+    // Ahead of the tabs, whose links are built from the address.
+    if (state.loaded) syncDeepLinkUrl();
     renderTopbarTitle();
     renderSheetTabs();
     renderUndoControls();
+    renderFileMenu();
+    renderSaveStatus();
+    renderHelpLinks();
     if (!state.loaded) {
       els.viewRoot.innerHTML = renderEmptyState();
       bindEmptyState();
@@ -1286,14 +1532,26 @@
     }
 
     var view = viewById(state.view) || viewById("year");
-    els.viewRoot.innerHTML = renderReturnBand() + renderSummaryBookBand() + renderView(view) + renderViewSheets(view);
+    // A change on a form redraws the view under the person who made it.
+    var heldId = els.viewRoot.contains(document.activeElement) ? document.activeElement.id : "";
+    els.viewRoot.innerHTML =
+      renderReturnBand() +
+      renderSummaryBookBand() +
+      renderWorkbookNote() +
+      renderView(view) +
+      renderViewSheets(view) +
+      renderLineSheet(view) +
+      renderPastePreview(view);
     bindReturnBand();
+    bindWorkbookNote();
     applyDriftMarks(els.viewRoot);
+    window.DiyaGlFigureLines.enhance(els.viewRoot, view.id, SNAPSHOT, helpers);
     focusScrollingCards(els.viewRoot);
     bindViewInteractions(view);
     if (view.shared === "summary") mountHeadlinesStrip();
     restoreEditFocus();
-    syncDeepLinkUrl();
+    var held = heldId && document.activeElement === document.body ? document.getElementById(heldId) : null;
+    if (held) held.focus({ preventScroll: true });
   }
 
   // A card whose table is wider than itself scrolls sideways; a keyboard
@@ -1380,6 +1638,8 @@
   // in focusFieldAttr.
   var FOCUS_FIELD_ATTR = {
     "amount": "data-amount-entry",
+    "name": "data-name-entry",
+    "reference": "data-reference-entry",
     "date": "data-date-entry",
     "account": "data-account-entry",
     "vat-code": "data-vat-code-entry",
@@ -1388,13 +1648,83 @@
     "vat-gross": "data-vat-gross-entry",
   };
   function restoreEditFocus() {
+    if (state.focusAddJournal) {
+      var next = els.viewRoot.querySelector('[data-add-journal="' + state.focusAddJournal + '"] [data-add-field="date"]');
+      state.focusAddJournal = null;
+      if (next) next.focus();
+      return;
+    }
+    if (state.heldFocus) {
+      var held = state.heldFocus;
+      state.heldFocus = null;
+      var control = els.viewRoot.querySelector(held.selector);
+      if (control) {
+        state.focusEntry = null;
+        state.focusField = null;
+        focusHeldControl(control, held);
+        return;
+      }
+    }
     if (!state.focusEntry) return;
     var attr =
       (active.focusFieldAttr && active.focusFieldAttr[state.focusField]) || FOCUS_FIELD_ATTR[state.focusField] || FOCUS_FIELD_ATTR.amount;
-    var input = els.viewRoot.querySelector("[" + attr + '="' + state.focusEntry + '"]');
+    var input = els.viewRoot.querySelector("[" + attr + '="' + state.focusEntry + '"]') || firstControlOfLine(state.focusEntry);
     state.focusEntry = null;
     state.focusField = null;
     if (input) input.focus();
+  }
+
+  // The box the focus is in, by the attribute that names its line, with any typing in it. A change
+  // is worked out after the focus has moved on, and drawing it replaces every box.
+  function heldFocusInView() {
+    var control = document.activeElement;
+    if (!control || !els.viewRoot.contains(control)) return null;
+    var row = control.closest("[data-add-journal]");
+    var selector = null;
+    if (row && control.hasAttribute("data-add-field")) {
+      selector =
+        '[data-add-journal="' +
+        row.getAttribute("data-add-journal") +
+        '"] [data-add-field="' +
+        control.getAttribute("data-add-field") +
+        '"]';
+    }
+    Array.prototype.forEach.call(control.attributes, function (attribute) {
+      if (/^data-.*-entry$/.test(attribute.name)) selector = "[" + attribute.name + '="' + CSS.escape(attribute.value) + '"]';
+    });
+    if (!selector) return null;
+    var isTextBox = control.tagName === "INPUT" && control.type === "text";
+    var held = { selector: selector, typed: null, selection: isTextBox ? [control.selectionStart, control.selectionEnd] : null };
+    if (isTextBox && control.hasAttribute("data-stored") && control.getAttribute("data-dirty") === "true") {
+      held.typed = control.value;
+      // A box taken off the page reports what is typed in it, so half a name would be saved.
+      control.value = control.getAttribute("data-stored");
+      control.setAttribute("data-dirty", "false");
+    }
+    return held;
+  }
+
+  function focusHeldControl(control, held) {
+    control.focus();
+    if (held.typed !== null) control.value = held.typed;
+    if (held.selection) control.setSelectionRange(held.selection[0], held.selection[1]);
+    if (held.typed === null) return;
+    control.dispatchEvent(new Event("input", { bubbles: true }));
+    // The browser reports a change only for typing it saw in this box, so typing carried over
+    // from the box before it is reported here.
+    control.addEventListener(
+      "blur",
+      function () {
+        if (control.getAttribute("data-dirty") === "true") control.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      { once: true },
+    );
+  }
+
+  function renderKeepingFocus() {
+    state.heldFocus = heldFocusInView();
+    render();
+    state.heldFocus = null;
   }
 
   function renderUndoControls() {
@@ -1402,6 +1732,130 @@
     var label = window.DiyaGlEdits.undo.topLabel();
     els.undoBtn.classList.toggle("hidden", !state.loaded || depth === 0);
     if (depth > 0) els.undoBtn.title = "Undo: " + label;
+    var redo = window.DiyaGlEdits.redo;
+    var hadFocus = document.activeElement;
+    els.redoBtn.classList.toggle("hidden", !state.loaded || redo.depth() === 0);
+    if (redo.depth() > 0) els.redoBtn.title = "Redo: " + redo.topLabel();
+    // The last undo hides the button that made it, and the last redo hides its own.
+    if (hadFocus === els.undoBtn && depth === 0 && redo.depth() > 0) els.redoBtn.focus();
+    if (hadFocus === els.redoBtn && redo.depth() === 0 && depth > 0) els.undoBtn.focus();
+  }
+
+  // ============================== the header ==============================
+
+  // The File menu. New, Open, Download and Use it offline each open the page's own section for it,
+  // which is on the start page, and in the Filing and downloads view of an open book.
+  function renderFileMenu() {
+    els.fileMenuBtn.parentNode.classList.toggle("hidden", !!state.summaryEntry);
+    var items = [
+      { id: "new", label: "New" },
+      { id: "open", label: "Open" },
+    ];
+    if (state.loaded) {
+      window.DiyaGlStatementAndJournal.offered(active).forEach(function (one) {
+        if (one.id === "statement") items.push(one);
+      });
+      items.push({ id: "download", label: "Download a copy" });
+    }
+    items.push({ id: "offline", label: "Use it offline" });
+    els.fileMenu.innerHTML =
+      items
+        .map(function (item) {
+          return '<button type="button" class="menu-item" data-file-action="' + item.id + '">' + esc(item.label) + "</button>";
+        })
+        .join("") +
+      (mode.embedded
+        ? '<a class="menu-item" href="' +
+          esc(window.DiyaGlSubmitHandoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin)) +
+          '">Your DIYA-GL books</a>'
+        : "");
+  }
+
+  function runFileAction(action) {
+    if (action === "statement") {
+      openEntryWindow(action);
+      return;
+    }
+    if (action === "new") {
+      state.newBookDraft = newBookDraft();
+      state.newBookFormOpen = true;
+    }
+    if (action === "offline") state.startOfflineOpen = true;
+    if (state.loaded) state.view = "book";
+    render();
+    if (action === "new") {
+      focusNewBook();
+      return;
+    }
+    var target = {
+      open: document.getElementById("start-open-heading"),
+      download: document.getElementById("book-downloads-heading"),
+      offline: document.querySelector("#start-offline > summary"),
+    }[action];
+    target.focus();
+    target.scrollIntoView({ block: "center" });
+  }
+
+  function saveStatusNow() {
+    return window.DiyaGlFrame.saveStatus(
+      {
+        savedAt: state.autosavedAt,
+        saving: state.autosaving,
+        saveFailed: state.autosaveFailed,
+        example: state.loaded && isUnsavedExample(),
+        unsavedEntry: !!state.summaryEntry && !state.loaded,
+      },
+      new Date(),
+    );
+  }
+
+  // The save status wherever the page shows it: the header, which is the one a screen reader is
+  // told of, the quick entry's own line, and Filing and downloads.
+  function renderSaveStatus() {
+    var kept = document.getElementById("book-kept");
+    if (kept) kept.innerHTML = bookKeptHtml();
+    if (!state.loaded && !state.summaryEntry) {
+      els.saveStatus.replaceChildren();
+      return;
+    }
+    var status = saveStatusNow();
+    var html = window.DiyaGlFrame.saveStatusHtml(status);
+    var line = document.getElementById("summary-save-line");
+    if (line) line.innerHTML = html;
+    // Written only when it changes, so a screen reader hears each status once.
+    if (els.saveStatus.textContent === status.text) return;
+    els.saveStatus.innerHTML = status.offersDownload ? '<button type="button" class="save-status-btn">' + html + "</button>" : html;
+  }
+
+  function goToDownloads() {
+    if (state.summaryEntry) document.querySelector("[data-summary-download]").focus();
+    else runFileAction("download");
+  }
+
+  // The manual of the product on screen. Where the page still asks for the kind, the list of manuals.
+  function renderHelpLinks() {
+    var product = state.loaded || state.startKind ? active.id : null;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-help-link]"), function (link) {
+      link.href = window.DiyaGlFrame.helpUrl(product);
+    });
+  }
+
+  function renderWorkbookNote() {
+    if (!state.fromWorkbook) return "";
+    return (
+      '<p class="workbook-note" id="workbook-note"><span>Changes stay in this book; download a copy to get a workbook.</span> ' +
+      '<button type="button" class="btn" id="workbook-note-close">Close this note</button></p>'
+    );
+  }
+
+  function bindWorkbookNote() {
+    var close = document.getElementById("workbook-note-close");
+    if (!close) return;
+    close.addEventListener("click", function () {
+      state.fromWorkbook = false;
+      document.getElementById("workbook-note").remove();
+      els.appBody.focus();
+    });
   }
 
   // The year at a glance, on the Summary tab: mounted fresh into the view on
@@ -1418,8 +1872,25 @@
       headlinesFromReport: function (report) {
         return window.DiyaGlLoader.headlinesFor(report, SNAPSHOT.context);
       },
-      formatMoney: fmtMoney,
+      formatMoney: fmtSummaryMoney,
+      openFirstMonth: openFirstMonth,
     });
+    window.DiyaGlFigureLines.bindLegends(mountEl, SNAPSHOT, helpers);
+  }
+
+  // The Summary button of a book with no entries: the first month opens with its entries grid, and
+  // the month's own row or card takes the focus that the button had.
+  function openFirstMonth() {
+    var key = SNAPSHOT.months[0].key;
+    state.view = "year";
+    state.openMonth = key;
+    yearState().entriesOpen = true;
+    render();
+    scrollViewToTop();
+    var month = isMobilePortrait()
+      ? els.viewRoot.querySelector('[data-month-card="' + key + '"] > .month-card-head')
+      : els.viewRoot.querySelector('.year-row[data-month="' + key + '"]');
+    if (month) month.focus();
   }
 
   // The header names the business only: the tab strip says which view is
@@ -1451,8 +1922,11 @@
       return;
     }
     els.sheetTabs.classList.remove("hidden");
-    els.sheetTabs.innerHTML =
-      BOOK_VIEWS.map(tabLink).join("") + '<span class="tab-divider" aria-hidden="true"></span>' + active.views.map(tabLink).join("");
+    var hadFocus = els.sheetTabs.contains(document.activeElement);
+    els.sheetTabs.innerHTML = window.DiyaGlFrame.groupViews(allViews()).map(tabGroup).join("");
+    Array.prototype.forEach.call(els.sheetTabs.querySelectorAll(".tab-group-btn"), function (button) {
+      window.DiyaGlFrame.bindMenu(button, document.getElementById(button.getAttribute("aria-controls")));
+    });
     Array.prototype.forEach.call(els.sheetTabs.querySelectorAll(".tab-btn"), function (link) {
       link.addEventListener("click", function (e) {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -1462,8 +1936,84 @@
         scrollViewToTop();
       });
     });
-    scrollActiveTabIntoView();
-    updateTabStripFades();
+    Array.prototype.forEach.call(els.sheetTabs.querySelectorAll("[data-entry-window]"), function (button) {
+      button.addEventListener("click", function () {
+        openEntryWindow(button.getAttribute("data-entry-window"));
+      });
+    });
+    if (hadFocus) els.sheetTabs.querySelector(".is-current").focus();
+  }
+
+  // Summary and Checks are links of their own; each other group is a button that opens its views.
+  function tabGroup(group) {
+    if (group.link) return tabLink(group.views[0]);
+    var isCurrent = group.views.some(function (view) {
+      return view.id === state.view;
+    });
+    return (
+      '<div class="menu tab-group"><button type="button" class="menu-btn tab-group-btn' +
+      (isCurrent ? " is-current" : "") +
+      '" aria-expanded="false" aria-controls="tab-group-' +
+      group.id +
+      '">' +
+      esc(group.label) +
+      '</button><div class="menu-panel" id="tab-group-' +
+      group.id +
+      '" hidden>' +
+      group.views.map(tabLink).join("") +
+      (group.id === "records" ? entryWindowItems() : "") +
+      "</div></div>"
+    );
+  }
+
+  // The dialogs that add lines from a statement or as a journal, under the views of Records.
+  function entryWindowItems() {
+    return window.DiyaGlStatementAndJournal.offered(active)
+      .map(function (one) {
+        return '<button type="button" class="menu-item" data-entry-window="' + one.id + '">' + esc(one.label) + "</button>";
+      })
+      .join("");
+  }
+
+  function openEntryWindow(id) {
+    window.DiyaGlStatementAndJournal.open(id, {
+      book: function () {
+        return state.book;
+      },
+      lines: function () {
+        return state.lines;
+      },
+      period: function () {
+        return SNAPSHOT.period;
+      },
+      isExample: isSample,
+      engine: function () {
+        return filingEngine().then(function (loaded) {
+          return loaded.engine;
+        });
+      },
+      bankCodes: function (account, direction) {
+        return active.months.journals.reduce(function (codes, journal) {
+          return codes.length || !journal.add || journal.add.kind !== "bank" ? codes : journal.add.codes(SNAPSHOT, account, direction);
+        }, []);
+      },
+      parseDate: function (text) {
+        return parseEntryDate(text, SNAPSHOT.period);
+      },
+      parseAmount: parseAmount,
+      fmtDate: fmtDate,
+      fmtMoney: fmtMoney,
+      periodInWords: window.DiyaGlSubmitHandoff.periodInWords,
+      dateInWords: window.DiyaGlSubmitHandoff.dateInWords,
+      monthInWords: function (month) {
+        return window.DiyaGlSubmitHandoff.dateInWords(month + "-01").replace(/^1 /, "");
+      },
+      commit: commitBookAndLines,
+      returnFocus: function () {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        els.sheetTabs.querySelector('[aria-controls="tab-group-records"]').focus();
+      },
+    });
   }
 
   function tabLink(view) {
@@ -1471,7 +2021,9 @@
     var params = new URLSearchParams(window.location.search);
     params.set("view", view.id);
     return (
-      '<a class="tab-btn" href="?' +
+      '<a class="tab-btn' +
+      (view.id === state.view ? " is-current" : "") +
+      '" href="?' +
       esc(params.toString()) +
       '" data-view="' +
       view.id +
@@ -1490,32 +2042,12 @@
     return count ? "Checks (" + count + ")" : "Checks";
   }
 
-  // The strip is narrower than its tabs on a phone, so the view being read
-  // is brought into it rather than left off the end. scrollLeft is set
-  // directly: scrollIntoView would scroll every ancestor, taking the page
-  // with it.
-  function scrollActiveTabIntoView() {
-    var strip = els.sheetTabs;
-    var activeTab = strip.querySelector('.tab-btn[aria-current="page"]');
-    if (!activeTab) return;
-    strip.scrollLeft = Math.max(0, activeTab.offsetLeft - (strip.clientWidth - activeTab.offsetWidth) / 2);
-  }
-
   // A new book, or a new view, starts at its own top. The view is its own
   // scroller on a phone, and it keeps whatever position the last thing the
   // reader clicked left it at.
   function scrollViewToTop() {
     if (els.appBody) els.appBody.scrollTop = 0;
     window.scrollTo(0, 0);
-  }
-
-  // A fade at whichever edge has more tabs beyond it, so a row that scrolls
-  // looks like one.
-  function updateTabStripFades() {
-    var strip = els.sheetTabs;
-    var furthest = strip.scrollWidth - strip.clientWidth;
-    strip.classList.toggle("fades-left", strip.scrollLeft > 1);
-    strip.classList.toggle("fades-right", strip.scrollLeft < furthest - 1);
   }
 
   function renderView(view) {
@@ -1540,100 +2072,134 @@
       return;
     }
     if (view.shared === "summary") return;
+    bindWaysIn(els.viewRoot);
     if (view.bind) view.bind(els.viewRoot, state, helpers);
+  }
+
+  // The buttons of a way-in note (entry-forms.js): each opens the form a
+  // figure of this view is typed in and puts the caret there.
+  function bindWaysIn(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-way-journal]"), function (button) {
+      button.addEventListener("click", function () {
+        var journal = button.getAttribute("data-way-journal");
+        var account = button.getAttribute("data-way-account");
+        var year = yearState();
+        year.journal = journal;
+        year.entriesOpen = true;
+        if (account) year.addDraft[journal] = Object.assign({}, year.addDraft[journal], { account: account });
+        if (!state.openMonth) state.openMonth = SNAPSHOT.months[0].key;
+        state.view = "year";
+        state.focusAddJournal = journal;
+        render();
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-way-open]"), function (button) {
+      button.addEventListener("click", function () {
+        var company = button.getAttribute("data-way-open") === "company";
+        state.view = "book";
+        if (company) {
+          state.newBookFormOpen = true;
+          state.startKind = active.id;
+        }
+        render();
+        if (company) focusNewBook();
+        else document.getElementById("start-open-heading").focus();
+      });
+    });
   }
 
   // ============================== empty state ==============================
 
   var DROP_HINT_RESTING = "or drop one here — .xlsx, .zip, .json, .xhtml, .html or .xml";
 
-  // The manifest's example books, loadable without a file. A reader picks a
-  // business, not a fixture id, so the name leads and the id follows in
-  // small text.
-  function exampleButton(example) {
+  // The manifest's example books, loadable without a file: each by its business
+  // and what its records hold. Its key is for the address alone.
+  function exampleButton(example, productId, kindTitle) {
     return (
       '<button type="button" class="btn example-btn" data-example="' +
       esc(example.key) +
+      '" data-example-product="' +
+      esc(productId) +
       '"><span class="example-name">' +
-      esc(example.name) +
-      '</span><span class="example-id">' +
-      esc(example.key) +
-      " — " +
+      esc((kindTitle ? kindTitle + ": " : "") + example.name) +
+      '</span><span class="example-note">' +
       esc(example.note) +
       "</span></button>"
     );
   }
 
-  // The four products, each with its own page. A page mounts one product's
-  // manifest, so an example of another product is a link to that product's
-  // page, which loads it there.
-  var START_PRODUCTS = [
-    { id: "ltd", title: "Limited Company", page: "ltd.html" },
-    { id: "se", title: "Self Employed", page: "se.html" },
-    { id: "bst", title: "Basic Sole Trader", page: "bst.html" },
-    { id: "taxi", title: "Taxi Driver", page: "taxi.html" },
+  // The kinds of business, in the order the start page asks. Each is one product.
+  var BUSINESS_KINDS = [
+    { id: "bst", title: "Sole trader", holds: "Basic Sole Trader: sales and costs" },
+    { id: "se", title: "Sole trader with bank and VAT", holds: "Self Employed: sales, purchases, bank, VAT and payroll" },
+    { id: "taxi", title: "Taxi driver", holds: "Taxi Driver: fares, miles and vehicle costs" },
+    { id: "ltd", title: "Limited company", holds: "Limited Company: accounts, VAT, payroll and Corporation Tax" },
   ];
 
-  function startProducts() {
-    var own = START_PRODUCTS.filter(function (product) {
-      return product.id === active.id;
+  // An offline runner carries one product, and no cloud-config.js, so it asks for no kind.
+  function offersEveryKind() {
+    return !!window.DIYA_GL_CLOUD_CONFIG;
+  }
+
+  // The manifest of the kind chosen, or null while the page asks. chooseKind loads it first.
+  function startManifest() {
+    if (state.startKind === active.id) return active;
+    return (state.startKind && window.DiyaGlProducts[state.startKind]) || null;
+  }
+
+  function chooseKind(id) {
+    return loadManifest(id).then(
+      function () {
+        state.newBookDraft = newBookDraft();
+        state.startKind = id;
+        render();
+      },
+      function (error) {
+        showEmptyStateMessage(error.message, true);
+      },
+    );
+  }
+
+  // Without a kind chosen the list holds one example of each.
+  function startExamples() {
+    if (state.startKind === null) {
+      return BUSINESS_KINDS.map(function (kind) {
+        return { productId: kind.id, kindTitle: kind.title, example: examplesOf(kind.id)[0] };
+      });
+    }
+    return examplesOf(state.startKind).map(function (example) {
+      return { productId: state.startKind, example: example };
     });
-    return own.concat(
-      START_PRODUCTS.filter(function (product) {
-        return product.id !== active.id;
-      }),
-    );
   }
 
-  function exampleLink(product, example) {
-    return (
-      '<a class="btn example-btn" href="' +
-      esc(product.page + "?example=" + encodeURIComponent(example.key)) +
-      '"><span class="example-name">' +
-      esc(example.name) +
-      '</span><span class="example-id">' +
-      esc(example.key) +
-      " — " +
-      esc(example.note) +
-      "</span></a>"
-    );
-  }
-
-  // level: the heading's level, 2 on the start page and 4 inside the Book
-  // tab's "Open another book".
   function renderStartExamples(level) {
     var tag = "h" + level;
-    var shownId = state.startProduct || active.id;
-    var shown = START_PRODUCTS.filter(function (product) {
-      return product.id === shownId;
-    })[0];
-    var examples = (window.DiyaGlExamples && window.DiyaGlExamples[shown.id]) || [];
     return (
-      '<section class="start-examples" aria-labelledby="start-examples-heading">' +
+      '<section class="start-choice start-examples" aria-labelledby="start-examples-heading">' +
       "<" +
       tag +
-      ' id="start-examples-heading">Examples</' +
+      ' id="start-examples-heading">Look at an example</' +
       tag +
       ">" +
-      '<div class="product-switch" role="group" aria-label="Product">' +
-      startProducts()
-        .map(function (product) {
-          return (
-            '<button type="button" class="btn product-switch-btn" data-start-product="' +
-            esc(product.id) +
-            '" aria-pressed="' +
-            (product.id === shownId ? "true" : "false") +
-            '">' +
-            esc(product.title) +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div>" +
+      (offersEveryKind()
+        ? '<div class="product-switch" role="group" aria-label="Kind of business for the examples">' +
+          BUSINESS_KINDS.map(function (kind) {
+            return (
+              '<button type="button" class="btn product-switch-btn" data-start-product="' +
+              kind.id +
+              '" aria-pressed="' +
+              (kind.id === state.startKind ? "true" : "false") +
+              '">' +
+              esc(kind.title) +
+              "</button>"
+            );
+          }).join("") +
+          "</div>"
+        : "") +
       '<div class="example-list">' +
-      examples
-        .map(function (example) {
-          return shown.id === active.id ? exampleButton(example) : exampleLink(shown, example);
+      startExamples()
+        .map(function (shown) {
+          return exampleButton(shown.example, shown.productId, shown.kindTitle);
         })
         .join("") +
       "</div>" +
@@ -1651,14 +2217,19 @@
       '<h3 id="start-kept-heading">' +
       (withAutosave ? "Where this book is kept" : "Where your book is kept") +
       "</h3>" +
-      "<p>" +
-      keptInBrowserHtml() +
-      "</p>" +
-      (withAutosave ? '<p id="book-autosaved-at">' + esc(autosavedAtText()) + "</p>" : "") +
+      (withAutosave ? '<div id="book-kept">' + bookKeptHtml() + "</div>" : "<p>" + keptInBrowserHtml() + "</p>") +
       (withAutosave && savesToSubmit() ? renderSaveToSubmit() : "") +
       (cloud && cloud.isEnabled() ? '<div id="book-account" class="book-account"></div>' : "") +
       "</section>"
     );
+  }
+
+  function bookKeptHtml() {
+    var status = saveStatusNow();
+    var words = keptInBrowserHtml();
+    if (isUnsavedExample()) words = "Once you change this example, this browser keeps your copy.";
+    else if (status.notSaved) words = "This browser did not keep the book. Download it before you close this page.";
+    return '<p id="book-autosaved-at">' + window.DiyaGlFrame.saveStatusHtml(status) + "</p><p>" + words + "</p>";
   }
 
   function keptInBrowserHtml() {
@@ -1682,11 +2253,6 @@
     );
   }
 
-  function autosavedAtText() {
-    var when = formatSavedAt(state.autosavedAt);
-    return when ? "Saved in this browser on " + when + "." : "Not saved in this browser yet.";
-  }
-
   function mountAccount() {
     var slot = document.getElementById("book-account");
     if (slot && window.DiyaGlCloud) window.DiyaGlCloud.mountAccount(slot, { list: state.loaded });
@@ -1704,8 +2270,8 @@
       '<details class="start-offline" id="start-offline"' +
       (state.startOfflineOpen ? " open" : "") +
       ">" +
-      '<summary>Use it offline (four runner files<span class="runner-version"></span>)</summary>' +
-      "<p>Each file is the whole engine for one product. Open it from your own disk with no network.</p>" +
+      '<summary>Use it offline (one file for each kind of business<span class="runner-version"></span>)</summary>' +
+      "<p>Each file holds these pages for one kind of business. Save it, then open it with no network.</p>" +
       '<ul class="runner-list">' +
       RUNNER_FILES.map(function (runner) {
         return (
@@ -1726,55 +2292,175 @@
   function renderEmptyState() {
     return (
       '<div class="empty-state">' +
-      '<section class="start-open" aria-labelledby="start-open-heading">' +
-      '<h2 id="start-open-heading" tabindex="-1">Open a book</h2>' +
-      renderOpenMissing() +
-      "<p>" +
-      esc(active.emptyState.intro) +
+      '<div class="start-top">' +
+      '<p class="start-lede">Keep the records of a small UK business in your browser. DIYA-GL works out the accounts and the tax' +
+      (mode.embedded ? "." : ", and nothing is uploaded.") +
       "</p>" +
+      renderOpenMissing() +
       (mode.embedded
         ? '<p class="all-books"><a href="' +
           esc(window.DiyaGlSubmitHandoff.accountingUrl(window.DIYA_GL_CLOUD_CONFIG.submitOrigin)) +
           '">See all your DIYA-GL books</a></p>'
         : "") +
+      '<div id="saved-books-slot">' +
       renderSavedBooks() +
-      renderOpenControls() +
+      "</div>" +
+      "</div>" +
+      renderStartChoices(2) +
+      '<div class="start-more">' +
       renderStartKept(false) +
       renderStartOffline() +
-      "</section>" +
-      renderStartExamples(2) +
+      "</div>" +
       "</div>"
     );
   }
-  // "Start a new book": the manifest's own short form -- a business name and
-  // a year end for a sole trader -- that builds an empty but valid book and
-  // loads it into the same state path an upload or example uses.
-  function renderNewBookForm() {
+
+  // The three ways to a book: a file, a new book, an example. level: their headings' level, 2 on
+  // the start page and 4 inside the Book tab's "Open another book".
+  function renderStartChoices(level) {
+    return (
+      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
+      '<div class="start-choices">' +
+      renderStartOpen(level) +
+      renderStartNew(level) +
+      renderStartExamples(level) +
+      "</div>"
+    );
+  }
+
+  function renderStartOpen(level) {
+    return (
+      '<section class="start-choice start-open" aria-labelledby="start-open-heading">' +
+      "<h" +
+      level +
+      ' id="start-open-heading" tabindex="-1">Open a file</h' +
+      level +
+      ">" +
+      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="sr-only" />' +
+      '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
+      '<p class="drop-hint" id="drop-hint">' +
+      DROP_HINT_RESTING +
+      "</p>" +
+      "</section>"
+    );
+  }
+
+  // The kind of business first, then that kind's own fields. A company's first field is the
+  // look-up at Companies House, which fills in the rest.
+  function renderStartNew(level) {
+    var manifest = state.newBookFormOpen ? startManifest() : null;
+    return (
+      '<section class="start-choice start-new" aria-labelledby="start-new-heading">' +
+      "<h" +
+      level +
+      ' id="start-new-heading">New book</h' +
+      level +
+      ">" +
+      "<p>One DIYA-GL book holds one business's records for a year.</p>" +
+      '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
+      (state.newBookFormOpen ? "true" : "false") +
+      '">Start a new book</button>' +
+      (state.newBookFormOpen && offersEveryKind() ? renderKindChoice() : "") +
+      (manifest ? renderCompanyLookUp(manifest) + renderNewBookForm(manifest) : "") +
+      "</section>"
+    );
+  }
+
+  function renderKindChoice() {
+    return (
+      '<fieldset class="kind-choice"><legend>What kind of business is it?</legend>' +
+      BUSINESS_KINDS.map(function (kind) {
+        return (
+          '<label class="kind-option"><input type="radio" name="business-kind" value="' +
+          kind.id +
+          '"' +
+          (kind.id === state.startKind ? " checked" : "") +
+          ' /><span class="kind-title">' +
+          esc(kind.title) +
+          '</span><span class="kind-holds">' +
+          esc(kind.holds) +
+          "</span></label>"
+        );
+      }).join("") +
+      "</fieldset>"
+    );
+  }
+
+  function looksUpCompanies(manifest) {
+    return !!manifest.newBookFromCompany && offersEveryKind();
+  }
+
+  function renderCompanyLookUp(manifest) {
+    if (!looksUpCompanies(manifest)) return "";
+    return '<div id="company-book" class="company-book"></div><p class="new-book-or">Or type the details:</p>';
+  }
+
+  // The manifest's own short form -- a business name and a year end for a
+  // sole trader -- that builds an empty but valid book and loads it into the
+  // same state path an upload or example uses.
+  function renderNewBookForm(manifest) {
     return (
       '<form id="new-book-form" class="new-book-form" novalidate>' +
-      active.newBook.fields.map(renderNewBookField).join("") +
+      manifest.newBook.fields.map(renderNewBookField).join("") +
       '<p id="new-book-error" class="upload-error hidden" role="alert"></p>' +
       '<div class="new-book-form-actions">' +
       '<button type="submit" class="btn btn-primary">Create book</button>' +
       '<button type="button" class="btn" id="new-book-cancel">Cancel</button>' +
       "</div>" +
-      (active.newBook.fromCompaniesHouse && window.DIYA_GL_CLOUD_CONFIG
-        ? renderFromCompaniesHouseLine(active.newBook.fromCompaniesHouse)
-        : "") +
       "</form>"
     );
   }
 
-  // Submit's own page for a company's books. The offline runner carries no
-  // cloud-config.js, so it has no Submit origin and draws no line.
-  function renderFromCompaniesHouseLine(submitPath) {
-    var href =
-      window.DIYA_GL_CLOUD_CONFIG.submitOrigin +
-      "/" +
-      submitPath +
-      "?utm_source=diya-gl&utm_medium=new-book-form&utm_campaign=" +
-      active.id;
-    return '<p class="new-book-from-companies-house"><a href="' + esc(href) + '">Start from what Companies House holds</a></p>';
+  // What the form holds now, by field name, for the next kind's form.
+  function newBookDraft() {
+    var manifest = startManifest();
+    var draft = Object.assign({}, state.newBookDraft);
+    if (!manifest) return draft;
+    manifest.newBook.fields.forEach(function (field) {
+      var input = document.getElementById(field.id);
+      if (input) draft[field.name] = field.type === "checkbox" ? input.checked : input.value;
+    });
+    return draft;
+  }
+
+  // The first thing to answer: the kind, else the company look-up, else the kind's first field.
+  function focusNewBook() {
+    var manifest = startManifest();
+    var first = !manifest
+      ? document.querySelector('[name="business-kind"]')
+      : document.getElementById(looksUpCompanies(manifest) ? "company-book-query" : manifest.newBook.fields[0].id);
+    if (first) first.focus();
+  }
+
+  function lastDayOfMonth(iso) {
+    return new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  }
+
+  // A package that runs in whole months has no place for a year that ends inside one, so the
+  // form says so beside the box and offers the end of that month.
+  function bindWholeMonths(field) {
+    var input = document.getElementById(field.id);
+    var advice = document.getElementById(field.id + "-advice");
+    function show() {
+      var yearEnd = parseRealDate(input.value);
+      var monthEnd = yearEnd && lastDayOfMonth(yearEnd);
+      advice.replaceChildren();
+      if (!yearEnd || yearEnd === monthEnd) return;
+      var words = document.createElement("span");
+      words.textContent = field.wholeMonths + " A year that ends on " + fmtDate(yearEnd) + " does not fit it.";
+      var use = document.createElement("button");
+      use.type = "button";
+      use.className = "btn";
+      use.textContent = "Use " + fmtDate(monthEnd);
+      use.addEventListener("click", function () {
+        input.value = monthEnd;
+        show();
+        input.focus();
+      });
+      advice.append(words, use);
+    }
+    input.addEventListener("input", show);
+    show();
   }
 
   function renderNewBookField(field) {
@@ -1786,7 +2472,9 @@
         esc(field.id) +
         '" name="' +
         esc(field.name) +
-        '" /> ' +
+        '"' +
+        (state.newBookDraft[field.name] ? " checked" : "") +
+        " /> " +
         esc(field.label) +
         "</label></div>"
       );
@@ -1806,7 +2494,12 @@
       esc(field.name) +
       '"' +
       (field.type === "text" ? ' autocomplete="off"' : "") +
-      " /></div>"
+      (field.wholeMonths ? ' aria-describedby="' + esc(field.id) + '-advice"' : "") +
+      ' value="' +
+      esc(state.newBookDraft[field.name] || "") +
+      '" />' +
+      (field.wholeMonths ? '<div class="new-book-advice" id="' + esc(field.id) + '-advice" role="status"></div>' : "") +
+      "</div>"
     );
   }
 
@@ -1818,14 +2511,14 @@
     if (savesToSubmit() && state.savedBooks.length === 1) {
       return (
         '<section class="saved-books" aria-labelledby="saved-books-heading">' +
-        '<h3 id="saved-books-heading">Your book in this browser</h3>' +
+        '<h2 id="saved-books-heading">Your book in this browser</h2>' +
         renderSavedBook(state.savedBooks[0], "div") +
         "</section>"
       );
     }
     return (
       '<section class="saved-books" aria-labelledby="saved-books-heading">' +
-      '<h3 id="saved-books-heading">Your books in this browser</h3>' +
+      '<h2 id="saved-books-heading">Your books in this browser</h2>' +
       '<ul class="saved-books-list">' +
       state.savedBooks
         .map(function (saved) {
@@ -1883,15 +2576,9 @@
   // Redraws the list of saved books on the start page without redrawing the
   // rest of it, so a form being filled in keeps its text and a refused file its message.
   function renderSavedBooksInPlace() {
-    var open = document.querySelector(".start-open");
-    if (!open) return;
-    var current = open.querySelector(".saved-books");
-    var holder = document.createElement("div");
-    holder.innerHTML = renderSavedBooks();
-    var next = holder.firstElementChild;
-    if (current && next) current.replaceWith(next);
-    else if (current) current.remove();
-    else if (next) (open.querySelector(".all-books") || open.querySelector("p")).after(next);
+    var slot = document.getElementById("saved-books-slot");
+    if (!slot) return;
+    slot.innerHTML = renderSavedBooks();
     bindSavedBooks();
   }
 
@@ -1983,15 +2670,6 @@
       loadFromAnySource(file);
     });
 
-    var companyBookButton = document.getElementById("company-book-btn");
-    if (companyBookButton) {
-      companyBookButton.addEventListener("click", function () {
-        state.companyBookOpen = !state.companyBookOpen;
-        state.companyBookStart = null;
-        if (state.companyBookOpen) state.newBookFormOpen = false;
-        render();
-      });
-    }
     var companyBookRoot = document.getElementById("company-book");
     if (companyBookRoot) {
       var start = state.companyBookStart;
@@ -2000,22 +2678,37 @@
     }
 
     document.getElementById("new-book-btn").addEventListener("click", function () {
+      state.newBookDraft = newBookDraft();
       state.newBookFormOpen = !state.newBookFormOpen;
-      if (state.newBookFormOpen) state.companyBookOpen = false;
       render();
-      var firstField = active.newBook.fields[0] && document.getElementById(active.newBook.fields[0].id);
-      if (firstField) firstField.focus();
+      if (state.newBookFormOpen) focusNewBook();
+      else document.getElementById("new-book-btn").focus();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[name="business-kind"]'), function (radio) {
+      radio.addEventListener("change", function () {
+        chooseKind(radio.value).then(function () {
+          var chosen = document.querySelector('[name="business-kind"]:checked');
+          if (chosen) chosen.focus();
+        });
+      });
     });
 
     var newBookForm = document.getElementById("new-book-form");
     if (newBookForm) {
+      startManifest()
+        .newBook.fields.filter(function (field) {
+          return field.wholeMonths;
+        })
+        .forEach(bindWholeMonths);
       newBookForm.addEventListener("submit", function (e) {
         e.preventDefault();
         handleCreateNewBook();
       });
       document.getElementById("new-book-cancel").addEventListener("click", function () {
         state.newBookFormOpen = false;
+        state.newBookDraft = {};
         render();
+        document.getElementById("new-book-btn").focus();
       });
     }
 
@@ -2025,7 +2718,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-example]"), function (btn) {
       btn.addEventListener("click", function () {
         if (btn.disabled) return;
-        loadExample(btn.getAttribute("data-example"));
+        loadExample(btn.getAttribute("data-example"), btn.getAttribute("data-example-product"));
       });
     });
   }
@@ -2033,10 +2726,10 @@
   function bindStartPage() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-start-product]"), function (btn) {
       btn.addEventListener("click", function () {
-        state.startProduct = btn.getAttribute("data-start-product");
-        render();
-        var pressed = document.querySelector('[data-start-product="' + state.startProduct + '"]');
-        if (pressed) pressed.focus();
+        chooseKind(btn.getAttribute("data-start-product")).then(function () {
+          var pressed = document.querySelector('.product-switch-btn[aria-pressed="true"]');
+          if (pressed) pressed.focus();
+        });
       });
     });
 
@@ -2082,7 +2775,7 @@
   function showRunnerManifest(offline, manifest) {
     var version = manifest.length ? manifest[0]["diya-gl:engineVersion"] : null;
     var versionEl = offline.querySelector(".runner-version");
-    if (version && versionEl) versionEl.textContent = ", engine v" + version;
+    if (version && versionEl) versionEl.textContent = ", version " + version;
     manifest.forEach(function (entry) {
       var meta = offline.querySelector('a[data-product="' + entry.product + '"] .runner-meta');
       if (meta) meta.textContent = " (" + (entry.bytes / (1024 * 1024)).toFixed(1) + " MB)";
@@ -2092,10 +2785,11 @@
   // The form's values by field name, each field's own required message
   // applied and a date field held to a real calendar date.
   function handleCreateNewBook() {
+    var manifest = startManifest();
     var errorEl = document.getElementById("new-book-error");
     var values = {};
     var errors = [];
-    active.newBook.fields.forEach(function (field) {
+    manifest.newBook.fields.forEach(function (field) {
       var input = document.getElementById(field.id);
       if (field.type === "checkbox") {
         values[field.name] = !!input.checked;
@@ -2119,16 +2813,25 @@
     errorEl.classList.add("hidden");
     errorEl.textContent = "";
 
-    var label = active.newBook.label(values);
-    var manifest = active;
+    state.newBookDraft = newBookDraft();
+    var label = manifest.newBook.label(values);
     loadThrough("Creating a new book for " + label + "…", Promise.resolve({ productId: manifest.id }), function () {
       return window.DiyaGlLoader.createNewBook(values, manifest);
     }).then(function (snapshot) {
-      if (!snapshot) return;
-      state.newBookFormOpen = false;
+      if (!snapshot) return showNewBookFailure();
       sendBookLoadedEvent(manifest.id, "new");
       showToast("Started a new book for " + label + ".");
     });
+  }
+
+  // Why the book was not created, beside the form's own fields: on a phone the page's own message
+  // is off the top of the screen.
+  function showNewBookFailure() {
+    var errorEl = document.getElementById("new-book-error");
+    if (!errorEl) return;
+    errorEl.textContent = document.getElementById("empty-state-message").textContent;
+    errorEl.classList.remove("hidden");
+    showEmptyStateMessage("", false);
   }
 
   // Opens one book kept in this browser: read back by its id, loaded through
@@ -2139,7 +2842,8 @@
         showToast("That book is no longer in this browser.");
         return checkForSavedBook().then(render);
       }
-      var label = (saved.source && saved.source.label) || "your book";
+      var entity = saved.book.entityInformation || {};
+      var label = entity.organizationIdentifier || (saved.source && saved.source.label) || "your book";
       return loadThrough(
         "Opening " + label + "…",
         window.DiyaGlLoader.productIdOfBook(saved.book).then(idOnly),
@@ -2149,7 +2853,9 @@
         { editedAtLoad: !!(saved.source && saved.source.edited), bookId: saved.bookId, skipAutosave: true },
       ).then(function (snapshot) {
         if (snapshot) {
+          window.DiyaGlAutosave.replaceKeptCopy(bookId);
           state.autosavedAt = saved.savedAt;
+          renderSaveStatus();
           showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
         }
         return snapshot;
@@ -2226,24 +2932,24 @@
         return snapshot;
       })
       .catch(function (error) {
+        state.openingFromLink = false;
         setPickerBusy(false);
         showEmptyStateMessage(error && error.message ? error.message : String(error), true);
         return null;
       });
   }
 
-  function loadExample(exampleKey, opts) {
-    var manifest = active;
+  function loadExample(exampleKey, productId, opts) {
     return loadThrough(
-      "Loading " + exampleKey + "…",
-      Promise.resolve({ productId: manifest.id }),
+      "Loading " + exampleName(exampleKey, productId) + "…",
+      Promise.resolve({ productId: productId }),
       function (sniffed, mounted) {
         return window.DiyaGlLoader.loadExample(exampleKey, mounted);
       },
       opts,
     ).then(function (snapshot) {
       if (snapshot) {
-        sendBookLoadedEvent(manifest.id, "example");
+        sendBookLoadedEvent(productId, "example");
         showToast("Loaded " + snapshot.businessDetails.organizationIdentifier + " (example)");
       }
       return snapshot;
@@ -2380,6 +3086,11 @@
     return state.editedAtLoad || window.DiyaGlEdits.undo.depth() > 0;
   }
 
+  // An example that this browser keeps no copy of: it is written only once it is changed.
+  function isUnsavedExample() {
+    return !state.autosavedAt && !!SNAPSHOT.source && SNAPSHOT.source.kind === "example" && !isEdited();
+  }
+
   // The record autosave keeps and the continue offer restores: the live
   // book and lines, where they came from and whether they still match it,
   // and which product's manifest they belong to.
@@ -2403,6 +3114,8 @@
     state.loaded = false;
     state.bookId = null;
     state.autosavedAt = null;
+    state.autosaveFailed = false;
+    state.fromWorkbook = false;
     state.book = null;
     state.lines = null;
     state.context = null;
@@ -2410,6 +3123,8 @@
     state.view = "year";
     state.openHelper = null;
     window.DiyaGlEdits.undo.clear();
+    window.DiyaGlEdits.redo.clear();
+    state.waitingEdits = [];
     render();
     checkForSavedBook().then(function () {
       if (!state.loaded) renderSavedBooksInPlace();
@@ -2419,11 +3134,10 @@
   // "New": back to the screen that offers a file, a fresh book, the books
   // kept in this browser and the examples.
   function startNewBook() {
-    clearDeepLinkUrl();
-    if (mode.embedded) clearOpenFromQuery();
+    markStartPageStep();
+    setQuery({ example: null, open: null, product: null, view: null, month: null });
     closeCurrentBook();
-    var heading = document.querySelector(".empty-state h2");
-    if (heading) heading.focus();
+    document.getElementById("start-open-heading").focus();
   }
 
   function applySnapshot(snapshot, opts) {
@@ -2443,10 +3157,22 @@
   // applySnapshot writes records whether the book is edited.
   function applyLoadedSnapshot(snapshot, opts) {
     state.openMissing = null;
+    state.startPageStep = !state.loaded && !state.openingFromLink && !state.summaryEntry;
+    state.openingFromLink = false;
+    state.newBookFormOpen = false;
+    state.newBookDraft = {};
+    var sameBook = !!(state.bookId && opts && opts.bookId === state.bookId);
+    if (!sameBook) state.loadKey = window.DiyaGlAutosave.newBookId();
     window.DiyaGlEdits.undo.clear();
+    window.DiyaGlEdits.redo.clear();
+    state.waitingEdits = [];
     state.editedAtLoad = !!(opts && opts.editedAtLoad);
     state.bookId = (opts && opts.bookId) || null;
     state.autosavedAt = null;
+    state.autosaving = false;
+    state.autosaveFailed = false;
+    // Only the book data.js builds from a spreadsheet's cells arrives with no source.
+    state.fromWorkbook = !snapshot.source;
     applySnapshot(snapshot, opts);
     state.loaded = true;
     state.view = "year";
@@ -2462,29 +3188,40 @@
 
   // Called at the one place state.book/state.lines change: applySnapshot,
   // which every book load and every committed edit goes through. Silent by
-  // design: a blocked or missing store degrades to no-autosave
-  // (autosave.js's own contract) and the page carries on exactly as if
-  // autosave were never called.
+  // design but for the header's save status: a blocked or missing store degrades
+  // to no-autosave (autosave.js's own contract) and the page carries on.
   function autosaveCurrentBook() {
     if (!state.book || !state.lines) return;
     // An example is kept only once it is changed: opening one writes nothing.
     if (!state.bookId && SNAPSHOT.source && SNAPSHOT.source.kind === "example" && !isEdited()) return;
     if (!state.bookId) state.bookId = window.DiyaGlAutosave.newBookId();
     var record = workingBookRecord();
+    state.autosaving = true;
     var store = window.DiyaGlAutosave;
     var saving = savesToSubmit()
       ? store.saveAsOnlyBook(record)
       : store.saveBook(record).then(function (saved) {
           return { saved: saved, replaced: null };
         });
-    saving.then(function (result) {
+    state.autosaveDone = saving.then(function (result) {
+      if (state.bookId === record.bookId) {
+        state.autosaving = false;
+        state.autosaveFailed = !result.saved;
+        if (result.saved) state.autosavedAt = record.savedAt;
+        renderSaveStatus();
+      }
       if (!result.saved) return;
       requestStoragePersistence();
-      state.autosavedAt = record.savedAt;
-      var shown = document.getElementById("book-autosaved-at");
-      if (shown) shown.textContent = autosavedAtText();
       if (result.replaced) offerReplacedBook(result.replaced);
     });
+  }
+
+  // The open book goes on under another id: in this browser, in the address, and in every link and
+  // filing made from here on. What this browser kept under the old id stays there.
+  function continueAsBook(bookId) {
+    state.bookId = bookId;
+    autosaveCurrentBook();
+    syncDeepLinkUrl();
   }
 
   // diya-gl.co.uk keeps one book. The book that was replaced stays in memory until the next
@@ -2521,12 +3258,33 @@
   // (calculator and checks both), and the page re-renders. A helper's whole
   // plan is one call, so it is one undo step and one history event.
 
+  // A message with each entry number in it replaced by the reference or the detail that the grid
+  // shows for that line: the grid does not show the number.
+  function namingLines(message, lines) {
+    return message.replace(/\b[A-Z]+-\d{4,}\b/g, function (number) {
+      var line = lines.find(function (candidate) {
+        return candidate.entryNumber === number;
+      });
+      if (!line) return number;
+      var detail = line.detailComment ? "“" + line.detailComment + "”" : "the line of " + fmtDate(line.postingDate);
+      return line.sourceJournalID === "payroll" ? detail : line.documentReference || detail;
+    });
+  }
+
+  // A change made while another is being worked out waits for it: the edit
+  // reads state.lines when it runs, so it builds on the change before it.
   function commit(edit, undoLabel, toastMessage, toastAction, reason) {
-    if (state.committing) return Promise.resolve();
+    if (state.committing) {
+      return new Promise(function (resolve) {
+        state.waitingEdits.push(function () {
+          resolve(commit(edit, undoLabel, toastMessage, toastAction, reason));
+        });
+      });
+    }
     state.committing = true;
     var previousBook = state.book;
     var previousLines = state.lines;
-    return Promise.resolve()
+    return keyPressDone()
       .then(edit)
       .then(function (newLines) {
         return window.DiyaGlEdits.record(
@@ -2540,18 +3298,33 @@
         return window.DiyaGlLoader.recalculate(recorded.book, recorded.lines, state.context);
       })
       .then(function (snapshot) {
-        window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, namingLines(undoLabel, previousLines));
+        window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
-        if (toastMessage) showToast(toastMessage, toastAction);
+        settleCommit();
+        if (toastMessage) showToast(namingLines(toastMessage, previousLines), toastAction);
       })
       .catch(function (error) {
-        state.committing = false;
-        render();
+        settleCommit();
         console.error("That edit did not apply:", error);
         showToast(refusalText(error), lockedEntryReversal(error));
       });
+  }
+
+  // A box reports its change before the key that left it moves the focus. Drawing the change at
+  // once would take away the box that the key is moving to.
+  function keyPressDone() {
+    return new Promise(function (resolve) {
+      window.setTimeout(resolve, 0);
+    });
+  }
+
+  // Draws the change just worked out, then starts the next one waiting.
+  function settleCommit() {
+    state.committing = false;
+    renderKeepingFocus();
+    var next = state.waitingEdits.shift();
+    if (next) next();
   }
 
   // The engine's refusal names its own functions; the page says what to do.
@@ -2559,6 +3332,7 @@
     var message = String((error && error.message) || error || "");
     if (/is reversed by /.test(message)) return "This entry is reversed. Add the corrected entry as a new one.";
     if (/is the reversal of /.test(message)) return "This entry reverses another. Add the corrected entry as a new one.";
+    if (/opening bank balance line/.test(message)) return "This is the account's opening balance, so its direction and code stay.";
     if (error && error.name === "LockedPeriodError") return "This entry is in a period a filing has closed, so it stays as filed.";
     return "That edit did not apply, so your records are unchanged.";
   }
@@ -2604,7 +3378,14 @@
   // year the book declares is resolved afresh, so the rates the checks use
   // follow the book. One undo step.
   function commitBook(nextBook, undoLabel, toastMessage) {
-    if (state.committing) return Promise.resolve();
+    if (state.committing) {
+      var changedFrom = state.book;
+      return new Promise(function (resolve) {
+        state.waitingEdits.push(function () {
+          resolve(commitBook(changeOnto(changedFrom, nextBook, state.book), undoLabel, toastMessage));
+        });
+      });
+    }
     state.committing = true;
     var previousBook = state.book;
     var previousLines = state.lines;
@@ -2613,17 +3394,79 @@
         return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
       })
       .then(function (snapshot) {
-        window.DiyaGlEdits.undo.push(previousBook, previousLines, undoLabel);
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, namingLines(undoLabel, previousLines));
+        window.DiyaGlEdits.redo.clear();
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
+        settleCommit();
         if (toastMessage) showToast(toastMessage);
       })
       .catch(function (error) {
-        state.committing = false;
-        render();
+        settleCommit();
         showToast("That change did not apply: " + (error && error.message ? error.message : error));
       });
+  }
+
+  // A change to the book and its lines together, such as a payslip that adds
+  // its employee: edit resolves to { book, lines }. One undo step. It waits
+  // its turn as commit does, so edit reads state.book and state.lines.
+  function commitBookAndLines(edit, undoLabel, toastMessage) {
+    if (state.committing) {
+      return new Promise(function (resolve) {
+        state.waitingEdits.push(function () {
+          resolve(commitBookAndLines(edit, undoLabel, toastMessage));
+        });
+      });
+    }
+    state.committing = true;
+    var previousBook = state.book;
+    var previousLines = state.lines;
+    return keyPressDone()
+      .then(edit)
+      .then(function (next) {
+        return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel);
+      })
+      .then(function (recorded) {
+        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
+      })
+      .then(function (snapshot) {
+        window.DiyaGlEdits.undo.push(previousBook, previousLines, namingLines(undoLabel, previousLines));
+        window.DiyaGlEdits.redo.clear();
+        applySnapshot(snapshot);
+        settleCommit();
+        showToast(namingLines(toastMessage, previousLines));
+      })
+      .catch(function (error) {
+        settleCommit();
+        console.error("That edit did not apply:", error);
+        showToast(refusalText(error));
+      });
+  }
+
+  // What a change made to one state of the book makes of a later one: each detail that the change
+  // touched takes its new value, and the rest stay as the later state has them. A list that both
+  // added to keeps what each added.
+  function changeOnto(before, after, current) {
+    if (JSON.stringify(before) === JSON.stringify(after)) return current;
+    function isTable(value) {
+      return Object.prototype.toString.call(value) === "[object Object]";
+    }
+    if (before === undefined && Array.isArray(after)) before = [];
+    if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
+      if (Math.min(after.length, current.length) < before.length) return after;
+      return current
+        .map(function (value, index) {
+          return index < before.length ? changeOnto(before[index], after[index], value) : value;
+        })
+        .concat(after.slice(before.length));
+    }
+    if (!isTable(before) || !isTable(after) || !isTable(current)) return after;
+    var changed = Object.assign({}, current);
+    Object.keys(Object.assign({}, before, after)).forEach(function (key) {
+      var value = changeOnto(before[key], after[key], current[key]);
+      if (value === undefined) delete changed[key];
+      else changed[key] = value;
+    });
+    return changed;
   }
 
   // Returns the recalculation promise, the same as commit and commitBook,
@@ -2631,33 +3474,44 @@
   // button and Ctrl+Z fire it and walk away) can await the DOM actually
   // reflecting the undo rather than just the call having been made.
   function undoLastEdit() {
+    return step(window.DiyaGlEdits.undo, window.DiyaGlEdits.redo, "Undid: ", "undo");
+  }
+
+  function redoLastUndo() {
+    return step(window.DiyaGlEdits.redo, window.DiyaGlEdits.undo, "Redid: ", "redo");
+  }
+
+  // One step along the two stacks: takes the state on top of one, and leaves
+  // the state it replaces on the other.
+  function step(from, onto, done, word) {
     if (state.committing) return Promise.resolve();
-    var previous = window.DiyaGlEdits.undo.pop();
+    var previous = from.pop();
     if (!previous) {
-      showToast("Nothing to undo.");
+      showToast("Nothing to " + word + ".");
       return Promise.resolve();
     }
+    var left = { book: state.book, lines: state.lines };
     state.committing = true;
-    // The undo puts back the lines and the book as they were, and the history
+    // The step puts back the lines and the book as they were, and the history
     // keeps every event so far plus this one: the restore is recorded on top
     // of the current history, not the earlier one.
-    // recalculateWithBook, not recalculate: undoing a year-end change has to
+    // recalculateWithBook, not recalculate: a step over a year-end change has to
     // put back the tax year the restored book declares, not keep the one the
     // change brought in.
     return window.DiyaGlEdits.record({ book: state.book, lines: state.lines }, { book: previous.book, lines: previous.lines }, "restore")
       .then(function (recorded) {
-        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context, window.DiyaGlEdits.undo.depth() > 0);
+        return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context, word === "redo" || from.depth() > 0);
       })
       .then(function (snapshot) {
+        onto.push(left.book, left.lines, previous.label);
         applySnapshot(snapshot);
-        state.committing = false;
-        render();
-        showToast("Undid: " + previous.label + ".");
+        settleCommit();
+        showToast(done + previous.label + ".");
       })
       .catch(function (error) {
-        window.DiyaGlEdits.undo.push(previous.book, previous.lines, previous.label);
-        state.committing = false;
-        showToast("Could not undo: " + (error && error.message ? error.message : error));
+        from.push(previous.book, previous.lines, previous.label);
+        settleCommit();
+        showToast("Could not " + word + ": " + (error && error.message ? error.message : error));
       });
   }
 
@@ -2719,7 +3573,27 @@
           showToast("This detail cannot be empty. The book is unchanged.");
           return;
         }
-        var label = input.previousElementSibling ? input.previousElementSibling.textContent : input.getAttribute("data-book-field");
+        var label = input.labels.length ? input.labels[0].textContent : input.getAttribute("data-book-field");
+        var edge = input.getAttribute("data-period-edge");
+        if (edge) {
+          var periodFrom = input.hasAttribute("data-whole-months")
+            ? window.DiyaGlEntryForms.wholeMonthPeriod
+            : window.DiyaGlEntryForms.accountingPeriod;
+          var period = periodFrom(SNAPSHOT.period, edge, value, fmtDate);
+          if (period.problem) {
+            input.value = fmtDate(committed);
+            input.setAttribute("data-stored", committed);
+            showToast(period.problem);
+            return;
+          }
+          var dated = bookWithField(state.book, "documentInfo.periodCoveredStart", period.start);
+          commitBook(
+            bookWithField(dated, "documentInfo.periodCoveredEnd", period.end),
+            "change " + label,
+            "Changed " + label + ". The year runs from " + fmtDate(period.start) + " to " + fmtDate(period.end) + ".",
+          );
+          return;
+        }
         commitBook(bookWithField(state.book, bookPathOf(input), value), "change " + label, "Changed " + label + ".");
       });
     });
@@ -2731,13 +3605,21 @@
   // through the year. A product whose module declares no headlines says so.
   function renderSummary() {
     if (!SNAPSHOT.context.productMod.HEADLINES) return "<h2>Summary</h2><p>This book has no summary figures.</p>";
-    return '<h2>Summary</h2><div id="headlines-strip-mount"></div>';
+    var rounding = active.wholePounds ? wholePoundsNote(active.wholePounds.summaryNote) : "";
+    return "<h2>Summary</h2>" + rounding + '<div id="headlines-strip-mount"></div>';
   }
 
   // ============================== year table + drill ==============================
 
   function renderYear() {
-    return "<h2>Year</h2>" + renderYearSummarySticky() + renderYearTableScroll() + renderMonthCards();
+    return (
+      "<h2>Months and entries</h2>" +
+      (active.wholePounds ? wholePoundsNote(active.wholePounds.yearNote) : "") +
+      renderYearSummarySticky() +
+      renderLineSearch() +
+      renderYearTableScroll() +
+      renderMonthCards()
+    );
   }
 
   function renderYearSummarySticky() {
@@ -2746,7 +3628,13 @@
       '<div class="year-summary-sticky" id="year-summary-sticky">' +
       active.yearTable.sticky
         .map(function (pair) {
-          return '<div class="ys-row"><span>' + esc(pair[0]) + '</span><span class="ys-value">' + fmtMoney(a[pair[1]]) + "</span></div>";
+          return (
+            '<div class="ys-row"><span>' +
+            esc(pair[0]) +
+            '</span><span class="ys-value">' +
+            fmtYear({ key: pair[1] }, a[pair[1]]) +
+            "</span></div>"
+          );
         })
         .join("") +
       "</div>"
@@ -2789,6 +3677,18 @@
     return c.from.reduce(function (sum, key) {
       return sum + row[key];
     }, 0);
+  }
+
+  // A year figure for one column, in the unit its cell holds. A composite is in
+  // whole pounds when every cell it adds up is.
+  function fmtYear(c, value) {
+    var whole = (c.from || [c.key]).every(function (key) {
+      var category = SNAPSHOT.categories.filter(function (each) {
+        return each.key === key;
+      })[0];
+      return !!category && roundsToWholePounds(category.sheet, category.cell);
+    });
+    return whole && Number.isInteger(value) ? fmtWhole(value) : fmtMoney(value);
   }
 
   // The month row's cell for one column, keyed when the sheet carries a cell
@@ -2868,7 +3768,7 @@
       cats
         .map(function (c) {
           var attr = c.from ? "" : rkFor(c.sheet, c.cell);
-          return '<td class="' + yearColClass(c) + '"' + attr + ">" + fmtMoney(yearColValue(c, a)) + "</td>";
+          return '<td class="' + yearColClass(c) + '"' + attr + ">" + fmtYear(c, yearColValue(c, a)) + "</td>";
         })
         .join("") +
       "</tr>";
@@ -2884,11 +3784,100 @@
       head +
       "</thead><tbody>" +
       rows +
+      renderOutsideYearRow(cats) +
       renderYearAdjustmentsRow(cats) +
       '</tbody><tfoot class="year-totals">' +
       totals +
       "</tfoot></table></div>"
     );
+  }
+
+  // The lines no month row holds because their date is outside the year. Where
+  // the year's figures count them, their row carries the amounts; elsewhere it
+  // says the total leaves them out. A VAT-registered book may hold the months
+  // beside its year for its VAT returns, so there the check says which are wrong.
+  function outsideYearCount() {
+    if (SNAPSHOT.outsideYear.counted) return SNAPSHOT.outsideYear.count;
+    var check = bookCheckById("book-dates-in-period");
+    return check && check.result !== "pass" ? check.offenders.length : 0;
+  }
+
+  function outsideYearWords() {
+    var count = outsideYearCount();
+    var one = count === 1;
+    var total = SNAPSHOT.outsideYear.counted ? (one ? "counts it" : "counts them") : one ? "leaves it out" : "leaves them out";
+    return count + (one ? " entry" : " entries") + ". The Year total " + total + ".";
+  }
+
+  function outsideYearLinkHtml() {
+    return '<button type="button" class="outside-year-link" data-show-check="book-dates-in-period">See the check</button>';
+  }
+
+  function renderOutsideYearRow(cats) {
+    var outside = SNAPSHOT.outsideYear;
+    if (!outsideYearCount()) return "";
+    return (
+      '<tr class="year-adjustments outside-year"><th>Dated outside the year<span class="outside-year-words">' +
+      esc(outsideYearWords()) +
+      "</span>" +
+      outsideYearLinkHtml() +
+      "</th>" +
+      cats
+        .map(function (c) {
+          return (
+            '<td class="' +
+            yearColClass(c) +
+            '">' +
+            (outside.counted
+              ? fmtMoney(yearColValue(c, outside.row))
+              : '<span aria-hidden="true">–</span><span class="visually-hidden">Not counted</span>') +
+            "</td>"
+          );
+        })
+        .join("") +
+      "</tr>"
+    );
+  }
+
+  function renderOutsideYearCard(card) {
+    var outside = SNAPSHOT.outsideYear;
+    if (!outsideYearCount()) return "";
+    return (
+      '<div class="month-card year-adjustments-card outside-year"><div class="month-card-head"><span class="month-name">Dated outside the year</span>' +
+      (outside.counted ? '<span class="mono">' + fmtMoney(outside.row[card.headline]) + "</span>" : "") +
+      '</div><p class="outside-year-words">' +
+      esc(outsideYearWords()) +
+      "</p>" +
+      outsideYearLinkHtml() +
+      "</div>"
+    );
+  }
+
+  // What the Year total takes from outside the months: the row it counts, or nil.
+  function countedOutsideYear() {
+    var outside = SNAPSHOT.outsideYear;
+    if (outside.counted) return outside.row;
+    var nil = {};
+    Object.keys(outside.row).forEach(function (key) {
+      nil[key] = 0;
+    });
+    return nil;
+  }
+
+  function bindOutsideYear() {
+    els.viewRoot.querySelectorAll("[data-show-check]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var id = button.getAttribute("data-show-check");
+        state.view = "checks";
+        render();
+        scrollViewToTop();
+        var row = els.viewRoot.querySelector('[data-book-check="' + id + '"]');
+        if (!row) return;
+        row.setAttribute("tabindex", "-1");
+        row.focus();
+        row.scrollIntoView({ block: "center" });
+      });
+    });
   }
 
   // What the workbook adds for the year alone, after the last month: the
@@ -2897,9 +3886,12 @@
   function yearAdjustment(c) {
     // A bookkeeping column, with no workbook cell for its year, has nothing to add.
     if (!c.from && !c.cell) return 0;
-    var months = SNAPSHOT.months.reduce(function (sum, m) {
-      return sum + yearColValue(c, SNAPSHOT.monthly[m.key]);
-    }, 0);
+    var months = SNAPSHOT.months.reduce(
+      function (sum, m) {
+        return sum + yearColValue(c, SNAPSHOT.monthly[m.key]);
+      },
+      yearColValue(c, countedOutsideYear()),
+    );
     var difference = Math.round((yearColValue(c, SNAPSHOT.annual) - months) * 100) / 100;
     return Math.abs(difference) < 0.005 ? 0 : difference;
   }
@@ -3076,7 +4068,11 @@
         '<button type="button" class="btn entries-toggle" id="entries-toggle" aria-expanded="' +
         (open ? "true" : "false") +
         '">' +
-        (open ? "Hide entries" : "Show entries — " + lineCount + " lines") +
+        (open
+          ? "Hide entries"
+          : "Show entries — " +
+            window.DiyaGlPasteLines.linesWord(lineCount) +
+            (gridJournals().length === 1 ? " in " + esc(gridJournals()[0].label) : "")) +
         "</button>";
       entriesHtml = open ? renderEntriesTables(entries, monthKey) : "";
     } else {
@@ -3096,28 +4092,50 @@
   // journals a switch above the grid shows one journal at a time.
   function renderEntriesTables(entries, monthKey) {
     var journals = gridJournals();
+    var onPhone = isMobilePortrait();
+    // A phone's own list: a line is its date, its name and its amount, and a press opens the rest.
+    function lineList(journal) {
+      return (
+        '<section class="line-list" data-line-list="' +
+        esc(journal.id) +
+        '"><h3 class="line-list-head">' +
+        esc(journal.label) +
+        "</h3>" +
+        (entries[journal.id].length
+          ? "<ul>" +
+            entries[journal.id]
+              .map(function (r, index) {
+                return "<li>" + linePress(r, journal.id, index) + "</li>";
+              })
+              .join("") +
+            "</ul>"
+          : '<p class="entries-note">No lines in this month.</p>') +
+        "</section>"
+      );
+    }
     function table(journal) {
       return (
         '<table class="entries-table' +
-        (vatLineColumns(journal.id) ? " is-vat" : "") +
+        (entryColumns(journal.id).length > 6 ? " is-wide" : "") +
         '" data-journal="' +
         esc(journal.id) +
         '"><caption>' +
         esc(journal.label) +
         "</caption><thead><tr>" +
-        (vatLineColumns(journal.id)
-          ? "<th>Date</th><th>Account</th><th>Reference</th><th>Detail</th><th>VAT code</th>" +
-            '<th class="entry-figure-head">Net</th><th class="entry-figure-head">VAT</th><th class="entry-figure-head">Gross</th>'
-          : "<th>Date</th><th>Account</th><th>Detail</th><th>Amount</th>") +
-        '<th><span class="sr-only">Remove</span></th></tr></thead><tbody>' +
-        entries[journal.id]
+        entryColumns(journal.id)
+          .map(function (column) {
+            return entryHeadCell(journal.id, column);
+          })
+          .join("") +
+        '<th class="entry-col-actions"><span class="sr-only">Add or remove</span></th></tr></thead><tbody>' +
+        sortedEntries(entries[journal.id], journal.id)
           .map(function (r) {
             return entryRow(r, journal.id);
           })
           .join("") +
-        "</tbody><tfoot>" +
+        "</tbody>" +
         addEntryRow(journal.id, monthKey) +
-        "</tfoot></table>"
+        "</table>"
       );
     }
     var switchHtml = "";
@@ -3147,10 +4165,622 @@
     return (
       switchHtml +
       '<div class="entries-columns">' +
-      shown.map(table).join("") +
+      shown.map(onPhone ? lineList : table).join("") +
       "</div>" +
-      '<p class="entries-note">Change an amount or remove a line and the whole book recalculates. Ctrl+Z (⌘Z) undoes the last change.</p>'
+      '<p class="entries-note">' +
+      (onPhone
+        ? "Press a line to change it or remove it."
+        : "Change an amount or remove a line and the whole book recalculates. Ctrl+Z (⌘Z) undoes the last change.") +
+      "</p>"
     );
+  }
+
+  // ============================== sorting a month's lines ==============================
+
+  // What a sorted column orders by. The other columns do not sort.
+  var SORTS = {
+    date: function (r) {
+      return r.date;
+    },
+    detail: function (r) {
+      return r.label.toLowerCase();
+    },
+    employee: function (r) {
+      return r.label.toLowerCase();
+    },
+    amount: function (r) {
+      return r.reverses ? -r.amount : r.amount;
+    },
+    gross: function (r) {
+      return r.reverses ? -r.amount : r.amount;
+    },
+  };
+
+  function sortOf(journal) {
+    return yearState().sort[journal] || { column: "date", descending: false };
+  }
+
+  function entryHeadCell(journal, column) {
+    var className = "entry-col-" + column.id + (column.figure ? " entry-figure-head" : "");
+    if (!SORTS[column.id]) return '<th class="' + className + '">' + esc(column.head) + "</th>";
+    var sort = sortOf(journal);
+    var order = sort.column !== column.id ? "" : ' aria-sort="' + (sort.descending ? "descending" : "ascending") + '"';
+    return (
+      '<th class="' +
+      className +
+      '"' +
+      order +
+      '><button type="button" class="entry-sort" data-sort-lines="' +
+      column.id +
+      '" data-sort-journal="' +
+      esc(journal) +
+      '">' +
+      esc(column.head) +
+      "</button></th>"
+    );
+  }
+
+  // The lines in the chosen order; lines that tie keep the order of their dates.
+  function sortedEntries(entries, journal) {
+    var sort = sortOf(journal);
+    var valueOf = SORTS[sort.column];
+    var way = sort.descending ? -1 : 1;
+    return entries.slice().sort(function (a, b) {
+      var left = valueOf(a);
+      var right = valueOf(b);
+      if (typeof left === "string") return way * left.localeCompare(right, "en-GB");
+      return way * (left - right);
+    });
+  }
+
+  function bindSorting() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-sort-lines]"), function (head) {
+      head.addEventListener("click", function () {
+        var journal = head.getAttribute("data-sort-journal");
+        var column = head.getAttribute("data-sort-lines");
+        var was = sortOf(journal);
+        yearState().sort[journal] = { column: column, descending: was.column === column && !was.descending };
+        render();
+        els.viewRoot.querySelector('[data-sort-journal="' + journal + '"][data-sort-lines="' + column + '"]').focus();
+      });
+    });
+  }
+
+  // ============================== finding a line of the year ==============================
+
+  var MOST_FOUND = 50;
+
+  function renderLineSearch() {
+    return (
+      '<div class="line-search" role="search"><label for="line-search">Find a line</label>' +
+      '<input type="search" id="line-search" autocomplete="off" placeholder="Name, reference, account or amount" value="' +
+      esc(yearState().search) +
+      '" /><div id="line-found">' +
+      foundLinesHtml() +
+      '</div><p class="sr-only" id="line-found-said" role="status"></p></div>'
+    );
+  }
+
+  // Each line of the year with its month and its journal. key names it to a phone's sheet.
+  function linesOfYear() {
+    var all = [];
+    SNAPSHOT.months.forEach(function (month) {
+      active.months.journals.forEach(function (journal) {
+        ((SNAPSHOT.entries[month.key] || {})[journal.id] || []).forEach(function (r, index) {
+          all.push({ r: r, monthKey: month.key, journal: journal, key: lineKey(r, index) });
+        });
+      });
+    });
+    return all;
+  }
+
+  // Every word typed is in the line's name, reference or account, or starts one of its amounts.
+  function matchesSearch(line, words) {
+    var r = line.r;
+    var text = [r.label, r.detail, r.account, accountDescription(line.journal.id, r.account) || ""].join(" ").toLowerCase();
+    var amounts = [Math.abs(r.amount).toFixed(2)];
+    if (vatLineColumns(line.journal.id)) amounts.push(Math.abs(window.DiyaGlLineVat.figuresOf(r).net).toFixed(2));
+    return words.every(function (word) {
+      var figure = word.replace(/[£,]/g, "");
+      return (
+        text.indexOf(word) !== -1 ||
+        (/^\d+(\.\d*)?$/.test(figure) &&
+          amounts.some(function (amount) {
+            return amount.indexOf(figure) === 0;
+          }))
+      );
+    });
+  }
+
+  function foundLinesHtml() {
+    var words = yearState().search.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return "";
+    var found = linesOfYear().filter(function (line) {
+      return matchesSearch(line, words);
+    });
+    var said = found.length === 0 ? "No line of the year matches." : window.DiyaGlPasteLines.linesWord(found.length) + " found.";
+    if (found.length > MOST_FOUND) said += " The first " + MOST_FOUND + " are here; type more to narrow them.";
+    return (
+      '<p class="line-found-count">' +
+      said +
+      "</p>" +
+      (found.length ? '<ul class="line-found">' : "") +
+      found
+        .slice(0, MOST_FOUND)
+        .map(function (line) {
+          var r = line.r;
+          var account = accountDescription(line.journal.id, r.account) || r.account;
+          return (
+            '<li><button type="button" class="line-press is-found" data-found-line="' +
+            esc(line.key) +
+            '" data-found-month="' +
+            esc(line.monthKey) +
+            '" data-found-journal="' +
+            esc(line.journal.id) +
+            '"><span class="line-press-date">' +
+            esc(fmtDate(r.date)) +
+            '</span><span class="line-press-name">' +
+            esc(r.label || account) +
+            '<span class="line-found-more">' +
+            esc([line.journal.label, account === line.journal.label ? "" : account, r.detail].filter(Boolean).join(", ")) +
+            '</span></span><span class="line-press-amount">' +
+            fmtMoney(r.reverses ? -r.amount : r.amount) +
+            "</span></button></li>"
+          );
+        })
+        .join("") +
+      (found.length ? "</ul>" : "")
+    );
+  }
+
+  // Takes the reader to a line where it is kept: a search's answer, a figure's line and a check's
+  // line all come here. The line's journal shows, a search closes, and a phone opens the line in
+  // its sheet. key names the line as lineKey does; field is the box that takes the focus, and a
+  // line with no such box gives its first one, or its row.
+  function openLine(monthKey, journalId, key, field) {
+    var year = yearState();
+    var isInGrid = gridJournals().some(function (one) {
+      return one.id === journalId;
+    });
+    state.view = "year";
+    state.openMonth = monthKey;
+    year.entriesOpen = true;
+    year.search = "";
+    year.sheet = null;
+    if (isInGrid) year.journal = journalId;
+    if (isInGrid && isMobilePortrait()) {
+      year.sheet = { monthKey: monthKey, journal: journalId, key: key };
+      state.focusAfterSheet = ".line-sheet";
+    }
+    if (field || !year.sheet) {
+      state.focusEntry = key;
+      state.focusField = field;
+    }
+    render();
+  }
+
+  function bindLineSearch() {
+    var box = document.getElementById("line-search");
+    var found = document.getElementById("line-found");
+    var typing = null;
+    function bindFound() {
+      Array.prototype.forEach.call(found.querySelectorAll("[data-found-line]"), function (press) {
+        press.addEventListener("click", function () {
+          var journal = press.getAttribute("data-found-journal");
+          var field = isMobilePortrait() ? null : "name";
+          // A fare stands on its own card, which has no name box.
+          if (journalById(journal).entriesGrid === false) field = "amount";
+          openLine(press.getAttribute("data-found-month"), journal, press.getAttribute("data-found-line"), field);
+        });
+      });
+    }
+    bindFound();
+    box.addEventListener("input", function () {
+      yearState().search = box.value;
+      found.innerHTML = foundLinesHtml();
+      bindFound();
+      window.clearTimeout(typing);
+      typing = window.setTimeout(function () {
+        if (!box.isConnected) return;
+        var count = found.querySelector(".line-found-count");
+        document.getElementById("line-found-said").textContent = count ? count.textContent : "";
+      }, 500);
+    });
+  }
+
+  // ============================== pasting rows ==============================
+
+  // How the add row's journal reads a pasted cell: the same rules as its boxes. A column the rows
+  // leave out takes the choice that stands in the add row.
+  function pasteReaders(journal) {
+    var descriptor = (journalById(journal) || {}).add || {};
+    var draft = yearState().addDraft[journal] || {};
+    var takesVat = vatLineColumns(journal);
+
+    function options(column, values) {
+      if (column.id === "account") {
+        return ((SNAPSHOT.chart && SNAPSHOT.chart[journal]) || []).map(function (account) {
+          return { value: account.code, label: account.code + " — " + account.description };
+        });
+      }
+      if (column.id === "vatCode") return window.DiyaGlEdits.vatChoices;
+      return column.field ? ownOptions(journal, column.field, values.account, values.direction) : null;
+    }
+
+    return {
+      options: options,
+      date: function (text) {
+        // Numbers and Excel give a date its time of day when the cell holds one.
+        var day = text.replace(/[ T]\d{1,2}:\d{2}(:\d{2})?$/, "");
+        if (day === "") return { problem: "There is no date." };
+        var date = parseEntryDate(day, SNAPSHOT.period);
+        if (!date) return { problem: "“" + text + "” is not a date." };
+        var problem = dateProblem(day, date);
+        return problem ? { problem: problem.text } : { value: date };
+      },
+      figure: function (text) {
+        var problem = amountProblem(text);
+        return problem ? { problem: problem } : { value: parseAmount(text) };
+      },
+      standing: function (column, values) {
+        var choices = options(column, values);
+        var stands = choices.filter(function (choice) {
+          return choice.value === draft[column.id] || (column.id === "employee" && choice.label === draft.employee);
+        })[0];
+        if (stands) return stands.value;
+        // Nobody's pay goes to the first employee on the list.
+        if (column.id === "employee") return null;
+        return choices.length ? choices[0].value : null;
+      },
+      vatWords: function (text) {
+        var rate = /^(\d+)(\.0+)?\s*%?$/.exec(text);
+        var choice =
+          rate &&
+          window.DiyaGlEdits.vatChoices.filter(function (one) {
+            return Math.round(one.taxRate * 100) === Number(rate[1]);
+          })[0];
+        return choice ? choice.value : text;
+      },
+      // The whole row, once each cell reads: its figures together, and its period.
+      finish: function (values) {
+        var figures = values;
+        if (takesVat) {
+          figures = window.DiyaGlLineVat.complete(values, values.vatCode, window.DiyaGlLineVat.rateOf(values.vatCode));
+          if (figures.problem) return figures;
+        }
+        var amount = takesVat ? figures.gross : values.amount;
+        if (amount === 0) return { problem: "The amount is nil." };
+        var lock = SNAPSHOT.context.engine.lockingFiling(state.book, { sourceJournalID: journal, postingDate: values.date });
+        if (lock) return { problem: fmtDate(values.date) + (lock.kind === "close" ? " is in a closed period." : " is in a filed period.") };
+        var shown = Object.assign({}, values, takesVat ? { net: figures.net, vat: figures.vat, gross: figures.gross } : {});
+        var entry = Object.assign({}, shown, { kind: descriptor.kind, journal: journal, amount: amount, payRun: {} });
+        if (takesVat && figures.stated) entry.taxAmount = figures.vat;
+        return { values: shown, entry: entry };
+      },
+    };
+  }
+
+  function pastedPlan(paste) {
+    return window.DiyaGlPasteLines.plan(paste.text, entryColumns(paste.journal), pasteReaders(paste.journal));
+  }
+
+  function renderPastePreview(view) {
+    var paste = yearState().paste;
+    if (!paste || view.id !== "year") return "";
+    var readers = pasteReaders(paste.journal);
+    function print(column, value, values) {
+      if (column.id === "date") return fmtDate(value);
+      if (column.figure) return fmtMoney(value || 0);
+      var options = readers.options(column, values);
+      if (!options) return value;
+      return options.filter(function (option) {
+        return option.value === value;
+      })[0].label;
+    }
+    return window.DiyaGlPasteLines.previewHtml(
+      pastedPlan(paste),
+      entryColumns(paste.journal),
+      journalById(paste.journal).label,
+      print,
+      esc,
+    );
+  }
+
+  function bindPastePreview() {
+    var year = yearState();
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll(".entry-add-row"), function (row) {
+      row.addEventListener("paste", function (event) {
+        var text = event.clipboardData ? event.clipboardData.getData("text/plain") : "";
+        if (!window.DiyaGlPasteLines.isRows(text)) return;
+        event.preventDefault();
+        year.paste = { journal: row.getAttribute("data-add-journal"), monthKey: row.getAttribute("data-add-month"), text: text };
+        render();
+        els.viewRoot.querySelector(".paste-preview").focus();
+      });
+    });
+    var preview = els.viewRoot.querySelector(".paste-preview");
+    if (!preview) return;
+    var paste = year.paste;
+
+    function close() {
+      year.paste = null;
+      state.focusAddJournal = paste.journal;
+      render();
+    }
+    preview.querySelector("[data-paste-cancel]").addEventListener("click", close);
+    var addButton = preview.querySelector("[data-paste-add]");
+    if (addButton) {
+      addButton.addEventListener("click", function () {
+        var entries = pastedPlan(paste)
+          .rows.map(function (row) {
+            return row.entry;
+          })
+          .filter(Boolean);
+        var elsewhere = entries.filter(function (entry) {
+          return (active.months.keyOf ? active.months.keyOf({ postingDate: entry.date }) : entry.date.slice(0, 7)) !== paste.monthKey;
+        }).length;
+        var added = window.DiyaGlPasteLines.linesWord(entries.length) + " to " + journalById(paste.journal).label;
+        close();
+        state.focusAddJournal = paste.journal;
+        commit(
+          function () {
+            return window.DiyaGlEdits.addEntries(state.book, state.lines, entries);
+          },
+          "add " + added,
+          "Added " + added + (elsewhere ? ", " + elsewhere + " of them in other months." : "."),
+        );
+      });
+    }
+    preview.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        return;
+      }
+      keepTabInside(preview, event);
+    });
+  }
+
+  // What names a line of the open month to its sheet: its number, or its place where it shares one.
+  function lineKey(r, index) {
+    return r.addressable ? r.entryNumber : "at-" + index;
+  }
+
+  function linePress(r, journal, index) {
+    return (
+      '<button type="button" class="line-press" data-open-line="' +
+      esc(lineKey(r, index)) +
+      '" data-line-journal="' +
+      esc(journal) +
+      '"><span class="line-press-date">' +
+      esc(fmtDate(r.date).replace(/ \d{4}$/, "")) +
+      '</span><span class="line-press-name">' +
+      esc(r.label || accountDescription(journal, r.account) || r.account) +
+      entryStandingMark(r) +
+      (r.posted ? "" : ' <span class="entry-flag">no account</span>') +
+      '</span><span class="line-press-amount">' +
+      fmtMoney(r.reverses ? -r.amount : r.amount) +
+      "</span></button>"
+    );
+  }
+
+  // The open line or the empty line on a phone, over the page, with the Add button that opens the
+  // empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
+  function renderLineSheet(view) {
+    var year = yearState();
+    var entries = view.id === "year" && isMobilePortrait() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
+    if (!entries) {
+      year.sheet = null;
+      return "";
+    }
+    var addButton = '<button type="button" class="btn btn-primary line-add" data-open-add>Add a line</button>';
+    var sheet = year.sheet;
+    if (!sheet || sheet.monthKey !== state.openMonth) {
+      year.sheet = null;
+      return addButton;
+    }
+    var body;
+    if (sheet.key === null) {
+      body =
+        '<label class="line-sheet-journal"><span>Goes in</span><select data-sheet-journal>' +
+        optionsHtml(
+          gridJournals().map(function (journal) {
+            return { value: journal.id, label: journal.label };
+          }),
+          sheet.journal,
+        ) +
+        "</select></label>" +
+        sheetTable(sheet.journal, addEntryRow(sheet.journal, sheet.monthKey, true));
+    } else {
+      var r = entries[sheet.journal].filter(function (entry, index) {
+        return lineKey(entry, index) === sheet.key;
+      })[0];
+      // A new date can take the line to another month.
+      if (!r) {
+        year.sheet = null;
+        state.focusAfterSheet = "[data-open-add]";
+        return addButton;
+      }
+      body = sheetTable(sheet.journal, stackedEntry(r, sheet.journal));
+    }
+    return (
+      addButton +
+      '<div class="line-sheet" role="dialog" aria-modal="true" aria-labelledby="line-sheet-title" tabindex="-1"><div class="line-sheet-head">' +
+      '<h3 id="line-sheet-title">' +
+      esc(sheet.key === null ? "Add a line" : journalById(sheet.journal).label + " line") +
+      '</h3><button type="button" class="btn" data-close-sheet>Done</button></div>' +
+      body +
+      "</div>"
+    );
+  }
+
+  function sheetTable(journal, rows) {
+    return '<table class="entries-table" data-journal="' + esc(journal) + '">' + rows + "</table>";
+  }
+
+  function sheetRemoveCell(r) {
+    return (
+      '<td colspan="2" class="entry-actions"><button type="button" class="btn line-remove" data-delete-entry="' +
+      esc(r.entryNumber) +
+      '">Remove this line</button></td>'
+    );
+  }
+
+  // A choice whose words its box cuts shows them whole underneath. The box itself still says
+  // them all to a screen reader.
+  function showCutChoices(panel) {
+    Array.prototype.forEach.call(panel.querySelectorAll(".entries-table select"), function (select) {
+      var cell = select.closest("td");
+      var whole = cell.querySelector(".line-sheet-whole");
+      if (whole) whole.remove();
+      var chosen = select.options[select.selectedIndex];
+      if (!chosen) return;
+      var style = getComputedStyle(select);
+      var pen = document.createElement("canvas").getContext("2d");
+      pen.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+      var room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - SELECT_ARROW_WIDTH;
+      if (pen.measureText(chosen.text).width <= room) return;
+      whole = document.createElement("div");
+      whole.className = "line-sheet-whole";
+      whole.setAttribute("aria-hidden", "true");
+      whole.textContent = chosen.text;
+      select.after(whole);
+    });
+  }
+
+  // The arrow that a browser draws inside a select, in pixels.
+  var SELECT_ARROW_WIDTH = 24;
+
+  function stackedEntry(r, journal) {
+    return (
+      '<tbody data-entry="' +
+      esc(r.entryNumber) +
+      '">' +
+      entryColumns(journal)
+        .map(function (column) {
+          return '<tr><th scope="row">' + esc(column.head) + "</th>" + entryCell(r, journal, column) + "</tr>";
+        })
+        .join("") +
+      (isOpenToEdits(r) && isPayrollJournal(journal) ? payslipChangeRow(r, 2) : "") +
+      (r.reverses || r.reversedBy ? "" : "<tr>" + (r.addressable ? sheetRemoveCell(r) : "<th></th>" + entryActionsCell(r)) + "</tr>") +
+      "</tbody>"
+    );
+  }
+
+  // Tab goes round a dialog's own controls.
+  function keepTabInside(dialog, event) {
+    if (event.key !== "Tab") return;
+    var stops = Array.prototype.filter.call(dialog.querySelectorAll('button, input, select, summary, [tabindex="0"]'), function (control) {
+      return control.getClientRects().length > 0;
+    });
+    var last = stops[stops.length - 1];
+    if (event.shiftKey && (event.target === stops[0] || event.target === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && event.target === last) {
+      event.preventDefault();
+      stops[0].focus();
+    }
+  }
+
+  function bindLineSheet() {
+    var year = yearState();
+    function open(sheet, focusOn) {
+      year.sheet = sheet;
+      render();
+      var target = els.viewRoot.querySelector(focusOn);
+      if (target) target.focus();
+    }
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-open-line]"), function (press) {
+      press.addEventListener("click", function () {
+        open(
+          { monthKey: state.openMonth, journal: press.getAttribute("data-line-journal"), key: press.getAttribute("data-open-line") },
+          ".line-sheet",
+        );
+      });
+    });
+    var addButton = els.viewRoot.querySelector("[data-open-add]");
+    if (addButton) {
+      addButton.addEventListener("click", function () {
+        open(
+          { monthKey: state.openMonth, journal: year.journal || gridJournals()[0].id, key: null },
+          '.line-sheet [data-add-field="date"]',
+        );
+      });
+    }
+    if (state.focusAfterSheet) {
+      var after = els.viewRoot.querySelector(state.focusAfterSheet);
+      state.focusAfterSheet = null;
+      if (after) after.focus();
+    }
+    var panel = els.viewRoot.querySelector(".line-sheet");
+    if (!panel) return;
+
+    function close() {
+      open(null, year.sheet.key === null ? "[data-open-add]" : '[data-open-line="' + CSS.escape(year.sheet.key) + '"]');
+    }
+    showCutChoices(panel);
+    panel.addEventListener("change", function () {
+      showCutChoices(panel);
+    });
+    panel.querySelector("[data-close-sheet]").addEventListener("click", close);
+    var journalBox = panel.querySelector("[data-sheet-journal]");
+    if (journalBox) {
+      journalBox.addEventListener("change", function () {
+        year.journal = journalBox.value;
+        open({ monthKey: state.openMonth, journal: journalBox.value, key: null }, "[data-sheet-journal]");
+      });
+    }
+    // Ahead of the boxes' own Escape, which takes back what is typed in one.
+    panel.addEventListener(
+      "keydown",
+      function (event) {
+        if (event.key === "Escape") {
+          if (event.target.getAttribute("data-dirty") === "true" || event.target.closest(".entry-delete-ask")) return;
+          event.preventDefault();
+          close();
+          return;
+        }
+        keepTabInside(panel, event);
+      },
+      true,
+    );
+  }
+
+  // The columns of one journal's grid, in order: its heading, its saved lines and its add row all
+  // read this list. A figure column stands at the right. A column with a field is one of the
+  // journal's own, which its manifest names.
+  function entryColumns(journal) {
+    var descriptor = (journalById(journal) || {}).add || {};
+    var fields = descriptor.fields || [];
+    function own(isFigure) {
+      return fields
+        .filter(function (field) {
+          return (field.type === "number") === isFigure;
+        })
+        .map(function (field) {
+          return { id: field.id, head: field.label, field: field, figure: isFigure };
+        });
+    }
+    var date = { id: "date", head: "Date" };
+    var account = { id: "account", head: "Account" };
+    var reference = { id: "documentReference", head: "Reference" };
+    var detail = { id: "detail", head: "Detail" };
+    if (descriptor.kind === "payroll") {
+      return [date, account].concat(own(false), [{ id: "amount", head: "Gross pay", figure: true }], own(true));
+    }
+    var amount = { id: "amount", head: "Amount", figure: true };
+    if (descriptor.kind === "bank") return [date, account].concat(own(false), [reference, detail, amount]);
+    var figures = vatLineColumns(journal)
+      ? [
+          { id: "vatCode", head: "VAT code" },
+          { id: "net", head: "Net", figure: true },
+          { id: "vat", head: "VAT", figure: true },
+          { id: "gross", head: "Gross", figure: true },
+        ]
+      : [amount];
+    return [date, account, reference, detail].concat(own(false), figures);
   }
 
   // The name of the account a code posts to, from the book's own chart. A
@@ -3177,7 +4807,7 @@
       (r.posted
         ? ""
         : ' <span class="entry-flag" title="This account is outside the book\'s chart, so the amount reaches no total">no account</span>');
-    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + display + "</td>";
+    if (!isOpenToEdits(r)) return "<td>" + display + "</td>";
 
     var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
     var inChart = accounts.some(function (a) {
@@ -3227,7 +4857,7 @@
   // The box shows the date as "5 Apr 2026" and takes the stored form,
   // 2026-04-05, only while it is being edited (bindEntriesGrid).
   function entryDateCell(r) {
-    if (!r.addressable || r.reverses || r.reversedBy) return "<td>" + esc(fmtDate(r.date)) + "</td>";
+    if (!isOpenToEdits(r)) return "<td>" + esc(fmtDate(r.date)) + "</td>";
     return (
       '<td><input type="text" class="entry-date-input" data-date-entry="' +
       esc(r.entryNumber) +
@@ -3260,29 +4890,31 @@
     return Number(real.slice(8, 10)) + " " + SHORT_MONTHS[Number(real.slice(5, 7)) - 1] + " " + real.slice(0, 4);
   }
 
-  // A date typed into an entry's box: 2026-04-05, 5 Apr 2026 or 05/04/2026.
-  function parseEntryDate(text) {
+  // A date as a person types it: 2026-04-05, 5 Apr 2026, 05/04/2026, 5-4-26 or 5.4.26. period is the
+  // { start, end } a date with no year falls in; without one, a date with no year is not read.
+  function parseEntryDate(text, period) {
     var value = String(text || "").trim();
     if (parseRealDate(value)) return value;
-    var named = /^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})$/.exec(value);
-    var numeric = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
-    var day;
-    var month;
-    var year;
-    if (named) {
-      var monthName = named[2].charAt(0).toUpperCase() + named[2].slice(1, 3).toLowerCase();
-      day = named[1];
-      month = SHORT_MONTHS.indexOf(monthName) + 1;
-      year = named[3];
-    } else if (numeric) {
-      day = numeric[1];
-      month = Number(numeric[2]);
-      year = numeric[3];
-    } else {
-      return null;
-    }
+    var named = /^(\d{1,2})[\s-]*([A-Za-z]{3})[A-Za-z]*(?:[\s-]+(\d{4}|\d{2}))?$/.exec(value);
+    var numeric = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?$/.exec(value);
+    var read = named || numeric;
+    if (!read) return null;
+    var month = named
+      ? SHORT_MONTHS.indexOf(named[2].charAt(0).toUpperCase() + named[2].slice(1, 3).toLowerCase()) + 1
+      : Number(numeric[2]);
     if (month < 1) return null;
-    return parseRealDate(year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"));
+    var monthAndDay = "-" + String(month).padStart(2, "0") + "-" + read[1].padStart(2, "0");
+    if (read[3]) return parseRealDate((read[3].length === 2 ? "20" : "") + read[3] + monthAndDay);
+    return period ? sameDayInPeriod(monthAndDay, period) || parseRealDate(period.start.slice(0, 4) + monthAndDay) : null;
+  }
+
+  // "-04-13" in the year that puts it inside the period, or null when no year does.
+  function sameDayInPeriod(monthAndDay, period) {
+    for (var year = Number(period.start.slice(0, 4)); year <= Number(period.end.slice(0, 4)); year++) {
+      var date = parseRealDate(year + monthAndDay);
+      if (date && date >= period.start && date <= period.end) return date;
+    }
+    return null;
   }
 
   // A sale or purchase in a VAT-registered book shows and takes its VAT code, net, VAT and gross.
@@ -3296,122 +4928,199 @@
   }
 
   function entryRow(r, journal) {
-    if (vatLineColumns(journal)) return entryVatRow(r, journal);
-    var detail = r.detail ? r.label + " — " + r.detail : r.label;
+    var isPair = r.reverses || r.reversedBy;
     return (
       '<tr class="entry-row' +
       (r.posted ? "" : " is-unposted") +
-      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
+      (isPair ? " is-reversal-pair" : "") +
       '" data-entry="' +
       esc(r.entryNumber) +
       '">' +
-      entryDateCell(r) +
-      entryAccountCell(r, journal) +
-      '<td><span class="entry-detail" title="' +
-      esc(detail) +
-      '">' +
-      esc(detail) +
-      "</span>" +
-      entryReversalMark(r) +
-      "</td>" +
-      entryAmountCell(r) +
+      entryColumns(journal)
+        .map(function (column) {
+          return entryCell(r, journal, column);
+        })
+        .join("") +
+      entryActionsCell(r) +
       "</tr>" +
-      (r.addressable && !r.reverses && !r.reversedBy && isPayrollJournal(journal) ? payslipChangeRow(r) : "")
+      (isOpenToEdits(r) && isPayrollJournal(journal) ? payslipChangeRow(r, entryColumns(journal).length + 1) : "")
     );
   }
 
-  function entryVatRow(r, journal) {
-    var figures = window.DiyaGlLineVat.figuresOf(r);
-    var editable = r.addressable && !r.reverses && !r.reversedBy && !figures.reverseCharge;
-    var sign = r.reverses ? -1 : 1;
-    function figureCell(box, label) {
-      var value = figures[box];
-      if (!editable) return '<td class="entry-amount" data-vat-figure="' + box + '">' + fmtMoney(sign * value) + "</td>";
-      return (
-        '<td class="entry-amount"><input class="entry-amount-input entry-vat-control" inputmode="decimal" data-vat-box="' +
-        box +
-        '" data-vat-' +
-        box +
-        '-entry="' +
-        esc(r.entryNumber) +
-        '" data-stored="' +
-        value.toFixed(2) +
-        '" aria-label="' +
-        esc(label + " for entry " + r.entryNumber) +
-        '" value="' +
-        esc(fmtMoney(value)) +
-        '" /></td>'
-      );
+  // A line takes a change where it stands unless it shares its number with another, a reversal
+  // pairs it with another line, or a filing or a period close holds it.
+  function isOpenToEdits(r) {
+    return r.addressable && !r.reverses && !r.reversedBy && !r.lockedBy;
+  }
+
+  function entryCell(r, journal, column) {
+    if (column.id === "date") return entryDateCell(r);
+    if (column.id === "account") return entryAccountCell(r, journal);
+    if (column.id === "documentReference") return entryWordsCell(r, "reference", "entry-reference", r.detail, "Reference");
+    if (column.id === "detail") return entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
+    if (column.id === "vatCode") return entryVatCodeCell(r);
+    if (column.id === "amount") return entryAmountCell(r);
+    if (column.field) return entryOwnCell(r, journal, column);
+    return entryVatFigureCell(r, column);
+  }
+
+  // A line's words, in a box where the line takes a change.
+  function entryWordsCell(r, box, className, text, label) {
+    var mark = box === "name" ? entryStandingMark(r) : "";
+    if (!isOpenToEdits(r)) return entryTextCell(className, text, mark);
+    return (
+      '<td><input type="text" class="entry-words-input ' +
+      className +
+      '" autocomplete="off" data-' +
+      box +
+      '-entry="' +
+      esc(r.entryNumber) +
+      '" data-stored="' +
+      esc(text) +
+      '" title="' +
+      esc(text) +
+      '" aria-label="' +
+      esc(label + " for entry " + r.entryNumber) +
+      '" value="' +
+      esc(text) +
+      '" />' +
+      mark +
+      "</td>"
+    );
+  }
+
+  function entryTextCell(className, text, mark) {
+    return '<td><span class="' + className + '" title="' + esc(text) + '">' + esc(text) + "</span>" + (mark || "") + "</td>";
+  }
+
+  // A column the journal's manifest names: the line's own value, in the words its add row uses.
+  function entryOwnCell(r, journal, column) {
+    var value = r.own[column.id];
+    if (column.figure) return '<td class="entry-amount">' + fmtMoney(Number(value) || 0) + "</td>";
+    if (column.id === "employee") return entryTextCell("entry-detail", r.label, entryStandingMark(r));
+    var fixed = (column.id === "code" || column.id === "direction") && isOpeningBankBalance(r);
+    if (fixed && column.id === "code") return entryTextCell("entry-own", "Opening balance (" + value + ")");
+    var options = withStoredOption(ownOptions(journal, column.field, r.account, r.own.direction), value || "");
+    if (fixed || !isOpenToEdits(r)) {
+      var chosen = options.filter(function (option) {
+        return option.value === (value || "");
+      })[0];
+      return entryTextCell("entry-own", chosen.label);
     }
+    return (
+      '<td><select class="entry-own-select" data-' +
+      (column.id === "paymentMethod" ? "payment" : column.id) +
+      '-entry="' +
+      esc(r.entryNumber) +
+      '" aria-label="' +
+      esc(column.head + " for entry " + r.entryNumber) +
+      '">' +
+      optionsHtml(options, value || "") +
+      "</select></td>"
+    );
+  }
+
+  // A company's bank account opens with a line on the year's first day under a transfer's code, and
+  // the workbook reads that line as the balance brought forward. Its direction and code stay.
+  function isOpeningBankBalance(r) {
+    if (active.id !== "ltd" || r.own.code !== "BC") return false;
+    var line = lineByNumber(r.entryNumber);
+    return !!line && SNAPSHOT.context.engine.isLtdBookOpeningBankLine(state.book, line);
+  }
+
+  // The choices of a column the journal's manifest names. A bank code depends on the line's
+  // account and direction.
+  function ownOptions(journal, field, account, direction) {
+    if (field.options) return field.options;
+    var descriptor = (journalById(journal) || {}).add || {};
+    return (descriptor.codes && descriptor.codes(SNAPSHOT, account, direction)) || [];
+  }
+
+  // A line from a file can hold a value its journal's list does not offer, such as a payment by
+  // debit card. It stays the line's own value and reads as words.
+  function withStoredOption(options, value) {
+    var isOffered = options.some(function (option) {
+      return option.value === value;
+    });
+    if (isOffered) return options;
+    var words = /^[a-z-]+$/.test(value) ? value.charAt(0).toUpperCase() + value.slice(1).replace(/-/g, " ") : value;
+    return [{ value: value, label: words }].concat(options);
+  }
+
+  function entryVatEditable(r, figures) {
+    return isOpenToEdits(r) && !figures.reverseCharge;
+  }
+
+  function entryVatFigureCell(r, column) {
+    var figures = window.DiyaGlLineVat.figuresOf(r);
+    var value = figures[column.id];
+    if (!entryVatEditable(r, figures)) {
+      return '<td class="entry-amount" data-vat-figure="' + column.id + '">' + fmtMoney((r.reverses ? -1 : 1) * value) + "</td>";
+    }
+    return (
+      '<td class="entry-amount"><input class="entry-amount-input entry-vat-control" inputmode="decimal" data-vat-box="' +
+      column.id +
+      '" data-vat-' +
+      column.id +
+      '-entry="' +
+      esc(r.entryNumber) +
+      '" data-stored="' +
+      value.toFixed(2) +
+      '" aria-label="' +
+      esc(column.head + " for entry " + r.entryNumber) +
+      '" value="' +
+      esc(fmtMoney(value)) +
+      '" /></td>'
+    );
+  }
+
+  function entryVatCodeCell(r) {
+    var figures = window.DiyaGlLineVat.figuresOf(r);
     var choices = window.DiyaGlEdits.vatChoices;
     var known = choices.some(function (choice) {
       return choice.value === figures.code;
     });
-    var codeCell =
-      editable && known
-        ? '<td><select class="entry-vat-select entry-vat-control" data-vat-box="code" data-vat-code-entry="' +
-          esc(r.entryNumber) +
-          '" aria-label="VAT code for entry ' +
-          esc(r.entryNumber) +
-          '">' +
-          choices
-            .map(function (choice) {
-              return (
-                '<option value="' +
-                esc(choice.value) +
-                '"' +
-                (choice.value === figures.code ? " selected" : "") +
-                ">" +
-                esc(choice.label) +
-                "</option>"
-              );
-            })
-            .join("") +
-          "</select></td>"
-        : '<td data-vat-figure="code">' + esc(figures.reverseCharge ? "Reverse charge" : figures.code) + "</td>";
-    var actions;
-    if (r.reverses || r.reversedBy) actions = '<td class="entry-actions"></td>';
-    else if (!r.addressable)
-      actions =
-        '<td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>';
-    else
-      actions =
-        '<td class="entry-actions"><button type="button" class="entry-delete" data-delete-entry="' +
-        esc(r.entryNumber) +
-        '" title="Remove this entry" aria-label="Remove entry ' +
-        esc(r.entryNumber) +
-        '">&times;</button></td>';
+    if (!entryVatEditable(r, figures) || !known) {
+      return '<td data-vat-figure="code">' + esc(figures.reverseCharge ? "Reverse charge" : figures.code) + "</td>";
+    }
     return (
-      '<tr class="entry-row' +
-      (r.posted ? "" : " is-unposted") +
-      (r.reverses || r.reversedBy ? " is-reversal-pair" : "") +
-      '" data-entry="' +
+      '<td><select class="entry-vat-select entry-vat-control" data-vat-box="code" data-vat-code-entry="' +
+      esc(r.entryNumber) +
+      '" aria-label="VAT code for entry ' +
       esc(r.entryNumber) +
       '">' +
-      entryDateCell(r) +
-      entryAccountCell(r, journal) +
-      '<td><span class="entry-detail entry-reference" title="' +
-      esc(r.detail) +
-      '">' +
-      esc(r.detail) +
-      "</span></td>" +
-      '<td><span class="entry-detail" title="' +
-      esc(r.label) +
-      '">' +
-      esc(r.label) +
-      "</span>" +
-      entryReversalMark(r) +
-      "</td>" +
-      codeCell +
-      figureCell("net", "Net") +
-      figureCell("vat", "VAT") +
-      figureCell("gross", "Gross") +
-      actions +
-      "</tr>"
+      optionsHtml(choices, figures.code) +
+      "</select></td>"
     );
   }
 
-  function entryReversalMark(r) {
+  function optionsHtml(options, chosen) {
+    return options
+      .map(function (option) {
+        return (
+          '<option value="' +
+          esc(option.value) +
+          '"' +
+          (String(option.value) === String(chosen) ? " selected" : "") +
+          ">" +
+          esc(option.label) +
+          "</option>"
+        );
+      })
+      .join("");
+  }
+
+  // What a line's standing is, under its name, where that stops a change to it.
+  function entryStandingMark(r) {
+    if (r.lockedBy && !r.reverses && !r.reversedBy) {
+      return (
+        '<span class="entry-reversal-mark" data-locked-mark="' +
+        esc(r.entryNumber) +
+        '">' +
+        (r.lockedBy === "close" ? "In a closed period" : "In a filed period") +
+        "</span>"
+      );
+    }
     if (!r.reverses && !r.reversedBy) return "";
     var mark = r.reverses ? "Reverses " + r.reverses : "Reversed by " + r.reversedBy;
     return '<span class="entry-reversal-mark" data-reversal-mark="' + esc(r.entryNumber) + '">' + esc(mark) + "</span>";
@@ -3424,19 +5133,12 @@
 
   // A line the edit functions cannot name on its own -- no entry number, or
   // one it shares with another line -- shows its figure and no controls,
-  // rather than offering an edit that would move two lines at once.
+  // rather than offering an edit that would move two lines at once. A line
+  // and the line that reverses it net to nothing only as they stand, so
+  // neither takes an edit. The reversal shows its amount signed.
   function entryAmountCell(r) {
-    // A line and the line that reverses it net to nothing only as they
-    // stand, so neither takes an edit. The reversal shows its amount signed.
-    if (r.reverses || r.reversedBy) {
-      return '<td class="entry-amount">' + fmtMoney(r.reverses ? -r.amount : r.amount) + '</td><td class="entry-actions"></td>';
-    }
-    if (!r.addressable) {
-      return (
-        '<td class="entry-amount">' +
-        fmtMoney(r.amount) +
-        '</td><td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>'
-      );
+    if (!isOpenToEdits(r)) {
+      return '<td class="entry-amount">' + fmtMoney(r.reverses ? -r.amount : r.amount) + "</td>";
     }
     return (
       '<td class="entry-amount">' +
@@ -3448,8 +5150,17 @@
       esc(r.entryNumber) +
       '" value="' +
       esc(fmtMoney(r.amount)) +
-      '" /></td><td class="entry-actions">' +
-      '<button type="button" class="entry-delete" data-delete-entry="' +
+      '" /></td>'
+    );
+  }
+
+  function entryActionsCell(r) {
+    if (r.reverses || r.reversedBy) return '<td class="entry-actions"></td>';
+    if (!r.addressable) {
+      return '<td class="entry-actions"><span class="entry-flag" title="This line shares its entry number with another, so it cannot be changed on its own">shared no.</span></td>';
+    }
+    return (
+      '<td class="entry-actions"><button type="button" class="entry-delete" data-delete-entry="' +
       esc(r.entryNumber) +
       '" title="Remove this entry" aria-label="Remove entry ' +
       esc(r.entryNumber) +
@@ -3524,10 +5235,12 @@
     var values = {};
     var blanks = [];
     var problem = null;
+    var problemField = null;
     window.DiyaGlEdits.payRunFields.forEach(function (group) {
       group.fields.forEach(function (field) {
         var raw = rawOf(field.id).trim();
         if (problem) return;
+        problemField = field.id;
         if (raw === "") {
           blanks.push(field.id);
           return;
@@ -3556,7 +5269,7 @@
         }
       });
     });
-    return { values: values, blanks: blanks, problem: problem };
+    return { values: values, blanks: blanks, problem: problem, problemField: problem ? problemField : null };
   }
 
   // A payslip's own figures, changed in place under its row: gross pay, tax
@@ -3594,7 +5307,7 @@
     return values;
   }
 
-  function payslipChangeRow(r) {
+  function payslipChangeRow(r, columnCount) {
     var line = payslipLine(r.entryNumber);
     if (!line || line.sourceJournalID !== "payroll") return "";
     var values = payslipValues(line);
@@ -3626,7 +5339,9 @@
     return (
       '<tr class="entry-payslip-row" data-payslip-entry="' +
       esc(r.entryNumber) +
-      '"><td colspan="5"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
+      '"><td colspan="' +
+      columnCount +
+      '"><details class="entry-add-payrun entry-payslip"><summary>Change payslip ' +
       esc(r.entryNumber) +
       "</summary>" +
       '<div class="entry-add-payrun-groups"><fieldset class="entry-add-payrun-group"><legend>Pay</legend>' +
@@ -3642,235 +5357,167 @@
     );
   }
 
-  function addEntryRow(journal, monthKey) {
+  // stacked gives each box a row of its own, with its heading beside it.
+  function addEntryRow(journal, monthKey, stacked) {
     var draft = yearState().addDraft[journal] || {};
     var descriptor = (journalById(journal) || {}).add || null;
-    var extraFields = (descriptor && descriptor.fields) || [];
+    var columns = entryColumns(journal);
     var accounts = (SNAPSHOT.chart && SNAPSHOT.chart[journal]) || [];
+    // The next line keeps the last date. Another month starts on its own first day.
+    var date = (draft.monthKey === monthKey && draft.date) || firstDayInPeriod(monthKey);
 
-    function fieldLabel(label) {
-      return label + " for the new " + journal + " entry";
+    function attributes(column) {
+      return (
+        ' data-add-field="' +
+        column.id +
+        '" aria-label="' +
+        esc((ADD_BOX_WORDS[column.id] || column.head) + " for the new " + journal + " entry") +
+        '"'
+      );
     }
 
-    var accountOptions = accounts
-      .map(function (account) {
-        return (
-          '<option value="' +
-          esc(account.code) +
-          '"' +
-          (draft.account === account.code ? " selected" : "") +
-          ">" +
-          esc(account.code + " — " + account.description) +
-          "</option>"
-        );
-      })
-      .join("");
+    function select(column, options, chosen, className) {
+      return (
+        '<select class="' +
+        (className || "entry-add-" + column.id) +
+        '"' +
+        attributes(column) +
+        ">" +
+        optionsHtml(options, chosen) +
+        "</select>"
+      );
+    }
+
+    function textBox(column, className, value, more) {
+      return '<input type="text" class="' + className + '"' + attributes(column) + (more || "") + ' value="' + esc(value) + '" />';
+    }
 
     // A field's own static options where it names them (the direction's
     // Receipt/Payment), otherwise the descriptor's own codes -- the code
     // letter and the employee picker both come off the snapshot this way.
     function optionsFor(field) {
       if (field.options) return field.options;
-      if (!descriptor || !descriptor.codes) return [];
-      var account = draft.account || (accounts[0] && accounts[0].code);
-      var direction = draft.direction || "D";
-      return descriptor.codes(SNAPSHOT, account, direction) || [];
+      if (!descriptor.codes) return [];
+      return descriptor.codes(SNAPSHOT, draft.account || (accounts[0] && accounts[0].code), draft.direction || "D") || [];
     }
 
-    function extraFieldHtml(field) {
-      var label = fieldLabel(field.label);
-      if (field.type === "number") {
-        var value =
-          draft[field.id] === undefined || draft[field.id] === null || draft[field.id] === ""
-            ? field.default !== undefined
-              ? field.default
-              : ""
-            : draft[field.id];
-        return (
-          '<input class="entry-add-' +
-          field.id +
-          '" data-add-field="' +
-          field.id +
-          '" inputmode="decimal" placeholder="0.00" value="' +
-          esc(value) +
-          '" aria-label="' +
-          esc(label) +
-          '" />'
-        );
-      }
-      var fieldOptions = optionsFor(field)
-        .map(function (item) {
-          var opt = item && typeof item === "object" ? item : { value: item, label: item };
-          return (
-            '<option value="' +
-            esc(opt.value) +
-            '"' +
-            (draft[field.id] === opt.value ? " selected" : "") +
-            ">" +
-            esc(opt.label) +
-            "</option>"
-          );
-        })
-        .join("");
-      return (
-        '<select class="entry-add-' +
-        field.id +
-        '" data-add-field="' +
-        field.id +
-        '" aria-label="' +
-        esc(label) +
-        '">' +
-        fieldOptions +
-        "</select>"
+    // A box the person left alone in a VAT line holds the figure the page worked out.
+    var filled = String(draft.vatFilled || "").split(",");
+    function figureBox(column) {
+      var value = draft[column.id];
+      var isFilled = filled.indexOf(column.id) >= 0;
+      return textBox(
+        column,
+        "entry-add-figure" + (column.id === "amount" ? " entry-add-amount" : ""),
+        value === undefined || value === null ? "" : value,
+        ' inputmode="decimal" placeholder="0.00"' + (isFilled ? ' data-filled="true"' : ""),
       );
     }
 
-    // A sale or purchase in a VAT-registered book carries its VAT code and
-    // rate; Standard 20% is the default.
-    function vatSelectHtml() {
-      if (!vatLineColumns(journal)) return "";
-      var current = draft.vatCode || "S";
-      return (
-        '<select class="entry-add-vat" data-add-field="vatCode" aria-label="' +
-        esc(fieldLabel("VAT code")) +
-        '">' +
-        window.DiyaGlEdits.vatChoices
-          .map(function (choice) {
-            return (
-              '<option value="' +
-              esc(choice.value) +
-              '"' +
-              (choice.value === current ? " selected" : "") +
-              ">" +
-              esc(choice.label) +
-              "</option>"
-            );
-          })
-          .join("") +
-        "</select>"
+    function box(column) {
+      if (column.id === "date") return textBox(column, "entry-add-date", fmtDate(date), ' data-stored="' + esc(date) + '"');
+      if (column.id === "account") {
+        var options = accounts.map(function (account) {
+          return { value: account.code, label: account.code + " — " + account.description };
+        });
+        return select(column, options, draft.account);
+      }
+      if (column.id === "vatCode") return select(column, window.DiyaGlEdits.vatChoices, draft.vatCode || "S", "entry-add-vat");
+      if (column.figure) return figureBox(column);
+      if (column.field && column.field.type === "employee") {
+        return window.DiyaGlEntryForms.employeeBox(attributes(column), draft[column.id], optionsFor(column.field));
+      }
+      if (column.field) return select(column, optionsFor(column.field), draft[column.id]);
+      return textBox(
+        column,
+        "entry-add-" + (column.id === "detail" ? "detail" : "reference"),
+        draft[column.id] || "",
+        ' autocomplete="off"',
       );
     }
 
     // A payslip's further pay-run figures, folded away under the row so the
-    // three figures most payslips need stay in line with the others. It
-    // opens already when the draft holds one of them.
-    function payRunHtml() {
+    // figures most payslips need stay in line with the others. It opens
+    // already when the draft holds one of them.
+    function payRunRow() {
       if (!descriptor || descriptor.kind !== "payroll") return "";
-      var groups = window.DiyaGlEdits.payRunFields;
-      var anyDrafted = groups.some(function (group) {
+      var anyDrafted = window.DiyaGlEdits.payRunFields.some(function (group) {
         return group.fields.some(function (field) {
           return draft[field.id] !== undefined && draft[field.id] !== "";
         });
       });
       return (
-        '<details class="entry-add-payrun"' +
+        '<tr><td colspan="' +
+        (stacked ? 2 : columns.length + 1) +
+        '"><details class="entry-add-payrun"' +
         (anyDrafted ? " open" : "") +
         "><summary>More pay-run figures</summary>" +
         payRunGroupsHtml(draft, "data-add-field") +
-        "</details>"
+        "</details></td></tr>"
       );
     }
 
-    // In a VAT-registered book a sale or purchase is added under the grid's own columns: the invoice's
-    // net, VAT and gross each stand under their heading, as wide as the figures above them.
-    if (vatLineColumns(journal)) {
-      var filled = String(draft.vatFilled || "").split(",");
-      var vatFigureInput = function (box, label) {
-        return (
-          '<td class="entry-amount"><input class="entry-add-figure" data-add-field="' +
-          box +
-          '" inputmode="decimal" placeholder="0.00"' +
-          (filled.indexOf(box) >= 0 ? ' data-filled="true"' : "") +
-          ' value="' +
-          esc(draft[box] || "") +
-          '" aria-label="' +
-          esc(fieldLabel(label)) +
-          '" /></td>'
-        );
-      };
-      return (
-        '<tr class="entry-add-row is-vat" data-add-journal="' +
-        esc(journal) +
-        '"><td><input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
-        esc(draft.date || monthKey + "-01") +
-        '" value="' +
-        esc(fmtDate(draft.date || monthKey + "-01")) +
-        '" aria-label="' +
-        esc(fieldLabel("Date")) +
-        '" /></td><td><select class="entry-add-account" data-add-field="account" aria-label="' +
-        esc(fieldLabel("Account")) +
-        '">' +
-        accountOptions +
-        '</select></td><td><input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice no." value="' +
-        esc(draft.documentReference || "") +
-        '" aria-label="' +
-        esc(fieldLabel("Invoice or receipt reference")) +
-        '" /></td><td><input class="entry-add-detail" data-add-field="detail" placeholder="Detail" value="' +
-        esc(draft.detail || "") +
-        '" aria-label="' +
-        esc(fieldLabel("Detail")) +
-        '" />' +
-        extraFields.map(extraFieldHtml).join("") +
-        "</td><td>" +
-        vatSelectHtml() +
-        "</td>" +
-        vatFigureInput("net", "Net") +
-        vatFigureInput("vat", "VAT") +
-        vatFigureInput("gross", "Gross") +
-        '<td class="entry-actions"><button type="button" class="entry-add-btn" data-add-entry="' +
-        esc(journal) +
-        '" title="Add this ' +
-        esc(journal) +
-        ' entry">Add</button></td></tr>'
-      );
-    }
-
-    // One full-width cell rather than a row of the grid's own columns: the
-    // form's controls are wider than the figures above them, and letting
-    // them set the column widths would spread the ledger out.
-    return (
-      '<tr class="entry-add-row" data-add-journal="' +
-      esc(journal) +
-      '"><td colspan="5"><div class="entry-add-form">' +
-      '<input type="text" class="entry-add-date" data-add-field="date" data-stored="' +
-      esc(draft.date || monthKey + "-01") +
-      '" value="' +
-      esc(fmtDate(draft.date || monthKey + "-01")) +
-      '" aria-label="' +
-      esc(fieldLabel("Date")) +
-      '" />' +
-      '<select class="entry-add-account" data-add-field="account" aria-label="' +
-      esc(fieldLabel("Account")) +
-      '">' +
-      accountOptions +
-      "</select>" +
-      extraFields.map(extraFieldHtml).join("") +
-      vatSelectHtml() +
-      (journal === "sales" || journal === "purchases"
-        ? '<input class="entry-add-reference" data-add-field="documentReference" placeholder="Invoice or receipt no." value="' +
-          esc(draft.documentReference || "") +
-          '" aria-label="' +
-          esc(fieldLabel("Invoice or receipt reference")) +
-          '" />'
-        : "") +
-      '<input class="entry-add-detail" data-add-field="detail" placeholder="Detail" value="' +
-      esc(draft.detail || "") +
-      '" aria-label="' +
-      esc(fieldLabel("Detail")) +
-      '" />' +
-      '<input class="entry-add-amount" data-add-field="amount" inputmode="decimal" placeholder="0.00" value="' +
-      esc(draft.amount || "") +
-      '" aria-label="' +
-      esc(fieldLabel("Amount")) +
-      '" />' +
-      '<button type="button" class="entry-add-btn" data-add-entry="' +
+    var addButton =
+      '<button type="button" class="' +
+      (stacked ? "btn btn-primary" : "entry-add-btn") +
+      '" data-add-entry="' +
       esc(journal) +
       '" title="Add this ' +
       esc(journal) +
-      ' entry">Add</button>' +
-      payRunHtml() +
-      "</div></td></tr>"
+      ' entry">Add</button>';
+    if (stacked) {
+      return (
+        '<tbody class="entry-add-row" data-add-journal="' +
+        esc(journal) +
+        '" data-add-month="' +
+        esc(monthKey) +
+        '">' +
+        columns
+          .map(function (column) {
+            return (
+              '<tr><th scope="row">' +
+              esc(column.head) +
+              "</th><td" +
+              (column.figure ? ' class="entry-amount"' : "") +
+              ">" +
+              box(column) +
+              "</td></tr>"
+            );
+          })
+          .join("") +
+        payRunRow() +
+        '<tr><td colspan="2">' +
+        addButton +
+        "</td></tr></tbody>"
+      );
+    }
+
+    return (
+      '<tfoot class="entry-add-row" data-add-journal="' +
+      esc(journal) +
+      '" data-add-month="' +
+      esc(monthKey) +
+      '"><tr>' +
+      columns
+        .map(function (column) {
+          return "<td" + (column.figure ? ' class="entry-amount"' : "") + ">" + box(column) + "</td>";
+        })
+        .join("") +
+      '<td class="entry-actions">' +
+      addButton +
+      "</td></tr>" +
+      payRunRow() +
+      "</tfoot>"
     );
+  }
+
+  // An add box's name where its column's heading alone is not one.
+  var ADD_BOX_WORDS = { documentReference: "Invoice or receipt reference" };
+
+  // The month's first day that is inside the book's year.
+  function firstDayInPeriod(monthKey) {
+    var first = monthKey + "-01";
+    return first < SNAPSHOT.period.start ? SNAPSHOT.period.start : first;
   }
 
   // The phone's own year table: a card a month, opening in place to the
@@ -3920,6 +5567,7 @@
           );
         })
         .join("") +
+      renderOutsideYearCard(card) +
       renderAdjustmentsCard(card) +
       "</div>"
     );
@@ -4014,7 +5662,12 @@
         render();
       });
     });
+    bindOutsideYear();
     bindEntriesGrid();
+    bindLineSheet();
+    bindLineSearch();
+    bindSorting();
+    bindPastePreview();
     if (active.yearTable.bindMonthDetail) active.yearTable.bindMonthDetail(els.viewRoot, state, helpers);
   }
 
@@ -4027,14 +5680,20 @@
     return isFinite(value) ? value : null;
   }
 
+  function hasPartOfAPenny(amount) {
+    return Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6;
+  }
+
   // An entry's box shows its figure the way the page prints it; while the
   // reader edits it, it holds the stored form, selected so that typing
   // replaces it, and on leaving it shows the printed form again unless the
   // reader left a change in it.
-  function showStoredFormWhileEditing(input, printed) {
+  // editable gives the form to edit where that is not the stored one.
+  function showStoredFormWhileEditing(input, printed, editable) {
     input.addEventListener("focus", function () {
       if (input.getAttribute("data-dirty") === "true") return;
-      input.value = input.getAttribute("data-stored");
+      var stored = input.getAttribute("data-stored");
+      input.value = editable ? editable(stored) : stored;
       input.select();
     });
     input.addEventListener("blur", function () {
@@ -4042,7 +5701,244 @@
     });
   }
 
+  // A problem stands under the box it is about, and describes the box to a screen reader. offer
+  // is a { label, value } the person can take in one press; taken runs once its value is in.
+  function showBoxProblem(box, id, text, offer, taken) {
+    clearBoxProblem(box);
+    var message = document.createElement("div");
+    message.className = "entry-add-problem";
+    message.id = id;
+    message.append(text);
+    if (offer) {
+      var take = document.createElement("button");
+      take.type = "button";
+      take.className = "entry-add-btn";
+      take.textContent = offer.label;
+      take.addEventListener("click", function () {
+        box.focus();
+        box.value = offer.value;
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+        if (taken) taken();
+      });
+      message.append(" ", take);
+    }
+    box.setAttribute("aria-invalid", "true");
+    box.setAttribute("aria-describedby", message.id);
+    (box.closest("label") || box).after(message);
+  }
+
+  // On a narrow screen the table scrolls to the box, which can leave the start of its message out
+  // of view.
+  function focusWithProblem(box) {
+    box.focus();
+    document.getElementById(box.getAttribute("aria-describedby")).scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function clearBoxProblem(box) {
+    var message = document.getElementById(box.getAttribute("aria-describedby") || "");
+    if (message) message.remove();
+    box.removeAttribute("aria-invalid");
+    box.removeAttribute("aria-describedby");
+  }
+
+  // What stops a typed date going on a line, as { text, offer }, or null.
+  function dateProblem(typed, example) {
+    var date = parseEntryDate(typed, SNAPSHOT.period);
+    var period = SNAPSHOT.period;
+    if (!date) {
+      var said = typed === "" ? "This line needs a date. " : "“" + typed + "” is not a date. ";
+      return { text: said + "Type it as " + fmtDate(example) + "." };
+    }
+    if (date >= period.start && date <= period.end) return null;
+    var inPeriod = sameDayInPeriod(date.slice(4), period);
+    return {
+      text: fmtDate(date) + " is outside this book's year, " + fmtDate(period.start) + " to " + fmtDate(period.end) + ".",
+      offer: inPeriod ? { label: "Use " + fmtDate(inPeriod), value: fmtDate(inPeriod) } : null,
+    };
+  }
+
+  // What stops a typed figure going on a line, or null.
+  function amountProblem(typed) {
+    if (typed === "") return "This line needs an amount.";
+    var amount = parseAmount(typed);
+    if (amount === null) return "“" + typed + "” is not an amount.";
+    return hasPartOfAPenny(amount) ? typed + " has part of a penny. Round it to the penny." : null;
+  }
+
+  // Leaves a refused value in a saved line's box, with what is wrong under it; the line keeps
+  // what it had, and Escape brings that back to the box.
+  function refuseInBox(input, text, offer) {
+    input.setAttribute("data-dirty", "true");
+    showBoxProblem(input, "entry-problem-" + input.closest("[data-entry]").getAttribute("data-entry"), text, offer, function () {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  // Enter saves a box by leaving it, and stays on one whose value was refused.
+  function saveBox(input) {
+    input.blur();
+    if (input.isConnected && input.hasAttribute("aria-invalid")) focusWithProblem(input);
+  }
+
+  // A stored date as a person in the UK types it: 2025-04-13 as 13/04/2025.
+  function dateAsTyped(stored) {
+    return stored.split("-").reverse().join("/");
+  }
+
+  function lineByNumber(entryNumber) {
+    return (state.lines || []).filter(function (line) {
+      return line.entryNumber === entryNumber;
+    })[0];
+  }
+
+  // The words of a saved line: its name and its reference.
+  function bindWordsBox(input, box, called, change) {
+    var entryNumber = input.getAttribute("data-" + box + "-entry");
+    var committed = input.getAttribute("data-stored");
+    function putBack() {
+      input.value = committed;
+      input.setAttribute("data-dirty", "false");
+    }
+    input.addEventListener("input", function () {
+      input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        input.blur();
+      }
+      if (e.key === "Escape") putBack();
+    });
+    input.addEventListener("change", function () {
+      var words = input.value.trim();
+      if (words === committed) {
+        putBack();
+        return;
+      }
+      input.setAttribute("data-dirty", "false");
+      state.focusEntry = entryNumber;
+      state.focusField = box;
+      var said = words === "" ? "Cleared " + entryNumber + "'s " + called : "Changed " + entryNumber + "'s " + called + " to " + words;
+      commit(
+        function () {
+          return change(state.book, state.lines, entryNumber, words);
+        },
+        said.charAt(0).toLowerCase() + said.slice(1),
+        said + ".",
+      );
+    });
+  }
+
+  // A bank line's direction and code. A code belongs to one direction, so a new direction that
+  // does not have the line's code waits for the person to choose one, and leaving the two boxes
+  // before that puts the line back.
+  function bindBankCode(directionBox) {
+    var entryNumber = directionBox.getAttribute("data-direction-entry");
+    var row = directionBox.closest("[data-entry]");
+    var journal = row.closest("[data-journal]").getAttribute("data-journal");
+    var codeBox = row.querySelector("[data-code-entry]");
+    var line = lineByNumber(entryNumber);
+    var storedDirection = line.debitCreditCode;
+    var storedCode = line["diya-gl:bankCode"] || "";
+    var codeField = journalById(journal).add.fields.filter(function (field) {
+      return field.id === "code";
+    })[0];
+
+    function codesFor(direction) {
+      return ownOptions(journal, codeField, String(line.accountMainID), direction);
+    }
+
+    function clearAsk() {
+      var ask = row.querySelector(".entry-add-problem");
+      if (ask) ask.remove();
+      codeBox.removeAttribute("aria-invalid");
+      codeBox.removeAttribute("aria-describedby");
+    }
+
+    function putBack() {
+      clearAsk();
+      directionBox.value = storedDirection;
+      codeBox.innerHTML = optionsHtml(withStoredOption(codesFor(storedDirection), storedCode), storedCode);
+    }
+
+    function save() {
+      var direction = directionBox.value;
+      var code = codeBox.value;
+      if (code === "" || (direction === storedDirection && code === storedCode)) return;
+      clearAsk();
+      var codeWords = codeBox.options[codeBox.selectedIndex].text;
+      var said =
+        direction === storedDirection
+          ? "'s code to " + codeWords
+          : " to a " + directionBox.options[directionBox.selectedIndex].text.toLowerCase() + ", " + codeWords;
+      commit(
+        function () {
+          return window.DiyaGlEdits.changeBankCode(state.book, state.lines, entryNumber, direction, code);
+        },
+        "change " + entryNumber + said,
+        "Changed " + entryNumber + said + ".",
+      );
+    }
+
+    directionBox.addEventListener("change", function () {
+      if (directionBox.value === storedDirection) {
+        putBack();
+        return;
+      }
+      var codes = codesFor(directionBox.value);
+      var keepsCode = codes.some(function (code) {
+        return code.value === storedCode;
+      });
+      codeBox.innerHTML = optionsHtml(
+        keepsCode ? codes : [{ value: "", label: "Choose a code" }].concat(codes),
+        keepsCode ? storedCode : "",
+      );
+      if (keepsCode) {
+        save();
+        return;
+      }
+      var ask = document.createElement("div");
+      ask.className = "entry-add-problem";
+      ask.id = "entry-code-ask-" + entryNumber;
+      ask.textContent =
+        "Choose the code for this " +
+        directionBox.options[directionBox.selectedIndex].text.toLowerCase() +
+        ". The line changes when you do.";
+      codeBox.after(ask);
+      codeBox.setAttribute("aria-invalid", "true");
+      codeBox.setAttribute("aria-describedby", ask.id);
+      codeBox.focus();
+    });
+    codeBox.addEventListener("change", save);
+    row.addEventListener("focusout", function (event) {
+      if (event.relatedTarget === directionBox || event.relatedTarget === codeBox) return;
+      if (codeBox.hasAttribute("aria-invalid") && document.hasFocus()) putBack();
+    });
+  }
+
   function bindEntriesGrid() {
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-name-entry]"), function (input) {
+      bindWordsBox(input, "name", "detail", window.DiyaGlEdits.changeDetail);
+    });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-reference-entry]"), function (input) {
+      bindWordsBox(input, "reference", "reference", window.DiyaGlEdits.changeReference);
+    });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-direction-entry]"), bindBankCode);
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-payment-entry]"), function (select) {
+      var entryNumber = select.getAttribute("data-payment-entry");
+      select.addEventListener("change", function () {
+        var method = select.value;
+        var words = method === "" ? "not paid yet" : "paid by " + select.options[select.selectedIndex].text.toLowerCase();
+        commit(
+          function () {
+            return window.DiyaGlEdits.changePayment(state.book, state.lines, entryNumber, method);
+          },
+          "mark " + entryNumber + " " + words,
+          "Marked " + entryNumber + " " + words + ".",
+        );
+      });
+    });
+
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-amount-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-amount-entry");
       var committed = input.getAttribute("data-stored");
@@ -4051,28 +5947,29 @@
       });
       input.addEventListener("input", function () {
         input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+        clearBoxProblem(input);
       });
       input.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
-          input.blur();
+          saveBox(input);
         }
         if (e.key === "Escape") {
           input.value = committed;
           input.setAttribute("data-dirty", "false");
+          clearBoxProblem(input);
         }
       });
       input.addEventListener("change", function () {
         var amount = parseAmount(input.value);
-        if (amount === null) {
+        if (amount !== null && Math.abs(amount - Number(committed)) < 1e-9) {
           input.value = committed;
           input.setAttribute("data-dirty", "false");
-          showToast("That is not an amount. The line is unchanged.");
           return;
         }
-        if (Math.abs(amount - Number(committed)) < 1e-9) {
-          input.value = committed;
-          input.setAttribute("data-dirty", "false");
+        var problem = amountProblem(input.value.trim());
+        if (problem) {
+          refuseInBox(input, problem);
           return;
         }
         input.setAttribute("data-dirty", "false");
@@ -4104,22 +6001,22 @@
         });
         control.addEventListener("input", function () {
           control.setAttribute("data-dirty", control.value === committed ? "false" : "true");
+          clearBoxProblem(control);
         });
         control.addEventListener("keydown", function (e) {
           if (e.key === "Enter") {
             e.preventDefault();
-            control.blur();
+            saveBox(control);
           }
           if (e.key === "Escape") {
             control.value = committed;
             control.setAttribute("data-dirty", "false");
+            clearBoxProblem(control);
           }
         });
       }
       control.addEventListener("change", function () {
-        var line = (state.lines || []).filter(function (one) {
-          return one.entryNumber === entryNumber;
-        })[0];
+        var line = lineByNumber(entryNumber);
         if (!line) return;
         var value;
         var newRate;
@@ -4130,13 +6027,13 @@
           })[0].taxRate;
         } else {
           value = parseAmount(control.value);
-          if (value === null) {
+          if (value !== null && Math.abs(value - Number(committed)) < 1e-9) {
             putBack();
-            showToast("That is not an amount. The line is unchanged.");
             return;
           }
-          if (Math.abs(value - Number(committed)) < 1e-9) {
-            putBack();
+          var problem = amountProblem(control.value.trim());
+          if (problem) {
+            refuseInBox(control, problem);
             return;
           }
         }
@@ -4152,7 +6049,9 @@
         var shown = isCode ? control.options[control.selectedIndex].text : fmtMoney(value);
         commit(
           function () {
-            return window.DiyaGlEdits.changeVat(state.book, state.lines, entryNumber, next);
+            var current = window.DiyaGlLineVat.changed(lineByNumber(entryNumber), box, value, newRate);
+            if (current.problem) throw new Error(current.problem);
+            return window.DiyaGlEdits.changeVat(state.book, state.lines, entryNumber, current);
           },
           "change " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown,
           "Changed " + entryNumber + "'s " + VAT_BOX_WORDS[box] + " to " + shown + ".",
@@ -4163,30 +6062,32 @@
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-date-entry]"), function (input) {
       var entryNumber = input.getAttribute("data-date-entry");
       var committed = input.getAttribute("data-stored");
-      showStoredFormWhileEditing(input, fmtDate);
+      showStoredFormWhileEditing(input, fmtDate, dateAsTyped);
       input.addEventListener("input", function () {
-        input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+        input.setAttribute("data-dirty", input.value === dateAsTyped(committed) ? "false" : "true");
+        clearBoxProblem(input);
       });
       input.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
-          input.blur();
+          saveBox(input);
         }
         if (e.key === "Escape") {
-          input.value = committed;
+          input.value = dateAsTyped(committed);
           input.setAttribute("data-dirty", "false");
+          clearBoxProblem(input);
         }
       });
       input.addEventListener("change", function () {
-        var newDate = parseEntryDate(input.value);
-        if (!newDate) {
-          input.value = committed;
-          input.setAttribute("data-dirty", "false");
-          showToast("That is not a date. The line is unchanged.");
-          return;
-        }
+        var newDate = parseEntryDate(input.value, SNAPSHOT.period);
         if (newDate === committed) {
           input.setAttribute("data-dirty", "false");
+          return;
+        }
+        var isCommittedInPeriod = committed >= SNAPSHOT.period.start && committed <= SNAPSHOT.period.end;
+        var problem = dateProblem(input.value.trim(), isCommittedInPeriod ? committed : SNAPSHOT.period.start);
+        if (problem) {
+          refuseInBox(input, problem.text, problem.offer);
           return;
         }
         input.setAttribute("data-dirty", "false");
@@ -4340,7 +6241,7 @@
       // outright -- the code letter, the employee -- needs those options
       // rebuilt whenever the account or the direction changes underneath it.
       var dynamicFields = extraFields.filter(function (field) {
-        return field.type !== "number" && !field.options;
+        return field.type !== "number" && field.type !== "employee" && !field.options;
       });
 
       // The date box holds its date in data-stored; a typed date that does
@@ -4362,6 +6263,7 @@
         Array.prototype.forEach.call(row.querySelectorAll("[data-add-field]"), function (field) {
           values[field.getAttribute("data-add-field")] = addFieldValue(field);
         });
+        values.monthKey = row.getAttribute("data-add-month");
         return values;
       }
 
@@ -4392,11 +6294,11 @@
       var addDate = row.querySelector('[data-add-field="date"]');
       if (addDate) {
         addDate.addEventListener("input", function () {
-          var typed = parseEntryDate(addDate.value);
+          var typed = parseEntryDate(addDate.value, SNAPSHOT.period);
           if (typed) addDate.setAttribute("data-stored", typed);
           addDate.setAttribute("data-dirty", typed ? "false" : "true");
         });
-        showStoredFormWhileEditing(addDate, fmtDate);
+        showStoredFormWhileEditing(addDate, fmtDate, dateAsTyped);
       }
 
       var vatBoxes = ["net", "vat", "gross"];
@@ -4467,80 +6369,146 @@
           if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
+          field.setAttribute("data-typed", "true");
+          clearBoxProblem(field);
           if (takesVat) addDraft[journal].vatFilled = filledVatBoxes();
         });
       });
 
-      row.querySelector("[data-add-entry]").addEventListener("click", function () {
-        var vatFigures = takesVat ? addRowVatFigures() : null;
-        if (vatFigures && vatFigures.problem) {
-          showToast(vatFigures.problem + " The line is not added.");
-          return;
-        }
-        var amount = vatFigures ? vatFigures.gross : parseAmount(fieldValue("amount"));
-        var date = fieldValue("date");
-        var account = fieldValue("account");
-        if (amount === null || amount === 0) {
-          showToast("Give the new entry an amount first.");
-          return;
-        }
-        if (!date) {
-          showToast("Give the new entry a date first.");
-          return;
-        }
-        if (!account) {
-          showToast("This book's chart carries no " + journal + " account to post to.");
-          return;
-        }
-        if (
-          dynamicFields.some(function (field) {
-            return !fieldValue(field.id);
-          })
-        ) {
-          showToast("This book carries no option to post the new entry's " + dynamicFields[0].label.toLowerCase() + " to.");
-          return;
-        }
-        var invalidNumber = false;
-        var numbers = {};
-        extraFields.forEach(function (field) {
-          if (field.type !== "number") return;
-          var raw = fieldValue(field.id);
-          if (raw === "") {
-            numbers[field.id] = field.default !== undefined ? field.default : 0;
-            return;
+      function boxOf(name) {
+        return row.querySelector('[data-add-field="' + name + '"]');
+      }
+
+      function showProblem(name, text, offer) {
+        showBoxProblem(boxOf(name), "entry-add-problem-" + journal + "-" + name, text, offer);
+      }
+
+      function typedIn(name) {
+        return boxOf(name).value.trim();
+      }
+
+      // The date the line takes, or null once the box says what is wrong with it.
+      function readDate() {
+        var typed = typedIn("date");
+        var problem = dateProblem(typed, firstDayInPeriod(row.getAttribute("data-add-month")));
+        if (!problem) return parseEntryDate(typed, SNAPSHOT.period);
+        showProblem("date", problem.text, problem.offer);
+        return null;
+      }
+
+      function figureProblem(column, typed) {
+        if (typed === "") return column.id === "amount" ? "This line needs an amount." : null;
+        var isNil = column.id === "amount" && parseAmount(typed) === 0;
+        return amountProblem(typed) || (isNil ? "This line needs an amount other than nil." : null);
+      }
+
+      // Each figure of the row by its box's name, or null once a box says what is wrong.
+      function readFigures() {
+        var figures = {};
+        var wrong = false;
+        entryColumns(journal).forEach(function (column) {
+          if (!column.figure) return;
+          var typed = typedIn(column.id);
+          var problem = figureProblem(column, typed);
+          if (problem) {
+            wrong = true;
+            showProblem(column.id, problem);
           }
-          var parsed = parseAmount(raw);
-          if (parsed === null) invalidNumber = true;
-          else numbers[field.id] = parsed;
+          figures[column.id] = parseAmount(typed) || 0;
         });
-        if (invalidNumber) {
-          showToast("That is not an amount. The line is unchanged.");
+        if (wrong) return null;
+        if (!takesVat) return figures;
+        var vatFigures = addRowVatFigures();
+        if (!vatFigures.problem && vatFigures.gross === 0) vatFigures = { problem: "This line needs an amount other than nil." };
+        if (vatFigures.problem) {
+          showProblem(/ carries no VAT\./.test(vatFigures.problem) ? "vat" : "gross", vatFigures.problem);
+          return null;
+        }
+        return vatFigures;
+      }
+
+      var isAdding = false;
+      function addLine() {
+        if (isAdding) return;
+        Array.prototype.forEach.call(row.querySelectorAll("[aria-invalid]"), clearBoxProblem);
+        var date = readDate();
+        var account = fieldValue("account");
+        if (!account) showProblem("account", "This book's chart has no " + journal + " account.");
+        dynamicFields.forEach(function (field) {
+          if (!fieldValue(field.id)) showProblem(field.id, "This book has no " + field.label.toLowerCase() + " to choose.");
+        });
+        var figures = readFigures();
+        var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "") : {};
+        if (payRun.problem) showProblem(payRun.problemField, payRun.problem.trim());
+        var staffed = null;
+        var employeeName, payslip;
+        if (descriptor && descriptor.kind === "payroll") {
+          employeeName = typedIn("employee");
+          payslip = {
+            account: account,
+            date: date || SNAPSHOT.period.start,
+            grossPay: figures ? figures.amount : 0,
+            taxCode: (payRun.values || {}).taxCode,
+            niCategory: (payRun.values || {}).niCategory,
+          };
+          staffed = window.DiyaGlEntryForms.bookWithEmployee(state.book, employeeName, payslip);
+          if (staffed.problem) showProblem("employee", staffed.problem);
+        }
+        var wrong = row.querySelector("[aria-invalid]");
+        if (wrong) {
+          focusWithProblem(wrong);
           return;
         }
-        var payRun = descriptor && descriptor.kind === "payroll" ? readPayRunFields(fieldValue, "The line is not added.") : {};
-        if (payRun.problem) {
-          showToast(payRun.problem);
+        var amount = takesVat ? figures.gross : figures.amount;
+        var entry = Object.assign(readDraft(), takesVat ? {} : figures, {
+          payRun: payRun.values,
+          kind: descriptor ? descriptor.kind : undefined,
+          journal: journal,
+          date: date,
+          account: account,
+          amount: amount,
+        });
+        if (takesVat && figures.stated) entry.taxAmount = figures.vat;
+        isAdding = true;
+        state.focusAddJournal = journal;
+        if (staffed) {
+          commitBookAndLines(
+            function () {
+              // The changes that this one waited for can have added an employee.
+              var paid = window.DiyaGlEntryForms.bookWithEmployee(state.book, employeeName, payslip);
+              if (paid.problem) throw new Error(paid.problem);
+              entry.employee = paid.employeeID;
+              return window.DiyaGlEdits.addPayslip(paid.book, state.lines, entry).then(function (next) {
+                addDraft[journal] = { date: date, monthKey: entry.monthKey };
+                return next;
+              });
+            },
+            "add a " + journal + " entry of " + fmtMoney(amount),
+            "Added a " + journal + " entry of " + fmtMoney(amount) + (staffed.added ? ", and " + staffed.added + " as an employee." : "."),
+          );
           return;
         }
-        var entry = readDraft();
-        Object.keys(numbers).forEach(function (id) {
-          entry[id] = numbers[id];
-        });
-        entry.payRun = payRun.values;
-        entry.kind = descriptor ? descriptor.kind : undefined;
-        entry.journal = journal;
-        entry.date = date;
-        entry.account = account;
-        entry.amount = amount;
-        if (vatFigures && vatFigures.stated) entry.taxAmount = vatFigures.vat;
-        addDraft[journal] = null;
         commit(
           function () {
-            return window.DiyaGlEdits.addEntry(state.book, state.lines, entry);
+            return window.DiyaGlEdits.addEntry(state.book, state.lines, entry).then(function (lines) {
+              addDraft[journal] = { date: date, monthKey: entry.monthKey };
+              return lines;
+            });
           },
           "add a " + journal + " entry of " + fmtMoney(amount),
-          "Added a " + journal + " entry of " + fmtMoney(amount) + ".",
+          "Added a " +
+            journal +
+            " entry of " +
+            fmtMoney(amount) +
+            (date.slice(0, 7) === row.getAttribute("data-add-month") ? "." : ", dated " + fmtDate(date) + "."),
         );
+      }
+
+      row.querySelector("[data-add-entry]").addEventListener("click", addLine);
+      row.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" || !event.target.hasAttribute("data-add-field")) return;
+        event.preventDefault();
+        addLine();
       });
     });
   }
@@ -4564,10 +6532,12 @@
         "</div>"
       );
     },
+    flatRateRefusal: flatRateRefusal,
     // The "File this VAT return" action under a VAT quarter. Without a handoff it is a plain
     // tagged link to Submit's VAT return page; the click handler in init opens the filing
     // dialog with the quarter's period end when the book can file VAT.
     fileVatReturn: function (periodEnd) {
+      if (isSample()) return '<p class="form-file-action">' + SAMPLE_NOT_FILED + "</p>";
       var config = window.DIYA_GL_CLOUD_CONFIG || {};
       var href = window.DiyaGlSubmitHandoff
         ? window.DiyaGlSubmitHandoff.submitUrl(config.submitOrigin || "https://submit.diyaccounting.co.uk", "vat", "", {
@@ -4580,15 +6550,33 @@
         esc(href) +
         '" data-submit-vat-period-end="' +
         esc(periodEnd) +
-        '" target="_blank" rel="noopener">File this VAT return</a></p>'
+        '" target="_blank" rel="noopener">File this VAT return</a>' +
+        (canRecordFilings()
+          ? ' <button type="button" class="btn" data-mark-filed-period-end="' + esc(periodEnd) + '">Mark as filed</button>'
+          : "") +
+        "</p>"
       );
     },
     section: function (heading, rowsHtml) {
       return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
     },
     // amount arrives formatted (fmtBoxMoney or fmtBoxWhole); wholePounds
-    // adds the form's own note beside the box.
+    // adds the form's own note beside the box. words, for a line that holds
+    // a sentence and no figure, prints it under the label in place of the box.
     row: function (opts) {
+      if (opts.words) {
+        return (
+          '<div class="form-row">' +
+          (opts.box ? '<span class="box-chip">' + esc(opts.box) + "</span>" : "") +
+          '<span class="form-row-label">' +
+          esc(opts.label) +
+          ' <span class="form-row-words"' +
+          (opts.rKeyAttr || "") +
+          ">" +
+          esc(opts.words) +
+          "</span></span></div>"
+        );
+      }
       var box = '<span class="form-amount-box"' + (opts.rKeyAttr || "") + ">" + opts.amount + "</span>";
       return (
         '<div class="form-row' +
@@ -4630,6 +6618,7 @@
   function field(label, bookField, value, opts) {
     opts = opts || {};
     if (value === undefined || value === null) value = "";
+    if (value instanceof Date) value = value.toISOString().slice(0, 10);
     var id = "book-field-" + bookField;
     var isDate = opts.type === "date";
     return (
@@ -4648,6 +6637,8 @@
       '"' +
       (isDate ? ' data-date-field data-stored="' + esc(value) + '"' : "") +
       (opts.path ? ' data-book-path="' + esc(opts.path) + '"' : "") +
+      (opts.periodEdge ? ' data-period-edge="' + opts.periodEdge + '"' : "") +
+      (opts.wholeMonths ? " data-whole-months" : "") +
       (opts.hint ? ' aria-describedby="' + id + '-hint"' : "") +
       (opts.rKeyAttr || "") +
       ' value="' +
@@ -4674,13 +6665,29 @@
       '<span class="field-hint" id="book-flat-rate-percent-hint">The percentage HMRC gave the business, such as 12.5. In the first year of VAT registration, take 1 off it.</span>' +
       '<input id="book-flat-rate-percent" type="text" inputmode="decimal" autocomplete="off" data-flat-rate-percent aria-describedby="book-flat-rate-percent-hint" value="' +
       esc(typeof rate === "number" ? String(rate) : "") +
-      '" /></div></fieldset>'
+      '" /></div>' +
+      flatRatePeriodsNote(entity["diya-gl:vatFlatRatePeriods"]) +
+      "</fieldset>"
+    );
+  }
+
+  // A percentage that changes during the year, as a workbook's month tabs hold it.
+  function flatRatePeriodsNote(periods) {
+    if (!periods || !periods.length) return "";
+    var words = periods.map(function (period) {
+      return (period.percent > 0 ? period.percent + "%" : "not on the scheme") + " from " + fmtDate(period.from);
+    });
+    return (
+      '<p class="field-hint" id="book-flat-rate-periods">Your records hold ' +
+      esc(words.join(", ")) +
+      ". A change here applies to the whole year.</p>"
     );
   }
 
   function bookWithFlatRate(book, on, rate) {
     var next = JSON.parse(JSON.stringify(book));
     next.entityInformation["diya-gl:vatFlatRateScheme"] = on;
+    delete next.entityInformation["diya-gl:vatFlatRatePeriods"];
     if (typeof rate === "number") next.entityInformation["diya-gl:vatFlatRatePercent"] = rate;
     else delete next.entityInformation["diya-gl:vatFlatRatePercent"];
     return next;
@@ -4731,23 +6738,26 @@
     return BASIS_OF_ACCOUNTING_TEXT[basis] || basis;
   }
 
-  // Each read-only field's input takes its own id, so its label names it.
-  var readOnlyFieldCount = 0;
+  // No figure reads the basis: an invoice counts from its own date, paid or not.
+  function basisOfAccountingHint(basis) {
+    if (basis !== "cash") return "";
+    return "The figures count every invoice from its date, including one marked “Not paid yet”.";
+  }
 
-  function readOnlyField(label, value) {
-    if (value === undefined || value === null) value = "";
-    readOnlyFieldCount += 1;
-    var id = "read-only-field-" + readOnlyFieldCount;
+  // A detail the page shows and does not change: words under their label, with no box to type in.
+  function readOnlyField(label, value, opts) {
+    opts = opts || {};
+    var text = value === undefined || value === null || value === "" ? "Not given" : value;
     return (
-      '<div class="editable-field"><label for="' +
-      id +
-      '">' +
+      '<dl class="read-only-field"><dt>' +
       esc(label) +
-      '</label><input id="' +
-      id +
-      '" value="' +
-      esc(value) +
-      '" readonly /></div>'
+      "</dt><dd" +
+      (opts.rKeyAttr || "") +
+      ">" +
+      esc(text) +
+      "</dd>" +
+      (opts.hint ? '<dd class="field-hint">' + esc(opts.hint) + "</dd>" : "") +
+      "</dl>"
     );
   }
 
@@ -4768,7 +6778,7 @@
             "</td><td" +
             (row.rKeyAttr || "") +
             ">" +
-            (row.text !== undefined ? row.text : fmtMoney(row.value)) +
+            (row.text !== undefined ? row.text : row.cell ? fmtCell(row.sheet, row.cell, row.value) : fmtMoney(row.value)) +
             "</td></tr>"
           );
         })
@@ -4807,13 +6817,20 @@
       countText(counts.attention) +
       "</span> " +
       (counts.attention === 1 ? "needs attention." : "need attention.") +
-      '</span> <span class="drift-summary-item"><span class="count">' +
-      countText(counts.differing) +
-      "</span> " +
-      (counts.differing === 1 ? "cell " : "cells ") +
-      (SNAPSHOT.edited ? "recalculated." : counts.differing === 1 ? "differs from the workbook." : "differ from the workbook.") +
-      "</span></p>"
+      "</span>" +
+      workbookFiguresSummary(counts.differing) +
+      "</p>"
     );
+  }
+
+  // How the figures compare with the workbook they were read from. A book that came from no
+  // workbook has nothing to compare.
+  function workbookFiguresSummary(differing) {
+    if (SNAPSHOT.source) return "";
+    var words = SNAPSHOT.edited
+      ? (differing === 1 ? "figure has" : "figures have") + " changed since the workbook was read."
+      : (differing === 1 ? "figure differs" : "figures differ") + " from the workbook.";
+    return ' <span class="drift-summary-item"><span class="count">' + countText(differing) + "</span> " + words + "</span>";
   }
 
   // The cells whose value the engine works out differently from the one the
@@ -4823,8 +6840,8 @@
     if (!cells.length) return "";
     return (
       '<table class="drift-table"><caption>' +
-      (SNAPSHOT.edited ? "Cells recalculated since the book was read" : "Cells that differ from the workbook") +
-      '</caption><thead><tr><th scope="col">Sheet and cell</th><th scope="col">Workbook</th><th scope="col">Engine</th></tr></thead><tbody>' +
+      (SNAPSHOT.edited ? "Figures that changed since the workbook was read" : "Figures that differ from the workbook") +
+      '</caption><thead><tr><th scope="col">Sheet and cell</th><th scope="col">Workbook</th><th scope="col">This page</th></tr></thead><tbody>' +
       cells
         .map(function (d) {
           return (
@@ -4832,9 +6849,9 @@
             esc((d.file ? d.file + " " : "") + d.sheet + "!" + d.cell) +
             (d.label ? '<br/><span class="drift-cell-label">' + esc(d.label) + "</span>" : "") +
             '</td><td class="num">' +
-            fmtMoney(d.asRead) +
+            fmtCell(d.sheet, d.cell, d.asRead) +
             '</td><td class="num">' +
-            fmtMoney(d.computed) +
+            fmtCell(d.sheet, d.cell, d.computed) +
             "</td></tr>"
           );
         })
@@ -4849,13 +6866,14 @@
 
   // A wall of green rows is not reassurance. Everything that passes folds
   // into one line the reader can open; what needs attention stays open.
-  function passingDisclosure(count, rowsHtml, kind) {
+  function passingDisclosure(count, rowsHtml, subject) {
     return (
       '<li class="checks-passing"><details><summary>' +
       countText(count) +
-      " " +
-      kind +
-      (count === 1 ? " check passes" : " checks pass") +
+      (count === 1 ? " check" : " checks") +
+      " of " +
+      subject +
+      (count === 1 ? " passes" : " pass") +
       '</summary><ul class="checks-passing-list">' +
       rowsHtml +
       "</ul></details></li>"
@@ -4879,7 +6897,9 @@
       '<span class="check-label">' +
       esc(withPrintedDates(c.label)) +
       '</span><br/><span class="check-figures">' +
-      (c.result === "pass" ? "matches" : "expected " + fmtMoney(c.expected) + " · actual " + fmtMoney(c.actual)) +
+      (c.result === "pass"
+        ? "matches"
+        : esc("expected " + fmtCheckValue(c.expected, c.unit) + " · actual " + fmtCheckValue(c.actual, c.unit))) +
       "</span></span></li>"
     );
   }
@@ -4934,11 +6954,13 @@
       (openEngine.length ? '<ul class="checks-list">' + openEngine.map(engineCheckRow).join("") + "</ul>" : "") +
       renderDriftTable() +
       (passingBook.length
-        ? '<ul class="book-checks-list">' + passingDisclosure(passingBook.length, passingBook.map(bookCheckRow).join(""), "book") + "</ul>"
+        ? '<ul class="book-checks-list">' +
+          passingDisclosure(passingBook.length, passingBook.map(bookCheckRow).join(""), "your records") +
+          "</ul>"
         : "") +
       (passingEngine.length
         ? '<ul class="checks-list">' +
-          passingDisclosure(passingEngine.length, passingEngine.map(engineCheckRow).join(""), "engine") +
+          passingDisclosure(passingEngine.length, passingEngine.map(engineCheckRow).join(""), "the figures") +
           "</ul>"
         : "") +
       "</section>"
@@ -5047,7 +7069,7 @@
         check.offenders
           .slice(0, 5)
           .map(function (o) {
-            return "<li>" + esc(offenderText(o)) + "</li>";
+            return "<li>" + offenderHtml(check, o) + "</li>";
           })
           .join("") +
         (check.offenders.length > 5 ? "<li>and " + (check.offenders.length - 5) + " more</li>" : "") +
@@ -5126,6 +7148,68 @@
     );
   }
 
+  // The box a check on a line reads, by the names restoreEditFocus takes.
+  var FIELD_AT_FAULT = {
+    "book-dates-in-period": "date",
+    "book-accounts-in-chart": "account",
+    "book-ltd-vat-code-not-applied": "vat-code",
+  };
+
+  // An offending line that the year view holds is a button to its row.
+  function offenderHtml(check, offender) {
+    var text = esc(offenderText(offender));
+    if (offender.entryNumber === undefined || !lineHome(offender.entryNumber)) return text;
+    return (
+      '<button type="button" class="line-link" data-offender-entry="' +
+      esc(offender.entryNumber) +
+      '" data-offender-field="' +
+      esc((check.helper && check.helper.field) || FIELD_AT_FAULT[check.id] || "amount") +
+      '">' +
+      text +
+      "</button>"
+    );
+  }
+
+  // The month and the journal that hold a line, with its key, or null for a line the year view has
+  // no row for (an opening balance, a VAT period outside the year).
+  function lineHome(entryNumber) {
+    var line = linesOfYear().filter(function (one) {
+      return String(one.r.entryNumber) === String(entryNumber);
+    })[0];
+    return line ? { month: line.monthKey, journal: line.journal.id, key: line.key } : null;
+  }
+
+  function goToLine(entryNumber, field) {
+    var home = lineHome(entryNumber);
+    if (home) openLine(home.month, home.journal, home.key, field || null);
+  }
+
+  function goToView(viewId) {
+    state.view = viewId;
+    render();
+    scrollViewToTop();
+    var heading = els.viewRoot.querySelector("h2");
+    if (!heading) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+  }
+
+  function viewLabel(viewId) {
+    var view = viewById(viewId);
+    return view ? view.label : null;
+  }
+
+  // A row that lacks the control asked for gives its first one, or itself.
+  function firstControlOfLine(entryNumber) {
+    var own = '="' + CSS.escape(entryNumber) + '"]';
+    var row = els.viewRoot.querySelector("[data-entry" + own);
+    if (!row) return els.viewRoot.querySelector("[data-miles-entry" + own + ", [data-detail-entry" + own);
+    var control = row.querySelector("[data-amount-entry], [data-vat-gross-entry], input, select, button");
+    if (control) return control;
+    row.setAttribute("tabindex", "-1");
+    return row;
+  }
+
   // Takes the reader to one offending entry: its month opens in the year
   // view and the helper's field gets the caret.
   function focusOffender(checkId, entryNumber) {
@@ -5134,6 +7218,10 @@
       return String(o.entryNumber) === entryNumber;
     })[0];
     if (!offender) return;
+    if (lineHome(offender.entryNumber)) {
+      goToLine(offender.entryNumber, check.helper.field);
+      return;
+    }
     state.openMonth = active.months.keyOf ? active.months.keyOf(offender) : offender.postingDate.slice(0, 7);
     state.focusEntry = offender.entryNumber;
     state.focusField = check.helper.field;
@@ -5161,6 +7249,11 @@
         applyHelper(control.getAttribute("data-helper-apply"));
       });
     });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-offender-entry]"), function (control) {
+      control.addEventListener("click", function () {
+        goToLine(control.getAttribute("data-offender-entry"), control.getAttribute("data-offender-field"));
+      });
+    });
     Array.prototype.forEach.call(root.querySelectorAll("[data-helper-focus]"), function (control) {
       control.addEventListener("click", function () {
         focusOffender(control.getAttribute("data-helper-focus"), control.getAttribute("data-focus-entry"));
@@ -5172,22 +7265,32 @@
 
   function bindGlobalControls() {
     els.undoBtn.addEventListener("click", undoLastEdit);
+    els.redoBtn.addEventListener("click", redoLastUndo);
+    window.DiyaGlFrame.bindMenu(els.fileMenuBtn, els.fileMenu);
+    els.saveStatus.addEventListener("click", function (e) {
+      if (e.target.closest(".save-status-btn")) goToDownloads();
+    });
+    els.fileMenu.addEventListener("click", function (e) {
+      var item = e.target.closest("[data-file-action]");
+      if (item) runFileAction(item.getAttribute("data-file-action"));
+    });
 
-    // Ctrl+Z / Cmd+Z undoes the book, except while a field holds typing the
+    // Ctrl+Z / Cmd+Z undoes the book and Ctrl+Y / Shift+Cmd+Z redoes it, except while a field holds typing the
     // reader has not committed yet -- there the browser's own undo is what
     // they meant.
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "z" && e.key !== "Z") return;
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      var key = e.key.toLowerCase();
+      var isRedo = (key === "z" && e.shiftKey) || (key === "y" && e.ctrlKey && !e.shiftKey);
+      if (!isRedo && !(key === "z" && !e.shiftKey)) return;
       var activeEl = document.activeElement;
       if (activeEl && activeEl.getAttribute && activeEl.getAttribute("data-dirty") === "true") return;
-      if (activeEl && (activeEl.tagName === "TEXTAREA" || (activeEl.tagName === "INPUT" && activeEl.hasAttribute("data-add-field"))))
-        return;
+      if (activeEl && (activeEl.tagName === "TEXTAREA" || activeEl.getAttribute("data-typed") === "true")) return;
       if (!state.loaded) return;
       e.preventDefault();
-      undoLastEdit();
+      if (isRedo) redoLastUndo();
+      else undoLastEdit();
     });
-    els.sheetTabs.addEventListener("scroll", updateTabStripFades);
 
     // Only an open book's views have a phone-portrait layout, so a resize redraws the page only
     // when a book is open and the resize crosses that line. A redraw empties a form being filled
@@ -5295,10 +7398,10 @@
     var kinds = current && handoff ? handoff.activitiesFor(active, current.book) : [];
     return (
       '<div class="book-view">' +
-      "<h2>Book</h2>" +
+      "<h2>Filing and downloads</h2>" +
       renderStartKept(true) +
       '<section class="book-downloads" aria-labelledby="book-downloads-heading">' +
-      '<h3 id="book-downloads-heading">Download</h3>' +
+      '<h3 id="book-downloads-heading" tabindex="-1">Download</h3>' +
       (savesToSubmit() ? '<p class="book-downloads-lede">' + DOWNLOAD_ON_SUBMIT + "</p>" : "") +
       '<ul class="book-download-list">' +
       downloadsOffered()
@@ -5321,7 +7424,8 @@
           '<h3 id="book-submit-heading">' +
           FILING_WORDS.heading +
           "</h3>" +
-          kinds
+          (kinds.length && isSample() ? "<p>" + SAMPLE_NOT_FILED + "</p>" : "") +
+          (isSample() ? [] : kinds)
             .map(function (kind) {
               return (
                 '<p><button type="button" class="btn" data-submit-kind="' +
@@ -5332,15 +7436,12 @@
               );
             })
             .join("") +
-          (canRecordFilings()
-            ? '<p><button type="button" class="btn" id="book-record-filing">Record a filing made elsewhere</button></p>'
-            : "") +
+          (canRecordFilings() ? '<p><button type="button" class="btn" id="book-record-filing">Mark as filed</button></p>' : "") +
           "</section>"
         : "") +
       '<section class="book-open" aria-labelledby="book-open-heading">' +
       '<h3 id="book-open-heading">Open another book</h3>' +
-      renderOpenControls() +
-      renderStartExamples(4) +
+      renderStartChoices(4) +
       "</section>" +
       renderStartOffline() +
       "</div>"
@@ -5351,9 +7452,12 @@
     var current = currentBookAndLines();
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-download]"), function (button) {
       button.addEventListener("click", function () {
-        download(current, button.getAttribute("data-download"));
+        var format = button.getAttribute("data-download");
+        if (state.makingDownload && state.makingDownload.format === format) return;
+        download(current, format);
       });
     });
+    showDownloadProgress();
     var saveButton = document.getElementById("save-to-submit");
     if (saveButton) {
       saveButton.addEventListener("click", function () {
@@ -5376,34 +7480,6 @@
     mountAccount();
   }
 
-  // The start page's way in: a file, a new book, a book from a company.
-  function renderOpenControls() {
-    return (
-      '<div class="empty-state-actions">' +
-      '<div class="picker-row">' +
-      '<label class="file-picker-label" for="file-picker">Choose a file</label>' +
-      '<input type="file" id="file-picker" accept=".xlsx,.zip,.json,.xhtml,.html,.xml" class="hidden" />' +
-      "</div>" +
-      '<p class="drop-hint" id="drop-hint">' +
-      DROP_HINT_RESTING +
-      "</p>" +
-      "</div>" +
-      '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
-      '<div class="start-new">' +
-      '<button type="button" class="btn" id="new-book-btn" aria-expanded="' +
-      (state.newBookFormOpen ? "true" : "false") +
-      '">Start a new book</button>' +
-      (active.newBookFromCompany
-        ? '<button type="button" class="btn" id="company-book-btn" aria-expanded="' +
-          (state.companyBookOpen ? "true" : "false") +
-          '">New book from a company</button>'
-        : "") +
-      "</div>" +
-      (state.newBookFormOpen ? renderNewBookForm() : "") +
-      (active.newBookFromCompany && state.companyBookOpen ? '<div id="company-book" class="company-book"></div>' : "")
-    );
-  }
-
   // The book travels with the figures (submit-handoff.js): the id it is kept under in this
   // browser, the product, and the book as the JSON download writes it, deflated, which
   // encodeFragment leaves out when the link would grow past its cap.
@@ -5411,7 +7487,10 @@
     return bookDocument().then(function (document) {
       return window.DiyaGlSubmitHandoff.deflateToBase64Url(document).then(function (bookDeflated) {
         var travelling = Object.assign({}, built, { product: active.id, bookDeflated: bookDeflated });
-        if (state.bookId) travelling.bookId = state.bookId;
+        if (state.bookId) {
+          travelling.bookId = state.bookId;
+          window.DiyaGlAutosave.noteNamedOnSubmit(state.bookId);
+        }
         return travelling;
       });
     });
@@ -5424,185 +7503,100 @@
     });
   }
 
-  // "File with DIY Accounting Submit": asks which filing and which period, derives the figures
-  // from the live book here in the browser, and opens Submit's filing page with them in the URL
-  // fragment. The book itself is never sent.
-  // preset { kind, periodEnd, medium } opens the dialog pointed at one filing, and at one period
-  // when periodEnd is given; medium names the placement in the link's utm_medium.
+  // A sample's figures are nobody's return, so the page offers no filing of it, and Submit refuses one.
+  function isSample() {
+    return (!!SNAPSHOT.source && SNAPSHOT.source.kind === "example") || !!state.book[window.DiyaGlSubmitHandoff.SAMPLE_FIELD];
+  }
+
+  var SAMPLE_NOT_FILED = "This is a sample, so it cannot be filed.";
+
+  // A return at the standard rate would be wrong for a business on the Flat Rate Scheme, so a book
+  // that states no percentage has no VAT return: the words that stand in its place, or null.
+  function flatRateRefusal(book) {
+    var entity = (book && book.entityInformation) || {};
+    var stated = typeof entity["diya-gl:vatFlatRatePercent"] === "number" || (entity["diya-gl:vatFlatRatePeriods"] || []).length > 0;
+    if (entity["diya-gl:vatFlatRateScheme"] !== true || stated) return null;
+    var details = active.views.filter(function (view) {
+      return view.id === "business-details";
+    })[0];
+    return (
+      "This " +
+      (active.id === "ltd" ? "company" : "business") +
+      " uses the VAT Flat Rate Scheme, and its flat rate percentage is missing or is not one that HMRC sets. Enter the percentage in " +
+      details.label +
+      " for its VAT returns."
+    );
+  }
+
+  // "File with DIY Accounting Submit": derives the figures from the live book here in the
+  // browser, shows the period and what a VAT return comes to, and opens Submit's filing page with
+  // the figures in the URL fragment. The book itself is never sent.
+  // preset { kind, periodEnd, medium } names the filing. A VAT quarter's own button gives its
+  // periodEnd, and the dialog then asks for no period; medium names the placement in the link's
+  // utm_medium.
   function openSubmitDialog(current, preset) {
+    var ui = window.DiyaGlFilingDialog;
     var handoff = window.DiyaGlSubmitHandoff;
-    var kinds = handoff.activitiesFor(active, current.book);
+    var kind = preset.kind;
     var config = window.DIYA_GL_CLOUD_CONFIG || {};
-    var overlay = document.createElement("div");
-    overlay.id = "submit-handoff";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "File with DIY Accounting Submit");
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);";
-    var box = document.createElement("div");
-    box.style.cssText =
-      "background:var(--paper-raised);color:var(--ink);border:1px solid var(--rule-faint);border-radius:var(--radius);" +
-      "box-shadow:var(--shadow);padding:1rem 1.25rem;width:min(26rem,92vw);display:flex;flex-direction:column;gap:0.6rem;";
-    overlay.appendChild(box);
-
-    function add(tag, text, attrs) {
-      var node = document.createElement(tag);
-      if (text) node.textContent = text;
-      Object.keys(attrs || {}).forEach(function (name) {
-        node.setAttribute(name, attrs[name]);
-      });
-      box.appendChild(node);
-      return node;
-    }
-    function close() {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey);
-    }
-    function onKey(event) {
-      if (event.key === "Escape") close();
-    }
-
-    add("h2", "File with DIY Accounting Submit").style.cssText = "margin:0;font-size:1.1rem;";
-    add("p", FILING_WORDS.figures).style.cssText = "margin:0;font-size:0.9rem;";
-    var kindSelect = add("select", "", { "id": "submit-handoff-kind", "aria-label": "What to file" });
-    kinds.forEach(function (kind) {
-      var option = document.createElement("option");
-      option.value = kind;
-      option.textContent = handoff.ACTIVITIES[kind].label;
-      kindSelect.appendChild(option);
-    });
-    var periodLabel = add("label", "", { for: "submit-handoff-period" });
-    var periodSelect = add("select", "", { id: "submit-handoff-period" });
-    var periodDate = add("input", "", { "id": "submit-handoff-period-date", "type": "date", "aria-label": "VAT period end date" });
-    var message = add("p", "", { id: "submit-handoff-message", role: "status" });
-    message.style.cssText = "margin:0;font-size:0.9rem;min-height:1.2em;";
-    var row = document.createElement("div");
-    row.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;";
-    box.appendChild(row);
-    var cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.textContent = "Cancel";
-    cancel.addEventListener("click", close);
-    var go = document.createElement("button");
-    go.type = "button";
-    go.id = "submit-handoff-go";
-    go.textContent = FILING_WORDS.open;
-    row.appendChild(cancel);
-    row.appendChild(go);
-
-    function say(text) {
-      message.textContent = text;
-    }
-
-    // A handoff whose figures differ from what the book's own views show is opened only on a
-    // second press, after the dialog has said how they differ.
-    var confirmedChoice = null;
-    function forgetConfirmation() {
-      confirmedChoice = null;
-      go.textContent = FILING_WORDS.open;
-    }
-
-    var resourcesPromise = null;
-    function loadEngine() {
-      if (!resourcesPromise) {
-        resourcesPromise = Promise.all([import("./engine/diya-gl-engine.js"), import("./bundle-resources.js")]).then(function (modules) {
-          return { engine: modules[0], resources: modules[1].browserResourceLoader() };
-        });
-      }
-      return resourcesPromise;
-    }
-
-    // Each refresh supersedes the one before; only the latest fills the period choices.
-    var refreshCount = 0;
-    function refreshPeriod() {
-      var kind = kindSelect.value;
-      var refresh = ++refreshCount;
-      say("");
-      forgetConfirmation();
-      periodSelect.innerHTML = "";
-      periodSelect.style.display = "none";
-      periodDate.style.display = "none";
-      periodLabel.textContent = kind === "vat" ? "VAT period end date" : kind === "itsa-annual" ? "Tax year" : "Period";
-      periodLabel.setAttribute("for", kind === "vat" ? "submit-handoff-period-date" : "submit-handoff-period");
-      go.disabled = true;
-      return loadEngine()
-        .then(function (loaded) {
-          var quarters = kind === "vat" && active.vatQuarterEnds ? active.vatQuarterEnds(SNAPSHOT) : Promise.resolve(null);
-          return quarters.then(function (vatQuarters) {
-            return handoff.periodChoices(loaded.engine, kind, current.book, current.lines, loaded.resources, vatQuarters);
-          });
-        })
-        .then(function (choices) {
-          if (refresh !== refreshCount) return;
-          if (choices === null) {
-            periodDate.style.display = "";
-          } else {
-            choices.forEach(function (choice) {
-              addPeriodOption(choice.value, choice.label);
-            });
-            // A VAT return can be for a period end the book's quarters do not list.
-            if (kind === "vat") {
-              addPeriodOption(ANOTHER_PERIOD_END, "Another period end");
-              periodLabel.textContent = "VAT period";
-              periodLabel.setAttribute("for", "submit-handoff-period");
-            }
-            periodSelect.style.display = "";
-          }
-          if (pendingPeriodEnd && kind === "vat") choosePeriodEnd(pendingPeriodEnd);
-          pendingPeriodEnd = null;
-          go.disabled = false;
-        })
-        .catch(function (error) {
-          say(error && error.message ? error.message : String(error));
-        });
-    }
-
+    var dialog = ui.open("submit-handoff", "File your " + handoff.ACTIVITIES[kind].label);
     var ANOTHER_PERIOD_END = "another";
-    // A period end asked for before the choices arrive (the VAT view's link) is chosen once they do.
-    var pendingPeriodEnd = null;
-    function addPeriodOption(value, label) {
-      var option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      periodSelect.appendChild(option);
-    }
-    function showDateForAnother() {
-      periodDate.style.display = periodSelect.value === ANOTHER_PERIOD_END ? "" : "none";
-    }
-    // A listed quarter end is chosen in the list; any other date goes in the date field.
-    function choosePeriodEnd(periodEnd) {
-      var listed = Array.prototype.some.call(periodSelect.options, function (option) {
-        return option.value === periodEnd;
-      });
-      if (periodSelect.options.length === 0) {
-        periodDate.value = periodEnd;
-        return;
-      }
-      periodSelect.value = listed ? periodEnd : ANOTHER_PERIOD_END;
-      if (!listed) periodDate.value = periodEnd;
-      showDateForAnother();
-    }
-    periodSelect.addEventListener("change", showDateForAnother);
 
-    kindSelect.addEventListener("change", refreshPeriod);
-    [periodSelect, periodDate].forEach(function (input) {
-      input.addEventListener("change", function () {
-        if (confirmedChoice !== null) say("");
-        forgetConfirmation();
-      });
-    });
-    go.addEventListener("click", function () {
-      var kind = kindSelect.value;
-      var listed = periodSelect.options.length > 0 && periodSelect.value !== ANOTHER_PERIOD_END;
-      var choice = listed ? periodSelect.value : periodDate.value;
-      if (!choice) {
-        say("Choose the period first.");
-        return;
+    var periodSelect = null;
+    var periodDate = null;
+    if (!preset.periodEnd) {
+      periodSelect = ui.field(dialog.box, kind === "itsa-annual" ? "Tax year" : "Period", "submit-handoff-period", "select");
+      if (kind === "vat") {
+        periodDate = ui.field(dialog.box, "Period end, such as 30 June 2025", "submit-handoff-period-date", "text");
+        periodDate.parentNode.hidden = true;
       }
-      var choiceKey = kind + " " + choice;
+    }
+    var summary = ui.add(dialog.box, "dl", "", { "id": "submit-handoff-summary", "class": "filing-summary", "aria-live": "polite" });
+    var message = ui.add(dialog.box, "p", "", { id: "submit-handoff-message", class: "filing-dialog-message", role: "status" });
+    ui.add(dialog.box, "p", FILING_WORDS.figures);
+    ui.submitNeeds(dialog.box, FILING_WORDS.needs, kind, SNAPSHOT.context.engine.SUBMIT_PRICE, config.submitOrigin);
+    var pressed = ui.buttons(
+      dialog.box,
+      { id: "submit-handoff-cancel", text: "Cancel" },
+      { id: "submit-handoff-go", text: FILING_WORDS.open },
+    );
+    var go = pressed.act;
+    pressed.dismiss.addEventListener("click", dialog.close);
+
+    var engineLoad = filingEngine();
+    var built = null;
+    // Each choice supersedes the one before; only the latest fills the summary.
+    var choiceCount = 0;
+
+    function fail(error) {
+      message.textContent = error && error.message ? error.message : String(error);
+    }
+
+    function showFigures(ready, engine) {
+      var period = ready.period;
+      var from = period.periodStart || period.periodStartDate;
+      ui.add(summary, "dt", from ? "Period" : "Tax year");
+      ui.add(summary, "dd", from ? handoff.periodInWords(from, period.periodEnd || period.periodEndDate) : period.taxYear);
+      if (kind === "vat") {
+        var words = engine.vatReturnBox("box5");
+        var term = ui.add(summary, "dt", "", { class: "filing-summary-box" });
+        ui.add(term, "span", String(words.box), { class: "box-chip" });
+        term.append(" " + words.label);
+        ui.add(summary, "dd", engine.formatVatBox("box5", ready.box5));
+      }
+      message.textContent = ready.notice ? ready.notice + FILING_WORDS.check : "";
+      go.textContent = ready.notice ? FILING_WORDS.openChecked : FILING_WORDS.open;
+    }
+
+    function choose(choice) {
+      var mine = ++choiceCount;
+      built = null;
       go.disabled = true;
-      loadEngine()
+      go.textContent = FILING_WORDS.open;
+      summary.replaceChildren();
+      message.textContent = "";
+      if (!choice) return;
+      engineLoad
         .then(function (loaded) {
           return handoff
             .buildHandoff(
@@ -5617,44 +7611,78 @@
               },
               loaded.resources,
             )
-            .then(function (built) {
-              if (built.notice && confirmedChoice !== choiceKey) {
-                confirmedChoice = choiceKey;
-                say(built.notice + FILING_WORDS.check);
-                go.textContent = FILING_WORDS.openChecked;
-                go.disabled = false;
-                return;
-              }
-              return withBookFields(built).then(function (travelling) {
-                var url = handoff.submitUrl(config.submitOrigin, kind, handoff.encodeFragment(travelling), {
-                  medium: preset.medium,
-                  campaign: active.id,
-                });
-                window.open(url, "_blank", "noopener");
-                close();
-              });
+            .then(function (ready) {
+              if (mine !== choiceCount) return;
+              built = ready;
+              showFigures(ready, loaded.engine);
+              go.disabled = false;
             });
         })
         .catch(function (error) {
-          say(error && error.message ? error.message : String(error));
-          go.disabled = false;
+          if (mine === choiceCount) fail(error);
         });
+    }
+
+    function choosePeriod() {
+      var another = periodSelect.value === ANOTHER_PERIOD_END;
+      if (periodDate) periodDate.parentNode.hidden = !another;
+      choose(another ? parseEntryDate(periodDate.value, SNAPSHOT.period) : periodSelect.value);
+    }
+
+    go.addEventListener("click", function () {
+      go.disabled = true;
+      withBookFields(built)
+        .then(function (travelling) {
+          var url = handoff.submitUrl(config.submitOrigin, kind, handoff.encodeFragment(travelling), {
+            medium: preset.medium,
+            campaign: active.id,
+          });
+          window.open(url, "_blank", "noopener");
+          dialog.close();
+        })
+        .catch(fail);
     });
 
-    document.addEventListener("keydown", onKey);
-    document.body.appendChild(overlay);
-    refreshPeriod();
-    if (kinds.indexOf(preset.kind) !== -1) {
-      kindSelect.value = preset.kind;
-      refreshPeriod();
-      if (preset.kind === "vat" && preset.periodEnd) pendingPeriodEnd = preset.periodEnd;
+    var refusal = kind === "vat" ? flatRateRefusal(current.book) : null;
+    if (refusal) {
+      message.textContent = refusal;
+      go.remove();
+      if (periodSelect) periodSelect.parentNode.remove();
+      if (periodDate) periodDate.parentNode.remove();
+      pressed.dismiss.focus();
+      return;
     }
-    kindSelect.focus();
+    if (preset.periodEnd) {
+      go.disabled = true;
+      pressed.dismiss.focus();
+      choose(preset.periodEnd);
+      return;
+    }
+    go.disabled = true;
+    periodSelect.addEventListener("change", choosePeriod);
+    if (periodDate) periodDate.addEventListener("input", choosePeriod);
+    periodSelect.focus();
+    engineLoad
+      .then(function (loaded) {
+        var quarters = kind === "vat" && active.vatQuarterEnds ? active.vatQuarterEnds(SNAPSHOT) : Promise.resolve(null);
+        return quarters.then(function (vatQuarters) {
+          return handoff.periodChoices(loaded.engine, kind, current.book, current.lines, loaded.resources, vatQuarters);
+        });
+      })
+      .then(function (choices) {
+        (choices || []).forEach(function (choice) {
+          ui.add(periodSelect, "option", choice.label, { value: choice.value });
+        });
+        // A VAT return can be for a period end the book's quarters do not list.
+        if (kind === "vat") ui.add(periodSelect, "option", "Another period end", { value: ANOTHER_PERIOD_END });
+        choosePeriod();
+      })
+      .catch(fail);
   }
 
   // ============================== recording a filing ==============================
   // A filing reaches the book two ways: Submit's receipt page links back with the filing in
-  // "#filing=..." (filing-link.js), and the form records one made elsewhere. Both show the
+  // "#filing=..." (filing-link.js), and "Mark as filed" records one from its form. Both show the
   // filing and record it through the engine's recordFiling only when the customer confirms; a
   // VAT filing first shows each box that differs from the boxes the book derives.
 
@@ -5669,16 +7697,18 @@
     if (!params.has(window.DiyaGlFilingLink.FRAGMENT_KEY)) return;
     params.delete(window.DiyaGlFilingLink.FRAGMENT_KEY);
     var rest = params.toString();
-    window.history.replaceState(null, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search + (rest ? "#" + rest : ""));
   }
 
   // Once a book is open: a filing in the link is shown for the customer to record or decline.
   function offerFilingFromLink() {
     if (filingLinkOffered || !canRecordFilings() || !currentBookAndLines()) return;
     var data = window.DiyaGlFilingLink.fragmentData(window.location.hash);
+    if (data === null) data = window.DiyaGlFilingLink.keptFiling(state.bookId);
     if (data === null) return;
     filingLinkOffered = true;
     clearFilingFragmentFromUrl();
+    window.DiyaGlFilingLink.forgetKeptFiling();
     var filing;
     try {
       filing = window.DiyaGlFilingLink.decodeFiling(data);
@@ -5696,134 +7726,198 @@
   }
 
   // fromLink is the filing a link carried, shown for the customer to accept or decline; without
-  // it the dialog is the form for a filing made elsewhere.
-  function openRecordFilingDialog(fromLink) {
+  // it the dialog marks a return as filed, and starts with the figures of the quarter that ends
+  // on periodEnd, or of the first quarter not marked yet.
+  function openRecordFilingDialog(fromLink, periodEnd) {
+    var opener = periodEnd ? '[data-mark-filed-period-end="' + periodEnd + '"]' : fromLink ? null : "#book-record-filing";
+
+    // A recorded filing draws the view again, and a dialog from a link had no control that opened
+    // it. The focus then goes to the button as it is drawn now, or to the menu of the open view.
+    function returnFocus() {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      var control = (opener && els.viewRoot.querySelector(opener)) || els.sheetTabs.querySelector(".is-current");
+      if (control) control.focus();
+    }
+
+    var ui = window.DiyaGlFilingDialog;
     var link = window.DiyaGlFilingLink;
-    var overlay = document.createElement("div");
-    overlay.id = "record-filing";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "Record a filing in your records");
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4);";
-    var box = document.createElement("div");
-    box.style.cssText =
-      "background:var(--paper-raised);color:var(--ink);border:1px solid var(--rule-faint);border-radius:var(--radius);" +
-      "box-shadow:var(--shadow);padding:1rem 1.25rem;width:min(30rem,92vw);max-height:90vh;overflow:auto;" +
-      "display:flex;flex-direction:column;gap:0.6rem;";
-    overlay.appendChild(box);
-
-    function add(parent, tag, text, attrs) {
-      var node = document.createElement(tag);
-      if (text) node.textContent = text;
-      Object.keys(attrs || {}).forEach(function (name) {
-        node.setAttribute(name, attrs[name]);
-      });
-      parent.appendChild(node);
-      return node;
-    }
-    function close() {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey);
-    }
-    function onKey(event) {
-      if (event.key === "Escape") close();
-    }
-
-    add(box, "h2", fromLink ? "Record this filing in your records" : "Record a filing made elsewhere").style.cssText =
-      "margin:0;font-size:1.1rem;";
-    add(
+    var handoff = window.DiyaGlSubmitHandoff;
+    var vatBoxes = SNAPSHOT.context.engine;
+    var dialog = ui.open("record-filing", fromLink ? "Record this filing in your records" : "Mark as filed", returnFocus);
+    var box = dialog.box;
+    ui.add(
       box,
       "p",
       "Recording a filing in your DIYA-GL book locks the entries it covers, so the figures filed stay the figures your records hold. A correction is then a reversal dated in a period still open.",
-    ).style.cssText = "margin:0;font-size:0.9rem;";
+    );
 
-    var fields = {};
-    function field(label, id, type) {
-      var row = add(box, "label", "", { for: id });
-      row.style.cssText = "display:flex;justify-content:space-between;gap:0.75rem;align-items:center;font-size:0.9rem;";
-      add(row, "span", label);
-      var input = add(row, type === "select" ? "select" : "input", "", type === "select" ? { id: id } : { id: id, type: type });
-      fields[id] = input;
-      return input;
+    function addBoxLabel(parent, name) {
+      var words = vatBoxes.vatReturnBox(name);
+      ui.add(parent, "span", String(words.box), { class: "box-chip" });
+      parent.append(" " + words.label);
     }
 
-    var summary = null;
+    var fields = {};
+    function field(label, name, type) {
+      fields[name] = ui.field(box, label, "record-filing-" + name, type);
+      return fields[name];
+    }
+
+    var ANOTHER_PERIOD = "another";
     var boxInputs = {};
-    var boxRows = [];
+    var quarterCount = 0;
+
+    // The boxes the records give for the quarter chosen, to check against the return as filed.
+    function fillQuarter() {
+      var chosen = fields.quarter.value;
+      var mine = ++quarterCount;
+      message.textContent = "";
+      link.VAT_BOXES.forEach(function (name) {
+        boxInputs[name].value = "";
+      });
+      fields["period-start"].value = "";
+      fields["period-end"].value = "";
+      if (!chosen || chosen === ANOTHER_PERIOD) return;
+      filingEngine()
+        .then(function (loaded) {
+          return loaded.engine.deriveVatReturn(state.book, state.lines, { periodEnd: chosen, resources: loaded.resources });
+        })
+        .then(function (vat) {
+          if (mine !== quarterCount) return;
+          fields["period-start"].value = handoff.dateInWords(vat.periodStart);
+          fields["period-end"].value = handoff.dateInWords(vat.periodEnd);
+          link.VAT_BOXES.forEach(function (name) {
+            boxInputs[name].value = vat.boxes[name].toFixed(vatBoxes.vatReturnBox(name).wholePounds ? 0 : 2);
+          });
+        })
+        .catch(function (error) {
+          if (mine === quarterCount) message.textContent = flatRateRefusal(state.book) || error.message;
+        });
+    }
+
+    // A VAT return has a quarter and nine boxes; the accounts and the Company Tax Return run for
+    // the book's own period.
+    function showKind() {
+      var isVat = fields.kind.value === "vat";
+      fields.quarter.parentNode.hidden = !isVat;
+      link.VAT_BOXES.forEach(function (name) {
+        boxInputs[name].parentNode.hidden = !isVat;
+      });
+      if (isVat) {
+        fillQuarter();
+        return;
+      }
+      quarterCount += 1;
+      message.textContent = "";
+      fields["period-start"].value = handoff.dateInWords(SNAPSHOT.period.start);
+      fields["period-end"].value = handoff.dateInWords(SNAPSHOT.period.end);
+    }
+
+    function offerQuarters() {
+      var marked = SNAPSHOT.context.engine.filingsOf(state.book).filter(function (filing) {
+        return filing.kind === "vat";
+      });
+      return active.vatQuarterEnds(SNAPSHOT).then(function (quarters) {
+        quarters.forEach(function (quarter) {
+          ui.add(fields.quarter, "option", "Quarter " + quarter.quarter + ", to " + handoff.dateInWords(quarter.periodEnd), {
+            value: quarter.periodEnd,
+          });
+        });
+        ui.add(fields.quarter, "option", "Another period", { value: ANOTHER_PERIOD });
+        var open = quarters.filter(function (quarter) {
+          return !marked.some(function (filing) {
+            return filing.periodEnd === quarter.periodEnd;
+          });
+        })[0];
+        fields.quarter.value = periodEnd || (open ? open.periodEnd : ANOTHER_PERIOD);
+        if (fields.kind.value === "vat") fillQuarter();
+      });
+    }
+
     if (fromLink) {
-      summary = add(box, "dl", "", { id: "record-filing-summary" });
-      summary.style.cssText = "margin:0;display:grid;grid-template-columns:auto 1fr;gap:0.2rem 0.75rem;font-size:0.9rem;";
+      var summary = ui.add(box, "dl", "", { id: "record-filing-summary", class: "filing-summary" });
       var shown = [
         ["Filing", link.KINDS[fromLink.kind]],
-        ["Period", fmtDate(fromLink.periodStart) + " to " + fmtDate(fromLink.periodEnd)],
-        ["Filed", fmtDate(fromLink.filedDate)],
+        ["Period", handoff.periodInWords(fromLink.periodStart, fromLink.periodEnd)],
+        ["Filed", handoff.dateInWords(fromLink.filedDate)],
       ];
       if (fromLink.reference) shown.push(["Reference", fromLink.reference]);
       Object.keys(fromLink.figures || {}).forEach(function (name) {
-        shown.push([link.VAT_BOX_LABELS[name] || name, fmtMoney(fromLink.figures[name])]);
+        if (fromLink.kind !== "vat") shown.push([name, fmtMoney(fromLink.figures[name])]);
       });
       shown.forEach(function (pair) {
-        add(summary, "dt", pair[0]);
-        add(summary, "dd", pair[1]).style.margin = "0";
+        ui.add(summary, "dt", pair[0]);
+        ui.add(summary, "dd", pair[1]);
       });
-    } else {
-      var kind = field("Filing", "record-filing-kind", "select");
-      Object.keys(link.KINDS).forEach(function (value) {
-        add(kind, "option", link.KINDS[value], { value: value });
-      });
-      field("Period start", "record-filing-period-start", "date");
-      field("Period end", "record-filing-period-end", "date");
-      field("Filed on", "record-filing-filed-date", "date");
-      field("Reference", "record-filing-reference", "text");
-      link.VAT_BOXES.forEach(function (name) {
-        var input = field(link.VAT_BOX_LABELS[name], "record-filing-" + name, "number");
-        input.step = "0.01";
-        boxInputs[name] = input;
-        boxRows.push(input.parentNode);
-      });
-      var showBoxes = function () {
-        boxRows.forEach(function (row) {
-          row.style.display = kind.value === "vat" ? "flex" : "none";
+      if (fromLink.kind === "vat" && fromLink.figures) {
+        link.VAT_BOXES.forEach(function (name) {
+          addBoxLabel(ui.add(summary, "dt", "", { class: "filing-summary-box" }), name);
+          ui.add(summary, "dd", vatBoxes.formatVatBox(name, fromLink.figures[name]));
         });
-      };
-      kind.addEventListener("change", showBoxes);
-      showBoxes();
+      }
+    } else {
+      var filesVat = state.book.entityInformation["diya-gl:vatRegistered"] === true;
+      field("Filing", "kind", "select");
+      Object.keys(link.KINDS).forEach(function (value) {
+        if (value !== "vat" || filesVat) ui.add(fields.kind, "option", link.KINDS[value], { value: value });
+      });
+      field("VAT period", "quarter", "select");
+      field("Period start", "period-start", "text");
+      field("Period end", "period-end", "text");
+      field("Filed on, such as 1 August 2025", "filed-date", "text");
+      field("Reference (optional)", "reference", "text");
+      link.VAT_BOXES.forEach(function (name) {
+        var input = field("", name, "decimal");
+        addBoxLabel(input.previousSibling, name);
+        input.previousSibling.className = "filing-box-label";
+        boxInputs[name] = input;
+      });
     }
 
-    var differences = add(box, "div", "", { id: "record-filing-differences", role: "status" });
-    differences.style.cssText = "font-size:0.9rem;";
-    var message = add(box, "p", "", { id: "record-filing-message", role: "alert" });
-    message.style.cssText = "margin:0;font-size:0.9rem;min-height:1.2em;";
-    var row = add(box, "div", "");
-    row.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;";
-    var decline = add(row, "button", fromLink ? "Not now" : "Cancel", { type: "button", id: "record-filing-decline" });
-    var accept = add(row, "button", "Record it", { type: "button", id: "record-filing-accept" });
-    decline.addEventListener("click", function () {
-      close();
+    var differences = ui.add(box, "div", "", { id: "record-filing-differences", role: "status" });
+    var message = ui.add(box, "p", "", { id: "record-filing-message", class: "filing-dialog-message", role: "alert" });
+    var pressed = ui.buttons(
+      box,
+      { id: "record-filing-decline", text: fromLink ? "Not now" : "Cancel" },
+      { id: "record-filing-accept", text: fromLink ? "Record it" : "Mark as filed" },
+    );
+    var accept = pressed.act;
+    pressed.dismiss.addEventListener("click", function () {
+      dialog.close();
       if (fromLink) showToast("Nothing was recorded. The filing stays out of your records.");
     });
 
+    function dateTyped(name, label) {
+      var typed = fields[name].value.trim();
+      var date = parseEntryDate(typed, SNAPSHOT.period);
+      if (date) return date;
+      fields[name].focus();
+      throw new Error((typed ? "\u201c" + typed + "\u201d is not a date. " : "") + "Type the " + label + " as 30 June 2025.");
+    }
+
     function filingFromForm() {
       var filing = {
-        kind: fields["record-filing-kind"].value,
-        periodStart: fields["record-filing-period-start"].value,
-        periodEnd: fields["record-filing-period-end"].value,
-        filedDate: fields["record-filing-filed-date"].value,
+        kind: fields.kind.value,
+        periodStart: dateTyped("period-start", "period start"),
+        periodEnd: dateTyped("period-end", "period end"),
+        filedDate: dateTyped("filed-date", "date it was filed"),
       };
-      var reference = fields["record-filing-reference"].value.trim();
+      if (filing.periodEnd < filing.periodStart) throw new Error("The period ends before it starts.");
+      if (filing.filedDate < filing.periodEnd) throw new Error("A return is filed after its period ends.");
+      var reference = fields.reference.value.trim();
       if (reference) filing.reference = reference;
       if (filing.kind === "vat") {
-        var figures = {};
+        filing.figures = {};
         link.VAT_BOXES.forEach(function (name) {
-          var text = boxInputs[name].value.trim();
-          figures[name] = text === "" ? NaN : Number(text);
+          filing.figures[name] = parseAmount(boxInputs[name].value);
         });
         var missing = link.VAT_BOXES.filter(function (name) {
-          return !isFinite(figures[name]);
+          return filing.figures[name] === null;
         });
-        if (missing.length > 0) throw new Error("Enter all nine boxes of the VAT return.");
-        filing.figures = figures;
+        if (missing.length > 0) {
+          boxInputs[missing[0]].focus();
+          throw new Error("Enter all nine boxes of the VAT return.");
+        }
       }
       return filing;
     }
@@ -5837,22 +7931,23 @@
         .then(function (compared) {
           if (!compared) return;
           if (compared.error) {
-            add(differences, "p", "Your records give no VAT return for this period: " + compared.error).style.margin = "0";
+            ui.add(differences, "p", "Your records give no VAT return for this period: " + compared.error);
             return;
           }
           if (compared.differences.length === 0) {
-            add(differences, "p", "Each box matches the VAT return your records give for this period.").style.margin = "0";
+            ui.add(differences, "p", "Each box matches the VAT return your records give for this period.");
             return;
           }
-          add(differences, "p", "These boxes differ from the VAT return your records give for this period:").style.margin = "0";
-          var list = add(differences, "ul", "", { id: "record-filing-difference-list" });
-          list.style.cssText = "margin:0.25rem 0 0;padding-left:1.1rem;";
+          ui.add(differences, "p", "These boxes differ from the VAT return your records give for this period:");
+          var list = ui.add(differences, "ul", "", { id: "record-filing-difference-list" });
           compared.differences.forEach(function (difference) {
-            add(
-              list,
-              "li",
-              difference.label + ": filed " + fmtMoney(difference.filed) + ", your records give " + fmtMoney(difference.derived),
-              { "data-box": difference.box },
+            var item = ui.add(list, "li", "", { "data-box": difference.box });
+            addBoxLabel(item, difference.box);
+            item.append(
+              ": filed " +
+                vatBoxes.formatVatBox(difference.box, difference.filed) +
+                ", your records give " +
+                vatBoxes.formatVatBox(difference.box, difference.derived),
             );
           });
         });
@@ -5871,18 +7966,13 @@
       filingEngine()
         .then(function (loaded) {
           var recorded = loaded.engine.recordFiling(state.book, state.lines, filing);
-          close();
+          dialog.close();
+          var period = handoff.periodInWords(filing.periodStart, filing.periodEnd);
           return commitBook(
             recorded,
-            "record the " + link.KINDS[filing.kind] + " for " + fmtDate(filing.periodStart) + " to " + fmtDate(filing.periodEnd),
-            "Recorded the " +
-              link.KINDS[filing.kind] +
-              " for " +
-              fmtDate(filing.periodStart) +
-              " to " +
-              fmtDate(filing.periodEnd) +
-              " in your records.",
-          );
+            "record the " + link.KINDS[filing.kind] + " for " + period,
+            "Recorded the " + link.KINDS[filing.kind] + " for " + period + " in your records.",
+          ).then(returnFocus);
         })
         .catch(function (error) {
           message.textContent = error && error.message ? error.message : String(error);
@@ -5890,19 +7980,25 @@
         });
     });
 
-    document.addEventListener("keydown", onKey);
-    document.body.appendChild(overlay);
     if (fromLink) {
       showDifferences(fromLink);
       accept.focus();
-    } else {
-      fields["record-filing-kind"].focus();
+      return;
     }
+    fields.kind.addEventListener("change", showKind);
+    fields.quarter.addEventListener("change", fillQuarter);
+    showKind();
+    fields[periodEnd ? "filed-date" : "kind"].focus();
+    offerQuarters().catch(function (error) {
+      message.textContent = error.message;
+    });
   }
 
   // A "File this VAT return" link in a VAT view: a book that can file VAT opens the filing
   // dialog with that quarter's period end; any other book follows the link to Submit.
   function onFileVatReturnClick(event) {
+    var mark = event.target.closest ? event.target.closest("[data-mark-filed-period-end]") : null;
+    if (mark) openRecordFilingDialog(null, mark.getAttribute("data-mark-filed-period-end"));
     var link = event.target.closest ? event.target.closest("[data-submit-vat-period-end]") : null;
     if (!link) return;
     var current = currentBookAndLines();
@@ -5964,18 +8060,52 @@
     );
   }
 
+  // The button of the download being made says so, counts the seconds and takes no press until it
+  // ends. It keeps the focus, so it is marked off and not disabled.
+  var downloadClock = null;
+
+  function showDownloadProgress() {
+    var making = state.makingDownload;
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-download]"), function (button) {
+      var format = button.getAttribute("data-download");
+      if (!making || making.format !== format) {
+        button.removeAttribute("aria-disabled");
+        button.textContent = DOWNLOADS.filter(function (each) {
+          return each.format === format;
+        })[0].label;
+        return;
+      }
+      button.setAttribute("aria-disabled", "true");
+      var clock = document.createElement("span");
+      clock.className = "download-clock";
+      clock.setAttribute("aria-hidden", "true");
+      clock.textContent = " " + Math.round((Date.now() - making.startedAt) / 1000) + "s";
+      button.replaceChildren("Making " + saveFormatLabel(format) + "\u2026", clock);
+    });
+  }
+
+  function setMakingDownload(format) {
+    window.clearInterval(downloadClock);
+    state.makingDownload = format ? { format: format, startedAt: Date.now() } : null;
+    if (format) downloadClock = window.setInterval(showDownloadProgress, 1000);
+    showDownloadProgress();
+  }
+
   // notice { message, label, onClick } takes the place of the "Saved ..." toast.
   function runSave(current, format, notice) {
     showToast("Generating " + saveFormatLabel(format) + "...");
+    setMakingDownload(format);
     buildSaveArtifactFor(current, format)
       .then(function (built) {
         built.saveModule.downloadArtifact(built.artifact);
+        setMakingDownload(null);
         sendBookSavedEvent(active.id, format);
         if (notice) showToast(notice.message, notice);
         else showToast("Saved " + built.artifact.filename + ".");
         offerDonationAfter(format);
       })
       .catch(function (error) {
+        setMakingDownload(null);
         showToast("Could not generate the download: " + (error && error.message ? error.message : error));
       });
   }
@@ -5984,6 +8114,16 @@
   // A plain message auto-dismisses after four seconds, as always. One
   // carrying an action (the drop-onto-a-loaded-book refusal) stays until
   // the reader clicks it, or the next showToast call replaces it.
+  // The toast can land on the box the reader is in, which then moves to the middle of the screen.
+  function keepFocusClearOfToast() {
+    var box = document.activeElement;
+    if (!box || !els.viewRoot.contains(box)) return;
+    var at = box.getBoundingClientRect();
+    var toast = els.toast.getBoundingClientRect();
+    var isCovered = at.bottom > toast.top && at.top < toast.bottom && at.right > toast.left && at.left < toast.right;
+    if (isCovered) box.scrollIntoView({ block: "center" });
+  }
+
   function showToast(message, action) {
     els.toast.innerHTML = "";
     var text = document.createElement("span");
@@ -6008,6 +8148,7 @@
       els.toast.appendChild(actionBtn);
     }
     els.toast.classList.add("is-visible");
+    keepFocusClearOfToast();
     window.clearTimeout(toastTimer);
     if (!action) {
       toastTimer = window.setTimeout(function () {
@@ -6067,6 +8208,8 @@
     cellKey: cellKey,
     sectionKey: sectionKey,
     fmtMoney: fmtMoney,
+    fmtCell: fmtCell,
+    wholePoundsNote: wholePoundsNote,
     fmtDate: fmtDate,
     showStoredFormWhileEditing: showStoredFormWhileEditing,
     fmtWhole: fmtWhole,
@@ -6086,10 +8229,18 @@
     field: field,
     readOnlyField: readOnlyField,
     basisOfAccountingText: basisOfAccountingText,
+    basisOfAccountingHint: basisOfAccountingHint,
     flatRateFields: flatRateFields,
     kvRows: kvRows,
+    lineHome: lineHome,
+    goToLine: goToLine,
+    goToView: goToView,
+    viewLabel: viewLabel,
     sectionRows: sectionRows,
     bindBookFields: bindBookFields,
+    looksUpCompanies: function () {
+      return looksUpCompanies(active);
+    },
   });
 
   // cloud.js's own narrow window into the page: the same artifact bytes a
@@ -6120,6 +8271,7 @@
   window.DiyaGlPage = {
     setLines: setLines,
     undo: undoLastEdit,
+    redo: redoLastUndo,
     mount: mount,
     loadManifest: loadManifest,
     helpers: helpers,
@@ -6131,6 +8283,9 @@
     trackEvent: trackEvent,
     formatSavedAt: formatSavedAt,
     deleteSavedBook: deleteSavedBook,
+    openSavedBook: openSavedBook,
+    continueAsBook: continueAsBook,
+    productTitle: productTitle,
     get manifest() {
       return active;
     },

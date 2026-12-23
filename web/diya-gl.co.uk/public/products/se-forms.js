@@ -95,12 +95,25 @@
   }
 
   // What one box prints: the amount (already formatted, "" for a blank
-  // box) and the data-r-key attribute string ("" where none applies).
+  // box) and the data-r-key attribute string ("" where none applies). A cell
+  // that holds words gives them as words, which form.row prints with no box.
   function resolveBox(ctx, helpers, ref, formatFn) {
     if (!ref) return { amount: "", rKeyAttr: "" };
     var value = rawValue(ctx, ref);
     if (isBlank(value)) return { amount: "", rKeyAttr: "" };
+    if (typeof value !== "number") return { amount: "", words: String(value), rKeyAttr: keyAttrFor(helpers, ref) };
     return { amount: formatFn(value), rKeyAttr: keyAttrFor(helpers, ref) };
+  }
+
+  // A VAT box's figure as every screen prints it; the box draws the pound sign itself.
+  function vatFigure(ctx, box, value) {
+    return ctx.context.engine.formatVatBox(box, value).replace("£", "");
+  }
+
+  function vatAmount(ctx, helpers, box, ref) {
+    return resolveBox(ctx, helpers, ref, function (value) {
+      return vatFigure(ctx, box, value);
+    });
   }
 
   function wholeAmount(ctx, helpers, ref) {
@@ -176,6 +189,7 @@
       box: box.box,
       label: box.label,
       amount: resolved.amount,
+      words: resolved.words,
       rKeyAttr: resolved.rKeyAttr,
       total: !!box.total,
       wholePounds: true,
@@ -285,25 +299,21 @@
       dateRow(snap, helpers, v, quarter, v.period, "Period ending") + dateRow(snap, helpers, v, quarter, v.paymentDue, "Payment due by");
     var rows = v.boxes
       .map(function (box) {
-        if (!box.cell) {
-          return form.row({
+        var words = snap.context.engine.vatReturnBox(box.box);
+        var resolved = box.cell
+          ? vatAmount(snap, helpers, box.box, vatRef(v, quarter, box.cell))
+          : { amount: vatFigure(snap, box.box, 0), rKeyAttr: "" };
+        return (
+          form.row({
             box: box.box,
-            label: box.label + (box.note ? " (" + box.note + ")" : ""),
-            amount: "",
-            rKeyAttr: "",
+            label: words.label,
+            amount: resolved.amount,
+            words: resolved.words,
+            rKeyAttr: resolved.rKeyAttr,
             total: !!box.total,
-            wholePounds: true,
-          });
-        }
-        var resolved = wholeAmount(snap, helpers, vatRef(v, quarter, box.cell));
-        return form.row({
-          box: box.box,
-          label: box.label,
-          amount: resolved.amount,
-          rKeyAttr: resolved.rKeyAttr,
-          total: !!box.total,
-          wholePounds: true,
-        });
+            wholePounds: words.wholePounds,
+          }) + (box.note ? '<p class="form-row-note">' + helpers.esc(box.note) + "</p>" : "")
+        );
       })
       .join("");
     var periodEnd = rawValue(snap, vatRef(v, quarter, v.period));
@@ -317,14 +327,16 @@
   }
 
   function renderVat(snap, state, helpers) {
-    if (!layout) return loadingForm("VAT return");
+    if (!layout) return loadingForm("VAT returns");
     if (!isVatRegistered(snap.book)) {
-      return "<h2>VAT return</h2>" + '<p class="vat-not-registered">This business is not VAT registered, so it makes no VAT return.</p>';
+      return "<h2>VAT returns</h2>" + '<p class="vat-not-registered">This business is not VAT registered, so it makes no VAT return.</p>';
     }
+    var refusal = helpers.form.flatRateRefusal(snap.book);
+    if (refusal) return '<h2>VAT returns</h2><p class="vat-not-registered" data-flat-rate-unstated>' + helpers.esc(refusal) + "</p>";
     var v = layout.forms.vat;
     var form = helpers.form;
     return (
-      "<h2>VAT return</h2>" +
+      "<h2>VAT returns</h2>" +
       v.quarters
         .map(function (quarter) {
           return renderVatQuarter(snap, helpers, form, v, quarter);
@@ -351,10 +363,17 @@
       });
     }
     if (!line.cell) {
-      return form.row({ box: line.ref, label: line.label, amount: line.text || "", rKeyAttr: "", total: false });
+      return form.row({ box: line.ref, label: line.label, amount: "", words: line.text, rKeyAttr: "", total: false });
     }
     var resolved = wholeAmount(ctx, helpers, line.cell);
-    return form.row({ box: line.ref, label: line.label, amount: resolved.amount, rKeyAttr: resolved.rKeyAttr, total: !!line.total });
+    return form.row({
+      box: line.ref,
+      label: line.label,
+      amount: resolved.amount,
+      words: resolved.words,
+      rKeyAttr: resolved.rKeyAttr,
+      total: !!line.total,
+    });
   }
 
   // The year's CIS the business deducted from its subcontractors' payments:

@@ -261,6 +261,7 @@ export function checkVatChain({ check, num, rate }, results, expected, layout) {
       ["G", "F", "output VAT"],
       ["I", "H", "purchases net"],
       ["K", "J", "input VAT"],
+      ["O", "N", "capital goods"],
     ];
     for (let q = 1; q <= 5; q++) {
       const qtr = results[`${layout.workbook}!VATQtr${q}`];
@@ -284,10 +285,14 @@ export function checkVatChain({ check, num, rate }, results, expected, layout) {
 
       check(`VAT Q${q}: box 1 (G9) = Vatinterface quarter VAT due (G${row})`, num(qtr.G9), num(vatinterface[`G${row}`]));
       check(`VAT Q${q}: box 4 (G15) = Vatinterface quarter VAT reclaimed (K${row})`, num(qtr.G15), num(vatinterface[`K${row}`]));
-      check(`VAT Q${q}: box 7 (G23) = Vatinterface quarter purchases net (I${row})`, num(qtr.G23), num(vatinterface[`I${row}`]));
-      // Box 6 is sales net of VAT, or sales including VAT when the flat rate
-      // scheme flag in column M is set.
+      // The flat rate scheme flag in column M puts sales including VAT in box
+      // 6, and leaves box 7 the capital goods.
       const flatRate = num(vatinterface[`M${row}`]) > 0;
+      check(
+        `VAT Q${q}: box 7 (G23) = Vatinterface quarter ${flatRate ? `capital goods (O${row})` : `purchases net (I${row})`}`,
+        num(qtr.G23),
+        num(vatinterface[`${flatRate ? "O" : "I"}${row}`]),
+      );
       check(
         `VAT Q${q}: box 6 (G21) = Vatinterface quarter sales ${flatRate ? "including" : "net of"} VAT`,
         num(qtr.G21),

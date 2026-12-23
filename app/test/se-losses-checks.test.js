@@ -49,12 +49,10 @@ describeCalc("losses brought forward: the workbook and the engine agree", () => 
 
   beforeAll(async () => {
     // The 2025-26 tax year, the advanced book's own 1 April to 31 March
-    // year, so cellWrites' whole-year shift is nil. Box 62 is cleared: the
-    // sheet's box 74 sets off no loss while box 62 holds anything.
+    // year, so cellWrites' whole-year shift is nil.
     const taxData = parseTOML(readFileSync(resolve(APP_DIR, "data", "se-2025-2026.toml"), "utf8"));
     const targetStartYear = new Date(taxData.tax_year.start).getUTCFullYear();
     const { book, lines } = loadDiyaGlData(ADVANCED_DIR);
-    delete book.tax.selfEmployment.adjustments.includedNonTaxableProfits;
     book.tax.selfEmployment.lossesBroughtForward = LOSSES_BROUGHT_FORWARD;
     const scenario = diyaGlToScenario(book, lines, "se");
 

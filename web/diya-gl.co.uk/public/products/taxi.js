@@ -86,6 +86,30 @@
     taxiAdjustment("netProfit", "B23", "Gross profit less running costs after their adjustments, rounded down to whole pounds"),
     taxiAdjustment("otherIncome", "B24", "Other income rounded down to whole pounds"),
   ];
+  // The year's P&L cells that hold whole pounds: each is a ROUND, ROUNDUP or
+  // ROUNDDOWN to 0 places. B10, the capital allowances, keeps its pence.
+  var WHOLE_POUNDS = {
+    sheet: TAXI_PL_SHEET,
+    cells: ["J1", "B5", "B6", "B7", "B8", "B9"].concat([
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B15",
+      "B16",
+      "B17",
+      "B18",
+      "B19",
+      "B20",
+      "B21",
+      "B22",
+      "B23",
+      "B24",
+    ]),
+    note: "The workbook rounds the year's takings down and its costs up to whole pounds, so a cost of £24.10 shows as £25. Months and entries shows each month with its pence.",
+    yearNote: "The Year total is in whole pounds, as the workbook rounds it. The months show the pence.",
+    summaryNote: "The year's takings and costs are in whole pounds, as the workbook rounds them.",
+  };
   // Taxi code letter (the value TAXI_PURCHASE_CODE_MAP gives a purchase
   // code) to snapshot key.
   var LETTER_KEYS = {
@@ -193,9 +217,10 @@
   // not a figure derived from the book's lines, so they never read as drift.
   var DRIFT_EXCLUDED_SECTIONS = {};
   DRIFT_EXCLUDED_SECTIONS[ADMIN_SECTION] = 1;
-  // The four Admin cells whose CELL_MAP unit misdescribes how they print:
-  // the mileage limits are miles, the mileage rates are pence.
-  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence" };
+  // The Admin cells whose CELL_MAP unit misdescribes how they print: the
+  // mileage limits are miles, the mileage rates are pence, and Class 2 is an
+  // amount a week.
+  var ADMIN_FORMATS = { F21: "number", F22: "number", G21: "pence", G22: "pence", L16: "weekly" };
   var UNIT_FORMATS = { money: "currency", rate: "rate", count: "number" };
 
   // The view modules this manifest renders through, as products/<file>.js
@@ -261,7 +286,7 @@
   // ============================== CELL_MAP readers ==============================
 
   function plainLabel(label) {
-    return String(label).replace(/\*\*/g, "");
+    return global.DiyaGlWords.sentenceCase(String(label).replace(/\*\*/g, ""));
   }
 
   function sectionRows(productMod, section) {
@@ -482,6 +507,12 @@
     return row;
   }
 
+  // A sales line the grid has no day for. A purchase always has a month.
+  function deriveOutside(row) {
+    row.grossProfit = row.sales;
+    row.netProfit = row.sales;
+  }
+
   // "2025-05" is the May tab, which is MONTH_LABELS' second entry: the tabs
   // run April first, so a calendar month number is nine months on.
   function labelOfMonthKey(monthKey) {
@@ -534,6 +565,22 @@
     return seen;
   }
 
+  // Gives a line's reason to stay as it is, in the words the entries grid uses, or null when it can
+  // change.
+  function standingIn(book, lines, engine) {
+    var reversedBy = {};
+    lines.forEach(function (line) {
+      if (line["diya-gl:reversesEntry"]) reversedBy[line["diya-gl:reversesEntry"]] = line.entryNumber;
+    });
+    return function (line) {
+      if (line["diya-gl:reversesEntry"]) return "Reverses " + line["diya-gl:reversesEntry"];
+      if (reversedBy[line.entryNumber]) return "Reversed by " + reversedBy[line.entryNumber];
+      var lock = engine.lockingFiling(book, line);
+      if (!lock) return null;
+      return lock.kind === "close" ? "In a closed period" : "In a filed period";
+    };
+  }
+
   // Every sales line grouped the way the workbook lays it out: a week per
   // Sales-sheet block, a row per calendar day, plus the week's own rental
   // and other-income rows. The two captions are matched exactly as
@@ -545,7 +592,7 @@
   // 5, and otherIncome is the whole of column F -- the day cells and the
   // week's own other-income row together -- which it reads into row 24.
   // rentalLines and otherIncomeLines are those caption rows on their own.
-  function groupTakings(lines, months) {
+  function groupTakings(lines, months, standingOf) {
     var byMonth = {};
     var monthOf = {};
     months.forEach(function (month) {
@@ -592,10 +639,12 @@
           postingDate: line.postingDate,
           amount: line.amount,
           detail: line.detailComment || "",
+          standing: standingOf(line),
         });
         return;
       }
       var fare = fareOf(line, !!line.entryNumber && counts[line.entryNumber] === 1);
+      fare.standing = standingOf(line);
       if (fare.miles > 0) carriesMiles = true;
       var caption = fare.detail.trim();
       if (code === TAKINGS_ACCOUNT && caption === RENTAL_CAPTION) {
@@ -793,7 +842,7 @@
   // "Q1 Turnover" and "**Annual Turnover**" are the same row's cells, so
   // the row takes the figure's own name without the quarter in front.
   function quarterlyRowLabel(label) {
-    return plainLabel(label).replace(/^(Q[1-4]|Annual)\s+/, "");
+    return plainLabel(String(label).replace(/^(\*\*)?(Q[1-4]|Annual)\s+/, ""));
   }
 
   function buildForecast(ctx) {
@@ -832,7 +881,7 @@
   function snapshot(ctx) {
     return {
       annual: buildAnnual(ctx),
-      takings: groupTakings(ctx.lines, ctx.months),
+      takings: groupTakings(ctx.lines, ctx.months, standingIn(ctx.book, ctx.lines, ctx.engine)),
       vehicle: buildVehicle(ctx),
       register: buildRegister(ctx),
       computation: buildComputation(ctx),
@@ -865,12 +914,15 @@
       '<div class="panel-card panel-form-width">' +
       entityFields +
       bookOnlyFields +
-      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date" }) +
+      helpers.field("Period start", "periodCoveredStart", bd.periodCoveredStart, { type: "date", periodEdge: "start" }) +
       helpers.field("Year end", "periodCoveredEnd", bd.periodCoveredEnd, {
         type: "date",
+        periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
-      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting)) +
+      helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
+        hint: helpers.basisOfAccountingHint(bd.basisOfAccounting),
+      }) +
       helpers.readOnlyField("VAT registered", bd.vatRegistered ? "Yes" : "No") +
       "</div>"
     );
@@ -887,9 +939,11 @@
           ? helpers.fmtRate(r.value)
           : r.format === "pence"
             ? helpers.fmtPence(r.value)
-            : r.format === "number"
-              ? r.value.toLocaleString("en-GB")
-              : helpers.fmtMoney(r.value);
+            : r.format === "weekly"
+              ? helpers.fmtMoney(r.value) + " a week"
+              : r.format === "number"
+                ? r.value.toLocaleString("en-GB", { signDisplay: "negative" })
+                : helpers.fmtMoney(r.value);
       return { label: r.label, ref: r.sheet + "!" + r.cell, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
     });
     return (
@@ -990,15 +1044,11 @@
     page: "taxi.html",
     stylesheet: "taxi.css",
     multiFile: false,
-    emptyState: {
-      intro:
-        "Open a Taxi Driver workbook as an editable DIYA-GL book in your browser. Nothing is uploaded; the file never leaves your machine.",
-    },
     // The example books arrive with taxi.html; the bundle carries no Taxi
     // fixture yet, so the empty state offers a file and a new book only.
     examples: [],
     views: [
-      { id: "year", label: "Year", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
+      { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },
       { id: "profit-loss", label: "P&L", sheets: plSheetOf, render: viaModule("Views", "renderProfitLoss") },
       { id: "fixed-assets", label: "Vehicles", sheets: FIXED_ASSETS_SHEET, render: viaModule("Views", "renderVehicles") },
       { id: "tax-computation", label: "Tax", sheets: taxSheetOf, render: headed("Tax", viaModule("Views", "renderComputation")) },
@@ -1026,7 +1076,9 @@
       categories: categories,
       classify: classify,
       derive: derive,
+      deriveOutside: deriveOutside,
     },
+    wholePounds: WHOLE_POUNDS,
     yearTable: {
       adjustments: TAXI_YEAR_ADJUSTMENTS,
       defaultColumns: ["sales", "otherIncome", "costOfSales", "totalExpenses", "netProfit"],

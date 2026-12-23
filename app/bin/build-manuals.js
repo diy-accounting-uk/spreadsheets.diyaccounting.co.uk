@@ -21,7 +21,8 @@
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.html (and the screenshots it shows)
 //   web/spreadsheets.diyaccounting.co.uk/public/guides/<page>.index.json
 //   web/spreadsheets.diyaccounting.co.uk/public/docs/manifest.json
-//   web/spreadsheets.diyaccounting.co.uk/public/guides/index.html, the help page (app/lib/help-page.js)
+//   web/spreadsheets.diyaccounting.co.uk/public/guides/index.html, the help page, guides/tasks.html, the
+//     task index, and guides/<product>/index.html, each product's landing page (app/lib/help-page.js)
 // The package PDF is written by app/bin/generate.js through the same app/lib/guide.js.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, copyFileSync } from "fs";
@@ -50,9 +51,25 @@ import {
   unbrokenCellWords,
   pngSize,
   sizedImages,
+  fullSizeLinks,
   docsManifest,
 } from "../lib/manual.js";
-import { HELP_PAGE, helpPage, manualVideo, readLadder, readManuals, readVideos, youtubeUrl } from "../lib/help-page.js";
+import {
+  HELP_PAGE,
+  TASKS_PAGE,
+  downloadUrl,
+  helpPage,
+  landingPage,
+  landingUrl,
+  manualVideo,
+  productInfo,
+  productLandingPage,
+  readLadder,
+  readManuals,
+  readVideos,
+  tasksPage,
+  youtubeUrl,
+} from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
@@ -127,7 +144,7 @@ function descriptionOf(body) {
 }
 
 // The screenshots the page shows move under guides/<product>/, beside the page.
-// Each picture carries its own size and loads lazily, each table scrolls in
+// Each picture carries its own size, loads lazily and opens at full size, each table scrolls in
 // its own box with its figures and codes kept whole, and two notes cited
 // together are separated by a comma.
 function pageFragment(path, product, epoch) {
@@ -137,19 +154,19 @@ function pageFragment(path, product, epoch) {
   mkdirSync(target, { recursive: true });
   for (const file of new Set(shown)) copyFileSync(join(dirname(path), "screenshots", file), join(target, file));
   const sizeOf = (src) => pngSize(readFileSync(join(GUIDES_DIR, src)));
-  return sizedImages(scrollableTables(unbrokenCellWords(separateTouchingFootnotes(fragment))), sizeOf);
+  return fullSizeLinks(sizedImages(scrollableTables(unbrokenCellWords(separateTouchingFootnotes(fragment))), sizeOf));
 }
 
-/** The manifest of public/docs/, with the titles the manual build writes marked built. */
-export function writeManifest(builtTitles) {
-  const manifest = docsManifest(readdirSync(DOCS_DIR), builtTitles);
+/** The manifest of public/docs/, with the documents the manual build writes marked built and linked to their pages. */
+export function writeManifest(builtPages) {
+  const manifest = docsManifest(readdirSync(DOCS_DIR), builtPages);
   writeFileSync(join(DOCS_DIR, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
 
 export async function main(argv = process.argv.slice(2)) {
   const skipDocuments = argv.includes("--skip-documents");
-  const builtTitles = new Set();
+  const builtPages = new Map();
   mkdirSync(GUIDES_DIR, { recursive: true });
   const videos = readVideos(GUIDES_DIR);
   for (const path of manualSources()) {
@@ -165,31 +182,45 @@ export async function main(argv = process.argv.slice(2)) {
       await generatePdf(path, join(DOCS_DIR, downloads[0].filename), epoch);
       await generateDocx(path, join(DOCS_DIR, downloads[1].filename), epoch);
     }
-    builtTitles.add(meta.docs);
     const pageName = pageOf(meta);
+    builtPages.set(meta.docs, `guides/${pageName}.html`);
     const pageUrl = pageUrlOf(pageName);
     const source = path.slice(ROOT.length + 1);
+    const info = productInfo(meta.product);
     // A product's manual page carries its manual video; a walk-through beside
     // it (bst-getting-started) is not the manual the video shows.
-    const ownVideo = pageName === meta.product ? manualVideo(videos, meta.product) : null;
+    const isProductManual = pageName === meta.product;
+    const ownVideo = isProductManual ? manualVideo(videos, meta.product) : null;
+    const sidecar = sidecarOf(body, { meta, pageUrl });
     const page = manualPage(pageFragment(path, meta.product, epoch), {
       meta,
       pageUrl,
       source,
       description: descriptionOf(body),
-      downloads,
-      video: ownVideo && { href: youtubeUrl(ownVideo.youtubeId), title: ownVideo.title },
+      sections: sidecar.sections,
+      trail: [
+        { name: info.name, href: landingPage(meta.product), url: landingUrl(meta.product) },
+        { name: isProductManual ? "Manual" : "Getting Started" },
+      ],
+      links: [
+        { text: "PDF", href: `../docs/${encodeURIComponent(downloads[0].filename)}` },
+        { text: "Word file", href: `../docs/${encodeURIComponent(downloads[1].filename)}` },
+        ...(ownVideo ? [{ text: "Video", href: youtubeUrl(ownVideo.youtubeId) }] : []),
+        { text: `Download the ${info.name} package`, href: downloadUrl(info.catalogueId) },
+      ],
     });
     writeFileSync(join(GUIDES_DIR, `${pageName}.html`), page);
-    writeFileSync(join(GUIDES_DIR, `${pageName}.index.json`), `${JSON.stringify(sidecarOf(body, { meta, pageUrl }), null, 2)}\n`);
+    writeFileSync(join(GUIDES_DIR, `${pageName}.index.json`), `${JSON.stringify(sidecar, null, 2)}\n`);
     console.log(
       `Manual ${pageName}: ${headingsOf(body).length} sections${skipDocuments ? "" : `, ${downloads.map((file) => file.filename).join(", ")}`}`,
     );
   }
-  const manifest = writeManifest(builtTitles);
-  console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtTitles.size} built`);
+  const manifest = writeManifest(builtPages);
+  console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtPages.size} built`);
   const help = { manuals: readManuals(GUIDES_DIR), ladder: readLadder(ROOT), videos };
   writeFileSync(join(GUIDES_DIR, HELP_PAGE), helpPage(help));
+  writeFileSync(join(GUIDES_DIR, TASKS_PAGE), tasksPage(help));
+  for (const entry of help.manuals) writeFileSync(join(GUIDES_DIR, landingPage(entry.info.product)), productLandingPage(entry, help));
   console.log(`Help page: ${help.manuals.length} manuals, ${help.ladder.length} ladder steps, ${help.videos.length} videos`);
 }
 

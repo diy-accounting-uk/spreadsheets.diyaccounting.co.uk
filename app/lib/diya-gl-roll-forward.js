@@ -13,12 +13,13 @@
 // each bank sheet needs its own opening balance.
 
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
+import { isLand } from "./scenario-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { PARTNERS_ACCOUNTS, isPartnershipBook } from "./calculators/partnership.js";
 import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfitAndLossLines } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
-import { bstAdditionsWrittenDown } from "./calculators/bst.js";
-import { taxiAdditionsWrittenDown } from "./calculators/taxi.js";
+import { bstAssetsWrittenDown } from "./calculators/bst.js";
+import { taxiAssetsWrittenDown } from "./calculators/taxi.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, isLtdOpeningBankLine } from "./ltd-layout.js";
 import { averageEmployees } from "./accounts-facts.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
@@ -71,6 +72,14 @@ export function rolledYearEnd(book) {
   return end.toISOString().slice(0, 10);
 }
 
+// The next year opens on the flat rate percentage this one ends on, or off the
+// scheme when the business has left it.
+function closingFlatRate(entity) {
+  const last = entity["diya-gl:vatFlatRatePeriods"]?.at(-1);
+  if (!last) return {};
+  return last.percent > 0 ? { "diya-gl:vatFlatRatePercent": last.percent } : { "diya-gl:vatFlatRateScheme": false };
+}
+
 function productOfBook(book) {
   const product = productIdOf(book.entityInformation?.["diya-gl:product"]);
   if (!product)
@@ -100,14 +109,27 @@ const ASSET_CLASS_OF_SCHEDULE_CATEGORY = {
 };
 
 // The register entry for an asset the year bought: the book's own entry when
-// the purchase line names one by diya-gl:assetID, otherwise one made from the
-// purchase line itself.
-function assetBoughtBy(entryNumber, book, linesByEntry, scheduleCategory) {
+// the purchase line names one by diya-gl:assetID, or when the register holds
+// one of the same cost bought the same day that no line names, otherwise one
+// made from the purchase line itself. taken holds the ids already matched, so
+// two alike bought together keep an entry each.
+function assetBoughtBy(entryNumber, book, linesByEntry, scheduleCategory, taken = new Set()) {
   const line = linesByEntry.get(entryNumber);
   if (!line) throw new Error(`The fixed asset schedule names entry ${entryNumber}, which the lines do not carry`);
   const assetID = line["diya-gl:assetID"];
   const declared = assetID ? (book.fixedAssets || []).find((asset) => asset.assetID === assetID) : undefined;
   if (declared) return { ...declared };
+  const named = new Set([...linesByEntry.values()].map((entry) => entry["diya-gl:assetID"]).filter(Boolean));
+  const alike = (book.fixedAssets || []).find(
+    (asset) =>
+      !assetID &&
+      !named.has(asset.assetID) &&
+      !taken.has(asset.assetID) &&
+      asset.acquiredDate !== undefined &&
+      isoDay(asset.acquiredDate) === isoDay(line.postingDate) &&
+      Math.abs(asset.cost - line.amount) < PENNY,
+  );
+  if (alike) return { ...alike };
   const asset = {
     assetID: assetID || `FA-${line.entryNumber}`,
     class: ASSET_CLASS_OF_SCHEDULE_CATEGORY[scheduleCategory] || "plantMachinery",
@@ -193,17 +215,27 @@ function seFixedAssets(book, linesByEntry, taxData, scenario) {
   return assets;
 }
 
+const SOLE_TRADER_ASSETS_WRITTEN_DOWN = { bst: bstAssetsWrittenDown, taxi: taxiAssetsWrittenDown };
+
 // BST and Taxi: the sheet keeps no depreciation, only the tax pool, so the
-// register carries each asset's written-down value. Assets brought into the
-// year keep what they carried.
-function soleTraderFixedAssets(book, linesByEntry, additions) {
+// register carries each asset's written-down value after the year's allowance,
+// whether the year bought the asset or began with it. An asset whose value the
+// register does not state stays unstated.
+function soleTraderFixedAssets(book, linesByEntry, { additions, held: heldInYear }) {
   const bought = new Set();
   const assets = additions.map(({ entryNumber, cost, writtenDownValue }) => {
-    const source = assetBoughtBy(entryNumber, book, linesByEntry, "plant");
+    const source = assetBoughtBy(entryNumber, book, linesByEntry, "plant", bought);
     bought.add(source.assetID);
     return carriedAsset(source, { cost, taxWrittenDownValue: writtenDownValue });
   });
-  const held = (book.fixedAssets || []).filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate).map((asset) => ({ ...asset }));
+  const valueLeft = new Map(heldInYear.map(({ asset, writtenDownValue }) => [bookAssetOf(asset).assetID, writtenDownValue]));
+  const held = (book.fixedAssets || [])
+    .filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate)
+    .map((asset) =>
+      asset.taxWrittenDownValue !== undefined && valueLeft.has(asset.assetID)
+        ? { ...asset, taxWrittenDownValue: roundPence(valueLeft.get(asset.assetID)) }
+        : { ...asset },
+    );
   return [...held, ...assets];
 }
 
@@ -494,8 +526,9 @@ function rolledTax(book, rateData, product, results) {
   const tax = taxTablesForProduct(rateData, product);
   const associated = book.tax?.corporationTax?.associatedCompanies;
   if (associated !== undefined) tax.corporationTax = { ...(tax.corporationTax || {}), associatedCompanies: associated };
-  const selfEmployment = book.tax?.selfEmployment;
-  if (selfEmployment) {
+  // A book that states nothing of its own there can still close on a loss.
+  const selfEmployment = book.tax?.selfEmployment ?? {};
+  if (product === "se" || book.tax?.selfEmployment) {
     const { allowances, adjustments, basisPeriod, lossesBroughtForward, ...disallowable } = selfEmployment;
     const kept = { ...disallowable };
     const claims = {};
@@ -512,13 +545,32 @@ function rolledTax(book, rateData, product, results) {
       }
       if (Object.keys(period).length > 0) kept.basisPeriod = period;
     }
-    // The loss carried forward (Business Details!O55, box 80) is the next
-    // year's losses brought forward.
-    const lossCarried = results["Business Details"]?.O55;
+    // The full return's box 80 is the next year's losses brought forward. The
+    // short return's own figure (Business Details!O55) leaves out the boxes it
+    // does not have.
+    const lossCarried = results["SE Full"]?.O224;
     if (typeof lossCarried === "number" && lossCarried > PENNY) kept.lossesBroughtForward = roundPence(lossCarried);
     if (Object.keys(kept).length > 0) tax.selfEmployment = kept;
   }
   return tax;
+}
+
+// What a Basic Sole Trader's customers and suppliers are owed at the year
+// end. The book's own closing debtors and creditors say so where it lists
+// them, and the rolled book opens on that list. Otherwise it is what the year
+// left unpaid: the sheet's year-end total (C29, F29) less the opening figure
+// (C3, F3), which the sheet holds for the whole year and never takes off as
+// the money comes in.
+function bstLedgerClosing(book, ledger) {
+  const owed = (entries, total, opening) => {
+    const closing = (entries || []).filter((entry) => entry.timing === "closing");
+    if (closing.length > 0) return roundPence(closing.reduce((sum, entry) => sum + entry.amount, 0));
+    return roundPence((total || 0) - (opening || 0));
+  };
+  return {
+    tradeDebtors: owed(book.debtors, ledger.C29, ledger.C3),
+    tradeCreditors: owed(book.creditors, ledger.F29, ledger.F3),
+  };
 }
 
 function rolledLedger(entries) {
@@ -641,6 +693,8 @@ export function rollForward(book, lines, rateData, deps = {}) {
   const linesByEntry = new Map(lines.filter((line) => line.entryNumber !== undefined).map((line) => [line.entryNumber, line]));
 
   const rolled = structuredClone(book);
+  Object.assign(rolled.entityInformation, closingFlatRate(rolled.entityInformation));
+  delete rolled.entityInformation["diya-gl:vatFlatRatePeriods"];
   const { creationDate, ...documentInfo } = rolled.documentInfo;
   documentInfo.periodCoveredStart = period.start;
   documentInfo.periodCoveredEnd = period.end;
@@ -664,8 +718,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   let fixedAssets;
   if (product === "ltd") fixedAssets = ltdFixedAssets(book, linesByEntry, taxData, scenario);
   else if (product === "se") fixedAssets = seFixedAssets(book, linesByEntry, taxData, scenario);
-  else if (product === "bst") fixedAssets = soleTraderFixedAssets(book, linesByEntry, bstAdditionsWrittenDown(scenario, taxData));
-  else fixedAssets = soleTraderFixedAssets(book, linesByEntry, taxiAdditionsWrittenDown(scenario, taxData));
+  else fixedAssets = soleTraderFixedAssets(book, linesByEntry, SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData));
   setOrDelete(rolled, "fixedAssets", fixedAssets.length > 0 ? fixedAssets : undefined);
   const intangibleAssets = product === "ltd" ? rolledIntangibleAssets(book, scenario) : [];
   setOrDelete(rolled, "intangibleAssets", intangibleAssets.length > 0 ? intangibleAssets : undefined);
@@ -722,8 +775,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
     if (rolled.stock) openingBalances.stock = rolled.stock.openingValue;
     setOrDelete(rolled, "openingBalances", Object.keys(openingBalances).length > 0 ? openingBalances : undefined);
   } else if (product === "bst") {
-    const ledger = results["Debtors & Creditors"] || {};
-    const openingBalances = { tradeDebtors: roundPence(ledger.C29 || 0), tradeCreditors: roundPence(ledger.F29 || 0) };
+    const openingBalances = bstLedgerClosing(book, results["Debtors & Creditors"] || {});
     if (rolled.stock) openingBalances.stock = rolled.stock.openingValue;
     rolled.openingBalances = openingBalances;
   } else {
@@ -883,50 +935,52 @@ function partnerPairs(prior, rolledBook) {
   ]);
 }
 
-function bstPairs(prior, rolled) {
+function bstPairs(prior, rolled, priorBook) {
   const dc = "section/debtors-creditors/";
   const at = (map, key) => map.get(key) ?? 0;
+  const closing = bstLedgerClosing(priorBook, {
+    C3: at(prior, `${dc}owed-by-customers-at-start-of-year`),
+    C29: at(prior, `${dc}amount-owed-by-customers`),
+    F3: at(prior, `${dc}owed-to-suppliers-at-start-of-year`),
+    F29: at(prior, `${dc}amount-owed-to-suppliers`),
+  });
   return [
-    [
-      `${dc}owed-by-customers-at-start-of-year`,
-      at(prior, `${dc}amount-owed-by-customers`),
-      at(rolled, `${dc}owed-by-customers-at-start-of-year`),
-    ],
-    [
-      `${dc}owed-to-suppliers-at-start-of-year`,
-      at(prior, `${dc}amount-owed-to-suppliers`),
-      at(rolled, `${dc}owed-to-suppliers-at-start-of-year`),
-    ],
+    [`${dc}owed-by-customers-at-start-of-year`, closing.tradeDebtors, at(rolled, `${dc}owed-by-customers-at-start-of-year`)],
+    [`${dc}owed-to-suppliers-at-start-of-year`, closing.tradeCreditors, at(rolled, `${dc}owed-to-suppliers-at-start-of-year`)],
     ["section/stock/opening-stock", at(prior, "section/stock/closing-stock"), at(rolled, "section/stock/opening-stock")],
   ];
 }
 
-// The Basic Sole Trader and Taxi Driver sheets take only the year's
-// additions, so the pool the year carried forward is held on the register:
-// the year's carried forward value plus whatever the assets held before the
-// year already carried.
 const POOL_CARRIED_FORWARD = {
   bst: "section/fixed-assets/total-written-down-tax-value",
   taxi: "section/fixed-assets/written-down-value-carried-forward",
 };
+const SMALL_BALANCE_CLAIMED = "cell/SE Short!D85";
 
+// The register's written-down values against what the year's Fixed Assets
+// sheet leaves unclaimed: its written-down total less the small balance SE
+// Short claims of it. The sheet's total leaves out land, which the register
+// keeps, and holds an asset disposed of in the
+// year, which the register drops.
 function poolPair(product, prior, priorBook, priorLines, rolledBook) {
-  const bought = new Set(priorLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
-  const heldBefore = (priorBook.fixedAssets || []).filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate);
-  const sum = (assets) => assets.reduce((total, asset) => total + (asset.taxWrittenDownValue || 0), 0);
+  const { taxData, scenario } = closingPosition(priorBook, priorLines, product);
+  const { additions, held } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
+  const disposed = ({ asset }) => Boolean(bookAssetOf(asset).disposedDate);
+  const sum = (entries) => entries.reduce((total, entry) => total + (entry.writtenDownValue || 0), 0);
+  const landKept = sum([...additions.filter((entry) => entry.land), ...held.filter((entry) => isLand(entry.asset) && !disposed(entry))]);
+  const disposedOf = sum(held.filter((entry) => !isLand(entry.asset) && disposed(entry)));
   return [
     "fixedAssets.taxWrittenDownValue",
-    (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) + sum(heldBefore),
-    sum(rolledBook.fixedAssets || []),
+    (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) - (prior.get(SMALL_BALANCE_CLAIMED) ?? 0) + landKept - disposedOf,
+    (rolledBook.fixedAssets || []).reduce((total, asset) => total + (asset.taxWrittenDownValue || 0), 0),
   ];
 }
 
 /**
  * The roll's own check: each opening figure the next year's report prints
  * against the closing figure the year's report printed for the same balance,
- * and for the two products whose sheets take no pool brought forward, the
- * register's tax written-down value against the pool the year carried
- * forward. The year's published figures carry fractions of a penny the
+ * and for the two products that keep only a tax pool, the register's tax
+ * written-down value against what the year left unclaimed. The year's published figures carry fractions of a penny the
  * opening journal rounds away, so a figure passes within a penny.
  * @param {Object} params
  * @param {Object} params.priorBook - the year's book
@@ -975,7 +1029,8 @@ export function rollForwardChecks({ priorBook, priorLines, priorReport, rolledBo
   } else if (product === "se") {
     pairs = sePairs(prior, rolled);
     if (rolledBook && isPartnershipBook(priorBook)) pairs.push(...partnerPairs(prior, rolledBook));
-  } else if (product === "bst") pairs = [...bstPairs(prior, rolled), poolPair(product, prior, priorBook, priorLines, rolledBook)];
+  } else if (product === "bst")
+    pairs = [...bstPairs(prior, rolled, priorBook), poolPair(product, prior, priorBook, priorLines, rolledBook)];
   else pairs = [poolPair(product, prior, priorBook, priorLines, rolledBook)];
   return pairs.map(([key, expected, actual]) => ({
     key,

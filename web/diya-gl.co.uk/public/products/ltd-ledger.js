@@ -15,6 +15,8 @@
   "use strict";
 
   var S = global.DiyaGlLtdShared;
+  var STOCK_PURCHASES_ACCOUNT = "5000";
+  var ASSET_PURCHASES_ACCOUNT = "5900";
 
   function num(value) {
     return S.num(value);
@@ -38,30 +40,6 @@
 
   function formatByUnit(value, unit, helpers) {
     return S.formatByUnit(value, unit, helpers);
-  }
-
-  // shell.js's readOnlyField carries no r-key attribute, so a read-only
-  // figure that must still carry one (every calculated cell the plan names)
-  // builds its own input markup instead.
-  // Each field's input takes its own id, so its label names it.
-  var readOnlyFieldCount = 0;
-
-  function readOnlyFieldWithKey(helpers, label, text, rKeyAttr) {
-    readOnlyFieldCount += 1;
-    var id = "ltd-read-only-field-" + readOnlyFieldCount;
-    return (
-      '<div class="editable-field"><label for="' +
-      id +
-      '">' +
-      helpers.esc(label) +
-      '</label><input id="' +
-      id +
-      '" value="' +
-      text +
-      '" readonly' +
-      rKeyAttr +
-      " /></div>"
-    );
   }
 
   // A fixed asset's own class enum, translated to the Schedule block's label
@@ -171,16 +149,40 @@
 
   var SETTLEMENTS_SHOWN = 8;
 
-  function renderSettlements(snap, helpers, view) {
-    var settlements = snap.bank.settlements;
-    if (!settlements.length) {
-      return '<div class="panel-card"><h3>Settlements</h3><p class="entries-note">Every sale and purchase in this book has its bank line, and every bank line has its invoice.</p></div>';
-    }
+  // What each kind of suggestion says about the bank line or invoice behind
+  // it: the money that carries more than was owed, and the invoice with
+  // money still to come or go.
+  var SETTLEMENT_WORDS = {
+    "sale-from-receipt": { party: " from ", over: true },
+    "purchase-from-payment": { party: " to ", over: true },
+    "receipt-for-sale": { party: " to " },
+    "payment-for-purchase": { party: " from " },
+  };
+
+  function settlementSentence(settlement, helpers) {
+    var words = SETTLEMENT_WORDS[settlement.kind];
+    var change = settlement.changes[0];
+    var party = change.counterparty ? words.party + change.counterparty : "";
+    var on = " on " + helpers.fmtDate(change.postingDate);
+    var part = change.amount < change.of ? helpers.fmtMoney(change.amount) + " of the " : "";
+    var whole = helpers.fmtMoney(change.of);
+    if (words.over) return part + whole + party + on + (part ? " is more than was owed" : " has no invoice");
+    return part + whole + " invoice" + party + on + " is unpaid";
+  }
+
+  function settlementAdded(change, helpers) {
+    return (
+      "Added a " + change.what + " of " + helpers.fmtMoney(change.amount) + (change.counterparty ? " for " + change.counterparty : "") + "."
+    );
+  }
+
+  function settlementList(settlements, helpers, view) {
     var shown = settlements.slice(0, SETTLEMENTS_SHOWN);
     var items = shown
       .map(function (settlement) {
         var open = view.settlement === settlement.id;
         var change = settlement.changes[0];
+        var sentence = settlementSentence(settlement, helpers);
         var controls = open
           ? '<ul class="helper-changes"><li>' +
             helpers.esc(change.what) +
@@ -200,16 +202,16 @@
             '<button type="button" class="btn" data-settlement-cancel="' +
             helpers.esc(settlement.id) +
             '">Cancel</button></div>'
-          : '<button type="button" class="btn" data-settlement-preview="' + helpers.esc(settlement.id) + '">Preview</button>';
+          : '<button type="button" class="btn" data-settlement-preview="' +
+            helpers.esc(settlement.id) +
+            '" aria-label="' +
+            helpers.esc("Preview: " + settlement.title + ", " + sentence) +
+            '">Preview</button>';
         return (
           '<li class="settlement"><p><strong>' +
           helpers.esc(settlement.title) +
           "</strong> — " +
-          helpers.esc(settlement.entryNumber) +
-          " · " +
-          helpers.esc(change.counterparty) +
-          " · " +
-          helpers.fmtMoney(change.amount) +
+          helpers.esc(sentence) +
           "</p>" +
           controls +
           "</li>"
@@ -217,15 +219,38 @@
       })
       .join("");
     return (
-      '<div class="panel-card"><h3>Settlements</h3>' +
-      '<p class="view-lede">' +
-      settlements.length +
-      (settlements.length === 1 ? " half is missing its other side." : " halves are missing their other side.") +
-      "</p>" +
       '<ul class="settlement-list">' +
       items +
       "</ul>" +
-      (settlements.length > shown.length ? '<p class="entries-note">and ' + (settlements.length - shown.length) + " more</p>" : "") +
+      (settlements.length > shown.length ? '<p class="entries-note">and ' + (settlements.length - shown.length) + " more</p>" : "")
+    );
+  }
+
+  // Two cards: the money in or out that is more than the invoices and
+  // opening balances it could pay, and the invoices no money has paid yet.
+  // Applying a suggestion adds its entry as a single undoable step.
+  function renderSettlements(snap, helpers, view) {
+    var over = [];
+    var unpaid = [];
+    snap.bank.settlements.forEach(function (settlement) {
+      (SETTLEMENT_WORDS[settlement.kind].over ? over : unpaid).push(settlement);
+    });
+    return (
+      '<div class="panel-card"><h3>Payments to match</h3>' +
+      (over.length
+        ? '<p class="view-lede">' +
+          (over.length === 1 ? "1 receipt or payment is" : over.length + " receipts and payments are") +
+          " more than your invoices and opening balances account for.</p>" +
+          settlementList(over, helpers, view)
+        : '<p class="entries-note">Your invoices and opening balances account for every receipt and payment.</p>') +
+      "</div>" +
+      '<div class="panel-card"><h3>Invoices still unpaid</h3>' +
+      (unpaid.length
+        ? '<p class="view-lede">' +
+          (unpaid.length === 1 ? "1 invoice has" : unpaid.length + " invoices have") +
+          " money still to come in or go out.</p>" +
+          settlementList(unpaid, helpers, view)
+        : '<p class="entries-note">Every invoice in your records is paid.</p>') +
       "</div>"
     );
   }
@@ -258,13 +283,16 @@
         var engine = snap.context.engine;
         var book = snap.book;
         var lines = snap.lines;
+        var change = snap.bank.settlements.filter(function (settlement) {
+          return settlement.id === id;
+        })[0].changes[0];
         view.settlement = null;
         helpers.commit(
           function () {
             return engine.applySettlement({ book: book, lines: lines }, id);
           },
-          "settle " + id,
-          "Added the missing half of " + id + ".",
+          "add a " + change.what + " of " + helpers.fmtMoney(change.amount),
+          settlementAdded(change, helpers),
         );
       });
     });
@@ -272,7 +300,17 @@
 
   // ============================== trial balance ==============================
 
-  var STAGGER_NAMES = ["March, June, September and December", "April, July, October and January", "May, August, November and February"];
+  // A quarter's stagger is the month it ends on, counted from January, modulo 3.
+  var STAGGER_NAMES = ["January, April, July and October", "February, May, August and November", "March, June, September and December"];
+
+  // The stagger of the company's own VAT quarters, or null when its book does not name them. HMRC's
+  // group 1 ends in March, group 2 in April and group 3 in May.
+  function ownStagger(book) {
+    var group = (book.documentInfo || {})["diya-gl:vatStaggerGroup"];
+    if (group) return (group + 1) % 3;
+    var firstEnd = book.tax && book.tax.vat && book.tax.vat.firstPeriodEnd;
+    return firstEnd ? new Date(firstEnd).getUTCMonth() % 3 : null;
+  }
 
   function trialBalanceViewState(helpers) {
     return helpers.viewState("trial-balance", { period: "year", account: null, focus: null });
@@ -285,7 +323,7 @@
     return { period: parts[0], month: parts[1], account: view.account };
   }
 
-  function trialBalancePicker(report, view, helpers) {
+  function trialBalancePicker(report, view, helpers, book) {
     function option(value, label) {
       return (
         '<option value="' + helpers.esc(value) + '"' + (value === view.period ? " selected" : "") + ">" + helpers.esc(label) + "</option>"
@@ -296,7 +334,11 @@
         return option("month:" + month.id, month.label);
       })
       .join("");
+    var own = ownStagger(book);
     var quarters = [0, 1, 2]
+      .sort(function (a, b) {
+        return (b === own) - (a === own);
+      })
       .map(function (stagger) {
         var inStagger = report.periods.vatQuarters.filter(function (quarter) {
           return quarter.stagger === stagger;
@@ -357,26 +399,39 @@
       : '<tr><td colspan="5">Nothing posts to this account in this period.</td></tr>';
     var net = detail.totals.debit - detail.totals.credit;
     return (
-      '<tr class="trial-balance-lines-row"><td colspan="3">' +
-      '<section class="trial-balance-lines" id="trial-balance-lines" aria-labelledby="trial-balance-lines-heading">' +
-      '<h3 id="trial-balance-lines-heading" tabindex="-1">Lines for ' +
-      helpers.esc(detail.account + (detail.name ? " " + detail.name : "") + ", " + report.label) +
-      "</h3>" +
-      '<table class="register-table" id="trial-balance-lines-table"><thead><tr><th>Date</th><th>Source</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
-      rows +
-      '</tbody><tfoot><tr class="total"><th colspan="3">Total</th><td class="num">' +
-      helpers.fmtMoney(detail.totals.debit) +
-      '</td><td class="num">' +
-      helpers.fmtMoney(detail.totals.credit) +
-      '</td></tr><tr class="total" id="trial-balance-lines-balance"><th colspan="3">Balance</th><td class="num">' +
-      (net > 0 ? helpers.fmtMoney(net) : "") +
-      '</td><td class="num">' +
-      (net < 0 ? helpers.fmtMoney(-net) : "") +
-      "</td></tr></tfoot></table>" +
-      '<button type="button" class="btn" data-trial-balance-close>Close the lines for ' +
-      helpers.esc(detail.account) +
-      "</button></section></td></tr>"
+      '<tr class="lines-panel-row"><td colspan="3">' +
+      global.DiyaGlFigureLines.panelHtml(helpers, {
+        id: "trial-balance-lines",
+        heading: "Lines for " + [accountCode(detail.account), detail.name || detail.account].join(" ").trim() + ", " + report.label,
+        columns: [
+          { label: "Date" },
+          { label: "Source" },
+          { label: "Description" },
+          { label: "Debit", num: true },
+          { label: "Credit", num: true },
+        ],
+        bodyHtml: rows,
+        footHtml:
+          '<tr class="total"><th colspan="3">Total</th><td class="num">' +
+          helpers.fmtMoney(detail.totals.debit) +
+          '</td><td class="num">' +
+          helpers.fmtMoney(detail.totals.credit) +
+          '</td></tr><tr class="total" id="trial-balance-lines-balance"><th colspan="3">Balance</th><td class="num">' +
+          (net > 0 ? helpers.fmtMoney(net) : "") +
+          '</td><td class="num">' +
+          (net < 0 ? helpers.fmtMoney(-net) : "") +
+          "</td></tr>",
+        closeAttr: "data-trial-balance-close",
+        closeLabel: "Close the lines for " + (accountCode(detail.account) || detail.name),
+      }) +
+      "</td></tr>"
     );
+  }
+
+  // An account outside the chart, such as the tax charge, is known by its name alone. One that
+  // depreciates another shows the other's code.
+  function accountCode(account) {
+    return (/^\d+/.exec(String(account)) || [""])[0];
   }
 
   function renderTrialBalance(snap, state, helpers) {
@@ -392,9 +447,9 @@
           (open ? "true" : "false") +
           (open ? '" aria-controls="trial-balance-lines' : "") +
           '"><span class="trial-balance-code">' +
-          helpers.esc(row.account) +
+          helpers.esc(accountCode(row.account)) +
           '</span> <span class="trial-balance-name">' +
-          helpers.esc(row.name || "") +
+          helpers.esc(row.name || row.account) +
           '</span><span class="trial-balance-chevron" aria-hidden="true"></span></button></th><td class="num">' +
           trialBalanceSide(helpers, row.debit) +
           '</td><td class="num">' +
@@ -424,7 +479,7 @@
       "<p class=\"view-lede\">Every account's balance from the book's lines and its registers, " +
       helpers.esc(report.label) +
       ".</p>" +
-      trialBalancePicker(report, view, helpers) +
+      trialBalancePicker(report, view, helpers, snap.book) +
       '<div class="panel-card"><div class="trial-balance-scroll"><table class="register-table" id="trial-balance-table"><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
       rows +
       '</tbody><tfoot><tr class="total"><th>Total</th><td class="num" id="trial-balance-total-debit">' +
@@ -449,15 +504,8 @@
     view.focus = null;
     if (!focus) return;
     if (focus.target === "lines") {
-      var heading = root.querySelector("#trial-balance-lines-heading");
-      if (!heading) return;
-      heading.focus({ preventScroll: true });
-      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // The shell mounts the headline strip above the view after the bind
-      // step, so the scroll waits for that layout.
-      window.requestAnimationFrame(function () {
-        heading.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
-      });
+      var panel = root.querySelector("#trial-balance-lines");
+      if (panel) global.DiyaGlFigureLines.focusPanel(panel);
       return;
     }
     var button = root.querySelector('[data-trial-balance-account="' + focus.account + '"]');
@@ -511,7 +559,7 @@
   // ============================== ledgers ==============================
 
   // Every CELL_MAP row of one report section, as a label/value/key panel --
-  // the Ledgers view's own copy of the same small builder ltd-forms.js uses
+  // the Debtors and creditors view's own copy of the same small builder ltd-forms.js uses
   // for Directors' Report and Fixed Asset Note. The Trial Balance carries
   // several opening and closing balances (bank, creditors, share capital,
   // stock, HMRC) that the debtors/creditors panels below do not name; this
@@ -602,7 +650,7 @@
     var ledgers = snap.ledgers;
     var tb = S.LEDGER_TRIAL_BALANCE_CELLS;
     return (
-      "<h2>Ledgers</h2>" +
+      "<h2>Debtors and creditors</h2>" +
       '<p class="view-lede">Who owed the business and who it owed, at the start of the year and at the end.</p>' +
       '<div class="panel-grid">' +
       side("Debtors brought forward", ledgers.debtors.opening, tb.debtors.opening, 1) +
@@ -738,47 +786,99 @@
       '<div class="editable-field"><label for="ltd-materials-percent">' +
       helpers.esc(labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.materialsPercent, "Materials percentage")) +
       '</label><input id="ltd-materials-percent" type="text" inputmode="decimal" data-stock-field="materialsPercent" value="' +
-      (materialsPercent === null ? "" : materialsPercent) +
+      (materialsPercent === null ? "" : helpers.esc(percentText(materialsPercent))) +
       '"' +
       cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.materialsPercent) +
       " /></div>" +
-      readOnlyFieldWithKey(
-        helpers,
-        labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.opening, "Opening stock"),
-        helpers.fmtMoney(opening),
-        cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.opening),
-      ) +
-      readOnlyFieldWithKey(
-        helpers,
+      helpers.readOnlyField(labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.opening, "Opening stock"), helpers.fmtMoney(opening), {
+        rKeyAttr: cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.opening),
+      }) +
+      helpers.readOnlyField(
         labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.calculated, "Closing stock (calculated)"),
         helpers.fmtMoney(calculated),
-        cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.calculated),
+        { rKeyAttr: cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.calculated) },
       ) +
-      readOnlyFieldWithKey(
-        helpers,
-        labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.counted, "Closing stock (physical count)"),
-        helpers.fmtMoney(counted),
-        cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.counted),
-      ) +
-      readOnlyFieldWithKey(
-        helpers,
+      '<div class="editable-field"><label for="ltd-stock-count">' +
+      helpers.esc(labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.counted, "Closing stock (physical count)")) +
+      '</label><span class="field-hint" id="ltd-stock-count-hint">Count the stock on the last day of the year, and type what it cost. Until then, and when you empty the box, it holds the calculated figure.</span>' +
+      '<input id="ltd-stock-count" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ltd-stock-count-hint" data-stock-field="closingValue" data-stored="' +
+      counted.toFixed(2) +
+      '" value="' +
+      helpers.esc(helpers.fmtMoney(counted)) +
+      '"' +
+      cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.counted) +
+      " /></div>" +
+      helpers.readOnlyField(
         labelFor(productMod, S.STOCK_SHEET, S.STOCK_CELLS.adjustment, "Stock loss adjustment"),
         helpers.fmtMoney(adjustment),
-        cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.adjustment),
+        { rKeyAttr: cellRk(snap, helpers, S.STOCK_SHEET, S.STOCK_CELLS.adjustment) },
       ) +
-      "</div>"
+      "</div>" +
+      global.DiyaGlEntryForms.wayIn(
+        "Stock you buy goes in Purchases, under Materials / Stock. The opening stock comes from the opening balance sheet, under Business details.",
+        [{ label: "Add a stock purchase", journal: "purchases", account: STOCK_PURCHASES_ACCOUNT }],
+      )
     );
   }
 
+  function percentText(fraction) {
+    return Number((fraction * 100).toPrecision(12)) + "%";
+  }
+
+  function snapshotMaterialsPercent() {
+    return S.liveSnapshot().stock.materialsPercent;
+  }
+
+  // The count at the year end. The workbook's Stock sheet takes it beside the calculated figure, and
+  // its trial balance posts the difference, so the book needs no journal of its own for it.
+  function bindStockCount(input, helpers) {
+    var committed = input.getAttribute("data-stored");
+    helpers.showStoredFormWhileEditing(input, function (stored) {
+      return helpers.fmtMoney(Number(stored));
+    });
+    input.addEventListener("input", function () {
+      input.setAttribute("data-dirty", input.value === committed ? "false" : "true");
+    });
+    input.addEventListener("change", function () {
+      var typed = String(input.value).replace(/[£,\s]/g, "");
+      var value = Number(typed);
+      input.setAttribute("data-dirty", "false");
+      if (!isFinite(value) || value < 0) {
+        input.value = committed;
+        helpers.showToast("That is not an amount of stock. Your records are unchanged.");
+        return;
+      }
+      if (typed !== "" && Math.abs(value - Number(committed)) < 1e-9) return;
+      var next = JSON.parse(JSON.stringify(S.liveSnapshot().book));
+      next.stock = Object.assign({}, next.stock);
+      if (typed === "") delete next.stock.closingValue;
+      else next.stock.closingValue = value;
+      helpers.commitBook(
+        next,
+        typed === "" ? "take out the closing stock count" : "change the closing stock count",
+        typed === "" ? "The closing stock is the calculated figure again." : "Changed the closing stock count.",
+      );
+    });
+  }
+
   function bindStock(root, state, helpers) {
+    var count = root.querySelector('[data-stock-field="closingValue"]');
+    if (count) bindStockCount(count, helpers);
     var input = root.querySelector('[data-stock-field="materialsPercent"]');
     if (!input) return;
     var committed = input.value;
     input.addEventListener("change", function () {
-      var value = Number(String(input.value).replace(/[%\s]/g, ""));
-      if (!isFinite(value)) {
+      var typed = String(input.value).replace(/[%\s]/g, "");
+      var percent = Number(typed);
+      if (typed === "" || !isFinite(percent)) {
         input.value = committed;
-        helpers.showToast("That is not a number. The book is unchanged.");
+        helpers.showToast("That is not a percentage, such as 3%. The book is unchanged.");
+        return;
+      }
+      // The book keeps the workbook's own fraction: 3% is 0.03.
+      var value = Number((percent / 100).toPrecision(12));
+      if (value === snapshotMaterialsPercent()) {
+        input.value = committed;
         return;
       }
       var next = JSON.parse(JSON.stringify(S.liveSnapshot().book));
@@ -812,7 +912,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="5">This book brought no assets into the year.</td></tr>';
+      : '<tr><td colspan="5">No assets came into the year.</td></tr>';
 
     var additions = assets.additions.length
       ? assets.additions
@@ -828,7 +928,7 @@
             );
           })
           .join("")
-      : '<tr><td colspan="3">This book bought no assets during the year.</td></tr>';
+      : '<tr><td colspan="3">No assets bought during the year.</td></tr>';
 
     // Row 1's own grand totals beyond SCHEDULE_TOTAL_CELLS: written down
     // value carried forward on the existing-assets side (G), accumulated
@@ -928,14 +1028,23 @@
 
     return (
       "<h2>Fixed assets</h2>" +
-      '<div class="panel-card"><h3>Brought into the year</h3>' +
+      '<div class="panel-card"><h3>Brought into the year</h3><div class="ltd-months-scroll">' +
       '<table class="register-table"><thead><tr><th>Asset</th><th class="text">Class</th><th>Cost</th><th>Depreciation</th><th>Written down</th></tr></thead><tbody>' +
       broughtForward +
       "</tbody></table></div>" +
+      global.DiyaGlEntryForms.wayIn(
+        "An asset the company owned when the year began goes on the Schedule sheet of Fixedassets.xlsx. Type it there, then open the workbooks here.",
+        [{ label: "Open your workbooks", open: "file" }],
+      ) +
+      "</div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
       '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
       additions +
-      "</tbody></table></div>" +
+      "</tbody></table>" +
+      global.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
+        { label: "Add an asset you bought", journal: "purchases", account: ASSET_PURCHASES_ACCOUNT },
+      ]) +
+      "</div>" +
       '<div class="panel-card"><h3>The schedule\'s own totals</h3>' +
       helpers.kvRows(scheduleRows) +
       "</div>" +
@@ -962,6 +1071,37 @@
 
   var FIRST_DIRECTOR_CELL = "E5";
 
+  function periodAndVatFields(book, helpers) {
+    var info = book.documentInfo || {};
+    var entity = book.entityInformation || {};
+    return (
+      helpers.field("Period start", "periodCoveredStart", info.periodCoveredStart, {
+        type: "date",
+        periodEdge: "start",
+        wholeMonths: true,
+      }) +
+      helpers.field("Year end", "periodCoveredEnd", info.periodCoveredEnd, {
+        type: "date",
+        periodEdge: "end",
+        wholeMonths: true,
+        hint: "The last day of a month. Changing this loads that year's tax rates and runs every check again.",
+      }) +
+      helpers.readOnlyField("VAT registered", entity["diya-gl:vatRegistered"] === true ? "Yes" : "No")
+    );
+  }
+
+  // Where an opening balance sheet comes from, for a company that has none here yet or a wrong one.
+  function openingBalanceWaysIn(helpers) {
+    var text =
+      "A new company starts from nil. For a company that traded last year, type last year's closing figures on the OpenAccounts sheet of this year's workbook, then open the workbooks here.";
+    var ways = [{ label: "Open your workbooks", open: "file" }];
+    if (helpers.looksUpCompanies()) {
+      text += " Or look the company up at Companies House, which starts a new book from its last filed accounts.";
+      ways.push({ label: "Look up the company", open: "company" });
+    }
+    return global.DiyaGlEntryForms.wayIn(text, ways);
+  }
+
   function renderBusinessDetails(snap, state, helpers) {
     var productMod = snap.context.productMod;
     var entity = snap.book.entityInformation || {};
@@ -977,20 +1117,16 @@
           // The writer takes the first director's name from the book's own
           // director list, not from entityInformation, so it renders
           // read-only here.
-          return readOnlyFieldWithKey(
-            helpers,
-            row.label,
-            helpers.esc((director && director.name) || ""),
-            cellRk(snap, helpers, row.sheet, row.cell),
-          );
+          return helpers.readOnlyField(row.label, (director && director.name) || "", {
+            rKeyAttr: cellRk(snap, helpers, row.sheet, row.cell),
+          });
         }
         if (!mapping) {
           // A figure the workbook works out, such as franked investment income.
-          return readOnlyFieldWithKey(
-            helpers,
+          return helpers.readOnlyField(
             row.label,
             formatByUnit(cellValue(snap.results, row.sheet, row.cell), unitOf(productMod, row.sheet, row.cell), helpers),
-            cellRk(snap, helpers, row.sheet, row.cell),
+            { rKeyAttr: cellRk(snap, helpers, row.sheet, row.cell) },
           );
         }
         var value = mapping.path ? entity[mapping.path.slice(S.ENTITY_PATH_PREFIX.length)] : entity[mapping.field];
@@ -1013,7 +1149,7 @@
       .map(function (row) {
         var value = cellValue(snap.results, row.sheet, row.cell);
         var text = formatByUnit(value, unitOf(productMod, row.sheet, row.cell), helpers);
-        return readOnlyFieldWithKey(helpers, row.label, text, cellRk(snap, helpers, row.sheet, row.cell));
+        return helpers.readOnlyField(row.label, text, { rKeyAttr: cellRk(snap, helpers, row.sheet, row.cell) });
       })
       .join("");
 
@@ -1021,10 +1157,12 @@
       "<h2>Business details</h2>" +
       '<div class="panel-card panel-form-width">' +
       entityRows +
+      periodAndVatFields(snap.book, helpers) +
       helpers.flatRateFields(entity) +
       "</div>" +
       "<h3>Opening balance sheet</h3>" +
-      '<p class="view-lede">The balance the book opened the year with. Each line comes from the book\'s opening journal, so it shows here read-only. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
+      '<p class="view-lede">What the company owned and owed when the year began. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
+      openingBalanceWaysIn(helpers) +
       '<div class="panel-card panel-form-width">' +
       openingRows +
       "</div>"

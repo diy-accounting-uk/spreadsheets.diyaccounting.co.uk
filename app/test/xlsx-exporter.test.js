@@ -1669,6 +1669,7 @@ describe("extractBook — the Schedule's asset attributes and disposals", () => 
       {
         assetID: "FA-0001",
         class: "motorVehicles",
+        van: true,
         cost: 30000,
         description: "Van (2.5 years old)",
         accumulatedDepreciation: 9828,
@@ -1791,8 +1792,9 @@ describe("CIS both ways on the SE journals", () => {
     const zip = await JSZip.loadAsync(readFileSync(path));
     const sheetPath = (await buildSheetMap(zip)).get("May");
     const xml = await zip.file(sheetPath).async("string");
-    expect(xml).toContain(`<c r="W6"><v>200</v></c>`);
-    zip.file(sheetPath, xml.replace(`<c r="W6"><v>200</v></c>`, ""));
+    const taxDeducted = /<c r="W6"[^>]*><v>200<\/v><\/c>/;
+    expect(xml).toMatch(taxDeducted);
+    zip.file(sheetPath, xml.replace(taxDeducted, ""));
     writeFileSync(path, await zip.generateAsync({ type: "nodebuffer" }));
 
     const after = await extractMultiFileTransactions(await workbookSetFromDirectory(dir), "se");

@@ -7,10 +7,11 @@
 
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths, toExcelSerial as dateToSerial } from "../lib/generator.js";
-import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, onCommercialBlock } from "../lib/scenario-loader.js";
+import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, isLand, onCommercialBlock } from "../lib/scenario-loader.js";
 import { buildProfitBridge, PROFIT_BRIDGE_CHECK } from "../lib/report-generator.js";
 import { calculateMileageAllowance } from "../lib/tax/mileage.js";
 import { checkForecastTaxAndNi } from "../lib/tax/income-tax.js";
+import { sheetRound, sheetRoundUp } from "../lib/sheet-rounding.js";
 import { canonicalForUnit } from "../lib/canonical-report-value.js";
 
 export const PRODUCT = {
@@ -42,6 +43,13 @@ const round2 = (v) => Math.round(v * 100) / 100;
 // block, and the block above it that claims the annual investment allowance.
 const FIXED_ASSET_VEHICLE_ROWS = [47, 48, 49, 50, 51];
 const FIXED_ASSET_PLANT_ROWS = [36, 37, 38, 39, 40, 41, 42, 43];
+
+// The same two blocks for what the driver held when the year began: the
+// "Fixed Assets incl Commercial vehicles bought before" rows and the cars
+// bought before, which run on into a second block. Column H takes the written
+// down value, and both claim the main rate on it.
+const EXISTING_COMMERCIAL_ROWS = [7, 8, 9, 10, 11, 12, 13, 14];
+const EXISTING_CAR_ROWS = [18, 19, 20, 21, 22, 26, 27, 28, 29, 30];
 
 // ── Date-to-row mapping for pre-filled Sales sheets ────────────────────────
 
@@ -88,12 +96,14 @@ export function cellWrites(scenario, targetStartYear = null) {
   // Every date this product writes (Sales, Purchases, Fixed Assets) is
   // translated by the same whole-tax-year offset, so a package generated
   // for a different year end still carries the fixture's dates onto its
-  // own year rather than leaking the scenario's original dates verbatim.
+  // own year rather than leaking the scenario's original dates verbatim. An
+  // asset held before the year keeps its own date.
   const scenarioStartYear = extractTaxYearStart(scenario);
   const startYear = targetStartYear || scenarioStartYear;
   const scenarioEpoch = Date.UTC(scenarioStartYear, 3, 6);
   const targetEpoch = Date.UTC(startYear, 3, 6);
   const dayOffsetMs = targetEpoch - scenarioEpoch;
+  const inPackageYear = (date) => new Date(parseDate(date).getTime() + dayOffsetMs);
 
   // Business Details. 'SE Short'!C13 reads C8 back as box 1, C22/F22 read
   // C17 for box 2, and O8 reads O5 for the UTR box -- C7 (the label row),
@@ -123,8 +133,7 @@ export function cellWrites(scenario, targetStartYear = null) {
 
     for (const [, transactions] of Object.entries(scenario.sales)) {
       for (const tx of transactions) {
-        const d = parseDate(tx.date);
-        const targetDate = new Date(d.getTime() + dayOffsetMs);
+        const targetDate = inPackageYear(tx.date);
         const serial = toExcelSerial(targetDate.getUTCFullYear(), targetDate.getUTCMonth() + 1, targetDate.getUTCDate());
 
         const cell = grid.days.get(serial);
@@ -197,8 +206,7 @@ export function cellWrites(scenario, targetStartYear = null) {
 
       let row = 5;
       for (const tx of transactions) {
-        const d = parseDate(tx.date);
-        const targetDate = new Date(d.getTime() + dayOffsetMs);
+        const targetDate = inPackageYear(tx.date);
         sheet[`A${row}`] = toExcelSerial(targetDate.getUTCFullYear(), targetDate.getUTCMonth() + 1, targetDate.getUTCDate());
         if (tx.supplier) sheet[`B${row}`] = tx.supplier;
         if (tx.reference) sheet[`C${row}`] = tx.reference;
@@ -231,6 +239,15 @@ export function cellWrites(scenario, targetStartYear = null) {
   // modelling the same real-world double entry (cash purchase in Purchases,
   // asset registered in the Fixed Assets book).
   const assetAdditions = fixedAssetAdditions(scenario, "f");
+  // Every row of the sheet claims an allowance, and land claims none.
+  const land = [...assetAdditions, ...(scenario.opening_fixed_assets || [])].filter(isLand);
+  if (land.length > 0) {
+    throw new Error(
+      `The Taxi Driver workbook has no row for land and property, which claims no capital allowance: ${land
+        .map((asset) => asset.description || "an asset with no description")
+        .join(", ")}. The Basic Sole Trader and the Self Employed workbooks have one.`,
+    );
+  }
   if (assetAdditions.length > 0) {
     if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
     const fa = writes["Fixed Assets"];
@@ -238,12 +255,37 @@ export function cellWrites(scenario, targetStartYear = null) {
     let plantRow = FIXED_ASSET_PLANT_ROWS[0];
     for (const asset of assetAdditions) {
       const row = onCommercialBlock(asset) ? plantRow++ : vehicleRow++;
-      const d = parseDate(asset.date);
+      const d = inPackageYear(asset.date);
       fa[`A${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (asset.description) fa[`B${row}`] = asset.description;
       if (asset.reference) fa[`C${row}`] = asset.reference;
       fa[`D${row}`] = asset.cost;
       if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
+      if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
+      else if (asset.special_rate) fa[`R${row}`] = "S";
+    }
+  }
+
+  if (scenario.opening_fixed_assets) {
+    if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
+    const fa = writes["Fixed Assets"];
+    let commercial = 0;
+    let cars = 0;
+    for (const asset of scenario.opening_fixed_assets) {
+      const row = onCommercialBlock(asset) ? EXISTING_COMMERCIAL_ROWS[commercial++] : EXISTING_CAR_ROWS[cars++];
+      if (row === undefined) {
+        throw new Error(
+          `The Fixed Assets sheet holds ${EXISTING_COMMERCIAL_ROWS.length} commercial vehicles and ${EXISTING_CAR_ROWS.length} cars bought before the year, and the book holds more`,
+        );
+      }
+      if (asset.date) {
+        const d = parseDate(asset.date);
+        fa[`A${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      }
+      if (asset.description) fa[`B${row}`] = asset.description;
+      fa[`D${row}`] = asset.cost;
+      if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
+      if (asset.tax_wdv !== undefined) fa[`H${row}`] = asset.tax_wdv;
       if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
       else if (asset.special_rate) fa[`R${row}`] = "S";
     }
@@ -375,6 +417,7 @@ export const CELL_MAP = [
   ["SE Short", "O94",  "Loss brought forward (box 29)",          "gl-cor:amount (sa103s.lossBroughtForward)", "Self Assessment (SA103S)", 1, "money"],
   ["SE Short", "O99",  "Other business income (box 30)",         "gl-cor:amount (sa103s.otherBusinessIncome)","Self Assessment (SA103S)", 1, "money"],
   ["SE Short", "D106", "**Net profit for tax calc (box 31)**",   "gl-cor:amount (sa103s.profitForTax)",       "Self Assessment (SA103S)", 0, "money"],
+  ["SE Short", "O106", "Net business loss for tax purposes (box 32)", "gl-cor:amount (sa103s.lossForTax)", "Self Assessment (SA103S)", 1, "money"],
   // ── Draft Tax Calculation ──
   [TAX_SHEET, "E5",  "Profit from Self Employment",  "gl-cor:amount (profitSE)",             "Draft Tax Calculation", 0, "money"],
   [TAX_SHEET, "E6",  "Less: Personal Allowance",     "tax.incomeTax.personalAllowance",      "Draft Tax Calculation", 1, "money"],
@@ -434,7 +477,7 @@ export const CELL_MAP = [
   ["Admin", "M11", "Basic Band End",                      "tax.incomeTax.basicRateLimit",             "Admin (Generator Injected)", 0, "money"],
   ["Admin", "N12", "Higher Band Start",                   "tax.incomeTax.basicRateLimit (+1)",        "Admin (Generator Injected)", 0, "money"],
   ["Admin", "N13", "Higher Band End",                     "tax.incomeTax.additionalRateThreshold",    "Admin (Generator Injected)", 0, "money"],
-  ["Admin", "L16", "NI Class 2 Weekly Rate",              "tax.nationalInsurance.class2WeeklyRate",  "Admin (Generator Injected)", 0, "rate"],
+  ["Admin", "L16", "NI Class 2 Weekly Rate",              "tax.nationalInsurance.class2WeeklyRate",  "Admin (Generator Injected)", 0, "money"],
   ["Admin", "N16", "NI Class 2 Small Profits Threshold",   "tax.nationalInsurance.class2SmallProfitsThreshold", "Admin (Generator Injected)", 0, "money"],
   ["Admin", "L20", "NI Class 4 Lower Rate",                "tax.nationalInsurance.class4MainRate",    "Admin (Generator Injected)", 0, "rate"],
   ["Admin", "N20", "NI Class 4 Lower Limit",               "tax.nationalInsurance.class4LowerProfits","Admin (Generator Injected)", 0, "money"],
@@ -616,12 +659,12 @@ export function profitBridge(results) {
     { label: "Net profit per the profit and loss account", cell: "Profit & Loss Acc!B23", value: num(pl.B23) },
     { label: "Add capital allowances charged in cost of sales", cell: "Profit & Loss Acc!B10", value: num(pl.B10) },
     { label: "Add other business income (box 10)", cell: "SE Short!O38", value: num(seShort.O38) },
-    { label: "Less net loss for the year (box 22)", cell: "SE Short!O71", value: -num(seShort.O71) },
     { label: "Less annual investment allowance (box 23)", cell: "SE Short!D80", value: -num(seShort.D80) },
     { label: "Less small-balance allowance (box 24)", cell: "SE Short!D85", value: -num(seShort.D85) },
     { label: "Less other capital allowances (box 25)", cell: "SE Short!O80", value: -num(seShort.O80) },
     { label: "Add balancing charges (box 26)", cell: "SE Short!O85", value: num(seShort.O85) },
     { label: "Add goods and services for own use (box 27)", cell: "SE Short!D94", value: num(seShort.D94) },
+    { label: "Add back the year's loss, carried forward (box 32)", cell: "SE Short!O106", value: num(seShort.O106) },
     { label: "Add other business income (box 30)", cell: "SE Short!O99", value: num(seShort.O99) },
     { label: "Less loss brought forward (box 29)", cell: "SE Short!O94", value: -num(seShort.O94) },
   ];
@@ -731,16 +774,17 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     : 0;
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
-  const comparison = Math.round((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
-  const keepsActualCosts = fixedAssetAdditions(expected, "f").some(onCommercialBlock);
-  const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparison;
+  const comparison = sheetRound((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
+  const heldAssets = (expected.opening_fixed_assets || []).filter((asset) => !isLand(asset));
+  const keepsActualCosts = [...fixedAssetAdditions(expected, "f"), ...heldAssets].some(onCommercialBlock);
+  const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparison;
   if (taxData && businessMiles && purchases) {
     check("Purchases: business miles carried = the journals' miles", purchases.A1 || 0, businessMiles, 0);
     check("Purchases: mileage claimed = those miles at the tax year's approved rates", purchases.A2 || 0, mileageClaim, 0.01);
     check(
       "P&L: Mileage Allowance = the claim when it beats running the vehicle and no vehicle on the schedule keeps the actual costs",
       pl.B11 || 0,
-      takesMileageRoute ? Math.ceil(mileageClaim) : 0,
+      takesMileageRoute ? sheetRoundUp(mileageClaim) : 0,
     );
   }
 
@@ -752,7 +796,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   if (purchases && pl.J1 !== undefined) {
     check("P&L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks'", pl.J1, comparison, 0);
     const sheetRoute =
-      !sheetHoldsPurposeBuiltTaxi(results["Fixed Assets"]) && Math.round(purchases.A2 || 0) > pl.J1 ? "MILEAGE ALLOWANCE" : "";
+      !sheetHoldsPurposeBuiltTaxi(results["Fixed Assets"]) && sheetRound(purchases.A2 || 0) > pl.J1 ? "MILEAGE ALLOWANCE" : "";
     checkText("P&L: the route follows the comparison", String(pl.C1 ?? "").trim(), sheetRoute);
   }
 
@@ -770,7 +814,11 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   if (seShort) {
     if (seShort.D38 !== undefined) check("SA103S: Turnover = P&L Sales", seShort.D38, pl.B5);
     if (seShort.D71 !== undefined)
-      check("SA103S: Net profit (pre-capital-allowance) = P&L Net + Capital Allowances", seShort.D71, (pl.B23 || 0) + (pl.B10 || 0));
+      check(
+        "SA103S: Net profit (pre-capital-allowance) = P&L Net + Capital Allowances",
+        num(seShort.D71) - num(seShort.O71),
+        (pl.B23 || 0) + (pl.B10 || 0),
+      );
     // Box 30 (verified against the template: 'SE Short'!O99 = 'Profit & Loss
     // Acc'!B24), the same other-business-income figure VitalTax's own
     // annual re-sum is checked against above.
@@ -784,11 +832,18 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // claim. The expected allowance is recomputed from the scenario's own
   // additions and the read-back Admin rates, so these checks also stand in
   // as the Admin-echo checks for those cells.
-  const expectedAdditions = fixedAssetAdditions(expected, "f");
-  if (expectedAdditions.length > 0 && results["Fixed Assets"]) {
+  const landBought = fixedAssetAdditions(expected, "f").filter(isLand);
+  const expectedAdditions = fixedAssetAdditions(expected, "f").filter((asset) => !isLand(asset));
+  if ((expectedAdditions.length > 0 || heldAssets.length > 0) && results["Fixed Assets"]) {
     const fa = results["Fixed Assets"];
-    const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
-    check("Fixed Assets: New asset cost recorded", (fa.D47 || 0) + (fa.D36 || 0), expected.fixed_asset_cost ?? assetCost);
+    if (expectedAdditions.length > 0) {
+      const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
+      check(
+        "Fixed Assets: New asset cost recorded",
+        (fa.D47 || 0) + (fa.D36 || 0),
+        expected.fixed_asset_cost === undefined ? assetCost : expected.fixed_asset_cost - landBought.reduce((s, a) => s + a.cost, 0),
+      );
+    }
 
     if (results.Admin) {
       const businessShare = (asset) => 1 - (asset.private_use || 0);
@@ -796,16 +851,27 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       const taxis = expectedAdditions.filter(onCommercialBlock);
       const carRate = (asset) => (asset.special_rate ? results.Admin.G6 : results.Admin.G5);
       const wda = cars.reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
-      check("Fixed Assets: WDA claimed = cost x Admin WDA rate", fa.J1 || 0, wda);
+      // A vehicle held when the year began claims on its value brought
+      // forward: a commercial one at the main rate, a car at its pool's.
+      const heldValue = (asset) => asset.tax_wdv || 0;
+      const heldRate = (asset) => (onCommercialBlock(asset) ? results.Admin.G5 : carRate(asset));
+      const heldWda = heldAssets.reduce((sum, asset) => sum + heldValue(asset) * heldRate(asset) * businessShare(asset), 0);
+      check(
+        heldAssets.some((asset) => heldValue(asset) > 0)
+          ? "Fixed Assets: WDA claimed = (cost + value brought forward) x Admin WDA rate"
+          : "Fixed Assets: WDA claimed = cost x Admin WDA rate",
+        fa.J1 || 0,
+        wda + heldWda,
+      );
       if (taxis.length > 0) {
         const aia = taxis.reduce((sum, asset) => sum + asset.cost * results.Admin.G4 * businessShare(asset), 0);
         check("Fixed Assets: AIA claimed = plant cost x Admin AIA rate", fa.I1 || 0, aia);
       }
-      // A car's pool drops by the allowance it claims; a purpose-built
-      // taxi's by its whole investment allowance, whatever its private use.
+      // An asset's pool drops by its whole allowance, whatever its private use.
       const writtenDown =
-        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset) * businessShare(asset), 0) +
-        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0);
+        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset), 0) +
+        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
+        heldAssets.reduce((sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset)), 0);
       check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
     }
 
@@ -874,7 +940,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       // The allowance the sheet hands out, not the headline one. Above
       // 100,000 of profit it falls by a pound for every two, and reaches nil
       // at 125,140.
-      check("Tax: Personal allowance after taper", tax.E6 || 0, expectedTax.personal_allowance);
+      check("Tax: Personal allowance after taper", tax.E6 || 0, (tax.E5 || 0) <= 0 ? 0 : expectedTax.personal_allowance);
 
       // The rates and bands the sheet actually applies, not the ones it is
       // captioned with. A total that happens to be right because the whole

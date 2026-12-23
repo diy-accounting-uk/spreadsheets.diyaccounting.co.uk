@@ -119,8 +119,8 @@ export function checkFixedAssets(ctx) {
       const wda = taxData.capital_allowances.writing_down_allowance;
       const specialWda = taxData.capital_allowances.writing_down_allowance_special || 0;
       const singleAssets = expected.opening_fixed_assets.filter((asset) => asset.single_asset_pool);
-      const singleAllowance = (asset) =>
-        (asset.tax_wdv || 0) * (asset.pool === "special" ? specialWda : wda) * (1 - (asset.private_use || 0));
+      const wholeAllowance = (asset) => (asset.tax_wdv || 0) * (asset.pool === "special" ? specialWda : wda);
+      const singleAllowance = (asset) => wholeAllowance(asset) * (1 - (asset.private_use || 0));
       check(
         "Fixed assets: Schedule single asset pool main rate allowance (AE1) = the scenario's single asset pool main rate assets at the year's rate, less private use",
         sched.AE1 || 0,
@@ -134,7 +134,7 @@ export function checkFixedAssets(ctx) {
       check(
         "Fixed assets: Schedule single asset pool written down value (AG1) = the scenario's single asset pool assets' tax written-down values less this year's allowance",
         sched.AG1 || 0,
-        singleAssets.reduce((t, asset) => t + (asset.tax_wdv || 0) - singleAllowance(asset), 0),
+        singleAssets.reduce((t, asset) => t + (asset.tax_wdv || 0) - wholeAllowance(asset), 0),
       );
       // The marker and the private use share on the row itself, for each
       // motor asset the fixture declares, in the order the writer fills the

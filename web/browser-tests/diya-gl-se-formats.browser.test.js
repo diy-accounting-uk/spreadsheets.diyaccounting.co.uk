@@ -24,7 +24,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { canonicalBookToml } from "../../app/lib/diya-gl-canonical.js";
 import { stampBook } from "../../app/lib/provenance.js";
 import { SCENARIOS_SE } from "./r-sources.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -227,7 +227,7 @@ test.describe("DIYA-GL page — Self Employed refusals (E4)", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package; upload the package zip.',
+      '"Financialaccounts.xlsx" is the hub workbook of a nine-file Self Employed package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });
@@ -240,7 +240,7 @@ test.describe("DIYA-GL page — Self Employed refusals (E4)", () => {
     const message = page.locator("#empty-state-message");
     await expect(message).toHaveClass(/upload-error/);
     await expect(message).toHaveText(
-      '"Payslips.xlsx" is the payslips workbook of a package, or of the Payslip package; upload the package zip.',
+      '"Payslips.xlsx" is the payslips workbook of a package, or of the Payslip package. Put all the workbooks of the package in one .zip file and open that.',
     );
     await expect(page.locator(".year-table-scroll, .month-cards")).toHaveCount(0);
   });
@@ -267,17 +267,14 @@ test.describe("DIYA-GL page — Self Employed downloads (E5)", () => {
   test("both downloads are well-formed", async ({ page }) => {
     await openAdvancedExample(page);
 
-    await page.locator('.tab-btn[data-view="book"]').click();
+    await openView(page, "book");
     expect(await page.locator("#view-root .book-downloads").getByRole("button").allInnerTexts()).toEqual([
       "DIYA-GL book (.zip)",
       "JSON (.json)",
       "Spreadsheet package (.zip)",
     ]);
-    expect(await page.locator("#view-root .book-submit").getByRole("button").allInnerTexts()).toEqual([
-      "File with DIY Accounting Submit: VAT return",
-      "File with DIY Accounting Submit: Income Tax quarterly update",
-      "File with DIY Accounting Submit: Income Tax annual submission",
-    ]);
+    await expect(page.locator("#view-root .book-submit")).toContainText("This is a sample, so it cannot be filed.");
+    await expect(page.locator("#view-root .book-submit").getByRole("button")).toHaveCount(0);
 
     const diyaGlZip = await triggerSaveDownload(page, "DIYA-GL book (.zip)");
     const diyaGl = await JSZip.loadAsync(diyaGlZip.bytes);

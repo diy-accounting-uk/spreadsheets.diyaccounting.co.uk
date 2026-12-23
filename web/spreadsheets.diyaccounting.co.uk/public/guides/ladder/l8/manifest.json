@@ -1,0 +1,2068 @@
+{
+  "step": "L8",
+  "layout": "TaxiDriver",
+  "package": "TaxiDriver.xlsx",
+  "pictures": [
+    {
+      "file": "first-businessDetails.webp",
+      "width": 2136,
+      "height": 602,
+      "period": "first",
+      "name": "businessDetails",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "Business Details",
+      "cells": {
+        "columns": "A:W",
+        "rows": "1:17"
+      },
+      "entries": [
+        {
+          "cell": "C5",
+          "heading": "Your name",
+          "typed": "Okafor Courier"
+        },
+        {
+          "cell": "O5",
+          "heading": "Your unique taxpayer reference (UTR)",
+          "typed": "3456789012"
+        },
+        {
+          "cell": "C8",
+          "heading": "Description of business",
+          "typed": "Van deliveries and courier rounds"
+        },
+        {
+          "cell": "C17",
+          "heading": "Postcode of your business",
+          "typed": "BD24 9ZY"
+        }
+      ],
+      "totals": []
+    },
+    {
+      "file": "first-vehicle-01.webp",
+      "width": 1794,
+      "height": 286,
+      "period": "first",
+      "name": "vehicle",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "Fixed Assets",
+      "cells": {
+        "columns": "A:D,H:K",
+        "rows": "1:4,35:36"
+      },
+      "entries": [
+        {
+          "cell": "A36",
+          "heading": "Date Asset Purchased",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B36",
+          "heading": "Asset Description",
+          "typed": "Used small panel van"
+        },
+        {
+          "cell": "C36",
+          "heading": "Purchase Reference",
+          "typed": "RVM-7712"
+        },
+        {
+          "cell": "D36",
+          "heading": "Original Cost",
+          "typed": "11400"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "Fixed Assets",
+          "cell": "D1",
+          "heading": "Original Cost",
+          "value": 11400
+        }
+      ]
+    },
+    {
+      "file": "first-sales-01.webp",
+      "width": 1474,
+      "height": 204,
+      "period": "first",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,6"
+      },
+      "entries": [
+        {
+          "cell": "C6",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D6",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E6",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 1380
+        }
+      ]
+    },
+    {
+      "file": "first-sales-02.webp",
+      "width": 1474,
+      "height": 324,
+      "period": "first",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,6:9"
+      },
+      "entries": [
+        {
+          "cell": "C9",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D9",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E9",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 1380
+        }
+      ]
+    },
+    {
+      "file": "first-sales-03.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "first",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,6:17"
+      },
+      "entries": [
+        {
+          "cell": "C17",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D17",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E17",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 1380
+        }
+      ]
+    },
+    {
+      "file": "first-sales-04.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "first",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,9:20"
+      },
+      "entries": [
+        {
+          "cell": "C20",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D20",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E20",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 1380
+        }
+      ]
+    },
+    {
+      "file": "first-sales-05.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "first",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,17:28"
+      },
+      "entries": [
+        {
+          "cell": "C28",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D28",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E28",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 1380
+        }
+      ]
+    },
+    {
+      "file": "first-sales-06.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "first",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,20:31"
+      },
+      "entries": [
+        {
+          "cell": "C31",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D31",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E31",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesApr",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 1380
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-01.webp",
+      "width": 1376,
+      "height": 318,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "06/04/2026"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-01"
+        },
+        {
+          "cell": "D5",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 220
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-02.webp",
+      "width": 1376,
+      "height": 358,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Purchase Date",
+          "typed": "10/04/2026"
+        },
+        {
+          "cell": "B6",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C6",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20260410"
+        },
+        {
+          "cell": "D6",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F6",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-03.webp",
+      "width": 1376,
+      "height": 398,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Purchase Date",
+          "typed": "12/04/2026"
+        },
+        {
+          "cell": "B7",
+          "heading": "Supplier",
+          "typed": "Mobile phone"
+        },
+        {
+          "cell": "C7",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "MOB-01"
+        },
+        {
+          "cell": "D7",
+          "heading": "Enter Expense Code Letter",
+          "typed": "g"
+        },
+        {
+          "cell": "F7",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "25"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "M1",
+          "heading": "General Admin Tel Postage Stationery Radio hire",
+          "value": 25
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-04.webp",
+      "width": 1376,
+      "height": 438,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Purchase Date",
+          "typed": "12/04/2026"
+        },
+        {
+          "cell": "B8",
+          "heading": "Supplier",
+          "typed": "Bank"
+        },
+        {
+          "cell": "C8",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "BANK-01"
+        },
+        {
+          "cell": "D8",
+          "heading": "Enter Expense Code Letter",
+          "typed": "b"
+        },
+        {
+          "cell": "F8",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "8"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "Q1",
+          "heading": "Bank Charges & Other Leasing",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-05.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Purchase Date",
+          "typed": "13/04/2026"
+        },
+        {
+          "cell": "B9",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C9",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-02"
+        },
+        {
+          "cell": "D9",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F9",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 220
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-06.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Purchase Date",
+          "typed": "17/04/2026"
+        },
+        {
+          "cell": "B10",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C10",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20260417"
+        },
+        {
+          "cell": "D10",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F10",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-07.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,7:11"
+      },
+      "entries": [
+        {
+          "cell": "A11",
+          "heading": "Purchase Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B11",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C11",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-03"
+        },
+        {
+          "cell": "D11",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F11",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 220
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-08.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,8:12"
+      },
+      "entries": [
+        {
+          "cell": "A12",
+          "heading": "Purchase Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B12",
+          "heading": "Supplier",
+          "typed": "Wenning Vale Motors"
+        },
+        {
+          "cell": "C12",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "RVM-7712"
+        },
+        {
+          "cell": "D12",
+          "heading": "Enter Expense Code Letter",
+          "typed": "f"
+        },
+        {
+          "cell": "F12",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "11400"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "S1",
+          "heading": "Fixed Assets Motor Vehicles",
+          "value": 11400
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-09.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,9:13"
+      },
+      "entries": [
+        {
+          "cell": "A13",
+          "heading": "Purchase Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B13",
+          "heading": "Supplier",
+          "typed": "Kingsdale Van Insurance"
+        },
+        {
+          "cell": "C13",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "KVI-26-0420"
+        },
+        {
+          "cell": "D13",
+          "heading": "Enter Expense Code Letter",
+          "typed": "t"
+        },
+        {
+          "cell": "F13",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "1150"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "J1",
+          "heading": "Road tax and insurance",
+          "value": 1495
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-10.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,10:14"
+      },
+      "entries": [
+        {
+          "cell": "A14",
+          "heading": "Purchase Date",
+          "typed": "20/04/2026"
+        },
+        {
+          "cell": "B14",
+          "heading": "Supplier",
+          "typed": "DVLA"
+        },
+        {
+          "cell": "C14",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "VED-26-0420"
+        },
+        {
+          "cell": "D14",
+          "heading": "Enter Expense Code Letter",
+          "typed": "t"
+        },
+        {
+          "cell": "F14",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "345"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "J1",
+          "heading": "Road tax and insurance",
+          "value": 1495
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-11.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,11:15"
+      },
+      "entries": [
+        {
+          "cell": "A15",
+          "heading": "Purchase Date",
+          "typed": "24/04/2026"
+        },
+        {
+          "cell": "B15",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C15",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20260424"
+        },
+        {
+          "cell": "D15",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F15",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 18
+        }
+      ]
+    },
+    {
+      "file": "first-purchases-12.webp",
+      "width": 1376,
+      "height": 478,
+      "period": "first",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesApr",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,12:16"
+      },
+      "entries": [
+        {
+          "cell": "A16",
+          "heading": "Purchase Date",
+          "typed": "27/04/2026"
+        },
+        {
+          "cell": "B16",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C16",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-04"
+        },
+        {
+          "cell": "D16",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F16",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesApr",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 13166
+        },
+        {
+          "sheet": "PurchasesApr",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 220
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-01.webp",
+      "width": 1474,
+      "height": 204,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,6"
+      },
+      "entries": [
+        {
+          "cell": "C6",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D6",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E6",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-02.webp",
+      "width": 1474,
+      "height": 324,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,6:9"
+      },
+      "entries": [
+        {
+          "cell": "C9",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D9",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E9",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-03.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,6:17"
+      },
+      "entries": [
+        {
+          "cell": "C17",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D17",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E17",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-04.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,9:20"
+      },
+      "entries": [
+        {
+          "cell": "C20",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D20",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E20",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-05.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,17:28"
+      },
+      "entries": [
+        {
+          "cell": "C28",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D28",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E28",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-06.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,20:31"
+      },
+      "entries": [
+        {
+          "cell": "C31",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D31",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E31",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-07.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,28:39"
+      },
+      "entries": [
+        {
+          "cell": "C39",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D39",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E39",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-08.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,31:42"
+      },
+      "entries": [
+        {
+          "cell": "C42",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Curdwell Cheese Ltd"
+        },
+        {
+          "cell": "D42",
+          "heading": "Sales Mileage",
+          "typed": "70"
+        },
+        {
+          "cell": "E42",
+          "heading": "Gross takings including tips",
+          "typed": "120"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-sales-09.webp",
+      "width": 1474,
+      "height": 644,
+      "period": "yearEnd",
+      "name": "sales",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SalesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:3,39:50"
+      },
+      "entries": [
+        {
+          "cell": "C50",
+          "heading": "Customer Name (rental/other income)",
+          "typed": "Dalesway Dairy"
+        },
+        {
+          "cell": "D50",
+          "heading": "Sales Mileage",
+          "typed": "120"
+        },
+        {
+          "cell": "E50",
+          "heading": "Gross takings including tips",
+          "typed": "340"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "SalesMar",
+          "cell": "E1",
+          "heading": "Gross takings including tips",
+          "value": 2180
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-01.webp",
+      "width": 1438,
+      "height": 318,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:5"
+      },
+      "entries": [
+        {
+          "cell": "A5",
+          "heading": "Purchase Date",
+          "typed": "01/03/2027"
+        },
+        {
+          "cell": "B5",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C5",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-48"
+        },
+        {
+          "cell": "D5",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F5",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 275
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-02.webp",
+      "width": 1438,
+      "height": 358,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:6"
+      },
+      "entries": [
+        {
+          "cell": "A6",
+          "heading": "Purchase Date",
+          "typed": "05/03/2027"
+        },
+        {
+          "cell": "B6",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C6",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20270305"
+        },
+        {
+          "cell": "D6",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F6",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 24
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-03.webp",
+      "width": 1438,
+      "height": 398,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:7"
+      },
+      "entries": [
+        {
+          "cell": "A7",
+          "heading": "Purchase Date",
+          "typed": "08/03/2027"
+        },
+        {
+          "cell": "B7",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C7",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-49"
+        },
+        {
+          "cell": "D7",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F7",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 275
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-04.webp",
+      "width": 1438,
+      "height": 438,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:8"
+      },
+      "entries": [
+        {
+          "cell": "A8",
+          "heading": "Purchase Date",
+          "typed": "12/03/2027"
+        },
+        {
+          "cell": "B8",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C8",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20270312"
+        },
+        {
+          "cell": "D8",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F8",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 24
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-05.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:9"
+      },
+      "entries": [
+        {
+          "cell": "A9",
+          "heading": "Purchase Date",
+          "typed": "12/03/2027"
+        },
+        {
+          "cell": "B9",
+          "heading": "Supplier",
+          "typed": "Mobile phone"
+        },
+        {
+          "cell": "C9",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "MOB-12"
+        },
+        {
+          "cell": "D9",
+          "heading": "Enter Expense Code Letter",
+          "typed": "g"
+        },
+        {
+          "cell": "F9",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "25"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "M1",
+          "heading": "General Admin Tel Postage Stationery Radio hire",
+          "value": 25
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-06.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,6:10"
+      },
+      "entries": [
+        {
+          "cell": "A10",
+          "heading": "Purchase Date",
+          "typed": "12/03/2027"
+        },
+        {
+          "cell": "B10",
+          "heading": "Supplier",
+          "typed": "Bank"
+        },
+        {
+          "cell": "C10",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "BANK-12"
+        },
+        {
+          "cell": "D10",
+          "heading": "Enter Expense Code Letter",
+          "typed": "b"
+        },
+        {
+          "cell": "F10",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "8"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "Q1",
+          "heading": "Bank Charges & Other Leasing",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-07.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,7:11"
+      },
+      "entries": [
+        {
+          "cell": "A11",
+          "heading": "Purchase Date",
+          "typed": "15/03/2027"
+        },
+        {
+          "cell": "B11",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C11",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-50"
+        },
+        {
+          "cell": "D11",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F11",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 275
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-08.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,8:12"
+      },
+      "entries": [
+        {
+          "cell": "A12",
+          "heading": "Purchase Date",
+          "typed": "19/03/2027"
+        },
+        {
+          "cell": "B12",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C12",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20270319"
+        },
+        {
+          "cell": "D12",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F12",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 24
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-09.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,9:13"
+      },
+      "entries": [
+        {
+          "cell": "A13",
+          "heading": "Purchase Date",
+          "typed": "22/03/2027"
+        },
+        {
+          "cell": "B13",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C13",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-51"
+        },
+        {
+          "cell": "D13",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F13",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 275
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-10.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,10:14"
+      },
+      "entries": [
+        {
+          "cell": "A14",
+          "heading": "Purchase Date",
+          "typed": "26/03/2027"
+        },
+        {
+          "cell": "B14",
+          "heading": "Supplier",
+          "typed": "Market Place car park"
+        },
+        {
+          "cell": "C14",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "PARK-20270326"
+        },
+        {
+          "cell": "D14",
+          "heading": "Enter Expense Code Letter",
+          "typed": "o"
+        },
+        {
+          "cell": "F14",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "6"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "R1",
+          "heading": "Other Expenses incl valet costs",
+          "value": 24
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-purchases-11.webp",
+      "width": 1438,
+      "height": 478,
+      "period": "yearEnd",
+      "name": "purchases",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "PurchasesMar",
+      "cells": {
+        "columns": "A:F",
+        "rows": "1:4,11:15"
+      },
+      "entries": [
+        {
+          "cell": "A15",
+          "heading": "Purchase Date",
+          "typed": "29/03/2027"
+        },
+        {
+          "cell": "B15",
+          "heading": "Supplier",
+          "typed": "Diesel"
+        },
+        {
+          "cell": "C15",
+          "heading": "Purchase Reference / Invoice Number",
+          "typed": "FUEL-52"
+        },
+        {
+          "cell": "D15",
+          "heading": "Enter Expense Code Letter",
+          "typed": "d"
+        },
+        {
+          "cell": "F15",
+          "heading": "Total Purchase Value incl Vat",
+          "typed": "55"
+        }
+      ],
+      "totals": [
+        {
+          "sheet": "PurchasesMar",
+          "cell": "F1",
+          "heading": "Total Purchase Value incl Vat",
+          "value": 332
+        },
+        {
+          "sheet": "PurchasesMar",
+          "cell": "G1",
+          "heading": "Fuel & Oil Expenses",
+          "value": 275
+        }
+      ]
+    },
+    {
+      "file": "yearEnd-capitalAllowances.webp",
+      "width": 1794,
+      "height": 366,
+      "period": "yearEnd",
+      "name": "capitalAllowances",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "Fixed Assets",
+      "cells": {
+        "columns": "A:D,H:K",
+        "rows": "1:4,35:36,44,62"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Fixed Assets",
+          "cell": "D62",
+          "heading": "FIXED ASSET ADDITIONS",
+          "value": 11400
+        },
+        {
+          "sheet": "Fixed Assets",
+          "cell": "I62",
+          "heading": "FIXED ASSET ADDITIONS",
+          "value": 11400
+        }
+      ]
+    },
+    {
+      "file": "results-profitAndLoss.webp",
+      "width": 936,
+      "height": 932,
+      "period": "results",
+      "name": "profitAndLoss",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "Profit & Loss Acc",
+      "cells": {
+        "columns": "A:C,N",
+        "rows": "2:24"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "B5",
+          "heading": "Sales Turnover",
+          "value": 23800
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "B12",
+          "heading": "Cost of Sales",
+          "value": 16135
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "B13",
+          "heading": "Gross Profit",
+          "value": 7665
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "B22",
+          "heading": "Total Expenses",
+          "value": 1002
+        },
+        {
+          "sheet": "Profit & Loss Acc",
+          "cell": "B23",
+          "heading": "Net Profit/Loss",
+          "value": 6663
+        }
+      ]
+    },
+    {
+      "file": "results-incomeTax.webp",
+      "width": 1622,
+      "height": 1054,
+      "period": "results",
+      "name": "incomeTax",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "Draft Tax calculation",
+      "cells": {
+        "columns": "B:F",
+        "rows": "2:26"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "Draft Tax calculation",
+          "cell": "E5",
+          "heading": "Profit from Self employment",
+          "value": 6663
+        },
+        {
+          "sheet": "Draft Tax calculation",
+          "cell": "E6",
+          "heading": "Minus Personal Allowance",
+          "value": 12570
+        }
+      ]
+    },
+    {
+      "file": "results-taxReturnIncome.webp",
+      "width": 1986,
+      "height": 1494,
+      "period": "results",
+      "name": "taxReturnIncome",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SE Short",
+      "cells": {
+        "columns": "A:W",
+        "rows": "33:71"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "SE Short",
+          "cell": "D38",
+          "heading": "Your turnover - the takings, fees, sales or money earned",
+          "value": 23800
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "O64",
+          "heading": "Total allowable expenses - total of boxes 11 to 19",
+          "value": 5737
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "D71",
+          "heading": "Net profit - if your business income is more than your",
+          "value": 18063
+        }
+      ]
+    },
+    {
+      "file": "results-taxReturnProfit.webp",
+      "width": 1986,
+      "height": 1360,
+      "period": "results",
+      "name": "taxReturnProfit",
+      "workbook": "TaxiDriver.xlsx",
+      "sheet": "SE Short",
+      "cells": {
+        "columns": "A:W",
+        "rows": "73:106"
+      },
+      "entries": [],
+      "totals": [
+        {
+          "sheet": "SE Short",
+          "cell": "D80",
+          "heading": "Annual Investment Allowance",
+          "value": 11400
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "D99",
+          "heading": "Net business profit for tax purposes (if box 21 + box 26 +",
+          "value": 6663
+        },
+        {
+          "sheet": "SE Short",
+          "cell": "D106",
+          "heading": "Total taxable profits from this business",
+          "value": 6663
+        }
+      ]
+    }
+  ]
+}

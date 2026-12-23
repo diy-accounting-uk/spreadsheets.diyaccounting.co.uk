@@ -72,8 +72,8 @@ const OPENING_BALANCE_CODE = "BC";
 // The Fixed Assets Schedule's rows for assets already owned, keyed by the
 // category the loader's own class-to-category map turns a book's declared
 // class into: one block per class, as app/products/se/layout.js
-// EXISTING_ASSET_ROWS. Assets bought in the year land on the New Plant &
-// Machinery block whatever they are.
+// EXISTING_ASSET_ROWS. An asset bought in the year goes on the New Plant &
+// Machinery block unless the book says it is land or a car.
 const SCHEDULE_EXISTING_ASSET_ROWS = {
   land: [8, 9, 10],
   plant: [14, 15, 16, 17, 18],
@@ -81,7 +81,11 @@ const SCHEDULE_EXISTING_ASSET_ROWS = {
   computer: [30, 31, 32, 33, 34],
   motor: [38, 39, 40, 41, 42],
 };
-const SCHEDULE_NEW_ASSET_ROWS = [67, 68, 69, 70, 71];
+const SCHEDULE_NEW_ASSET_ROWS = {
+  land: [61, 62, 63],
+  plant: [67, 68, 69, 70, 71],
+  car: [97, 98, 99, 100, 101],
+};
 const HP_AGREEMENT_ROWS = [8, 10];
 
 const ASSET_CLASS_TO_CATEGORY = {
@@ -100,8 +104,7 @@ const ASSET_PURCHASE_CODE = "fa";
 const ASSET_SALE_CODE = "fs";
 
 function formatMoney(value) {
-  const sign = value < 0 ? "-" : "";
-  return sign + "£" + Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { style: "currency", currency: "GBP", signDisplay: "negative" });
 }
 
 // A record the book declares that no block of its sheet has a row left
@@ -279,10 +282,22 @@ function assetSaleLines(lines) {
   });
 }
 
+// The purchases past the end of the block that the writer puts them on.
+function assetPurchasesWithNoRow(book, lines) {
+  const assetsByID = new Map(((book && book.fixedAssets) || []).map((asset) => [asset.assetID, asset]));
+  const used = {};
+  return assetPurchaseLines(lines).filter(function (line) {
+    const asset = assetsByID.get(line["diya-gl:assetID"]);
+    const block = asset && asset.car ? "car" : asset && asset.class === "landBuildings" ? "land" : "plant";
+    used[block] = (used[block] || 0) + 1;
+    return used[block] > SCHEDULE_NEW_ASSET_ROWS[block].length;
+  });
+}
+
 // The assets brought forward: the ones the book declares, less any the
 // year's own purchase lines already claim by asset id. An asset bought in
-// the year reaches the Schedule through its purchase line and the New
-// Plant & Machinery block, so counting it against a class block as well
+// the year reaches the Schedule through its purchase line and a block for new
+// assets, so counting it against a class block as well
 // would enter it on the sheet twice (diya-gl-loader.js does the same).
 function assetsBroughtForward(book, lines) {
   const purchased = new Set(
@@ -436,8 +451,7 @@ export const SE_CHECK_SPECS = [
     offenders: function (ctx) {
       const assets = assetsBroughtForward(ctx.book, ctx.lines);
       const agreements = (ctx.book && ctx.book.hpAgreements) || [];
-      const purchases = assetPurchaseLines(ctx.lines);
-      const offenders = purchases.slice(SCHEDULE_NEW_ASSET_ROWS.length);
+      const offenders = assetPurchasesWithNoRow(ctx.book, ctx.lines);
 
       const rows = existingAssetRows(assets);
       for (const asset of rows.unseated) {
@@ -455,9 +469,11 @@ export const SE_CHECK_SPECS = [
     },
     consequence: function () {
       return (
-        "The Schedule has " +
-        SCHEDULE_NEW_ASSET_ROWS.length +
-        " rows for assets bought in the year, a block for each class of asset brought forward (" +
+        "The Schedule has rows for assets bought in the year (" +
+        Object.entries(SCHEDULE_NEW_ASSET_ROWS)
+          .map(([block, rows]) => rows.length + " " + block)
+          .join(", ") +
+        "), a block for each class of asset brought forward (" +
         Object.entries(SCHEDULE_EXISTING_ASSET_ROWS)
           .map(([category, rows]) => rows.length + " " + category)
           .join(", ") +
@@ -529,7 +545,10 @@ function bankOverdrawnWarning(ctx) {
 // keys its rows: by the name the payslip carries.
 function payMonthsByEmployee(ctx) {
   const months = new Map();
-  for (const line of payrollLines(ctx.lines)) {
+  // A payslip dated outside the year is the period check's to name. Counted
+  // here, one wrong year would report every month up to it as unpaid.
+  const inPeriod = payrollLines(ctx.lines).filter((line) => line.postingDate >= ctx.period.start && line.postingDate <= ctx.period.end);
+  for (const line of inPeriod) {
     const name = nameOf(line.detailComment);
     if (!months.has(name)) months.set(name, new Set());
     months.get(name).add(monthKeyOf(line.postingDate));
@@ -633,6 +652,18 @@ function addEmployeePlan(ctx, offenders) {
   };
 }
 
+// The first day of the first month in the year that a name is paid. The
+// Payslips workbook leaves an employee's lines blank in every month when the
+// employee has no start date.
+function firstMonthPaid(ctx, name) {
+  const dates = payrollLines(ctx.lines)
+    .filter((line) => nameOf(line.detailComment) === name)
+    .map((line) => line.postingDate)
+    .sort();
+  const inPeriod = dates.filter((date) => date >= ctx.period.start && date <= ctx.period.end);
+  return monthKeyOf(inPeriod[0] || dates[0]) + "-01";
+}
+
 function addEmployeeApply(ctx, offenders) {
   const existing = declaredEmployees(ctx.book);
   const first = nextEmployeeNumber(existing);
@@ -644,6 +675,7 @@ function addEmployeeApply(ctx, offenders) {
       payFrequency: "monthly",
       taxCode: "",
       niCategory: "A",
+      startDate: firstMonthPaid(ctx, nameOf(line.detailComment)),
       isDirector: false,
     };
   });

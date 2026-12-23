@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -157,10 +157,52 @@ describe("new_book", () => {
     }
   });
 
-  it("refuses a year whose tax tables are not carried, naming the file", async () => {
-    await expect(
-      callTool(createMethods(), "new_book", { product: "se", businessName: "Lark Lane", yearEnd: "2041-04-05" }),
-    ).rejects.toThrow("No tax tables for a year ending 2041-04-05: app/data/se-2040-2041.toml is not carried yet");
+  // The first and the last year that app/data holds a file for, as the calendar years they start in.
+  const yearsHeld = (regime) => {
+    const starts = readdirSync(resolve(__dirname, "..", "data"))
+      .map((file) => new RegExp(`^${regime}-(\\d{4})`).exec(file))
+      .filter(Boolean)
+      .map((match) => Number(match[1]));
+    return [Math.min(...starts), Math.max(...starts)];
+  };
+
+  it.each([
+    [
+      "se",
+      "2041-04-05",
+      "5 April 2041",
+      (first, last) => `6 April ${first} to 5 April ${last + 1}`,
+      ", or update DIYA-GL when it has the later rates",
+    ],
+    [
+      "ltd",
+      "2041-03-31",
+      "31 March 2041",
+      (first, last) => `1 April ${first} to 31 March ${last + 1}`,
+      ", or update DIYA-GL when it has the later rates",
+    ],
+    ["se", "2015-04-05", "5 April 2015", (first, last) => `6 April ${first} to 5 April ${last + 1}`, ""],
+  ])(
+    "refuses a %s year that ends on %s with the year ends it has rates for and what to do",
+    async (product, yearEnd, asked, held, next) => {
+      await expect(callTool(createMethods(), "new_book", { product, businessName: "Lark Lane", yearEnd })).rejects.toThrow(
+        `DIYA-GL has no tax rates for a year that ends on ${asked}. It has them for a year end from ${held(...yearsHeld(product))}. Use a year end between those dates${next}.`,
+      );
+    },
+  );
+
+  it("starts a book on the first and the last year end it names", async () => {
+    const [first, last] = yearsHeld("se");
+    const [firstCompany, lastCompany] = yearsHeld("ltd");
+    for (const [product, yearEnd] of [
+      ["se", `${first + 1}-04-05`],
+      ["se", `${last + 1}-04-05`],
+      ["ltd", `${firstCompany + 1}-03-31`],
+      ["ltd", `${lastCompany + 1}-03-31`],
+    ]) {
+      const { book } = await callTool(createMethods(), "new_book", { product, businessName: "Lark Lane", yearEnd });
+      expect(String(book.documentInfo.periodCoveredEnd)).toContain(yearEnd);
+    }
   });
 
   it("refuses an unknown product, a date that is not a date, and a missing name", async () => {

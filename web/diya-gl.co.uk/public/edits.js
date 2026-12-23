@@ -200,6 +200,24 @@
     });
   }
 
+  // A sale's or purchase's own reference: the number on its invoice or receipt.
+  async function changeReference(book, lines, entryNumber, reference) {
+    var api = await engine();
+    return entered(api, api.setLineReference, book, lines, { entryNumber: entryNumber, documentReference: reference });
+  }
+
+  // How a sale or purchase was paid; an empty method is one not paid yet.
+  async function changePayment(book, lines, entryNumber, method) {
+    var api = await engine();
+    return entered(api, api.setLinePayment, book, lines, { entryNumber: entryNumber, paymentMethod: method || null });
+  }
+
+  // A bank line's direction and code move together: each direction has its own codes.
+  async function changeBankCode(book, lines, entryNumber, direction, code) {
+    var api = await engine();
+    return entered(api, api.changeLineBankCode, book, lines, { entryNumber: entryNumber, debitCreditCode: direction, bankCode: code });
+  }
+
   async function changeDetail(book, lines, entryNumber, detail) {
     var api = await engine();
     return entered(api, api.changeLineDetail, book, lines, { entryNumber: entryNumber, detailComment: detail });
@@ -255,6 +273,7 @@
       "diya-gl:bankCode": entry.code,
       "diya-gl:bankAccountID": String(entry.account),
     };
+    if (entry.documentReference && entry.documentReference.trim()) line.documentReference = entry.documentReference.trim();
     return entered(api, api.addBankLine, book, lines, { line: line });
   }
 
@@ -391,7 +410,6 @@
   async function addEntry(book, lines, entry) {
     var api = await engine();
     if (entry.kind === "bank") return addBankEntry(api, book, lines, entry);
-    if (entry.kind === "payroll") return addPayrollEntry(api, book, lines, entry);
     var line = {
       entryNumber: nextEntryNumber(lines),
       sourceJournalID: entry.journal,
@@ -417,38 +435,313 @@
     return entered(api, api.changeLineQuantity, book, added, { entryNumber: line.entryNumber, quantity: entry.miles, unit: "miles" });
   }
 
-  // ============================== undo ==============================
-  // A stack of book states. Every commit pushes the state it replaces, so
+  /**
+   * A new payslip, with its employee added to the book when the typed name is a new one.
+   * @returns {Promise<{book: Object, lines: Array}>}
+   */
+  async function addPayslip(book, lines, entry) {
+    var api = await engine();
+    return { book: book, lines: await addPayrollEntry(api, book, lines, entry) };
+  }
+
+  // Several lines at once, each built on the ones before it so that their numbers run on.
+  async function addEntries(book, lines, entries) {
+    var added = lines;
+    for (var i = 0; i < entries.length; i++) {
+      added = entries[i].kind === "payroll" ? (await addPayslip(book, added, entries[i])).lines : await addEntry(book, added, entries[i]);
+    }
+    return added;
+  }
+
+  // ============================== journals and statements ==============================
+
+  // The journals in the lines, one a reference, without the opening journal. A posted journal is
+  // never taken out: its reversal carries the same reference and nets it to nothing.
+  function journalsOf(lines) {
+    var byReference = {};
+    lines.forEach(function (line) {
+      if (line.sourceJournalID !== "journal" || String(line.documentReference).indexOf("OB-") === 0) return;
+      var one = byReference[line.documentReference];
+      if (line["diya-gl:reversesEntry"]) {
+        if (one) one.isReversed = true;
+        return;
+      }
+      if (!one) {
+        one = byReference[line.documentReference] = {
+          reference: line.documentReference,
+          date: line.postingDate,
+          reason: line.detailComment,
+          entryNumber: line.entryNumber,
+          total: 0,
+          isReversed: false,
+        };
+      }
+      if (line.debitCreditCode === "D") one.total += line.amount;
+    });
+    return Object.keys(byReference).map(function (reference) {
+      return byReference[reference];
+    });
+  }
+
+  // journal: { date, reference, reason, lines: [{ account, side, amount }] }
+  async function addJournal(book, lines, journal) {
+    var api = await engine();
+    var numbered = lines.slice();
+    var entryLines = journal.lines.map(function (one) {
+      var line = {
+        entryNumber: nextEntryNumber(numbered),
+        postingDate: journal.date,
+        accountMainID: one.account,
+        debitCreditCode: one.side,
+        amount: one.amount,
+      };
+      numbered.push(line);
+      return line;
+    });
+    return entered(api, api.addJournalEntry, book, lines, {
+      lines: entryLines,
+      documentReference: journal.reference,
+      reason: journal.reason,
+      entryType: "standard",
+    });
+  }
+
+  // A book whose filings lock some of the statement's days refuses the whole import, so the
+  // statement is then read as if none did, and each locked line is left out by itself.
+  function readStatement(api, book, lines, input, options) {
+    try {
+      return api.importStatement(book, lines, input, options);
+    } catch (error) {
+      if (error.name !== "LockedPeriodError") throw error;
+      return api.importStatement(Object.assign({}, book, { "diya-gl:filings": [], "diya-gl:periodCloses": [] }), lines, input, options);
+    }
+  }
+
+  /**
+   * A bank statement against the book: the engine's own reading, with each of its rows beside the
+   * line it proposes, what a matched line settles, or why it is left out.
+   * @returns {Promise<Object>} dateOrderQuestion alone when the file's dates read both ways; else the import, and rows: { date, description, amount, line,
+   *   settles: [{ name, reference, amount }], isNamed: whether the bank's text names what it settles,
+   *   paidBy: a bank line of the records that may have paid it already, or null,
+   *   possiblyHeld: the line of the book it may be, or null,
+   *   leftOut: { entryNumber } | { filing } | { outsideYear } }
+   */
+  async function proposeStatement(book, lines, input, options) {
+    var api = await engine();
+    var asked = readStatement(api, book, lines, input, options);
+    var order = asked.questions.filter(function (question) {
+      return question.name === "dateOrder";
+    })[0];
+    if (order) return { dateOrderQuestion: order };
+    var questions = {};
+    var asNew = {};
+    asked.questions.forEach(function (question) {
+      questions[question.row] = question;
+      asNew[question.row] = "new";
+    });
+    // Read again with each close line called new, for the line it would add when the person says so.
+    var read = asked.questions.length
+      ? readStatement(api, book, lines, input, Object.assign({}, options, { possiblyInBook: asNew }))
+      : asked;
+    var info = book.documentInfo;
+    var proposed = {};
+    read.overlap.newRows.forEach(function (row, index) {
+      proposed[row] = read.proposedLines[index];
+    });
+    var heldAs = {};
+    read.overlap.alreadyInBook.forEach(function (one) {
+      heldAs[one.row] = one.entryNumber;
+    });
+    var labels = {};
+    api
+      .suggestLabels(book, lines.concat(read.proposedLines), {
+        entryNumbers: read.proposedLines.map(function (line) {
+          return line.entryNumber;
+        }),
+      })
+      .labels.forEach(function (one) {
+        labels[one.entryNumber] = one.label;
+      });
+    var rows = read.statement.rows.map(function (row, index) {
+      var line = proposed[index];
+      var one = { date: row.date, description: row.description, amount: row.amount };
+      if (!line) return Object.assign(one, { leftOut: { entryNumber: heldAs[index] } });
+      var filing = api.lockingFiling(book, line);
+      if (filing) return Object.assign(one, { leftOut: { filing: filing } });
+      if (row.date < isoDay(info.periodCoveredStart) || row.date > isoDay(info.periodCoveredEnd)) {
+        return Object.assign(one, { leftOut: { outsideYear: true } });
+      }
+      var label = labels[line.entryNumber];
+      one.line = label && label.bankCode ? Object.assign({}, line, { "diya-gl:bankCode": label.bankCode }) : line;
+      one.possiblyHeld = questions[index] ? questions[index].entryNumber : null;
+      var match = line[api.MATCH_FIELD];
+      if (match) {
+        one.settles = match.entries.map(function (entry) {
+          return settledThing(lines, entry);
+        });
+        var suggestion = read.matchSuggestions.filter(function (one) {
+          return one.entryNumber === line.entryNumber;
+        })[0];
+        one.isNamed = suggestion.ready;
+        one.paidBy = suggestion.paidBy || null;
+      }
+      return one;
+    });
+    return Object.assign({}, read, { rows: rows });
+  }
+
+  function isoDay(value) {
+    return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  }
+
+  // A receipt from a debtor and a payment to a creditor settle something, and so does a payment of
+  // tax. A line coded as anything else, such as bank interest, pays no invoice.
+  var SETTLING_CODES = ["DR", "CR", "RV", "RP", "RC", "RT"];
+
+  function codeSettles(bankCode) {
+    return SETTLING_CODES.indexOf(bankCode) !== -1;
+  }
+
+  // What a match settles: a filed VAT return, or a line's customer or supplier with its reference.
+  function settledThing(lines, entry) {
+    if (entry.vatReturn) return { name: "HMRC", reference: "the VAT return to " + entry.vatReturn, amount: entry.amount };
+    var line = lines.filter(function (one) {
+      return one.entryNumber === entry.entryNumber;
+    })[0];
+    return { name: line.detailComment || "", reference: line.documentReference || line.entryNumber, amount: entry.amount };
+  }
+
+  /**
+   * The months in which a bank account would hold more receipts, or more payments, than a month's
+   * sheet of the workbook takes, once these lines are added.
+   * @returns {{limit: number, months: Array<{month: string, kind: string, count: number}>}}
+   */
+  function fullBankMonths(lines, bankAccountID, added) {
+    var counts = {};
+    var addedMonths = {};
+    function count(line) {
+      var key = isoDay(line.postingDate).slice(0, 7) + (line.debitCreditCode === "D" ? " receipts" : " payments");
+      counts[key] = (counts[key] || 0) + 1;
+      return key;
+    }
+    lines.forEach(function (line) {
+      var isPosted = !line.postingStatus || line.postingStatus === "posted";
+      if (isPosted && line.sourceJournalID === "bank" && line["diya-gl:bankAccountID"] === bankAccountID) count(line);
+    });
+    added.forEach(function (line) {
+      addedMonths[count(line)] = true;
+    });
+    return {
+      limit: engineModule.BANK_SHEET_LINES,
+      months: Object.keys(addedMonths)
+        .sort()
+        .filter(function (key) {
+          return counts[key] > engineModule.BANK_SHEET_LINES;
+        })
+        .map(function (key) {
+          return { month: key.slice(0, 7), kind: key.slice(8), count: counts[key] };
+        }),
+    };
+  }
+
+  /**
+   * The lines of a statement that the person took, posted with the code they chose. A line they
+   * left stays out of the book. The import log names the lines added, and the book keeps the
+   * statement's closing balance for the next one to start from.
+   * @param {Array<{line: Object, bankCode: string, isMatched: boolean}>} answers - isMatched when the
+   *   person says that the line pays what it is suggested to
+   * @returns {Promise<{book: Object, lines: Array}>}
+   */
+  async function acceptStatement(book, lines, proposal, answers) {
+    var api = await engine();
+    var replaced = answers.map(function (answer) {
+      return answer.line.entryNumber;
+    });
+    var next = lines.filter(function (line) {
+      return line.postingStatus !== "provisional" || replaced.indexOf(line.entryNumber) === -1;
+    });
+    answers.forEach(function (answer) {
+      var line = Object.assign({}, answer.line, { "diya-gl:bankCode": answer.bankCode });
+      delete line.postingStatus;
+      delete line[api.MATCH_FIELD];
+      next = entered(api, api.addBankLine, book, next, { line: line });
+    });
+    answers.forEach(function (answer) {
+      if (!answer.isMatched || !codeSettles(answer.bankCode)) return;
+      var match = answer.line[api.MATCH_FIELD];
+      next = api.setMatch(book, next, {
+        entryNumber: answer.line.entryNumber,
+        entries: match.entries,
+        state: "confirmed",
+        reasons: match.reasons,
+      });
+    });
+    var logged = Object.assign({}, book);
+    logged[api.IMPORT_LOG_FIELD] = (book[api.IMPORT_LOG_FIELD] || []).concat(
+      Object.assign({}, proposal.importLogEntry, { entryNumbers: replaced }),
+    );
+    var balance = proposal.statementBalance;
+    return {
+      book: balance
+        ? api.setStatementBalance(logged, next, {
+            account: proposal.importLogEntry.bankAccountID,
+            date: balance.date,
+            balance: balance.balance,
+          })
+        : logged,
+      lines: next,
+    };
+  }
+
+  // ============================== undo and redo ==============================
+  // Two stacks of book states. Every commit pushes the state it replaces, so
   // undo restores the exact lines the page held before -- a hand edit and a
-  // helper's whole plan each being one step.
+  // helper's whole plan each being one step. An undo pushes the state it
+  // leaves on the redo stack, and a new commit empties that stack.
 
   var UNDO_LIMIT = 50;
-  var undoStack = [];
 
-  var undo = {
-    push: function (book, lines, label) {
-      undoStack.push({ book: book, lines: lines, label: label });
-      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
-    },
-    pop: function () {
-      return undoStack.pop() || null;
-    },
-    depth: function () {
-      return undoStack.length;
-    },
-    topLabel: function () {
-      return undoStack.length ? undoStack[undoStack.length - 1].label : null;
-    },
-    clear: function () {
-      undoStack = [];
-    },
-  };
+  function stateStack() {
+    var states = [];
+    return {
+      push: function (book, lines, label) {
+        states.push({ book: book, lines: lines, label: label });
+        if (states.length > UNDO_LIMIT) states.shift();
+      },
+      pop: function () {
+        return states.pop() || null;
+      },
+      depth: function () {
+        return states.length;
+      },
+      topLabel: function () {
+        return states.length ? states[states.length - 1].label : null;
+      },
+      clear: function () {
+        states = [];
+      },
+    };
+  }
+
+  var undo = stateStack();
+  var redo = stateStack();
 
   global.DiyaGlEdits = {
     bookChecks: bookChecks,
     previewHelper: previewHelper,
     applyHelper: applyHelper,
     addEntry: addEntry,
+    addPayslip: addPayslip,
+    addEntries: addEntries,
+    journalsOf: journalsOf,
+    addJournal: addJournal,
+    proposeStatement: proposeStatement,
+    acceptStatement: acceptStatement,
+    codeSettles: codeSettles,
+    fullBankMonths: fullBankMonths,
+    changeReference: changeReference,
+    changePayment: changePayment,
+    changeBankCode: changeBankCode,
     payRunFields: PAY_RUN_FIELDS,
     vatChoices: VAT_CHOICES,
     changeAmount: changeAmount,
@@ -463,5 +756,6 @@
     lockedReversalReason: LOCKED_REVERSAL_REASON,
     record: record,
     undo: undo,
+    redo: redo,
   };
 })(window);

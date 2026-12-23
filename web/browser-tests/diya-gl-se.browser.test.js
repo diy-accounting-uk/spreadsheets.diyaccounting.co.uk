@@ -18,6 +18,7 @@ import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
 import { BANK_LAYOUTS } from "../../app/products/se.js";
+import { openView } from "./diya-gl-views.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -139,7 +140,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     expect(await page.evaluate(() => window.DIYA_GL_SNAPSHOT.book.entityInformation["diya-gl:product"])).toBe("SelfEmployed");
     const tabIds = await page.locator(".tab-btn[data-view]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-view")));
     const manifestIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
-    expect(tabIds).toEqual(["summary", "checks", "book", ...manifestIds]);
+    expect([...tabIds].sort()).toEqual(["summary", "checks", "book", ...manifestIds].sort());
   });
 
   test("the year total is the profit and loss account's own turnover", async ({ page }) => {
@@ -158,7 +159,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     await openExample(page, FEATURED_EXAMPLE);
     const viewIds = await page.evaluate(() => window.DiyaGlPage.manifest.views.map((view) => view.id));
     for (const viewId of viewIds) {
-      await page.locator(`.tab-btn[data-view="${viewId}"]`).click();
+      await openView(page, viewId);
       await expect(page.locator(`.tab-btn[data-view="${viewId}"]`)).toHaveAttribute("aria-current", "page");
       expect(await page.locator("#view-root [data-r-key]").count(), `${viewId} renders a report key`).toBeGreaterThan(0);
     }
@@ -259,11 +260,11 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
     await page.locator('[data-journal-switch="payroll"]').click();
     const payrollAdd = page.locator('.entries-table[data-journal="payroll"] .entry-add-row');
-    for (const field of ["date", "account", "employee", "incomeTax", "employeeNI", "employerNI", "detail", "amount"]) {
+    for (const field of ["date", "account", "employee", "incomeTax", "employeeNI", "employerNI", "amount"]) {
       await expect(payrollAdd.locator(`[data-add-field="${field}"]`), field).toHaveCount(1);
     }
     // The book's own employee register carries three employees.
-    await expect(payrollAdd.locator('[data-add-field="employee"] option')).toHaveCount(3);
+    await expect(payrollAdd.locator("#payslip-employees option")).toHaveCount(3);
   });
 
   test("the bank add row's code options switch from receipt codes to payment codes when the direction changes", async ({ page }) => {
@@ -280,7 +281,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
   test("the bank book's closing balance is the March tab's own cell", async ({ page }) => {
     await openExample(page, FEATURED_EXAMPLE);
-    await page.locator('.tab-btn[data-view="bank"]').click();
+    await openView(page, "bank");
     await expect(page.locator(".account-switch [data-account]")).toHaveCount(2);
     const cell = page.locator(`#view-root [data-r-key*="${BANK_CLOSING_KEY}"]`);
     await expect(cell).toHaveCount(1);
@@ -292,7 +293,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
   test("the bank book's opening balances are the month tabs' own cells", async ({ page }) => {
     await openExample(page, FEATURED_EXAMPLE);
-    await page.locator('.tab-btn[data-view="bank"]').click();
+    await openView(page, "bank");
 
     const opening = page.locator(`#view-root [data-r-key*="${BANK_OPENING_KEY}"]`);
     await expect(opening).toHaveCount(1);
@@ -314,7 +315,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
   test("each VAT return names the period and the payment date its own sheet carries", async ({ page }) => {
     await openExample(page, FEATURED_EXAMPLE);
-    await page.locator('.tab-btn[data-view="vat"]').click();
+    await openView(page, "vat");
 
     for (const quarter of [1, 2, 3, 4, 5]) {
       for (const cell of ["G5", "G7"]) {
@@ -329,8 +330,8 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
   test("a business that is not VAT registered gets the sentence and no box; a registered one gets the five returns", async ({ page }) => {
     const errors = watchForErrors(page);
     await openExample(page, "se-brickwork-pro-nonvat");
-    await page.locator('.tab-btn[data-view="vat"]').click();
-    await expect(page.locator("#view-root h2").first()).toHaveText("VAT return");
+    await openView(page, "vat");
+    await expect(page.locator("#view-root h2").first()).toHaveText("VAT returns");
     await expect(page.locator("#view-root .vat-not-registered")).toHaveText(
       "This business is not VAT registered, so it makes no VAT return.",
     );
@@ -339,7 +340,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     await expect(page.locator('#view-root [data-r-key*="cell/Vat.xlsx!VATQtr"]')).toHaveCount(0);
 
     await openExample(page, "se-brickwork-pro-vat");
-    await page.locator('.tab-btn[data-view="vat"]').click();
+    await openView(page, "vat");
     await expect(page.locator("#view-root .vat-not-registered")).toHaveCount(0);
     await expect(page.locator("#view-root .form-render")).toHaveCount(5);
     expect(errors).toEqual([]);
@@ -347,7 +348,7 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
   test("the VAT view carries the interface table under a disclosure", async ({ page }) => {
     await openExample(page, FEATURED_EXAMPLE);
-    await page.locator('.tab-btn[data-view="vat"]').click();
+    await openView(page, "vat");
 
     const disclosure = page.locator("#view-root details.vat-interface");
     await expect(disclosure).toHaveCount(1);

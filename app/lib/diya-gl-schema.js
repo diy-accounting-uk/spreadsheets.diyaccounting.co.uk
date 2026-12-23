@@ -179,8 +179,19 @@ function compiled() {
   return validators;
 }
 
+const UNKNOWN_FIELD = "must NOT have additional properties";
+
 function formatAjvError(prefix, error) {
   return `${prefix}${error.instancePath || "/"} ${error.message}`;
+}
+
+/**
+ * Whether a validation error is a field the published schema does not name,
+ * which is how a book made with a newer version reads here.
+ * @param {string} error - one of validateBook()'s or validateLines()'s errors
+ */
+export function isUnknownField(error) {
+  return error.endsWith(UNKNOWN_FIELD);
 }
 
 // TOML dates parse to JS Date instances (smol-toml, and every other TOML

@@ -67,28 +67,12 @@ details.health-check summary {
   padding: 0.3rem 0;
 }
 
-/* The four drawings weeks: a field the workbook has and the book has not,
-   shown at the table's own metrics so the row reads as a missing figure
-   rather than a nil one. */
-.readonly-input {
-  width: 5rem;
-  border: 1px solid var(--rule-faint);
-  border-radius: 3px;
-  background: var(--paper);
-  color: var(--hint);
-  font-family: var(--font-mono);
-  text-align: right;
-  padding: 0.15rem 0.35rem;
-}
-
 table.kv-table tr.derived td:last-child {
   color: var(--ink-faint);
 }
 
 table.kv-table tr.below-the-line td {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.78rem;
   color: var(--pencil);
   border-bottom: none;
   padding-top: 0.6rem;
@@ -121,9 +105,7 @@ table.quarterly-table {
 
 table.quarterly-table th {
   text-align: left;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.78rem;
   color: var(--pencil);
   border-bottom: 1px solid var(--rule);
   padding: 0.3rem 0.5rem;
@@ -153,14 +135,6 @@ table.quarterly-table td {
   font-size: 0.68rem;
   color: var(--hint);
   margin-left: 0.4rem;
-}
-
-.box-parts {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--pencil);
-  margin-top: 0.15rem;
 }
 
 .class2-sentence {

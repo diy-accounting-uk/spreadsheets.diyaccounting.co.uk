@@ -1,0 +1,413 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
+<!-- Written by app/bin/build-ladder-pages.js through app/lib/ladder-pages.js: edit the step's README source, its pictures or its book, then build. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Okafor Courier, step L8: The delivery driver on the Taxi Driver workbook - worked example - DIY Accounting Spreadsheets</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A worked example, entry by entry, on the Taxi Driver spreadsheet: takings and mileage on the Taxi Driver workbook, and the choice of mileage or actual costs. Each entry has its cell, its value and a picture of the sheet." />
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="../../favicon.ico" />
+    <meta property="og:title" content="Okafor Courier, step L8: The delivery driver on the Taxi Driver workbook - worked example - DIY Accounting Spreadsheets" />
+    <meta property="og:description" content="A worked example, entry by entry, on the Taxi Driver spreadsheet: takings and mileage on the Taxi Driver workbook, and the choice of mileage or actual costs. Each entry has its cell, its value and a picture of the sheet." />
+    <link rel="canonical" href="https://spreadsheets.diyaccounting.co.uk/guides/ladder/l8.html" />
+    <meta property="og:url" content="https://spreadsheets.diyaccounting.co.uk/guides/ladder/l8.html" />
+    <meta property="og:site_name" content="DIY Accounting" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png" />
+    <meta property="og:image:alt" content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip" />
+    <meta name="twitter:title" content="Okafor Courier, step L8: The delivery driver on the Taxi Driver workbook - worked example - DIY Accounting Spreadsheets" />
+    <meta name="twitter:description" content="A worked example, entry by entry, on the Taxi Driver spreadsheet: takings and mileage on the Taxi Driver workbook, and the choice of mileage or actual costs. Each entry has its cell, its value and a picture of the sheet." />
+    <meta name="twitter:image" content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png" />
+    <meta name="twitter:image:alt" content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip" />
+    <link rel="stylesheet" href="../../spreadsheets.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"The cheese shop ladder","item":"https://spreadsheets.diyaccounting.co.uk/guides/#ladder"},{"@type":"ListItem","position":4,"name":"Step L8","item":"https://spreadsheets.diyaccounting.co.uk/guides/ladder/l8.html"}]}</script>
+    <script src="../../lib/analytics.js"></script>
+    <script src="../../lib/consent-banner.js"></script>
+    <script src="../../lib/ladder-sheets.js" defer></script>
+  </head>
+  <body>
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="../../index.html">Products</a>
+      <a href="https://diya-gl.co.uk/">DIYA-GL</a>
+      <a href="../../download.html">Download</a>
+      <a href="../../knowledge-base.html">Knowledge Base</a>
+      <a href="../../community.html">Community</a>
+      <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
+      <a href="../../donate.html">Donate</a>
+      <a href="../../guides/index.html" class="nav-current" aria-current="page">Help</a>
+    </nav>
+    <header>
+      <h1>DIY Accounting Spreadsheets</h1>
+      <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
+    </header>
+    <main id="mainContent">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="../index.html">Help</a></li><li><a href="../index.html#ladder">The cheese shop ladder</a></li><li aria-current="page">Step L8</li></ol>
+      </nav>
+      <article class="manual ladder-walkthrough">
+<h1>Okafor Courier, step L8: The delivery driver on the Taxi Driver workbook</h1>
+<p class="manual-links"><a href="../../examples/cheese-shop-l8.zip">Download the filled workbook</a> &middot; <a href="https://diya-gl.co.uk/taxi.html?example=cheese-shop-l8">Open the DIYA-GL book on diya-gl.co.uk</a> &middot; <a href="../taxi.html">The Taxi Driver manual</a> &middot; <a href="../../download.html?product=TaxiDriver">Blank Taxi Driver package</a></p>
+<p>Dan Okafor is the self-employed driver who delivers Curdwell Cheese Ltd's orders. He trades as Okafor Courier, owns the van, and keeps his records on the Taxi Driver workbook as it ships. Each Friday he invoices the company 120 for the week's deliveries, and each Tuesday he drives a collection round for Dalesway Dairy.</p>
+<p>His year is the tax year, 6 April 2026 to 5 April 2027. The workbook's month tabs run from April to March, so his entries end on 31 March. It is his own business, so it opens on his own figures: the workbook carries no balance sheet, and he buys his van in April. The step is the shop at a later stage, dated into this year.</p>
+<p>The business and every name in it are made up.</p>
+<p>Every step of the ladder covers the same year.</p>
+<p>Follow the entries in the filled workbook, or type them into a blank package. The pictures are of the filled workbook, so each total counts every entry of the year. Amounts are in pounds. Open a sheet to see its entries, and select a picture to see it full size.</p>
+<nav class="ladder-contents" aria-label="Contents of this page"><ul>
+<li><a href="#year">The year in brief</a></li>
+<li><a href="#first-month">April 2026, entry by entry</a><ul><li><a href="#first-business-details">The business</a></li><li><a href="#first-fixed-assets">The van</a></li><li><a href="#first-salesapr">Sales</a></li><li><a href="#first-purchasesapr">Purchases</a></li></ul></li>
+<li><a href="#months">The year, month by month</a></li>
+<li><a href="#year-end">March 2027 and the year end</a><ul><li><a href="#yearend-salesmar">Sales</a></li><li><a href="#yearend-purchasesmar">Purchases</a></li><li><a href="#yearend-fixed-assets">Capital allowances</a></li></ul></li>
+<li><a href="#result">The result</a><ul><li><a href="#results-profit-loss-acc">Profit and loss account</a></li><li><a href="#results-draft-tax-calculation">Income Tax and National Insurance</a></li><li><a href="#results-se-short">The tax return</a></li></ul></li>
+<li><a href="#filing">How it is filed</a></li>
+</ul></nav>
+<section id="year" aria-labelledby="year-title">
+<h2 id="year-title">The year in brief</h2>
+<h3>What the year holds</h3>
+<ul><li>51 weekly delivery invoices to Curdwell Cheese Ltd, each 120, on the Fridays from 10 April 2026 to 26 March 2027. They carry the company's own numbers (DO-002 onwards) and equal, line for line, the delivery lines in L7's purchases on the dates both books cover.</li><li>A weekly round for Dalesway Dairy.</li><li>The business miles of each round on its sales line: 9,810 miles in the year.</li><li>His van, a used small panel van bought on 20 April 2026 for 11,400, on the Fixed Assets sheet's commercial block.</li><li>Fuel each week, the van's insurance and road tax in April, a service in October, parking while he loads the shop's orders, his phone, bank charges and his accountant.</li></ul>
+<h3>Mileage or actual costs</h3>
+<p>A van is a goods vehicle, so it takes the Annual Investment Allowance on the commercial block. The Taxi Driver workbook compares two ways of claiming the vehicle's costs: the approved mileage rates on the year's business miles (55p a mile for the first 10,000 in 2026-27, 25p after), or the running costs and the capital allowances.</p>
+<div class="table-scroll" role="region" aria-label="Mileage or actual costs" tabindex="0"><table>
+<thead><tr><th scope="col">Route</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>Mileage at the approved rates</td><td style="text-align: right">5,395.50</td></tr>
+<tr><td>Running costs: fuel, insurance and road tax, repairs</td><td style="text-align: right">4,735</td></tr>
+<tr><td>Annual Investment Allowance on the van</td><td style="text-align: right">11,400</td></tr>
+</tbody></table></div>
+<p>Measured on running costs alone, mileage would win. The rule that binds the choice: once a vehicle has claimed capital allowances, simplified expenses cannot be used for it, and once a vehicle uses them, it stays on them (<a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-">GOV.UK, vehicles</a>). Dan Okafor claims the allowance on the van, so the commercial block marks it with a T in column R, which keeps the Profit &amp; Loss account on the actual costs for as long as he uses this van. Parking is allowed on either route, so it stays under other expenses.</p>
+</section>
+<section id="first-month" aria-labelledby="first-month-title">
+<h2 id="first-month-title">April 2026, entry by entry</h2>
+<details class="ladder-sheet"><summary><h3>The business: the Business Details sheet</h3></summary>
+<div id="first-business-details" class="ladder-entries">
+<p>In the manual: <a href="../taxi.html#taxi-business-details">Business Details</a>.</p>
+<ol class="ladder-steps" start="1">
+<li id="step-1"><dl class="ladder-typed"><div><dt><strong>C5</strong> Your name</dt><dd>Okafor Courier</dd></div><div><dt><strong>O5</strong> Your unique taxpayer reference (UTR)</dt><dd>3456789012</dd></div><div><dt><strong>C8</strong> Description of business</dt><dd>Van deliveries and courier rounds</dd></div><div><dt><strong>C17</strong> Postcode of your business</dt><dd>BD24 9ZY</dd></div></dl>
+<a class="ladder-picture" href="l8/first-businessDetails.webp"><img src="l8/first-businessDetails.webp" width="2136" height="602" style="width: 1068px" alt="The Business Details sheet of TaxiDriver.xlsx. C5 Your name: Okafor Courier; O5 Your unique taxpayer reference (UTR): 3456789012; C8 Description of business: Van deliveries and courier rounds; C17 Postcode of your business: BD24 9ZY." /></a></li>
+</ol>
+</div></details>
+<details class="ladder-sheet"><summary><h3>The van: the Fixed Assets sheet</h3></summary>
+<div id="first-fixed-assets" class="ladder-entries">
+<p>In the manual: <a href="../taxi.html#taxi-fixed-assets-entry">Vehicles and Capital Allowances</a>.</p>
+<ol class="ladder-steps" start="2">
+<li id="step-2"><dl class="ladder-typed"><div><dt><strong>A36</strong> Date Asset Purchased</dt><dd>20/04/2026</dd></div><div><dt><strong>B36</strong> Asset Description</dt><dd>Used small panel van</dd></div><div><dt><strong>C36</strong> Purchase Reference</dt><dd>RVM-7712</dd></div><div><dt><strong>D36</strong> Original Cost</dt><dd>11400</dd></div></dl>
+<p>Changes: Original Cost (<span class="nobr">D1</span>), 11,400.</p>
+<a class="ladder-picture" href="l8/first-vehicle-01.webp"><img src="l8/first-vehicle-01.webp" width="1794" height="286" style="width: 897px" alt="The Fixed Assets sheet of TaxiDriver.xlsx. A36 Date Asset Purchased: 20/04/2026; B36 Asset Description: Used small panel van; C36 Purchase Reference: RVM-7712; D36 Original Cost: 11400; D1 Original Cost: 11,400." loading="lazy" /></a></li>
+</ol>
+</div></details>
+<details class="ladder-sheet"><summary><h3>Sales: the SalesApr sheet</h3></summary>
+<div id="first-salesapr" class="ladder-entries">
+<p>In the manual: <a href="../taxi.html#taxi-sales-entry">Takings: the Sales Sheets</a>.</p>
+<ol class="ladder-steps" start="3">
+<li id="step-3"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C6</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D6</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E6</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 1,380.</p>
+<a class="ladder-picture" href="l8/first-sales-01.webp"><img src="l8/first-sales-01.webp" width="1474" height="204" style="width: 737px" alt="The SalesApr sheet of TaxiDriver.xlsx. C6 Customer Name (rental/other income): Dalesway Dairy; D6 Sales Mileage: 120; E6 Gross takings including tips: 340; E1 Gross takings including tips: 1,380." loading="lazy" /></a></li>
+<li id="step-4"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C9</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D9</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E9</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 1,380.</p>
+<a class="ladder-picture" href="l8/first-sales-02.webp"><img src="l8/first-sales-02.webp" width="1474" height="324" style="width: 737px" alt="The SalesApr sheet of TaxiDriver.xlsx. C9 Customer Name (rental/other income): Curdwell Cheese Ltd; D9 Sales Mileage: 70; E9 Gross takings including tips: 120; E1 Gross takings including tips: 1,380." loading="lazy" /></a></li>
+<li id="step-5"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C17</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D17</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E17</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 1,380.</p>
+<a class="ladder-picture" href="l8/first-sales-03.webp"><img src="l8/first-sales-03.webp" width="1474" height="644" style="width: 737px" alt="The SalesApr sheet of TaxiDriver.xlsx. C17 Customer Name (rental/other income): Dalesway Dairy; D17 Sales Mileage: 120; E17 Gross takings including tips: 340; E1 Gross takings including tips: 1,380." loading="lazy" /></a></li>
+<li id="step-6"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C20</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D20</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E20</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 1,380.</p>
+<a class="ladder-picture" href="l8/first-sales-04.webp"><img src="l8/first-sales-04.webp" width="1474" height="644" style="width: 737px" alt="The SalesApr sheet of TaxiDriver.xlsx. C20 Customer Name (rental/other income): Curdwell Cheese Ltd; D20 Sales Mileage: 70; E20 Gross takings including tips: 120; E1 Gross takings including tips: 1,380." loading="lazy" /></a></li>
+<li id="step-7"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C28</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D28</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E28</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 1,380.</p>
+<a class="ladder-picture" href="l8/first-sales-05.webp"><img src="l8/first-sales-05.webp" width="1474" height="644" style="width: 737px" alt="The SalesApr sheet of TaxiDriver.xlsx. C28 Customer Name (rental/other income): Dalesway Dairy; D28 Sales Mileage: 120; E28 Gross takings including tips: 340; E1 Gross takings including tips: 1,380." loading="lazy" /></a></li>
+<li id="step-8"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C31</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D31</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E31</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 1,380.</p>
+<a class="ladder-picture" href="l8/first-sales-06.webp"><img src="l8/first-sales-06.webp" width="1474" height="644" style="width: 737px" alt="The SalesApr sheet of TaxiDriver.xlsx. C31 Customer Name (rental/other income): Curdwell Cheese Ltd; D31 Sales Mileage: 70; E31 Gross takings including tips: 120; E1 Gross takings including tips: 1,380." loading="lazy" /></a></li>
+</ol>
+</div></details>
+<details class="ladder-sheet"><summary><h3>Purchases: the PurchasesApr sheet</h3></summary>
+<div id="first-purchasesapr" class="ladder-entries">
+<p>In the manual: <a href="../taxi.html#taxi-purchases-entry">Expenses: the Purchases Sheets</a>.</p>
+<ol class="ladder-steps" start="9">
+<li id="step-9"><p><strong>Diesel: FUEL-01</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A5</strong> Purchase Date</dt><dd>06/04/2026</dd></div><div><dt><strong>B5</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C5</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-01</dd></div><div><dt><strong>D5</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F5</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 220.</p>
+<a class="ladder-picture" href="l8/first-purchases-01.webp"><img src="l8/first-purchases-01.webp" width="1376" height="318" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A5 Purchase Date: 06/04/2026; B5 Supplier: Diesel; C5 Purchase Reference / Invoice Number: FUEL-01; D5 Enter Expense Code Letter: d; F5 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-10"><p><strong>Market Place car park: PARK-20260410</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A6</strong> Purchase Date</dt><dd>10/04/2026</dd></div><div><dt><strong>B6</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C6</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20260410</dd></div><div><dt><strong>D6</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F6</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Other Expenses incl valet costs (<span class="nobr">R1</span>), 18.</p>
+<a class="ladder-picture" href="l8/first-purchases-02.webp"><img src="l8/first-purchases-02.webp" width="1376" height="358" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A6 Purchase Date: 10/04/2026; B6 Supplier: Market Place car park; C6 Purchase Reference / Invoice Number: PARK-20260410; D6 Enter Expense Code Letter: o; F6 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-11"><p><strong>Mobile phone: MOB-01</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A7</strong> Purchase Date</dt><dd>12/04/2026</dd></div><div><dt><strong>B7</strong> Supplier</dt><dd>Mobile phone</dd></div><div><dt><strong>C7</strong> Purchase Reference / Invoice Number</dt><dd>MOB-01</dd></div><div><dt><strong>D7</strong> Enter Expense Code Letter</dt><dd>g</dd></div><div><dt><strong>F7</strong> Total Purchase Value incl Vat</dt><dd>25</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; General Admin Tel Postage Stationery Radio hire (<span class="nobr">M1</span>), 25.</p>
+<a class="ladder-picture" href="l8/first-purchases-03.webp"><img src="l8/first-purchases-03.webp" width="1376" height="398" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A7 Purchase Date: 12/04/2026; B7 Supplier: Mobile phone; C7 Purchase Reference / Invoice Number: MOB-01; D7 Enter Expense Code Letter: g; F7 Total Purchase Value incl Vat: 25; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-12"><p><strong>Bank: BANK-01</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A8</strong> Purchase Date</dt><dd>12/04/2026</dd></div><div><dt><strong>B8</strong> Supplier</dt><dd>Bank</dd></div><div><dt><strong>C8</strong> Purchase Reference / Invoice Number</dt><dd>BANK-01</dd></div><div><dt><strong>D8</strong> Enter Expense Code Letter</dt><dd>b</dd></div><div><dt><strong>F8</strong> Total Purchase Value incl Vat</dt><dd>8</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Bank Charges &amp; Other Leasing (<span class="nobr">Q1</span>), 8.</p>
+<a class="ladder-picture" href="l8/first-purchases-04.webp"><img src="l8/first-purchases-04.webp" width="1376" height="438" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A8 Purchase Date: 12/04/2026; B8 Supplier: Bank; C8 Purchase Reference / Invoice Number: BANK-01; D8 Enter Expense Code Letter: b; F8 Total Purchase Value incl Vat: 8; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-13"><p><strong>Diesel: FUEL-02</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A9</strong> Purchase Date</dt><dd>13/04/2026</dd></div><div><dt><strong>B9</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C9</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-02</dd></div><div><dt><strong>D9</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F9</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 220.</p>
+<a class="ladder-picture" href="l8/first-purchases-05.webp"><img src="l8/first-purchases-05.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A9 Purchase Date: 13/04/2026; B9 Supplier: Diesel; C9 Purchase Reference / Invoice Number: FUEL-02; D9 Enter Expense Code Letter: d; F9 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-14"><p><strong>Market Place car park: PARK-20260417</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A10</strong> Purchase Date</dt><dd>17/04/2026</dd></div><div><dt><strong>B10</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C10</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20260417</dd></div><div><dt><strong>D10</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F10</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Other Expenses incl valet costs (<span class="nobr">R1</span>), 18.</p>
+<a class="ladder-picture" href="l8/first-purchases-06.webp"><img src="l8/first-purchases-06.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A10 Purchase Date: 17/04/2026; B10 Supplier: Market Place car park; C10 Purchase Reference / Invoice Number: PARK-20260417; D10 Enter Expense Code Letter: o; F10 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-15"><p><strong>Diesel: FUEL-03</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A11</strong> Purchase Date</dt><dd>20/04/2026</dd></div><div><dt><strong>B11</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C11</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-03</dd></div><div><dt><strong>D11</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F11</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 220.</p>
+<a class="ladder-picture" href="l8/first-purchases-07.webp"><img src="l8/first-purchases-07.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A11 Purchase Date: 20/04/2026; B11 Supplier: Diesel; C11 Purchase Reference / Invoice Number: FUEL-03; D11 Enter Expense Code Letter: d; F11 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-16"><p><strong>Wenning Vale Motors: RVM-7712</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A12</strong> Purchase Date</dt><dd>20/04/2026</dd></div><div><dt><strong>B12</strong> Supplier</dt><dd>Wenning Vale Motors</dd></div><div><dt><strong>C12</strong> Purchase Reference / Invoice Number</dt><dd>RVM-7712</dd></div><div><dt><strong>D12</strong> Enter Expense Code Letter</dt><dd>f</dd></div><div><dt><strong>F12</strong> Total Purchase Value incl Vat</dt><dd>11400</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Fixed Assets Motor Vehicles (<span class="nobr">S1</span>), 11,400.</p>
+<a class="ladder-picture" href="l8/first-purchases-08.webp"><img src="l8/first-purchases-08.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A12 Purchase Date: 20/04/2026; B12 Supplier: Wenning Vale Motors; C12 Purchase Reference / Invoice Number: RVM-7712; D12 Enter Expense Code Letter: f; F12 Total Purchase Value incl Vat: 11400; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-17"><p><strong>Kingsdale Van Insurance: KVI-26-0420</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A13</strong> Purchase Date</dt><dd>20/04/2026</dd></div><div><dt><strong>B13</strong> Supplier</dt><dd>Kingsdale Van Insurance</dd></div><div><dt><strong>C13</strong> Purchase Reference / Invoice Number</dt><dd>KVI-26-0420</dd></div><div><dt><strong>D13</strong> Enter Expense Code Letter</dt><dd>t</dd></div><div><dt><strong>F13</strong> Total Purchase Value incl Vat</dt><dd>1150</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Road tax and insurance (<span class="nobr">J1</span>), 1,495.</p>
+<a class="ladder-picture" href="l8/first-purchases-09.webp"><img src="l8/first-purchases-09.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A13 Purchase Date: 20/04/2026; B13 Supplier: Kingsdale Van Insurance; C13 Purchase Reference / Invoice Number: KVI-26-0420; D13 Enter Expense Code Letter: t; F13 Total Purchase Value incl Vat: 1150; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-18"><p><strong>DVLA: VED-26-0420</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A14</strong> Purchase Date</dt><dd>20/04/2026</dd></div><div><dt><strong>B14</strong> Supplier</dt><dd>DVLA</dd></div><div><dt><strong>C14</strong> Purchase Reference / Invoice Number</dt><dd>VED-26-0420</dd></div><div><dt><strong>D14</strong> Enter Expense Code Letter</dt><dd>t</dd></div><div><dt><strong>F14</strong> Total Purchase Value incl Vat</dt><dd>345</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Road tax and insurance (<span class="nobr">J1</span>), 1,495.</p>
+<a class="ladder-picture" href="l8/first-purchases-10.webp"><img src="l8/first-purchases-10.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A14 Purchase Date: 20/04/2026; B14 Supplier: DVLA; C14 Purchase Reference / Invoice Number: VED-26-0420; D14 Enter Expense Code Letter: t; F14 Total Purchase Value incl Vat: 345; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-19"><p><strong>Market Place car park: PARK-20260424</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A15</strong> Purchase Date</dt><dd>24/04/2026</dd></div><div><dt><strong>B15</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C15</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20260424</dd></div><div><dt><strong>D15</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F15</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Other Expenses incl valet costs (<span class="nobr">R1</span>), 18.</p>
+<a class="ladder-picture" href="l8/first-purchases-11.webp"><img src="l8/first-purchases-11.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A15 Purchase Date: 24/04/2026; B15 Supplier: Market Place car park; C15 Purchase Reference / Invoice Number: PARK-20260424; D15 Enter Expense Code Letter: o; F15 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+<li id="step-20"><p><strong>Diesel: FUEL-04</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A16</strong> Purchase Date</dt><dd>27/04/2026</dd></div><div><dt><strong>B16</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C16</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-04</dd></div><div><dt><strong>D16</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F16</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 13,166; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 220.</p>
+<a class="ladder-picture" href="l8/first-purchases-12.webp"><img src="l8/first-purchases-12.webp" width="1376" height="478" style="width: 688px" alt="The PurchasesApr sheet of TaxiDriver.xlsx. A16 Purchase Date: 27/04/2026; B16 Supplier: Diesel; C16 Purchase Reference / Invoice Number: FUEL-04; D16 Enter Expense Code Letter: d; F16 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 13,166." loading="lazy" /></a></li>
+</ol>
+</div></details>
+</section>
+<section id="months" aria-labelledby="months-title">
+<h2 id="months-title">The year, month by month</h2>
+<p>The months between repeat the routine of April. The table gives the total of each month's sheets. A month tab of this workbook holds whole weeks, so a sale in a month's last days can be on the next month's tab.</p>
+<div class="table-scroll" role="region" aria-label="The year, month by month" tabindex="0"><table class="ladder-months">
+<thead><tr><th scope="col">Month</th><th scope="col" style="text-align: right">Sales</th><th scope="col" style="text-align: right">Purchases</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#first-month">April 2026</a></th><td style="text-align: right">1,380</td><td style="text-align: right">13,166</td></tr>
+<tr><th scope="row">May 2026</th><td style="text-align: right">2,300</td><td style="text-align: right">283</td></tr>
+<tr><th scope="row">June 2026</th><td style="text-align: right">1,840</td><td style="text-align: right">332</td></tr>
+<tr><th scope="row">July 2026</th><td style="text-align: right">1,840</td><td style="text-align: right">283</td></tr>
+<tr><th scope="row">August 2026</th><td style="text-align: right">2,300</td><td style="text-align: right">332</td></tr>
+<tr><th scope="row">September 2026</th><td style="text-align: right">1,840</td><td style="text-align: right">277</td></tr>
+<tr><th scope="row">October 2026</th><td style="text-align: right">1,840</td><td style="text-align: right">663</td></tr>
+<tr><th scope="row">November 2026</th><td style="text-align: right">2,300</td><td style="text-align: right">332</td></tr>
+<tr><th scope="row">December 2026</th><td style="text-align: right">1,840</td><td style="text-align: right">277</td></tr>
+<tr><th scope="row">January 2027</th><td style="text-align: right">2,300</td><td style="text-align: right">583</td></tr>
+<tr><th scope="row">February 2027</th><td style="text-align: right">1,840</td><td style="text-align: right">277</td></tr>
+<tr><th scope="row"><a href="#year-end">March 2027</a></th><td style="text-align: right">2,180</td><td style="text-align: right">332</td></tr>
+</tbody></table></div>
+<h3 id="entries-that-differ">Entries that differ from the routine</h3>
+<ul>
+<li>14 October 2026: Settle Garage, Van service and brake pads, 380. In the manual: <a href="../taxi.html#taxi-purchases-entry">Expenses: the Purchases Sheets</a>.</li>
+<li>20 January 2027: Penfold and Ash, Self Assessment return, 300. In the manual: <a href="../taxi.html#taxi-purchases-entry">Expenses: the Purchases Sheets</a>.</li>
+</ul>
+</section>
+<section id="year-end" aria-labelledby="year-end-title">
+<h2 id="year-end-title">March 2027 and the year end</h2>
+<details class="ladder-sheet"><summary><h3>Sales: the SalesMar sheet</h3></summary>
+<div id="yearend-salesmar" class="ladder-entries">
+<p>In the manual: <a href="../taxi.html#taxi-sales-entry">Takings: the Sales Sheets</a>.</p>
+<ol class="ladder-steps" start="21">
+<li id="step-21"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C6</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D6</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E6</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-01.webp"><img src="l8/yearEnd-sales-01.webp" width="1474" height="204" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C6 Customer Name (rental/other income): Dalesway Dairy; D6 Sales Mileage: 120; E6 Gross takings including tips: 340; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-22"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C9</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D9</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E9</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-02.webp"><img src="l8/yearEnd-sales-02.webp" width="1474" height="324" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C9 Customer Name (rental/other income): Curdwell Cheese Ltd; D9 Sales Mileage: 70; E9 Gross takings including tips: 120; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-23"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C17</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D17</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E17</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-03.webp"><img src="l8/yearEnd-sales-03.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C17 Customer Name (rental/other income): Dalesway Dairy; D17 Sales Mileage: 120; E17 Gross takings including tips: 340; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-24"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C20</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D20</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E20</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-04.webp"><img src="l8/yearEnd-sales-04.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C20 Customer Name (rental/other income): Curdwell Cheese Ltd; D20 Sales Mileage: 70; E20 Gross takings including tips: 120; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-25"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C28</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D28</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E28</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-05.webp"><img src="l8/yearEnd-sales-05.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C28 Customer Name (rental/other income): Dalesway Dairy; D28 Sales Mileage: 120; E28 Gross takings including tips: 340; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-26"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C31</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D31</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E31</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-06.webp"><img src="l8/yearEnd-sales-06.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C31 Customer Name (rental/other income): Curdwell Cheese Ltd; D31 Sales Mileage: 70; E31 Gross takings including tips: 120; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-27"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C39</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D39</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E39</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-07.webp"><img src="l8/yearEnd-sales-07.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C39 Customer Name (rental/other income): Dalesway Dairy; D39 Sales Mileage: 120; E39 Gross takings including tips: 340; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-28"><p><strong>Curdwell Cheese Ltd</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C42</strong> Customer Name (rental/other income)</dt><dd>Curdwell Cheese Ltd</dd></div><div><dt><strong>D42</strong> Sales Mileage</dt><dd>70</dd></div><div><dt><strong>E42</strong> Gross takings including tips</dt><dd>120</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-08.webp"><img src="l8/yearEnd-sales-08.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C42 Customer Name (rental/other income): Curdwell Cheese Ltd; D42 Sales Mileage: 70; E42 Gross takings including tips: 120; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+<li id="step-29"><p><strong>Dalesway Dairy</strong></p>
+<dl class="ladder-typed"><div><dt><strong>C50</strong> Customer Name (rental/other income)</dt><dd>Dalesway Dairy</dd></div><div><dt><strong>D50</strong> Sales Mileage</dt><dd>120</dd></div><div><dt><strong>E50</strong> Gross takings including tips</dt><dd>340</dd></div></dl>
+<p>Changes: Gross takings including tips (<span class="nobr">E1</span>), 2,180.</p>
+<a class="ladder-picture" href="l8/yearEnd-sales-09.webp"><img src="l8/yearEnd-sales-09.webp" width="1474" height="644" style="width: 737px" alt="The SalesMar sheet of TaxiDriver.xlsx. C50 Customer Name (rental/other income): Dalesway Dairy; D50 Sales Mileage: 120; E50 Gross takings including tips: 340; E1 Gross takings including tips: 2,180." loading="lazy" /></a></li>
+</ol>
+</div></details>
+<details class="ladder-sheet"><summary><h3>Purchases: the PurchasesMar sheet</h3></summary>
+<div id="yearend-purchasesmar" class="ladder-entries">
+<p>In the manual: <a href="../taxi.html#taxi-purchases-entry">Expenses: the Purchases Sheets</a>.</p>
+<ol class="ladder-steps" start="30">
+<li id="step-30"><p><strong>Diesel: FUEL-48</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A5</strong> Purchase Date</dt><dd>01/03/2027</dd></div><div><dt><strong>B5</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C5</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-48</dd></div><div><dt><strong>D5</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F5</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 275.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-01.webp"><img src="l8/yearEnd-purchases-01.webp" width="1438" height="318" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A5 Purchase Date: 01/03/2027; B5 Supplier: Diesel; C5 Purchase Reference / Invoice Number: FUEL-48; D5 Enter Expense Code Letter: d; F5 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-31"><p><strong>Market Place car park: PARK-20270305</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A6</strong> Purchase Date</dt><dd>05/03/2027</dd></div><div><dt><strong>B6</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C6</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20270305</dd></div><div><dt><strong>D6</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F6</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Other Expenses incl valet costs (<span class="nobr">R1</span>), 24.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-02.webp"><img src="l8/yearEnd-purchases-02.webp" width="1438" height="358" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A6 Purchase Date: 05/03/2027; B6 Supplier: Market Place car park; C6 Purchase Reference / Invoice Number: PARK-20270305; D6 Enter Expense Code Letter: o; F6 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-32"><p><strong>Diesel: FUEL-49</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A7</strong> Purchase Date</dt><dd>08/03/2027</dd></div><div><dt><strong>B7</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C7</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-49</dd></div><div><dt><strong>D7</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F7</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 275.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-03.webp"><img src="l8/yearEnd-purchases-03.webp" width="1438" height="398" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A7 Purchase Date: 08/03/2027; B7 Supplier: Diesel; C7 Purchase Reference / Invoice Number: FUEL-49; D7 Enter Expense Code Letter: d; F7 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-33"><p><strong>Market Place car park: PARK-20270312</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A8</strong> Purchase Date</dt><dd>12/03/2027</dd></div><div><dt><strong>B8</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C8</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20270312</dd></div><div><dt><strong>D8</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F8</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Other Expenses incl valet costs (<span class="nobr">R1</span>), 24.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-04.webp"><img src="l8/yearEnd-purchases-04.webp" width="1438" height="438" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A8 Purchase Date: 12/03/2027; B8 Supplier: Market Place car park; C8 Purchase Reference / Invoice Number: PARK-20270312; D8 Enter Expense Code Letter: o; F8 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-34"><p><strong>Mobile phone: MOB-12</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A9</strong> Purchase Date</dt><dd>12/03/2027</dd></div><div><dt><strong>B9</strong> Supplier</dt><dd>Mobile phone</dd></div><div><dt><strong>C9</strong> Purchase Reference / Invoice Number</dt><dd>MOB-12</dd></div><div><dt><strong>D9</strong> Enter Expense Code Letter</dt><dd>g</dd></div><div><dt><strong>F9</strong> Total Purchase Value incl Vat</dt><dd>25</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; General Admin Tel Postage Stationery Radio hire (<span class="nobr">M1</span>), 25.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-05.webp"><img src="l8/yearEnd-purchases-05.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A9 Purchase Date: 12/03/2027; B9 Supplier: Mobile phone; C9 Purchase Reference / Invoice Number: MOB-12; D9 Enter Expense Code Letter: g; F9 Total Purchase Value incl Vat: 25; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-35"><p><strong>Bank: BANK-12</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A10</strong> Purchase Date</dt><dd>12/03/2027</dd></div><div><dt><strong>B10</strong> Supplier</dt><dd>Bank</dd></div><div><dt><strong>C10</strong> Purchase Reference / Invoice Number</dt><dd>BANK-12</dd></div><div><dt><strong>D10</strong> Enter Expense Code Letter</dt><dd>b</dd></div><div><dt><strong>F10</strong> Total Purchase Value incl Vat</dt><dd>8</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Bank Charges &amp; Other Leasing (<span class="nobr">Q1</span>), 8.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-06.webp"><img src="l8/yearEnd-purchases-06.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A10 Purchase Date: 12/03/2027; B10 Supplier: Bank; C10 Purchase Reference / Invoice Number: BANK-12; D10 Enter Expense Code Letter: b; F10 Total Purchase Value incl Vat: 8; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-36"><p><strong>Diesel: FUEL-50</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A11</strong> Purchase Date</dt><dd>15/03/2027</dd></div><div><dt><strong>B11</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C11</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-50</dd></div><div><dt><strong>D11</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F11</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 275.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-07.webp"><img src="l8/yearEnd-purchases-07.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A11 Purchase Date: 15/03/2027; B11 Supplier: Diesel; C11 Purchase Reference / Invoice Number: FUEL-50; D11 Enter Expense Code Letter: d; F11 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-37"><p><strong>Market Place car park: PARK-20270319</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A12</strong> Purchase Date</dt><dd>19/03/2027</dd></div><div><dt><strong>B12</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C12</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20270319</dd></div><div><dt><strong>D12</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F12</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Other Expenses incl valet costs (<span class="nobr">R1</span>), 24.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-08.webp"><img src="l8/yearEnd-purchases-08.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A12 Purchase Date: 19/03/2027; B12 Supplier: Market Place car park; C12 Purchase Reference / Invoice Number: PARK-20270319; D12 Enter Expense Code Letter: o; F12 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-38"><p><strong>Diesel: FUEL-51</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A13</strong> Purchase Date</dt><dd>22/03/2027</dd></div><div><dt><strong>B13</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C13</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-51</dd></div><div><dt><strong>D13</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F13</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 275.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-09.webp"><img src="l8/yearEnd-purchases-09.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A13 Purchase Date: 22/03/2027; B13 Supplier: Diesel; C13 Purchase Reference / Invoice Number: FUEL-51; D13 Enter Expense Code Letter: d; F13 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-39"><p><strong>Market Place car park: PARK-20270326</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A14</strong> Purchase Date</dt><dd>26/03/2027</dd></div><div><dt><strong>B14</strong> Supplier</dt><dd>Market Place car park</dd></div><div><dt><strong>C14</strong> Purchase Reference / Invoice Number</dt><dd>PARK-20270326</dd></div><div><dt><strong>D14</strong> Enter Expense Code Letter</dt><dd>o</dd></div><div><dt><strong>F14</strong> Total Purchase Value incl Vat</dt><dd>6</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Other Expenses incl valet costs (<span class="nobr">R1</span>), 24.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-10.webp"><img src="l8/yearEnd-purchases-10.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A14 Purchase Date: 26/03/2027; B14 Supplier: Market Place car park; C14 Purchase Reference / Invoice Number: PARK-20270326; D14 Enter Expense Code Letter: o; F14 Total Purchase Value incl Vat: 6; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+<li id="step-40"><p><strong>Diesel: FUEL-52</strong></p>
+<dl class="ladder-typed"><div><dt><strong>A15</strong> Purchase Date</dt><dd>29/03/2027</dd></div><div><dt><strong>B15</strong> Supplier</dt><dd>Diesel</dd></div><div><dt><strong>C15</strong> Purchase Reference / Invoice Number</dt><dd>FUEL-52</dd></div><div><dt><strong>D15</strong> Enter Expense Code Letter</dt><dd>d</dd></div><div><dt><strong>F15</strong> Total Purchase Value incl Vat</dt><dd>55</dd></div></dl>
+<p>Changes: Total Purchase Value incl Vat (<span class="nobr">F1</span>), 332; Fuel &amp; Oil Expenses (<span class="nobr">G1</span>), 275.</p>
+<a class="ladder-picture" href="l8/yearEnd-purchases-11.webp"><img src="l8/yearEnd-purchases-11.webp" width="1438" height="478" style="width: 719px" alt="The PurchasesMar sheet of TaxiDriver.xlsx. A15 Purchase Date: 29/03/2027; B15 Supplier: Diesel; C15 Purchase Reference / Invoice Number: FUEL-52; D15 Enter Expense Code Letter: d; F15 Total Purchase Value incl Vat: 55; F1 Total Purchase Value incl Vat: 332." loading="lazy" /></a></li>
+</ol>
+</div></details>
+<details class="ladder-sheet"><summary><h3>Capital allowances: the Fixed Assets sheet</h3></summary>
+<div id="yearend-fixed-assets" class="ladder-entries">
+<p>The sheet works these figures out. In the manual: <a href="../taxi.html#taxi-fixed-assets">Vehicles and Capital Allowances</a>.</p>
+<div class="table-scroll" role="region" aria-label="Figures on Fixed Assets, Capital allowances" tabindex="0"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Cell</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>FIXED ASSET ADDITIONS</td><td>D62</td><td style="text-align: right">11,400</td></tr>
+<tr><td>FIXED ASSET ADDITIONS</td><td>I62</td><td style="text-align: right">11,400</td></tr>
+</tbody></table></div>
+<a class="ladder-picture" href="l8/yearEnd-capitalAllowances.webp"><img src="l8/yearEnd-capitalAllowances.webp" width="1794" height="366" style="width: 897px" alt="The Fixed Assets sheet of TaxiDriver.xlsx. D62 FIXED ASSET ADDITIONS: 11,400; I62 FIXED ASSET ADDITIONS: 11,400." loading="lazy" /></a>
+</div></details>
+</section>
+<section id="result" aria-labelledby="result-title">
+<h2 id="result-title">The result</h2>
+<div class="table-scroll" role="region" aria-label="The step's figures" tabindex="0"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Where</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>Turnover</td><td>Profit &amp; Loss Acc B5</td><td style="text-align: right">23,800</td></tr>
+<tr><td>Vehicle running costs</td><td>PurchasesMar I2</td><td style="text-align: right">4,735</td></tr>
+<tr><td>Capital allowances</td><td>Profit &amp; Loss Acc B10</td><td style="text-align: right">11,400</td></tr>
+<tr><td>Mileage allowance charged</td><td>Profit &amp; Loss Acc B11</td><td style="text-align: right">0</td></tr>
+<tr><td>General expenses</td><td>Profit &amp; Loss Acc B22</td><td style="text-align: right">1,002</td></tr>
+<tr><td>Net profit</td><td>Profit &amp; Loss Acc B23</td><td style="text-align: right">6,663</td></tr>
+<tr><td>Net business profit, SA103S box 28</td><td>SE Short</td><td style="text-align: right">6,663</td></tr>
+<tr><td>Income Tax and Class 4 NI</td><td>Draft Tax calculation</td><td style="text-align: right">0</td></tr>
+</tbody></table></div>
+<p>His profit is within his personal allowance and under the Class 4 lower profits limit, so he owes no Income Tax or Class 4 NI for the year. It is also under the small profits threshold, so Class 2 NI is voluntary for him.</p>
+<h3 id="results-profit-loss-acc">Profit and loss account: the Profit &amp; Loss Acc sheet</h3>
+<p>The sheet works these figures out. In the manual: <a href="../taxi.html#taxi-profit-and-loss">Profit and Loss Account</a>.</p>
+<div class="table-scroll" role="region" aria-label="Figures on Profit &amp; Loss Acc, Profit and loss account" tabindex="0"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Cell</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>Sales Turnover</td><td>B5</td><td style="text-align: right">23,800</td></tr>
+<tr><td>Cost of Sales</td><td>B12</td><td style="text-align: right">16,135</td></tr>
+<tr><td>Gross Profit</td><td>B13</td><td style="text-align: right">7,665</td></tr>
+<tr><td>Total Expenses</td><td>B22</td><td style="text-align: right">1,002</td></tr>
+<tr><td>Net Profit/Loss</td><td>B23</td><td style="text-align: right">6,663</td></tr>
+</tbody></table></div>
+<details class="ladder-sheet"><summary>Picture: Profit and loss account</summary>
+<a class="ladder-picture" href="l8/results-profitAndLoss.webp"><img src="l8/results-profitAndLoss.webp" width="936" height="932" style="width: 468px" alt="The Profit &amp; Loss Acc sheet of TaxiDriver.xlsx. B5 Sales Turnover: 23,800; B12 Cost of Sales: 16,135; B13 Gross Profit: 7,665; B22 Total Expenses: 1,002; B23 Net Profit/Loss: 6,663." loading="lazy" /></a>
+</details>
+<h3 id="results-draft-tax-calculation">Income Tax and National Insurance: the Draft Tax calculation sheet</h3>
+<p>The sheet works these figures out. In the manual: <a href="../taxi.html#taxi-draft-tax">Draft Tax Calculation</a>.</p>
+<div class="table-scroll" role="region" aria-label="Figures on Draft Tax calculation, Income Tax and National Insurance" tabindex="0"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Cell</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>Profit from Self employment</td><td>E5</td><td style="text-align: right">6,663</td></tr>
+<tr><td>Minus Personal Allowance</td><td>E6</td><td style="text-align: right">12,570</td></tr>
+</tbody></table></div>
+<details class="ladder-sheet"><summary>Picture: Income Tax and National Insurance</summary>
+<a class="ladder-picture" href="l8/results-incomeTax.webp"><img src="l8/results-incomeTax.webp" width="1622" height="1054" style="width: 811px" alt="The Draft Tax calculation sheet of TaxiDriver.xlsx. E5 Profit from Self employment: 6,663; E6 Minus Personal Allowance: 12,570." loading="lazy" /></a>
+</details>
+<h3 id="results-se-short">The tax return: the SE Short sheet</h3>
+<h4>The tax return: income and expenses</h4>
+<p>The sheet works these figures out. In the manual: <a href="../taxi.html#taxi-se-short">SE Short: the Self-Employment Return</a>.</p>
+<div class="table-scroll" role="region" aria-label="Figures on SE Short, The tax return: income and expenses" tabindex="0"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Cell</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>Your turnover - the takings, fees, sales or money earned</td><td>D38</td><td style="text-align: right">23,800</td></tr>
+<tr><td>Total allowable expenses - total of boxes 11 to 19</td><td>O64</td><td style="text-align: right">5,737</td></tr>
+<tr><td>Net profit</td><td>D71</td><td style="text-align: right">18,063</td></tr>
+</tbody></table></div>
+<details class="ladder-sheet"><summary>Picture: The tax return: income and expenses</summary>
+<a class="ladder-picture" href="l8/results-taxReturnIncome.webp"><img src="l8/results-taxReturnIncome.webp" width="1986" height="1494" style="width: 993px" alt="The SE Short sheet of TaxiDriver.xlsx. D38 Your turnover - the takings, fees, sales or money earned: 23,800; O64 Total allowable expenses - total of boxes 11 to 19: 5,737; D71 Net profit: 18,063." loading="lazy" /></a>
+</details>
+<h4>The tax return: allowances and profit</h4>
+<p>The sheet works these figures out. In the manual: <a href="../taxi.html#taxi-se-short">SE Short: the Self-Employment Return</a>.</p>
+<div class="table-scroll" role="region" aria-label="Figures on SE Short, The tax return: allowances and profit" tabindex="0"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Cell</th><th scope="col" style="text-align: right">Amount</th></tr></thead>
+<tbody>
+<tr><td>Annual Investment Allowance</td><td>D80</td><td style="text-align: right">11,400</td></tr>
+<tr><td>Net business profit for tax purposes (if box 21 + box 26 +</td><td>D99</td><td style="text-align: right">6,663</td></tr>
+<tr><td>Total taxable profits from this business</td><td>D106</td><td style="text-align: right">6,663</td></tr>
+</tbody></table></div>
+<details class="ladder-sheet"><summary>Picture: The tax return: allowances and profit</summary>
+<a class="ladder-picture" href="l8/results-taxReturnProfit.webp"><img src="l8/results-taxReturnProfit.webp" width="1986" height="1360" style="width: 993px" alt="The SE Short sheet of TaxiDriver.xlsx. D80 Annual Investment Allowance: 11,400; D99 Net business profit for tax purposes (if box 21 + box 26 +: 6,663; D106 Total taxable profits from this business: 6,663." loading="lazy" /></a>
+</details>
+</section>
+<section id="filing" aria-labelledby="filing-title">
+<h2 id="filing-title">How it is filed</h2>
+<h3>The Self Assessment tax return</h3>
+<p>The tax return sheets print each figure beside its box of the self-employment pages. Type them into the return on HMRC's Self Assessment service: neither the workbook nor Submit sends it. In the manual: <a href="../taxi.html#taxi-se-short">SE Short: the Self-Employment Return</a>, and for quarterly updates, <a href="../taxi.html#taxi-making-tax-digital">Making Tax Digital for Income Tax</a>. The video: <a href="https://www.youtube.com/watch?v=gd7-XuT3PUg">Taxi Driver manual</a>.</p>
+<p>The filled workbook is marked as a sample, so Submit files nothing live from it. For your records, start with a <a href="../../download.html?product=TaxiDriver">blank Taxi Driver package</a>, or <a href="https://diya-gl.co.uk/taxi.html">a DIYA-GL book of your own</a>.</p>
+</section>
+<nav class="chapter-links" aria-label="Other steps"><a href="l7.html">Step L7: Company with VAT, employees, directors, plant, machinery and vehicles</a></nav>
+      </article>
+    </main>
+    <footer>
+      <div class="footer-content">
+        <div class="footer-left">
+          <a href="https://diyaccounting.co.uk">diyaccounting.co.uk</a>
+          <a href="../../knowledge-base.html">knowledge base</a>
+          <a href="https://submit.diyaccounting.co.uk/privacy.html">privacy</a>
+          <a href="https://submit.diyaccounting.co.uk/terms.html">terms</a>
+          <a href="https://submit.diyaccounting.co.uk/accessibility.html">accessibility</a>
+        </div>
+        <div class="footer-center">
+          <p>
+            DIY Accounting Spreadsheets&trade; is free to use, source available under the
+            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/blob/main/LICENSE">PolyForm Internal Use License</a>.
+            <a href="https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk">Source on GitHub</a>.
+          </p>
+          <p>&copy; 2006-2026 DIY Accounting Limited</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

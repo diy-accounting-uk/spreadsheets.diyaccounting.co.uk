@@ -26,6 +26,23 @@
       property="og:image"
       content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
     />
+    <meta
+      property="og:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
+    <meta name="twitter:title" content="Knowledge Base - DIY Accounting Spreadsheets" />
+    <meta
+      name="twitter:description"
+      content="DIY Accounting Spreadsheets Knowledge Base. Articles on bookkeeping, tax returns, VAT, payroll, company accounts, and more for UK small businesses."
+    />
+    <meta
+      name="twitter:image"
+      content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
     <link rel="stylesheet" href="spreadsheets.css" />
     <script src="lib/analytics.js"></script>
     <script src="lib/consent-banner.js"></script>
@@ -56,7 +73,7 @@
 
       <h2 class="kb-page-title">Knowledge Base</h2>
       <p class="kb-page-description">
-        Articles on bookkeeping, tax returns, VAT, payroll, company accounts, and more for UK small businesses.
+        Search the spreadsheet guides, the bookkeeping courses and the articles on tax returns, VAT, payroll and company accounts.
       </p>
 
       <!-- Search box -->
@@ -65,16 +82,16 @@
           <input
             type="text"
             id="kb-search"
-            placeholder="Search articles... e.g. 'capital allowances' or 'VAT registration'"
+            placeholder="For example, opening balances"
             autocomplete="off"
-            aria-label="Search knowledge base"
+            aria-label="Search the guides, the courses and the articles"
           />
           <select id="category-filter" aria-label="Filter by category">
             <option value="">All categories</option>
             <!-- Populated by JS -->
           </select>
         </div>
-        <span class="search-hint" id="search-hint">Showing featured articles</span>
+        <span class="search-hint" id="search-hint" role="status">Showing featured articles</span>
         <a href="all-articles.html" class="kb-browse-all">Browse all articles by category</a>
         <a href="recently-updated.html" class="kb-browse-all">Updated recently</a>
         <a href="references.html" class="kb-browse-all">References</a>
@@ -107,7 +124,6 @@
       </div>
     </footer>
 
-    <script src="lib/toml-parser.js"></script>
     <script src="lib/kb-search.js"></script>
     <script src="lib/knowledge-base-page.js"></script>
     <script type="application/ld+json">

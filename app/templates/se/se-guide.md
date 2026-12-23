@@ -3,7 +3,8 @@ title: DIY Accounting Self Employed User Guide
 product: se
 taxData: se
 docs: Self Employed User Guide
-videos: {}
+videos:
+  se-vat-filing: 7UVVMSwuTyE
 ---
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
@@ -35,6 +36,9 @@ Each task in this guide has the same parts: the job, where to enter it (file, ta
 - [Value Added Tax](#se-value-added-tax)
 - [Employees and Payroll](#se-employees-and-payroll)
 - [Financial Accounts](#se-financial-accounts)
+- [The Year End](#se-year-end)
+- [Making Tax Digital for Income Tax](#se-making-tax-digital)
+- [Start Next Year's Workbook](#se-next-year)
 - [Sales Invoice](#se-sales-invoice)
 - [What the Workbooks Do Not Do](#se-scope)
 - [Contact Information](#se-contact-information)
@@ -67,7 +71,7 @@ Keep the nine workbooks together in one folder. Do not open a workbook from insi
 
 The month tabs run from April to March. The rates of the tax year sit on the `Admin` tab of Financialaccounts.xlsx.
 
-![Business Details: enter your business information for the self-employment pages](screenshots/business-details.png)
+![Business Details tab of the Curdwell Cheese Shop: its name, the description of the business, the first line of its address and its postcode](screenshots/business-details.png)
 
 ### How the Workbooks Link {#se-workbook-links}
 
@@ -89,17 +93,35 @@ A workbook that was renamed or moved out of the folder breaks its links. Edit Li
 
 Copy the package folder to a second place each week, for example a USB drive or a cloud folder. HMRC asks a sole trader to keep records for at least 5 years after the 31 January submission deadline of the tax year.[^REF220]
 
+### Month End {#se-month-end}
+
+At the end of each month, work through this list. It names April's cells: every month's tab has the same ones.
+
+1. Enter every line of the bank statement on the month's Bank tab, and the till's receipts and payments on the Cash tab. See [Record Bank Receipts and Payments](#se-bank-entry).
+2. Type the statement's closing balance in cell A3 of the Bank tab, and the cash you counted in cell A3 of the Cash tab. `Apr!A4` must read 0 on both.
+3. Check that `Apr!A1` reads 0 on the month's Sales and Purchases tabs. Another figure means that a row has no code letter.
+4. Read column M of both tabs: the sales not yet received and the purchases not yet paid. Ask for the late payments.
+5. If you have employees, enter the month's pay and pay HMRC. See [Employment Allowance and Paying HMRC](#se-payroll-paye).
+6. If a VAT quarter ends, read the return and file it. See [File the Return](#se-vat-filing).
+7. Check the month's column on `Profit & Loss Account`, then back up the package folder.
+
 ## The Worked Example {#se-worked-example}
 
 The Curdwell Cheese Shop is a made-up business. Rosa Curdwell sells cheese, wine and kitchenware from a shop and delivers to cafes. Three steps of its year show the Self Employed workbook:
 
-| Step | What it adds | DIYA-GL book |
-|------|--------------|--------------|
-| L2 | Bank and cash, stock, monthly invoices to the Lantern Tea Room, a till and a computer under the Annual Investment Allowance, a self-employed delivery driver | `examples/cheese-shop/l2` |
-| L3 | VAT registration: cheese is zero-rated, wine and kitchenware are standard-rated, four quarterly VAT returns | `examples/cheese-shop/l3` |
-| L4 | A shop assistant on the payroll from 8 June 2026, the Employment Allowance, PAYE paid on the 22nd | `examples/cheese-shop/l4` |
+| Step | What it adds |
+|------|--------------|
+| L2 | Bank and cash, stock, monthly invoices to the Lantern Tea Room, a till and a computer under the Annual Investment Allowance, a self-employed delivery driver |
+| L3 | VAT registration: cheese is zero-rated, wine and kitchenware are standard-rated, four quarterly VAT returns |
+| L4 | A shop assistant on the payroll from 8 June 2026, the Employment Allowance, PAYE paid on the 22nd |
 
-Each step's accounts run from 1 April 2026 to 31 March 2027, the 2026-27 tax year. Each step is a DIYA-GL book: a `book.toml` with the business and its opening balances, a `lines.jsonl` with every transaction, and a `README.md` with the expected figures. The package workbooks are written from the DIYA-GL book with `node app/bin/write-workbook.js`, as each README shows. The source of the package is at https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk.
+Each step's accounts run from 1 April 2026 to 31 March 2027, the 2026-27 tax year. Each download holds the step's workbooks, filled in for the whole year, and a README with the figures to expect. Open them beside this guide. The same step opens as a DIYA-GL book on diya-gl.co.uk:
+
+| Step | Workbooks | DIYA-GL book |
+|------|-----------|--------------|
+| L2 | [Filled workbooks of L2](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l2.zip) | [L2 on diya-gl.co.uk](https://diya-gl.co.uk/se.html?example=cheese-shop-l2) |
+| L3 | [Filled workbooks of L3](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l3.zip) | [L3 on diya-gl.co.uk](https://diya-gl.co.uk/se.html?example=cheese-shop-l3) |
+| L4 | [Filled workbooks of L4](https://spreadsheets.diyaccounting.co.uk/examples/cheese-shop-l4.zip) | [L4 on diya-gl.co.uk](https://diya-gl.co.uk/se.html?example=cheese-shop-l4) |
 
 The year-end figures of each step:
 
@@ -180,7 +202,7 @@ If you replaced a formula by mistake, copy the same cell from the next month's t
 
 Record every sale and every other business income, except bank interest, on the Sales workbook. Enter a credit note or a bad debt written off as a negative amount.
 
-![Sales Apr tab: enter sales with date, customer, code letter and gross value](screenshots/sales-apr.png)
+![Sales Apr tab in step L2: five sales from row 5, each with its date, customer, reference, description, code letter A and value, and a check total of 0.00](screenshots/sales-apr.png)
 
 ### Record a Sale {#se-sales-entry}
 
@@ -247,13 +269,13 @@ The rule: a CIS deduction counts as an advance payment towards your tax and Nati
 
 Tab `OpeningDebtors` lists the invoices your customers still owed at the start of the year. Enter each one with its date, customer, reference and amount. When a customer pays one, enter the receipt on the Bank or Cash workbook with code DR.
 
-At the year end, copy the rows of each month that are still unpaid to tab `ClosingDebtors`. Column M of each month shows the amount not yet received.
+At the year end, copy the rows of each month that are still unpaid to tab `ClosingDebtors`. Column M of each month shows the amount not yet received. Next year's workbook takes them as its opening debtors: see [Start Next Year's Workbook](#se-next-year).
 
 ## Purchases Spreadsheet {#se-purchases-spreadsheet}
 
 Record every business expense, except bank interest and bank charges, on the Purchases workbook. Enter a credit note as a negative amount.
 
-![Purchases Apr tab: enter purchases with date, supplier, code letter and gross value](screenshots/purchases-apr.png)
+![Purchases Apr tab in step L2: five purchases from row 5, each with its date, supplier, reference, description, code letter and value, and a check total of 0.00](screenshots/purchases-apr.png)
 
 ### Record a Purchase {#se-purchases-entry}
 
@@ -458,7 +480,7 @@ Check: `Profit & Loss Account!B14`, purchases after stock adjustment, is the pur
 
 A fixed asset is an item the business keeps and uses for more than one year, not for resale: a till, a computer, a van.
 
-![Fixed Assets Schedule: asset blocks with depreciation and capital allowances](screenshots/fixed-assets.png)
+![Schedule tab at the end of step L2: the van owned at the start of the year, and the till and the computer bought on 2 June 2026, each with its cost, its rate, the year's depreciation and its book value](screenshots/fixed-assets.png)
 
 ### Depreciation Rates {#se-depreciation-rates}
 
@@ -519,7 +541,7 @@ The rate for a car depends on its CO2 emissions. Check the figure for your car, 
 
 **A new zero-emission car (100%).** The Cars rows have no first-year allowance column. Add the rest of the cost to the capital allowances on your Self Assessment return. Next year, enter 0 as the tax written down value in column O of the car's row in the existing section.
 
-**Private use.** If you use a car or a van both for business and privately, type the private share in column M of its row, for example 0.25 for 25% in `Schedule!M91`. The claim falls by the same share.
+**Private use.** If you use a car, a van or another asset both for business and privately, type the private share in column M of its row, for example 0.25 for 25% in `Schedule!M91`. The claim falls by the same share. The written down value in column S still falls by the whole allowance.[^REF676]
 
 If an earlier year has a car on a Plant row, see [where does a car go in the fixed assets workbook](https://spreadsheets.diyaccounting.co.uk/articles/where-does-a-car-go-in-the-fixed-assets-workbook.html).
 
@@ -618,7 +640,7 @@ The job: read the nine boxes for a quarter.
 
 Where: Vat.xlsx, tabs `VATQtr1` to `VATQtr5`, one for each possible quarter of the year. There are five so that quarters which do not start in April are covered.
 
-![VAT Return: quarterly return built from the Sales and Purchases totals](screenshots/vat-return.png)
+![VATQtr1 tab in step L3, quarter to 30 June 2026: VAT due on sales 910.00, VAT reclaimed on purchases 859.80, and 50.20 to pay to HMRC](screenshots/vat-return.png)
 
 Do:
 
@@ -647,15 +669,19 @@ The job: send the nine boxes to HMRC.
 
 The rule: a VAT-registered business files its return through software that is compatible with Making Tax Digital, and keeps its VAT records digitally.[^REF074][^REF075] Spreadsheets need bridging software to reach HMRC.[^REF077] The workbook does not send anything to HMRC.
 
-DIY Accounting Submit (https://submit.diyaccounting.co.uk) files the return. With an AI assistant connected to Submit:
+DIY Accounting Submit reads the nine boxes from your workbooks and files the return. The video [File a VAT return from an Excel spreadsheet, self employed](https://www.youtube.com/watch?v=7UVVMSwuTyE) shows each step.
 
-1. Keep your records in a DIYA-GL book, as the example does.
-2. Ask the assistant for the quarter's VAT return. It calls `derive_vat_return` with the quarter's end date. `derive_vat_return` works out the nine boxes from your records, line by line from each line's VAT code. It also names any box that differs from the workbook's return.
-3. Ask the assistant to prepare the return. It calls `prepare_vat_return`, which opens Submit's VAT return form with the nine boxes filled in.
-4. Check the boxes against `VATQtr1`, tick the declaration and file.
-5. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>. A package downloaded before December 2026 prints out-of-date bank details on its `VATQtr` tabs: see [HMRC's bank details for a VAT payment](https://spreadsheets.diyaccounting.co.uk/articles/pay-hmrc-vat-bank-details.html).
+1. On Vat.xlsx, select the quarter's last day in `VATQtr1!G5`, as in [Read a VAT Return](#se-vat-return). Save and close every workbook.
+2. Zip the package folder, so that one zip file holds all nine workbooks.
+3. Open Submit's VAT return form, <https://submit.diyaccounting.co.uk/hmrc/vat/submitVat.html>. Enter your VAT registration number and the period of the return.
+4. Drop the zip file on the box that says "Drop a file here". Submit fills in the nine boxes from Vat.xlsx.
+5. Check the nine boxes against `VATQtr1`. You cannot type in them: to change a figure, correct the workbook and drop a new zip file.
+6. Tick the declaration and select "Submit VAT return". Sign in to HMRC when it asks. Keep the form bundle number from the receipt.
+7. Pay HMRC by the due date in `VATQtr1!G7`. From a UK bank account, pay HMRC VAT, account 11963155, sort code 08 32 00, with your 9-digit VAT registration number, without spaces, as the reference.[^REF808][^REF809] GOV.UK lists the other ways to pay and the details for a payment from abroad: <https://www.gov.uk/pay-vat/pay-using-another-payment-method>.
 
-Example (L3): for the quarter to 30 June 2026, `derive_vat_return` answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as `VATQtr1`. The four quarters of L3:
+The zip file keeps the digital link that Making Tax Digital asks for. HMRC does not accept copy and paste as a digital link.[^REF798]
+
+The four quarters of the example (L3):
 
 | Quarter to | Due | Box 1 | Box 4 | Box 5 | Box 6 | Box 7 |
 |---|---|---:|---:|---:|---:|---:|
@@ -665,6 +691,16 @@ Example (L3): for the quarter to 30 June 2026, `derive_vat_return` answers box 1
 | 31/03/2027 | 07/05/2027 | 925.00 | 955.80 | -30.80 | 28,205 | 19,289 |
 
 A negative box 5 is a repayment from HMRC. Enter the payment to HMRC on the Bank workbook with code RP, and a repayment with code RV.
+
+#### With an AI Assistant {#se-vat-filing-assistant}
+
+An AI assistant connected to Submit can prepare the same return from a DIYA-GL book of your records:
+
+1. Ask the assistant for the quarter's VAT return. It calls `derive_vat_return` with the quarter's end date. `derive_vat_return` works out the nine boxes, line by line from each line's VAT code. It also names any box that differs from the workbook's return.
+2. Ask the assistant to prepare the return. It calls `prepare_vat_return`, which opens Submit's VAT return form with the nine boxes filled in.
+3. Check the boxes against `VATQtr1`, tick the declaration and file. Nothing is filed until you file it yourself.
+
+For the quarter to 30 June 2026 of the example (L3), `derive_vat_return` answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as `VATQtr1`.
 
 ### The VAT Audit Trail {#se-vat-audit-trail}
 
@@ -770,11 +806,13 @@ A negative figure on row 45 means that your drawings and tax take more than the 
 
 Tabs `SE Short` and `SE Full` lay out the self-employment pages of the Self Assessment return, short and full, from the accounts. Copy the figures to your return online.[^REF361] They are password protected and need no entries.
 
-![SE Full: the self-employment pages with turnover and expenses](screenshots/se-full.png)
+![SE Full tab in step L4, boxes 15 to 27 and 32 to 42: turnover of 130,460, with the cost of goods, subcontractors, wages, travel, premises and office costs each in its own box](screenshots/se-full-income.png)
 
-![SE Full: the tax adjustments with capital allowances and the taxable profit](screenshots/se-full-tax.png)
+![SE Full tab in step L4, boxes 28 to 31 and 43 to 48: total expenses of 105,298, disallowable expenses of 2,292 and a net profit of 25,163](screenshots/se-full.png)
 
-Tab `VitalTax` gives the quarterly totals of income and expenses in the categories of a Making Tax Digital for Income Tax update.[^REF603]
+![SE Full tab in step L4, boxes 60 to 64: additions to net profit of 2,292 and a net business profit for tax purposes of 27,455](screenshots/se-full-tax.png)
+
+Tab `VitalTax` gives the quarterly totals of income and expenses. See [What VitalTax Gives](#se-mtd-vitaltax).
 
 ### Income Tax {#se-income-tax}
 
@@ -808,6 +846,161 @@ The notes in `Income Tax!B30` to `Income Tax!B32` read: payments on account are 
 ### Profit Forecast {#se-profit-forecast}
 
 Tab `Profit Forecast` collects each month's actual profit from the `Profit & Loss Account` and projects the year end profit, tax and National Insurance. It needs no entries.
+
+## The Year End {#se-year-end}
+
+At the end of the year, do the month end for March, then the four jobs below in this order. The examples are L2's, for the 2026-27 tax year.
+
+### Count the Stock {#se-year-end-stock}
+
+The job: put a value on the goods for resale that you still hold.
+
+1. On the last day of the year, count the goods for resale.
+2. Value each item at what it cost you. When its selling price, less the costs of selling it, is lower, use that.[^REF816]
+3. Type the total in `StockControl!AB30` of Financialaccounts.xlsx. Example: 5,600.
+
+Check: `Profit & Loss Account!B17`, the cost of sales, changes. Example: 47,250.
+
+### List the Unpaid Invoices {#se-year-end-unpaid-invoices}
+
+The job: list what customers owe you and what you owe suppliers on the last day of the year.
+
+1. On Sales.xlsx, copy each sale that is still unpaid to tab `ClosingDebtors`: the date, the customer, the reference and the amount, in columns A to G. Example: Lantern Tea Room, CCS-112, 780.
+2. On Purchases.xlsx, copy each purchase that is still unpaid to tab `ClosingCreditors`. Example: Big Cheese Wholesale, BCW-4212, 3,330.
+
+Check: `ClosingDebtors!M1` and `ClosingCreditors!M1` show the two totals.
+
+Both invoices are already in the year's profit. The workbook counts a sale when you make it and a purchase when you receive the invoice. That is traditional accounting. The cash basis is the standard method for a sole trader, so your tax return must say that you used traditional accounting.[^REF674] Type X in `Business Details!C39`, and `SE Full!C42` shows it in box 10. On the short pages, put X in box 8 yourself.[^REF677]
+
+### Bring the Fixed Assets Up to Date {#se-year-end-fixed-assets}
+
+1. Check that each asset you bought is on the `Schedule` tab of Fixedassets.xlsx. `FAreconciliation!E15` must read 0.
+2. Check that each asset you sold has its date in column U and its price in column V. `FAreconciliation!K15` must read 0.
+3. Read the year's capital allowances in row 1: the Annual Investment Allowance in `Schedule!Q1` (2,100), the main rate allowance in `Schedule!R1` (0) and the special rate allowance in `Schedule!AC1` (0).
+
+### Fill In the Tax Return {#se-year-end-tax-return}
+
+Use the short pages when the year's turnover is below £90,000, the VAT threshold, and the full pages when it is not.[^REF221] The heading in `SE Short!A33` says when the full pages are needed. Copy each figure to the box with the same number.
+
+| Figure | Short pages: box and cell | Full pages: box and cell | Example (L2) |
+|--------|---------------------------|--------------------------|-------------:|
+| Turnover | 9, `SE Short!D38` | 15, `SE Full!D55` | 89,950 |
+| Net profit | 21, `SE Short!D71` | 47, `SE Full!D129` | 30,004 short, 27,919 full |
+| Annual Investment Allowance | 23, `SE Short!D80` | 49, `SE Full!D139` | 2,100 |
+| Net business profit for tax | 28, `SE Short!D99` | 64, `SE Full!O174` | 27,904 |
+| Loss brought forward and used | 29, `SE Short!O94` | 74, `SE Full!O199` | 0 |
+| Total taxable profit | 31, `SE Short!D106` | 76, `SE Full!O210` | 27,904 |
+
+The net profit differs because the short pages leave depreciation (2,085) out of the expenses. The full pages list it in box 29 and add it back in box 44. Both give the same taxable profit.
+
+### Dates {#se-year-end-dates}
+
+| Date | What | Example (L2) |
+|------|------|-------------:|
+| 5 April 2027 | The tax year ends[^REF370] | |
+| 31 October 2027 | A paper return is due[^REF019] | |
+| 31 January 2028 | The online return is due, with the year's tax and the first payment on account[^REF020][^REF022][^REF023] | 3,986.84 and 1,993.42 |
+| 31 July 2028 | The second payment on account is due[^REF023] | 1,993.42 |
+
+[Payments on Account](#se-payments-on-account) says when they are not due.
+
+## Making Tax Digital for Income Tax {#se-making-tax-digital}
+
+Under Making Tax Digital for Income Tax a sole trader sends HMRC a quarterly update every three months, then the tax return, from compatible software.[^REF603][^REF607]
+
+### Who Must Send Quarterly Updates {#se-mtd-who}
+
+HMRC looks at your qualifying income: your total income from self-employment and property, before expenses.[^REF812] The tax return of an earlier year sets the start date:[^REF606]
+
+| Tax return for | Qualifying income over | Quarterly updates start on |
+|----------------|-----------------------:|----------------------------|
+| 2024-25 | £50,000 | 6 April 2026 |
+| 2025-26 | £30,000 | 6 April 2027 |
+| 2026-27 | £20,000 | 6 April 2028 |
+
+HMRC writes to you when your return is over the limit. You must check for yourself when no letter comes. Some people are exempt, for example a person who cannot use digital tools.[^REF813]
+
+Example (L2): the shop's turnover for 2026-27 is 89,950, over £20,000. On that return its updates start on 6 April 2028. An earlier return over its limit starts them sooner.
+
+### What VitalTax Gives {#se-mtd-vitaltax}
+
+Tab `VitalTax` of Financialaccounts.xlsx groups the year's income and expenses in the categories of the tax return. Columns C to F hold the four quarters, and column G the year. It needs no entries in rows 5 to 29.
+
+Each update covers the tax year so far, not one quarter.[^REF601] Add the columns up to the quarter you report:
+
+| Update | Period | Columns to add | Turnover, row 5 (L2) | Deadline |
+|-------:|--------|----------------|---------------------:|----------|
+| 1 | 1 April to 30 June | C | 21,530 | 7 August |
+| 2 | 1 April to 30 September | C and D | 43,280 | 7 November |
+| 3 | 1 April to 31 December | C, D and E | 68,490 | 7 February |
+| 4 | 1 April to 31 March | G | 89,950 | 7 May |
+
+The month tabs run from 1 April to 31 March. Those are HMRC's calendar update periods. Choose them in your software before you send the first update.[^REF814]
+
+Leave out row 26, depreciation. An update needs no accounting or tax adjustments.[^REF817] Depreciation and capital allowances go in the tax return at the year end. Example (L2): `VitalTax!G29`, the total expenses, is 62,031. Less the depreciation in `VitalTax!G26`, 2,085, it is 59,946.
+
+When part of an expense is private, type the private percentage in column I of its row, from row 36 down. The tab then shows the part you cannot claim.
+
+`VitalTax` sends nothing to HMRC. Bridging software connects to records kept in a spreadsheet and sends the update.[^REF613] The software must read the cells through a digital link: copy and paste is not one.[^REF815] DIY Accounting Submit does not send Income Tax updates today.
+
+## Start Next Year's Workbook {#se-next-year}
+
+The job: open next year's workbooks on this year's closing figures.
+
+Before you start, `Mar!A4` must read 0 on this year's Bank and Cash workbooks, and the [year end](#se-year-end) must be done.
+
+1. Download next year's Self Employed package from the [download page](https://spreadsheets.diyaccounting.co.uk/download.html?product=SelfEmployed). Extract it to a new folder. Do not copy this year's workbooks into it.
+2. Type this year's closing figures in next year's cells, from the table.
+3. Type your details again on `Business Details`, and your employees on the `Employee` tab of Payslips.xlsx.
+4. Set the VAT rate in `Apr!H2` of next year's Sales.xlsx: 0 when you are not registered. Type a flat rate percentage in `Apr!H4` when you use one. See [VAT Status](#se-vat-status).
+
+The example carries L2's closing figures to L3, the shop's next step:
+
+| Figure | This year's cell | Next year's cell | L2 to L3 |
+|--------|------------------|------------------|---------:|
+| Bank balance | Bank.xlsx, `Mar!A2` | Bank.xlsx, `Apr!A1` | 22,954 |
+| Cash in the till | Cash.xlsx, `Mar!A2` | Cash.xlsx, `Apr!A1` | 150 |
+| Stock | Financialaccounts.xlsx, `StockControl!AB30` | Financialaccounts.xlsx, `StockControl!AB6` | 5,600 |
+| Each unpaid sale | Sales.xlsx, `ClosingDebtors!G5` and down | Sales.xlsx, `OpeningDebtors!G5` and down | 780 |
+| Each unpaid purchase | Purchases.xlsx, `ClosingCreditors!G5` and down | Purchases.xlsx, `OpeningCreditors!G5` and down | 3,330 |
+| The van's cost | Fixedassets.xlsx, `Schedule!E50` | Fixedassets.xlsx, `Schedule!E50` | 7,500 |
+| The van's depreciation to date | Fixedassets.xlsx, `Schedule!J50` | Fixedassets.xlsx, `Schedule!F50` | 3,750 |
+| The van's tax written down value | Fixedassets.xlsx, `Schedule!S50` | Fixedassets.xlsx, `Schedule!O50` | 0 |
+| The till's cost | Fixedassets.xlsx, `Schedule!E67` | Fixedassets.xlsx, `Schedule!E14` | 1,200 |
+| The till's depreciation to date | Fixedassets.xlsx, `Schedule!J67` | Fixedassets.xlsx, `Schedule!F14` | 120 |
+| The till's tax written down value | Fixedassets.xlsx, `Schedule!S67` | Fixedassets.xlsx, `Schedule!O14` | 0 |
+| The computer's cost | Fixedassets.xlsx, `Schedule!E68` | Fixedassets.xlsx, `Schedule!E30` | 900 |
+| The computer's depreciation to date | Fixedassets.xlsx, `Schedule!J68` | Fixedassets.xlsx, `Schedule!F30` | 90 |
+| The computer's tax written down value | Fixedassets.xlsx, `Schedule!S68` | Fixedassets.xlsx, `Schedule!O30` | 0 |
+| Losses still to use, when you send the full return: box 80 | Financialaccounts.xlsx, `SE Full!O224` | Financialaccounts.xlsx, `Business Details!D50` | 0 |
+| Losses still to use, when you send the short return | Financialaccounts.xlsx, `Business Details!O55` | Financialaccounts.xlsx, `Business Details!D50` | 0 |
+
+Use one of the two losses rows, for the return that you send. The two figures can differ, because the full return has boxes that the short one does not. Take away any part of the loss that you set against other income or carry back to an earlier year.
+
+For each unpaid invoice, copy the date, the name and the reference too, in columns A to C.
+
+For each fixed asset, take the cost from column E, the depreciation to date from column J and the tax written down value from column S. An empty column S means 0. Type them in columns E, F and O of next year's EXISTING FIXED ASSETS section, with the description in column C:
+
+| Kind of asset | Rows in the existing section |
+|---------------|------------------------------|
+| Land and property | 8 to 10 |
+| Plant and machinery | 14 to 18 |
+| Fixtures and fittings | 22 to 26 |
+| Computers | 30 to 34 |
+| Cars | 38 to 42 and 44 to 48 |
+| Vans and lorries | 50 to 54 |
+
+Leave out an asset that you sold. Type the private share of an asset in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, the balancing charge in column Z shows the sale price.
+
+Copy a hire purchase agreement that still runs to the existing agreements on tab `HPfinance`, from row 22.
+
+Check: `FAreconciliation!E15` reads 0. Another figure means that an old asset is on the new assets' rows. `Schedule!E57` and `Schedule!F57` show this year's `Schedule!E1` and `Schedule!J1`, less the assets sold. Example: 9,600 and 3,960.
+
+What does not carry:
+
+- The last quarter's VAT and any tax you owe have no opening cell. Enter each payment on next year's Bank workbook on the day you pay it, with code RP. HMRC's repayment takes code RV. Example: L3's last quarter is a repayment of 30.80, so L4 enters it on 7 May with code RV.
+- The business miles start again at 0.
+- When a VAT quarter crosses the year end, enter the other year's months on the six extra tabs of Vat.xlsx. See [VAT Quarters That Cross the Year End](#se-vat-outside-year).
 
 ## Sales Invoice {#se-sales-invoice}
 
