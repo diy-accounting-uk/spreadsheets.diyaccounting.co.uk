@@ -140,16 +140,16 @@ function pageFragment(path, product, epoch) {
   return sizedImages(scrollableTables(unbrokenCellWords(separateTouchingFootnotes(fragment))), sizeOf);
 }
 
-/** The manifest of public/docs/, with the titles the manual build writes marked built. */
-export function writeManifest(builtTitles) {
-  const manifest = docsManifest(readdirSync(DOCS_DIR), builtTitles);
+/** The manifest of public/docs/, with the documents the manual build writes marked built and linked to their pages. */
+export function writeManifest(builtPages) {
+  const manifest = docsManifest(readdirSync(DOCS_DIR), builtPages);
   writeFileSync(join(DOCS_DIR, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
 
 export async function main(argv = process.argv.slice(2)) {
   const skipDocuments = argv.includes("--skip-documents");
-  const builtTitles = new Set();
+  const builtPages = new Map();
   mkdirSync(GUIDES_DIR, { recursive: true });
   const videos = readVideos(GUIDES_DIR);
   for (const path of manualSources()) {
@@ -165,8 +165,8 @@ export async function main(argv = process.argv.slice(2)) {
       await generatePdf(path, join(DOCS_DIR, downloads[0].filename), epoch);
       await generateDocx(path, join(DOCS_DIR, downloads[1].filename), epoch);
     }
-    builtTitles.add(meta.docs);
     const pageName = pageOf(meta);
+    builtPages.set(meta.docs, `guides/${pageName}.html`);
     const pageUrl = pageUrlOf(pageName);
     const source = path.slice(ROOT.length + 1);
     // A product's manual page carries its manual video; a walk-through beside
@@ -186,8 +186,8 @@ export async function main(argv = process.argv.slice(2)) {
       `Manual ${pageName}: ${headingsOf(body).length} sections${skipDocuments ? "" : `, ${downloads.map((file) => file.filename).join(", ")}`}`,
     );
   }
-  const manifest = writeManifest(builtTitles);
-  console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtTitles.size} built`);
+  const manifest = writeManifest(builtPages);
+  console.log(`Docs manifest: ${manifest.documents.length} documents, ${builtPages.size} built`);
   const help = { manuals: readManuals(GUIDES_DIR), ladder: readLadder(ROOT), videos };
   writeFileSync(join(GUIDES_DIR, HELP_PAGE), helpPage(help));
   console.log(`Help page: ${help.manuals.length} manuals, ${help.ladder.length} ladder steps, ${help.videos.length} videos`);

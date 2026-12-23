@@ -46,6 +46,7 @@ if (downloadUrl) {
 
   // GA4 ecommerce: add_to_cart when user clicks "Download without donating"
   skipLink.addEventListener("click", function () {
+    showAfterDownload();
     trackEvent("add_to_cart", {
       currency: "GBP",
       value: 0,
@@ -59,6 +60,15 @@ if (downloadUrl) {
       ],
     });
   });
+}
+
+// What a donor sees on return, for a reader who downloads without donating.
+function showAfterDownload() {
+  document.getElementById("after-download-status").textContent = "Your download has started.";
+  renderAfterDownload(document.getElementById("after-download"), productId);
+  const step = newSubmitStepSection();
+  document.getElementById("after-download-filing").replaceChildren(step);
+  renderSubmitStep(step, submitStepForProduct(productId, "download"));
 }
 
 // Fixed-price Stripe links carry a known amount before the redirect; a "custom"

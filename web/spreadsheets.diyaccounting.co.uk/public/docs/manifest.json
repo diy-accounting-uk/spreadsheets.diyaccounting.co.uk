@@ -5,6 +5,10 @@
       "built": true,
       "files": [
         {
+          "format": "Web page",
+          "page": "guides/bst-getting-started.html"
+        },
+        {
           "format": "PDF",
           "filename": "Basic Sole Trader - Getting Started.pdf"
         },
@@ -19,6 +23,10 @@
       "built": true,
       "files": [
         {
+          "format": "Web page",
+          "page": "guides/bst.html"
+        },
+        {
           "format": "PDF",
           "filename": "Basic Sole Trader User Guide.pdf"
         },
@@ -32,6 +40,10 @@
       "title": "Company Accounts User Guide",
       "built": true,
       "files": [
+        {
+          "format": "Web page",
+          "page": "guides/ltd.html"
+        },
         {
           "format": "PDF",
           "filename": "Company Accounts User Guide.pdf"
@@ -57,6 +69,10 @@
       "built": true,
       "files": [
         {
+          "format": "Web page",
+          "page": "guides/payslip.html"
+        },
+        {
           "format": "PDF",
           "filename": "Payslip User Guide.pdf"
         },
@@ -71,6 +87,10 @@
       "built": true,
       "files": [
         {
+          "format": "Web page",
+          "page": "guides/se.html"
+        },
+        {
           "format": "PDF",
           "filename": "Self Employed User Guide.pdf"
         },
@@ -84,6 +104,10 @@
       "title": "Taxi Driver User Guide",
       "built": true,
       "files": [
+        {
+          "format": "Web page",
+          "page": "guides/taxi.html"
+        },
         {
           "format": "PDF",
           "filename": "Taxi Driver User Guide.pdf"

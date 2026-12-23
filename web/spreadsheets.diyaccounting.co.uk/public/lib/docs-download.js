@@ -4,7 +4,8 @@
 /**
  * docs-download.js — Populates the Documentation Downloads form on download.html
  * from docs/manifest.json, the list of every file in docs/ that
- * app/bin/build-manuals.js writes: each document's title and its files by format.
+ * app/bin/build-manuals.js writes: each document's title, its web page when it has
+ * one, and its files by format.
  */
 (function () {
   "use strict";
@@ -71,12 +72,15 @@
 
     if (titleIdx === "" || formatIdx === "") {
       downloadBtn.removeAttribute("href");
+      downloadBtn.textContent = "Download Document";
       downloadBtn.classList.add("disabled");
       return;
     }
 
     var file = docs[parseInt(titleIdx, 10)].files[parseInt(formatIdx, 10)];
-    downloadBtn.href = "docs/" + encodeURIComponent(file.filename);
+    downloadBtn.href = file.page || "docs/" + encodeURIComponent(file.filename);
+    downloadBtn.toggleAttribute("download", !file.page);
+    downloadBtn.textContent = file.page ? "Open the web page" : "Download Document";
     downloadBtn.classList.remove("disabled");
   }
 

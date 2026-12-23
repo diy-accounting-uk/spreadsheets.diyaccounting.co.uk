@@ -3,7 +3,8 @@
 
 // The step on the download page that points a reader at DIY Accounting Submit. It follows the
 // product the reader picked and offers only a filing production has for that product. A product
-// with no filing today (Basic Sole Trader, Payslips) gets no step.
+// with no filing today (Basic Sole Trader, Payslips) gets no step. The product's guide and its
+// video sit beside it: one line under the download button, and what to do next after a download.
 
 var PRICE_LINE = "It costs £9.99 a year (£0.99 a month), with a free day pass to try it.";
 
@@ -85,4 +86,111 @@ function renderSubmitStep(section, step) {
   link.setAttribute("href", step.href);
   renderSubmitVideo(section, step);
   section.classList.remove("hidden");
+}
+
+// Each product's guide: its web page and video, what its zip holds, the workbook to open first
+// and the first thing the guide has the reader do there.
+var GUIDES_BY_PRODUCT = {
+  BasicSoleTrader: {
+    name: "Basic Sole Trader",
+    page: "guides/bst.html",
+    youtubeId: "R61DoW7r9vE",
+    workbooks: 1,
+    holds: "one workbook and its user guide",
+    openFirst: "the workbook, whose name starts with Financialaccounts",
+    firstStep: { text: "type your business details on the Business Details sheet", anchor: "bst-business-details" },
+  },
+  SelfEmployed: {
+    name: "Self Employed",
+    page: "guides/se.html",
+    youtubeId: "UquPuaZjw78",
+    workbooks: 9,
+    holds: "nine workbooks, the Self Employed user guide and the Payslip user guide",
+    openFirst: "Financialaccounts.xlsx",
+    firstStep: { text: "type your business details on the Business Details tab", anchor: "se-business-details" },
+  },
+  Company: {
+    name: "Company",
+    page: "guides/ltd.html",
+    youtubeId: "yjLk6bHKTII",
+    workbooks: 13,
+    holds: "13 workbooks, a dividend voucher, the Company Accounts user guide and the Payslip user guide",
+    openFirst: "Financialaccounts.xlsx",
+    firstStep: { text: "type the company's details on the OpenAccounts tab", anchor: "ltd-corporate-details" },
+  },
+  TaxiDriver: {
+    name: "Taxi Driver",
+    page: "guides/taxi.html",
+    youtubeId: "gd7-XuT3PUg",
+    workbooks: 1,
+    holds: "one workbook and its user guide",
+    openFirst: "the workbook, whose name starts with Financialaccounts",
+    firstStep: { text: "type your business details on the Business Details sheet", anchor: "taxi-business-details" },
+  },
+  Payslip05: {
+    name: "Payslip",
+    page: "guides/payslip.html",
+    youtubeId: "K7iJlhuR1-o",
+    workbooks: 1,
+    holds: "one workbook and its user guide",
+    openFirst: "Payslips.xlsx",
+    firstStep: { text: "type your business details on the Employee sheet", anchor: "payslip-business-details" },
+  },
+};
+
+function guideLink(href, text) {
+  var link = document.createElement("a");
+  link.href = href;
+  link.textContent = text;
+  return link;
+}
+
+// "Read the Self Employed guide · Watch the video", or an empty, hidden line for no guide.
+function renderGuideLine(line, productId) {
+  var guide = GUIDES_BY_PRODUCT[productId];
+  line.replaceChildren();
+  line.classList.toggle("hidden", !guide);
+  if (!guide) return;
+  line.append(
+    guideLink(guide.page, "Read the " + guide.name + " guide"),
+    " \u00b7 ",
+    guideLink("https://www.youtube.com/watch?v=" + encodeURIComponent(guide.youtubeId), "Watch the video"),
+  );
+}
+
+// What to do with the zip that has just been downloaded.
+function renderAfterDownload(container, productId) {
+  var guide = GUIDES_BY_PRODUCT[productId];
+  container.replaceChildren();
+  container.classList.toggle("hidden", !guide);
+  if (!guide) return;
+  var heading = document.createElement("h3");
+  heading.textContent = "What to do next";
+  var holds = document.createElement("p");
+  holds.textContent = "The " + guide.name + " zip holds " + guide.holds + ".";
+  var steps = document.createElement("ol");
+  var unzip = document.createElement("li");
+  unzip.textContent =
+    "Right-click the zip and choose Extract All." + (guide.workbooks > 1 ? " Keep the workbooks together in the new folder." : "");
+  var open = document.createElement("li");
+  open.textContent = "Open " + guide.openFirst + (guide.workbooks > 1 ? " first, then the other workbooks." : ".");
+  var first = document.createElement("li");
+  first.append("Start with the guide's first step: ", guideLink(guide.page + "#" + guide.firstStep.anchor, guide.firstStep.text), ".");
+  steps.append(unzip, open, first);
+  var line = document.createElement("p");
+  line.className = "guide-line";
+  renderGuideLine(line, productId);
+  container.append(heading, holds, steps, line);
+}
+
+// An empty step section for renderSubmitStep, for a page whose own markup holds none.
+function newSubmitStepSection() {
+  var section = document.createElement("section");
+  section.className = "submit-step hidden";
+  var link = document.createElement("a");
+  link.className = "btn-download";
+  var linkLine = document.createElement("p");
+  linkLine.append(link);
+  section.append(document.createElement("h3"), document.createElement("p"), linkLine);
+  return section;
 }

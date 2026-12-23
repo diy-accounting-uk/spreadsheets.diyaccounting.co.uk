@@ -99,7 +99,8 @@ function showDownloadAvailable(fileUrl, productId) {
     // The reader has just donated or downloaded: show the thank-you placement in place of the page one.
     renderSubmitStep(document.getElementById("submit-step-thanks"), submitStepForProduct(productId, "donate-thanks"));
     renderSubmitStep(document.getElementById("submit-step-download"), null);
-    availableSection.scrollIntoView({ behavior: "smooth" });
+    renderAfterDownload(document.getElementById("after-download"), productId);
+    document.getElementById("donation-thanks").scrollIntoView({ behavior: "smooth" });
   }
 }
 
@@ -133,9 +134,11 @@ function initForm() {
     productSelect.appendChild(opt);
   }
 
-  // Set product from URL query parameter if present
+  // Set product from URL query parameter if present, or to the one the returning donor downloads
   const params = new URLSearchParams(window.location.search);
-  const urlProduct = params.get("product");
+  const isPayPalReturn = params.get("st") === "Completed";
+  const isStripeReturn = params.get("stripe") === "success";
+  const urlProduct = params.get("product") || (isPayPalReturn || isStripeReturn ? sessionStorage.getItem("donateProduct") : null);
   if (urlProduct) {
     for (let j = 0; j < products.length; j++) {
       if (products[j].id === urlProduct) {
@@ -151,9 +154,6 @@ function initForm() {
   updateTitle();
 
   // Detect donation return (Stripe or PayPal) and auto-trigger download from sessionStorage
-  const returnParams = new URLSearchParams(window.location.search);
-  const isPayPalReturn = returnParams.get("st") === "Completed";
-  const isStripeReturn = returnParams.get("stripe") === "success";
   const pendingGenerate = readPendingGenerate(sessionStorage.getItem(GENERATE_PENDING_KEY));
   if (pendingGenerate) {
     sessionStorage.removeItem(GENERATE_PENDING_KEY);
@@ -173,6 +173,7 @@ function initForm() {
       const provider = isStripeReturn ? "stripe" : "paypal";
       const amount = savedAmount !== null ? parseFloat(savedAmount) : null;
       trackEvent("donate", buildPurchaseEvent(provider, savedProduct, amount, savedCurrency));
+      choosePackage(savedFilename);
       const fileUrl = "/zips/" + encodeURIComponent(savedFilename);
       showDownloadAvailable(fileUrl, savedProduct);
       window.location = fileUrl;
@@ -215,6 +216,7 @@ function updateTitle() {
   const product = getSelectedProduct();
   renderSubmitStep(document.getElementById("submit-step-download"), product ? submitStepForProduct(product.id, "download") : null);
   showLinkedPackageNote(document.getElementById("download-linked-note"), product ? product.id : null);
+  renderGuideLine(document.getElementById("download-guide-line"), product ? product.id : null);
   document.getElementById("download-vat-payment-note").classList.toggle("hidden", !product || product.id !== "SelfEmployed");
   if (product) {
     document.getElementById("product-title").textContent = "Download " + product.name;
@@ -291,6 +293,15 @@ function getSelectedPeriod() {
 function monthAndYear(isoDate) {
   const parts = isoDate.split("-");
   return COMPANY_MONTH_NAMES[Number(parts[1]) - 1] + " " + parts[0];
+}
+
+// Puts the period list on the package with this filename, when the selected product has it.
+function choosePackage(filename) {
+  const product = getSelectedProduct();
+  const packageIndex = product ? product.periods.findIndex((period) => period.filename === filename) : -1;
+  if (packageIndex === -1) return;
+  document.getElementById("period-select").value = packageIndex;
+  updateLinks();
 }
 
 function updateLinks() {

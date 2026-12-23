@@ -56,6 +56,30 @@
 
       <section class="donation-thanks hidden" id="donation-thanks" aria-labelledby="donation-thanks-text">
         <p id="donation-thanks-text">Thank you for your donation: it keeps these spreadsheets free for everyone.</p>
+        <div class="download-available hidden" id="download-available" role="alert">
+          <h3>&#11015; Your download is available</h3>
+          <p>Your spreadsheet is ready to download.</p>
+          <div class="hidden" id="download-available-linked-note"></div>
+          <div class="download-available-actions">
+            <a href="#" id="download-available-btn" class="btn-download btn-primary" download>Download Now</a>
+            <a href="#" id="download-available-link" class="download-available-url">Download link</a>
+          </div>
+        </div>
+
+        <div class="after-download hidden" id="after-download"></div>
+
+        <section class="submit-step hidden" id="submit-step-thanks" aria-label="File this return with HMRC">
+          <h3>File this return with HMRC</h3>
+          <p></p>
+          <p>
+            <a
+              href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=donate-thanks&amp;utm_campaign=download"
+              class="btn-download"
+              >File with DIY Accounting Submit</a
+            >
+          </p>
+        </section>
+
         <h3>Tell someone who keeps their own records</h3>
         <button type="button" id="share-native" class="btn-download btn-secondary hidden">Share</button>
         <ul class="share-links" id="share-links">
@@ -123,30 +147,9 @@
           <div class="download-actions">
             <p id="download-site-package" class="download-package-name"></p>
             <a href="donate.html" id="download-donate-btn" class="btn-download btn-primary"> Download with optional donation </a>
+            <p class="guide-line hidden" id="download-guide-line"></p>
           </div>
         </div>
-
-        <div class="download-available hidden" id="download-available" role="alert">
-          <h3>&#11015; Your download is available</h3>
-          <p>Your spreadsheet is ready to download.</p>
-          <div class="hidden" id="download-available-linked-note"></div>
-          <div class="download-available-actions">
-            <a href="#" id="download-available-btn" class="btn-download btn-primary" download>Download Now</a>
-            <a href="#" id="download-available-link" class="download-available-url">Download link</a>
-          </div>
-        </div>
-
-        <section class="submit-step hidden" id="submit-step-thanks" aria-label="File this return with HMRC">
-          <h3>File this return with HMRC</h3>
-          <p></p>
-          <p>
-            <a
-              href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=donate-thanks&amp;utm_campaign=download"
-              class="btn-download"
-              >File with DIY Accounting Submit</a
-            >
-          </p>
-        </section>
 
         <section class="submit-step hidden" id="submit-step-download" aria-label="File this return with HMRC">
           <h3>File this return with HMRC</h3>
@@ -175,7 +178,7 @@
 
       <div class="download-section" style="margin-top: 2em">
         <h2>Documentation &amp; User Guides</h2>
-        <p>Download user guides and documentation for DIY Accounting spreadsheets.</p>
+        <p>Read each user guide as a web page, or download it as a file.</p>
 
         <div class="download-form" id="docs-download-form">
           <div class="form-group">

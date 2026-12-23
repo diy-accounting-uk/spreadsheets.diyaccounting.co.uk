@@ -684,6 +684,70 @@ main {
   margin: 0 0 var(--spacing-sm) 0;
 }
 
+.donation-thanks .submit-step p,
+.donation-thanks .submit-step h3 {
+  color: var(--color-text-primary);
+}
+
+.donation-thanks .download-available {
+  margin: 0 0 var(--spacing-md) 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
+.donation-thanks .download-available-actions {
+  align-items: flex-start;
+}
+
+/* What to do with the zip after a download, and the line that links the guide and its video */
+.after-download {
+  margin: var(--spacing-md) 0;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.after-download.hidden {
+  display: none;
+}
+
+.after-download h3,
+.after-download p,
+.after-download ol {
+  margin: 0 0 var(--spacing-sm) 0;
+  color: var(--color-text-primary);
+}
+
+.after-download ol {
+  padding-left: 1.4em;
+}
+
+.after-download li {
+  margin-bottom: 0.3em;
+  line-height: var(--line-height-normal);
+}
+
+.after-download a:not(.btn-download),
+.guide-line a {
+  color: var(--color-brand-primary-dark);
+}
+
+.guide-line {
+  margin: 0;
+}
+
+.after-download-status {
+  margin: var(--spacing-md) 0 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.after-download-status:empty {
+  display: none;
+}
+
 .share-links {
   display: flex;
   flex-wrap: wrap;

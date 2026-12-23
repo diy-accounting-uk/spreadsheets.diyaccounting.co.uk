@@ -34,7 +34,7 @@ import {
   docsManifest,
 } from "../lib/manual.js";
 import { manualSource } from "../lib/guide.js";
-import { manualSources, manualFaults, exampleWorkbooks, pageUrlOf } from "../bin/build-manuals.js";
+import { manualSources, manualFaults, exampleWorkbooks, pageOf, pageUrlOf } from "../bin/build-manuals.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PUBLIC_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public");
@@ -445,7 +445,9 @@ describe("the manifest of the docs folder", () => {
   const committed = JSON.parse(readFileSync(resolve(docsDir, MANIFEST_FILE), "utf8"));
 
   it("lists every file in the folder once, and nothing else", () => {
-    const listedFiles = committed.documents.flatMap((document) => document.files.map((file) => file.filename)).sort();
+    const listedFiles = committed.documents
+      .flatMap((document) => document.files.filter((file) => file.filename).map((file) => file.filename))
+      .sort();
     expect(listedFiles).toEqual(
       readdirSync(docsDir)
         .filter((file) => file !== MANIFEST_FILE)
@@ -454,8 +456,12 @@ describe("the manifest of the docs folder", () => {
   });
 
   it("is the one the build writes, with each manual's document marked built", () => {
-    const built = new Set(manualSources().map((path) => parseManual(readFileSync(path, "utf8")).meta.docs));
-    expect([...built].sort()).toEqual([
+    const built = new Map(
+      manualSources()
+        .map((path) => parseManual(readFileSync(path, "utf8")).meta)
+        .map((meta) => [meta.docs, `guides/${pageOf(meta)}.html`]),
+    );
+    expect([...built.keys()].sort()).toEqual([
       "Basic Sole Trader - Getting Started",
       "Basic Sole Trader User Guide",
       "Company Accounts User Guide",
@@ -468,6 +474,7 @@ describe("the manifest of the docs folder", () => {
       title: "Basic Sole Trader - Getting Started",
       built: true,
       files: [
+        { format: "Web page", page: "guides/bst-getting-started.html" },
         { format: "PDF", filename: "Basic Sole Trader - Getting Started.pdf" },
         { format: "DOCX", filename: "Basic Sole Trader - Getting Started.docx" },
       ],
@@ -477,6 +484,7 @@ describe("the manifest of the docs folder", () => {
       title: "Basic Sole Trader User Guide",
       built: true,
       files: [
+        { format: "Web page", page: "guides/bst.html" },
         { format: "PDF", filename: "Basic Sole Trader User Guide.pdf" },
         { format: "DOCX", filename: "Basic Sole Trader User Guide.docx" },
       ],
@@ -484,7 +492,7 @@ describe("the manifest of the docs folder", () => {
   });
 
   it("refuses a file it has no download format for", () => {
-    expect(() => docsManifest(["notes.txt"], new Set())).toThrow("docs/notes.txt: no download format for .txt");
+    expect(() => docsManifest(["notes.txt"], new Map())).toThrow("docs/notes.txt: no download format for .txt");
   });
 });
 

@@ -491,13 +491,13 @@ export function sidecarOf(body, { meta, pageUrl }) {
 const FORMATS = { ".pdf": "PDF", ".docx": "DOCX", ".doc": "DOC", ".xlsx": "XLSX" };
 
 /**
- * The manifest of a docs folder: each document by title, with its files and
- * their formats, and whether the manual build writes it.
+ * The manifest of a docs folder: each document by title, with its web page and
+ * its files and their formats, and whether the manual build writes it.
  * @param {string[]} files - the folder's file names
- * @param {Set<string>} builtTitles - the titles the manual build writes
- * @returns {{documents: Array<{title: string, built: boolean, files: Array<{format: string, filename: string}>}>}}
+ * @param {Map<string, string>} builtPages - the title of each document the manual build writes, and its page under public/
+ * @returns {{documents: Array<{title: string, built: boolean, files: Array<{format: string, filename?: string, page?: string}>}>}}
  */
-export function docsManifest(files, builtTitles) {
+export function docsManifest(files, builtPages) {
   const byTitle = new Map();
   for (const filename of [...files].sort()) {
     if (filename === MANIFEST_FILE || filename.startsWith(".")) continue;
@@ -513,8 +513,11 @@ export function docsManifest(files, builtTitles) {
       .sort(([first], [second]) => first.localeCompare(second))
       .map(([title, list]) => ({
         title,
-        built: builtTitles.has(title),
-        files: list.sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format)),
+        built: builtPages.has(title),
+        files: [
+          ...(builtPages.has(title) ? [{ format: "Web page", page: builtPages.get(title) }] : []),
+          ...list.sort((a, b) => order.indexOf(a.format) - order.indexOf(b.format)),
+        ],
       })),
   };
 }

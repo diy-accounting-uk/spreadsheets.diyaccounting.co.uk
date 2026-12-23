@@ -115,11 +115,55 @@ describe("download page step by product", () => {
   });
 });
 
+describe("each product's guide after a download", () => {
+  const context = createContext({});
+  runInContext(readFileSync(resolve(publicDir, "lib/download-submit-step.js"), "utf8"), context);
+  const guides = JSON.parse(runInContext("JSON.stringify(GUIDES_BY_PRODUCT)", context));
+  const videos = JSON.parse(read("guides/help-videos.json"));
+  const packagesDir = resolve(process.cwd(), "packages");
+  const packageName = { BasicSoleTrader: "Basic Sole Trader", SelfEmployed: "Self Employed", TaxiDriver: "Taxi Driver" };
+
+  // The newest package folder of a product.
+  function packageFiles(productId) {
+    const start = `GB Accounts ${packageName[productId] || productId.replace("05", "")}`;
+    const folder = readdirSync(packagesDir)
+      .filter((name) => name.startsWith(start))
+      .sort()
+      .at(-1);
+    return readdirSync(resolve(packagesDir, folder));
+  }
+
+  it("covers every product of the catalogue", () => {
+    expect(Object.keys(guides).sort()).toEqual(["BasicSoleTrader", "Company", "Payslip05", "SelfEmployed", "TaxiDriver"]);
+  });
+
+  it.each(Object.entries(guides))("%s: the guide page, its first step and its video are the ones the site has", (productId, guide) => {
+    expect(read(guide.page)).toContain(`id="${guide.firstStep.anchor}"`);
+    const product = guide.page.replace(/^guides\/|\.html$/g, "");
+    expect(videos.filter((video) => video.product === product && /manual$/.test(video.title)).map((video) => video.youtubeId)).toEqual([
+      guide.youtubeId,
+    ]);
+  });
+
+  it.each(Object.entries(guides))("%s: the zip holds the workbooks and guides the page says", (productId, guide) => {
+    const files = packageFiles(productId);
+    const workbooks = files.filter((name) => name.endsWith(".xlsx"));
+    expect(workbooks).toHaveLength(guide.workbooks);
+    const stated = { 1: "one workbook", 9: "nine workbooks", 13: "13 workbooks" }[guide.workbooks];
+    expect(guide.holds.startsWith(stated)).toBe(true);
+    expect((guide.holds.match(/user guide/g) || []).length).toBe(files.filter((name) => name.endsWith("User Guide.pdf")).length);
+    expect(guide.holds.includes("dividend voucher")).toBe(files.includes("Dividend Voucher.docx"));
+    const first = guide.openFirst.match(/\S+\.xlsx$|\S+$/)[0];
+    expect(workbooks.filter((name) => name.startsWith(first))).toHaveLength(1);
+  });
+});
+
 describe("donate page", () => {
-  it("stays donation only, with no Submit prices beside the amounts", () => {
+  it("stays donation only until a download, with no Submit prices beside the amounts", () => {
     const template = readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/donate.template.html"), "utf8");
     expect(template).not.toContain("£9.99");
-    expect(template).not.toContain("submit-step");
+    expect(template).not.toContain('class="submit-step');
+    expect(template).toContain('<div class="after-download hidden" id="after-download"></div>');
   });
 });
 
