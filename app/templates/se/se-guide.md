@@ -972,7 +972,10 @@ The example carries L2's closing figures to L3, the shop's next step:
 | The computer's cost | Fixedassets.xlsx, `Schedule!E68` | Fixedassets.xlsx, `Schedule!E30` | 900 |
 | The computer's depreciation to date | Fixedassets.xlsx, `Schedule!J68` | Fixedassets.xlsx, `Schedule!F30` | 90 |
 | The computer's tax written down value | Fixedassets.xlsx, `Schedule!S68` | Fixedassets.xlsx, `Schedule!O30` | 0 |
-| Losses still to use | Financialaccounts.xlsx, `Business Details!O55` | Financialaccounts.xlsx, `Business Details!D50` | 0 |
+| Losses still to use, when you send the full return: box 80 | Financialaccounts.xlsx, `SE Full!O224` | Financialaccounts.xlsx, `Business Details!D50` | 0 |
+| Losses still to use, when you send the short return | Financialaccounts.xlsx, `Business Details!O55` | Financialaccounts.xlsx, `Business Details!D50` | 0 |
+
+Use one of the two losses rows, for the return that you send. The two figures can differ, because the full return has boxes that the short one does not. Take away any part of the loss that you set against other income or carry back to an earlier year.
 
 For each unpaid invoice, copy the date, the name and the reference too, in columns A to C.
 

@@ -122,8 +122,18 @@ async function carried([, closing, opening, example], thisYear, nextYear) {
 describe("the Self Employed manual's next year table", () => {
   const rows = tableOf(sectionOf(se, "se-next-year"), "Figure", "This year's cell", "Next year's cell", "L2 to L3");
 
-  it("carries the bank, the till, the stock, both lists of unpaid invoices, three fixed assets and the losses", () => {
-    expect(rows).toHaveLength(15);
+  it("carries the bank, the till, the stock, both lists of unpaid invoices, three fixed assets and the losses of each return", () => {
+    expect(rows).toHaveLength(16);
+  });
+
+  it("takes the losses of the full return from box 80, and those of the short return from the short return's own total", async () => {
+    const losses = rows.filter(([figure]) => figure.startsWith("Losses still to use"));
+    expect(losses.map(([figure, closing]) => [/full|short/.exec(figure)[0], cellsNamed(closing)[0]])).toEqual([
+      ["full", { workbook: HUB, sheet: "SE Full", cell: "O224" }],
+      ["short", { workbook: HUB, sheet: "Business Details", cell: "O55" }],
+    ]);
+    expect(String(await steps.l2({ sheet: "SE Full", cell: "N221" }))).toContain("Total loss to carry forward");
+    expect(String(await steps.l2({ sheet: "Business Details", cell: "N52" }))).toContain("Total loss carried forward to future years");
   });
 
   it.each(rows.map((row) => [row[0], row]))("%s: L2's closing cell and L3's opening cell hold the figure printed", async (_name, row) => {
