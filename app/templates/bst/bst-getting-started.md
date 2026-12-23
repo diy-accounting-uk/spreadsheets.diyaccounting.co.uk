@@ -245,7 +245,7 @@ When the 2027-28 Basic Sole Trader workbook is on the download page, download it
 | `Debtors & Creditors!C3` | 640 | Lantern Tea Room's unpaid March invoice |
 | `Debtors & Creditors!F3` | 2040 | Big Cheese Wholesale's unpaid March invoice |
 
-The van's whole cost was claimed this year, so its written down value is 0 (`Fixed Assets!M103`). Enter it in the existing section of next year's Fixed Assets sheet, on the Vans & Lorries rows (50 to 54), with its cost of 7,500 in column E and a written down value of 0 in column I. In the year you sell the van, change the 0 to 0.01 before you type the sale: the balancing charge in column R then shows the sale price. With 0, column Q shows the error `#VALUE!`.
+The van's whole cost was claimed this year, so its written down value is 0 (`Fixed Assets!M103`). Enter it in the existing section of next year's Fixed Assets sheet, on the Vans & Lorries rows (50 to 54), with its cost of 7,500 in column E and a written down value of 0 in column I. In the year you sell the van, the balancing charge in column R shows the sale price.
 
 ## Every Entry of the Year {#bst-start-every-entry}
 

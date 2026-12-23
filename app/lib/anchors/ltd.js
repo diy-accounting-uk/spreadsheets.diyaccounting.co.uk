@@ -409,8 +409,9 @@ export async function validateLtdAnchors(set) {
 // column, AK is Purchases' own CIS column, both written only where a
 // transaction carries a cis_deduction.
 // G is a row's VAT, a formula the writer replaces with nil for a zero-rated
-// or exempt line and for a loan's arrangement fee.
-const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", ACCOUNT_ID_COLUMN];
+// or exempt line and for a loan's arrangement fee. K is what the bank settled
+// of the row.
+const JOURNAL_COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "K", ACCOUNT_ID_COLUMN];
 const SALES_CIS_COLUMN = "V";
 const PURCHASES_CIS_COLUMN = "AK";
 // The VAT on a reverse charge purchase of a business on the Flat Rate Scheme.

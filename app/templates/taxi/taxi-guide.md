@@ -486,7 +486,7 @@ The example is Okafor Courier's van (L8), bought in the year:
 
 Each vehicle moves from the "bought in the year" rows to the "bought before" rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a "bought before" row stays in that block. Type the private use share in column F again. Leave out a vehicle that you sold.
 
-Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.[^REF400] In the year you sell it, change the 0 in column H to 0.01 before you type the sale: the balancing charge in column Q then shows the sale price. With 0, column P shows the error `#VALUE!`.
+Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.[^REF400] In the year you sell it, the balancing charge in column Q shows the sale price.
 
 Check: `Fixed Assets!D62` reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles' rows. `Fixed Assets!H33` shows this year's `Fixed Assets!K1`, less any vehicle sold. Example: 0.
 

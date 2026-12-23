@@ -48,6 +48,7 @@ import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js
 import { payrollSetOffsByMonth } from "./posting-rules.js";
 import { leaseOnBalanceSheet } from "./leases.js";
 import { withLoanYearEndLines } from "./loans.js";
+import { MATCH_FIELD, pence, settledPence } from "./diya-gl-match.js";
 
 // The Taxi Driver masters keep their own chart of accounts (fuel at 5100,
 // fixed assets at 7000, ...), so filtering by BST_PURCHASE_CODE_MAP -- built
@@ -240,6 +241,42 @@ function markExemptLoanFees(purchasesByMonth, lines) {
   if (fees.size === 0) return;
   for (const transactions of Object.values(purchasesByMonth)) {
     for (const transaction of transactions) if (fees.has(entryOf(transaction))) transaction.vat_exempt = true;
+  }
+}
+
+// What the bank books as received for a sale or paid for a purchase, which the
+// Company month tabs hold beside the invoice: the amount a bank line's
+// confirmed match names, and otherwise a bank line that quotes the invoice's own
+// reference and name on or after its day. A bank line with a confirmed match
+// settles only what the match names.
+function markSettledAmounts(journal, lines, { journalID, bankCode, debitCreditCode }) {
+  const settled = settledPence(lines);
+  const quoted = new Map();
+  const quoteKey = (line) => JSON.stringify([line.documentReference, line.detailComment]);
+  for (const line of lines) {
+    if (line.sourceJournalID !== "bank" || line["diya-gl:bankCode"] !== bankCode || line.debitCreditCode !== debitCreditCode) continue;
+    if (!line.documentReference || line[MATCH_FIELD]?.state === "confirmed") continue;
+    if (!quoted.has(quoteKey(line))) quoted.set(quoteKey(line), []);
+    quoted.get(quoteKey(line)).push({ day: line.postingDate, left: pence(line.amount) });
+  }
+  const received = new Map();
+  for (const line of lines) {
+    if (line.sourceJournalID !== journalID || line.documentType !== "invoice") continue;
+    const owed = pence(line.amount);
+    let paid = Math.min(owed, settled.get(line.entryNumber) || 0);
+    for (const quote of quoted.get(quoteKey(line)) || []) {
+      if (quote.day < line.postingDate) continue;
+      const taken = Math.min(owed - paid, quote.left);
+      quote.left -= taken;
+      paid += taken;
+    }
+    if (paid > 0) received.set(line.entryNumber, paid / 100);
+  }
+  for (const transactions of Object.values(journal)) {
+    for (const transaction of transactions) {
+      const amount = received.get(entryOf(transaction));
+      if (amount !== undefined && transaction.received === undefined) transaction.received = amount;
+    }
   }
 }
 
@@ -484,6 +521,10 @@ export function diyaGlToScenario(book, bookLines, product) {
   if (product === "ltd" || product === "se") markStatedPurchases(grouped.purchases, filteredLines, book.fixedAssets, product);
   if (product === "ltd") markRatedPurchases(grouped.purchases, filteredLines, book.fixedAssets);
   if (product === "ltd") markExemptLoanFees(grouped.purchases, filteredLines);
+  if (product === "ltd") {
+    markSettledAmounts(grouped.sales, filteredLines, { journalID: "sales", bankCode: "DR", debitCreditCode: "D" });
+    markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
+  }
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
   if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, filteredLines, book.fixedAssets);
 

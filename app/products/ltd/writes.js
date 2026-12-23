@@ -542,11 +542,11 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   // What the bank books as received or paid in the year against an invoice
   // brought forward. The sheet counts the days a row with F - K not nil stays
   // unpaid, so an opening invoice settled in the year states its settlement.
-  const settledInYear = (entry, direction, code) => {
+  const settledInYear = (entry, name, direction, code) => {
     if (!entry.invoice) return 0;
     const settled = Object.values(scenario.bank || {})
       .flat()
-      .filter((tx) => tx.reference === entry.invoice && tx.direction === direction && tx.code === code)
+      .filter((tx) => tx.reference === entry.invoice && tx.source === name && tx.direction === direction && tx.code === code)
       .reduce((total, tx) => total + tx.amount, 0);
     return Math.min(Math.round(settled * 100) / 100, entry.amount);
   };
@@ -561,7 +561,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       sheet[`B${row}`] = entry[nameField];
       if (entry.invoice) sheet[`C${row}`] = entry.invoice;
       sheet[`F${row}`] = entry.amount;
-      const settled = settlement ? settledInYear(entry, settlement.direction, settlement.code) : 0;
+      const settled = settlement ? settledInYear(entry, entry[nameField], settlement.direction, settlement.code) : 0;
       if (settled > 0) sheet[`${RECEIVED_COLUMN}${row}`] = settled;
     });
   };

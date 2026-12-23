@@ -987,7 +987,7 @@ For each fixed asset, take the cost from column E, the depreciation to date from
 | Cars | 38 to 42 and 44 to 48 |
 | Vans and lorries | 50 to 54 |
 
-Leave out an asset that you sold. Type the private share of a vehicle in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, change the 0 to 0.01 before you type the sale: the balancing charge in column Z then shows the sale price. With 0, column Y shows the error `#VALUE!`.
+Leave out an asset that you sold. Type the private share of a vehicle in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, the balancing charge in column Z shows the sale price.
 
 Copy a hire purchase agreement that still runs to the existing agreements on tab `HPfinance`, from row 22.
 

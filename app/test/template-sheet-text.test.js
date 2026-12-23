@@ -105,6 +105,27 @@ describe("the Basic Sole Trader template", () => {
   });
 });
 
+describe("the Taxi Driver template", () => {
+  it("wraps the description and fits the ten-digit reference on Business Details and SE Short", async () => {
+    for (const [sheetName, description, reference] of [
+      ["Business Details", "C8", "O5"],
+      ["SE Short", "C13", "O8"],
+    ]) {
+      const sheet = await openSheet("taxi/taxi-excel.xlsx", sheetName);
+      expect(await styleOf(sheet, description)).toContain('wrapText="1"');
+      expect(await styleOf(sheet, reference)).toContain('shrinkToFit="1"');
+      const row = sheet.xml.match(new RegExp(`<row r="${description.slice(1)}"[^>]*>`))[0];
+      expect(Number(row.match(/ ht="([\d.]+)"/)[1])).toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  it("fits the postcode in its SE Short box", async () => {
+    const seShort = await openSheet("taxi/taxi-excel.xlsx", "SE Short");
+    expect(seShort.cell("C22")).toContain("'Business Details'!C17");
+    expect(await styleOf(seShort, "C22")).toContain('shrinkToFit="1"');
+  });
+});
+
 describe("the pinned Company workbooks", () => {
   it.each(["Financialaccounts.xlsx", "Fixedassets.xlsx"])("%s holds no defined name without a formula", async (file) => {
     const zip = await JSZip.loadAsync(readFileSync(join(ROOT, "examples", "ltd-latest", file)));

@@ -65,8 +65,8 @@ describe("the Taxi Driver template", () => {
     expect(await formulaOf("Fixed Assets", "J8")).toBe('IF((H8>0),H8*J$4*(1-F8)," ")');
     expect(await formulaOf("Fixed Assets", "I36")).toBe('IF((D36>0),D36*I$4*(1-F36)," ")');
     expect(await formulaOf("Fixed Assets", "I37")).toBe('IF((D37>0),D37*I$4*(1-F37)," ")');
-    expect(await formulaOf("Fixed Assets", "P37")).toBe('IF((M37+N37)>0,IF(N37<K37,(K37-N37)*(1-F37)," ")," ")');
-    expect(await formulaOf("Fixed Assets", "Q8")).toBe('IF((M8+N8)>0,IF(N8>K8,(N8-K8)*(1-F8)," ")," ")');
+    expect(await formulaOf("Fixed Assets", "P37")).toBe('IF((M37+N37)>0,IF(N37<N(K37),(N(K37)-N37)*(1-F37)," ")," ")');
+    expect(await formulaOf("Fixed Assets", "Q8")).toBe('IF((M8+N8)>0,IF(N8>N(K8),(N8-N(K8))*(1-F8)," ")," ")');
     const style = async (cell) => (await xmlOf("Fixed Assets")).match(new RegExp(`<c r="${cell}" s="(\\d+)"`))[1];
     expect(await style("F36")).toBe(await style("F47"));
     expect(await style("F7")).toBe(await style("F18"));
