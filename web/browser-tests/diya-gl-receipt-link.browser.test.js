@@ -21,6 +21,7 @@ import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 const RESIDENT_PRO = { reason: "active-subscription", expiry: "2027-12-01T00:00:00.000Z", residentTier: true };
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const BRICKWORK_ID = "5d0c7a34-1f6e-4c92-a7b8-2e9f4d6c1b03";
+const SECOND_BRICKWORK_ID = "0c7d3e58-2a94-4f1b-8d36-b5a1e79c4f20";
 const CHEESE_ID = "b81e6f20-73ad-4d15-9c4e-60f2a8d5e7c9";
 
 let closeServer;
@@ -170,6 +171,56 @@ test.describe("a VAT receipt's link to its DIYA-GL book", () => {
     expect(await figures(page)).toEqual(brickwork);
     await openReceiptLink(page, CHEESE_ID, "Curdwell Cheese Shop");
     expect(await figures(page)).toEqual(cheese);
+  });
+});
+
+// Opens the only book the account lists, from the start page.
+async function openFromAccountList(page) {
+  await page.goto(`${baseUrl}/se.html`);
+  await page.getByRole("button", { name: "Show the DIYA-GL books in my account" }).click();
+  await page.locator("#book-account .account-row").getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.locator("#app-title")).toContainText("BrickWork Pro Trading", { timeout: 30_000 });
+}
+
+test.describe("a receipt filed from a DIYA-GL book that has another id", () => {
+  test("a book opened from the account's list keeps its account id, so a receipt filed from it finds the account copy", async ({
+    page,
+    context,
+  }) => {
+    await stubAccount(context);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await arriveFromSubmit(page, BRICKWORK_ID, "brickwork-pro/se-vat", "BrickWork Pro Trading");
+    await saveToAccount(page);
+    await clearBrowserCopy(page);
+
+    await openFromAccountList(page);
+    const filedId = new URL(page.url()).searchParams.get("open");
+    expect(filedId).toBe(BRICKWORK_ID);
+    await clearBrowserCopy(page);
+    await openReceiptLink(page, filedId, "BrickWork Pro Trading");
+  });
+
+  test("a book that arrived with an id keeps it in the account beside a near duplicate, so its receipt finds it", async ({
+    page,
+    context,
+  }) => {
+    const account = await stubAccount(context);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await arriveFromSubmit(page, BRICKWORK_ID, "brickwork-pro/se-vat", "BrickWork Pro Trading");
+    await saveToAccount(page);
+    await clearBrowserCopy(page);
+
+    await arriveFromSubmit(page, SECOND_BRICKWORK_ID, "brickwork-pro/se-vat", "BrickWork Pro Trading");
+    expect(await saveToAccount(page)).toBe(SECOND_BRICKWORK_ID);
+    expect([...account.values()].map((kept) => kept.metadata.latestVersion)).toEqual([1, 1]);
+    await clearBrowserCopy(page);
+    await openReceiptLink(page, SECOND_BRICKWORK_ID, "BrickWork Pro Trading");
+
+    // Another tab has no link to the account: the book's own id goes before the near duplicate.
+    await clearBrowserCopy(page);
+    await arriveFromSubmit(page, SECOND_BRICKWORK_ID, "brickwork-pro/se-vat", "BrickWork Pro Trading");
+    expect(await saveToAccount(page)).toBe(SECOND_BRICKWORK_ID);
+    expect(account.get(BRICKWORK_ID).metadata.latestVersion).toBe(1);
   });
 });
 

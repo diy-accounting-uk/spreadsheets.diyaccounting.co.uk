@@ -208,6 +208,7 @@
   // address names it as ?open=<bookId>; then Submit's scripts load, and draw the sign-in panel for
   // a person who is signed out. The rest of the address waits for the sign-in.
   function bootEmbedded(deepLink) {
+    if (window.DiyaGlFilingLink) window.DiyaGlFilingLink.keepFiling(window.location.hash, deepLink.open);
     var arrival = deepLink.book === null ? Promise.resolve() : keepArrivingBook(deepLink);
     return arrival.then(function () {
       var link = parseDeepLinkParams();
@@ -236,6 +237,7 @@
           savedAt: new Date().toISOString(),
         }).then(function (kept) {
           if (!kept) return;
+          if (arrived.isNamed) window.DiyaGlAutosave.noteNamedOnSubmit(arrived.bookId);
           clearBookFragmentFromUrl();
           setQuery({ open: arrived.bookId });
         });
@@ -245,7 +247,8 @@
       });
   }
 
-  // The { bookId, product, book, lines } of a #book= link, under the id it names or a new one.
+  // The { bookId, isNamed, product, book, lines } of a #book= link, under the id it names
+  // (isNamed) or a new one.
   function readBookFragment(data) {
     return decodeBookFragment(data).then(function (document) {
       var sniffing = document.book
@@ -254,6 +257,7 @@
       return sniffing.then(function (sniffed) {
         return {
           bookId: bookIdOf(document) || window.DiyaGlAutosave.newBookId(),
+          isNamed: bookIdOf(document) !== null,
           product: sniffed.productId,
           book: sniffed.book,
           lines: sniffed.lines,
@@ -559,27 +563,27 @@
       });
   }
 
-  // ?open=<bookId>: the book kept in this browser under that id; under Submit's /accounting/, else
-  // the copy Submit's pages keep in this browser, else the one the account keeps (cloud.js). When
-  // none holds it the start page says so. The address goes on naming the open book, so a reload or
-  // a sign-in returns to it.
+  // ?open=<bookId>: the book kept in this browser under that id. Under Submit's /accounting/ the
+  // browser's copy is also the one Submit's pages keep, and the account's copy (cloud.js) goes
+  // before it: with no question, or as the person picks when the browser's copy has changes that
+  // the account does not hold. When none holds the book the start page says so. The address goes
+  // on naming the open book, so a reload or a sign-in returns to it.
   function bootFromOpenLink(deepLink) {
     var bookId = deepLink.open;
     var pattern = window.DiyaGlSubmitHandoff.BOOK_ID_PATTERN;
     var valid = pattern.test(bookId);
-    var local = valid ? window.DiyaGlAutosave.loadBook(bookId) : Promise.resolve(null);
-    return local
-      .then(function (saved) {
-        if (saved) return openSavedBook(bookId);
-        if (!valid || !mode.embedded) return null;
-        return openFromSubmitStore(bookId).then(function (snapshot) {
-          if (snapshot) return snapshot;
-          return window.DiyaGlCloud.openBookById(bookId).then(function (opened) {
-            return opened ? SNAPSHOT : null;
-          });
+    return (valid ? browserCopyOf(bookId) : Promise.resolve(null))
+      .then(function (browserCopy) {
+        if (!valid || !mode.embedded) return browserCopy && browserCopy.open();
+        return window.DiyaGlCloud.openBookById(bookId, browserCopy).then(function (opened) {
+          if (opened === "account") return SNAPSHOT;
+          if (opened === "browser") return browserCopy && browserCopy.open();
+          return undefined;
         });
       })
       .then(function (snapshot) {
+        // The person left the question about two copies by Back, which shows its own page.
+        if (snapshot === undefined) return;
         if (snapshot) {
           applyDeepLinkViewAndMonth(deepLink, snapshot);
           if (LINK_DOWNLOADS[deepLink.download]) runSave(currentBookAndLines(), LINK_DOWNLOADS[deepLink.download]);
@@ -595,9 +599,27 @@
       });
   }
 
+  // What this browser holds under a book id, { book, lines, savedAt, open }: this page's own
+  // record, else under Submit's /accounting/ the one a filing form or a receipt keeps, else null.
+  function browserCopyOf(bookId) {
+    return window.DiyaGlAutosave.loadBook(bookId).then(function (saved) {
+      if (saved) {
+        return {
+          book: saved.book,
+          lines: saved.lines,
+          savedAt: saved.savedAt,
+          open: function () {
+            return openSavedBook(bookId);
+          },
+        };
+      }
+      return mode.embedded ? submitStoreCopyOf(bookId) : null;
+    });
+  }
+
   // A book a filing form or a receipt keeps, read through Submit's own module. It stays in
   // Submit's store; the page keeps its own copy, under the same id, once the book is changed.
-  function openFromSubmitStore(bookId) {
+  function submitStoreCopyOf(bookId) {
     return import("/lib/book-store.js")
       .then(function (store) {
         return store.readBook(bookId);
@@ -605,20 +627,32 @@
       .then(
         function (kept) {
           if (!kept || !kept.book) return null;
-          var file = new File([JSON.stringify(kept.book)], "book.json", { type: "application/json" });
-          return loadFromAnySource(file, { bookId: bookId, skipAutosave: true }).then(function (snapshot) {
-            if (!snapshot) return null;
-            state.autosavedAt = kept.receivedAt;
-            loadedSourceName = null;
-            showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
-            return snapshot;
-          });
+          window.DiyaGlAutosave.noteNamedOnSubmit(bookId);
+          return {
+            book: kept.book.book,
+            lines: kept.book.lines,
+            savedAt: kept.receivedAt,
+            open: function () {
+              return openFromSubmitStore(bookId, kept);
+            },
+          };
         },
         function (error) {
           console.warn("Submit's books in this browser could not be read:", error);
           return null;
         },
       );
+  }
+
+  function openFromSubmitStore(bookId, kept) {
+    var file = new File([JSON.stringify(kept.book)], "book.json", { type: "application/json" });
+    return loadFromAnySource(file, { bookId: bookId, skipAutosave: true }).then(function (snapshot) {
+      if (!snapshot) return null;
+      state.autosavedAt = kept.receivedAt;
+      loadedSourceName = null;
+      showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
+      return snapshot;
+    });
   }
 
   // The same book under Submit's /accounting/, which also looks in Submit's own store and in the
@@ -2501,6 +2535,7 @@
         { editedAtLoad: !!(saved.source && saved.source.edited), bookId: saved.bookId, skipAutosave: true },
       ).then(function (snapshot) {
         if (snapshot) {
+          window.DiyaGlAutosave.replaceKeptCopy(bookId);
           state.autosavedAt = saved.savedAt;
           showToast("Opened " + snapshot.businessDetails.organizationIdentifier + ".");
         }
@@ -5970,7 +6005,10 @@
     return bookDocument().then(function (document) {
       return window.DiyaGlSubmitHandoff.deflateToBase64Url(document).then(function (bookDeflated) {
         var travelling = Object.assign({}, built, { product: active.id, bookDeflated: bookDeflated });
-        if (state.bookId) travelling.bookId = state.bookId;
+        if (state.bookId) {
+          travelling.bookId = state.bookId;
+          window.DiyaGlAutosave.noteNamedOnSubmit(state.bookId);
+        }
         return travelling;
       });
     });
@@ -6235,9 +6273,11 @@
   function offerFilingFromLink() {
     if (filingLinkOffered || !canRecordFilings() || !currentBookAndLines()) return;
     var data = window.DiyaGlFilingLink.fragmentData(window.location.hash);
+    if (data === null) data = window.DiyaGlFilingLink.keptFiling(state.bookId);
     if (data === null) return;
     filingLinkOffered = true;
     clearFilingFragmentFromUrl();
+    window.DiyaGlFilingLink.forgetKeptFiling();
     var filing;
     try {
       filing = window.DiyaGlFilingLink.decodeFiling(data);
@@ -6720,6 +6760,8 @@
     trackEvent: trackEvent,
     formatSavedAt: formatSavedAt,
     deleteSavedBook: deleteSavedBook,
+    openSavedBook: openSavedBook,
+    productTitle: productTitle,
     get manifest() {
       return active;
     },

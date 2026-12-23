@@ -17,6 +17,7 @@
   "use strict";
 
   var FRAGMENT_KEY = "filing";
+  var KEPT_KEY = "diya-gl.filingLink";
   var MAX_ENCODED_LENGTH = 32768;
   var MAX_TEXT_LENGTH = 200;
   var KINDS = {
@@ -84,6 +85,37 @@
     return new URLSearchParams(String(hash || "").replace(/^#/, "")).get(FRAGMENT_KEY);
   }
 
+  // A sign-in under Submit's /accounting/ returns to the path and the query and drops the
+  // fragment, so this tab keeps the filing's data, and the book the address names, until then.
+  function keepFiling(hash, bookId) {
+    var data = fragmentData(hash);
+    if (data === null) return;
+    try {
+      global.sessionStorage.setItem(KEPT_KEY, JSON.stringify({ data: data, bookId: bookId }));
+    } catch (e) {
+      /* storage blocked: the filing lasts as long as the fragment does */
+    }
+  }
+
+  /** The data of the filing kept for this book, or for any when its link named none; else null. */
+  function keptFiling(bookId) {
+    var kept = null;
+    try {
+      kept = JSON.parse(global.sessionStorage.getItem(KEPT_KEY));
+    } catch (e) {
+      return null;
+    }
+    return kept && (kept.bookId === null || kept.bookId === bookId) ? kept.data : null;
+  }
+
+  function forgetKeptFiling() {
+    try {
+      global.sessionStorage.removeItem(KEPT_KEY);
+    } catch (e) {
+      /* nothing was kept */
+    }
+  }
+
   /** The filing a fragment's data carries, checked; throws a message naming the problem. */
   function decodeFiling(data) {
     if (typeof data !== "string" || data.length === 0) throw new Error("The filing link is empty.");
@@ -140,6 +172,9 @@
     VAT_BOXES: VAT_BOXES,
     MAX_ENCODED_LENGTH: MAX_ENCODED_LENGTH,
     fragmentData: fragmentData,
+    keepFiling: keepFiling,
+    keptFiling: keptFiling,
+    forgetKeptFiling: forgetKeptFiling,
     decodeFiling: decodeFiling,
     encodeFiling: encodeFiling,
     differencesFromBook: differencesFromBook,

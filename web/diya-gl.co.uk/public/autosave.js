@@ -32,9 +32,15 @@
   var VERSION_1_KEY = "current";
   var CHANNEL_NAME = "diya-gl-books";
   var OPEN_TIMEOUT_MS = 2000;
+  // What is known of a book beside its record, by book id:
+  //   named      a link on DIY Accounting Submit, such as a receipt's, names the book by this id
+  //   inAccount  the fingerprint of the content the person's account last took or gave
+  var NOTES_KEY = "diya-gl.bookNotes";
 
   var dbPromise = null;
   var tabId = newBookId();
+  // The book whose record moves to a new id before the next save under its own.
+  var keptAsideId = null;
   var channel = null;
   try {
     channel = typeof global.BroadcastChannel === "function" ? new global.BroadcastChannel(CHANNEL_NAME) : null;
@@ -142,10 +148,20 @@
    * @param {{bookId: string, book: object, lines: object[], source: object, savedAt: string}} record
    */
   function saveBook(record) {
+    var keepsAside = keptAsideId === record.bookId;
+    if (keepsAside) keptAsideId = null;
     return withStore(
       "readwrite",
       function (store, tx, resolve) {
-        store.put(record);
+        if (keepsAside) {
+          var read = store.get(record.bookId);
+          read.onsuccess = function () {
+            if (read.result) store.put(Object.assign({}, read.result, { bookId: newBookId() }));
+            store.put(record);
+          };
+        } else {
+          store.put(record);
+        }
         tx.oncomplete = function () {
           if (channel) channel.postMessage({ bookId: record.bookId, savedAt: record.savedAt, tabId: tabId });
           resolve(true);
@@ -273,6 +289,116 @@
   }
 
   /**
+   * The page shows another copy of this book than the one kept here. The first save of that copy
+   * then moves the kept record to a new id, so both stay in this browser. replaceKeptCopy() takes
+   * this back, once the page shows the kept copy itself.
+   * @param {string} bookId
+   */
+  function keepCopyAside(bookId) {
+    keptAsideId = bookId;
+  }
+
+  function replaceKeptCopy(bookId) {
+    if (keptAsideId === bookId) keptAsideId = null;
+  }
+
+  function readNotes() {
+    try {
+      return JSON.parse(global.localStorage.getItem(NOTES_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function note(bookId, fact) {
+    var notes = readNotes();
+    notes[bookId] = Object.assign({}, notes[bookId], fact);
+    try {
+      global.localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    } catch (e) {
+      /* storage blocked: the page asks where it would have known */
+    }
+  }
+
+  function noteNamedOnSubmit(bookId) {
+    note(bookId, { named: true });
+  }
+
+  function isNamedOnSubmit(bookId) {
+    return !!(readNotes()[bookId] || {}).named;
+  }
+
+  // A date is a Date in a book read from TOML and text in one read from JSON; a save writes the
+  // stamps in documentInfo again. Neither is a change a person made.
+  var MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00:00(\.000)?Z$/;
+  var SAVE_STAMPS = [
+    "diya-gl:formatVersion",
+    "diya-gl:engineVersion",
+    "diya-gl:taxDataHash",
+    "diya-gl:templateHash",
+    "diya-gl:templateScorecard",
+    "diya-gl:reconciledCommit",
+  ];
+
+  function comparable(value) {
+    if (value instanceof Date) return comparable(isNaN(value.getTime()) ? "" : new Date(value.getTime()).toISOString());
+    if (typeof value === "string") return value.replace(MIDNIGHT, "$1");
+    if (Array.isArray(value)) return value.map(comparable);
+    if (!value || typeof value !== "object") return value;
+    var sorted = {};
+    Object.keys(value)
+      .sort()
+      .forEach(function (key) {
+        if (SAVE_STAMPS.indexOf(key) === -1) sorted[key] = comparable(value[key]);
+      });
+    return sorted;
+  }
+
+  /**
+   * One text for one content: two copies of a book with the same text hold the same records.
+   * @param {{book: object, lines: object[]}} copy
+   */
+  function contentOf(copy) {
+    var lines = copy.lines.map(function (line) {
+      return JSON.stringify(comparable(line));
+    });
+    return JSON.stringify(comparable(copy.book)) + "\n" + lines.sort().join("\n");
+  }
+
+  function fingerprintOf(copy) {
+    return global.crypto.subtle.digest("SHA-256", new TextEncoder().encode(contentOf(copy))).then(function (digest) {
+      return Array.from(new Uint8Array(digest), function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+
+  /**
+   * The person's account holds this content of the book now.
+   * @param {string} bookId
+   * @param {{book: object, lines: object[]}} copy
+   */
+  function noteInAccount(bookId, copy) {
+    return fingerprintOf(copy).then(function (fingerprint) {
+      note(bookId, { inAccount: fingerprint });
+    });
+  }
+
+  /**
+   * Whether this browser's copy holds changes that the account does not: it differs from the
+   * account's copy, and from the content the account last took or gave here.
+   * @param {string} bookId
+   * @param {{book: object, lines: object[]}} browserCopy
+   * @param {{book: object, lines: object[]}} accountCopy
+   */
+  function hasUnsavedChanges(bookId, browserCopy, accountCopy) {
+    if (contentOf(browserCopy) === contentOf(accountCopy)) return Promise.resolve(false);
+    return fingerprintOf(browserCopy).then(function (fingerprint) {
+      return (readNotes()[bookId] || {}).inAccount !== fingerprint;
+    });
+  }
+
+  /**
    * Calls listener({bookId, savedAt, deleted}) when another tab saves or
    * deletes a book. A browser with no BroadcastChannel never calls it.
    * @param {function(object): void} listener
@@ -293,6 +419,12 @@
     listBooks: listBooks,
     deleteBook: deleteBook,
     saveAsOnlyBook: saveAsOnlyBook,
+    keepCopyAside: keepCopyAside,
+    replaceKeptCopy: replaceKeptCopy,
+    noteNamedOnSubmit: noteNamedOnSubmit,
+    isNamedOnSubmit: isNamedOnSubmit,
+    noteInAccount: noteInAccount,
+    hasUnsavedChanges: hasUnsavedChanges,
     onOtherTabChange: onOtherTabChange,
   };
 })(window);
