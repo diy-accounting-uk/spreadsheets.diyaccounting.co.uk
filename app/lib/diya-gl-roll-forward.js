@@ -13,11 +13,12 @@
 // each bank sheet needs its own opening balance.
 
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
+import { isLand } from "./scenario-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
 import { PARTNERS_ACCOUNTS, isPartnershipBook } from "./calculators/partnership.js";
 import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfitAndLossLines } from "./calculators/ltd.js";
 import { seScheduleRegister } from "./calculators/se.js";
-import { bstAssetsWrittenDown, isUnclaimedLand } from "./calculators/bst.js";
+import { bstAssetsWrittenDown } from "./calculators/bst.js";
 import { taxiAssetsWrittenDown } from "./calculators/taxi.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, isLtdOpeningBankLine } from "./ltd-layout.js";
 import { averageEmployees } from "./accounts-facts.js";
@@ -946,17 +947,16 @@ const SMALL_BALANCE_CLAIMED = "cell/SE Short!D85";
 
 // The register's written-down values against what the year's Fixed Assets
 // sheet leaves unclaimed: its written-down total less the small balance SE
-// Short claims of it. The sheet's total leaves out a Basic Sole Trader's
-// land, which the register keeps, and holds an asset disposed of in the
+// Short claims of it. The sheet's total leaves out land, which the register
+// keeps, and holds an asset disposed of in the
 // year, which the register drops.
 function poolPair(product, prior, priorBook, priorLines, rolledBook) {
   const { taxData, scenario } = closingPosition(priorBook, priorLines, product);
-  const { held } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
-  const inSheetTotal = ({ asset }) => product === "taxi" || !isUnclaimedLand(asset);
+  const { additions, held } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
   const disposed = ({ asset }) => Boolean(bookAssetOf(asset).disposedDate);
   const sum = (entries) => entries.reduce((total, entry) => total + (entry.writtenDownValue || 0), 0);
-  const landKept = sum(held.filter((entry) => !inSheetTotal(entry) && !disposed(entry)));
-  const disposedOf = sum(held.filter((entry) => inSheetTotal(entry) && disposed(entry)));
+  const landKept = sum([...additions.filter((entry) => entry.land), ...held.filter((entry) => isLand(entry.asset) && !disposed(entry))]);
+  const disposedOf = sum(held.filter((entry) => !isLand(entry.asset) && disposed(entry)));
   return [
     "fixedAssets.taxWrittenDownValue",
     (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) - (prior.get(SMALL_BALANCE_CLAIMED) ?? 0) + landKept - disposedOf,

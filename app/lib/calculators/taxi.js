@@ -12,7 +12,7 @@ import {
   buildTaxMonthByDate,
   signedAmount,
 } from "../scenario-extractor.js";
-import { fixedAssetAdditions, onCommercialBlock } from "../scenario-loader.js";
+import { fixedAssetAdditions, isLand, onCommercialBlock } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
@@ -66,7 +66,7 @@ function carriesBusinessMiles(line) {
 // the private use (K7 = IF(H7>0,H7-H7*J$4," ")). The car rows claim as a car
 // bought in the year does (J18 = IF(H18>0,H18*IF(R18="S",R$4,J$4)*(1-F18)," "),
 // K18 = IF(H18>0,H18-J18," ")). heldCommercial is the commercial rows' claim,
-// the sheet's J15.
+// the sheet's J15. The sheet has no row for land, which claims nothing here.
 function calculateFixedAssetSchedule(additions, held, taxData) {
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
   const specialRate = taxData.capital_allowances.writing_down_allowance_special;
@@ -80,7 +80,7 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
   };
   let vehicleCount = 0;
   let plantCount = 0;
-  for (const asset of additions) {
+  for (const asset of additions.filter((one) => !isLand(one))) {
     const businessShare = 1 - (asset.private_use || 0);
     if (onCommercialBlock(asset)) {
       const aia = asset.cost * aiaRate;
@@ -95,7 +95,7 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
       if (vehicleCount++ === 0) schedule.D47 = asset.cost;
     }
   }
-  for (const asset of held) {
+  for (const asset of held.filter((one) => !isLand(one))) {
     const value = asset.tax_wdv || 0;
     const businessShare = 1 - (asset.private_use || 0);
     if (onCommercialBlock(asset)) {
@@ -178,9 +178,10 @@ export function taxiSpecialRateAllowance(scenario, taxData) {
  * takes into the next year: those bought in the year, and those held when it
  * began. The value is what the asset's row of the Fixed Assets sheet leaves
  * in column K, or nothing when SE Short!D85 claims all that column K leaves.
+ * Land keeps the value it came with, or its cost.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {{additions: Array<{entryNumber: string, cost: number, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
  */
 export function taxiAssetsWrittenDown(scenario, taxData) {
   const additions = fixedAssetAdditions(scenario, "f");
@@ -188,8 +189,13 @@ export function taxiAssetsWrittenDown(scenario, taxData) {
   const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
   const left = (bought, heldAsset) => (claimsWhatIsLeft ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).K1);
   return {
-    additions: additions.map((asset) => ({ entryNumber: entryOf(asset), cost: asset.cost, writtenDownValue: left([asset], []) })),
-    held: held.map((asset) => ({ asset, writtenDownValue: left([], [asset]) })),
+    additions: additions.map((asset) => ({
+      entryNumber: entryOf(asset),
+      cost: asset.cost,
+      land: isLand(asset),
+      writtenDownValue: isLand(asset) ? asset.cost : left([asset], []),
+    })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left([], [asset]) })),
   };
 }
 

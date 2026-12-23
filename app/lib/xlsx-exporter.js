@@ -1315,6 +1315,7 @@ const SINGLE_FILE_ASSET_BLOCKS = {
   bst: {
     sheet: "Fixed Assets",
     rows: [67, 68, 69, 70, 71],
+    landRows: [61, 62, 63],
     carRows: [97, 98, 99, 100, 101],
     vanRows: [103, 104, 105, 106, 107],
     existing: [
@@ -1377,11 +1378,12 @@ async function singleFileAssetRegisterFrom(set, product) {
   const rows = [
     ...layout.existing.flatMap(({ rows: held, stated }) => held.map((row) => ({ row, ...stated, existing: stated }))),
     ...layout.rows.map((row) => ({ row })),
+    ...(layout.landRows || []).map((row) => ({ row, land: true })),
     ...(layout.carRows || []).map((row) => ({ row, car: true })),
     ...(layout.vanRows || []).map((row) => ({ row, van: true })),
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
-  for (const { row, car, van, purposeBuiltTaxi, existing } of rows) {
+  for (const { row, land, car, van, purposeBuiltTaxi, existing } of rows) {
     const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
     if (cost === undefined || cost === 0) continue;
     const asset = { cost };
@@ -1391,6 +1393,7 @@ async function singleFileAssetRegisterFrom(set, product) {
       const writtenDownValue = numberAt(xml, `${layout.writtenDownValue}${row}`, sharedStrings);
       if (writtenDownValue !== undefined) asset.taxWrittenDownValue = writtenDownValue;
     }
+    if (land) asset.class = "landBuildings";
     if (car) {
       asset.car = true;
       assign(asset, "privateUseProportion", numberAt(xml, `${layout.privateUse}${row}`, sharedStrings));
@@ -1990,13 +1993,13 @@ export async function extractLines(set, product, extractionMap) {
 }
 
 // The single-file Purchases sheets have no column for the asset a capital
-// purchase buys. An asset the Fixed Assets sheet holds on its Cars, Vans &
-// Lorries or purpose-built taxi rows is a kind the book states, and the loader
+// purchase buys. An asset the Fixed Assets sheet holds on its Land & Property,
+// Cars, Vans & Lorries or purpose-built taxi rows is a kind the book states, and the loader
 // reads that statement through the purchase line's diya-gl:assetID, so the
 // purchase dated the asset's acquiredDate for its cost is named, the earliest
 // such purchase to each asset.
 function nameStatedAssetPurchases(lines, fixedAssets) {
-  const stated = fixedAssets.filter((asset) => asset.car || asset.van || asset.purposeBuiltTaxi);
+  const stated = fixedAssets.filter((asset) => asset.car || asset.van || asset.purposeBuiltTaxi || asset.class === "landBuildings");
   for (const asset of stated) {
     const line = lines.find(
       (candidate) =>

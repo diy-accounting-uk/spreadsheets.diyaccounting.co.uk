@@ -7,7 +7,7 @@
 
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../lib/xlsx-exporter.js";
-import { parseDate, MONTH_SHEETS, fixedAssetAdditions } from "../lib/scenario-loader.js";
+import { parseDate, MONTH_SHEETS, fixedAssetAdditions, isLand } from "../lib/scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../lib/period-shift.js";
 import { MONTH_ORDER } from "../lib/scenario-extractor.js";
 import { buildProfitBridge, PROFIT_BRIDGE_CHECK } from "../lib/report-generator.js";
@@ -46,6 +46,7 @@ const LEDGER_SHEET = "Debtors & Creditors";
 // claims the main rate with no AIA, where G97 is the private use share and
 // L4 = Admin!G5, and K103 = IF(E103>0,E103*J103," ") claims the AIA as the
 // plant rows do.
+const FIXED_ASSET_LAND_ROWS = [61, 62, 63];
 const FIXED_ASSET_PLANT_ROWS = [67, 68, 69, 70, 71];
 const FIXED_ASSET_CAR_ROWS = [97, 98, 99, 100, 101];
 const FIXED_ASSET_VAN_ROWS = [103, 104, 105, 106, 107];
@@ -198,16 +199,22 @@ export function cellWrites(scenario, targetStartYear) {
   // rows (97-101) instead, which claim the main writing down rate in L and no
   // AIA, less the private use share in G. A stated van goes on the Motor
   // Vehicles - Vans & Lorries rows (103-107), which claim the AIA as the plant
-  // rows do.
+  // rows do. Land goes on the Land & Property rows (61-63), which claim nothing.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
   if (assetAdditions.length > 0) {
     if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
     const fa = writes["Fixed Assets"];
+    const landRows = [...FIXED_ASSET_LAND_ROWS];
     let plantRow = FIXED_ASSET_PLANT_ROWS[0];
     let carRow = FIXED_ASSET_CAR_ROWS[0];
     let vanRow = FIXED_ASSET_VAN_ROWS[0];
     for (const asset of assetAdditions) {
-      const row = asset.car ? carRow++ : asset.van ? vanRow++ : plantRow++;
+      const row = isLand(asset) ? landRows.shift() : asset.car ? carRow++ : asset.van ? vanRow++ : plantRow++;
+      if (row === undefined) {
+        throw new Error(
+          `The Fixed Assets sheet holds ${FIXED_ASSET_LAND_ROWS.length} lots of land and property bought in the year, and the book holds more`,
+        );
+      }
       const d = shiftDate(parseDate(asset.date));
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       if (asset.description) fa[`C${row}`] = asset.description;
@@ -686,7 +693,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     // claimed on is the whole cost less the cars'. A van claims the AIA too,
     // on the Vans & Lorries rows, so the plant block's first row holds the
     // first addition that is neither.
-    const plantAdditions = expectedAdditions.filter((asset) => !asset.car);
+    const plantAdditions = expectedAdditions.filter((asset) => !asset.car && !isLand(asset));
     const plantRowAdditions = plantAdditions.filter((asset) => !asset.van);
     const vanAdditions = plantAdditions.filter((asset) => asset.van);
     if (plantRowAdditions.length > 0) check("Fixed Assets: first addition recorded", fa.E67 || 0, plantRowAdditions[0].cost);

@@ -132,13 +132,18 @@ function assertStatedAssetKinds(fixedAssets, product) {
 }
 
 // The fixedAssets entries a purchase line can state a kind, a pool or a
-// private use share for, by assetID.
+// private use share for, land among them, by assetID.
 function statedAssetsByID(fixedAssets) {
   return new Map(
     (fixedAssets || [])
       .filter(
         (asset) =>
-          asset.car || asset.van || asset.purposeBuiltTaxi || asset.capitalAllowancePool === "special" || asset.privateUseProportion > 0,
+          asset.car ||
+          asset.van ||
+          asset.purposeBuiltTaxi ||
+          asset.class === "landBuildings" ||
+          asset.capitalAllowancePool === "special" ||
+          asset.privateUseProportion > 0,
       )
       .map((asset) => [asset.assetID, asset]),
   );
@@ -1064,6 +1069,7 @@ export function diyaGlToScenario(book, bookLines, product) {
           cost: l.amount,
         };
         const stated = statedAssets.get(l["diya-gl:assetID"]);
+        if (ASSET_CLASS_TO_CATEGORY[stated?.class] === "land") addition.category = "land";
         if (stated?.car) addition.car = true;
         if (stated?.capitalAllowancePool === "special") addition.special_rate = true;
         if (stated?.van) addition.van = true;

@@ -8,7 +8,7 @@
 
 import { BST_SALES_ACCOUNTS, CIS_DEDUCTION_FIELD, MONTH_ORDER, getMonthKey, signedAmount } from "../scenario-extractor.js";
 import { resolveBstPurchaseCodeMap } from "../scenario-extractor.js";
-import { fixedAssetAdditions } from "../scenario-loader.js";
+import { fixedAssetAdditions, isLand } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance, scenarioBusinessMiles } from "../tax/mileage.js";
@@ -47,13 +47,10 @@ const BST_MONTH_COLS = {
 // An asset held when the year began sits on the existing rows and claims the
 // main writing down rate on the value it was written down to (L14 =
 // IF(I14>0,I14*L$4," "), M14 = IF(I14>0,I14-L14," ")), a car on its business
-// share alone (L38 = IF(I38>0,I38*L$4*(1-G38)," ")). A land row has neither
-// formula, so land claims nothing and its value is in no total of column M.
+// share alone (L38 = IF(I38>0,I38*L$4*(1-G38)," ")). A land row, bought or
+// held, has neither formula, so land claims nothing and its value is in no total of column M.
 const CAR_ROWS = [97, 98, 99, 100, 101];
 const VAN_ROWS = [103, 104, 105, 106, 107];
-
-// A land row of the sheet, which claims nothing.
-export const isUnclaimedLand = (asset) => asset.category === "land" && !asset.car && !asset.van;
 
 function calculateFixedAssetSchedule(additions, held, taxData) {
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
@@ -64,6 +61,7 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
   let vanCount = 0;
   for (const asset of additions) {
     schedule.E1 += asset.cost;
+    if (isLand(asset)) continue;
     if (asset.car) {
       const wda = asset.cost * wdaRate * (1 - (asset.private_use || 0));
       const row = CAR_ROWS[carCount++];
@@ -85,7 +83,7 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
   }
   for (const asset of held) {
     schedule.E1 += asset.cost;
-    if (isUnclaimedLand(asset)) continue;
+    if (isLand(asset)) continue;
     const value = asset.tax_wdv || 0;
     const wda = value * wdaRate * (asset.car ? 1 - (asset.private_use || 0) : 1);
     schedule.L1 += wda;
@@ -136,10 +134,10 @@ function outstandingTotal(transactions) {
  * takes into the next year: those bought in the year, and those held when it
  * began. The value is what the asset's row of the Fixed Assets sheet leaves
  * in column M, or nothing when SE Short!D85 claims all that column M leaves.
- * Land keeps the value it came with, because its row claims nothing.
+ * Land keeps the value it came with, or its cost, because its row claims nothing.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {{additions: Array<{entryNumber: string, cost: number, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
  */
 export function bstAssetsWrittenDown(scenario, taxData) {
   const additions = fixedAssetAdditions(scenario, "f");
@@ -147,8 +145,13 @@ export function bstAssetsWrittenDown(scenario, taxData) {
   const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
   const left = (bought, heldAsset) => (claimsWhatIsLeft ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).M1);
   return {
-    additions: additions.map((asset) => ({ entryNumber: entryOf(asset), cost: asset.cost, writtenDownValue: left([asset], []) })),
-    held: held.map((asset) => ({ asset, writtenDownValue: isUnclaimedLand(asset) ? asset.tax_wdv || 0 : left([], [asset]) })),
+    additions: additions.map((asset) => ({
+      entryNumber: entryOf(asset),
+      cost: asset.cost,
+      land: isLand(asset),
+      writtenDownValue: isLand(asset) ? asset.cost : left([asset], []),
+    })),
+    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left([], [asset]) })),
   };
 }
 

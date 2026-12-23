@@ -7,7 +7,7 @@
 
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { generateTaxYearWeeks, groupWeeksIntoMonths, toExcelSerial as dateToSerial } from "../lib/generator.js";
-import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, onCommercialBlock } from "../lib/scenario-loader.js";
+import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, isLand, onCommercialBlock } from "../lib/scenario-loader.js";
 import { buildProfitBridge, PROFIT_BRIDGE_CHECK } from "../lib/report-generator.js";
 import { calculateMileageAllowance } from "../lib/tax/mileage.js";
 import { checkForecastTaxAndNi } from "../lib/tax/income-tax.js";
@@ -239,6 +239,15 @@ export function cellWrites(scenario, targetStartYear = null) {
   // modelling the same real-world double entry (cash purchase in Purchases,
   // asset registered in the Fixed Assets book).
   const assetAdditions = fixedAssetAdditions(scenario, "f");
+  // Every row of the sheet claims an allowance, and land claims none.
+  const land = [...assetAdditions, ...(scenario.opening_fixed_assets || [])].filter(isLand);
+  if (land.length > 0) {
+    throw new Error(
+      `The Taxi Driver workbook has no row for land and property, which claims no capital allowance: ${land
+        .map((asset) => asset.description || "an asset with no description")
+        .join(", ")}. The Basic Sole Trader and the Self Employed workbooks have one.`,
+    );
+  }
   if (assetAdditions.length > 0) {
     if (!writes["Fixed Assets"]) writes["Fixed Assets"] = {};
     const fa = writes["Fixed Assets"];
@@ -765,7 +774,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
   const comparison = sheetRound((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
-  const heldAssets = expected.opening_fixed_assets || [];
+  const heldAssets = (expected.opening_fixed_assets || []).filter((asset) => !isLand(asset));
   const keepsActualCosts = [...fixedAssetAdditions(expected, "f"), ...heldAssets].some(onCommercialBlock);
   const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparison;
   if (taxData && businessMiles && purchases) {
@@ -818,12 +827,17 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // claim. The expected allowance is recomputed from the scenario's own
   // additions and the read-back Admin rates, so these checks also stand in
   // as the Admin-echo checks for those cells.
-  const expectedAdditions = fixedAssetAdditions(expected, "f");
+  const landBought = fixedAssetAdditions(expected, "f").filter(isLand);
+  const expectedAdditions = fixedAssetAdditions(expected, "f").filter((asset) => !isLand(asset));
   if ((expectedAdditions.length > 0 || heldAssets.length > 0) && results["Fixed Assets"]) {
     const fa = results["Fixed Assets"];
     if (expectedAdditions.length > 0) {
       const assetCost = expectedAdditions.reduce((s, a) => s + a.cost, 0);
-      check("Fixed Assets: New asset cost recorded", (fa.D47 || 0) + (fa.D36 || 0), expected.fixed_asset_cost ?? assetCost);
+      check(
+        "Fixed Assets: New asset cost recorded",
+        (fa.D47 || 0) + (fa.D36 || 0),
+        expected.fixed_asset_cost === undefined ? assetCost : expected.fixed_asset_cost - landBought.reduce((s, a) => s + a.cost, 0),
+      );
     }
 
     if (results.Admin) {

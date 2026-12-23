@@ -23,7 +23,8 @@ import { loadDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib
 import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { rollForward, rolledYearEnd } from "../lib/diya-gl-roll-forward.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
-import { productModule } from "../lib/products.js";
+import { PRODUCTS, productModule } from "../lib/products.js";
+import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { createMethods } from "../lib/mcp/server.js";
 
 const describeCalc = hasLibreOffice() ? describe : describe.skip;
@@ -264,6 +265,66 @@ describeCalc("one asset of each kind the sheet treats differently", () => {
   });
 });
 
+// A rolled example with one asset bought in the year, by a purchase that names it.
+function buying(name, account, asset) {
+  const source = example(name);
+  const { book, lines } = withOneSale(roll(source), source);
+  const purchase = source.lines.find((line) => line.sourceJournalID === "purchases" && line.measurableQuantity === undefined);
+  const postingDate = `${startYearOf(book)}-07-10`;
+  const line = {
+    ...purchase,
+    "entryNumber": "NEXT-YEAR-2",
+    postingDate,
+    "accountMainID": account,
+    "amount": asset.cost,
+    "lineItemComment": asset.description,
+    "diya-gl:assetID": asset.assetID,
+  };
+  return { book: { ...book, fixedAssets: [{ ...asset, acquiredDate: postingDate }] }, lines: [...lines, line] };
+}
+const LAND = { assetID: "land", description: "Lock-up garage", class: "landBuildings", cost: 30000 };
+
+describeCalc("land bought in the year", () => {
+  it("Basic Sole Trader: goes on a land row, and claims nothing on the page and in the workbook", async () => {
+    const source = buying("brickwork-pro/bst-nonvat", "5900", LAND);
+    const land = await bothOf(source, "bst");
+    expectAgreement(land);
+    expect(land.workbook.cells["Fixed Assets"]).toMatchObject({ E1: 30000, K1: 0, L1: 0 });
+    expect(land.workbook.cells["Profit & Loss Acc"].C26).toBe(0);
+    const { cellWrites } = productModule("bst");
+    expect(cellWrites(land.engine.scenario, startYearOf(source.book))["Fixed Assets"]).toMatchObject({ C61: "Lock-up garage", E61: 30000 });
+    const read = await readBookSource(readFileSync(land.workbook.saved), "land.xlsx", { products: PRODUCTS });
+    expect(read.book.fixedAssets).toMatchObject([{ class: "landBuildings", cost: 30000 }]);
+    expect(engineOf(read, "bst").cells["Profit & Loss Acc"].C26).toBe(0);
+  }, 300_000);
+});
+
+describe("land on a Taxi Driver book", () => {
+  const bought = buying("basic-taxi-driver/taxi", "7000", LAND);
+  const kept = holding("basic-taxi-driver/taxi", [held("yard", 25000, { class: "landBuildings" }), held("car", 6000, { car: true })]);
+
+  it("claims nothing on the page", () => {
+    expect(engineOf(bought, "taxi").cells["Profit & Loss Acc"].B10).toBe(0);
+    expect(engineOf(kept, "taxi").cells["Profit & Loss Acc"].B10).toBeCloseTo(6000 * 0.14, 6);
+    for (const source of [bought, kept]) {
+      const engine = engineOf(source, "taxi");
+      expect(failing(checksOf(engine.cells, engine, "taxi"))).toEqual([]);
+    }
+  });
+
+  it("is refused by the workbook, which says which workbooks hold it", () => {
+    const { cellWrites } = productModule("taxi");
+    for (const [source, name] of [
+      [bought, "Lock-up garage"],
+      [kept, "yard"],
+    ]) {
+      expect(() => cellWrites(engineOf(source, "taxi").scenario)).toThrow(
+        `The Taxi Driver workbook has no row for land and property, which claims no capital allowance: ${name}. The Basic Sole Trader and the Self Employed workbooks have one.`,
+      );
+    }
+  });
+});
+
 describe("the value a roll carries", () => {
   const rollTool = async (source) => {
     const reply = await createMethods()["tools/call"]({ name: "roll_forward", arguments: { book: source.book, lines: source.lines } });
@@ -308,6 +369,16 @@ describe("the value a roll carries", () => {
     const commercial = await rollTool(holding("basic-taxi-driver/taxi", COMMERCIAL_ASSETS));
     expect(valuesOf(commercial.book)).toEqual({ "van": 3440, "hackney carriage": 7740, "car": 5160 });
     for (const { rollChecks } of [cars, commercial]) expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
+  });
+
+  it("is the cost of land bought in the year, and the value that held land came with", async () => {
+    const bst = await rollTool(buying("brickwork-pro/bst-nonvat", "5900", LAND));
+    expect(valuesOf(bst.book)).toEqual({ land: 30000 });
+    const taxi = await rollTool(buying("basic-taxi-driver/taxi", "7000", LAND));
+    expect(valuesOf(taxi.book)).toEqual({ land: 30000 });
+    const yard = await rollTool(holding("basic-taxi-driver/taxi", [held("yard", 25000, { class: "landBuildings" })]));
+    expect(valuesOf(yard.book)).toEqual({ yard: 25000 });
+    for (const { rollChecks } of [bst, taxi, yard]) expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
   });
 
   it("is nothing once the year claimed the small balance whole", async () => {

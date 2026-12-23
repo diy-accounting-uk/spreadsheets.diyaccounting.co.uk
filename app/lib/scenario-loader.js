@@ -81,6 +81,11 @@ export function onCommercialBlock(asset) {
   return asset.purpose_built_taxi === true || asset.van === true;
 }
 
+// Land and property, which claims no capital allowance on any workbook.
+export function isLand(asset) {
+  return asset.category === "land";
+}
+
 export function fixedAssetAdditions(scenario, capitalCode) {
   if (scenario.fixed_asset_additions) return scenario.fixed_asset_additions;
   const additions = [];
