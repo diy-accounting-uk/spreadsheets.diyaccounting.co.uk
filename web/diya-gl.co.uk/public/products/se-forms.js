@@ -95,18 +95,24 @@
   }
 
   // What one box prints: the amount (already formatted, "" for a blank
-  // box) and the data-r-key attribute string ("" where none applies).
+  // box) and the data-r-key attribute string ("" where none applies). A cell
+  // that holds words gives them as words, which form.row prints with no box.
   function resolveBox(ctx, helpers, ref, formatFn) {
     if (!ref) return { amount: "", rKeyAttr: "" };
     var value = rawValue(ctx, ref);
     if (isBlank(value)) return { amount: "", rKeyAttr: "" };
+    if (typeof value !== "number") return { amount: "", words: String(value), rKeyAttr: keyAttrFor(helpers, ref) };
     return { amount: formatFn(value), rKeyAttr: keyAttrFor(helpers, ref) };
   }
 
   // A VAT box's figure as every screen prints it; the box draws the pound sign itself.
+  function vatFigure(ctx, box, value) {
+    return ctx.context.engine.formatVatBox(box, value).replace("£", "");
+  }
+
   function vatAmount(ctx, helpers, box, ref) {
     return resolveBox(ctx, helpers, ref, function (value) {
-      return ctx.context.engine.formatVatBox(box, value).replace("£", "");
+      return vatFigure(ctx, box, value);
     });
   }
 
@@ -183,6 +189,7 @@
       box: box.box,
       label: box.label,
       amount: resolved.amount,
+      words: resolved.words,
       rKeyAttr: resolved.rKeyAttr,
       total: !!box.total,
       wholePounds: true,
@@ -293,12 +300,15 @@
     var rows = v.boxes
       .map(function (box) {
         var words = snap.context.engine.vatReturnBox(box.box);
-        var resolved = vatAmount(snap, helpers, box.box, box.cell ? vatRef(v, quarter, box.cell) : null);
+        var resolved = box.cell
+          ? vatAmount(snap, helpers, box.box, vatRef(v, quarter, box.cell))
+          : { amount: vatFigure(snap, box.box, 0), rKeyAttr: "" };
         return (
           form.row({
             box: box.box,
             label: words.label,
             amount: resolved.amount,
+            words: resolved.words,
             rKeyAttr: resolved.rKeyAttr,
             total: !!box.total,
             wholePounds: words.wholePounds,
@@ -351,10 +361,17 @@
       });
     }
     if (!line.cell) {
-      return form.row({ box: line.ref, label: line.label, amount: line.text || "", rKeyAttr: "", total: false });
+      return form.row({ box: line.ref, label: line.label, amount: "", words: line.text, rKeyAttr: "", total: false });
     }
     var resolved = wholeAmount(ctx, helpers, line.cell);
-    return form.row({ box: line.ref, label: line.label, amount: resolved.amount, rKeyAttr: resolved.rKeyAttr, total: !!line.total });
+    return form.row({
+      box: line.ref,
+      label: line.label,
+      amount: resolved.amount,
+      words: resolved.words,
+      rKeyAttr: resolved.rKeyAttr,
+      total: !!line.total,
+    });
   }
 
   // The year's CIS the business deducted from its subcontractors' payments:

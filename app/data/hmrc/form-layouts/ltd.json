@@ -725,13 +725,21 @@
         },
         {
           "box": 8,
-          "empty": true,
-          "note": "The sheet leaves boxes 8 and 9 blank."
+          "rule": {
+            "op": "fixed",
+            "value": 0,
+            "why": "the sheet leaves the box blank, so there is no cell behind it"
+          },
+          "note": "The sheet leaves this box blank. It counts goods moved between Northern Ireland and the EU."
         },
         {
           "box": 9,
-          "empty": true,
-          "note": "The sheet leaves boxes 8 and 9 blank."
+          "rule": {
+            "op": "fixed",
+            "value": 0,
+            "why": "the sheet leaves the box blank, so there is no cell behind it"
+          },
+          "note": "The sheet leaves this box blank. It counts goods moved between Northern Ireland and the EU."
         }
       ]
     }

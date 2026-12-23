@@ -90,7 +90,7 @@
   }
 
   function count(n) {
-    return Math.round(n).toLocaleString("en-GB");
+    return Math.round(n).toLocaleString("en-GB", { signDisplay: "negative" });
   }
 
   // ============================== the comparison panel ==============================

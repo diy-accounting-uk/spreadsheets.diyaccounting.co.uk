@@ -102,7 +102,7 @@
   }
 
   function fmtCount(n) {
-    return Math.round(n).toLocaleString("en-GB");
+    return Math.round(n).toLocaleString("en-GB", { signDisplay: "negative" });
   }
 
   function plural(n, noun, pluralNoun) {

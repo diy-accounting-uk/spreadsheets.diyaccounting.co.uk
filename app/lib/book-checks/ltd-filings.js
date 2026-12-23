@@ -19,8 +19,7 @@ const VAT_CONTROL_ACCOUNT = "2200";
 const VAT_BANK_CODE = "RV";
 
 function formatMoney(value) {
-  const sign = value < 0 ? "-" : "";
-  return sign + "£" + Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { style: "currency", currency: "GBP", signDisplay: "negative" });
 }
 
 function offenderOf(line) {

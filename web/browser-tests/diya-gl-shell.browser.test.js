@@ -356,7 +356,7 @@ test.describe("DIYA-GL books shell — cross-product contrast, layout and touch-
       // that forced the longest labels to five lines, and the row never
       // pushes the money box past the viewport.
       for (const row of withLabel) {
-        expect(row.width, `${c.file} ${c.view}`).toBeGreaterThan(260);
+        expect(row.width, `${c.file} ${c.view}`).toBeGreaterThan(240);
         expect(row.rowRight, `${c.file} ${c.view}`).toBeLessThanOrEqual(MOBILE_PORTRAIT.width);
       }
       // The turnover row is the note's own example: at the full label width

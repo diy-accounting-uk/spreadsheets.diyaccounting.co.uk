@@ -18,8 +18,7 @@ const ROUTE_CELL = "C1";
 const MILEAGE_ROUTE_TEXT = "MILEAGE ALLOWANCE";
 
 function formatMoney(value) {
-  const sign = value < 0 ? "-" : "";
-  return sign + "£" + Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { style: "currency", currency: "GBP", signDisplay: "negative" });
 }
 
 function byEntryNumber(a, b) {

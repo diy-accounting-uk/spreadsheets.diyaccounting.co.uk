@@ -506,6 +506,15 @@ test.describe("DIYA-GL headlines strip — the pies sum to the tiles and prove o
 });
 
 test.describe("DIYA-GL headlines strip — the loss branch draws a bar, not a pie", () => {
+  test("a refund too small to show as a share of the turnover prints 0.0% with no minus sign", async ({ page }) => {
+    const snapshot = lossSnapshot();
+    Object.assign(snapshot.annual, { sales: 340000, costOfSales: -10, directCosts: 0 });
+    await mountStrip(page, snapshot);
+    const block = page.locator('[data-pie-block="turnover"]');
+    await expect(block).toContainText("-£10.00 (0.0%)");
+    await expect(block).not.toContainText("-0.0%");
+  });
+
   test("a net loss puts the turnover chart in bar mode with the module's own reason", async ({ page }) => {
     await mountStrip(page, lossSnapshot());
     await expect(page.locator('[data-pie-block="turnover"] .headline-bar-svg')).toBeVisible();

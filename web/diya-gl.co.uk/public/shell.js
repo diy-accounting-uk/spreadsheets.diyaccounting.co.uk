@@ -1151,8 +1151,19 @@
 
   // ============================== formatting ==============================
 
-  var moneyFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2 });
-  var moneyWholeFmt = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+  // signDisplay "negative" prints a figure that is nil, or rounds to it, with no minus sign.
+  var moneyFmt = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: 2,
+    signDisplay: "negative",
+  });
+  var moneyWholeFmt = new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    maximumFractionDigits: 0,
+    signDisplay: "negative",
+  });
 
   /* The reconciliation compares a money figure pre-rounded at a working
      precision to absorb float noise and then rounded half up to the penny
@@ -1198,7 +1209,7 @@
     });
   }
   function fmtRate(n) {
-    return (n * 100).toFixed(n * 100 === Math.round(n * 100) ? 0 : 1) + "%";
+    return (n * 100).toFixed(n * 100 === Math.round(n * 100) ? 0 : 1).replace(/^-(?=0(\.0)?$)/, "") + "%";
   }
   function fmtPence(n) {
     return Math.round(n * 100) + "p";
@@ -5031,8 +5042,22 @@
       return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
     },
     // amount arrives formatted (fmtBoxMoney or fmtBoxWhole); wholePounds
-    // adds the form's own note beside the box.
+    // adds the form's own note beside the box. words, for a line that holds
+    // a sentence and no figure, prints it under the label in place of the box.
     row: function (opts) {
+      if (opts.words) {
+        return (
+          '<div class="form-row">' +
+          (opts.box ? '<span class="box-chip">' + esc(opts.box) + "</span>" : "") +
+          '<span class="form-row-label">' +
+          esc(opts.label) +
+          ' <span class="form-row-words"' +
+          (opts.rKeyAttr || "") +
+          ">" +
+          esc(opts.words) +
+          "</span></span></div>"
+        );
+      }
       var box = '<span class="form-amount-box"' + (opts.rKeyAttr || "") + ">" + opts.amount + "</span>";
       return (
         '<div class="form-row' +

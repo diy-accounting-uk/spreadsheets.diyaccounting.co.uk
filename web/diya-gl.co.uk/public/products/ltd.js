@@ -671,7 +671,7 @@
     if (unit === "text" || unit === "identifier") return helpers.esc(String(value));
     if (typeof value !== "number") return helpers.esc(String(value));
     if (unit === "rate") return helpers.fmtRate(value);
-    if (unit === "count") return value.toLocaleString("en-GB");
+    if (unit === "count") return value.toLocaleString("en-GB", { signDisplay: "negative" });
     if (unit === "date") return helpers.esc(helpers.fmtDate(value));
     return helpers.fmtMoney(value);
   }

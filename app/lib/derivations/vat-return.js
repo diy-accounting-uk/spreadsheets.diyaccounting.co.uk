@@ -350,11 +350,11 @@ function percent(rate) {
 }
 
 function money(value) {
-  return value.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "negative" });
 }
 
 function wholePounds(value) {
-  return value.toLocaleString("en-GB", { maximumFractionDigits: 0 });
+  return value.toLocaleString("en-GB", { maximumFractionDigits: 0, signDisplay: "negative" });
 }
 
 function codeCounts(lines) {

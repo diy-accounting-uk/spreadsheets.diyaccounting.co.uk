@@ -74,8 +74,7 @@ const ASSET_PURCHASE_CODE = "fa";
 const ASSET_SALE_CODE = "fs";
 
 function formatMoney(value) {
-  const sign = value < 0 ? "-" : "";
-  return sign + "£" + Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-GB", { style: "currency", currency: "GBP", signDisplay: "negative" });
 }
 
 function byEntryNumber(a, b) {

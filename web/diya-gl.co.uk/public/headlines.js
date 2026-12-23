@@ -36,7 +36,8 @@
   }
 
   function fmtPercent(share) {
-    return (share * 100).toFixed(1) + "%";
+    // A share that rounds to nil prints with no minus sign.
+    return (share * 100).toFixed(1).replace("-0.0", "0.0") + "%";
   }
 
   // ============================== R adapter ==============================

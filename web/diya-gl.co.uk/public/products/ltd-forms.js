@@ -292,7 +292,8 @@
     if (format === "percent") return typeof value === "number" ? String(Math.round(value * 100) / 100) + "%" : helpers.esc(String(value));
     if (format === "year") return typeof value === "number" ? String(Math.round(value)) : helpers.esc(String(value));
     if (format === "date") return helpers.esc(helpers.fmtDate(value));
-    if (format === "count") return typeof value === "number" ? value.toLocaleString("en-GB") : helpers.esc(String(value));
+    if (format === "count")
+      return typeof value === "number" ? value.toLocaleString("en-GB", { signDisplay: "negative" }) : helpers.esc(String(value));
     if (format === "tick") return value ? "X" : "";
     return helpers.esc(String(value));
   }
@@ -367,6 +368,11 @@
     if (!ref || ref.indexOf("+") !== -1) return resolved;
     var value = rawValue(snap, ref);
     if (isBlank(value)) return resolved;
+    if (MONEY_FORMATS[format] && typeof value !== "number") {
+      resolved.words = String(value);
+      resolved.rKeyAttr = keyAttrFor(helpers, ref);
+      return resolved;
+    }
     resolved.amount = formatValue(value, format, helpers);
     resolved.rKeyAttr = keyAttrFor(helpers, ref);
     return resolved;
@@ -386,6 +392,7 @@
         box: resolved.chip,
         label: resolved.label,
         amount: resolved.amount,
+        words: resolved.words,
         rKeyAttr: resolved.rKeyAttr,
         total: resolved.total,
         wholePounds: resolved.format === "whole",

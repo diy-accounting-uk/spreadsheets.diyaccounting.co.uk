@@ -785,7 +785,7 @@
             : r.format === "weekly"
               ? helpers.fmtMoney(r.value) + " a week"
               : r.format === "number"
-                ? r.value.toLocaleString("en-GB")
+                ? r.value.toLocaleString("en-GB", { signDisplay: "negative" })
                 : helpers.fmtMoney(r.value);
       return { label: r.label, ref: r.sheet + "!" + r.cell, text: text, rKeyAttr: helpers.rkFor(r.sheet, r.cell) };
     });

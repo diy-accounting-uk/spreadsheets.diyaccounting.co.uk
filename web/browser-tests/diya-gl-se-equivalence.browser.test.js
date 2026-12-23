@@ -685,6 +685,7 @@ async function formRows(page, viewId) {
       return {
         box: chip ? chip.textContent : null,
         hasAmountBox: !!box,
+        words: row.querySelector(".form-row-words")?.textContent ?? null,
         rKey: box ? box.getAttribute("data-r-key") : null,
         amount: box ? box.textContent.trim() : null,
       };
@@ -768,7 +769,8 @@ test.describe("DIYA-GL page — the forms print the form (A9)", () => {
     const boxes = [];
     for (const quarter of vat.quarters) {
       for (const box of vat.boxes) {
-        boxes.push({ box: box.box, cell: box.cell ? `${vat.file}!${vat.sheetPrefix}${quarter}!${box.cell}` : null });
+        // Boxes 8 and 9 have no cell behind them and print nil.
+        boxes.push({ box: box.box, cell: box.cell ? `${vat.file}!${vat.sheetPrefix}${quarter}!${box.cell}` : null, text: "0" });
       }
     }
 
@@ -806,13 +808,23 @@ test.describe("DIYA-GL page — the forms print the form (A9)", () => {
 
     // A band line renders as a rate row -- a label, its ceiling and its rate
     // -- with no box chip of its own, so the chipped rows are the rest.
-    const lines = LAYOUT.forms.computation.lines.filter((line) => line.ref !== "band");
-    const rows = (await formRows(page, "income-tax")).filter((row) => row.box !== null);
+    const chipped = LAYOUT.forms.computation.lines.filter((line) => line.ref !== "band");
+    const chippedRows = (await formRows(page, "income-tax")).filter((row) => row.box !== null);
+    expect(chippedRows.map((row) => row.box)).toEqual(chipped.map((line) => line.ref));
+
+    // A line that holds a sentence prints it with no amount box.
+    const isSentence = (line) => line.text !== undefined;
+    const sentences = chippedRows.filter((row) => row.words !== null);
+    expect(sentences.map((row) => [row.box, row.hasAmountBox, row.words])).toEqual(
+      chipped.filter(isSentence).map((line) => [line.ref, false, line.text]),
+    );
+    const lines = chipped.filter((line) => !isSentence(line));
+    const rows = chippedRows.filter((row) => row.words === null);
 
     const problems = [];
     checkBoxes(
       rows,
-      lines.map((line) => ({ box: line.ref, cell: line.cell, text: line.text })),
+      lines.map((line) => ({ box: line.ref, cell: line.cell })),
       s2Map,
       problems,
     );
