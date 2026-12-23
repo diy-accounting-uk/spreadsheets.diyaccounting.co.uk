@@ -57,6 +57,7 @@ ids = [
   "ltd-filing-accounts",
   "ltd-filing-company-tax-return",
   "ltd-filing-confirmation-statement",
+  "ltd-filing-assistant",
   "ltd-next-year",
   "ltd-sales-invoice",
   "ltd-scope",

@@ -21,8 +21,9 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DIY Accounting Spreadsheets","item":"https://spreadsheets.diyaccounting.co.uk/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://spreadsheets.diyaccounting.co.uk/guides/"},{"@type":"ListItem","position":3,"name":"DIY Accounting Self Employed User Guide","item":"https://spreadsheets.diyaccounting.co.uk/guides/se.html"}]}</script>
     <script src="../lib/analytics.js"></script>
     <script src="../lib/consent-banner.js"></script>
+    <script src="../lib/manual-contents.js" defer></script>
   </head>
-  <body>
+  <body class="manual-page">
     <a href="#mainContent" class="skip-link">Skip to main content</a>
     <nav class="top-nav" aria-label="Main navigation">
       <a href="../index.html">Products</a>
@@ -39,15 +40,125 @@
       <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
     </header>
     <main id="mainContent">
-      <nav class="nav-back" aria-label="Breadcrumb">
-        <a href="../download.html">&larr; Download</a>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="index.html">Help</a></li><li aria-current="page">Self Employed</li></ol>
       </nav>
-      <p class="manual-downloads">Download this manual: <a href="../docs/Self%20Employed%20User%20Guide.pdf">PDF</a> &middot; <a href="../docs/Self%20Employed%20User%20Guide.docx">DOCX</a></p>
-      <p class="manual-video"><a href="https://www.youtube.com/watch?v=UquPuaZjw78">Watch the manual</a>: the Self Employed manual video on YouTube</p>
+      <details class="manual-contents" id="se-contents">
+        <summary>Contents<span class="contents-now"></span></summary>
+        <nav aria-label="Contents">
+<ul class="contents-tree">
+<li><details><summary>Getting Started</summary><ul>
+<li><a href="#se-getting-started">Go to Getting Started</a></li>
+<li><a href="#se-download-and-install">Download and Install</a></li>
+<li><a href="#se-package-contents">Package Contents</a></li>
+<li><a href="#se-workbook-links">How the Workbooks Link</a></li>
+<li><a href="#se-back-up">Back Up</a></li>
+<li><a href="#se-month-end">Month End</a></li>
+</ul></details></li>
+<li><a href="#se-worked-example">The Worked Example</a></li>
+<li><details><summary>Preparing to Get Started</summary><ul>
+<li><a href="#se-preparing-to-get-started">Go to Preparing to Get Started</a></li>
+<li><a href="#se-business-details">Business Details</a></li>
+<li><a href="#se-opening-balances">Opening Balances</a></li>
+</ul></details></li>
+<li><details><summary>Protection and Parameters</summary><ul>
+<li><a href="#se-protection-and-parameters">Go to Protection and Parameters</a></li>
+<li><a href="#se-worksheet-protection">Worksheet Protection</a></li>
+<li><a href="#se-row-one-totals">Row One Totals</a></li>
+<li><a href="#se-formula-cells">Cells That Hold Formulas</a></li>
+</ul></details></li>
+<li><details><summary>Sales Spreadsheet</summary><ul>
+<li><a href="#se-sales-spreadsheet">Go to Sales Spreadsheet</a></li>
+<li><a href="#se-sales-entry">Record a Sale</a></li>
+<li><a href="#se-sales-code-letters">Sales Code Letters</a></li>
+<li><a href="#se-sales-cis">Construction Industry Scheme Deductions</a></li>
+<li><a href="#se-debtors">Opening and Closing Debtors</a></li>
+</ul></details></li>
+<li><details><summary>Purchases Spreadsheet</summary><ul>
+<li><a href="#se-purchases-spreadsheet">Go to Purchases Spreadsheet</a></li>
+<li><a href="#se-purchases-entry">Record a Purchase</a></li>
+<li><a href="#se-purchase-code-letters">Purchase Code Letters</a></li>
+<li><a href="#se-mileage-line">The Mileage Line</a></li>
+<li><a href="#se-purchases-cis">Subcontractors under the Construction Industry Scheme</a></li>
+<li><a href="#se-tax-hints">Household Costs, Travel and Your Own Pay</a></li>
+<li><a href="#se-creditors">Opening and Closing Creditors</a></li>
+</ul></details></li>
+<li><details><summary>Cash and Bank Spreadsheets</summary><ul>
+<li><a href="#se-cash-and-bank">Go to Cash and Bank Spreadsheets</a></li>
+<li><a href="#se-bank-entry">Record Bank Receipts and Payments</a></li>
+<li><a href="#se-bank-code-letters">Bank Code Letters</a></li>
+<li><a href="#se-bank-reconciliation">Reconcile the Bank</a></li>
+<li><a href="#se-cash">The Cash Book</a></li>
+</ul></details></li>
+<li><a href="#se-stock-control">Stock Control</a></li>
+<li><details><summary>Fixed Assets</summary><ul>
+<li><a href="#se-fixed-assets">Go to Fixed Assets</a></li>
+<li><a href="#se-depreciation-rates">Depreciation Rates</a></li>
+<li><a href="#se-fixed-asset-additions">Record a Fixed Asset</a></li>
+<li><a href="#se-cars-vans">Cars, Vans and Lorries</a></li>
+<li><a href="#se-capital-allowances">Capital Allowances</a></li>
+<li><a href="#se-asset-sales">Sell a Fixed Asset</a></li>
+<li><a href="#se-hire-purchase">Hire Purchase Agreements</a></li>
+</ul></details></li>
+<li><details><summary>Value Added Tax</summary><ul>
+<li><a href="#se-value-added-tax">Go to Value Added Tax</a></li>
+<li><a href="#se-vat-status">VAT Status</a></li>
+<li><a href="#se-vat-zero-rated">Zero-Rated and Exempt Lines</a></li>
+<li><a href="#se-vat-flat-rate">Flat Rate Scheme</a></li>
+<li><a href="#se-vat-return">Read a VAT Return</a></li>
+<li><details><summary>File the Return</summary><ul>
+<li><a href="#se-vat-filing">Go to File the Return</a></li>
+<li><a href="#se-vat-filing-assistant">With an AI Assistant</a></li>
+</ul></details></li>
+<li><a href="#se-vat-audit-trail">The VAT Audit Trail</a></li>
+<li><a href="#se-vat-outside-year">VAT Quarters That Cross the Year End</a></li>
+<li><a href="#se-vat-changing-status">Changing VAT Status</a></li>
+</ul></details></li>
+<li><details><summary>Employees and Payroll</summary><ul>
+<li><a href="#se-employees-and-payroll">Go to Employees and Payroll</a></li>
+<li><a href="#se-payroll-run">Run a Monthly Payroll</a></li>
+<li><a href="#se-payroll-paye">Employment Allowance and Paying HMRC</a></li>
+<li><a href="#se-wages-interface">Wages Interface</a></li>
+</ul></details></li>
+<li><details><summary>Financial Accounts</summary><ul>
+<li><a href="#se-financial-accounts">Go to Financial Accounts</a></li>
+<li><a href="#se-profit-and-loss">Profit and Loss Account</a></li>
+<li><a href="#se-health-check">Financial Health Check</a></li>
+<li><a href="#se-self-assessment">Self Assessment Pages</a></li>
+<li><a href="#se-income-tax">Income Tax</a></li>
+<li><a href="#se-payments-on-account">Payments on Account</a></li>
+<li><a href="#se-profit-forecast">Profit Forecast</a></li>
+</ul></details></li>
+<li><details><summary>The Year End</summary><ul>
+<li><a href="#se-year-end">Go to The Year End</a></li>
+<li><a href="#se-year-end-stock">Count the Stock</a></li>
+<li><a href="#se-year-end-unpaid-invoices">List the Unpaid Invoices</a></li>
+<li><a href="#se-year-end-fixed-assets">Bring the Fixed Assets Up to Date</a></li>
+<li><a href="#se-year-end-tax-return">Fill In the Tax Return</a></li>
+<li><a href="#se-year-end-dates">Dates</a></li>
+</ul></details></li>
+<li><details><summary>Making Tax Digital for Income Tax</summary><ul>
+<li><a href="#se-making-tax-digital">Go to Making Tax Digital for Income Tax</a></li>
+<li><a href="#se-mtd-who">Who Must Send Quarterly Updates</a></li>
+<li><a href="#se-mtd-vitaltax">What VitalTax Gives</a></li>
+</ul></details></li>
+<li><a href="#se-next-year">Start Next Year's Workbook</a></li>
+<li><details><summary>Sales Invoice</summary><ul>
+<li><a href="#se-sales-invoice">Go to Sales Invoice</a></li>
+<li><a href="#se-invoice-business-details">Invoice Business Details</a></li>
+<li><a href="#se-invoice-customers-products">Customers and Products</a></li>
+<li><a href="#se-invoice-produce">Produce an Invoice</a></li>
+</ul></details></li>
+<li><a href="#se-scope">What the Workbooks Do Not Do</a></li>
+<li><a href="#se-contact-information">Contact Information</a></li>
+</ul>
+        </nav>
+      </details>
       <article class="manual">
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
 <h2 id="se-user-guide">DIY Accounting Self Employed User Guide</h2>
+<p class="manual-links"><a href="../docs/Self%20Employed%20User%20Guide.pdf">PDF</a> &middot; <a href="../docs/Self%20Employed%20User%20Guide.docx">Word file</a> &middot; <a href="https://www.youtube.com/watch?v=UquPuaZjw78">Video</a> &middot; <a href="../download.html?product=SelfEmployed">Download the Self Employed package</a></p>
 <p>The Self Employed package keeps the accounts of a sole trader in nine linked Excel workbooks. You enter your records in four lists:</p>
 <ul>
 <li>sales on the <strong>Sales</strong> workbook;</li>
@@ -57,27 +168,6 @@
 </ul>
 <p>From these lists the package works out the monthly profit and loss account, the VAT returns, stock, capital allowances, the Self Assessment self-employment pages, Income Tax and Class 4 National Insurance. The Payslips workbook runs a monthly payroll and passes each month’s wages to the accounts.</p>
 <p>Each task in this guide has the same parts: the job, where to enter it (file, tab and cells), what to do, the cell that shows it worked, the rule with its source, and the message the workbook shows when an entry is wrong. The values come from the worked example, the Curdwell Cheese Shop.</p>
-<h3 id="se-contents">Contents</h3>
-<ul>
-<li><a href="#se-getting-started">Getting Started</a></li>
-<li><a href="#se-worked-example">The Worked Example</a></li>
-<li><a href="#se-preparing-to-get-started">Preparing to Get Started</a></li>
-<li><a href="#se-protection-and-parameters">Protection and Parameters</a></li>
-<li><a href="#se-sales-spreadsheet">Sales Spreadsheet</a></li>
-<li><a href="#se-purchases-spreadsheet">Purchases Spreadsheet</a></li>
-<li><a href="#se-cash-and-bank">Cash and Bank Spreadsheets</a></li>
-<li><a href="#se-stock-control">Stock Control</a></li>
-<li><a href="#se-fixed-assets">Fixed Assets</a></li>
-<li><a href="#se-value-added-tax">Value Added Tax</a></li>
-<li><a href="#se-employees-and-payroll">Employees and Payroll</a></li>
-<li><a href="#se-financial-accounts">Financial Accounts</a></li>
-<li><a href="#se-year-end">The Year End</a></li>
-<li><a href="#se-making-tax-digital">Making Tax Digital for Income Tax</a></li>
-<li><a href="#se-next-year">Start Next Year’s Workbook</a></li>
-<li><a href="#se-sales-invoice">Sales Invoice</a></li>
-<li><a href="#se-scope">What the Workbooks Do Not Do</a></li>
-<li><a href="#se-contact-information">Contact Information</a></li>
-</ul>
 <h3 id="se-getting-started">Getting Started</h3>
 <h4 id="se-download-and-install">Download and Install</h4>
 <ol type="1">
@@ -175,6 +265,7 @@
 <li>If a VAT quarter ends, read the return and file it. See <a href="#se-vat-filing">File the Return</a>.</li>
 <li>Check the month’s column on <code>Profit &amp; Loss Account</code>, then back up the package folder.</li>
 </ol>
+<p class="chapter-links"><a href="#se-worked-example">Next: The Worked Example</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-worked-example">The Worked Example</h3>
 <p>The Curdwell Cheese Shop is a made-up business. Rosa Curdwell sells cheese, wine and kitchenware from a shop and delivers to cafes. Three steps of its year show the Self Employed workbook:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -274,6 +365,7 @@
 </tr>
 </tbody>
 </table></div>
+<p class="chapter-links"><a href="#se-preparing-to-get-started">Next: Preparing to Get Started</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-preparing-to-get-started">Preparing to Get Started</h3>
 <h4 id="se-business-details">Business Details</h4>
 <p>The <code>Business Details</code> tab of Financialaccounts.xlsx holds your name, the business name, the description of the business, the business address and postcode. The self-employment pages (<code>SE Short</code> and <code>SE Full</code>) read them.</p>
@@ -327,6 +419,7 @@
 </tbody>
 </table></div>
 <p>Enter the fixed assets you owned at the start of the year. The capital allowances of this year use their tax written down values. Enter opening stock in <code>StockControl!AB6</code> only. <code>StockControl!D6</code> is a formula that reads it.</p>
+<p class="chapter-links"><a href="#se-protection-and-parameters">Next: Protection and Parameters</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-protection-and-parameters">Protection and Parameters</h3>
 <h4 id="se-worksheet-protection">Worksheet Protection</h4>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
@@ -391,6 +484,7 @@
 <li>every cell of <code>Income Tax</code>, <code>Profit Forecast</code>, <code>Profit &amp; Loss Account</code> and the VAT returns.</li>
 </ul>
 <p>If you replaced a formula by mistake, copy the same cell from the next month’s tab, or take the cell from a fresh copy of the package.</p>
+<p class="chapter-links"><a href="#se-sales-spreadsheet">Next: Sales Spreadsheet</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-sales-spreadsheet">Sales Spreadsheet</h3>
 <p>Record every sale and every other business income, except bank interest, on the Sales workbook. Enter a credit note or a bad debt written off as a negative amount.</p>
 <figure>
@@ -399,7 +493,7 @@
 </figure>
 <h4 id="se-sales-entry">Record a Sale</h4>
 <p>The job: enter one sale in the month it was made.</p>
-<p>Where: Sales.xlsx, the month’s tab, the first empty row from row 5, columns A to L.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, the month’s tab, the first empty row from row 5, columns A to L.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -533,7 +627,7 @@
 </table></div>
 <h4 id="se-sales-cis">Construction Industry Scheme Deductions</h4>
 <p>The job: record the tax a contractor deducted from your payment when you work as a subcontractor under the Construction Industry Scheme (CIS).</p>
-<p>Where: Sales.xlsx, the month’s tab, the sale’s row, column W (“CIS Tax Deducted”) and column X (“CIS Certificate reference”).</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, the month’s tab, the sale’s row, column W (“CIS Tax Deducted”) and column X (“CIS Certificate reference”).</p>
 <p>Do:</p>
 <ol type="1">
 <li>Enter the sale in columns A to G at its full amount before the deduction.</li>
@@ -545,6 +639,7 @@
 <h4 id="se-debtors">Opening and Closing Debtors</h4>
 <p>Tab <code>OpeningDebtors</code> lists the invoices your customers still owed at the start of the year. Enter each one with its date, customer, reference and amount. When a customer pays one, enter the receipt on the Bank or Cash workbook with code DR.</p>
 <p>At the year end, copy the rows of each month that are still unpaid to tab <code>ClosingDebtors</code>. Column M of each month shows the amount not yet received. Next year’s workbook takes them as its opening debtors: see <a href="#se-next-year">Start Next Year’s Workbook</a>.</p>
+<p class="chapter-links"><a href="#se-purchases-spreadsheet">Next: Purchases Spreadsheet</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-purchases-spreadsheet">Purchases Spreadsheet</h3>
 <p>Record every business expense, except bank interest and bank charges, on the Purchases workbook. Enter a credit note as a negative amount.</p>
 <figure>
@@ -553,7 +648,7 @@
 </figure>
 <h4 id="se-purchases-entry">Record a Purchase</h4>
 <p>The job: enter one purchase in the month it was made.</p>
-<p>Where: Purchases.xlsx, the month’s tab, the first empty row from row 5, columns A to L.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Purchases.xlsx</span>, the month’s tab, the first empty row from row 5, columns A to L.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -729,7 +824,7 @@
 <p>Business entertainment (code E) is shown on <code>Profit &amp; Loss Account!A49</code> as a memo. It is not an allowable expense for tax.</p>
 <h4 id="se-mileage-line">The Mileage Line</h4>
 <p>The job: claim business mileage at the approved rates in place of the running costs of a car or van.</p>
-<p>Where: row 2 of each Purchases month tab. You do not enter row 2. <code>Apr!C2</code> adds the miles in column D of the Sales and Purchases tabs of the month. <code>Apr!G2</code> prices them at the rates on the <code>Admin</code> tab: <code>Admin!G21</code> a mile up to <code>Admin!F21</code> miles, and <code>Admin!G22</code> a mile after that.</p>
+<p class="cell-strip"><strong>Where:</strong> row 2 of each Purchases month tab. You do not enter row 2. <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">C2</span></code> adds the miles in column D of the Sales and Purchases tabs of the month. <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">G2</span></code> prices them at the rates on the <code class="strip-tab">Admin</code> tab: <code class="strip-cell"><span class="strip-tab">Admin</span><span class="strip-mark">!</span><span class="strip-name">G21</span></code> a mile up to <code class="strip-cell"><span class="strip-tab">Admin</span><span class="strip-mark">!</span><span class="strip-name">F21</span></code> miles, and <code class="strip-cell"><span class="strip-tab">Admin</span><span class="strip-mark">!</span><span class="strip-name">G22</span></code> a mile after that.</p>
 <p>Do:</p>
 <ol type="1">
 <li>On the Sales or Purchases row of a business journey, type the miles in column D.</li>
@@ -786,7 +881,7 @@
 <p>The rule: the approved rate for cars and vans is 55p a mile for the first 10,000 business miles from 6 April 2026, and 25p a mile after that.<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a><sup class="footnote-sep">,</sup><a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a> If you claim mileage for a vehicle, do not also enter its fuel, insurance or repairs on code V. A vehicle for which you claimed capital allowances or its running costs cannot change to mileage.<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a> Once you use the flat rate for a vehicle, you keep it as long as you use that vehicle in the business.<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a></p>
 <h4 id="se-purchases-cis">Subcontractors under the Construction Industry Scheme</h4>
 <p>The job: record the tax you deducted from a subcontractor when you are a contractor under CIS.</p>
-<p>Where: Purchases.xlsx, the month’s tab, the subcontractor’s row, column AD (“Tax Paid”) and column AE (“Certificate No”).</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Purchases.xlsx</span>, the month’s tab, the subcontractor’s row, column AD (“Tax Paid”) and column AE (“Certificate No”).</p>
 <p>Do:</p>
 <ol type="1">
 <li>Enter the subcontractor’s invoice in columns A to G at the full amount, with code C.</li>
@@ -831,11 +926,12 @@
 </table></div>
 <h4 id="se-creditors">Opening and Closing Creditors</h4>
 <p>Tab <code>OpeningCreditors</code> lists the invoices you still owed your suppliers at the start of the year. When you pay one, enter the payment on the Bank or Cash workbook with code CR. At the year end, copy the rows of each month that are still unpaid to tab <code>ClosingCreditors</code>. Column M of each month shows the amount not yet paid.</p>
+<p class="chapter-links"><a href="#se-cash-and-bank">Next: Cash and Bank Spreadsheets</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-cash-and-bank">Cash and Bank Spreadsheets</h3>
 <p>Sales and purchases go on the Sales and Purchases workbooks. The Bank and Cash workbooks record the money that moves: customers paying you, you paying suppliers, drawings and transfers. They show your bank and cash balances and check them against the bank statement and the till.</p>
 <h4 id="se-bank-entry">Record Bank Receipts and Payments</h4>
 <p>The job: enter each line of the bank statement once.</p>
-<p>Where: Bank.xlsx, the month’s tab, from row 6. Receipts in columns A to F, payments in columns O to T.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Bank.xlsx</span>, the month’s tab, from row 6. Receipts in columns A to F, payments in columns O to T.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -955,7 +1051,7 @@
 <p>Bank interest received (code K) and bank charges and interest paid (codes B and J) reach the <code>Profit &amp; Loss Account</code> from the Bank workbook. Do not enter them on Sales or Purchases.</p>
 <h4 id="se-bank-reconciliation">Reconcile the Bank</h4>
 <p>The job: prove that the bank tab agrees with the bank statement at the month end.</p>
-<p>Where: Bank.xlsx, the month’s tab, <code>Apr!A1</code> to <code>Apr!A4</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Bank.xlsx</span>, the month’s tab, <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">A1</span></code> to <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">A4</span></code>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -1044,9 +1140,10 @@
 <p>Example (L2, April): row 6 receives the month’s cash takings of 2,770.00 with code DR, and pays 2,770.00 into the bank with code BB.</p>
 <p>Check: count the cash and type the count in <code>Apr!A3</code>. <code>Apr!A4</code> shows 0 and <code>Apr!B4</code> reads “Cash Balanced”. In the example the till keeps its float of 150.00.</p>
 <p>The message: <code>Apr!B4</code> reads “Check Cash Entries With Count” while <code>Apr!A4</code> is not 0.</p>
+<p class="chapter-links"><a href="#se-stock-control">Next: Stock Control</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-stock-control">Stock Control</h3>
 <p>The job: carry the value of goods for resale from the start of the year to its end, so that cost of sales counts only the stock you sold.</p>
-<p>Where: Financialaccounts.xlsx, tab <code>StockControl</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Financialaccounts.xlsx</span>, tab <code class="strip-tab">StockControl</code>.</p>
 <p>Do:</p>
 <ol type="1">
 <li>Type the opening stock value in <code>StockControl!AB6</code>. Example (L2): 5,200.</li>
@@ -1055,6 +1152,7 @@
 </ol>
 <p>Check: <code>Profit &amp; Loss Account!B14</code>, purchases after stock adjustment, is the purchases on code S plus the opening stock less the closing stock. The cost of sales on <code>Profit &amp; Loss Account!B17</code> adds the subcontractors and other direct costs. Example (L2): 47,250.</p>
 <p><code>StockControl!D6</code> is a formula that reads <code>StockControl!AB6</code>. Do not type in it.</p>
+<p class="chapter-links"><a href="#se-fixed-assets">Next: Fixed Assets</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-fixed-assets">Fixed Assets</h3>
 <p>A fixed asset is an item the business keeps and uses for more than one year, not for resale: a till, a computer, a van.</p>
 <figure>
@@ -1102,7 +1200,7 @@
 <p>These rates are the package’s accounting policy. HMRC sets no depreciation rate, and depreciation is not allowed for tax: the self-employment pages add it back and deduct capital allowances in its place.<a href="#fn15" class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a> You can change a rate on the <code>Admin</code> tab.</p>
 <h4 id="se-fixed-asset-additions">Record a Fixed Asset</h4>
 <p>The job: enter an asset you bought in the year, so that the workbook depreciates it and claims its capital allowance.</p>
-<p>Where: Purchases.xlsx with code FA, then Fixedassets.xlsx, tab <code>Schedule</code>, the NEW FIXED ASSETS section from row 59.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Purchases.xlsx</span> with code FA, then <span class="strip-file">Fixedassets.xlsx</span>, tab <code class="strip-tab">Schedule</code>, the NEW FIXED ASSETS section from row 59.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -1260,7 +1358,7 @@
 <p>The rule: proceeds below the tax written down value give a balancing allowance; proceeds above it give a balancing charge.<a href="#fn24" class="footnote-ref" id="fnref24" role="doc-noteref"><sup>24</sup></a><sup class="footnote-sep">,</sup><a href="#fn25" class="footnote-ref" id="fnref25" role="doc-noteref"><sup>25</sup></a></p>
 <h4 id="se-hire-purchase">Hire Purchase Agreements</h4>
 <p>The job: record an asset bought on hire purchase, so that the year end shows what is still owed.</p>
-<p>Where: Fixedassets.xlsx, tab <code>HPfinance</code>, from row 8.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Fixedassets.xlsx</span>, tab <code class="strip-tab">HPfinance</code>, from row 8.</p>
 <p>Do:</p>
 <ol type="1">
 <li>Enter the supplier’s invoice, VAT included, on Purchases with code FA, and the asset on <code>Schedule</code>, as for any asset.</li>
@@ -1269,10 +1367,11 @@
 <li>Each month, enter the payment on the Bank workbook. The part in <code>HPfinance!K8</code> is interest: enter it with code B. The rest, <code>HPfinance!J8</code>, repays the capital: enter it with code CR.</li>
 </ol>
 <p>Check: <code>HPfinance!I8</code> shows the monthly payment. <code>HPfinance!E2</code> shows what is owed after the year end.</p>
+<p class="chapter-links"><a href="#se-value-added-tax">Next: Value Added Tax</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-value-added-tax">Value Added Tax</h3>
 <h4 id="se-vat-status">VAT Status</h4>
 <p>The job: tell the workbook whether the business is registered for VAT.</p>
-<p>Where: Sales.xlsx, tab <code>Apr</code>, <code>Apr!H2</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, tab <code class="strip-tab">Apr</code>, <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">H2</span></code>.</p>
 <p>The workbook starts with VAT on, at the standard rate: <code>Apr!H2</code> holds 20. The H2 cell of each later month reads the month before, so one entry in <code>Apr!H2</code> sets the whole year. The H2 cell of each Purchases month reads the same Sales cell. Do not type in a Purchases H2 cell.</p>
 <p>Do:</p>
 <ol type="1">
@@ -1331,7 +1430,7 @@
 <p>The rule: a business must register when its taxable turnover for the last 12 months goes over £90,000, and must apply within 30 days of the end of the month when it went over.<a href="#fn26" class="footnote-ref" id="fnref26" role="doc-noteref"><sup>26</sup></a><sup class="footnote-sep">,</sup><a href="#fn27" class="footnote-ref" id="fnref27" role="doc-noteref"><sup>27</sup></a> A business can register voluntarily below the threshold.<a href="#fn28" class="footnote-ref" id="fnref28" role="doc-noteref"><sup>28</sup></a> The standard rate is 20%.<a href="#fn29" class="footnote-ref" id="fnref29" role="doc-noteref"><sup>29</sup></a> The workbook holds the threshold in <code>Admin!F26</code> and the standard rate in <code>Admin!F27</code>. In the example the shop’s turnover in L2 is 89,950, under the threshold. In L3 it adds wine and kitchenware, goes over and registers.</p>
 <h4 id="se-vat-zero-rated">Zero-Rated and Exempt Lines</h4>
 <p>The job: enter a sale or a purchase that carries no VAT in a VAT-registered business.</p>
-<p>Where: the sale’s or purchase’s row, column H.</p>
+<p class="cell-strip"><strong>Where:</strong> the sale’s or purchase’s row, column H.</p>
 <p>Do:</p>
 <ol type="1">
 <li>Enter the row as usual, with the total in column G.</li>
@@ -1343,13 +1442,13 @@
 <p>In a DIYA-GL book each line carries its VAT code: S for standard-rated, Z for zero-rated, E for exempt or outside the scope of VAT. The workbook written from the DIYA-GL book has 0 in column H of each Z and E line.</p>
 <h4 id="se-vat-flat-rate">Flat Rate Scheme</h4>
 <p>The job: work out VAT under the Flat Rate Scheme.</p>
-<p>Where: Sales.xlsx, tab <code>Apr</code>, <code>Apr!H4</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Sales.xlsx</span>, tab <code class="strip-tab">Apr</code>, <code class="strip-cell"><span class="strip-tab">Apr</span><span class="strip-mark">!</span><span class="strip-name">H4</span></code>.</p>
 <p>Do: type the flat rate percentage for your trade in <code>Apr!H4</code>, for example 8.5.</p>
 <p>Check: column H of each sale shows the gross sale times the flat rate. The Purchases H2 cells show 0, so no input VAT is taken off a purchase. The VAT return shows “FLAT RATE SCHEME APPLIED” and box 6 includes the VAT.</p>
 <p>The rule: a business can join the scheme when it expects its VAT taxable turnover in the next 12 months to be £150,000 or less, excluding VAT.<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a> The rate depends on the trade.<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a> A business on the scheme reclaims no VAT on purchases, except on some capital assets over £2,000.<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a><sup class="footnote-sep">,</sup><a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a></p>
 <h4 id="se-vat-return">Read a VAT Return</h4>
 <p>The job: read the nine boxes for a quarter.</p>
-<p>Where: Vat.xlsx, tabs <code>VATQtr1</code> to <code>VATQtr5</code>, one for each possible quarter of the year. There are five so that quarters which do not start in April are covered.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Vat.xlsx</span>, tabs <code class="strip-tab">VATQtr1</code> to <code class="strip-tab">VATQtr5</code>, one for each possible quarter of the year. There are five so that quarters which do not start in April are covered.</p>
 <figure>
 <img src="se/screenshots/vat-return.png" alt="VAT Return: quarterly return built from the Sales and Purchases totals" width="1241" height="1754" loading="lazy" />
 <figcaption aria-hidden="true">VAT Return: quarterly return built from the Sales and Purchases totals</figcaption>
@@ -1480,7 +1579,7 @@
 </tbody>
 </table></div>
 <p>A negative box 5 is a repayment from HMRC. Enter the payment to HMRC on the Bank workbook with code RP, and a repayment with code RV.</p>
-<h5 id="se-vat-filing-assistant">File With an AI Assistant</h5>
+<h5 id="se-vat-filing-assistant">With an AI Assistant</h5>
 <p>An AI assistant connected to Submit can prepare the same return from a DIYA-GL book of your records:</p>
 <ol type="1">
 <li>Ask the assistant for the quarter’s VAT return. It calls <code>derive_vat_return</code> with the quarter’s end date. <code>derive_vat_return</code> works out the nine boxes, line by line from each line’s VAT code. It also names any box that differs from the workbook’s return.</li>
@@ -1499,10 +1598,11 @@
 <li><strong>Joining or leaving the Flat Rate Scheme.</strong> Type the flat rate in the H4 cell of the first month on the scheme, or 0 in the H4 cell of the first month after it.</li>
 </ul>
 <p>Check the H2 and H4 cells of each month after the change: each reads the month before.</p>
+<p class="chapter-links"><a href="#se-employees-and-payroll">Next: Employees and Payroll</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-employees-and-payroll">Employees and Payroll</h3>
 <h4 id="se-payroll-run">Run a Monthly Payroll</h4>
 <p>The job: pay an employee each month and carry the pay into the accounts.</p>
-<p>Where: Payslips.xlsx, tab <code>Employee</code> for the employee’s details, the month’s tab for the pay run. The Payslip User Guide in the package explains each column.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Payslips.xlsx</span>, tab <code class="strip-tab">Employee</code> for the employee’s details, the month’s tab for the pay run. The Payslip User Guide in the package explains each column.</p>
 <p>Do, for the example’s shop assistant (L4):</p>
 <ol type="1">
 <li>On tab <code>Employee</code>, type the business details, then Megan Lowther’s details in the block EMPLOYEE DETAILS 01: her name, National Insurance number, tax code 1257L and start date 08/06/2026.</li>
@@ -1513,7 +1613,7 @@
 <p>The rule: a new employee gives you a P45, or completes the starter checklist.<a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a> Megan Lowther completes it with statement A, so she is on tax code 1257L.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a></p>
 <h4 id="se-payroll-paye">Employment Allowance and Paying HMRC</h4>
 <p>The job: pay HMRC each month’s PAYE.</p>
-<p>Where: Payslips.xlsx, tab <code>Payment</code>.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Payslips.xlsx</span>, tab <code class="strip-tab">Payment</code>.</p>
 <p>Each row is one tax month. Column C gives the date the payment is due, column I the amount. <code>Payment!P3</code> holds the Employment Allowance for the year, and column O (“Employment Allowance used”) takes it off each month’s payment.</p>
 <p>Do, for June in the example (L4):</p>
 <ol type="1">
@@ -1578,6 +1678,7 @@
 </table></div>
 <p>When you use Payslips.xlsx, columns C to I read it: do not type in them. Type the employer’s pension contributions in column J. When you run the payroll elsewhere, type each month’s totals in columns C to F and H to J.</p>
 <p>Check: <code>Profit &amp; Loss Account!B21</code> shows the year’s wages and employer costs. Example (L4): 16,049.50.</p>
+<p class="chapter-links"><a href="#se-financial-accounts">Next: Financial Accounts</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-financial-accounts">Financial Accounts</h3>
 <h4 id="se-profit-and-loss">Profit and Loss Account</h4>
 <p>Tab <code>Profit &amp; Loss Account</code> shows each month in columns C to N and the year in column B. It needs no entries.</p>
@@ -1804,6 +1905,7 @@
 <p>The notes in <code>Income Tax!B30</code> to <code>Income Tax!B32</code> read: payments on account are not due if the bill is under £1,000 or 80% was taxed at source.<a href="#fn53" class="footnote-ref" id="fnref53" role="doc-noteref"><sup>53</sup></a> The notes in <code>Income Tax!B33</code> to <code>Income Tax!B35</code> link to the State Pension check: the full new State Pension needs 35 qualifying years of NI.</p>
 <h4 id="se-profit-forecast">Profit Forecast</h4>
 <p>Tab <code>Profit Forecast</code> collects each month’s actual profit from the <code>Profit &amp; Loss Account</code> and projects the year end profit, tax and National Insurance. It needs no entries.</p>
+<p class="chapter-links"><a href="#se-year-end">Next: The Year End</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-year-end">The Year End</h3>
 <p>At the end of the year, do the month end for March, then the four jobs below in this order. The examples are L2’s, for the 2026-27 tax year.</p>
 <h4 id="se-year-end-stock">Count the Stock</h4>
@@ -1912,6 +2014,7 @@
 </tbody>
 </table></div>
 <p><a href="#se-payments-on-account">Payments on Account</a> says when they are not due.</p>
+<p class="chapter-links"><a href="#se-making-tax-digital">Next: Making Tax Digital for Income Tax</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-making-tax-digital">Making Tax Digital for Income Tax</h3>
 <p>Under Making Tax Digital for Income Tax a sole trader sends HMRC a quarterly update every three months, then the tax return, from compatible software.<a href="#fn64" class="footnote-ref" id="fnref64" role="doc-noteref"><sup>64</sup></a><sup class="footnote-sep">,</sup><a href="#fn65" class="footnote-ref" id="fnref65" role="doc-noteref"><sup>65</sup></a></p>
 <h4 id="se-mtd-who">Who Must Send Quarterly Updates</h4>
@@ -1992,6 +2095,7 @@
 <p>Leave out row 26, depreciation. An update needs no accounting or tax adjustments.<a href="#fn71" class="footnote-ref" id="fnref71" role="doc-noteref"><sup>71</sup></a> Depreciation and capital allowances go in the tax return at the year end. Example (L2): <code>VitalTax!G29</code>, the total expenses, is 62,031. Less the depreciation in <code>VitalTax!G26</code>, 2,085, it is 59,946.</p>
 <p>When part of an expense is private, type the private percentage in column I of its row, from row 36 down. The tab then shows the part you cannot claim.</p>
 <p><code>VitalTax</code> sends nothing to HMRC. Bridging software connects to records kept in a spreadsheet and sends the update.<a href="#fn72" class="footnote-ref" id="fnref72" role="doc-noteref"><sup>72</sup></a> The software must read the cells through a digital link: copy and paste is not one.<a href="#fn73" class="footnote-ref" id="fnref73" role="doc-noteref"><sup>73</sup></a> DIY Accounting Submit does not send Income Tax updates today.</p>
+<p class="chapter-links"><a href="#se-next-year">Next: Start Next Year's Workbook</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-next-year">Start Next Year’s Workbook</h3>
 <p>The job: open next year’s workbooks on this year’s closing figures.</p>
 <p>Before you start, <code>Mar!A4</code> must read 0 on this year’s Bank and Cash workbooks, and the <a href="#se-year-end">year end</a> must be done.</p>
@@ -2149,10 +2253,11 @@
 <li>The business miles start again at 0.</li>
 <li>When a VAT quarter crosses the year end, enter the other year’s months on the six extra tabs of Vat.xlsx. See <a href="#se-vat-outside-year">VAT Quarters That Cross the Year End</a>.</li>
 </ul>
+<p class="chapter-links"><a href="#se-sales-invoice">Next: Sales Invoice</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-sales-invoice">Sales Invoice</h3>
 <p>Salesinvoice.xlsx prints sales invoices. It does not link to the accounts: enter each invoice on the Sales workbook as well.</p>
 <h4 id="se-invoice-business-details">Invoice Business Details</h4>
-<p>Where: Salesinvoice.xlsx, tab <code>Business Details</code>, column B, beside the labels in column A.</p>
+<p class="cell-strip"><strong>Where:</strong> <span class="strip-file">Salesinvoice.xlsx</span>, tab <code class="strip-tab">Business Details</code>, column B, beside the labels in column A.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -2214,7 +2319,7 @@
 <li>Tab <code>Product Details</code>: one row for each product, with a product code in column A (from 1001), the description in column B, the selling price in column C and the VAT rate in column D.</li>
 </ul>
 <h4 id="se-invoice-produce">Produce an Invoice</h4>
-<p>Where: tab <code>Invoice Database</code>, one row for each invoice. Row 1 gives the labels.</p>
+<p class="cell-strip"><strong>Where:</strong> tab <code class="strip-tab">Invoice Database</code>, one row for each invoice. Row 1 gives the labels.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
 <tr class="header">
@@ -2260,6 +2365,7 @@
 <li>Go to tab <code>Invoice Template</code> and print it.</li>
 </ol>
 <p>Check: <code>Invoice Template</code> shows the customer’s name and address, each product with its price and VAT, and the total.</p>
+<p class="chapter-links"><a href="#se-scope">Next: What the Workbooks Do Not Do</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-scope">What the Workbooks Do Not Do</h3>
 <p>The Self Employed workbooks keep the accounts and estimate the tax. Today they do not:</p>
 <ul>
@@ -2269,11 +2375,13 @@
 <li>know your income from outside the business;</li>
 <li>keep the accounts of a partnership.</li>
 </ul>
+<p class="chapter-links"><a href="#se-contact-information">Next: Contact Information</a> <a href="#se-contents">Contents</a></p>
 <h3 id="se-contact-information">Contact Information</h3>
 <p>Our website is the first place to look for any information: https://www.diyaccounting.co.uk/</p>
 <p>These spreadsheets are free to use, and the source is available to read. Use them for your own accounts, or for your clients’ accounts if you are an accountant or bookkeeper. Please do not redistribute them. Point people at the download page instead. Copyright (C) 2006-2026 DIY Accounting Limited. Licensed under the PolyForm Internal Use License 1.0.0 with an additional grant for accountants. Downloads: https://spreadsheets.diyaccounting.co.uk/. Source: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk.</p>
 <p>Please raise a question in our discussion forum here: https://github.com/diy-accounting-uk/spreadsheets.diyaccounting.co.uk/discussions</p>
 <p>Or donate to help keep the packages updated here: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW</p>
+<p class="chapter-links"><a href="#se-contents">Contents</a></p>
 <aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr />
 <ol>

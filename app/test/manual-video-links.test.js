@@ -21,9 +21,9 @@ const MANUAL_IDS = {
 describe("each built manual page links its own manual video", () => {
   it.each(HELP_PRODUCTS.map((info) => info.product))("%s.html links its manual video and no other product's", (product) => {
     const html = readFileSync(join(GUIDES_DIR, `${product}.html`), "utf8");
-    const watch = `<p class="manual-video"><a href="${youtubeUrl(MANUAL_IDS[product])}">Watch the manual</a>`;
+    const watch = `<a href="${youtubeUrl(MANUAL_IDS[product])}">Video</a>`;
     expect(html).toContain(watch);
-    expect(html.indexOf(watch)).toBeLessThan(html.indexOf('<article class="manual">'));
+    expect(html.indexOf(watch)).toBeLessThan(html.indexOf("<h3 "));
     for (const [other, id] of Object.entries(MANUAL_IDS)) {
       if (other !== product) expect(html, `${product}.html names the ${other} manual video`).not.toContain(id);
     }

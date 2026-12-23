@@ -642,8 +642,6 @@ Do:
 
 Dropping the workbook keeps the digital link Making Tax Digital asks for. Copying the figures by hand into another form does not: HMRC does not accept copy and paste as a digital link[^REF798].
 
-From an AI assistant, `derive_vat_return` works out a quarter's boxes from your DIYA-GL book and `prepare_vat_return` opens the same form with them filled in. Nothing is filed until you file it yourself.
-
 ### Accounts to Companies House {#ltd-filing-accounts}
 
 Every company files accounts with Companies House each year, by nine months after the year end[^REF343]. Late accounts cost £150 up to a month late, £375 up to three months, £750 up to six months and £1,500 after that[^REF344].
@@ -657,17 +655,29 @@ A company that has not traded files dormant company accounts: <https://submit.di
 
 The video [File company accounts and the CT600 from an Excel spreadsheet](https://www.youtube.com/watch?v=SfDGXi-mZx4) shows one filing from the package's zip file: the accounts go to Companies House, then the Company Tax Return goes to HMRC.
 
-Submit takes the figures of `PubBalSht`, `PubP&L` and `PubNotes`. From an AI assistant, `prepare_micro_entity_accounts` or `prepare_small_company_accounts` opens the form with the figures filled in from your DIYA-GL book.
+Submit takes the figures of `PubBalSht`, `PubP&L` and `PubNotes`.
 
 ### Company Tax Return to HMRC {#ltd-filing-company-tax-return}
 
-The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html>. From an AI assistant, `prepare_company_tax_return` opens the return with the figures filled in from your DIYA-GL book. Check every box against the CT600 sheet before you file.
+The Company Tax Return goes to HMRC, with the accounts and the tax computation in iXBRL. Submit files it, with the supplementary page CT600A for loans to participators: <https://submit.diyaccounting.co.uk/hmrc-company-tax-return-service-closed.html>. Check every box against the CT600 sheet before you file.
 
 A late return costs £200, and another £200 at three months late. At six months late HMRC estimates the tax and adds 10% of the unpaid tax, and another 10% at twelve months[^REF794].
 
 ### Confirmation statement {#ltd-filing-confirmation-statement}
 
 Once a year a company confirms its details at Companies House: its registered office, directors, shareholders and people with significant control. Submit files it: <https://submit.diyaccounting.co.uk/confirmation-statement.html>. The company number it asks for is in `OpenAccounts!E3`.
+
+### With an AI assistant {#ltd-filing-assistant}
+
+An AI assistant connected to Submit works from your DIYA-GL book. It fills in the form, and nothing is filed until you file it yourself.
+
+| Filing | The assistant calls |
+|---|---|
+| A quarter's nine VAT boxes | `derive_vat_return` |
+| The VAT return form | `prepare_vat_return` |
+| Micro-entity accounts | `prepare_micro_entity_accounts` |
+| Small company accounts | `prepare_small_company_accounts` |
+| The Company Tax Return | `prepare_company_tax_return` |
 
 ## Start Next Year's Workbook {#ltd-next-year}
 

@@ -119,17 +119,24 @@ test("links are the brand colour on the home page, a manual and the knowledge ba
   }
 });
 
-test("a manual's code is 0.95 of its text, and a section heading is larger than the text with space above it", async ({ page }) => {
+test("a manual's cell addresses are the size of its text, and a chapter heading is larger than the text with space above it", async ({
+  page,
+}) => {
   await page.goto(`${server.baseUrl}/guides/se.html`, { waitUntil: "load" });
   const sizes = await page.evaluate(() => {
     const px = (el) => parseFloat(getComputedStyle(el).fontSize);
     const code = document.querySelector("article.manual p code");
-    const h2 = document.querySelector("article.manual h2");
-    return { code: px(code), text: px(code.parentElement), h2: px(h2), h2Top: parseFloat(getComputedStyle(h2).marginTop) };
+    const chapter = document.querySelector("article.manual h3");
+    return {
+      code: px(code),
+      text: px(code.parentElement),
+      chapter: px(chapter),
+      chapterTop: parseFloat(getComputedStyle(chapter).marginTop),
+    };
   });
-  expect(sizes.code / sizes.text).toBeCloseTo(0.95, 2);
-  expect(sizes.h2).toBeGreaterThan(sizes.text);
-  expect(sizes.h2Top).toBeGreaterThan(sizes.text);
+  expect(sizes.code / sizes.text).toBeCloseTo(1, 2);
+  expect(sizes.chapter).toBeGreaterThan(sizes.text);
+  expect(sizes.chapterTop).toBeGreaterThan(sizes.text);
 });
 
 for (const page of [...MANUALS, "index"]) {

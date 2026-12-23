@@ -753,7 +753,7 @@
     {
       "anchor": "se-vat-filing-assistant",
       "url": "https://spreadsheets.diyaccounting.co.uk/guides/se.html#se-vat-filing-assistant",
-      "title": "File With an AI Assistant",
+      "title": "With an AI Assistant",
       "level": 4,
       "text": "An AI assistant connected to Submit can prepare the same return from a DIYA-GL book of your records: 1. Ask the assistant for the quarter's VAT return. It calls derive_vat_return with the quarter's end date. derive_vat_return works out the nine boxes, line by line from each line's VAT code. It also names any box that differs from the workbook's return. 2. Ask the assistant to prepare the return. It calls prepare_vat_return, which opens Submit's VAT return form with the nine boxes filled in. 3. Check the boxes against VATQtr1, tick the declaration and file. Nothing is filed until you file it yourself. For the quarter to 30 June 2026 of the example (L3), derive_vat_return answers box 1 910.00, box 4 859.80, box 5 50.20, box 6 28,200 and box 7 20,029, the same as VATQtr1.",
       "sheets": [],

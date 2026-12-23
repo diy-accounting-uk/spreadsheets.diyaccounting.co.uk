@@ -10,7 +10,7 @@
 
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
-import { SITE_URL } from "./manual.js";
+import { SITE_URL, contentsTree, sectionTree } from "./manual.js";
 import { COURSE_LESSONS, COURSE_UNITS } from "./diya-gl-course-definitions.js";
 import { COURSE_DIR, COURSE_INDEX, lessonsOf, unitLevel, unitPageName } from "./course-pages.js";
 import { HELP_URL } from "./package-builder.js";
@@ -35,7 +35,7 @@ const GETTING_STARTED = "-getting-started";
 
 const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const productInfo = (product) => {
+export const productInfo = (product) => {
   const info = HELP_PRODUCTS.find((one) => one.product === product);
   if (!info) throw new Error(`The help page has no product entry for manual product "${product}"`);
   return info;
@@ -174,16 +174,33 @@ ${rows.join("\n")}
         </table>`;
 }
 
-function sectionList(sidecar) {
-  const page = pageNameOf(sidecar.url);
-  return `<ul class="help-sections">
-${sidecar.sections
-  .map(
-    (section) =>
-      `            <li class="help-level-${section.level}"><a href="${page}#${encodeURIComponent(section.anchor)}">${escapeHtml(section.title)}</a></li>`,
-  )
-  .join("\n")}
-          </ul>`;
+// A manual's contents tree for the help page, without its contact chapter,
+// which every manual ends on.
+function manualTree(sidecar) {
+  const nodes = sectionTree(sidecar.sections).filter((node) => node.title !== "Contact Information");
+  return contentsTree(nodes, pageNameOf(sidecar.url));
+}
+
+// Every manual's contents: product, chapter, section, each level a twisty.
+function contentsSection(manuals) {
+  const products = manuals.map(({ info, manual, gettingStarted }) => {
+    const walkThrough = gettingStarted
+      ? `
+<li><details><summary>Getting Started walk-through</summary><ul>
+<li><a href="${pageNameOf(gettingStarted.url)}">Open the walk-through</a></li>
+</ul>${manualTree(gettingStarted)}</details></li>`
+      : "";
+    return `<li><details id="contents-${info.product}"><summary>${escapeHtml(info.name)}</summary><ul>
+<li><a href="${pageNameOf(manual.url)}">Open the ${escapeHtml(info.name)} manual</a></li>${walkThrough}
+</ul>${manualTree(manual)}</details></li>`;
+  });
+  return `<section id="contents" aria-labelledby="contents-title">
+          <h2 id="contents-title">Contents of the manuals</h2>
+          <p>Open a product, then a chapter, to see its sections.</p>
+          <ul class="contents-tree help-tree">
+${products.join("\n")}
+          </ul>
+        </section>`;
 }
 
 function productSection({ info, manual, gettingStarted }, videos) {
@@ -201,8 +218,6 @@ function productSection({ info, manual, gettingStarted }, videos) {
     );
   }
   if (own.length) parts.push(`          <h3>Videos</h3>`, `          ${videoList(own)}`);
-  parts.push(`          <h3>The manual's sections</h3>`, `          ${sectionList(manual)}`);
-  if (gettingStarted) parts.push(`          <h3>The Getting Started sections</h3>`, `          ${sectionList(gettingStarted)}`);
   parts.push(`        </section>`);
   return parts.join("\n");
 }
@@ -277,6 +292,7 @@ export function helpPage({ manuals, ladder, videos }) {
             <li><a href="#videos">Videos</a></li>
             <li><a href="#courses">Courses</a></li>
 ${manuals.map(({ info }) => `            <li><a href="#${info.product}">${escapeHtml(info.name)}</a></li>`).join("\n")}
+            <li><a href="#contents">Contents of the manuals</a></li>
           </ul>
         </nav>
         <section id="search" aria-labelledby="search-title">
@@ -296,6 +312,7 @@ ${manuals.map(({ info }) => `            <li><a href="#${info.product}">${escape
         </section>
         ${coursesSection()}
 ${manuals.map((entry) => productSection(entry, published)).join("\n")}
+        ${contentsSection(manuals)}
       </article>
     </main>
     <footer>

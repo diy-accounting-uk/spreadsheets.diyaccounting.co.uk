@@ -35,20 +35,22 @@ describe("the help page, guides/index.html", () => {
     expect(inputs.manuals.map((entry) => entry.info.product)).toEqual(HELP_PRODUCTS.map((info) => info.product));
   });
 
-  it("links every manual section and every Getting Started section, and each anchor is an id on its page", () => {
+  it("links every manual section and every Getting Started section in the contents tree, and each anchor is an id on its page", () => {
     let count = 0;
     for (const { manual, gettingStarted } of inputs.manuals) {
       for (const sidecar of [manual, gettingStarted].filter(Boolean)) {
         const page = new URL(sidecar.url).pathname.split("/").pop();
         const html = readFileSync(join(GUIDES_DIR, page), "utf8");
         for (const section of sidecar.sections) {
-          expect(hrefs.has(`${page}#${encodeURIComponent(section.anchor)}`), `${page}#${section.anchor} linked`).toBe(true);
+          // The title is the product's own link, the tree is the contents, and every manual ends on the same contact chapter.
+          const listed = section.level > 1 && !["Contents", "Contact Information"].includes(section.title);
+          expect(hrefs.has(`${page}#${encodeURIComponent(section.anchor)}`), `${page}#${section.anchor} linked`).toBe(listed);
           expect(html, `${page} has id ${section.anchor}`).toContain(`id="${section.anchor}"`);
           count++;
         }
       }
     }
-    expect(count).toBe(51 + 29 + 78 + 56 + 55 + 21);
+    expect(count).toBe(51 + 29 + 78 + 57 + 55 + 21);
   });
 
   it("links the Basic Sole Trader Getting Started walk-through", () => {

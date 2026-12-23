@@ -686,7 +686,7 @@ The four quarters of the example (L3):
 
 A negative box 5 is a repayment from HMRC. Enter the payment to HMRC on the Bank workbook with code RP, and a repayment with code RV.
 
-#### File With an AI Assistant {#se-vat-filing-assistant}
+#### With an AI Assistant {#se-vat-filing-assistant}
 
 An AI assistant connected to Submit can prepare the same return from a DIYA-GL book of your records:
 

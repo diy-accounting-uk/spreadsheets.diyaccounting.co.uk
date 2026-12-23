@@ -52,7 +52,17 @@ import {
   sizedImages,
   docsManifest,
 } from "../lib/manual.js";
-import { HELP_PAGE, helpPage, manualVideo, readLadder, readManuals, readVideos, youtubeUrl } from "../lib/help-page.js";
+import {
+  HELP_PAGE,
+  downloadUrl,
+  helpPage,
+  manualVideo,
+  productInfo,
+  readLadder,
+  readManuals,
+  readVideos,
+  youtubeUrl,
+} from "../lib/help-page.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
@@ -169,19 +179,28 @@ export async function main(argv = process.argv.slice(2)) {
     builtPages.set(meta.docs, `guides/${pageName}.html`);
     const pageUrl = pageUrlOf(pageName);
     const source = path.slice(ROOT.length + 1);
+    const info = productInfo(meta.product);
     // A product's manual page carries its manual video; a walk-through beside
     // it (bst-getting-started) is not the manual the video shows.
-    const ownVideo = pageName === meta.product ? manualVideo(videos, meta.product) : null;
+    const isProductManual = pageName === meta.product;
+    const ownVideo = isProductManual ? manualVideo(videos, meta.product) : null;
+    const sidecar = sidecarOf(body, { meta, pageUrl });
     const page = manualPage(pageFragment(path, meta.product, epoch), {
       meta,
       pageUrl,
       source,
       description: descriptionOf(body),
-      downloads,
-      video: ownVideo && { href: youtubeUrl(ownVideo.youtubeId), title: ownVideo.title },
+      sections: sidecar.sections,
+      trail: isProductManual ? [{ name: info.name }] : [{ name: info.name, href: `${meta.product}.html` }, { name: "Getting Started" }],
+      links: [
+        { text: "PDF", href: `../docs/${encodeURIComponent(downloads[0].filename)}` },
+        { text: "Word file", href: `../docs/${encodeURIComponent(downloads[1].filename)}` },
+        ...(ownVideo ? [{ text: "Video", href: youtubeUrl(ownVideo.youtubeId) }] : []),
+        { text: `Download the ${info.name} package`, href: downloadUrl(info.catalogueId) },
+      ],
     });
     writeFileSync(join(GUIDES_DIR, `${pageName}.html`), page);
-    writeFileSync(join(GUIDES_DIR, `${pageName}.index.json`), `${JSON.stringify(sidecarOf(body, { meta, pageUrl }), null, 2)}\n`);
+    writeFileSync(join(GUIDES_DIR, `${pageName}.index.json`), `${JSON.stringify(sidecar, null, 2)}\n`);
     console.log(
       `Manual ${pageName}: ${headingsOf(body).length} sections${skipDocuments ? "" : `, ${downloads.map((file) => file.filename).join(", ")}`}`,
     );

@@ -46,6 +46,7 @@ for (const width of [1440, 390]) {
         const pageName = new URL(sidecar.url).pathname.split("/").pop();
         expect(hrefs.has(pageName), `${pageName} linked`).toBe(true);
         const missing = sidecar.sections
+          .filter((section) => section.level > 1 && !["Contents", "Contact Information"].includes(section.title))
           .map((section) => `${pageName}#${encodeURIComponent(section.anchor)}`)
           .filter((href) => !hrefs.has(href));
         expect(missing, `${pageName} sections not linked`).toEqual([]);
@@ -76,7 +77,11 @@ test("a manual section link from the help page opens the manual at that section"
   await page.goto(`${server.baseUrl}/guides/index.html`, { waitUntil: "load" });
   const { manual } = manuals.find((entry) => entry.info.product === "se");
   const section = manual.sections[3];
-  await page.locator(`a[href="se.html#${encodeURIComponent(section.anchor)}"]`).click();
+  const link = page.locator(`a[href="se.html#${encodeURIComponent(section.anchor)}"]`);
+  await expect(link).toBeHidden();
+  await page.locator("#contents-se > summary").click();
+  for (const twisty of await link.locator("xpath=ancestor::details[not(@id)]").all()) await twisty.locator("> summary").click();
+  await link.click();
   await expect(page).toHaveURL(new RegExp(`/guides/se\\.html#${section.anchor}$`));
   await expect(page.locator(`[id="${section.anchor}"]`)).toBeAttached();
 });
