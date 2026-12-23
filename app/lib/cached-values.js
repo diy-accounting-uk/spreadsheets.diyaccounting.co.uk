@@ -30,6 +30,7 @@
 
 import JSZip from "jszip";
 import { buildSheetMap, loadSharedStrings } from "./xlsx-parts.js";
+import { sheetRound, sheetRoundUp, sheetRoundDown } from "./sheet-rounding.js";
 
 const MAX_ROW = 1048576;
 const MAX_COL = 16384;
@@ -1326,19 +1327,6 @@ class Evaluator {
   }
 }
 
-function roundHalfAwayFromZero(n, digits) {
-  const sign = n < 0 ? -1 : 1;
-  const shifted = Number(`${Number(Math.abs(n).toPrecision(15))}e${digits}`);
-  return sign * Number(`${Math.round(shifted)}e${-digits}`) || 0;
-}
-
-function roundTowards(n, digits, away) {
-  const sign = n < 0 ? -1 : 1;
-  const shifted = Number(Number(`${Math.abs(n)}e${digits}`).toPrecision(15));
-  const whole = away ? Math.ceil(shifted) : Math.floor(shifted);
-  return sign * Number(`${whole}e${-digits}`) || 0;
-}
-
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -1356,7 +1344,7 @@ function formatText(value, format) {
     const decimals = (format.split(".")[1] || "").length;
     const minWhole = (format.split(".")[0].match(/0/g) || []).length;
     const grouped = format.includes(",");
-    const fixed = roundHalfAwayFromZero(Math.abs(value), decimals).toFixed(decimals);
+    const fixed = sheetRound(Math.abs(value), decimals).toFixed(decimals);
     let [whole, frac] = fixed.split(".");
     if (whole === "0" && minWhole === 0) whole = "";
     whole = whole.padStart(minWhole, "0");
@@ -1487,21 +1475,21 @@ const FUNCTIONS = {
     const d = this.argNumber(args[1], ctx);
     if (isError(n)) return n;
     if (isError(d)) return d;
-    return roundHalfAwayFromZero(n, Math.trunc(d));
+    return sheetRound(n, Math.trunc(d));
   },
   ROUNDUP(args, ctx) {
     const n = this.argNumber(args[0], ctx);
     const d = this.argNumber(args[1], ctx);
     if (isError(n)) return n;
     if (isError(d)) return d;
-    return roundTowards(n, Math.trunc(d), true);
+    return sheetRoundUp(n, Math.trunc(d));
   },
   ROUNDDOWN(args, ctx) {
     const n = this.argNumber(args[0], ctx);
     const d = this.argNumber(args[1], ctx);
     if (isError(n)) return n;
     if (isError(d)) return d;
-    return roundTowards(n, Math.trunc(d), false);
+    return sheetRoundDown(n, Math.trunc(d));
   },
   // The remainder after division, with the sign of the divisor, as Excel
   // gives it: MOD(-1, 100) is 99.

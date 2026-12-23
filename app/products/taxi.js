@@ -11,6 +11,7 @@ import { parseDate, MONTH_SHEETS, extractTaxYearStart, fixedAssetAdditions, onCo
 import { buildProfitBridge, PROFIT_BRIDGE_CHECK } from "../lib/report-generator.js";
 import { calculateMileageAllowance } from "../lib/tax/mileage.js";
 import { checkForecastTaxAndNi } from "../lib/tax/income-tax.js";
+import { sheetRound, sheetRoundUp } from "../lib/sheet-rounding.js";
 import { canonicalForUnit } from "../lib/canonical-report-value.js";
 
 export const PRODUCT = {
@@ -763,17 +764,17 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     : 0;
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
-  const comparison = Math.round((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
+  const comparison = sheetRound((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
   const heldAssets = expected.opening_fixed_assets || [];
   const keepsActualCosts = [...fixedAssetAdditions(expected, "f"), ...heldAssets].some(onCommercialBlock);
-  const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparison;
+  const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparison;
   if (taxData && businessMiles && purchases) {
     check("Purchases: business miles carried = the journals' miles", purchases.A1 || 0, businessMiles, 0);
     check("Purchases: mileage claimed = those miles at the tax year's approved rates", purchases.A2 || 0, mileageClaim, 0.01);
     check(
       "P&L: Mileage Allowance = the claim when it beats running the vehicle and no vehicle on the schedule keeps the actual costs",
       pl.B11 || 0,
-      takesMileageRoute ? Math.ceil(mileageClaim) : 0,
+      takesMileageRoute ? sheetRoundUp(mileageClaim) : 0,
     );
   }
 
@@ -785,7 +786,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   if (purchases && pl.J1 !== undefined) {
     check("P&L: the comparison figure = running costs plus the schedule's allowances less the commercial blocks'", pl.J1, comparison, 0);
     const sheetRoute =
-      !sheetHoldsPurposeBuiltTaxi(results["Fixed Assets"]) && Math.round(purchases.A2 || 0) > pl.J1 ? "MILEAGE ALLOWANCE" : "";
+      !sheetHoldsPurposeBuiltTaxi(results["Fixed Assets"]) && sheetRound(purchases.A2 || 0) > pl.J1 ? "MILEAGE ALLOWANCE" : "";
     checkText("P&L: the route follows the comparison", String(pl.C1 ?? "").trim(), sheetRoute);
   }
 

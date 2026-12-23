@@ -16,6 +16,7 @@ import { fixedAssetAdditions, onCommercialBlock } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
+import { sheetRound, sheetRoundUp, sheetRoundDown } from "../sheet-rounding.js";
 import { aggregateByCode } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf } from "../entry-attribution.js";
 
@@ -129,11 +130,6 @@ function seShortCapitalAllowances(fa) {
   return { d80, o80, d85, o85 };
 }
 
-// ROUNDUP to a whole pound as the sheet makes it: on the 15 figures a
-// workbook keeps, so allowances that add to 2,548 exactly, and hold
-// 2548.0000000000005 here, stay at 2,548.
-const sheetRoundUp = (value) => Math.ceil(Number(value.toPrecision(15)));
-
 // Group purchase amounts by code letter and month, for the Purchases
 // sheets' own year-to-date-by-month structure that the P&L's monthly
 // columns and VitalTax's quarterly re-sum both read from. cellWrites writes
@@ -222,7 +218,7 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   const byCode = aggregateByCode(cashPurchaseLines, TAXI_PURCHASE_CODE_MAP, purchaseEntries);
   const byCodeAndMonth = aggregateByCodeAndMonth(cashPurchaseLines, TAXI_PURCHASE_CODE_MAP, purchaseEntriesByMonth);
 
-  const totalSales = Math.floor(salesLines.reduce((s, l) => s + signedAmount(l), 0));
+  const totalSales = sheetRoundDown(salesLines.reduce((s, l) => s + signedAmount(l), 0));
   const monthlySales = {};
   for (const month of MONTH_ORDER) monthlySales[month] = 0;
   for (const line of salesLines) monthlySales[byDate.get(line.postingDate)] += signedAmount(line);
@@ -282,39 +278,39 @@ export function calculateTaxiResults(book, lines, taxData, scenario, attribution
   // that claims capital allowances, so either on the schedule keeps the
   // actual costs.
   const vehicleRunningCosts = (byCode.d || 0) + (byCode.h || 0) + (byCode.r || 0) + (byCode.t || 0);
-  const comparisonFigure = Math.round(vehicleRunningCosts + capitalAllowances - fa.commercial - fa.heldCommercial);
+  const comparisonFigure = sheetRound(vehicleRunningCosts + capitalAllowances - fa.commercial - fa.heldCommercial);
   const keepsActualCosts = [...assetAdditions, ...heldAssets].some(onCommercialBlock);
-  const takesMileageRoute = !keepsActualCosts && Math.round(mileageClaim) > comparisonFigure;
+  const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparisonFigure;
 
   // Vehicle running costs: fuel, car hire, repairs and servicing, road tax
   // and insurance (verified against the template: Profit & Loss Acc!B6:B9,
   // each ROUNDUP(SUM(...month columns...),0)).
-  const fuel = takesMileageRoute ? 0 : Math.ceil(byCode.d || 0);
-  const carHire = takesMileageRoute ? 0 : Math.ceil(byCode.h || 0);
-  const repairsServicing = takesMileageRoute ? 0 : Math.ceil(byCode.r || 0);
-  const roadTaxInsurance = takesMileageRoute ? 0 : Math.ceil(byCode.t || 0);
+  const fuel = takesMileageRoute ? 0 : sheetRoundUp(byCode.d || 0);
+  const carHire = takesMileageRoute ? 0 : sheetRoundUp(byCode.h || 0);
+  const repairsServicing = takesMileageRoute ? 0 : sheetRoundUp(byCode.r || 0);
+  const roadTaxInsurance = takesMileageRoute ? 0 : sheetRoundUp(byCode.t || 0);
   const capitalAllowancesCharged = takesMileageRoute ? 0 : capitalAllowances;
-  const mileageAllowance = takesMileageRoute ? Math.ceil(mileageClaim) : 0;
+  const mileageAllowance = takesMileageRoute ? sheetRoundUp(mileageClaim) : 0;
 
   const totalVehicleCosts = fuel + carHire + repairsServicing + roadTaxInsurance;
   const costOfSales = sheetRoundUp(totalVehicleCosts + capitalAllowancesCharged + mileageAllowance);
-  const grossProfit = Math.floor(totalSales - costOfSales);
+  const grossProfit = sheetRoundDown(totalSales - costOfSales);
 
   // General expenses
-  const employee = Math.ceil(byCode.e || 0);
-  const premises = Math.ceil(byCode.p || 0);
-  const genAdmin = Math.ceil(byCode.g || 0);
-  const advertising = Math.ceil(byCode.a || 0);
-  const legal = Math.ceil(byCode.l || 0);
-  const interest = Math.ceil(byCode.i || 0);
-  const bankCharges = Math.ceil(byCode.b || 0);
-  const otherExpenses = Math.ceil(byCode.o || 0);
-  const totalGenExpenses = Math.ceil(employee + premises + genAdmin + advertising + legal + interest + bankCharges + otherExpenses);
-  const netProfit = Math.floor(grossProfit - totalGenExpenses);
+  const employee = sheetRoundUp(byCode.e || 0);
+  const premises = sheetRoundUp(byCode.p || 0);
+  const genAdmin = sheetRoundUp(byCode.g || 0);
+  const advertising = sheetRoundUp(byCode.a || 0);
+  const legal = sheetRoundUp(byCode.l || 0);
+  const interest = sheetRoundUp(byCode.i || 0);
+  const bankCharges = sheetRoundUp(byCode.b || 0);
+  const otherExpenses = sheetRoundUp(byCode.o || 0);
+  const totalGenExpenses = sheetRoundUp(employee + premises + genAdmin + advertising + legal + interest + bankCharges + otherExpenses);
+  const netProfit = sheetRoundDown(grossProfit - totalGenExpenses);
   // "Any other business income" (B24), verified against the template:
   // 'Profit & Loss Acc'!B24 = ROUNDDOWN(SUM(C24:N24),0), the same floor the
   // turnover total (B5) takes over its own monthly row.
-  const otherBusinessIncome = Math.floor(MONTH_ORDER.reduce((sum, month) => sum + monthlyOther[month], 0));
+  const otherBusinessIncome = sheetRoundDown(MONTH_ORDER.reduce((sum, month) => sum + monthlyOther[month], 0));
 
   // SE Short (SA103S), computed ahead of the Draft Tax calculation sheet
   // because that sheet's own profit input reads this form's box 28

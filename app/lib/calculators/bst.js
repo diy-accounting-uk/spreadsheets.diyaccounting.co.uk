@@ -12,6 +12,7 @@ import { fixedAssetAdditions } from "../scenario-loader.js";
 import { calculateIncomeTax } from "../tax/income-tax.js";
 import { calculateNIClass4 } from "../tax/national-insurance.js";
 import { calculateMileageAllowance, scenarioBusinessMiles } from "../tax/mileage.js";
+import { sheetRound } from "../sheet-rounding.js";
 import { aggregateByCode } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf } from "../entry-attribution.js";
 
@@ -164,7 +165,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   const purchaseLines = lines.filter((l) => l.sourceJournalID === "purchases" && purchaseCodeMap[l.accountMainID] !== undefined);
 
   // Total sales (BST: gross, no VAT split)
-  const totalSales = Math.round(salesLines.reduce((s, l) => s + signedAmount(l), 0));
+  const totalSales = sheetRound(salesLines.reduce((s, l) => s + signedAmount(l), 0));
 
   // Monthly sales
   const monthlySales = {};
@@ -202,21 +203,21 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   const directCosts = byCode.d || 0;
 
   // P&L
-  const grossProfit = Math.round(totalSales - costOfSales - directCosts);
-  const employee = Math.round(byCode.e || 0);
-  const premises = Math.round(byCode.p || 0);
-  const repairs = Math.round(byCode.r || 0);
-  const genAdmin = Math.round(byCode.g || 0);
-  const motor = Math.round((byCode.m || 0) + mileageAllowance);
-  const travel = Math.round(byCode.t || 0);
-  const advertising = Math.round(byCode.a || 0);
-  const legal = Math.round(byCode.l || 0);
-  const badDebts = Math.round(byCode.b || 0);
-  const interest = Math.round(byCode.i || 0);
-  const other = Math.round(byCode.o || 0);
+  const grossProfit = sheetRound(totalSales - costOfSales - directCosts);
+  const employee = sheetRound(byCode.e || 0);
+  const premises = sheetRound(byCode.p || 0);
+  const repairs = sheetRound(byCode.r || 0);
+  const genAdmin = sheetRound(byCode.g || 0);
+  const motor = sheetRound((byCode.m || 0) + mileageAllowance);
+  const travel = sheetRound(byCode.t || 0);
+  const advertising = sheetRound(byCode.a || 0);
+  const legal = sheetRound(byCode.l || 0);
+  const badDebts = sheetRound(byCode.b || 0);
+  const interest = sheetRound(byCode.i || 0);
+  const other = sheetRound(byCode.o || 0);
   // Fixed assets (code f) flow to Fixed Assets sheet → capital allowances, NOT to P&L expense total
   const totalExpenses = employee + premises + repairs + genAdmin + motor + travel + advertising + legal + badDebts + interest + other;
-  const netProfit = Math.round(grossProfit - totalExpenses);
+  const netProfit = sheetRound(grossProfit - totalExpenses);
 
   // Capital allowances, from the fixed asset register cellWrites registers
   // on the Fixed Assets sheet: the same additions cellWrites itself derives
@@ -235,7 +236,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   // pipeline never sets, so they and the loss/carry-forward boxes they feed
   // are nil in every fixture.
   const otherBusinessIncomeBox10 = 0;
-  const seShortNetProfitRaw = totalSales + otherBusinessIncomeBox10 - (Math.round(costOfSales) + directCosts + totalExpenses);
+  const seShortNetProfitRaw = totalSales + otherBusinessIncomeBox10 - (sheetRound(costOfSales) + directCosts + totalExpenses);
   const seShortNetProfit = Math.max(0, Math.round(seShortNetProfitRaw * 100) / 100);
   const seShortNetLoss = Math.max(0, Math.round(-seShortNetProfitRaw * 100) / 100);
   const seShortD99Raw = seShortNetProfit + seShortCA.o85 + 0 /* box 27 */ - seShortNetLoss - seShortCA.d80 - seShortCA.d85 - seShortCA.o80;
@@ -276,7 +277,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
     "Business Details": {},
     "Profit & Loss Acc": {
       C4: totalSales,
-      C6: Math.round(costOfSales),
+      C6: sheetRound(costOfSales),
       C7: directCosts,
       C9: grossProfit,
       C11: employee,
@@ -372,7 +373,7 @@ export function calculateBstResults(book, lines, taxData, scenario, attribution)
   seShort.D38 = totalSales;
   const showExpenseBoxes = totalSales >= results.Admin.F26;
   if (showExpenseBoxes) {
-    seShort.D46 = Math.round(costOfSales) + directCosts; // Box: cost of goods bought
+    seShort.D46 = sheetRound(costOfSales) + directCosts; // Box: cost of goods bought
     seShort.D51 = motor + travel; // Box: car, van and travel expenses
     seShort.D55 = employee; // Box: wages, salaries and other staff costs
     seShort.D60 = premises; // Box: rent, rates, power and insurance costs
