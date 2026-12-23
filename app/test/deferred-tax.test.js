@@ -22,6 +22,7 @@ import { yearEndPostings } from "../lib/posting-rules.js";
 import { runBookChecks } from "../lib/book-checks.js";
 import { rollForward, rollForwardChecks } from "../lib/diya-gl-roll-forward.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
+import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { PRODUCTS } from "../lib/products.js";
@@ -30,6 +31,7 @@ import { createMethods } from "../lib/mcp/server.js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const example = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro", "ltd-vat"));
 const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2027.toml"), "utf8"));
+const ltd2021 = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2021.toml"), "utf8"));
 
 const frs102 = {
   ...example.book,
@@ -256,5 +258,34 @@ describe("deferred tax on a book with premises, a sold van and a licence", () =>
     expect(ct.K43).toBe(11692.74);
     expect(tb.EJ45).toBe(-11692.74);
     expect(Math.abs(tb.EJ91)).toBeLessThan(0.005);
+  });
+});
+
+// Each purchase is matched by its own credit note, so the year has no profit
+// to average the tax over and the rate is the small profits rate, 19%. The
+// four amounts sum to 2.3e-13 in floating point, which is no profit.
+describe("the deferred tax rate of a year whose purchases are all credited", () => {
+  const book = buildNewBook({ product: "ltd", businessName: "Nil Profit Ltd", yearEnd: "2022-03-31", vatRegistered: false }, ltd2021);
+  const purchase = (entryNumber, documentType, amount) => ({
+    entryNumber,
+    sourceJournalID: "purchases",
+    postingDate: "2021-06-01",
+    accountMainID: "5502",
+    amount,
+    documentType,
+    documentReference: entryNumber,
+    detailComment: "Supplier A",
+    taxCode: "OS",
+    taxRate: 0,
+  });
+  const invoices = [purchase("TXN-0001", "invoice", 2089.95), purchase("TXN-0002", "invoice", 1824.95)];
+  const credits = [purchase("TXN-0001-R1", "credit-note", 2089.95), purchase("TXN-0002-R1", "credit-note", 1824.95)];
+
+  it("is the small profits rate when nothing is left of the profit but a floating point remainder", () => {
+    const ct = figures(book, [...invoices, ...credits]).results.CorporationTax;
+    expect(ct.K28).toBeGreaterThan(0);
+    expect(ct.K28).toBeLessThan(0.005);
+    expect(ct.K35).toBe(0);
+    expect(ct.K42).toBe(0.19);
   });
 });

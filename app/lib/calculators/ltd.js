@@ -2867,7 +2867,9 @@ function buildCorporationTax({ admin, trialBalance, blocks, publishedPl, openAcc
   // provision is recognised under FRS 102 Section 1A only, and never as an
   // asset (29.7).
   sheet.K41 = blocks.whole.K - blocks.whole.AI - blocks.whole.S;
-  sheet.K42 = sheet.K28 > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
+  // An invoice and its credit note leave a floating point remainder in K28,
+  // which is no profit: the test is in whole pence.
+  sheet.K42 = Math.round(sheet.K28 * 100) > 0 ? sheet.K35 / sheet.K28 : admin.P7 / 100;
   sheet.K43 = accountsFramework === FRS_102_SECTION_1A_LABEL ? Math.max(0, Math.round(sheet.K41 * sheet.K42 * 100) / 100) : 0;
   return sheet;
 }

@@ -286,6 +286,22 @@ describe("reverseEntry", () => {
     );
   }, 120000);
 
+  // A company book to 31 March 2022, not VAT registered, with purchases of
+  // 2,089.95 and 1,824.95 on one day, the first reversed and then the second:
+  // the profit is nothing, and the four amounts sum to 2.3e-13, which must not
+  // read as a profit in the deferred tax rate (CorporationTax!K42).
+  it("returns the deferred tax rate when the reversal leaves a year with no profit", async () => {
+    await fc.assert(
+      fc.asyncProperty(companyBookPlans, fc.nat(), (plan, pick) => reversalRestores(plan, pick, reason)),
+      {
+        numRuns: 1,
+        seed: -167943260,
+        path: "7:0:10:7:7:8:7:7:7:7:0:17:17:15:15:16:16:18:19:9:14:7:6:7:6:10:6:7:12:6:8:6:7:7:6:15:23:23:22:22:22:22:24:24:25:28:28:28:28:36:28:34:31:28:28",
+        endOnFailure: true,
+      },
+    );
+  }, 120000);
+
   it("allows the penny only for a VAT split on a half penny, and never two pence", () => {
     expect(splitsOnHalfPenny({ sourceJournalID: "sales", amount: 113.67, taxRate: 0 })).toBe(true);
     expect(splitsOnHalfPenny({ sourceJournalID: "sales", amount: 113.68, taxRate: 0 })).toBe(false);
