@@ -122,7 +122,7 @@ test("the help page's field and its suggested searches open the results", async 
   await page.goto(`${server.baseUrl}/guides/index.html`);
   await page.getByLabel("Search the guides, the courses and the articles").fill("closing stock");
   await page.getByRole("search").getByRole("button", { name: "Search" }).click();
-  await expect(page).toHaveURL(/\/knowledge-base\.html\?q=closing\+stock$/);
+  await expect(page).toHaveURL(/\/knowledge-base\.html\?find=closing\+stock$/);
   await expect(page.locator(results).first()).toContainText("Stock");
   await page.goBack();
   const suggestions = page.locator(".search-suggestions a");
@@ -139,7 +139,7 @@ for (const colorScheme of ["light", "dark"]) {
   }) => {
     await page.emulateMedia({ colorScheme });
     for (const address of [
-      "knowledge-base.html?q=VAT%20return",
+      "knowledge-base.html?find=VAT%20return",
       "guides/index.html",
       "articles/month-end-year-end.html",
       "articles/basic-sole-trader-last-year-figures-brought-forward.html",

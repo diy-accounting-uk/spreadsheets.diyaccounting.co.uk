@@ -405,15 +405,16 @@ export function buildSearchIndex({ entries, manuals, course, helpPages }) {
 const SUGGESTED_SEARCHES = ["opening balances", "VAT return", "next year"];
 
 // The search field for a page one folder below the site root, with its suggested searches. The
-// knowledge base page answers the search.
+// knowledge base page answers the search. The parameter is not "q": Google's tag sends the words of an
+// address's q, s, search, query or keyword parameter to Google Analytics as a search term.
 export function searchField() {
   const suggestions = SUGGESTED_SEARCHES.map(
-    (words) => `<a href="../knowledge-base.html?q=${encodeURIComponent(words)}">${escapeHtml(words)}</a>`,
+    (words) => `<a href="../knowledge-base.html?find=${encodeURIComponent(words)}">${escapeHtml(words)}</a>`,
   );
   return `<form class="kb-search-container" role="search" action="../knowledge-base.html" method="get">
             <label for="help-search">Search the guides, the courses and the articles</label>
             <div class="kb-search-row">
-              <input type="search" id="help-search" name="q" autocomplete="off" />
+              <input type="search" id="help-search" name="find" autocomplete="off" />
               <button type="submit" class="btn-download">Search</button>
             </div>
             <p class="search-suggestions">Suggested searches: ${suggestions.join(", ")}</p>

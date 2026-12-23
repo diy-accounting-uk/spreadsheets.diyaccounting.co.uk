@@ -31,6 +31,7 @@ export default defineConfig({
         "**/spreadsheets-docs-download.browser.test.js",
         "**/spreadsheets-download-generate.browser.test.js",
         "**/site-ecommerce-events.browser.test.js",
+        "**/site-measured-address.browser.test.js",
         "**/diya-gl-bst.browser.test.js",
         "**/diya-gl-bst-edits.browser.test.js",
         "**/diya-gl-warnings.browser.test.js",

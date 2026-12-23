@@ -286,7 +286,7 @@ describe("searchField", () => {
   it("sends the words to the knowledge base page and suggests three searches", () => {
     const html = searchField();
     expect(html).toContain('action="../knowledge-base.html" method="get"');
-    expect(html).toContain('name="q"');
-    expect(html.match(/knowledge-base\.html\?q=/g)).toHaveLength(3);
+    expect(html).toContain('name="find"');
+    expect(html.match(/knowledge-base\.html\?find=/g)).toHaveLength(3);
   });
 });

@@ -6,7 +6,7 @@
  *
  * Loads the search index, handles search, accordion display of articles,
  * links to guide sections and lessons, and category filtering. The search
- * sits in the address (?q=), so a link can open one and Back returns to it.
+ * sits in the address (?find=), so a link can open one and Back returns to it.
  */
 
 class KnowledgeBasePage {
@@ -34,7 +34,7 @@ class KnowledgeBasePage {
       // Populate category filter
       this.populateCategories();
 
-      const asked = new URLSearchParams(window.location.search).get("q");
+      const asked = new URLSearchParams(window.location.search).get("find");
       if (asked && !this.searchInput.value) this.searchInput.value = asked;
       this.showResults();
     } catch (error) {
@@ -69,8 +69,8 @@ class KnowledgeBasePage {
   recordSearch() {
     const address = new URL(window.location.href);
     const query = this.searchInput.value.trim();
-    if (query) address.searchParams.set("q", query);
-    else address.searchParams.delete("q");
+    if (query) address.searchParams.set("find", query);
+    else address.searchParams.delete("find");
     window.history.replaceState(null, "", address);
   }
 

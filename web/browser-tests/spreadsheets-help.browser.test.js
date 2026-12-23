@@ -58,7 +58,7 @@ for (const width of [1440, 390]) {
       await expect(row.locator(`a[href="${diyaGlBookUrl(step.page, step.key)}"]`)).toHaveCount(1);
     }
     for (const video of published) expect(hrefs.has(youtubeUrl(video.youtubeId)), video.title).toBe(true);
-    await expect(page.locator('article.help form[action="../knowledge-base.html"] input[name="q"]')).toBeVisible();
+    await expect(page.locator('article.help form[action="../knowledge-base.html"] input[name="find"]')).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);

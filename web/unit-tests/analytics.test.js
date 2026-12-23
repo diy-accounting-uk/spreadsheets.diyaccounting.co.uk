@@ -35,6 +35,7 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
       },
       createElement: vi.fn(() => ({ async: false, src: "" })),
       readyState: "complete",
+      referrer: "",
       addEventListener: vi.fn(),
       querySelectorAll: vi.fn(() => []),
     };
@@ -45,6 +46,11 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
       hostname: "spreadsheets.diyaccounting.co.uk",
       href: "https://spreadsheets.diyaccounting.co.uk/",
     };
+    vi.stubGlobal("History", class {});
+    global.History.prototype.pushState = vi.fn();
+    global.History.prototype.replaceState = vi.fn();
+    global.window.history = new global.History();
+    global.window.addEventListener = vi.fn();
     delete global.dataLayer;
     delete global.gtag;
 
@@ -58,6 +64,48 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
     const configCall = dataLayerPushes.find((args) => args[0] === "config" && args[1] === "G-X4ZPD99X2K");
     expect(configCall[2]).toEqual({
       linker: { domains: ["diyaccounting.co.uk", "spreadsheets.diyaccounting.co.uk", "submit.diyaccounting.co.uk"] },
+    });
+  });
+
+  it("sets the page's address without the book's id before the config call, and again on each history step", () => {
+    global.window.location.href = "https://diya-gl.co.uk/bst.html?open=book-one&view=year&month=2026-04&gclid=click-1#book=figures";
+    eval(scriptContent);
+    const addresses = () =>
+      global.dataLayer.filter((args) => args[0] === "set" && args[1].page_location).map((args) => args[1].page_location);
+    const commands = global.dataLayer.map((args) => (args[0] === "set" && args[1].page_location ? "address" : args[0]));
+    expect(addresses()).toEqual(["https://diya-gl.co.uk/bst.html?view=year&gclid=click-1"]);
+    expect(commands.indexOf("address")).toBeLessThan(commands.indexOf("config"));
+
+    global.window.location.href = "https://diya-gl.co.uk/bst.html?open=book-one&view=stock";
+    global.window.history.pushState({ view: "stock" }, "", "?open=book-one&view=stock");
+    expect(global.History.prototype.pushState).toHaveBeenCalledWith({ view: "stock" }, "", "?open=book-one&view=stock");
+    expect(addresses().at(-1)).toBe("https://diya-gl.co.uk/bst.html?view=stock");
+  });
+
+  it("completes the page's history step when the tag throws", () => {
+    eval(scriptContent);
+    global.dataLayer.push = () => {
+      throw new Error("analytics failed");
+    };
+    expect(() => global.window.history.replaceState(null, "", "?view=stock")).not.toThrow();
+    expect(global.History.prototype.replaceState).toHaveBeenCalledWith(null, "", "?view=stock");
+  });
+
+  it("cleans the addresses of the tag's own events, and leaves the rest of each event", () => {
+    eval(scriptContent);
+    global.dataLayer.push({
+      "event": "gtm.historyChange-v2",
+      "gtm.oldUrl": "https://diya-gl.co.uk/bst.html?open=book-one",
+      "gtm.newUrl": "https://diya-gl.co.uk/bst.html?open=book-one&view=stock",
+      "gtm.elementUrl": "",
+      "gtm.uniqueEventId": 3,
+    });
+    expect(global.dataLayer.at(-1)).toEqual({
+      "event": "gtm.historyChange-v2",
+      "gtm.oldUrl": "https://diya-gl.co.uk/bst.html",
+      "gtm.newUrl": "https://diya-gl.co.uk/bst.html?view=stock",
+      "gtm.elementUrl": "",
+      "gtm.uniqueEventId": 3,
     });
   });
 
